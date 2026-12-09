@@ -77,14 +77,14 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val WbCardBg = Color(0xFFFCFCFE)
-private val WbBorder = com.example.ui.theme.HawasBorderSubtle
+private val WbBorder = Color(0xFFE2E8F0)
 private val WbInkDark = Color(0xFF1E293B)
-private val WbInkMuted = com.example.ui.theme.HawasTextSlate
-private val WbBlue = com.example.ui.theme.AccentRoyalBlue
+private val WbInkMuted = Color(0xFF64748B)
+private val WbBlue = Color(0xFF2563EB)
 private val WbRed = Color(0xFFDC2626)
 private val WbGreen = Color(0xFF16A34A)
 private val WbYellowHi = Color(0xFFFEF08A)
-private val WbGoldStar = com.example.ui.theme.VibrantAmber
+private val WbGoldStar = Color(0xFFF59E0B)
 
 /**
  * مشغّل فيلم السبورة المتحركة باليد والقلم (مطابق تماماً لفيديو «درسك يتشرح على السبورة»):
@@ -197,7 +197,7 @@ fun WhiteboardHandMoviePlayer(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     val segColors = listOf(
-                        com.example.ui.theme.AccentRoyalBlue,
+                        Color(0xFF2563EB),
                         Color(0xFFDC2626),
                         Color(0xFF0D9488),
                         Color(0xFF7C3AED),
@@ -217,7 +217,7 @@ fun WhiteboardHandMoviePlayer(
                                 .weight(1f)
                                 .height(5.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(com.example.ui.theme.HawasBorderSubtle)
+                                .background(Color(0xFFE2E8F0))
                                 .clickable {
                                     previousIndex = safeIndex
                                     currentIndex = idx
@@ -321,7 +321,7 @@ fun WhiteboardHandMoviePlayer(
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = Color(0xFFF1F5F9),
-                        border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(6.dp)
@@ -470,7 +470,7 @@ fun WhiteboardHandMoviePlayer(
 
 private fun DrawScope.drawSubtleDotGrid() {
     val step = 22.dp.toPx()
-    val dotColor = com.example.ui.theme.HawasBorderSubtle.copy(alpha = 0.7f)
+    val dotColor = Color(0xFFE2E8F0).copy(alpha = 0.7f)
     var x = step
     while (x < size.width) {
         var y = step
@@ -1528,7 +1528,7 @@ private fun DrawScope.drawAnimatedMarkerHand(
     val outline = Color(0xFF1E293B)
     val skin = Color(0xFFF6C6A5)
     val skinShade = Color(0xFFE9AE89)
-    val sleeveBlue = com.example.ui.theme.AccentRoyalBlue
+    val sleeveBlue = Color(0xFF2563EB)
     val sleeveLight = Color(0xFF3B82F6)
 
     withTransform({

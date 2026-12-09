@@ -185,7 +185,7 @@ fun EnglishInteractiveLessonScreen(
                             text = "${currentSlide.pointsReward} نقاط",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = com.example.ui.theme.HawasTextSlate,
+                            color = Color(0xFF64748B),
                             modifier = Modifier.align(Alignment.End)
                         )
                     }
@@ -268,7 +268,7 @@ fun EnglishInteractiveLessonScreen(
                                     text = card.arabicMeaning.ifBlank { card.arabicExplanation },
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = com.example.ui.theme.HawasTextSlate
+                                    color = Color(0xFF64748B)
                                 )
                             }
                         }
@@ -517,9 +517,9 @@ fun EnglishInteractiveLessonScreen(
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
-                            unfocusedContainerColor = com.example.ui.theme.HawasSurfaceSoft,
+                            unfocusedContainerColor = Color(0xFFF8FAFC),
                             focusedBorderColor = Color(0xFF7C5CFC),
-                            unfocusedBorderColor = com.example.ui.theme.HawasBorderSubtle
+                            unfocusedBorderColor = Color(0xFFE2E8F0)
                         ),
                         singleLine = true
                     )
@@ -670,7 +670,7 @@ fun EnglishInteractiveLessonScreen(
                         Text(
                             text = if (isListening) "جاري الاستماع لنطقك... تحدث الآن 🔴" else "اضغط على المايك وانطق الكلمة بوضوح",
                             fontSize = 12.sp,
-                            color = com.example.ui.theme.HawasTextSlate
+                            color = Color(0xFF64748B)
                         )
 
                         if (recognizedSpokenText.isNotBlank()) {
@@ -715,8 +715,8 @@ fun EnglishInteractiveLessonScreen(
             OutlinedButton(
                 onClick = { showNotUnderstoodDialog = true },
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = com.example.ui.theme.HawasSurfaceSoft),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF8FAFC)),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 52.dp)
@@ -732,7 +732,7 @@ fun EnglishInteractiveLessonScreen(
                     Icon(
                         imageVector = Icons.Default.HelpOutline,
                         contentDescription = "شرح أبسط",
-                        tint = com.example.ui.theme.HawasTextSlate,
+                        tint = Color(0xFF64748B),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -804,7 +804,7 @@ fun EnglishInteractiveLessonScreen(
                     )
 
                     if (currentSlide.realLifeAnalogy.isNotBlank()) {
-                        Divider(color = com.example.ui.theme.HawasBorderSubtle)
+                        Divider(color = Color(0xFFE2E8F0))
                         Text(
                             text = "تشبيه من الحياة: ${currentSlide.realLifeAnalogy}",
                             fontSize = 12.5.sp,

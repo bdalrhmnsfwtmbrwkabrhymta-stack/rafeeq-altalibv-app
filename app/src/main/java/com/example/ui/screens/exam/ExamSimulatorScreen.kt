@@ -400,7 +400,7 @@ private fun ExamBuilderSetupView(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(46.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
@@ -849,7 +849,7 @@ private fun PdfSourcePickerCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(42.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color(0xFFECFDF5)),
                             contentAlignment = Alignment.Center

@@ -99,7 +99,7 @@ fun RafiqNavigationRail(
         (it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f) < 0.45f
     }
     val containerColor = if (isDarkSurface) MaterialTheme.colorScheme.surface else Color.White
-    val borderColor = if (isDarkSurface) MaterialTheme.colorScheme.outlineVariant else com.example.ui.theme.HawasBorderSubtle
+    val borderColor = if (isDarkSurface) MaterialTheme.colorScheme.outlineVariant else Color(0xFFE2E8F0)
     val inactiveColor = if (isDarkSurface) Color(0xFF94A3B8) else Color(0xFF475569)
 
     Box(

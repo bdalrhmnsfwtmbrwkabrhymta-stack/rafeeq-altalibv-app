@@ -102,12 +102,12 @@ fun GradeSelectionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(com.example.ui.theme.HawasSurfaceSoft)
+            .background(Color(0xFFF8FAFC))
     ) {
         // Grid notebook background pattern (Matches Image 1)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val gridSize = 24.dp.toPx()
-            val gridColor = com.example.ui.theme.HawasBorderSubtle
+            val gridColor = Color(0xFFE2E8F0)
             val strokeW = 1.dp.toPx()
 
             var x = 0f
@@ -163,7 +163,7 @@ fun GradeSelectionScreen(
             Text(
                 text = "اختر مرحلتك وسنتك الدراسية لبدء التخصيص الذكي 🎓",
                 fontSize = 13.sp,
-                color = com.example.ui.theme.HawasTextSlate,
+                color = Color(0xFF64748B),
                 textAlign = TextAlign.Center
             )
 
@@ -189,7 +189,7 @@ fun GradeSelectionScreen(
                     color = spec.backgroundColor,
                     border = androidx.compose.foundation.BorderStroke(
                         if (isSelected) 2.5.dp else 1.5.dp,
-                        if (isSelected) com.example.ui.theme.AccentRoyalBlue else spec.borderColor
+                        if (isSelected) Color(0xFF2563EB) else spec.borderColor
                     ),
                     shadowElevation = if (isSelected) 3.dp else 1.dp
                 ) {
@@ -204,7 +204,7 @@ fun GradeSelectionScreen(
                             text = spec.title,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = com.example.ui.theme.HawasTextDark
+                            color = Color(0xFF0F172A)
                         )
                         Icon(
                             Icons.Default.ArrowBack,

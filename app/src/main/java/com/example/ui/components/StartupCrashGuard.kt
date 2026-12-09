@@ -343,7 +343,7 @@ fun PreviousCrashReportDialog(
                     copyCrashToClipboard(context, report)
                 }
             ) {
-                Text("نسخ التفاصيل", color = com.example.ui.theme.AccentRoyalBlue)
+                Text("نسخ التفاصيل", color = Color(0xFF2563EB))
             }
         }
     )

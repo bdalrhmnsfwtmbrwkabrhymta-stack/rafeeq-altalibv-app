@@ -413,7 +413,7 @@ fun FirstLaunchLocationSheet(
                                 .clip(CircleShape)
                                 .background(
                                     brush = Brush.verticalGradient(
-                                        colors = listOf(com.example.ui.theme.AccentRoyalBlue, Color(0xFF1E3A8A))
+                                        colors = listOf(Color(0xFF2563EB), Color(0xFF1E3A8A))
                                     )
                                 ),
                             contentAlignment = Alignment.Center

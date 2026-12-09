@@ -77,8 +77,8 @@ import com.example.ui.theme.AlexandriaFontFamily
 
 // Mutallim Vivid Chalkboard Palette — distinct readable color for every academic block
 private val BoardCardBg = Color(0xFFFFFFFF)
-private val BoardBorder = com.example.ui.theme.HawasBorderSubtle
-private val BoardInk = com.example.ui.theme.HawasTextDark
+private val BoardBorder = Color(0xFFE2E8F0)
+private val BoardInk = Color(0xFF0F172A)
 private val BoardMuted = Color(0xFF475569)
 private val BoardBlue = Color(0xFF1A6FE3)
 
@@ -233,7 +233,7 @@ fun FahimBookPageReplyCard(
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = Color(0xFFF1F5F9),
-                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier.testTag("book_plain_toggle")
                 ) {
                     Row(
@@ -364,7 +364,7 @@ fun FahimBookPageReplyCard(
                     ChalkboardSectionBox(
                         title = "الفكرة الأساسية",
                         icon = Icons.Default.Lightbulb,
-                        containerColor = com.example.ui.theme.HawasSurfaceSoft,
+                        containerColor = Color(0xFFF8FAFC),
                         borderColor = Color(0xFFCBD5E1),
                         accentColor = BoardBlue,
                         bodyText = bookPage.simply
@@ -525,7 +525,7 @@ fun FahimBookPageReplyCard(
                     Surface(
                         onClick = onSpeakToggle,
                         shape = RoundedCornerShape(50),
-                        color = if (isSpeaking) MistakeContainer else com.example.ui.theme.HawasSurfaceSoft,
+                        color = if (isSpeaking) MistakeContainer else Color(0xFFF8FAFC),
                         border = BorderStroke(1.dp, if (isSpeaking) MistakeBorder else BoardBorder)
                     ) {
                         Row(

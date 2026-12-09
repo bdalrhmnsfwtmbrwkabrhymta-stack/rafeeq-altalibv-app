@@ -497,7 +497,7 @@ private fun AdhkarHeaderSection(
                 fontFamily = DisplayArabicFontFamily,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = com.example.ui.theme.HawasTextDark,
+                color = Color(0xFF0F172A),
                 textAlign = TextAlign.Center
             )
         }
@@ -749,7 +749,7 @@ private fun OrnamentalAdhkarBoardCard(
                                     fontFamily = DisplayArabicFontFamily,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = com.example.ui.theme.HawasTextDark,
+                                    color = Color(0xFF0F172A),
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -788,7 +788,7 @@ private fun OrnamentalAdhkarBoardCard(
                             .clip(RoundedCornerShape(50))
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(AdhkarRoyalDark, com.example.ui.theme.AccentRoyalBlue)
+                                    colors = listOf(AdhkarRoyalDark, Color(0xFF2563EB))
                                 )
                             )
                     )

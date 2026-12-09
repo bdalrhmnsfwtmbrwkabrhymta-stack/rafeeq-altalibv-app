@@ -73,7 +73,7 @@ fun EnglishReviewDueScreen(
             },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Lightbulb, contentDescription = null, tint = com.example.ui.theme.VibrantAmber)
+                    Icon(Icons.Default.Lightbulb, contentDescription = null, tint = Color(0xFFF59E0B))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("تلميح للمساعدة 💡", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
@@ -142,7 +142,7 @@ fun EnglishReviewDueScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp),
-                color = com.example.ui.theme.VibrantPurple,
+                color = Color(0xFF6C5CE7),
                 trackColor = Color(0xFFEDE9FE)
             )
         }
@@ -371,7 +371,7 @@ fun EnglishReviewDueScreen(
                 }
             },
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isListening) com.example.ui.theme.VibrantEmerald else com.example.ui.theme.VibrantPurple
+                containerColor = if (isListening) Color(0xFF10B981) else Color(0xFF6C5CE7)
             ),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier

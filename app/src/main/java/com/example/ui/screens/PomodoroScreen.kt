@@ -501,7 +501,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                             Icon(Icons.Default.Settings, contentDescription = "الإعدادات")
                         }
                         IconButton(onClick = { showDailyMotivationDialog = true }) {
-                            Icon(Icons.Default.Spa, contentDescription = "تحفيز وتركيز", tint = com.example.ui.theme.VibrantEmerald)
+                            Icon(Icons.Default.Spa, contentDescription = "تحفيز وتركيز", tint = Color(0xFF10B981))
                         }
                     }
                 },
@@ -584,14 +584,14 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                 shape = RoundedCornerShape(12.dp),
                 color = when {
                     isStrictLockEnforcedNow -> Color(0xFFEF4444).copy(alpha = 0.14f)
-                    isTimerActive -> com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f)
+                    isTimerActive -> Color(0xFF10B981).copy(alpha = 0.15f)
                     else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 },
                 border = BorderStroke(
                     1.dp,
                     when {
                         isStrictLockEnforcedNow -> Color(0xFFEF4444)
-                        isTimerActive -> com.example.ui.theme.VibrantEmerald
+                        isTimerActive -> Color(0xFF10B981)
                         else -> Color.Transparent
                     }
                 ),
@@ -713,8 +713,8 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         .heightIn(min = 54.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isStrictLockEnforcedNow) com.example.ui.theme.HawasTextSlate else com.example.ui.theme.VibrantAmber,
-                        disabledContainerColor = com.example.ui.theme.VibrantAmber.copy(alpha = 0.35f)
+                        containerColor = if (isStrictLockEnforcedNow) Color(0xFF64748B) else Color(0xFFF59E0B),
+                        disabledContainerColor = Color(0xFFF59E0B).copy(alpha = 0.35f)
                     ),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
@@ -1269,7 +1269,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                             .heightIn(min = 48.dp),
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = com.example.ui.theme.VibrantEmerald
+                            containerColor = Color(0xFF10B981)
                         )
                     ) {
                         Text(
@@ -1623,7 +1623,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         text = "2️⃣ نغمة انتهاء فترة الاستراحة والعودة للتركيز (5 دقائق):",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = com.example.ui.theme.VibrantEmerald
+                        color = Color(0xFF10B981)
                     )
 
                     soundOptions.forEach { (key, label) ->
@@ -1646,7 +1646,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                             )
                             Text(label, modifier = Modifier.weight(1f), fontSize = 12.sp)
                             IconButton(onClick = { playAudioAlert(key, isAlarm = true) }) {
-                                Icon(Icons.Default.VolumeUp, contentDescription = "معاينة الصوت", tint = com.example.ui.theme.VibrantEmerald, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.VolumeUp, contentDescription = "معاينة الصوت", tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -1737,7 +1737,7 @@ fun ClockDialTimer(
 
             // 1. Background Arc Track (inactive part)
             drawArc(
-                color = com.example.ui.theme.HawasBorderSubtle,
+                color = Color(0xFFE2E8F0),
                 startAngle = startAngle,
                 sweepAngle = totalSweepAngle,
                 useCenter = false,
@@ -1812,14 +1812,14 @@ fun ClockDialTimer(
                 text = timeText,
                 fontSize = 46.sp,
                 fontWeight = FontWeight.Black,
-                color = com.example.ui.theme.HawasTextDark
+                color = Color(0xFF0F172A)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "ستنتهي عند الساعة",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Normal,
-                color = com.example.ui.theme.HawasTextSlate
+                color = Color(0xFF64748B)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(

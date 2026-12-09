@@ -8,20 +8,20 @@ import androidx.compose.ui.graphics.Color
 
 // Primary Emerald (الشاشة الرئيسية)
 val EmeraldDark = Color(0xFF0B4633)
-val EmeraldPrimary = com.example.ui.theme.EmeraldPrimary
+val EmeraldPrimary = Color(0xFF105B43)
 val EmeraldMedium = Color(0xFF167254)
 val EmeraldLight = Color(0xFF238E6B)
 val EmeraldContainer = Color(0xFFD8F2E7)
 
 // Library Blue (مكتبتي)
 val LibraryBlueDark = Color(0xFF133E7E)
-val LibraryBluePrimary = com.example.ui.theme.LibraryBluePrimary
+val LibraryBluePrimary = Color(0xFF1851A5)
 val LibraryBlueLight = Color(0xFF2C6CD4)
 val LibraryBlueContainer = Color(0xFFE2EDFD)
 
 // Games Crimson (ألعاب المذاكرة)
 val GamesCrimsonDark = Color(0xFF6B1132)
-val GamesCrimsonPrimary = com.example.ui.theme.GamesCrimsonPrimary
+val GamesCrimsonPrimary = Color(0xFF8B1842)
 val GamesCrimsonLight = Color(0xFFAB2656)
 val GamesCrimsonContainer = Color(0xFFFCE8EF)
 
@@ -33,23 +33,23 @@ val PlansTealContainer = Color(0xFFD6F3EB)
 
 // Tools Orange (أدوات المذاكرة)
 val ToolsOrangeDark = Color(0xFF8E3E0E)
-val ToolsOrangePrimary = com.example.ui.theme.ToolsOrangePrimary
+val ToolsOrangePrimary = Color(0xFFBA5416)
 val ToolsOrangeLight = Color(0xFFDC681F)
 val ToolsOrangeContainer = Color(0xFFFEECE0)
 
 // Hawas Al-Dirasa (هوس الدراسة) Saturated Card Palette & Clean White Canvas
 val HawasCanvasLight = Color(0xFFFFFFFF)
-val HawasSurfaceSoft = com.example.ui.theme.HawasSurfaceSoft
-val HawasBorderSubtle = com.example.ui.theme.HawasBorderSubtle
-val HawasTextDark = com.example.ui.theme.HawasTextDark
-val HawasTextSlate = com.example.ui.theme.HawasTextSlate
+val HawasSurfaceSoft = Color(0xFFF8FAFC)
+val HawasBorderSubtle = Color(0xFFE2E8F0)
+val HawasTextDark = Color(0xFF0F172A)
+val HawasTextSlate = Color(0xFF64748B)
 
-val VibrantPurple = com.example.ui.theme.VibrantPurple
+val VibrantPurple = Color(0xFF6C5CE7)
 val VibrantCoral = Color(0xFFFF6B6B)
-val VibrantAmber = com.example.ui.theme.VibrantAmber
-val VibrantEmerald = com.example.ui.theme.VibrantEmerald
+val VibrantAmber = Color(0xFFF59E0B)
+val VibrantEmerald = Color(0xFF10B981)
 val VibrantRoyalBlue = Color(0xFF3B82F6)
-val AccentRoyalBlue = com.example.ui.theme.AccentRoyalBlue
+val AccentRoyalBlue = Color(0xFF2563EB)
 
 // Pastels للكروت (Legacy aliases preserved)
 val PastelMint = Color(0xFFE8F6F1)
@@ -63,17 +63,17 @@ val PastelCyan = Color(0xFFE6F7F7)
 val EnergyGold = Color(0xFFFFB703)
 val EnergyBadgeGreen = Color(0xFF187A54)
 val PlayRed = Color(0xFFDE3737)
-val NavPurple = com.example.ui.theme.VibrantPurple
+val NavPurple = Color(0xFF6C5CE7)
 val NavPurpleBg = Color(0xFFEFE8FC)
 
 // Neutrals
-val BackgroundLight = com.example.ui.theme.HawasSurfaceSoft
+val BackgroundLight = Color(0xFFF8FAFC)
 val SurfaceWhite = Color(0xFFFFFFFF)
-val SurfaceBorder = com.example.ui.theme.HawasBorderSubtle
-val TextPrimary = com.example.ui.theme.HawasTextDark
+val SurfaceBorder = Color(0xFFE2E8F0)
+val TextPrimary = Color(0xFF0F172A)
 val TextSecondary = Color(0xFF475569)
-val TextMuted = com.example.ui.theme.HawasTextSlate
-val Divider = com.example.ui.theme.HawasBorderSubtle
+val TextMuted = Color(0xFF64748B)
+val Divider = Color(0xFFE2E8F0)
 
 // Compatibility aliases
 val RafiqLightPrimary = EmeraldPrimary

@@ -134,7 +134,7 @@ fun HeroMosqueAuraIcon(
         drawPath(
             path = arch,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFFFDE68A), com.example.ui.theme.VibrantAmber)
+                colors = listOf(Color(0xFFFDE68A), Color(0xFFF59E0B))
             )
         )
 
@@ -211,7 +211,7 @@ fun PrayerClockAuraIcon(
             cap = StrokeCap.Round
         )
         drawLine(
-            color = com.example.ui.theme.AccentRoyalBlue,
+            color = Color(0xFF2563EB),
             start = center,
             end = Offset(center.x + r * 0.46f, center.y + r * 0.24f),
             strokeWidth = sw,
@@ -220,7 +220,7 @@ fun PrayerClockAuraIcon(
 
         // Golden center pivot dot
         drawCircle(
-            color = com.example.ui.theme.VibrantAmber,
+            color = Color(0xFFF59E0B),
             radius = 2.6.dp.toPx(),
             center = center
         )
@@ -249,7 +249,7 @@ fun AdhanSpeakerAuraIcon(
         drawPath(
             path = speaker,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFFFDE68A), com.example.ui.theme.VibrantAmber)
+                colors = listOf(Color(0xFFFDE68A), Color(0xFFF59E0B))
             )
         )
         drawPath(
@@ -269,7 +269,7 @@ fun AdhanSpeakerAuraIcon(
             style = Stroke(width = sw, cap = StrokeCap.Round)
         )
         drawArc(
-            color = com.example.ui.theme.VibrantAmber,
+            color = Color(0xFFF59E0B),
             startAngle = -48f,
             sweepAngle = 96f,
             useCenter = false,
@@ -318,7 +318,7 @@ fun KaabaQiblaAuraIcon(
         }
         drawPath(
             path = leftFace,
-            brush = Brush.verticalGradient(colors = listOf(Color(0xFF1E293B), com.example.ui.theme.HawasTextDark))
+            brush = Brush.verticalGradient(colors = listOf(Color(0xFF1E293B), Color(0xFF0F172A)))
         )
 
         // Right face (Slightly lighter slate for clean 3D depth)
@@ -347,7 +347,7 @@ fun KaabaQiblaAuraIcon(
         drawPath(
             path = goldBelt,
             brush = Brush.horizontalGradient(
-                colors = listOf(Color(0xFFD97706), Color(0xFFFBBF24), com.example.ui.theme.VibrantAmber)
+                colors = listOf(Color(0xFFD97706), Color(0xFFFBBF24), Color(0xFFF59E0B))
             )
         )
 
@@ -402,7 +402,7 @@ fun AzkarSunriseAuraIcon(
             val cx = w * 0.54f
             val cy = h * 0.56f
             drawLine(
-                color = com.example.ui.theme.VibrantAmber,
+                color = Color(0xFFF59E0B),
                 start = Offset((cx + cos(rad) * w * 0.28f).toFloat(), (cy + sin(rad) * w * 0.28f).toFloat()),
                 end = Offset((cx + cos(rad) * w * 0.37f).toFloat(), (cy + sin(rad) * w * 0.37f).toFloat()),
                 strokeWidth = sw,
@@ -486,7 +486,7 @@ fun SalawatStarAuraIcon(
         // Luminous amber-gold center jewel
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color.White, com.example.ui.theme.VibrantAmber),
+                colors = listOf(Color.White, Color(0xFFF59E0B)),
                 center = Offset(w / 2f, h / 2f),
                 radius = w * 0.14f
             ),
@@ -540,7 +540,7 @@ fun TasbeehBeadsAuraIcon(
 
         // Gilded Imam bead at bottom junction
         drawRoundRect(
-            brush = Brush.verticalGradient(colors = listOf(Color(0xFFFDE68A), com.example.ui.theme.VibrantAmber)),
+            brush = Brush.verticalGradient(colors = listOf(Color(0xFFFDE68A), Color(0xFFF59E0B))),
             topLeft = Offset(w * 0.44f, h * 0.69f),
             size = Size(w * 0.12f, h * 0.13f),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -603,14 +603,14 @@ fun QuranHifzAuraIcon(
         // Subtle verse lines on both pages
         listOf(0.39f, 0.51f).forEach { yFrac ->
             drawLine(
-                color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.55f),
+                color = Color(0xFF10B981).copy(alpha = 0.55f),
                 start = Offset(w * 0.21f, h * yFrac),
                 end = Offset(w * 0.42f, h * (yFrac + 0.03f)),
                 strokeWidth = 1.4.dp.toPx(),
                 cap = StrokeCap.Round
             )
             drawLine(
-                color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.55f),
+                color = Color(0xFF10B981).copy(alpha = 0.55f),
                 start = Offset(w * 0.58f, h * (yFrac + 0.03f)),
                 end = Offset(w * 0.79f, h * yFrac),
                 strokeWidth = 1.4.dp.toPx(),
@@ -627,7 +627,7 @@ fun QuranHifzAuraIcon(
             lineTo(w * 0.54f, h * 0.74f)
             close()
         }
-        drawPath(ribbon, color = com.example.ui.theme.VibrantAmber)
+        drawPath(ribbon, color = Color(0xFFF59E0B))
     }
 }
 
@@ -657,7 +657,7 @@ fun PrayerLogAuraIcon(
 
         // Golden top clip header
         drawRoundRect(
-            brush = Brush.horizontalGradient(colors = listOf(com.example.ui.theme.VibrantAmber, Color(0xFFFBBF24))),
+            brush = Brush.horizontalGradient(colors = listOf(Color(0xFFF59E0B), Color(0xFFFBBF24))),
             topLeft = Offset(w * 0.34f, h * 0.13f),
             size = Size(w * 0.26f, h * 0.11f),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -733,7 +733,7 @@ fun AdhanDiagAuraIcon(
 
         // Tiny teal active status dot
         drawCircle(color = Color.White, radius = 4.2.dp.toPx(), center = Offset(w * 0.74f, h * 0.26f))
-        drawCircle(color = com.example.ui.theme.VibrantEmerald, radius = 2.9.dp.toPx(), center = Offset(w * 0.74f, h * 0.26f))
+        drawCircle(color = Color(0xFF10B981), radius = 2.9.dp.toPx(), center = Offset(w * 0.74f, h * 0.26f))
     }
 }
 
@@ -756,7 +756,7 @@ fun FullMushafAuraIcon(
 
         // Royal Blue decorated hardcover front
         drawRoundRect(
-            brush = Brush.verticalGradient(colors = listOf(com.example.ui.theme.AccentRoyalBlue, Color(0xFF1E3A8A))),
+            brush = Brush.verticalGradient(colors = listOf(Color(0xFF2563EB), Color(0xFF1E3A8A))),
             topLeft = Offset(w * 0.26f, h * 0.14f),
             size = Size(w * 0.54f, h * 0.67f),
             cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
@@ -773,7 +773,7 @@ fun FullMushafAuraIcon(
         val cx = w * 0.53f
         val cy = h * 0.47f
         drawCircle(
-            brush = Brush.radialGradient(colors = listOf(Color(0xFFFDE68A), com.example.ui.theme.VibrantAmber)),
+            brush = Brush.radialGradient(colors = listOf(Color(0xFFFDE68A), Color(0xFFF59E0B))),
             radius = w * 0.13f,
             center = Offset(cx, cy)
         )

@@ -54,7 +54,7 @@ enum class ChessGameMode(val titleAr: String, val icon: String) {
 enum class BoardTheme(val titleAr: String, val lightColor: Color, val darkColor: Color) {
     CHESS_COM_GREEN("أخضر البطولة (Chess.com)", Color(0xFFEBECD0), Color(0xFF739552)),
     CLASSIC_WOOD("خشب طبيعي كلاسيكي", Color(0xFFF0D9B5), Color(0xFFB58863)),
-    MIDNIGHT_BLUE("أزرق ليلي حديث", com.example.ui.theme.HawasBorderSubtle, Color(0xFF475569))
+    MIDNIGHT_BLUE("أزرق ليلي حديث", Color(0xFFE2E8F0), Color(0xFF475569))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -621,7 +621,7 @@ fun ChessScreen(
                                         Text(pair[0].toNotation(), fontSize = 11.5.sp)
                                         if (pair.size > 1) {
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text(pair[1].toNotation(), fontSize = 11.5.sp, color = com.example.ui.theme.HawasTextSlate)
+                                            Text(pair[1].toNotation(), fontSize = 11.5.sp, color = Color(0xFF64748B))
                                         }
                                     }
                                 }
@@ -782,7 +782,7 @@ fun ChessScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(32.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(theme.darkColor)
                                     .padding(4.dp)
@@ -981,7 +981,7 @@ fun ChessPlayerCard(
                         }
                         if (materialAdvantage > 0) {
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("+$materialAdvantage", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibrantEmerald)
+                            Text("+$materialAdvantage", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
                         }
                     }
                 }
@@ -993,7 +993,7 @@ fun ChessPlayerCard(
                 val secs = timeRemainingSeconds % 60
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (timeRemainingSeconds < 30) Color(0xFFEF4444) else if (isTurn) Color(0xFF1E293B) else com.example.ui.theme.HawasTextSlate
+                    color = if (timeRemainingSeconds < 30) Color(0xFFEF4444) else if (isTurn) Color(0xFF1E293B) else Color(0xFF64748B)
                 ) {
                     Text(
                         String.format("%02d:%02d", mins, secs),

@@ -316,12 +316,12 @@ fun EnglishLearningPathScreen(
                             .fillMaxWidth()
                             .clickable(enabled = isUnlocked) { onSelectUnit(unit.id) },
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isUnlocked) Color.White else com.example.ui.theme.HawasSurfaceSoft
+                            containerColor = if (isUnlocked) Color.White else Color(0xFFF8FAFC)
                         ),
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(
                             1.dp,
-                            if (unit.isRecommendedNow) Color(0xFF7C5CFC) else if (isUnlocked) com.example.ui.theme.HawasBorderSubtle else Color(0xFFF1F5F9)
+                            if (unit.isRecommendedNow) Color(0xFF7C5CFC) else if (isUnlocked) Color(0xFFE2E8F0) else Color(0xFFF1F5F9)
                         )
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
@@ -339,7 +339,7 @@ fun EnglishLearningPathScreen(
                                             else Icons.Default.Lock,
                                             contentDescription = null,
                                             tint = if (unit.isRecommendedNow) Color(0xFF7C5CFC)
-                                            else if (isUnlocked) com.example.ui.theme.VibrantAmber
+                                            else if (isUnlocked) Color(0xFFF59E0B)
                                             else Color(0xFF94A3B8),
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -358,7 +358,7 @@ fun EnglishLearningPathScreen(
                                         Text(
                                             text = "• %${unit.progressPercentage} بتتعلمه",
                                             fontSize = 10.5.sp,
-                                            color = com.example.ui.theme.HawasTextSlate,
+                                            color = Color(0xFF64748B),
                                             fontWeight = FontWeight.Medium,
                                             modifier = Modifier.padding(top = 2.dp)
                                         )
@@ -371,7 +371,7 @@ fun EnglishLearningPathScreen(
                                         text = unit.title,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = if (isUnlocked) Color(0xFF1E1B4B) else com.example.ui.theme.HawasTextSlate
+                                        color = if (isUnlocked) Color(0xFF1E1B4B) else Color(0xFF64748B)
                                     )
 
                                     if (!isUnlocked && unit.prerequisiteText.isNotBlank()) {

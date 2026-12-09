@@ -797,7 +797,7 @@ private fun MushafQuickIndexBottomSheet(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
                                             modifier = Modifier
-                                                .size(40.dp)
+                                                .size(34.dp)
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(QuranPalette.RoyalBlue),
                                             contentAlignment = Alignment.Center
@@ -868,7 +868,7 @@ private fun MushafQuickIndexBottomSheet(
                                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                                         Box(
                                             modifier = Modifier
-                                                .size(40.dp)
+                                                .size(34.dp)
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(QuranPalette.RoyalBlue),
                                             contentAlignment = Alignment.Center

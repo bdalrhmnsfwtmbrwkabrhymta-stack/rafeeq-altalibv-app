@@ -61,7 +61,7 @@ fun AiScheduleSuggestionDialog(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(36.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(DialogSecondarySurface),
                         contentAlignment = Alignment.Center

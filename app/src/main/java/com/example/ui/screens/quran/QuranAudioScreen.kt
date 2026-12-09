@@ -391,7 +391,7 @@ fun QuranAudioTabContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(46.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(QuranPalette.RoyalBlue),
                                 contentAlignment = Alignment.Center
@@ -521,7 +521,7 @@ fun QuranAudioTabContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(46.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(QuranPalette.RoyalBlue),
                                 contentAlignment = Alignment.Center

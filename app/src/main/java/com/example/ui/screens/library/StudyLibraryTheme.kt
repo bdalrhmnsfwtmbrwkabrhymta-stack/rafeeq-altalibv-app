@@ -43,7 +43,7 @@ object StudyLibraryColors {
     val LightCanvasBg = Color(0xFFF7F7F4)
     val LightGridLine = Color(0xFFE6E6DF)
     val LightGridDot = Color(0xFFD4D4CB)
-    val LightInkPrimary = com.example.ui.theme.HawasTextDark
+    val LightInkPrimary = Color(0xFF0F172A)
     val LightInkSecondary = Color(0xFF475569)
     val LightSurfaceCard = Color(0xFFFFFFFF)
     val LightGlassTop = Color(0xD6FFFFFF)      // ~84% frosty white
@@ -59,7 +59,7 @@ object StudyLibraryColors {
     val DarkCanvasBg = Color(0xFF0A0E17)
     val DarkGridLine = Color(0xFF161F30)
     val DarkGridDot = Color(0xFF223049)
-    val DarkInkPrimary = com.example.ui.theme.HawasSurfaceSoft
+    val DarkInkPrimary = Color(0xFFF8FAFC)
     val DarkInkSecondary = Color(0xFF94A3B8)
     val DarkSurfaceCard = Color(0xFF121826)
     val DarkGlassTop = Color(0xCC1B2230)       // ~80% smoked dark glass

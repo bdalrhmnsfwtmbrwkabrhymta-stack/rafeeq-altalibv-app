@@ -118,14 +118,14 @@ import com.example.ui.theme.ReadexProFontFamily
 import kotlin.math.abs
 import kotlin.math.sin
 
-private val BoardPageBg = com.example.ui.theme.HawasSurfaceSoft
+private val BoardPageBg = Color(0xFFF8FAFC)
 private val BoardBorderBlue = Color(0xFF1E4E8C)
 private val BoardRoyalBlue = Color(0xFF1A6FE3)
 private val BoardCharcoal = Color(0xFF1E1B18)
-private val BoardMuted = com.example.ui.theme.HawasTextSlate
-private val BoardGridLine = com.example.ui.theme.HawasBorderSubtle
+private val BoardMuted = Color(0xFF64748B)
+private val BoardGridLine = Color(0xFFE2E8F0)
 private val BoardAmberGold = Color(0xFFD97706)
-private val BoardEmerald = com.example.ui.theme.VibrantEmerald
+private val BoardEmerald = Color(0xFF10B981)
 
 /**
  * سبورة فهيم الذكية (OpenMAIC + Excalidraw):
@@ -1809,7 +1809,7 @@ private fun CompactBoardControlChip(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = modifier.height(34.dp)
     ) {
         Row(
@@ -2009,7 +2009,7 @@ private fun TeacherSequentialChalkboardCard(
                     onClick = { if (revealedStepCount > 1) revealedStepCount-- },
                     enabled = revealedStepCount > 1,
                     shape = RoundedCornerShape(12.dp),
-                    color = if (revealedStepCount > 1) com.example.ui.theme.HawasSurfaceSoft else Color(0xFFF1F5F9),
+                    color = if (revealedStepCount > 1) Color(0xFFF8FAFC) else Color(0xFFF1F5F9),
                     border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                     modifier = Modifier.testTag("chalkboard_prev_step_btn")
                 ) {

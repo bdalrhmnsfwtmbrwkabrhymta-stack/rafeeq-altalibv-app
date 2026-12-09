@@ -332,7 +332,7 @@ fun RealisticAnimatedAdhanScreen(
                             shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AdhanWarmGold,
-                                contentColor = com.example.ui.theme.HawasTextDark
+                                contentColor = Color(0xFF0F172A)
                             ),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
                             modifier = Modifier
@@ -584,7 +584,7 @@ private fun PostAdhanDuaGlassCard() {
                 fontSize = 15.5.sp,
                 lineHeight = 26.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = com.example.ui.theme.HawasSurfaceSoft,
+                color = Color(0xFFF8FAFC),
                 textAlign = TextAlign.Center
             )
         }

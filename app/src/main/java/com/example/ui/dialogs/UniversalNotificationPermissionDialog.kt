@@ -364,7 +364,7 @@ fun UniversalNotificationPermissionDialog(
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isAllFullyConfigured) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.primary
+                            containerColor = if (isAllFullyConfigured) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
                         ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                         modifier = Modifier
@@ -500,10 +500,10 @@ private fun PermissionItemCard(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = if (isGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = if (isGranted) Color(0xFF10B981).copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         border = BorderStroke(
             1.2.dp,
-            if (isGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.6f)
+            if (isGranted) Color(0xFF10B981).copy(alpha = 0.6f)
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         ),
         modifier = Modifier
@@ -525,14 +525,14 @@ private fun PermissionItemCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (isGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
+                    color = if (isGranted) Color(0xFF10B981).copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
                     modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isGranted) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (isGranted) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -564,7 +564,7 @@ private fun PermissionItemCard(
             if (isGranted) {
                 Surface(
                     shape = CircleShape,
-                    color = com.example.ui.theme.VibrantEmerald,
+                    color = Color(0xFF10B981),
                     modifier = Modifier.size(28.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {

@@ -185,7 +185,7 @@ fun ZakatCalculatorScreen(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = Color.White,
-                        border = BorderStroke(1.5.dp, com.example.ui.theme.HawasBorderSubtle),
+                        border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
                         shadowElevation = 2.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -213,7 +213,7 @@ fun ZakatCalculatorScreen(
                                 onValueChange = { goldGramPriceCurrent = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("أدخل سعر الجرام الحالي") },
-                                trailingIcon = { Text("ج.م / جرام", fontSize = 12.sp, color = com.example.ui.theme.HawasTextSlate, modifier = Modifier.padding(end = 12.dp)) },
+                                trailingIcon = { Text("ج.م / جرام", fontSize = 12.sp, color = Color(0xFF64748B), modifier = Modifier.padding(end = 12.dp)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 shape = RoundedCornerShape(12.dp),
                                 singleLine = true
@@ -353,7 +353,7 @@ fun ZakatCalculatorScreen(
                             text = "كيفية حساب الزكاة وشروطها الشرعية",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = com.example.ui.theme.HawasTextDark
+                            color = Color(0xFF0F172A)
                         )
                     }
                     Spacer(modifier = Modifier.height(14.dp))
@@ -442,14 +442,14 @@ fun ZakatCalculatorScreen(
                             Text(
                                 text = "مقدار الزكاة الواجبة (2.5%):",
                                 fontSize = 13.sp,
-                                color = if (hasReachedNisab) Color.White.copy(alpha = 0.85f) else com.example.ui.theme.HawasTextSlate
+                                color = if (hasReachedNisab) Color.White.copy(alpha = 0.85f) else Color(0xFF64748B)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = if (hasReachedNisab) "${nf.format(zakatDue)} ج.م" else "0.00 ج.م",
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Black,
-                                color = if (hasReachedNisab) Color(0xFFFFD54F) else com.example.ui.theme.HawasTextDark
+                                color = if (hasReachedNisab) Color(0xFFFFD54F) else Color(0xFF0F172A)
                             )
                         }
                     }
@@ -496,7 +496,7 @@ fun ZakatSectionCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 1.5.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -505,12 +505,12 @@ fun ZakatSectionCard(
                 text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = com.example.ui.theme.HawasTextDark
+                color = Color(0xFF0F172A)
             )
             Text(
                 text = subtitle,
                 fontSize = 11.5.sp,
-                color = com.example.ui.theme.HawasTextSlate
+                color = Color(0xFF64748B)
             )
             Spacer(modifier = Modifier.height(12.dp))
             content()
@@ -541,7 +541,7 @@ fun ZakatInputField(
                 Text(
                     text = unit,
                     fontSize = 12.sp,
-                    color = com.example.ui.theme.HawasTextSlate,
+                    color = Color(0xFF64748B),
                     modifier = Modifier.padding(end = 12.dp)
                 )
             },
@@ -560,6 +560,6 @@ fun ResultDetailRow(label: String, value: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = label, fontSize = 12.5.sp, color = Color(0xFF475569))
-        Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.HawasTextDark)
+        Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
     }
 }

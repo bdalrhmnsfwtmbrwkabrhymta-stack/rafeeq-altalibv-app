@@ -259,7 +259,7 @@ fun PrayerCountdownLocationBar(
                         text = "الموقع الحالي",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = com.example.ui.theme.HawasTextSlate
+                        color = Color(0xFF64748B)
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -291,8 +291,8 @@ fun PrayerCountdownLocationBar(
             // Left: Real-time Countdown Timer Box
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = com.example.ui.theme.HawasSurfaceSoft,
-                border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+                color = Color(0xFFF8FAFC),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),

@@ -43,9 +43,9 @@ import com.example.ui.theme.ReadexProFontFamily
 
 private val TableHeaderBlue = Color(0xFF1A6FE3)
 private val TableBorderGray = Color(0xFFCBD5E1)
-private val TableAltRowBg = com.example.ui.theme.HawasSurfaceSoft
+private val TableAltRowBg = Color(0xFFF8FAFC)
 private val TableInk = Color(0xFF1E1B18)
-private val TableEmerald = com.example.ui.theme.VibrantEmerald
+private val TableEmerald = Color(0xFF10B981)
 
 /**
  * بطاقة الجداول الموحدة والمنظمة في «فهيم»:

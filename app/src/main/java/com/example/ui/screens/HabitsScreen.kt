@@ -989,7 +989,7 @@ fun HabitConfigurationSheetContent(
                 Text(
                     text = "صوت عالي حتى والتطبيق مغلق",
                     fontSize = 11.sp,
-                    color = com.example.ui.theme.VibrantEmerald,
+                    color = Color(0xFF10B981),
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -1013,8 +1013,8 @@ fun HabitConfigurationSheetContent(
                     val isSelected = selectedSound == code
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) Color(0xFF7C3AED) else com.example.ui.theme.HawasSurfaceSoft,
-                        border = BorderStroke(1.dp, if (isSelected) Color(0xFF6D28D9) else com.example.ui.theme.HawasBorderSubtle),
+                        color = if (isSelected) Color(0xFF7C3AED) else Color(0xFFF8FAFC),
+                        border = BorderStroke(1.dp, if (isSelected) Color(0xFF6D28D9) else Color(0xFFE2E8F0)),
                         modifier = Modifier.clickable {
                             onSoundChanged(code)
                             try {
@@ -1615,7 +1615,7 @@ fun ActiveHabitsView(
                                 Icon(
                                     imageVector = Icons.Default.LocalFireDepartment,
                                     contentDescription = null,
-                                    tint = com.example.ui.theme.VibrantAmber,
+                                    tint = Color(0xFFF59E0B),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))

@@ -142,7 +142,7 @@ enum class AstraTutorPersona(
         nameAr = "باز",
         taglineAr = "مرح ونشيط، يحفّزك دائماً",
         sampleSpeechAr = "يلا بينا يا بطل! أنا باز، هنخلي المذاكرة ممتعة وسريعة وهنقفل الامتحان سوا بإذن الله!",
-        accentColor = com.example.ui.theme.VibrantAmber,
+        accentColor = Color(0xFFF59E0B),
         suitGlowColor = Color(0xFFD97706),
         ttsPitch = 1.08f,
         ttsRate = 1.12f

@@ -46,7 +46,7 @@ fun AddonsScreen(
             title = "القاموس الإنجليزي",
             route = "dictionary",
             icon = Icons.Default.AutoStories,
-            iconBgColor = com.example.ui.theme.AccentRoyalBlue // Royal Blue Dictionary
+            iconBgColor = Color(0xFF2563EB) // Royal Blue Dictionary
         ),
         AddonItem(
             id = "translate",
@@ -102,7 +102,7 @@ fun AddonsScreen(
             title = "حاسبة الزكاة",
             route = "zakat",
             icon = Icons.Default.Paid,
-            iconBgColor = com.example.ui.theme.VibrantAmber // Amber Gold Coins
+            iconBgColor = Color(0xFFF59E0B) // Amber Gold Coins
         ),
         AddonItem(
             id = "qibla",
@@ -123,7 +123,7 @@ fun AddonsScreen(
             title = "أذكار ومواقيت",
             route = "prayer",
             icon = Icons.Default.Mosque,
-            iconBgColor = com.example.ui.theme.VibrantEmerald // Emerald Green Dhikr
+            iconBgColor = Color(0xFF10B981) // Emerald Green Dhikr
         ),
         AddonItem(
             id = "chemistry",
@@ -158,7 +158,7 @@ fun AddonsScreen(
             title = "مخزن الأفكار",
             route = "idea_vault",
             icon = Icons.Default.Lightbulb,
-            iconBgColor = com.example.ui.theme.VibrantAmber, // Warm Amber Lightbulb
+            iconBgColor = Color(0xFFF59E0B), // Warm Amber Lightbulb
             badge = "جديد"
         ),
         AddonItem(

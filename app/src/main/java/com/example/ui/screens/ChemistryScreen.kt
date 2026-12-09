@@ -54,7 +54,7 @@ val PERIODIC_TABLE = listOf(
     ChemicalElement(10, "Ne", "نيون", "Neon", 20.180, "غازات نبيلة", Color(0xFFA855F7), "[He] 2s² 2p⁶", 2, 18),
     ChemicalElement(11, "Na", "صوديوم", "Sodium", 22.990, "فلزات قلوية", Color(0xFFEF4444), "[Ne] 3s¹", 3, 1),
     ChemicalElement(12, "Mg", "ماغنسيوم", "Magnesium", 24.305, "فلزات قلوية ترابية", Color(0xFFF97316), "[Ne] 3s²", 3, 2),
-    ChemicalElement(13, "Al", "ألومنيوم", "Aluminium", 26.982, "فلزات انتقالية ضعيفة", com.example.ui.theme.HawasTextSlate, "[Ne] 3s² 3p¹", 3, 13),
+    ChemicalElement(13, "Al", "ألومنيوم", "Aluminium", 26.982, "فلزات انتقالية ضعيفة", Color(0xFF64748B), "[Ne] 3s² 3p¹", 3, 13),
     ChemicalElement(14, "Si", "سيليكون", "Silicon", 28.085, "شبه فلزات", Color(0xFFEAB308), "[Ne] 3s² 3p²", 3, 14),
     ChemicalElement(15, "P", "فوسفور", "Phosphorus", 30.974, "لا فلزات", Color(0xFF22C55E), "[Ne] 3s² 3p³", 3, 15),
     ChemicalElement(16, "S", "كبريت", "Sulfur", 32.06, "لا فلزات", Color(0xFF22C55E), "[Ne] 3s² 3p⁴", 3, 16),

@@ -43,19 +43,19 @@ import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 
 object QuranPalette {
-    val Background = com.example.ui.theme.HawasSurfaceSoft
+    val Background = Color(0xFFF8FAFC)
     val Surface = Color(0xFFFFFFFF)
-    val Border = com.example.ui.theme.HawasBorderSubtle
+    val Border = Color(0xFFE2E8F0)
     val RoyalBlue = Color(0xFF1A6FE3)
     val RoyalBlueDark = Color(0xFF1356B5)
     val RoyalBlueSoft = Color(0xFFEFF6FF)
     val RoyalBlueTint = Color(0xFFBFDBFE)
-    val NavyInk = com.example.ui.theme.HawasTextDark
+    val NavyInk = Color(0xFF0F172A)
     val SlateBody = Color(0xFF475569)
-    val SlateMuted = com.example.ui.theme.HawasTextSlate
+    val SlateMuted = Color(0xFF64748B)
     val GoldAccent = Color(0xFFD97706)
     val GoldSoft = Color(0xFFFEF3C7)
-    val GoldBorder = com.example.ui.theme.VibrantAmber
+    val GoldBorder = Color(0xFFF59E0B)
     val HeroGradient = Brush.linearGradient(
         colors = listOf(Color(0xFF1A6FE3), Color(0xFF155BC0))
     )

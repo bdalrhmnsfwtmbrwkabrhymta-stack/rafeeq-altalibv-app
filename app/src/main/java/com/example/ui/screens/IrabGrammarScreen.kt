@@ -225,7 +225,7 @@ fun IrabGrammarScreen(
                 Surface(
                     shape = RoundedCornerShape(28.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                     shadowElevation = 2.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -255,7 +255,7 @@ fun IrabGrammarScreen(
                                 Icon(
                                     imageVector = Icons.Default.FitnessCenter,
                                     contentDescription = null,
-                                    tint = if (activeTab == "EXERCISE") Color.White else com.example.ui.theme.HawasTextSlate,
+                                    tint = if (activeTab == "EXERCISE") Color.White else Color(0xFF64748B),
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -263,7 +263,7 @@ fun IrabGrammarScreen(
                                     text = "تمرين",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (activeTab == "EXERCISE") Color.White else com.example.ui.theme.HawasTextSlate
+                                    color = if (activeTab == "EXERCISE") Color.White else Color(0xFF64748B)
                                 )
                             }
                         }
@@ -286,13 +286,13 @@ fun IrabGrammarScreen(
                                     text = "إعراب",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (activeTab == "IRAB") Color.White else com.example.ui.theme.HawasTextSlate
+                                    color = if (activeTab == "IRAB") Color.White else Color(0xFF64748B)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
                                     imageVector = Icons.Default.Spellcheck,
                                     contentDescription = null,
-                                    tint = if (activeTab == "IRAB") Color.White else com.example.ui.theme.HawasTextSlate,
+                                    tint = if (activeTab == "IRAB") Color.White else Color(0xFF64748B),
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -341,7 +341,7 @@ fun IrabGrammarScreen(
                         text = "اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكمان «ليه» اتعربت كده 😉",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = com.example.ui.theme.HawasTextSlate,
+                        color = Color(0xFF64748B),
                         textAlign = TextAlign.Center,
                         lineHeight = 22.sp,
                         modifier = Modifier.padding(horizontal = 12.dp)
@@ -355,7 +355,7 @@ fun IrabGrammarScreen(
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = Color.White,
-                        border = BorderStroke(1.5.dp, if (inputText.isNotBlank()) PurplePrimary.copy(alpha = 0.6f) else com.example.ui.theme.HawasBorderSubtle),
+                        border = BorderStroke(1.5.dp, if (inputText.isNotBlank()) PurplePrimary.copy(alpha = 0.6f) else Color(0xFFE2E8F0)),
                         shadowElevation = 3.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -490,7 +490,7 @@ fun IrabGrammarScreen(
                         text = "أمثلة شائعة وسريعة للإعراب:",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = com.example.ui.theme.HawasTextSlate,
+                        color = Color(0xFF64748B),
                         modifier = Modifier
                             .align(Alignment.Start)
                             .padding(bottom = 6.dp)
@@ -611,7 +611,7 @@ fun IrabGrammarScreen(
                             text = "$tutorialStep/2",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = com.example.ui.theme.HawasTextSlate
+                            color = Color(0xFF64748B)
                         )
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -701,7 +701,7 @@ fun IrabGrammarScreen(
                             text = "تخطي الشرح",
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = com.example.ui.theme.HawasTextSlate
+                            color = Color(0xFF64748B)
                         )
                     }
                 }
@@ -818,7 +818,7 @@ fun SuggestionPillChip(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 1.dp,
         modifier = modifier.height(44.dp)
     ) {
@@ -902,7 +902,7 @@ fun IrabResultDetailsCard(
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
                                 contentDescription = "نسخ الإعراب",
-                                tint = com.example.ui.theme.HawasTextSlate,
+                                tint = Color(0xFF64748B),
                                 modifier = Modifier.size(19.dp)
                             )
                         }
@@ -913,7 +913,7 @@ fun IrabResultDetailsCard(
                             Icon(
                                 imageVector = Icons.Default.Share,
                                 contentDescription = "مشاركة",
-                                tint = com.example.ui.theme.VibrantEmerald,
+                                tint = Color(0xFF10B981),
                                 modifier = Modifier.size(19.dp)
                             )
                         }
@@ -936,7 +936,7 @@ fun IrabResultDetailsCard(
                     Text(
                         text = "💡 ${result.generalMeaning}",
                         fontSize = 13.sp,
-                        color = com.example.ui.theme.HawasTextSlate,
+                        color = Color(0xFF64748B),
                         lineHeight = 20.sp
                     )
                 }
@@ -968,7 +968,7 @@ fun WordIrabBreakdownCard(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1080,7 +1080,7 @@ fun WordIrabBreakdownCard(
                 Text(
                     text = "📌 ملاحظات: ${word.subNotes}",
                     fontSize = 11.5.sp,
-                    color = com.example.ui.theme.HawasTextSlate
+                    color = Color(0xFF64748B)
                 )
             }
         }
@@ -1141,7 +1141,7 @@ fun GrammarQuizSection(
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = Color.White,
-            border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
             shadowElevation = 3.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1189,9 +1189,9 @@ fun GrammarQuizSection(
 
             val optionBorder = when {
                 !hasAnswered && isSelected -> BorderStroke(1.5.dp, PurplePrimary)
-                hasAnswered && isCorrect -> BorderStroke(2.dp, com.example.ui.theme.VibrantEmerald)
+                hasAnswered && isCorrect -> BorderStroke(2.dp, Color(0xFF10B981))
                 hasAnswered && isSelected && !isCorrect -> BorderStroke(2.dp, Color(0xFFEF4444))
-                else -> BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+                else -> BorderStroke(1.dp, Color(0xFFE2E8F0))
             }
 
             Surface(

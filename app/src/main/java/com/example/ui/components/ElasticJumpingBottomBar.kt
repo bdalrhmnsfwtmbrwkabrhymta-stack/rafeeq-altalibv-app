@@ -60,7 +60,7 @@ fun ElasticJumpingBottomBar(
         (it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f) < 0.45f
     }
     val barBgColor = if (isDarkSurface) Color(0xFF1E293B) else Color(0xFFFFFFFF)
-    val barBorderColor = if (isDarkSurface) Color(0xFF334155) else com.example.ui.theme.HawasBorderSubtle
+    val barBorderColor = if (isDarkSurface) Color(0xFF334155) else Color(0xFFE2E8F0)
     val inactiveIconColor = if (isDarkSurface) Color(0xFFCBD5E1) else Color(0xFF1E1B18)
     val activeLabelColor = if (isDarkSurface) Color(0xFF38BDF8) else Color(0xFF1A6FE3)
 
@@ -242,7 +242,7 @@ fun ElasticJumpingBottomBar(
             val shadowRadiusX = ballRadius * lerp(0.55f, 0.96f, heightRatio)
             val shadowRadiusY = ballRadius * lerp(0.14f, 0.28f, heightRatio)
             drawOval(
-                color = com.example.ui.theme.HawasTextDark.copy(alpha = lerp(0.08f, 0.24f, heightRatio)),
+                color = Color(0xFF0F172A).copy(alpha = lerp(0.08f, 0.24f, heightRatio)),
                 topLeft = Offset(
                     x = ballX - shadowRadiusX,
                     y = restingBallY + ballRadius * 0.85f
@@ -267,7 +267,7 @@ fun ElasticJumpingBottomBar(
                     colors = listOf(
                         Color(0xFF38BDF8), // Luminous sky blue top highlight
                         Color(0xFF1A6FE3), // Royal brand blue core
-                        com.example.ui.theme.HawasTextDark  // Deep navy rim shading
+                        Color(0xFF0F172A)  // Deep navy rim shading
                     ),
                     center = Offset(ballX - ballRadius * 0.26f, ballY - ballRadius * 0.34f),
                     radius = ballRadius * 1.48f

@@ -419,7 +419,7 @@ fun GlassFolderCard(
                     else -> {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (palette.isDark) Color.White.copy(alpha = 0.14f) else com.example.ui.theme.HawasTextDark.copy(alpha = 0.08f),
+                            color = if (palette.isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.08f),
                             border = BorderStroke(1.dp, palette.glassBorder),
                             modifier = Modifier.size(36.dp)
                         ) {

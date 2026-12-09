@@ -52,7 +52,7 @@ fun FahimMindMapCanvas(
             .testTag("fahim_mindmap_card"),
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
-        border = BorderStroke(1.2.dp, com.example.ui.theme.HawasBorderSubtle),
+        border = BorderStroke(1.2.dp, Color(0xFFE2E8F0)),
         shadowElevation = 2.dp
     ) {
         Column(

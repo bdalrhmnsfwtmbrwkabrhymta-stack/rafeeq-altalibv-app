@@ -184,7 +184,7 @@ fun EnglishMyPlanScreen(
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
                                         contentDescription = null,
-                                        tint = com.example.ui.theme.VibrantEmerald,
+                                        tint = Color(0xFF10B981),
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
@@ -366,7 +366,7 @@ fun EnglishMyPlanScreen(
                             Text(
                                 text = "تقدير من إتقانك الحقيقي، بيتحدث كل يوم — مش وعد.",
                                 fontSize = 11.5.sp,
-                                color = com.example.ui.theme.HawasTextSlate,
+                                color = Color(0xFF64748B),
                                 textAlign = TextAlign.End,
                                 modifier = Modifier.fillMaxWidth()
                             )

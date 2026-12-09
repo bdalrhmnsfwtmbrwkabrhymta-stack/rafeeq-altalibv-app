@@ -648,15 +648,15 @@ fun DeckCardItem(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (dueCards.isNotEmpty()) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, if (dueCards.isNotEmpty()) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.4f) else Color.Transparent)
+                        color = if (dueCards.isNotEmpty()) Color(0xFF10B981).copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = BorderStroke(1.dp, if (dueCards.isNotEmpty()) Color(0xFF10B981).copy(alpha = 0.4f) else Color.Transparent)
                     ) {
                         Text(
                             text = if (isEnglish) "Due: ${dueCards.size}" else "مستحق للمراجعة: ${dueCards.size}",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (dueCards.isNotEmpty()) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (dueCards.isNotEmpty()) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 

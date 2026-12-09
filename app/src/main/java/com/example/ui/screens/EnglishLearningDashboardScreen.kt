@@ -471,7 +471,7 @@ fun DashboardContent(
                     Text(
                         text = progressLabel,
                         fontSize = 11.5.sp,
-                        color = com.example.ui.theme.HawasTextSlate,
+                        color = Color(0xFF64748B),
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -482,7 +482,7 @@ fun DashboardContent(
                             .height(8.dp)
                             .clip(CircleShape),
                         color = Color(0xFF7C5CFC),
-                        trackColor = com.example.ui.theme.HawasBorderSubtle
+                        trackColor = Color(0xFFE2E8F0)
                     )
                 }
             }
@@ -511,18 +511,18 @@ fun DashboardContent(
                                 .background(Color(0xFFFEF3C7), shape = CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = com.example.ui.theme.VibrantAmber)
+                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFF59E0B))
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
-                            Text("مرشح ليك", fontSize = 11.sp, color = com.example.ui.theme.VibrantAmber, fontWeight = FontWeight.Bold)
+                            Text("مرشح ليك", fontSize = 11.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
                             Text(
                                 text = "حرف A",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF1E1B4B)
                             )
-                            Text("حرف A • 4 دقائق • 4 تمارين", fontSize = 11.5.sp, color = com.example.ui.theme.HawasTextSlate)
+                            Text("حرف A • 4 دقائق • 4 تمارين", fontSize = 11.5.sp, color = Color(0xFF64748B))
                         }
                     }
                     
@@ -549,7 +549,7 @@ fun DashboardContent(
                         .weight(1f)
                         .height(80.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
-                        .border(1.dp, com.example.ui.theme.HawasBorderSubtle, RoundedCornerShape(16.dp))
+                        .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                         .clickable { onNavigateToScreen(EnglishSubScreen.MistakeTrackerScreen) }
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
@@ -566,7 +566,7 @@ fun DashboardContent(
                         .weight(1f)
                         .height(80.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
-                        .border(1.dp, com.example.ui.theme.HawasBorderSubtle, RoundedCornerShape(16.dp))
+                        .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                         .clickable { onNavigateToScreen(EnglishSubScreen.ReviewHub) }
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
@@ -583,13 +583,13 @@ fun DashboardContent(
                         .weight(1f)
                         .height(80.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
-                        .border(1.dp, com.example.ui.theme.HawasBorderSubtle, RoundedCornerShape(16.dp))
+                        .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                         .clickable { onNavigateToScreen(EnglishSubScreen.DailyExercises) }
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = com.example.ui.theme.VibrantEmerald, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("تمرين النهارده", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E1B4B))
                     }
@@ -678,7 +678,7 @@ fun DashboardContent(
                     title = "الاستماع",
                     subtitle = "متقن من ٢٥ درس • مفتوح",
                     icon = Icons.Default.Headset,
-                    iconBg = com.example.ui.theme.HawasSurfaceSoft,
+                    iconBg = Color(0xFFF8FAFC),
                     iconColor = Color(0xFF475569),
                     isLocked = userLevelCode == 0,
                     onClick = { onNavigateToScreen(EnglishSubScreen.ListeningComprehension) }
@@ -728,7 +728,7 @@ fun DashboardContent(
                     title = "مركز المراجعة",
                     subtitle = "مافيش حاجة مستحقة دلوقتي",
                     icon = Icons.Default.PublishedWithChanges,
-                    iconBg = com.example.ui.theme.HawasSurfaceSoft,
+                    iconBg = Color(0xFFF8FAFC),
                     iconColor = Color(0xFF475569),
                     isLocked = false,
                     onClick = { onNavigateToScreen(EnglishSubScreen.ReviewHub) }
@@ -811,7 +811,7 @@ fun DashboardListItem(
                     Text(
                         text = subtitle,
                         fontSize = 11.5.sp,
-                        color = com.example.ui.theme.HawasTextSlate
+                        color = Color(0xFF64748B)
                     )
                 }
             }
@@ -943,7 +943,7 @@ fun LevelAssessmentQuizContent(
                 text = progressSteps[questionIndex],
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = com.example.ui.theme.HawasTextSlate
+                color = Color(0xFF64748B)
             )
             
             // Miniature linear indicator matching screenshots
@@ -1067,7 +1067,7 @@ fun LevelAssessmentResultContent(
         Icon(
             imageVector = Icons.Default.CheckCircle,
             contentDescription = null,
-            tint = com.example.ui.theme.VibrantEmerald,
+            tint = Color(0xFF10B981),
             modifier = Modifier.size(72.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -1091,13 +1091,13 @@ fun LevelAssessmentResultContent(
                 .padding(horizontal = 16.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("مستواك الحالي المعتمد:", fontSize = 12.sp, color = com.example.ui.theme.HawasTextSlate)
+                Text("مستواك الحالي المعتمد:", fontSize = 12.sp, color = Color(0xFF64748B))
                 Text(
                     text = levels[userLevelCode],
                     fontSize = 18.sp,
@@ -1239,7 +1239,7 @@ fun ChallengeRoomContent() {
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -1269,7 +1269,7 @@ fun ChallengeRoomContent() {
                             Icon(
                                 Icons.Default.WorkspacePremium,
                                 contentDescription = null,
-                                tint = com.example.ui.theme.VibrantAmber,
+                                tint = Color(0xFFF59E0B),
                                 modifier = Modifier
                                     .size(18.dp)
                                     .align(Alignment.TopEnd)
@@ -1330,7 +1330,7 @@ fun MistakeTrackerContent(userMistakes: List<String>) {
             Icon(
                 imageVector = Icons.Default.SentimentVerySatisfied,
                 contentDescription = null,
-                tint = com.example.ui.theme.VibrantEmerald,
+                tint = Color(0xFF10B981),
                 modifier = Modifier.size(72.dp)
             )
             Spacer(modifier = Modifier.height(14.dp))
@@ -1344,7 +1344,7 @@ fun MistakeTrackerContent(userMistakes: List<String>) {
             Text(
                 text = "أول ما تغلط في تمرين، الغلطة بتتسجل هنا بسببها.",
                 fontSize = 13.sp,
-                color = com.example.ui.theme.HawasTextSlate,
+                color = Color(0xFF64748B),
                 textAlign = TextAlign.Center
             )
         }
@@ -1418,7 +1418,7 @@ fun AiTutorContent(speak: (String) -> Unit) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = if (isUser) Color(0xFF7C5CFC) else Color.White),
                         shape = RoundedCornerShape(16.dp),
-                        border = if (isUser) null else BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+                        border = if (isUser) null else BorderStroke(1.dp, Color(0xFFE2E8F0))
                     ) {
                         Text(
                             text = msg.first,
@@ -1520,14 +1520,14 @@ fun MyPlanContent() {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("الخطوة ${currentSessionStep + 1} من ٤", fontSize = 12.sp, color = Color(0xFF7C5CFC), fontWeight = FontWeight.Bold)
-                        Text("مستوى A2", fontSize = 12.sp, color = com.example.ui.theme.VibrantEmerald, fontWeight = FontWeight.Bold)
+                        Text("مستوى A2", fontSize = 12.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(
                         progress = { (currentSessionStep + 1) / 4f },
                         modifier = Modifier.fillMaxWidth().height(6.dp),
                         color = Color(0xFF7C5CFC),
-                        trackColor = com.example.ui.theme.HawasBorderSubtle
+                        trackColor = Color(0xFFE2E8F0)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
@@ -1561,7 +1561,7 @@ fun MyPlanContent() {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(com.example.ui.theme.HawasSurfaceSoft)
+            .background(Color(0xFFF8FAFC))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -1609,7 +1609,7 @@ fun MyPlanContent() {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -1629,7 +1629,7 @@ fun MyPlanContent() {
                         trackColor = Color(0xFFEEF2FF)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("تم إنجاز ٤٥% من خريطة الطريق الإجمالية لتعلم الإنجليزية.", fontSize = 11.5.sp, color = com.example.ui.theme.HawasTextSlate)
+                    Text("تم إنجاز ٤٥% من خريطة الطريق الإجمالية لتعلم الإنجليزية.", fontSize = 11.5.sp, color = Color(0xFF64748B))
                 }
             }
         }
@@ -1644,7 +1644,7 @@ fun MyPlanContent() {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1655,14 +1655,14 @@ fun MyPlanContent() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = com.example.ui.theme.VibrantEmerald, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text("١. قواعد: المضارع والماضي البسيط (٥ د)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                                Text("شرح وتطبيق أمثلة يومية", fontSize = 11.sp, color = com.example.ui.theme.HawasTextSlate)
+                                Text("شرح وتطبيق أمثلة يومية", fontSize = 11.sp, color = Color(0xFF64748B))
                             }
                         }
-                        Text("مكتمل ✅", fontSize = 11.sp, color = com.example.ui.theme.VibrantEmerald, fontWeight = FontWeight.Bold)
+                        Text("مكتمل ✅", fontSize = 11.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
                     }
 
                     HorizontalDivider(color = Color(0xFFF1F5F9))
@@ -1678,7 +1678,7 @@ fun MyPlanContent() {
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text("٢. كلمات: ٢٠ كلمة جديدة من A2 (٤ د)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                                Text("حفظ بالصور والنطق التفاعلي", fontSize = 11.sp, color = com.example.ui.theme.HawasTextSlate)
+                                Text("حفظ بالصور والنطق التفاعلي", fontSize = 11.sp, color = Color(0xFF64748B))
                             }
                         }
                         Text("جاري التعلم ⚡", fontSize = 11.sp, color = Color(0xFF7C5CFC), fontWeight = FontWeight.Bold)
@@ -1696,7 +1696,7 @@ fun MyPlanContent() {
                             Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
-                                Text("٣. نطق: اختبار الثنائيات /b/ و /p/ (٣ د)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.HawasTextSlate)
+                                Text("٣. نطق: اختبار الثنائيات /b/ و /p/ (٣ د)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
                                 Text("تقييم الصوت الذكي بالـ AI", fontSize = 11.sp, color = Color(0xFF94A3B8))
                             }
                         }
@@ -1715,7 +1715,7 @@ fun MyPlanContent() {
                             Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
-                                Text("٤. استماع: محادثة طلب القهوة (٣ د)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.HawasTextSlate)
+                                Text("٤. استماع: محادثة طلب القهوة (٣ د)", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
                                 Text("سماع الاستجابة والأسئلة السريعة", fontSize = 11.sp, color = Color(0xFF94A3B8))
                             }
                         }
@@ -1765,20 +1765,20 @@ fun AnalyticsDashboardContent() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(com.example.ui.theme.HawasSurfaceSoft)
+            .background(Color(0xFFF8FAFC))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Card(
             colors = CardDefaults.cardColors(containerColor = Color.White),
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("لوحة المتابعة والنشاط (14-Day Heatmap)", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF1E1B4B))
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("متابعة الاستمرارية اليومية وإجمالي الساعات المنجزة.", fontSize = 12.sp, color = com.example.ui.theme.HawasTextSlate)
+                Text("متابعة الاستمرارية اليومية وإجمالي الساعات المنجزة.", fontSize = 12.sp, color = Color(0xFF64748B))
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
@@ -1791,10 +1791,10 @@ fun AnalyticsDashboardContent() {
                                 modifier = Modifier
                                     .width(14.dp)
                                     .height(if (index % 2 == 0) 48.dp else 16.dp)
-                                    .background(if (index % 2 == 0) com.example.ui.theme.VibrantEmerald else Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
+                                    .background(if (index % 2 == 0) Color(0xFF10B981) else Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("${index + 1}", fontSize = 9.sp, color = com.example.ui.theme.HawasTextSlate)
+                            Text("${index + 1}", fontSize = 9.sp, color = Color(0xFF64748B))
                         }
                     }
                 }
@@ -1810,7 +1810,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(com.example.ui.theme.HawasSurfaceSoft)
+            .background(Color(0xFFF8FAFC))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1842,7 +1842,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
 
                         Button(
                             onClick = { onSelectLesson(EnglishSubScreen.LevelAssessmentIntro) },
-                            colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.VibrantPurple),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C5CE7)),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Text("تحديد المستوى 🎯", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
@@ -1869,7 +1869,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                                 label,
                                 fontSize = 12.sp,
                                 fontWeight = if (selectedLevelTab == idx) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedLevelTab == idx) Color(0xFF7C5CFC) else com.example.ui.theme.HawasTextSlate
+                                color = if (selectedLevelTab == idx) Color(0xFF7C5CFC) else Color(0xFF64748B)
                             )
                         }
                     )
@@ -1888,7 +1888,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                     Text("مستوى A1 (أساسيات اللغة الإنجليزية)", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF1E1B4B))
                     Button(
                         onClick = { onSelectLesson(EnglishSubScreen.LevelAssessmentIntro) },
-                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.VibrantEmerald),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.heightIn(min = 32.dp)
                     ) {
@@ -1912,7 +1912,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                             .clickable { onSelectLesson(EnglishSubScreen.RecommendedLessonTutorial(0)) },
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, if (isStart) Color(0xFF7C5CFC) else com.example.ui.theme.HawasBorderSubtle)
+                        border = BorderStroke(1.dp, if (isStart) Color(0xFF7C5CFC) else Color(0xFFE2E8F0))
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -1922,7 +1922,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(unit.first, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E1B4B))
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(unit.second, fontSize = 11.5.sp, color = com.example.ui.theme.HawasTextSlate)
+                                Text(unit.second, fontSize = 11.5.sp, color = Color(0xFF64748B))
                             }
                             Box(
                                 modifier = Modifier
@@ -1936,7 +1936,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                                     unit.third,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isDone) Color(0xFF059669) else if (isStart) com.example.ui.theme.VibrantPurple else Color(0xFF475569)
+                                    color = if (isDone) Color(0xFF059669) else if (isStart) Color(0xFF6C5CE7) else Color(0xFF475569)
                                 )
                             }
                         }
@@ -1981,9 +1981,9 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                             .clickable(enabled = isUnlocked) {
                                 onSelectLesson(EnglishSubScreen.GrammarMap)
                             },
-                        colors = CardDefaults.cardColors(containerColor = if (isUnlocked) Color.White else com.example.ui.theme.HawasSurfaceSoft),
+                        colors = CardDefaults.cardColors(containerColor = if (isUnlocked) Color.White else Color(0xFFF8FAFC)),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, if (isUnlocked) com.example.ui.theme.HawasBorderSubtle else Color(0xFFF1F5F9))
+                        border = BorderStroke(1.dp, if (isUnlocked) Color(0xFFE2E8F0) else Color(0xFFF1F5F9))
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -1991,8 +1991,8 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(unit.first, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isUnlocked) Color(0xFF1E1B4B) else com.example.ui.theme.HawasTextSlate)
-                                Text(unit.second, fontSize = 11.5.sp, color = if (isUnlocked) com.example.ui.theme.HawasTextSlate else Color(0xFF94A3B8))
+                                Text(unit.first, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isUnlocked) Color(0xFF1E1B4B) else Color(0xFF64748B))
+                                Text(unit.second, fontSize = 11.5.sp, color = if (isUnlocked) Color(0xFF64748B) else Color(0xFF94A3B8))
                             }
                             if (isUnlocked) {
                                 Box(
@@ -2029,7 +2029,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                     Text("مستوى B1 (متوسط)", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF1E1B4B))
                     Button(
                         onClick = { onSelectLesson(EnglishSubScreen.LevelAssessmentIntro) },
-                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.VibrantPurple),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C5CE7)),
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.heightIn(min = 32.dp)
                     ) {
@@ -2050,9 +2050,9 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                             .clickable(enabled = isUnlocked) {
                                 onSelectLesson(EnglishSubScreen.ConversationalSpeaking)
                             },
-                        colors = CardDefaults.cardColors(containerColor = if (isUnlocked) Color.White else com.example.ui.theme.HawasSurfaceSoft),
+                        colors = CardDefaults.cardColors(containerColor = if (isUnlocked) Color.White else Color(0xFFF8FAFC)),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, if (isUnlocked) com.example.ui.theme.HawasBorderSubtle else Color(0xFFF1F5F9))
+                        border = BorderStroke(1.dp, if (isUnlocked) Color(0xFFE2E8F0) else Color(0xFFF1F5F9))
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -2060,8 +2060,8 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(unit.first, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isUnlocked) Color(0xFF1E1B4B) else com.example.ui.theme.HawasTextSlate)
-                                Text(unit.second, fontSize = 11.5.sp, color = if (isUnlocked) com.example.ui.theme.HawasTextSlate else Color(0xFF94A3B8))
+                                Text(unit.first, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (isUnlocked) Color(0xFF1E1B4B) else Color(0xFF64748B))
+                                Text(unit.second, fontSize = 11.5.sp, color = if (isUnlocked) Color(0xFF64748B) else Color(0xFF94A3B8))
                             }
                             if (isUnlocked) {
                                 Box(
@@ -2222,7 +2222,7 @@ fun GrammarMapContent(userLevelCode: Int) {
 
         item {
             Spacer(modifier = Modifier.height(6.dp))
-            Text("المستوى A1 (المبتدئ - 25 قاعدة):", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibrantEmerald)
+            Text("المستوى A1 (المبتدئ - 25 قاعدة):", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
         }
         items(levelA1) { rule ->
             Card(
@@ -2238,7 +2238,7 @@ fun GrammarMapContent(userLevelCode: Int) {
 
         item {
             Spacer(modifier = Modifier.height(6.dp))
-            Text("المستوى A2 & B1 (المبتدئ المتقدم إلى المتوسط - 43 قاعدة):", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibrantAmber)
+            Text("المستوى A2 & B1 (المبتدئ المتقدم إلى المتوسط - 43 قاعدة):", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF59E0B))
         }
         items(levelA2) { rule ->
             Card(
@@ -2604,7 +2604,7 @@ fun WordsDictionaryContent(speak: (String) -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(item.first, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Color(0xFF7C5CFC))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("مستوى ${item.third}", fontSize = 10.sp, color = com.example.ui.theme.VibrantEmerald, fontWeight = FontWeight.Bold)
+                                Text("مستوى ${item.third}", fontSize = 10.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
                             }
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(item.second, fontSize = 12.5.sp, color = Color(0xFF475569))
@@ -2681,13 +2681,13 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("النتيجة الإجمالية: 92% (ممتاز!) 🌟", fontSize = 14.sp, fontWeight = FontWeight.Black, color = com.example.ui.theme.VibrantEmerald)
+                    Text("النتيجة الإجمالية: 92% (ممتاز!) 🌟", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF10B981))
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(com.example.ui.theme.HawasSurfaceSoft, RoundedCornerShape(8.dp))
+                            .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -2762,7 +2762,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(com.example.ui.theme.HawasSurfaceSoft)
+            .background(Color(0xFFF8FAFC))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -2833,7 +2833,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -2876,7 +2876,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text(pair.explanation, fontSize = 12.sp, color = com.example.ui.theme.HawasTextSlate, lineHeight = 17.sp)
+                        Text(pair.explanation, fontSize = 12.sp, color = Color(0xFF64748B), lineHeight = 17.sp)
 
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
@@ -2935,7 +2935,7 @@ fun SoundItemCard(sound: SoundItemData, speak: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Header Row: Symbol, Title, Badge
@@ -3052,7 +3052,7 @@ fun ConversationalSpeakingContent(speak: (String) -> Unit) {
             ) {
                 Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(scene, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = com.example.ui.theme.VibrantEmerald)
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF10B981))
                 }
             }
         }
@@ -3079,7 +3079,7 @@ fun StoryReadingContent(speak: (String) -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(story.first, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF1E1B4B))
-                    Text(story.second, fontSize = 12.sp, color = com.example.ui.theme.HawasTextSlate)
+                    Text(story.second, fontSize = 12.sp, color = Color(0xFF64748B))
                 }
             }
         }
@@ -3127,7 +3127,7 @@ fun ReviewHubContent() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Default.PublishedWithChanges, contentDescription = null, tint = com.example.ui.theme.VibrantEmerald, modifier = Modifier.size(54.dp))
+        Icon(Icons.Default.PublishedWithChanges, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(54.dp))
         Spacer(modifier = Modifier.height(12.dp))
         Text("مركز المراجعة 🔄", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(6.dp))
@@ -3172,7 +3172,7 @@ fun RecommendedLessonTutorialContent(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0))
         ) {
             Text(
                 text = slideTexts[slideIndex],
@@ -3246,7 +3246,7 @@ fun RecommendedLessonIntroContent(
             ) {
                 Column {
                     Text("الشكل الكبير A", fontWeight = FontWeight.Bold)
-                    Text("/eɪ/", fontSize = 12.sp, color = com.example.ui.theme.HawasTextSlate)
+                    Text("/eɪ/", fontSize = 12.sp, color = Color(0xFF64748B))
                 }
                 IconButton(onClick = { speak("A") }) {
                     Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF7C5CFC))
@@ -3286,7 +3286,7 @@ fun RecommendedLessonListenContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("٣ / ٥", fontWeight = FontWeight.Bold, color = com.example.ui.theme.HawasTextSlate)
+            Text("٣ / ٥", fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
         }
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -3329,7 +3329,7 @@ fun RecommendedLessonListenContent(
                     .clickable { selectedOption = opt }
                     .border(
                         1.5.dp,
-                        if (selectedOption == opt) com.example.ui.theme.VibrantEmerald else Color.Transparent,
+                        if (selectedOption == opt) Color(0xFF10B981) else Color.Transparent,
                         RoundedCornerShape(12.dp)
                     ),
                 colors = CardDefaults.cardColors(containerColor = Color.White)
@@ -3387,10 +3387,10 @@ fun RecommendedLessonPronounceContent(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("٤ / ٥", fontWeight = FontWeight.Bold, color = com.example.ui.theme.HawasTextSlate)
+        Text("٤ / ٥", fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
         Spacer(modifier = Modifier.height(12.dp))
         Text("قولها بصوتك", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("قول الكلمة اللي فيها صوت a", fontSize = 12.sp, color = com.example.ui.theme.HawasTextSlate)
+        Text("قول الكلمة اللي فيها صوت a", fontSize = 12.sp, color = Color(0xFF64748B))
         
         Spacer(modifier = Modifier.height(24.dp))
         Card(
@@ -3417,7 +3417,7 @@ fun RecommendedLessonPronounceContent(
         Text(
             text = "اضغط الميكروفون وقولها. الجهاز بيحول كلامك لكلمات — لو فهم كلمة تانية، ده دليل إن الصوت طلع مختلف.",
             fontSize = 11.sp,
-            color = com.example.ui.theme.HawasTextSlate,
+            color = Color(0xFF64748B),
             textAlign = TextAlign.Center
         )
         
@@ -3464,7 +3464,7 @@ fun RecommendedLessonPronounceContent(
             Spacer(modifier = Modifier.height(10.dp))
             Button(
                 onClick = onNext,
-                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.VibrantEmerald),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
@@ -3487,7 +3487,7 @@ fun RecommendedLessonWriteContent(onSuccess: () -> Unit) {
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("٥ / ٥", fontWeight = FontWeight.Bold, color = com.example.ui.theme.HawasTextSlate)
+        Text("٥ / ٥", fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
         Spacer(modifier = Modifier.height(12.dp))
         Text("اكتب حرف «إيه» الصغير", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         
@@ -3539,7 +3539,7 @@ fun RecommendedLessonSuccessContent(onFinish: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = com.example.ui.theme.VibrantAmber, modifier = Modifier.size(72.dp))
+        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(72.dp))
         Spacer(modifier = Modifier.height(16.dp))
         Text("درس ممتاز! مكتمل بالكامل 🎓", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF1E1B4B))
         Spacer(modifier = Modifier.height(8.dp))

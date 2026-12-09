@@ -90,8 +90,8 @@ fun DeveloperCreditCard(
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, com.example.ui.theme.VibrantEmerald.copy(alpha = 0.3f))
+                    color = Color(0xFF10B981).copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.3f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -100,7 +100,7 @@ fun DeveloperCreditCard(
                         Icon(
                             Icons.Default.Verified,
                             contentDescription = null,
-                            tint = com.example.ui.theme.VibrantEmerald,
+                            tint = Color(0xFF10B981),
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -108,7 +108,7 @@ fun DeveloperCreditCard(
                             text = if (isEnglish) "Verified" else "موثّق رسمياً",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = com.example.ui.theme.VibrantEmerald
+                            color = Color(0xFF10B981)
                         )
                     }
                 }
@@ -128,7 +128,7 @@ fun DeveloperCreditCard(
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
-                                listOf(com.example.ui.theme.AccentRoyalBlue, Color(0xFF7C3AED), Color(0xFF0D9488))
+                                listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFF0D9488))
                             )
                         ),
                     contentAlignment = Alignment.Center

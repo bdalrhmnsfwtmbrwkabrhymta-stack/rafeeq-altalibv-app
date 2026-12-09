@@ -125,13 +125,13 @@ fun AnkiReviewSessionScreen(
                             Box(
                                 modifier = Modifier
                                     .size(80.dp)
-                                    .background(com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f), CircleShape),
+                                    .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = com.example.ui.theme.VibrantEmerald,
+                                    tint = Color(0xFF10B981),
                                     modifier = Modifier.size(48.dp)
                                 )
                             }
@@ -222,7 +222,7 @@ fun AnkiReviewSessionScreen(
                                     Icon(
                                         Icons.Default.Star,
                                         contentDescription = null,
-                                        tint = com.example.ui.theme.VibrantAmber,
+                                        tint = Color(0xFFF59E0B),
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -313,7 +313,7 @@ fun AnkiReviewSessionScreen(
                                     modifier = Modifier.weight(1f),
                                     label = if (isEnglish) "Hard" else "صعب",
                                     interval = hardInterval,
-                                    buttonColor = com.example.ui.theme.VibrantAmber,
+                                    buttonColor = Color(0xFFF59E0B),
                                     onClick = {
                                         viewModel.reviewFlashcard(currentCard, 2)
                                         isAnswerRevealed = false
@@ -327,7 +327,7 @@ fun AnkiReviewSessionScreen(
                                     modifier = Modifier.weight(1f),
                                     label = if (isEnglish) "Good" else "جيد",
                                     interval = goodInterval,
-                                    buttonColor = com.example.ui.theme.VibrantEmerald,
+                                    buttonColor = Color(0xFF10B981),
                                     onClick = {
                                         viewModel.reviewFlashcard(currentCard, 3)
                                         isAnswerRevealed = false
@@ -426,7 +426,7 @@ fun AnkiReviewSessionScreen(
                             if (currentCard.hint.isNotBlank()) {
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = com.example.ui.theme.VibrantAmber.copy(alpha = 0.15f)
+                                    color = Color(0xFFF59E0B).copy(alpha = 0.15f)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -435,14 +435,14 @@ fun AnkiReviewSessionScreen(
                                         Icon(
                                             Icons.Default.Lightbulb,
                                             contentDescription = null,
-                                            tint = com.example.ui.theme.VibrantAmber,
+                                            tint = Color(0xFFF59E0B),
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             currentCard.hint,
                                             fontSize = 11.sp,
-                                            color = com.example.ui.theme.VibrantAmber
+                                            color = Color(0xFFF59E0B)
                                         )
                                     }
                                 }
@@ -493,13 +493,13 @@ fun AnkiReviewSessionScreen(
                                     val isSelected = selectedMcqOptionIndex == index
                                     val isCorrect = index == currentCard.correctAnswerIndex
                                     val optBorderColor = when {
-                                        isAnswerRevealed && isCorrect -> com.example.ui.theme.VibrantEmerald
+                                        isAnswerRevealed && isCorrect -> Color(0xFF10B981)
                                         isAnswerRevealed && isSelected && !isCorrect -> Color(0xFFEF4444)
                                         isSelected -> MaterialTheme.colorScheme.primary
                                         else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                                     }
                                     val optBgColor = when {
-                                        isAnswerRevealed && isCorrect -> com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f)
+                                        isAnswerRevealed && isCorrect -> Color(0xFF10B981).copy(alpha = 0.15f)
                                         isAnswerRevealed && isSelected && !isCorrect -> Color(0xFFEF4444).copy(alpha = 0.15f)
                                         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -543,7 +543,7 @@ fun AnkiReviewSessionScreen(
                                             )
                                             if (isAnswerRevealed) {
                                                 if (isCorrect) {
-                                                    Icon(Icons.Default.Check, null, tint = com.example.ui.theme.VibrantEmerald, modifier = Modifier.size(20.dp))
+                                                    Icon(Icons.Default.Check, null, tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
                                                 } else if (isSelected) {
                                                     Icon(Icons.Default.Close, null, tint = Color(0xFFEF4444), modifier = Modifier.size(20.dp))
                                                 }
@@ -563,7 +563,7 @@ fun AnkiReviewSessionScreen(
                             ) {
                                 // True Button
                                 val trueBorder = when {
-                                    isAnswerRevealed && isCorrectTrue -> com.example.ui.theme.VibrantEmerald
+                                    isAnswerRevealed && isCorrectTrue -> Color(0xFF10B981)
                                     isAnswerRevealed && selectedTrueFalse == true && !isCorrectTrue -> Color(0xFFEF4444)
                                     selectedTrueFalse == true -> MaterialTheme.colorScheme.primary
                                     else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -592,7 +592,7 @@ fun AnkiReviewSessionScreen(
 
                                 // False Button
                                 val falseBorder = when {
-                                    isAnswerRevealed && !isCorrectTrue -> com.example.ui.theme.VibrantEmerald
+                                    isAnswerRevealed && !isCorrectTrue -> Color(0xFF10B981)
                                     isAnswerRevealed && selectedTrueFalse == false && isCorrectTrue -> Color(0xFFEF4444)
                                     selectedTrueFalse == false -> MaterialTheme.colorScheme.primary
                                     else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -635,8 +635,8 @@ fun AnkiReviewSessionScreen(
 
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.08f),
-                                    border = BorderStroke(1.dp, com.example.ui.theme.VibrantEmerald.copy(alpha = 0.3f)),
+                                    color = Color(0xFF10B981).copy(alpha = 0.08f),
+                                    border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.3f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
@@ -644,7 +644,7 @@ fun AnkiReviewSessionScreen(
                                             text = if (isEnglish) "Answer:" else "الإجابة النموذجية:",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = com.example.ui.theme.VibrantEmerald
+                                            color = Color(0xFF10B981)
                                         )
                                         Spacer(modifier = Modifier.height(6.dp))
                                         Text(
@@ -1350,7 +1350,7 @@ fun ScannerWorkflowScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(card.question, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("✓ ${card.answer}", color = com.example.ui.theme.VibrantEmerald, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                            Text("✓ ${card.answer}", color = Color(0xFF10B981), fontWeight = FontWeight.Medium, fontSize = 14.sp)
                             if (card.explanation.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(card.explanation, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -1459,7 +1459,7 @@ fun CardBrowserScreen(
                                         }
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(card.question, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                        Text(card.answer, color = com.example.ui.theme.VibrantEmerald, fontSize = 14.sp)
+                                        Text(card.answer, color = Color(0xFF10B981), fontSize = 14.sp)
                                     }
                                     Column(horizontalAlignment = Alignment.End) {
                                         Text("${card.masteryPercentage}%", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)

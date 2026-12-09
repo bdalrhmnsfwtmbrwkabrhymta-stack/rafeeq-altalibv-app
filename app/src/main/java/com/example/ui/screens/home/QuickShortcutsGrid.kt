@@ -65,7 +65,7 @@ fun QuickShortcutsGrid(
             route = "calculator",
             gradientTop = Color(0xFF3B82F6),
             gradientBottom = Color(0xFF1D4ED8),
-            glowColor = com.example.ui.theme.AccentRoyalBlue
+            glowColor = Color(0xFF2563EB)
         ),
         RealisticQuickShortcut(
             id = "study_schedule_ai",
@@ -87,7 +87,7 @@ fun QuickShortcutsGrid(
             route = "notes",
             gradientTop = Color(0xFF34D399),
             gradientBottom = Color(0xFF059669),
-            glowColor = com.example.ui.theme.VibrantEmerald
+            glowColor = Color(0xFF10B981)
         ),
         RealisticQuickShortcut(
             id = "idea_vault",
@@ -98,7 +98,7 @@ fun QuickShortcutsGrid(
             route = "idea_vault",
             gradientTop = Color(0xFFFBBF24),
             gradientBottom = Color(0xFFD97706),
-            glowColor = com.example.ui.theme.VibrantAmber
+            glowColor = Color(0xFFF59E0B)
         ),
 
         // Row 2: القاموس, تعلم الإنجليزية, بطاقات, مرحلتي
@@ -109,7 +109,7 @@ fun QuickShortcutsGrid(
             titleFr = "Dictionnaire",
             icon = Icons.Default.AutoStories,
             route = "dictionary",
-            gradientTop = com.example.ui.theme.AccentRoyalBlue,
+            gradientTop = Color(0xFF2563EB),
             gradientBottom = Color(0xFF1D4ED8),
             glowColor = Color(0xFF3B82F6)
         ),
@@ -157,7 +157,7 @@ fun QuickShortcutsGrid(
             route = "prayer",
             gradientTop = Color(0xFF059669),
             gradientBottom = Color(0xFF064E3B),
-            glowColor = com.example.ui.theme.VibrantEmerald
+            glowColor = Color(0xFF10B981)
         ),
         RealisticQuickShortcut(
             id = "quran",
@@ -166,7 +166,7 @@ fun QuickShortcutsGrid(
             titleFr = "Saint Coran",
             icon = Icons.Default.MenuBook,
             route = "quran",
-            gradientTop = com.example.ui.theme.VibrantEmerald,
+            gradientTop = Color(0xFF10B981),
             gradientBottom = Color(0xFF064E3B),
             glowColor = Color(0xFF047857)
         ),
@@ -188,7 +188,7 @@ fun QuickShortcutsGrid(
             titleFr = "Calcul Zakat",
             icon = Icons.Default.Paid,
             route = "zakat",
-            gradientTop = com.example.ui.theme.VibrantAmber,
+            gradientTop = Color(0xFFF59E0B),
             gradientBottom = Color(0xFFB45309),
             glowColor = Color(0xFFD97706)
         ),
@@ -231,7 +231,7 @@ fun QuickShortcutsGrid(
             titleFr = "Échecs",
             icon = Icons.Default.Extension,
             route = "chess",
-            gradientTop = com.example.ui.theme.VibrantEmerald,
+            gradientTop = Color(0xFF10B981),
             gradientBottom = Color(0xFF047857),
             glowColor = Color(0xFF059669)
         ),

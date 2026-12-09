@@ -405,7 +405,7 @@ fun OcrSummarizerScreen(
                                     bitmap = selectedBitmap!!.asImageBitmap(),
                                     contentDescription = "Captured summary",
                                     modifier = Modifier
-                                        .size(56.dp)
+                                        .size(54.dp)
                                         .clip(RoundedCornerShape(8.dp)),
                                     contentScale = ContentScale.Crop
                                 )
