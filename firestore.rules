@@ -811,5 +811,25 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // ---------------------------------------------------------
+    // دورات (English learning) - the learner's own progress
+    // ---------------------------------------------------------
+    match /users/{userId}/english/{docId} {
+      allow get, list: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+
+      allow create, update: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().levelCode is int &&
+        incoming().levelCode >= 0 && incoming().levelCode <= 7 &&
+        incoming().overallPercentage is int &&
+        incoming().overallPercentage >= 0 && incoming().overallPercentage <= 100 &&
+        incoming().keys().hasOnly([
+          'levelCode', 'overallPercentage', 'totalCorrect',
+          'totalQuestions', 'testTimestamp', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
   }
 }

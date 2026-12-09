@@ -97,6 +97,19 @@ fun EnglishLearningDashboardScreen(
     var lessonACompleted by remember { mutableStateOf(false) }
     var placementResult by remember { mutableStateOf<PlacementTestResult?>(null) }
     
+    // Real server-side progress (Firestore) so the level survives reinstalls
+    val progressRepository = remember(context) { com.example.domain.english.EnglishProgressRepository(context) }
+    var profileLoadedFromServer by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val remote = progressRepository.loadProfile()
+        if (remote != null) {
+            userLevelCode = remote.levelCode
+            userProgressPercentage = remote.overallPercentage
+            profileLoadedFromServer = true
+        }
+    }
+
     // Custom temporary quiz state for the 40-question placement assessment
     val quizAnswers = remember { mutableStateMapOf<Int, String>() }
     
@@ -254,6 +267,7 @@ fun EnglishLearningDashboardScreen(
                                     userLevelCode = evaluated.determinedLevel.code
                                     userProgressPercentage = evaluated.overallPercentage
                                     EnglishPlacementTestData.savePlacementResult(context, evaluated)
+                                    coroutineScope.launch { progressRepository.savePlacementResult(evaluated) }
                                     currentScreen = EnglishSubScreen.LevelAssessmentResult
                                 }
                             },
@@ -273,6 +287,7 @@ fun EnglishLearningDashboardScreen(
                                 userLevelCode = res.determinedLevel.code
                                 userProgressPercentage = res.overallPercentage
                                 EnglishPlacementTestData.savePlacementResult(context, res)
+                                coroutineScope.launch { progressRepository.savePlacementResult(res) }
                                 // If level is LETTERS, start with alphabet lesson; otherwise open learning path!
                                 if (res.determinedLevel == EnglishLevelCategory.LETTERS) {
                                     currentScreen = EnglishSubScreen.RecommendedLessonTutorial(0)

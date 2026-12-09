@@ -222,7 +222,7 @@ fun HomeScreen(
             HomeToolCardSpec("الإسلاميات", "صلاتك ووردك في مكان واحد", Icons.Default.Mosque, "prayer", VibrantRoyalBlue),
             HomeToolCardSpec("القاموس واللغات", "ترجمة وحفظ كلمات", Icons.Default.Translate, "dictionary", VibrantPurple),
             HomeToolCardSpec("استوديو الـ PDF", "تصفح ومذاكرة الكتب", Icons.Default.PictureAsPdf, "pdf_studio", VibrantCoral),
-            HomeToolCardSpec("تعلم الإنجليزية", "قواعد ومفردات", Icons.Default.Language, "english_learning", VibrantRoyalBlue),
+            HomeToolCardSpec("دورات", "إنجليزي • مستواك ومسارك", Icons.Default.School, "english_learning", VibrantRoyalBlue),
             HomeToolCardSpec("الملاحظات", "تدوين سريع وقوائم", Icons.Default.EditNote, "notes", VibrantAmber),
             HomeToolCardSpec("الماسح الضوئي", "تلخيص من الصور", Icons.Default.DocumentScanner, "image_ocr_summary", VibrantPurple),
             HomeToolCardSpec("بناء العادات", "التزام وتذكير يومي", Icons.Default.Loop, "habits", VibrantEmerald),
