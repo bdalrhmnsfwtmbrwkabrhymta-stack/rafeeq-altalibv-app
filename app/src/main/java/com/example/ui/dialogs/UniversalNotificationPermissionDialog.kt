@@ -366,18 +366,31 @@ fun UniversalNotificationPermissionDialog(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isAllFullyConfigured) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
                         ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 50.dp)
+                            .heightIn(min = 52.dp)
                     ) {
                         if (isAllFullyConfigured) {
                             Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("جميع الأذونات مكتملة ومحمية ✅", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(
+                                text = "كل الأذونات مكتملة ✅",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center
+                            )
                         } else {
                             Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("منح الأذونات وحماية النظام ⚡", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(
+                                text = "منح الأذونات الآن",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
 

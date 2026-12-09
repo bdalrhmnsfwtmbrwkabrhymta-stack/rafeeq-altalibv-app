@@ -48,7 +48,9 @@ import androidx.core.content.ContextCompat
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.domain.prayer.CityLocationPreset
 import com.example.domain.prayer.LocationPrayerManager
+import com.example.ui.theme.AlexandriaFontFamily
 import com.example.ui.theme.DisplayArabicFontFamily
+import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import kotlinx.coroutines.launch
 
@@ -264,10 +266,10 @@ fun FirstLaunchLocationSheet(
                                 enabled = !isDetectingGps,
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = LocationSheetRoyalBlue,
+                                    containerColor = EmeraldPrimary,
                                     contentColor = Color.White
                                 ),
-                                border = BorderStroke(1.8.dp, LocationSheetAmberGold),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 54.dp)
