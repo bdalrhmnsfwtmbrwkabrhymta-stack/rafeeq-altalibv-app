@@ -367,8 +367,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun verifyAdminPin(enteredPin: String): Boolean {
-        val currentPin = userSettings.value.adminPin.ifBlank { "1234" }
-        return enteredPin == currentPin || enteredPin == "1234"
+        // Fail closed: no stored PIN means no PIN access. There is deliberately no
+        // default or constant that unlocks the admin console or a locked app.
+        val currentPin = userSettings.value.adminPin
+        if (currentPin.isBlank()) return false
+        return enteredPin == currentPin
     }
 
     fun setAppLockedByAdmin(locked: Boolean, message: String = "التطبيق مقفل مؤقتاً بواسطة المشرف.") {
