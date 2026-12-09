@@ -692,6 +692,438 @@ object EnglishA1Curriculum {
                     )
                 )
             )
+        ),
+        A1Unit(
+            id = "a1-u5",
+            order = 5,
+            title = "الوحدة ٥: بيتي وعيلتي",
+            summaryArabic = "تتكلم عن عيلتك وبيتك، وتقول حاجة ملكك وفين الحاجة.",
+            lessons = listOf(
+                A1Lesson(
+                    id = "a1-u5-l1",
+                    title = "الملكية: my / your / his / her",
+                    goalArabic = "تقول إن الحاجة بتاعتك أو بتاعت حد تاني.",
+                    minutes = 5,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "القاعدة",
+                            bullets = listOf(
+                                "my = بتاعي: my phone.",
+                                "your = بتاعك، his = بتاعه، her = بتاعها.",
+                                "our = بتاعنا، their = بتاعهم."
+                            ),
+                            exampleEnglish = "Her name is Mona.",
+                            exampleArabic = "اسمها منى.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "عيلتي",
+                            bullets = listOf(
+                                "My father works in a factory.",
+                                "His name is Ahmed.",
+                                "Our house is near the school."
+                            ),
+                            exampleEnglish = "Our house is near the school.",
+                            exampleArabic = "بيتنا قريب من المدرسة.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "حط كلمة الملكية",
+                            bullets = listOf(
+                                "اختار his أو her."
+                            ),
+                            exercisePrompt = "Mona is my sister. ___ room is big.",
+                            exerciseHint = "Mona بنت، يبقى her",
+                            expectedAnswer = "her",
+                            explanationOnWrong = "Mona بنت، يبقى her room.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "قول عن أخوك",
+                            bullets = listOf(
+                                "قول حاجة عن أخوك أو أختك."
+                            ),
+                            exercisePrompt = "My brother and I love ___ mother. (بتاعتنا)",
+                            exerciseHint = "بتاعتنا = our",
+                            expectedAnswer = "our",
+                            explanationOnWrong = "بتاعتنا = our: our mother.",
+                        )
+                    )
+                ),
+                A1Lesson(
+                    id = "a1-u5-l2",
+                    title = "have / has: عندي وعنده",
+                    goalArabic = "تقول إنت عندك إيه، وتستخدم has مع he / she.",
+                    minutes = 6,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "القاعدة",
+                            bullets = listOf(
+                                "I / You / We / They have: I have two brothers.",
+                                "He / She / It has: She has a car.",
+                                "النفي: I don't have / He doesn't have."
+                            ),
+                            exampleEnglish = "I have a small room.",
+                            exampleArabic = "عندي أوضة صغيرة.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "عندنا إيه",
+                            bullets = listOf(
+                                "We have a cat and a dog.",
+                                "My father has a motorbike.",
+                                "I don't have a laptop."
+                            ),
+                            exampleEnglish = "My father has a motorbike.",
+                            exampleArabic = "بابا عنده موتوسيكل.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "اختار have أو has",
+                            bullets = listOf(
+                                "اختار الشكل الصح."
+                            ),
+                            exercisePrompt = "She ___ a big family.",
+                            exerciseHint = "She يبقى has",
+                            expectedAnswer = "has",
+                            explanationOnWrong = "مع She بنقول has: She has a big family.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "قول عندك إيه",
+                            bullets = listOf(
+                                "قول عندك إيه في بيتك."
+                            ),
+                            exercisePrompt = "I ___ a small room.",
+                            exerciseHint = "I يبقى have",
+                            expectedAnswer = "have",
+                            explanationOnWrong = "مع I بنقول have: I have a small room.",
+                        )
+                    )
+                ),
+                A1Lesson(
+                    id = "a1-u5-l3",
+                    title = "فين الحاجة: in / on / under",
+                    goalArabic = "توصف مكان الحاجة في البيت.",
+                    minutes = 6,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "القاعدة",
+                            bullets = listOf(
+                                "in = جوه: in the bag.",
+                                "on = على: on the table.",
+                                "under = تحت: under the bed."
+                            ),
+                            exampleEnglish = "The keys are on the table.",
+                            exampleArabic = "المفاتيح على الترابيزة.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "في الأوضة",
+                            bullets = listOf(
+                                "The book is on the desk.",
+                                "My shoes are under the bed.",
+                                "The milk is in the fridge."
+                            ),
+                            exampleEnglish = "The milk is in the fridge.",
+                            exampleArabic = "اللبن في التلاجة.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "حط حرف المكان",
+                            bullets = listOf(
+                                "اختار in / on / under."
+                            ),
+                            exercisePrompt = "The cat is ___ the table. (تحت)",
+                            exerciseHint = "تحت = under",
+                            expectedAnswer = "under",
+                            explanationOnWrong = "تحت = under: under the table.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "قول فين الموبايل",
+                            bullets = listOf(
+                                "قول الموبايل فين."
+                            ),
+                            exercisePrompt = "My phone is ___ my bag. (جوه)",
+                            exerciseHint = "جوه = in",
+                            expectedAnswer = "in",
+                            explanationOnWrong = "جوه = in: in my bag.",
+                        )
+                    )
+                ),
+                A1Lesson(
+                    id = "a1-u5-l4",
+                    title = "أوض البيت والأثاث",
+                    goalArabic = "تسمّي أوض البيت والأثاث وتقول كل أوضة فيها إيه.",
+                    minutes = 7,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "كلمات لازم تعرفها",
+                            bullets = listOf(
+                                "أوض البيت: kitchen, bedroom, bathroom, living room.",
+                                "أثاث: bed, table, chair, sofa, fridge.",
+                                "السؤال: What is in the kitchen?"
+                            ),
+                            exampleEnglish = "The kitchen has a table and four chairs.",
+                            exampleArabic = "المطبخ فيه ترابيزة و٤ كراسي.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "وصف البيت",
+                            bullets = listOf(
+                                "There are two bedrooms in my flat.",
+                                "The sofa is in the living room.",
+                                "We cook in the kitchen."
+                            ),
+                            exampleEnglish = "There are two bedrooms in my flat.",
+                            exampleArabic = "شقتي فيها أوضتين.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "كمّل الكلمة",
+                            bullets = listOf(
+                                "اكتب اسم الأوضة اللي بنطبخ فيها."
+                            ),
+                            exercisePrompt = "We cook in the ___ .",
+                            exerciseHint = "المطبخ",
+                            expectedAnswer = "kitchen",
+                            explanationOnWrong = "المطبخ = kitchen.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "اوصف أوضتك",
+                            bullets = listOf(
+                                "قول إيه اللي في أوضتك."
+                            ),
+                            exercisePrompt = "In my room there ___ a bed and a desk. (فيه)",
+                            exerciseHint = "there is مع المفرد",
+                            expectedAnswer = "is",
+                            explanationOnWrong = "مع المفرد بنقول there is.",
+                        )
+                    )
+                )
+            )
+        ),
+        A1Unit(
+            id = "a1-u6",
+            order = 6,
+            title = "الوحدة ٦: أسافر وأسأل عن الطريق",
+            summaryArabic = "تسأل عن الطريق، وتفهم الإرشادات، وتقول إنت بتعمل إيه دلوقتي.",
+            lessons = listOf(
+                A1Lesson(
+                    id = "a1-u6-l1",
+                    title = "can / can't: أقدر",
+                    goalArabic = "تقول إنت تقدر تعمل إيه ومتقدرش تعمل إيه.",
+                    minutes = 5,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "القاعدة",
+                            bullets = listOf(
+                                "can + الفعل من غير to: I can swim.",
+                                "النفي: I can't drive.",
+                                "السؤال: Can you help me?"
+                            ),
+                            exampleEnglish = "Can you speak English?",
+                            exampleArabic = "تقدر تتكلم إنجليزي؟",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "قدرات",
+                            bullets = listOf(
+                                "I can swim but I can't drive.",
+                                "She can cook very well.",
+                                "Can you help me, please?"
+                            ),
+                            exampleEnglish = "I can swim but I can't drive.",
+                            exampleArabic = "أعرف أعوم بس مش بعرف أسوق.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "حط can أو can't",
+                            bullets = listOf(
+                                "اختار can أو can't."
+                            ),
+                            exercisePrompt = "I ___ swim. I never learned.",
+                            exerciseHint = "متعلمش، يبقى can't",
+                            expectedAnswer = "can't",
+                            explanationOnWrong = "لو مش بتعرف تعملها: can't.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "قول تقدر تعمل إيه",
+                            bullets = listOf(
+                                "قول حاجة واحدة بتعرف تعملها."
+                            ),
+                            exercisePrompt = "I can ___ English. (اتكلم)",
+                            exerciseHint = "اتكلم = speak",
+                            expectedAnswer = "speak",
+                            explanationOnWrong = "I can speak English.",
+                        )
+                    )
+                ),
+                A1Lesson(
+                    id = "a1-u6-l2",
+                    title = "إرشادات الطريق",
+                    goalArabic = "تفهم وتقول: يمين، شمال، على طول.",
+                    minutes = 6,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "القاعدة",
+                            bullets = listOf(
+                                "Turn right = خد يمين، turn left = خد شمال.",
+                                "Go straight = كمّل على طول.",
+                                "It's next to the bank = جنب البنك."
+                            ),
+                            exampleEnglish = "Go straight and turn left.",
+                            exampleArabic = "كمّل على طول وخد شمال.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "تسأل وتفهم",
+                            bullets = listOf(
+                                "Excuse me, where is the station?",
+                                "Go straight, then turn right.",
+                                "It's next to the pharmacy."
+                            ),
+                            exampleEnglish = "Excuse me, where is the station?",
+                            exampleArabic = "لو سمحت، المحطة فين؟",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "كمّل الإرشاد",
+                            bullets = listOf(
+                                "كمّل الجملة بالإنجليزي."
+                            ),
+                            exercisePrompt = "___ straight to the end of the street.",
+                            exerciseHint = "كمّل على طول = go",
+                            expectedAnswer = "go",
+                            explanationOnWrong = "كمّل على طول = Go straight.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "قول الاتجاه",
+                            bullets = listOf(
+                                "قول: خد يمين."
+                            ),
+                            exercisePrompt = "Turn ___ at the bank. (يمين)",
+                            exerciseHint = "يمين = right",
+                            expectedAnswer = "right",
+                            explanationOnWrong = "خد يمين = Turn right.",
+                        )
+                    )
+                ),
+                A1Lesson(
+                    id = "a1-u6-l3",
+                    title = "المضارع المستمر: بعمل كذا دلوقتي",
+                    goalArabic = "تتكلم عن حاجة بتحصل دلوقتي باستخدام am / is / are + ing.",
+                    minutes = 7,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "القاعدة",
+                            bullets = listOf(
+                                "I am going, he is going, they are going.",
+                                "بنستخدمه للحاجة اللي بتحصل دلوقتي.",
+                                "السؤال: What are you doing?"
+                            ),
+                            exampleEnglish = "I am waiting for the bus.",
+                            exampleArabic = "أنا مستني الأتوبيس.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "دلوقتي",
+                            bullets = listOf(
+                                "She is reading a book now.",
+                                "We are going to the market.",
+                                "They are not working today."
+                            ),
+                            exampleEnglish = "What are you doing now?",
+                            exampleArabic = "بتعمل إيه دلوقتي؟",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "حط الفعل الصح",
+                            bullets = listOf(
+                                "كمّل بـ ing."
+                            ),
+                            exercisePrompt = "He is ___ (watch) TV now.",
+                            exerciseHint = "watch + ing = watching",
+                            expectedAnswer = "watching",
+                            explanationOnWrong = "watch بتبقى watching.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "قول بتعمل إيه دلوقتي",
+                            bullets = listOf(
+                                "قول بتعمل إيه دلوقتي."
+                            ),
+                            exercisePrompt = "I am ___ English now. (بدرس)",
+                            exerciseHint = "بدرس = studying",
+                            expectedAnswer = "studying",
+                            explanationOnWrong = "I am studying English now.",
+                        )
+                    )
+                ),
+                A1Lesson(
+                    id = "a1-u6-l4",
+                    title = "أسافر: تذاكر ومطار وقطر",
+                    goalArabic = "تتكلم عن السفر وتشتري تذكرة.",
+                    minutes = 7,
+                    slides = listOf(
+                        A1Slide(
+                            kind = A1SlideKind.RULE,
+                            title = "كلمات السفر",
+                            bullets = listOf(
+                                "ticket = تذكرة، train = قطر، plane = طيارة.",
+                                "I want a ticket to Cairo.",
+                                "What time does the train leave?"
+                            ),
+                            exampleEnglish = "I want a ticket to Alexandria, please.",
+                            exampleArabic = "عايز تذكرة للإسكندرية لو سمحت.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXAMPLE,
+                            title = "في المحطة",
+                            bullets = listOf(
+                                "The train leaves at nine.",
+                                "How much is the ticket?",
+                                "I am travelling to Cairo tomorrow."
+                            ),
+                            exampleEnglish = "What time does the train leave?",
+                            exampleArabic = "القطر بيقوم الساعة كام؟",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.EXERCISE,
+                            title = "كمّل الطلب",
+                            bullets = listOf(
+                                "اطلب تذكرة."
+                            ),
+                            exercisePrompt = "I want a ___ to Cairo, please. (تذكرة)",
+                            exerciseHint = "تذكرة = ticket",
+                            expectedAnswer = "ticket",
+                            explanationOnWrong = "تذكرة = ticket.",
+                        ),
+                        A1Slide(
+                            kind = A1SlideKind.SPEAK,
+                            title = "اسأل عن الميعاد",
+                            bullets = listOf(
+                                "اسأل القطر بيقوم إمتى."
+                            ),
+                            exercisePrompt = "What ___ does the train leave?",
+                            exerciseHint = "السؤال عن الوقت = time",
+                            expectedAnswer = "time",
+                            explanationOnWrong = "What time does the train leave?",
+                        )
+                    )
+                )
+            )
         )
     )
 

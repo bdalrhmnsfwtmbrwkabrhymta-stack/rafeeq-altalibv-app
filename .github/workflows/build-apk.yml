@@ -197,9 +197,26 @@ jobs:
             fi
             LAST_ERR="$(tr '\n' ' ' < /tmp/gh_err.txt | head -c 400)"
             echo "::warning::release publish attempt ${attempt} failed: ${LAST_ERR}"
+            {
+              echo ""
+              echo "**Release publish attempt ${attempt} failed.**"
+              echo '```'
+              cat /tmp/gh_err.txt || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             sleep $((attempt * 15))
           done
           echo "::error::could not publish the release after 4 attempts: ${LAST_ERR}"
+          {
+            echo ""
+            echo "**Could not publish the release after 4 attempts.**"
+            echo "Asset path: ${ASSET_PATH}"
+            echo "Asset size: $(stat -c%s "$ASSET_PATH" 2>/dev/null || echo unknown)"
+            echo "Release tag: ${RELEASE_TAG}"
+            echo '```'
+            cat /tmp/gh_err.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
       - name: Report APK download result
@@ -249,6 +266,17 @@ jobs:
               echo "> **Warning:** GitHub Release publishing did not complete, but your debug APK build succeeded. You can download the APK from the **Artifacts** section of this workflow run under the name \`app-debug-apk\`."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Step outcomes (diagnostics)
+        if: always()
+        run: |
+          {
+            echo ""
+            echo "## Step outcomes"
+            echo '```json'
+            echo '${{ toJSON(steps) }}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   build-release-apk:
     # The shrunk release build costs ~30 minutes of runner time. It now runs only when
