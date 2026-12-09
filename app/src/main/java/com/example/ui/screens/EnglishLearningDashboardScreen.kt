@@ -11,6 +11,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -79,6 +81,10 @@ sealed class EnglishSubScreen {
     object RecommendedLessonPronounce : EnglishSubScreen()
     object RecommendedLessonWrite : EnglishSubScreen()
     object RecommendedLessonSuccess : EnglishSubScreen()
+
+    // Real authored A1 curriculum
+    object A1Curriculum : EnglishSubScreen()
+    class A1LessonPlayer(val lessonId: String, val slideIndex: Int = 0) : EnglishSubScreen()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -409,6 +415,43 @@ fun EnglishLearningDashboardScreen(
                             speak = { text, isSlow -> speak(text, isSlow) }
                         )
                     }
+                    is EnglishSubScreen.A1Curriculum -> {
+                        A1CurriculumContent(
+                            onOpenLesson = { lessonId -> currentScreen = EnglishSubScreen.A1LessonPlayer(lessonId, 0) },
+                            onBack = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
+                    }
+                    is EnglishSubScreen.A1LessonPlayer -> {
+                        val state = screenState as EnglishSubScreen.A1LessonPlayer
+                        val lesson = com.example.domain.english.EnglishA1Curriculum.lessonById(state.lessonId)
+                        if (lesson == null) {
+                            currentScreen = EnglishSubScreen.A1Curriculum
+                        } else {
+                            A1LessonPlayerContent(
+                                lesson = lesson,
+                                slideIndex = state.slideIndex,
+                                onAdvance = { answeredCorrectly ->
+                                    if (state.slideIndex < lesson.slides.size - 1) {
+                                        currentScreen = EnglishSubScreen.A1LessonPlayer(lesson.id, state.slideIndex + 1)
+                                    } else {
+                                        lessonsCompleted += 1
+                                        exercisesDone += 1
+                                        coroutineScope.launch {
+                                            progressRepository.addProgress(
+                                                lessons = 1,
+                                                exercises = 1,
+                                                correct = if (answeredCorrectly) 1 else 0,
+                                                mastered = if (answeredCorrectly) 1 else 0,
+                                                reviewDue = if (answeredCorrectly) 0 else 1
+                                            )
+                                        }
+                                        currentScreen = EnglishSubScreen.A1Curriculum
+                                    }
+                                },
+                                onBack = { currentScreen = EnglishSubScreen.A1Curriculum }
+                            )
+                        }
+                    }
                     is EnglishSubScreen.RecommendedLessonSuccess -> {
                         RecommendedLessonSuccessContent(
                             onFinish = {
@@ -693,7 +736,7 @@ fun DashboardContent(
                     iconBg = Color(0xFFFAF5FF),
                     iconColor = Color(0xFF9333EA),
                     isLocked = false,
-                    onClick = { onNavigateToScreen(EnglishSubScreen.LearningPath) }
+                    onClick = { onNavigateToScreen(EnglishSubScreen.A1Curriculum) }
                 )
                 // Feature 5
                 DashboardListItem(
@@ -3607,6 +3650,225 @@ fun RecommendedLessonSuccessContent(onFinish: () -> Unit) {
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("العودة للرئيسية", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+// ==========================================
+// A1 CURRICULUM (authored content)
+// ==========================================
+@Composable
+fun A1CurriculumContent(
+    onOpenLesson: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    val units = com.example.domain.english.EnglishA1Curriculum.UNITS
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8FAFC))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = Color(0xFF1E1B4B))
+            }
+            Text(
+                text = "مسار المستوى A1",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFF1E1B4B)
+            )
+        }
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            items(units) { unit ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = unit.title,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFF1E1B4B)
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = unit.summaryArabic,
+                            fontSize = 12.sp,
+                            color = Color(0xFF64748B)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        unit.lessons.forEach { lesson ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenLesson(lesson.id) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.PlayCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF7C5CFC),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = lesson.title,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1E1B4B)
+                                    )
+                                    Text(
+                                        text = "${lesson.minutes} دقايق • ${lesson.slides.size} خطوات",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun A1LessonPlayerContent(
+    lesson: com.example.domain.english.A1Lesson,
+    slideIndex: Int,
+    onAdvance: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    val slide = lesson.slides.getOrNull(slideIndex) ?: lesson.slides.first()
+    var typedAnswer by remember(slideIndex) { mutableStateOf("") }
+    var feedback by remember(slideIndex) { mutableStateOf<String?>(null) }
+
+    fun normalise(text: String): String =
+        text.trim().lowercase().replace(Regex("\\s+"), " ").replace(Regex("[.؟?]"), "")
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8FAFC))
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = Color(0xFF1E1B4B))
+            }
+            Text(
+                text = "${slideIndex + 1} / ${lesson.slides.size}",
+                fontSize = 12.sp,
+                color = Color(0xFF64748B)
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = lesson.title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Black,
+            color = Color(0xFF1E1B4B)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = slide.title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF7C5CFC)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                slide.bullets.forEach { bullet ->
+                    Text(
+                        text = "• $bullet",
+                        fontSize = 13.sp,
+                        color = Color(0xFF1E1B4B),
+                        modifier = Modifier.padding(vertical = 3.dp)
+                    )
+                }
+                if (slide.exampleEnglish.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = slide.exampleEnglish, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F766E))
+                    Text(text = slide.exampleArabic, fontSize = 12.sp, color = Color(0xFF64748B))
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        if (slide.kind == com.example.domain.english.A1SlideKind.EXERCISE ||
+            slide.kind == com.example.domain.english.A1SlideKind.SPEAK
+        ) {
+            Text(
+                text = slide.exercisePrompt,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF1E1B4B)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = typedAnswer,
+                onValueChange = {
+                    typedAnswer = it
+                    feedback = null
+                },
+                label = { Text("إجابتك") },
+                placeholder = { Text(slide.exerciseHint) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            feedback?.let {
+                Text(
+                    text = it,
+                    fontSize = 12.5.sp,
+                    color = if (it.startsWith("صح")) Color(0xFF15803D) else Color(0xFFB91C1C)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            Button(
+                onClick = {
+                    val correct = normalise(typedAnswer) == normalise(slide.expectedAnswer)
+                    if (correct) {
+                        feedback = "صح 👏"
+                        onAdvance(true)
+                    } else {
+                        feedback = "مش مظبوط: ${slide.explanationOnWrong}"
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = typedAnswer.isNotBlank()
+            ) {
+                Text("تحقّق من الإجابة")
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            TextButton(onClick = { onAdvance(false) }, modifier = Modifier.fillMaxWidth()) {
+                Text("عدّي، هشوف الشرح بعدين", fontSize = 12.sp, color = Color(0xFF64748B))
+            }
+        } else {
+            Button(onClick = { onAdvance(true) }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (slideIndex < lesson.slides.size - 1) "الخطوة اللي بعدها" else "خلّص الدرس")
+            }
         }
     }
 }
