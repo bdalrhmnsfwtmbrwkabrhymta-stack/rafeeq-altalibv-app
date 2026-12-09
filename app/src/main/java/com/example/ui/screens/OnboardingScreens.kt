@@ -1050,6 +1050,15 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         ),
         label = "splashClockProgress"
     )
+    val shimmer by clock.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2300, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "splashWordmarkShimmer"
+    )
     val markFloat by clock.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -1187,10 +1196,10 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     else -> 1f
                 }
                 if (travelFade > 0.01f) {
-                    val arc = 84.dp.toPx()
+                    val arc = 42.dp.toPx()
                     fun sparkPoint(u: Float): Offset {
-                        val sx = size.width * (0.06f + 0.88f * u)
-                        val sy = size.height * (0.66f - 0.33f * u) -
+                        val sx = size.width * (0.04f + 0.92f * u)
+                        val sy = size.height * (0.255f - 0.11f * u) -
                             arc * kotlin.math.sin(kotlin.math.PI.toFloat() * u)
                         return Offset(sx, sy)
                     }
@@ -1300,14 +1309,31 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                                 shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
                             )
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Image(
-                            painter = painterResource(id = R.drawable.splash_wordmark),
-                            contentDescription = "متعلم",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.height(40.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "متعلم",
+                            style = TextStyle(
+                                brush = Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFFF8FAFC),
+                                        Color(0xFFCDEEDF),
+                                        Color(0xFFFFFFFF),
+                                        Color(0xFFB9F5DC),
+                                        Color(0xFFF8FAFC)
+                                    ),
+                                    start = Offset(-190f + 380f * shimmer, 0f),
+                                    end = Offset(190f + 380f * shimmer, 0f)
+                                ),
+                                fontSize = 46.sp,
+                                lineHeight = 58.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = AlexandriaFontFamily,
+                                letterSpacing = 1.sp,
+                                textAlign = TextAlign.Center,
+                                shadow = Shadow(color = Color(0x990B3B2C), blurRadius = 28f)
+                            )
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = ">",
                             color = VibrantEmerald,
