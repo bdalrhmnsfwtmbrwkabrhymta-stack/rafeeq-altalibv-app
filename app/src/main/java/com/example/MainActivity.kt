@@ -1,0 +1,1110 @@
+package com.example
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.KeyEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.preferences.UserSettings
+import com.example.domain.prayer.PrayerForegroundService
+import com.example.pdfstudio.PdfStudioHubScreen
+import com.example.ui.MainViewModel
+import com.example.ui.components.MandatoryUserSetupDialog
+import com.example.ui.screens.*
+import com.example.ui.theme.RafiqTheme
+
+import androidx.fragment.app.FragmentActivity
+import com.example.domain.ads.AdMobManager
+import com.example.domain.security.EmulatorDetector
+import com.example.ui.security.AppLockScreen
+
+import com.example.ui.AuthAccountFlowState
+import com.example.ui.screens.auth.AuthCheckingLoadingScreen
+import com.example.ui.screens.auth.AuthGateMode
+import com.example.ui.screens.auth.EmailVerificationPromptScreen
+import com.example.ui.screens.auth.GoogleAuthGateScreen
+import com.example.ui.screens.onboarding.RafeeqSetupFlowScreen
+import com.example.ui.dialogs.UniversalNotificationPermissionDialog
+import android.Manifest
+import android.app.AlarmManager
+import android.content.pm.PackageManager
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+enum class NavItem(val route: String, val titleArabic: String, val titleEnglish: String, val icon: ImageVector) {
+    HOME("home", "الرئيسية", "Home", Icons.Default.GridView),
+    QURAN("quran", "المصحف", "Quran", Icons.Default.MenuBook),
+    SCHEDULE("schedule", "جدول", "Schedule", Icons.Default.CalendarMonth),
+    POMODORO("pomodoro", "مؤقت", "Timer", Icons.Default.Timer),
+    DOCUMENTS("documents", "PDF", "PDF", Icons.Default.PictureAsPdf),
+    SETTINGS("settings", "الإعدادات", "Settings", Icons.Default.Settings)
+}
+
+class MainActivity : FragmentActivity() {
+    companion object {
+        const val EXTRA_OPEN_DIRECT_SCREEN = "EXTRA_OPEN_DIRECT_SCREEN"
+        const val DIRECT_SCREEN_QIBLA = "QIBLA_SCREEN"
+    }
+
+    private var pendingIntent by mutableStateOf<Intent?>(null)
+    private var pendingDirectRoute by mutableStateOf<String?>(null)
+    private var pendingSharedRafidUrl by mutableStateOf<String?>(null)
+    private var pendingRafidInitialTab by mutableStateOf<com.hawas.study.rafid.models.RafidScreenTab?>(null)
+
+    private var hasRequestedStartupNotificationPermission = false
+    private var hasStartedPrayerServiceThisSession = false
+    private var activityStartupError by mutableStateOf<com.example.ui.components.StartupCrashReport?>(null)
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        if (!isGranted) return@registerForActivityResult
+        try {
+            if (!hasStartedPrayerServiceThisSession && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                hasStartedPrayerServiceThisSession = true
+                PrayerForegroundService.start(this@MainActivity)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w("MainActivity", "PrayerForegroundService after permission skipped: ${t.message}")
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        try {
+            com.example.domain.firebase.configureAppCheck(this, intent)
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "configureAppCheck skipped safely", t)
+        }
+        try {
+            pendingIntent = intent
+            pendingDirectRoute = resolveDirectRouteFromIntent(intent)
+            pendingRafidInitialTab = resolveRafidInitialTabFromIntent(intent)
+            pendingSharedRafidUrl = intent?.getStringExtra(com.hawas.study.rafid.ShareReceiverActivity.EXTRA_RAFID_SHARED_URL)
+            volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        } catch (t: Throwable) {
+            android.util.Log.e("MainActivity", "Intent parsing failed during startup", t)
+            activityStartupError = com.example.ui.components.StartupCrashStore.buildReport("ActivityIntentInit", t)
+        }
+        try {
+            enableEdgeToEdge()
+        } catch (t: Throwable) {
+            android.util.Log.w("MainActivity", "enableEdgeToEdge skipped: ${t.message}")
+        }
+
+        // Mount Compose UI immediately so first frame renders without blocking or crashing on background services
+        setContent {
+            val mainViewModel: MainViewModel = viewModel()
+            val userSettings by mainViewModel.userSettings.collectAsState()
+
+            LaunchedEffect(userSettings.appLanguage) {
+                try {
+                    com.example.domain.localization.AppLanguageManager.applyLocale(this@MainActivity, userSettings.appLanguage)
+                } catch (t: Throwable) {
+                    android.util.Log.w("MainActivity", "applyLocale skipped: ${t.message}")
+                }
+            }
+
+            LaunchedEffect(pendingIntent) {
+                pendingIntent?.let { intentToProcess ->
+                    val directRoute = resolveDirectRouteFromIntent(intentToProcess)
+                    if (!directRoute.isNullOrBlank()) {
+                        pendingDirectRoute = directRoute
+                    }
+                    resolveRafidInitialTabFromIntent(intentToProcess)?.let { rafidTab ->
+                        pendingRafidInitialTab = rafidTab
+                    }
+                    intentToProcess.getStringExtra(com.hawas.study.rafid.ShareReceiverActivity.EXTRA_RAFID_SHARED_URL)
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { sharedUrl ->
+                            pendingSharedRafidUrl = sharedUrl
+                            if (pendingDirectRoute.isNullOrBlank()) {
+                                pendingDirectRoute = "rafid"
+                            }
+                        }
+                    try {
+                        handleIncomingPdfIntent(this@MainActivity, intentToProcess, mainViewModel)
+                    } catch (t: Throwable) {
+                        android.util.Log.w("MainActivity", "handleIncomingPdfIntent failed: ${t.message}")
+                    }
+                    pendingIntent = null
+                }
+            }
+
+            LaunchedEffect(userSettings.isOnboardingCompleted) {
+                if (userSettings.isOnboardingCompleted) {
+                    try {
+                        kotlinx.coroutines.delay(2500L)
+                        mainViewModel.attemptSilentGoogleSignIn(this@MainActivity)
+                    } catch (t: Throwable) {
+                        android.util.Log.w("MainActivity", "attemptSilentGoogleSignIn skipped: ${t.message}")
+                    }
+                }
+            }
+
+            val isDarkTheme = userSettings.isDarkMode ?: isSystemInDarkTheme()
+            val layoutDirection = if (com.example.domain.localization.AppLanguageManager.isRtlLanguage(userSettings.appLanguage)) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+            RafiqTheme(userSettings = userSettings, darkTheme = isDarkTheme) {
+                CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val activeStartupError = activityStartupError
+                        if (activeStartupError != null) {
+                            com.example.ui.components.StartupErrorFallbackScreen(
+                                report = activeStartupError,
+                                onRetry = { activityStartupError = null },
+                                onResetToHome = {
+                                    pendingDirectRoute = "home"
+                                    activityStartupError = null
+                                }
+                            )
+                        } else {
+                            MainAppContent(
+                                mainViewModel = mainViewModel,
+                                userSettings = userSettings,
+                                directRouteRequest = pendingDirectRoute,
+                                onDirectRouteConsumed = { pendingDirectRoute = null },
+                                initialRafidUrl = pendingSharedRafidUrl,
+                                onRafidUrlConsumed = { pendingSharedRafidUrl = null },
+                                initialRafidTab = pendingRafidInitialTab,
+                                onRafidTabConsumed = { pendingRafidInitialTab = null }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Run non-UI startup tasks safely after UI mount and once Lifecycle reaches STARTED/RESUMED
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.Default) {
+                    try {
+                        com.example.data.notification.AzanNotificationHelper(applicationContext).createAllNotificationChannels()
+                    } catch (t: Throwable) {
+                        android.util.Log.e("MainActivity", "Failed creating notification channels", t)
+                    }
+
+                    try {
+                        if (EmulatorDetector.isEmulator()) {
+                            android.util.Log.w("MainActivitySecurity", "Running on emulator environment")
+                        }
+                    } catch (_: Throwable) {}
+
+                    try {
+                        com.example.data.preferences.UserPreferencesRepository(applicationContext)
+                            .migrateLegacyPrayerDefaultsIfNeeded()
+                    } catch (t: Throwable) {
+                        android.util.Log.w("MainActivity", "migrateLegacyPrayerDefaultsIfNeeded skipped", t)
+                    }
+
+                    try {
+                        com.example.domain.prayer.PrayerAlarmScheduler.rescheduleAllSuspending(applicationContext)
+                    } catch (t: Throwable) {
+                        android.util.Log.e("MainActivity", "PrayerAlarmScheduler.rescheduleAllSuspending failed", t)
+                    }
+
+                    try {
+                        com.example.data.audio.AzkarRecitationEngine.warmUpAssetsAsync(applicationContext)
+                    } catch (t: Throwable) {
+                        android.util.Log.w("MainActivity", "AzkarRecitationEngine.warmUpAssetsAsync skipped", t)
+                    }
+
+                    try {
+                        com.example.domain.whatsapp.DailyWhatsAppReminderScheduler.scheduleDailyReminder(applicationContext)
+                    } catch (t: Throwable) {
+                        android.util.Log.e("MainActivity", "DailyWhatsAppReminderScheduler failed", t)
+                    }
+
+                    try {
+                        com.example.domain.notification.NotificationReliabilityManager.scheduleWatchdog(applicationContext)
+                    } catch (t: Throwable) {
+                        android.util.Log.e("MainActivity", "NotificationReliabilityManager.scheduleWatchdog failed", t)
+                    }
+
+                    try {
+                        com.example.domain.pomodoro.PomodoroService.restorePersistedSessionIfNeeded(applicationContext)
+                    } catch (t: Throwable) {
+                        android.util.Log.w("MainActivity", "PomodoroService.restorePersistedSessionIfNeeded skipped: ${t.message}")
+                    }
+                }
+
+                try {
+                    AdMobManager.initialize(this@MainActivity) {
+                        try {
+                            AdMobManager.showAdOnFirstLaunchOnly(this@MainActivity) {}
+                        } catch (_: Throwable) {}
+                    }
+                } catch (t: Throwable) {
+                    android.util.Log.e("MainActivity", "AdMobManager.initialize failed", t)
+                }
+
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    // Wait until SplashScreen transition settles so system permission dialogs or FGS startup
+                    // never collide with the post-splash frame on Android 13–16.
+                    kotlinx.coroutines.delay(2200L)
+
+                    val needsNotificationPrompt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+
+                    if (needsNotificationPrompt) {
+                        if (!hasRequestedStartupNotificationPermission) {
+                            hasRequestedStartupNotificationPermission = true
+                            try {
+                                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } catch (t: Throwable) {
+                                android.util.Log.w("MainActivity", "Notification permission request skipped: ${t.message}")
+                            }
+                        }
+                    } else if (!hasStartedPrayerServiceThisSession) {
+                        hasStartedPrayerServiceThisSession = true
+                        try {
+                            PrayerForegroundService.start(this@MainActivity)
+                        } catch (t: Throwable) {
+                            android.util.Log.w("MainActivity", "PrayerForegroundService.start deferred: ${t.message}")
+                        }
+                    }
+                    // Stay suspended until Activity leaves RESUMED
+                    kotlinx.coroutines.awaitCancellation()
+                }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                android.util.Log.e("MainActivity", "Non-fatal startup background setup error", t)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasExtra("FIREBASE_APPCHECK_DEBUG_TOKEN")) {
+            com.example.domain.firebase.configureAppCheck(this, intent)
+        }
+        pendingIntent = intent
+        resolveDirectRouteFromIntent(intent)?.let { directRoute ->
+            pendingDirectRoute = directRoute
+        }
+        resolveRafidInitialTabFromIntent(intent)?.let { rafidTab ->
+            pendingRafidInitialTab = rafidTab
+        }
+        intent.getStringExtra(com.hawas.study.rafid.ShareReceiverActivity.EXTRA_RAFID_SHARED_URL)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { sharedUrl ->
+                pendingSharedRafidUrl = sharedUrl
+                pendingDirectRoute = "rafid"
+            }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_DOWN,
+                KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_POWER,
+                KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                    if (com.example.domain.prayer.AdhanPlaybackService.isPlayingAdhan) {
+                        com.example.domain.prayer.AdhanPlaybackService.stop(this)
+                        com.example.data.audio.AppAudioManager.stopAllNonAdhanAudio(this)
+                        android.widget.Toast.makeText(this, "تم كتم وصمت صوت الأذان 🔇", android.widget.Toast.LENGTH_SHORT).show()
+                        return true
+                    }
+                    if (com.example.domain.prayer.AzkarAudioService.isPlayingAzkar) {
+                        com.example.domain.prayer.AzkarAudioService.stop(this)
+                        com.example.data.audio.AppAudioManager.stopAllNonAdhanAudio(this)
+                        android.widget.Toast.makeText(this, "تم كتم وصمت صوت الأذكار 🔇", android.widget.Toast.LENGTH_SHORT).show()
+                        return true
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+}
+
+private fun handleIncomingPdfIntent(context: Context, intent: Intent?, viewModel: MainViewModel) {
+    if (intent == null) return
+    val action = intent.action
+    var uri: Uri? = null
+
+    if (Intent.ACTION_VIEW == action) {
+        uri = intent.data
+    } else if (Intent.ACTION_SEND == action) {
+        uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+    } else if (Intent.ACTION_SEND_MULTIPLE == action) {
+        val uriList = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+        }
+        uri = uriList?.firstOrNull()
+    }
+
+    if (uri != null) {
+        val fileName = getPdfFileName(context, uri) ?: "مستند_مستلم.pdf"
+        viewModel.openPdfDocument(uri = uri.toString(), title = fileName)
+    }
+}
+
+private fun getPdfFileName(context: Context, uri: Uri): String? {
+    if (uri.scheme == "content") {
+        try {
+            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (nameIdx >= 0) {
+                        return cursor.getString(nameIdx)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+    return uri.lastPathSegment?.substringAfterLast('/')
+}
+
+@Composable
+fun PermissionOptimizationDialog() {
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences("permission_optimization_dialog_prefs", Context.MODE_PRIVATE)
+    }
+    var hasSeenOrSkipped by rememberSaveable {
+        mutableStateOf(prefs.getBoolean("smart_notification_dialog_seen_or_skipped", false))
+    }
+    var showUniversalNotificationDialog by rememberSaveable { mutableStateOf(false) }
+
+    fun markSeenOrSkipped() {
+        hasSeenOrSkipped = true
+        showUniversalNotificationDialog = false
+        prefs.edit().putBoolean("smart_notification_dialog_seen_or_skipped", true).apply()
+    }
+
+    LaunchedEffect(hasSeenOrSkipped) {
+        if (hasSeenOrSkipped) return@LaunchedEffect
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                markSeenOrSkipped()
+                return@LaunchedEffect
+            }
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val isIgnoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+            val isNotificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            } else true
+            val isExactAlarmsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.canScheduleExactAlarms() ?: true
+            } else true
+            // Show at most once on first launch; once seen or skipped, never interrupt active flows on resume.
+            if (!isIgnoringBattery || !isNotificationsGranted || !isExactAlarmsGranted) {
+                prefs.edit().putBoolean("smart_notification_dialog_seen_or_skipped", true).apply()
+                showUniversalNotificationDialog = true
+            } else {
+                markSeenOrSkipped()
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w("PermissionOptDialog", "Permission check skipped safely: ${t.message}")
+        }
+    }
+
+    if (showUniversalNotificationDialog) {
+        UniversalNotificationPermissionDialog(
+            onDismiss = { markSeenOrSkipped() },
+            onPermissionGranted = { markSeenOrSkipped() }
+        )
+    }
+}
+
+private fun resolveDirectRouteFromIntent(intent: Intent?): String? {
+    if (intent == null) return null
+    val directFlag = intent.getStringExtra(MainActivity.EXTRA_OPEN_DIRECT_SCREEN)
+    if (directFlag == MainActivity.DIRECT_SCREEN_QIBLA) return "qibla"
+    return intent.getStringExtra("NAVIGATE_TO")?.takeIf { it.isNotBlank() }
+}
+
+private fun resolveRafidInitialTabFromIntent(intent: Intent?): com.hawas.study.rafid.models.RafidScreenTab? {
+    val tabName = intent?.getStringExtra(com.example.download.service.DownloadNotificationManager.EXTRA_RAFID_INITIAL_TAB)
+        ?.takeIf { it.isNotBlank() }
+        ?: return null
+    return runCatching { com.hawas.study.rafid.models.RafidScreenTab.valueOf(tabName) }.getOrNull()
+}
+
+@Composable
+fun MainAppContent(
+    mainViewModel: MainViewModel,
+    userSettings: UserSettings,
+    directRouteRequest: String? = null,
+    onDirectRouteConsumed: () -> Unit = {},
+    initialRafidUrl: String? = null,
+    onRafidUrlConsumed: () -> Unit = {},
+    initialRafidTab: com.hawas.study.rafid.models.RafidScreenTab? = null,
+    onRafidTabConsumed: () -> Unit = {}
+) {
+    var showSplash by rememberSaveable { mutableStateOf(directRouteRequest == null) }
+    var showLoginGateway by rememberSaveable { mutableStateOf(false) }
+    var currentRoute by rememberSaveable { mutableStateOf(directRouteRequest ?: "home") }
+    var subRouteOrigin by rememberSaveable { mutableStateOf("home") }
+    var calculatorOriginRoute by rememberSaveable { mutableStateOf("home") }
+    var isMushafFullScreen by rememberSaveable { mutableStateOf(false) }
+    var isDofaatiFullScreen by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(directRouteRequest) {
+        if (!directRouteRequest.isNullOrBlank()) {
+            showSplash = false
+            currentRoute = directRouteRequest
+            onDirectRouteConsumed()
+        }
+    }
+
+    LaunchedEffect(currentRoute) {
+        if (currentRoute != "quran" && currentRoute != "quran_audio") {
+            isMushafFullScreen = false
+        }
+        if (currentRoute != "dofaati" && currentRoute != "dofaat") {
+            isDofaatiFullScreen = false
+        }
+    }
+
+    val incomingPdfUri by mainViewModel.currentOpenPdfUri.collectAsState()
+    val incomingPdfTitle by mainViewModel.currentOpenPdfTitle.collectAsState()
+    val autoSessionStatus by mainViewModel.autoSessionRestoreStatus.collectAsState()
+
+    LaunchedEffect(autoSessionStatus) {
+        if (autoSessionStatus != null) {
+            kotlinx.coroutines.delay(4500)
+            mainViewModel.clearAutoSessionRestoreStatus()
+        }
+    }
+
+    LaunchedEffect(incomingPdfUri) {
+        if (!incomingPdfUri.isNullOrBlank()) {
+            showSplash = false
+            currentRoute = "pdf_studio"
+        }
+    }
+
+    val isEnglish = userSettings.appLanguage == "en"
+    val isAppUnlocked by mainViewModel.isAppUnlocked.collectAsState()
+    val firebaseUser by mainViewModel.firebaseUser.collectAsState()
+    val authFlowState by mainViewModel.authAccountFlowState.collectAsState()
+    val isSecurityLocked = (userSettings.isBiometricEnabled || (userSettings.isPinLockEnabled && userSettings.pinCode.isNotBlank())) && !isAppUnlocked
+
+    val isProfileCompleted = userSettings.isOnboardingCompleted
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val coroutineScope = rememberCoroutineScope()
+
+    val rootContext = LocalContext.current
+    var navigationErrorReport by remember { mutableStateOf<com.example.ui.components.StartupCrashReport?>(null) }
+    var previousCrashReport by remember {
+        mutableStateOf(
+            runCatching { com.example.ui.components.StartupCrashStore.getLastCrash(rootContext) }.getOrNull()
+        )
+    }
+
+    if (previousCrashReport != null) {
+        com.example.ui.components.PreviousCrashReportDialog(
+            report = previousCrashReport!!,
+            onDismiss = {
+                com.example.ui.components.StartupCrashStore.clearLastCrash(rootContext)
+                previousCrashReport = null
+            }
+        )
+    }
+
+    val safeSetRoute: (String) -> Unit = { target ->
+        try {
+            currentRoute = target.ifBlank { "home" }
+        } catch (t: Throwable) {
+            android.util.Log.e("MainAppContent", "Navigation transition error to $target", t)
+            navigationErrorReport = com.example.ui.components.StartupCrashStore.buildReport("Navigation($target)", t)
+        }
+    }
+
+    if (navigationErrorReport != null) {
+        com.example.ui.components.StartupErrorFallbackScreen(
+            report = navigationErrorReport!!,
+            onRetry = { navigationErrorReport = null },
+            onResetToHome = {
+                currentRoute = "home"
+                showSplash = false
+                navigationErrorReport = null
+            }
+        )
+    } else if (showSplash) {
+        SplashScreen(
+            onSplashFinished = {
+                try {
+                    showSplash = false
+                } catch (t: Throwable) {
+                    android.util.Log.e("MainAppContent", "Splash transition error", t)
+                    navigationErrorReport = com.example.ui.components.StartupCrashStore.buildReport("SplashTransition", t)
+                }
+            }
+        )
+    } else if (userSettings.isAppLockedByAdmin) {
+        AdminLockdownScreen(
+            lockMessage = userSettings.adminLockMessage,
+            onAdminUnlock = { enteredPin ->
+                if (mainViewModel.verifyAdminPin(enteredPin)) {
+                    mainViewModel.setAppLockedByAdmin(false)
+                    true
+                } else {
+                    false
+                }
+            }
+        )
+    } else if (isSecurityLocked) {
+        AppLockScreen(
+            viewModel = mainViewModel,
+            userSettings = userSettings,
+            onUnlocked = {
+                mainViewModel.unlockApp()
+            }
+        )
+    } else if (currentRoute == "admin_portal") {
+        com.example.ui.screens.admin.AdminPortalHostScreen(
+            onExitPortal = { currentRoute = "home" }
+        )
+    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+        (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
+    ) {
+        GoogleAuthGateScreen(
+            viewModel = mainViewModel
+        )
+    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+        authFlowState is AuthAccountFlowState.Checking
+    ) {
+        AuthCheckingLoadingScreen()
+    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+        authFlowState is AuthAccountFlowState.CompleteGoogleProfile
+    ) {
+        val completionState = authFlowState as AuthAccountFlowState.CompleteGoogleProfile
+        com.example.ui.screens.auth.GoogleProfileCompletionScreen(
+            viewModel = mainViewModel,
+            profile = completionState.profile
+        )
+    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+        authFlowState is AuthAccountFlowState.EmailVerificationPrompt
+    ) {
+        val promptState = authFlowState as AuthAccountFlowState.EmailVerificationPrompt
+        EmailVerificationPromptScreen(
+            viewModel = mainViewModel,
+            profile = promptState.profile,
+            verificationEmailSent = promptState.verificationEmailSent
+        )
+    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+        !userSettings.isOnboardingCompleted
+    ) {
+        key(firebaseUser?.uid ?: "onboarding") {
+            RafeeqSetupFlowScreen(
+                viewModel = mainViewModel,
+                userSettings = userSettings,
+                onFinishSetup = {
+                    try {
+                        mainViewModel.completeOnboarding()
+                    } catch (t: Throwable) {
+                        android.util.Log.e("MainAppContent", "Onboarding completion error", t)
+                        navigationErrorReport = com.example.ui.components.StartupCrashStore.buildReport("OnboardingFinish", t)
+                    }
+                }
+            )
+        }
+    } else {
+        val isDebugGuest = com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode
+        key(if (isDebugGuest) "debug_guest" else (firebaseUser?.uid ?: "authenticated")) {
+        val localCtx = LocalContext.current
+        var showFirstLaunchLocationSheet by remember {
+            mutableStateOf(
+                runCatching { !com.example.domain.prayer.LocationPrayerManager.isLocationConfigured(localCtx) }
+                    .getOrDefault(false)
+            )
+        }
+        LaunchedEffect(showFirstLaunchLocationSheet) {
+            if (!showFirstLaunchLocationSheet) {
+                runCatching {
+                    com.example.domain.prayer.LocationPrayerManager.syncSavedLocationSilently(
+                        localCtx,
+                        com.example.data.preferences.UserPreferencesRepository(localCtx)
+                    )
+                }.onFailure { t ->
+                    android.util.Log.w("MainAppContent", "syncSavedLocationSilently skipped safely: ${t.message}")
+                }
+            }
+        }
+        if (showFirstLaunchLocationSheet) {
+            com.example.ui.dialogs.FirstLaunchLocationSheet(
+                currentCalculationMethod = userSettings.calculationMethod,
+                onLocationConfigured = {
+                    showFirstLaunchLocationSheet = false
+                }
+            )
+        } else {
+            PermissionOptimizationDialog()
+        }
+        // Safe hardware/gesture back handler: return to home before exiting
+        BackHandler(enabled = currentRoute != "home") {
+            safeSetRoute("home")
+        }
+
+        CompositionLocalProvider(LocalLayoutDirection provides (if (isEnglish) LayoutDirection.Ltr else LayoutDirection.Rtl)) {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    com.example.ui.components.AppDrawerContent(
+                        userSettings = userSettings,
+                        currentRoute = currentRoute,
+                        onNavigate = { route -> safeSetRoute(route) },
+                        onCloseDrawer = {
+                            coroutineScope.launch { drawerState.close() }
+                        }
+                    )
+                }
+            ) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val isLandscape = maxWidth > maxHeight && maxWidth >= 480.dp
+                    val isStudyToolsRoute = currentRoute == "study_tools" || currentRoute.startsWith("study_") && currentRoute != "study_schedule_ai"
+                    val isFullScreenPdfRoute = currentRoute == "pdf_studio" || currentRoute == "documents" || currentRoute == "calculator" || currentRoute == "rafid" || currentRoute == "smart_download" || currentRoute == "educational_games_hub" || currentRoute == "shantaty" || currentRoute == "book_trainer" || isStudyToolsRoute || (isMushafFullScreen && (currentRoute == "quran" || currentRoute == "quran_audio")) || (isDofaatiFullScreen && (currentRoute == "dofaati" || currentRoute == "dofaat"))
+                    val isImeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+                    val showMainNav = currentRoute in com.example.ui.navigation.AppRouteRegistry.mainNavRoutes && !isFullScreenPdfRoute
+                    val showBottomBar = showMainNav && !isLandscape && !((currentRoute == "afkar_mutallim" || currentRoute == "exam_simulator" || currentRoute == "exam") && isImeOpen)
+                    Scaffold(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        contentWindowInsets = if (isFullScreenPdfRoute) WindowInsets(0) else if (isLandscape) WindowInsets.safeDrawing else ScaffoldDefaults.contentWindowInsets,
+                        bottomBar = {
+                            if (showBottomBar) {
+                                com.example.ui.components.RafiqBottomBar(
+                                    currentRoute = currentRoute,
+                                    onTabSelected = { tab ->
+                                        safeSetRoute(com.example.ui.navigation.AppRouteRegistry.targetRouteForTab(tab))
+                                    }
+                                )
+                            }
+                        }
+                    ) { paddingValues ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(
+                                    if (isFullScreenPdfRoute) {
+                                        Modifier
+                                    } else {
+                                        Modifier
+                                            .padding(paddingValues)
+                                            .consumeWindowInsets(paddingValues)
+                                    }
+                                )
+                        ) {
+                            if (showMainNav && isLandscape) {
+                                com.example.ui.components.RafiqNavigationRail(
+                                    currentRoute = currentRoute,
+                                    onTabSelected = { tab ->
+                                        safeSetRoute(com.example.ui.navigation.AppRouteRegistry.targetRouteForTab(tab))
+                                    }
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            ) {
+                                AnimatedContent(
+                            targetState = currentRoute,
+                            transitionSpec = {
+                                (slideInHorizontally(
+                                    initialOffsetX = { -it / 3 },
+                                    animationSpec = androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                ) + fadeIn(animationSpec = androidx.compose.animation.core.tween(340)) + scaleIn(initialScale = 0.96f, animationSpec = androidx.compose.animation.core.tween(340))) togetherWith
+                                (slideOutHorizontally(
+                                    targetOffsetX = { it / 3 },
+                                    animationSpec = androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                ) + fadeOut(animationSpec = androidx.compose.animation.core.tween(340)) + scaleOut(targetScale = 0.96f, animationSpec = androidx.compose.animation.core.tween(340)))
+                            },
+                            label = "screenTransition"
+                        ) { targetRoute ->
+                            when (com.example.ui.navigation.AppRouteRegistry.resolveDestination(targetRoute)) {
+                                com.example.ui.navigation.AppDestination.HOME -> HomeScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { next ->
+                                        if (next == "calculator") calculatorOriginRoute = "home"
+                                        currentRoute = next
+                                    },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                )
+                                com.example.ui.navigation.AppDestination.LIBRARY -> LibraryScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { currentRoute = it },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                )
+                                com.example.ui.navigation.AppDestination.SHANTATY -> com.example.shantaty.ShantatyScreen(
+                                    onNavigateBack = { currentRoute = "home" },
+                                    onNavigateToRoute = { currentRoute = it }
+                                )
+                                com.example.ui.navigation.AppDestination.BOOK_TRAINER -> com.example.booktrainer.BookTrainerScreen(
+                                    onNavigateBack = { currentRoute = "home" },
+                                    onNavigateToShantaty = { currentRoute = "shantaty" }
+                                )
+                                com.example.ui.navigation.AppDestination.GAMES -> GamesScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { currentRoute = it },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                )
+                                com.example.ui.navigation.AppDestination.EDUCATIONAL_GAMES_HUB -> com.app.games.GamesHubNavigation(
+                                    onNavigateBackToApp = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.PLANS -> PlansScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { currentRoute = it },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                )
+                                com.example.ui.navigation.AppDestination.TOOLS -> ToolsScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { next ->
+                                        if (next == "calculator") calculatorOriginRoute = "tools"
+                                        currentRoute = next
+                                    },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                )
+                                com.example.ui.navigation.AppDestination.COMMUNITY -> CommunityScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { currentRoute = it },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                )
+                                com.example.ui.navigation.AppDestination.ACCOUNT -> AccountScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { currentRoute = it },
+                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                )
+                                com.example.ui.navigation.AppDestination.IRAB -> IrabGrammarScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "tools" })
+                                com.example.ui.navigation.AppDestination.CALCULATOR -> com.example.calculator.ScientificCalculatorScreen(
+                                    onNavigateBack = { currentRoute = calculatorOriginRoute }
+                                )
+                                com.example.ui.navigation.AppDestination.TASKS -> TasksScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.QUESTS -> QuestsScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "games" })
+                                com.example.ui.navigation.AppDestination.SCHEDULE -> ScheduleScreen(viewModel = mainViewModel, onNavigateToAiSchedule = { currentRoute = "study_schedule_ai" })
+                                com.example.ui.navigation.AppDestination.STUDY_SCHEDULE_AI -> StudyScheduleGeneratorScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "plans" })
+                                com.example.ui.navigation.AppDestination.POMODORO -> PomodoroScreen(viewModel = mainViewModel)
+                                com.example.ui.navigation.AppDestination.CHEMISTRY -> ChemistryScreen(viewModel = mainViewModel)
+                                com.example.ui.navigation.AppDestination.ENGLISH_LEARNING -> com.example.ui.screens.EnglishLearningDashboardScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "tools" })
+                                com.example.ui.navigation.AppDestination.FLASHCARDS -> FlashcardsScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "library" })
+                                com.example.ui.navigation.AppDestination.NOTES -> NotesScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateToOcr = { currentRoute = "image_ocr_summary" }
+                                )
+                                com.example.ui.navigation.AppDestination.WHITEBOARD -> WhiteboardScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "home" },
+                                    onOpenAiWhiteboard = { currentRoute = "fahim_whiteboard" }
+                                )
+                                com.example.ui.navigation.AppDestination.PDF_STUDIO -> PdfStudioHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialPdfUri = incomingPdfUri,
+                                    initialPdfTitle = incomingPdfTitle,
+                                    onNavigateBack = {
+                                        mainViewModel.clearOpenPdfDocument()
+                                        currentRoute = "library"
+                                    },
+                                    onClearIncomingPdf = {
+                                        mainViewModel.clearOpenPdfDocument()
+                                    }
+                                )
+                                com.example.ui.navigation.AppDestination.GRADE_SELECTION -> GradeSelectionScreen(viewModel = mainViewModel, onStageSelected = { currentRoute = "home" })
+                                com.example.ui.navigation.AppDestination.PRAYER -> PrayerScreen(
+                                    viewModel = mainViewModel,
+                                    initialSection = com.example.ui.screens.islamic.IslamicSubSection.HUB,
+                                    onNavigate = { next ->
+                                        subRouteOrigin = "prayer"
+                                        currentRoute = next
+                                    },
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.QIBLA -> PrayerScreen(
+                                    viewModel = mainViewModel,
+                                    initialSection = com.example.ui.screens.islamic.IslamicSubSection.QIBLA,
+                                    onNavigate = { next ->
+                                        subRouteOrigin = "qibla"
+                                        currentRoute = next
+                                    },
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.DOFAAT -> com.example.ui.screens.dofaat.DofaatHostScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = {
+                                        isDofaatiFullScreen = false
+                                        currentRoute = "home"
+                                    },
+                                    onFullScreenChanged = { isDofaatiFullScreen = it }
+                                )
+                                com.example.ui.navigation.AppDestination.AFKAR_MUTALLIM -> com.example.ui.screens.publicchat.AfkarMutallimScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.DOFAATI -> com.hawas.study.dofaati.ui.screens.DofaatiNavigation(
+                                    onNavigateBackToApp = {
+                                        isDofaatiFullScreen = false
+                                        currentRoute = "home"
+                                    },
+                                    onFullScreenChanged = { isDofaatiFullScreen = it }
+                                )
+                                com.example.ui.navigation.AppDestination.RAFID -> com.hawas.study.rafid.ui.screens.RafidRootHost(
+                                    initialSharedUrl = initialRafidUrl,
+                                    onConsumeSharedUrl = {
+                                        onRafidUrlConsumed()
+                                    },
+                                    initialTab = initialRafidTab,
+                                    onConsumeInitialTab = onRafidTabConsumed,
+                                    appDarkTheme = userSettings.isDarkMode == true,
+                                    onNavigateBackToApp = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_TOOLS -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = null,
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_TIMER -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "timer",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_INHERITANCE -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "inheritance",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_IRAB -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "irab",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_DICTIONARY -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "dictionary",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_SCANNER -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "scanner",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_FILES -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "files",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_TRANSLATOR -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "translator",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.STUDY_GPA -> com.example.studytools.StudyToolsHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialToolKey = "gpa",
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.ZAKAT -> ZakatCalculatorScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "home" })
+                                com.example.ui.navigation.AppDestination.GOD_NAMES -> GodNamesScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "home" })
+                                com.example.ui.navigation.AppDestination.AZKAR -> PrayerScreen(
+                                    viewModel = mainViewModel,
+                                    initialSection = com.example.ui.screens.islamic.IslamicSubSection.AZKAR,
+                                    onNavigate = { next ->
+                                        subRouteOrigin = "azkar"
+                                        currentRoute = next
+                                    },
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.QURAN -> QuranScreen(
+                                    viewModel = mainViewModel,
+                                    initialTab = QuranTab.SURAHS,
+                                    onFullScreenViewerChanged = { isMushafFullScreen = it },
+                                    onNavigateBack = {
+                                        isMushafFullScreen = false
+                                        currentRoute = if (subRouteOrigin == "prayer") {
+                                            subRouteOrigin = "home"
+                                            "prayer"
+                                        } else {
+                                            "home"
+                                        }
+                                    }
+                                )
+                                com.example.ui.navigation.AppDestination.QURAN_AUDIO -> QuranScreen(
+                                    viewModel = mainViewModel,
+                                    initialTab = QuranTab.AUDIO,
+                                    onFullScreenViewerChanged = { isMushafFullScreen = it },
+                                    onNavigateBack = {
+                                        isMushafFullScreen = false
+                                        currentRoute = "home"
+                                    }
+                                )
+                                com.example.ui.navigation.AppDestination.AI -> AiScreen(viewModel = mainViewModel, onNavigate = { currentRoute = it })
+                                com.example.ui.navigation.AppDestination.FAHIM_WHITEBOARD -> com.example.ui.screens.ai.FahimSmartWhiteboardScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "ai" },
+                                    onSwitchToChat = { currentRoute = "ai" }
+                                )
+                                com.example.ui.navigation.AppDestination.COPY -> BestCopyScreen(viewModel = mainViewModel)
+                                com.example.ui.navigation.AppDestination.DICTIONARY -> DictionaryScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.NUMBERS -> NumbersScreen(viewModel = mainViewModel)
+                                com.example.ui.navigation.AppDestination.DOCUMENTS -> PdfStudioHubScreen(
+                                    viewModel = mainViewModel,
+                                    initialPdfUri = incomingPdfUri,
+                                    initialPdfTitle = incomingPdfTitle,
+                                    onNavigateBack = {
+                                        mainViewModel.clearOpenPdfDocument()
+                                        currentRoute = "home"
+                                    },
+                                    onClearIncomingPdf = {
+                                        mainViewModel.clearOpenPdfDocument()
+                                    }
+                                )
+                                com.example.ui.navigation.AppDestination.BRAIN_GAMES -> BrainGamesScreen(
+                                    onNavigateBack = { currentRoute = "games" },
+                                    onNavigateToChess = { currentRoute = "chess" }
+                                )
+                                com.example.ui.navigation.AppDestination.CHESS -> com.example.ui.screens.chess.ChessScreen(onNavigateBack = { currentRoute = "games" })
+                                com.example.ui.navigation.AppDestination.HABITS -> HabitsScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "plans" })
+                                com.example.ui.navigation.AppDestination.MEMORY_BOOK -> MemoryBookScreen(viewModel = mainViewModel, onNavigate = { currentRoute = it })
+                                com.example.ui.navigation.AppDestination.IDEA_VAULT -> IdeaVaultScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "tools" },
+                                    onNavigateToTasks = { currentRoute = "tasks" }
+                                )
+                                com.example.ui.navigation.AppDestination.IMAGE_OCR_SUMMARY -> OcrSummarizerScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "tools" },
+                                    onNavigateToFlashcards = { currentRoute = "flashcards" },
+                                    onNavigateToDocuments = { currentRoute = "documents" },
+                                    onNavigateToNotes = { currentRoute = "notes" }
+                                )
+                                com.example.ui.navigation.AppDestination.ADDONS -> AddonsScreen(viewModel = mainViewModel, onNavigate = { currentRoute = it })
+                                com.example.ui.navigation.AppDestination.NOTIFICATION_RELIABILITY_CHECK -> NotificationReliabilityCheckScreen(
+                                    onNavigateBack = {
+                                        currentRoute = if (subRouteOrigin == "prayer") {
+                                            subRouteOrigin = "home"
+                                            "prayer"
+                                        } else {
+                                            "account"
+                                        }
+                                    }
+                                )
+                                com.example.ui.navigation.AppDestination.SETTINGS -> SettingsScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigate = { currentRoute = it },
+                                    onNavigateBack = { currentRoute = "account" }
+                                )
+                                com.example.ui.navigation.AppDestination.APP_THEME -> AppThemeScreen(viewModel = mainViewModel, onBackClick = { currentRoute = "account" })
+                                com.example.ui.navigation.AppDestination.ONBOARDING -> RafeeqSetupFlowScreen(viewModel = mainViewModel, userSettings = userSettings, onFinishSetup = { currentRoute = "home" })
+                                com.example.ui.navigation.AppDestination.EXAM_SIMULATOR -> com.example.ui.screens.exam.ExamSimulatorScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.LOGIN -> GoogleAuthGateScreen(
+                                    viewModel = mainViewModel,
+                                    initialMode = AuthGateMode.LOGIN,
+                                    showBackButton = true,
+                                    onBack = { currentRoute = "home" },
+                                    onAuthenticated = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.REGISTER -> GoogleAuthGateScreen(
+                                    viewModel = mainViewModel,
+                                    initialMode = AuthGateMode.REGISTER,
+                                    showBackButton = true,
+                                    onBack = { currentRoute = "home" },
+                                    onAuthenticated = { currentRoute = "home" }
+                                )
+                            }
+                        }
+
+                // Cloud Session Auto-Restoration Banner
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = autoSessionStatus != null,
+                    enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(16.dp)
+                        .zIndex(99f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shadowElevation = 8.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.CloudDone,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = autoSessionStatus ?: "",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+        }
+                }
+                }
+            }
+        }
+        }
+    }
+}

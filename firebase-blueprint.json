@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server/Console-managed admin privilege record at admins/{uid}. Clients may only get their own doc; all client writes and lists are forbidden.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "description": "Admin role label (e.g. 'admin')." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when admin privilege was granted." }
+      }
+    },
+    "BanEntry": {
+      "title": "BanEntry",
+      "description": "Active send/write ban record at bans/{uid} enforced by Firestore security rules across all chats.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Banned user Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Optional display name of banned user." },
+        "reason": { "type": "string", "description": "Optional moderation reason for the ban." },
+        "bannedBy": { "type": "string", "description": "Verified admin UID who issued the ban." },
+        "bannedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["uid", "bannedBy", "bannedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile, personalized onboarding selections, AI tutor persona, and generated study plan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Student display name." },
+        "email": { "type": "string", "description": "Student email address." },
+        "phoneNumber": { "type": "string", "description": "Student mobile number (optional leading +, 10 to 15 digits)." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL from Google Sign-In." },
+        "userRole": { "type": "string", "enum": ["STUDENT", "PARENT", "TEACHER", "OTHER"] },
+        "studentAge": { "type": "integer" },
+        "country": { "type": "string" },
+        "educationalStage": { "type": "string", "enum": ["PRIMARY", "MIDDLE", "HIGH_SCHOOL", "BACCALAUREATE", "UNIVERSITY"] },
+        "gradeYear": { "type": "string" },
+        "studyTrack": { "type": "string" },
+        "studyGoal": { "type": "string" },
+        "focusSubject": { "type": "string" },
+        "examStressLevel": { "type": "integer" },
+        "examConcern": { "type": "string" },
+        "dailyMinutes": { "type": "integer" },
+        "preferredStudySlot": { "type": "string" },
+        "tutorPersona": { "type": "string", "enum": ["SALLY", "NEIL", "BUZZ"] },
+        "themePreference": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "cohortId": { "type": "string" },
+        "planSummary": { "type": "string" },
+        "studySubjects": { "type": "array" },
+        "selectedCurriculumScope": { "type": "string" },
+        "emailVerified": { "type": "boolean" },
+        "authProvider": { "type": "string", "enum": ["GOOGLE", "EMAIL_PASSWORD"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "userRole", "studentAge", "country",
+        "educationalStage", "gradeYear", "studyTrack", "studyGoal",
+        "dailyMinutes", "preferredStudySlot", "tutorPersona",
+        "themePreference", "cohortId", "onboardingCompleted",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Completed AI Exam Simulator session with score and feedback.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "gradeYear": { "type": "string" },
+        "targetScorePercent": { "type": "integer" },
+        "achievedScorePercent": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "correctAnswers": { "type": "integer" },
+        "teacherStyleNote": { "type": "string" },
+        "aiFeedbackSummary": { "type": "string" },
+        "weakTopics": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "gradeYear", "targetScorePercent", "achievedScorePercent", "totalQuestions", "correctAnswers", "createdAt", "updatedAt"]
+    },
+    "UserTask": {
+      "title": "UserTask",
+      "description": "Cloud-synced student study task.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priority": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "dueDateMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "completed", "createdAt", "updatedAt"]
+    },
+    "UserNote": {
+      "title": "UserNote",
+      "description": "Cloud-synced student note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "createdAt", "updatedAt"]
+    },
+    "CohortRoom": {
+      "title": "CohortRoom",
+      "description": "Dofaati real-time cohort chat room grouped by educational stage and grade.",
+      "type": "object",
+      "properties": {
+        "cohortId": { "type": "string" },
+        "title": { "type": "string" },
+        "educationalStage": { "type": "string" },
+        "gradeYear": { "type": "string" },
+        "creatorUid": { "type": "string" },
+        "pinnedNotice": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC_COHORT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cohortId", "title", "educationalStage", "gradeYear", "creatorUid", "visibility", "createdAt", "updatedAt"]
+    },
+    "CohortMember": {
+      "title": "CohortMember",
+      "description": "Student membership record inside a Dofaati cohort room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cohortId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "gradeYear": { "type": "string" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cohortId", "displayName", "gradeYear", "joinedAt"]
+    },
+    "CohortMessage": {
+      "title": "CohortMessage",
+      "description": "Real-time message in a Dofaati cohort room.",
+      "type": "object",
+      "properties": {
+        "cohortId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderInitial": { "type": "string" },
+        "text": { "type": "string" },
+        "replyToPreview": { "type": "string" },
+        "attachmentType": { "type": "string", "enum": ["NONE", "IMAGE", "FILE", "LINK"] },
+        "attachmentName": { "type": "string" },
+        "attachmentPreviewBase64": { "type": "string" },
+        "attachmentUrl": { "type": "string" },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cohortId", "senderUid", "senderName", "senderInitial", "text", "attachmentType", "reactions", "createdAt", "updatedAt"]
+    },
+    "DofaatGroup": {
+      "title": "DofaatGroup",
+      "description": "User-created Dofaat study group with 6-char invite code and members map.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "emoji": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "members": { "type": "object" },
+        "memberUids": { "type": "array" },
+        "lastJoinInviteCode": { "type": "string" },
+        "lastMessagePreview": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerUid", "inviteCode", "members", "memberUids", "createdAt"]
+    },
+    "DofaatGroupInvite": {
+      "title": "DofaatGroupInvite",
+      "description": "Direct single-doc invite code lookup mapping 6-char code to groupId.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "groupId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "groupId", "ownerUid", "createdAt"]
+    },
+    "DofaatGroupMessage": {
+      "title": "DofaatGroupMessage",
+      "description": "Text or Base64 AAC voice message inside a Dofaat group (supports admin soft-delete).",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "type": { "type": "string", "enum": ["text", "voice"] },
+        "text": { "type": "string" },
+        "audioBase64": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "type", "createdAt"]
+    },
+    "PublicChatMessage": {
+      "title": "PublicChatMessage",
+      "description": "Text-only public message in 'أفكار متعلم' (max 1000 chars, supports admin soft-delete).",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPhotoUrl": { "type": "string" },
+        "text": { "type": "string" },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "text", "createdAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "General chat room document covered by member/admin and ban enforcement rules.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "lastMessagePreview": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerUid", "memberUids", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside chats/{chatId}/messages/{messageId} supporting admin soft-delete.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "text", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Duplicate-proof user report against a message for verified admin review.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string" },
+        "chatId": { "type": "string" },
+        "chatName": { "type": "string" },
+        "messageCollection": { "type": "string", "enum": ["publicChat", "groups", "chats"] },
+        "messageText": { "type": "string" },
+        "reportedUid": { "type": "string" },
+        "reportedName": { "type": "string" },
+        "reporterUid": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "reason": { "type": "string", "enum": ["إساءة", "محتوى غير مناسب", "رسائل مزعجة"] },
+        "status": { "type": "string", "enum": ["open", "dismissed", "resolved"] },
+        "reviewedBy": { "type": "string" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "chatId", "messageCollection", "messageText", "reportedUid", "reporterUid", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Verified admin privilege registry (Console-only writes; owner-only self-get)."
+    },
+    "/bans/{uid}": {
+      "schema": { "$ref": "#/entities/BanEntry" },
+      "description": "Active user send bans managed exclusively by verified admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated student profile (also readable by verified admins for dashboard stats)."
+    },
+    "/users/{userId}/exam_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Owner-isolated AI Exam Simulator attempts."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/UserTask" },
+      "description": "Owner-isolated study tasks."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/UserNote" },
+      "description": "Owner-isolated study notes."
+    },
+    "/cohorts/{cohortId}": {
+      "schema": { "$ref": "#/entities/CohortRoom" },
+      "description": "Dofaati grade/track cohort rooms."
+    },
+    "/cohorts/{cohortId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/CohortMember" },
+      "description": "Membership records for each cohort room."
+    },
+    "/cohorts/{cohortId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CohortMessage" },
+      "description": "Real-time messages inside a cohort room."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/DofaatGroup" },
+      "description": "Dofaat study groups (readable by members and verified admins)."
+    },
+    "/group_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/DofaatGroupInvite" },
+      "description": "Exact-code invite lookup index for joining a Dofaat group."
+    },
+    "/groups/{groupId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DofaatGroupMessage" },
+      "description": "Text and Base64 AAC voice messages in a Dofaat group with admin soft-delete support."
+    },
+    "/publicChat/{messageId}": {
+      "schema": { "$ref": "#/entities/PublicChatMessage" },
+      "description": "Text-only public chat messages for 'أفكار متعلم' with admin soft-delete support."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "General chat rooms covered by member/admin access and ban enforcement."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside general chat rooms with admin soft-delete support."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Duplicate-proof moderation reports reviewed and resolved by verified admins."
+    }
+  }
+}

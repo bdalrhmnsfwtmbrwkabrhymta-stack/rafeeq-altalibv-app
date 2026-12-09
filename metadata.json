@@ -1,0 +1,8 @@
+{
+  "name": "مُتعلِّم",
+  "description": "Imported from GitHub: bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalib",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
