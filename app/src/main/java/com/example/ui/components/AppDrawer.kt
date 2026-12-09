@@ -204,15 +204,27 @@ fun AppDrawerContent(
                 }
             }
 
-            // Bottom note
-            Text(
-                text = "متعلم • طريقك نحو مستقبل أفضل",
-                fontSize = 11.sp,
-                color = TextMuted,
+            // Bottom note: small developer credit with the code mark.
+            Row(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .padding(bottom = 12.dp)
-            )
+                    .padding(bottom = 12.dp, start = 20.dp, end = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "</>",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = VibrantEmerald
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "تم التطوير بواسطة عبد الرحمن صفوت",
+                    fontSize = 11.sp,
+                    color = TextMuted
+                )
+            }
         }
     }
 }
