@@ -40,8 +40,6 @@ val APP_DRAWER_ITEMS: List<DrawerMenuItem> = listOf(
     DrawerMenuItem("educational_games_hub", "مركز الألعاب التعليمية", Icons.Default.SportsEsports, "12 مرحلة", AccentRoyalBlue),
     DrawerMenuItem("games", "ألعاب المذاكرة", Icons.Default.SportsEsports, null, GamesCrimsonPrimary),
     DrawerMenuItem("plans", "خطتي والجداول", Icons.Default.CalendarMonth, null, PlansTealPrimary),
-    DrawerMenuItem("tools", "أدوات المذاكرة", Icons.Default.Construction, null, ToolsOrangePrimary),
-    DrawerMenuItem("community", "المجتمع والطلاب", Icons.Default.People, null, NavPurple),
     DrawerMenuItem("afkar_mutallim", "أفكار متعلم", Icons.Default.Forum, "عام", VibrantPurple),
     DrawerMenuItem("quran", "المصحف الشريف", Icons.Default.MenuBook, null, EmeraldPrimary),
     DrawerMenuItem("prayer", "الإسلاميات", Icons.Default.Mosque, null, Color(0xFF0284C7)),
