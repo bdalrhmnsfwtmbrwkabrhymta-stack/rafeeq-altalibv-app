@@ -54,6 +54,21 @@ import androidx.core.content.FileProvider
 import com.example.download.engine.StorageHelper
 import com.example.ui.MainViewModel
 import com.example.ui.theme.AlexandriaFontFamily
+import com.example.ui.theme.BackgroundLight
+import com.example.ui.theme.RafiqDarkBackground
+import com.example.ui.theme.RafiqDarkOnSurface
+import com.example.ui.theme.RafiqDarkOnSurfaceVariant
+import com.example.ui.theme.RafiqDarkOutline
+import com.example.ui.theme.RafiqDarkSurface
+import com.example.ui.theme.RafiqDarkSurfaceVariant
+import com.example.ui.theme.SurfaceBorder
+import com.example.ui.theme.SurfaceWhite
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.ToolsOrangeContainer
+import com.example.ui.theme.ToolsOrangeDark
+import com.example.ui.theme.ToolsOrangeLight
+import com.example.ui.theme.ToolsOrangePrimary
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
@@ -286,29 +301,29 @@ private fun rememberFileToolsPalette(): FileToolsPalette {
     return remember(isDark) {
         if (isDark) {
             FileToolsPalette(
-                screenBackground = Color(0xFF101014),
-                cardSurface = Color(0xFF1C1C22),
-                primaryBlue = Color(0xFF0C64EA),
-                primaryBlueDark = Color(0xFF0A5FDE),
-                chipSurface = Color(0xFF262730),
-                textPrimary = Color(0xFFF4F5F9),
-                textSecondary = Color(0xFF98A2B3),
-                borderSubtle = Color(0xFF2D2E3A),
-                disabledBg = Color(0xFF262730),
-                disabledText = Color(0xFF667085)
+                screenBackground = RafiqDarkBackground,
+                cardSurface = RafiqDarkSurface,
+                primaryBlue = ToolsOrangeLight,
+                primaryBlueDark = ToolsOrangePrimary,
+                chipSurface = RafiqDarkSurfaceVariant,
+                textPrimary = RafiqDarkOnSurface,
+                textSecondary = RafiqDarkOnSurfaceVariant,
+                borderSubtle = RafiqDarkOutline,
+                disabledBg = RafiqDarkSurfaceVariant,
+                disabledText = RafiqDarkOnSurfaceVariant
             )
         } else {
             FileToolsPalette(
-                screenBackground = Color(0xFFF4F5F9),
-                cardSurface = Color(0xFFFFFFFF),
-                primaryBlue = Color(0xFF0C64EA),
-                primaryBlueDark = Color(0xFF0A5FDE),
-                chipSurface = Color(0xFFF0F1F6),
-                textPrimary = Color(0xFF101828),
-                textSecondary = Color(0xFF667085),
-                borderSubtle = Color(0xFFEAEBEF),
-                disabledBg = Color(0xFFEAEBEF),
-                disabledText = Color(0xFF98A2B3)
+                screenBackground = BackgroundLight,
+                cardSurface = SurfaceWhite,
+                primaryBlue = ToolsOrangePrimary,
+                primaryBlueDark = ToolsOrangeDark,
+                chipSurface = ToolsOrangeContainer,
+                textPrimary = TextPrimary,
+                textSecondary = TextMuted,
+                borderSubtle = SurfaceBorder,
+                disabledBg = SurfaceBorder,
+                disabledText = Color(0xFF94A3B8)
             )
         }
     }

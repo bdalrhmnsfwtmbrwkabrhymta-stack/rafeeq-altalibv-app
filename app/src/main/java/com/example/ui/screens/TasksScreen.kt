@@ -40,16 +40,22 @@ import com.example.ui.components.FirebaseAuthFirestoreCard
 import com.example.ui.components.WeeklyTasksAchievementChart
 import com.example.ui.screens.ai.AiScheduleSuggestionDialog
 import com.example.ui.theme.AlexandriaFontFamily
+import com.example.ui.theme.BackgroundLight
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.SurfaceWhite
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val TasksScreenBg = Color(0xFFF4F5F9)
-private val TasksCardSurface = Color(0xFFFFFFFF)
-private val TasksSecondarySurface = Color(0xFFF0F1F6)
-private val TasksPrimaryBlue = Color(0xFF0C64EA)
-private val TasksTextPrimary = Color(0xFF101828)
-private val TasksTextSecondary = Color(0xFF667085)
+private val TasksScreenBg = BackgroundLight
+private val TasksCardSurface = SurfaceWhite
+private val TasksSecondarySurface = EmeraldContainer
+private val TasksPrimaryBlue = EmeraldPrimary
+private val TasksTextPrimary = TextPrimary
+private val TasksTextSecondary = TextMuted
 
 @Composable
 fun TasksScreen(

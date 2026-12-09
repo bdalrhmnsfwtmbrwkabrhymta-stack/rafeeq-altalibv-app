@@ -22,6 +22,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.ui.theme.AlexandriaFontFamily
+import com.example.ui.theme.BackgroundLight
+import com.example.ui.theme.SurfaceBorder
+import com.example.ui.theme.SurfaceWhite
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.ToolsOrangePrimary
 
 data class ToolFeatureItem(
     val title: String,
@@ -46,7 +53,7 @@ fun ToolsScreen(
             icon = Icons.Default.DashboardCustomize,
             route = "study_tools",
             badge = "٨ أدوات",
-            color = Color(0xFF0F62FE)
+            color = ToolsOrangePrimary
         ),
         ToolFeatureItem(
             title = "المصحف الشريف والتلاوات 📖",
@@ -107,15 +114,16 @@ fun ToolsScreen(
     )
 
     Scaffold(
-        containerColor = Color(0xFFF8FAFC),
+        containerColor = BackgroundLight,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = "الأدوات الدراسية والإسلامية 🛠️",
+                        fontFamily = AlexandriaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
-                        color = Color(0xFF1E293B)
+                        color = TextPrimary
                     )
                 },
                 navigationIcon = {
@@ -126,12 +134,12 @@ fun ToolsScreen(
                         Icon(
                             imageVector = Icons.Default.Menu,
                             contentDescription = "القائمة الجانبية",
-                            tint = Color(0xFF1E293B)
+                            tint = TextPrimary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
+                    containerColor = SurfaceWhite
                 )
             )
         }
@@ -147,8 +155,8 @@ fun ToolsScreen(
                 val tool = tools[index]
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.dp, SurfaceBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onNavigate(tool.route) }
@@ -182,9 +190,10 @@ fun ToolsScreen(
                             ) {
                                 Text(
                                     text = tool.title,
+                                    fontFamily = AlexandriaFontFamily,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1E293B)
+                                    color = TextPrimary
                                 )
 
                                 Surface(
@@ -193,6 +202,7 @@ fun ToolsScreen(
                                 ) {
                                     Text(
                                         text = tool.badge,
+                                        fontFamily = AlexandriaFontFamily,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = tool.color,
@@ -205,8 +215,9 @@ fun ToolsScreen(
 
                             Text(
                                 text = tool.description,
+                                fontFamily = AlexandriaFontFamily,
                                 fontSize = 11.5.sp,
-                                color = Color(0xFF64748B),
+                                color = TextMuted,
                                 lineHeight = 16.sp
                             )
                         }
@@ -214,7 +225,7 @@ fun ToolsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = null,
-                            tint = Color.Gray,
+                            tint = TextMuted,
                             modifier = Modifier.size(18.dp)
                         )
                     }
