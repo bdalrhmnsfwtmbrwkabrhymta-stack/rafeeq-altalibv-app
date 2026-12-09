@@ -704,7 +704,7 @@ fun MainAppContent(
                             coroutineScope.launch { drawerState.close() }
                         },
                         onSignOut = {
-                            mainViewModel.signOutFirebase(this@MainActivity)
+                            mainViewModel.signOutFirebase(rootContext)
                             safeSetRoute("login")
                         }
                     )
