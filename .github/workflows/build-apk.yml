@@ -238,6 +238,9 @@ jobs:
           fi
 
   build-release-apk:
+    # The shrunk release build costs ~30 minutes of runner time. It now runs only when
+    # the commit asks for it, so ordinary pushes during the night do not queue behind it.
+    if: contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     env:
       KEYSTORE_PATH: ./debug.keystore
