@@ -1059,15 +1059,6 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         ),
         label = "splashMarkFloat"
     )
-    val accentPulse by clock.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "splashAccentPulse"
-    )
 
     // Staged entrance: mark, then the wordmark, then the credit line.
     val markAnim = remember { Animatable(0f) }
@@ -1093,8 +1084,8 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
             SplashSpark(
                 x0 = (rnd.nextFloat() - 0.5f) * 0.58f,
                 vx = (rnd.nextFloat() - 0.5f) * 46f,
-                vy = 210f + rnd.nextFloat() * 130f,
-                gravity = 260f + rnd.nextFloat() * 90f,
+                vy = 150f + rnd.nextFloat() * 90f,
+                gravity = 300f + rnd.nextFloat() * 80f,
                 life = 1.5f + rnd.nextFloat() * 0.9f,
                 phase = rnd.nextFloat(),
                 radius = 0.9f + rnd.nextFloat() * 1.6f,
@@ -1204,14 +1195,14 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                         return Offset(sx, sy)
                     }
                     val head = sparkPoint(travel)
-                    for (i in 1..18) {
-                        val u = travel - i * 0.015f
+                    for (i in 1..40) {
+                        val u = travel - i * 0.007f
                         if (u < 0f) continue
                         val p = sparkPoint(u)
-                        val trailFade = (1f - i / 19f) * travelFade
+                        val trailFade = (1f - i / 41f) * travelFade
                         drawCircle(
                             color = Color(0xFFFFC46B).copy(alpha = 0.30f * trailFade),
-                            radius = 2.6.dp.toPx() * (1f - i / 24f),
+                            radius = 2.2.dp.toPx() * (1f - i / 44f),
                             center = p
                         )
                     }
@@ -1303,7 +1294,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                         Text(
                             text = "<",
                             color = VibrantEmerald,
-                            fontSize = 26.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             style = TextStyle(
                                 shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
@@ -1314,13 +1305,13 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                             painter = painterResource(id = R.drawable.splash_wordmark),
                             contentDescription = "متعلم",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.height(56.dp)
+                            modifier = Modifier.height(40.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = ">",
                             color = VibrantEmerald,
-                            fontSize = 26.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             style = TextStyle(
                                 shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
@@ -1329,26 +1320,6 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
-
-                // Red accent under the wordmark
-                Box(
-                    modifier = Modifier
-                        .width(58.dp)
-                        .height(3.dp)
-                        .alpha(wordAnim.value * accentPulse)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color(0x00FF3B30),
-                                    Color(0xFFFF3B30),
-                                    Color(0xFFFF8A4C),
-                                    Color(0x00FF3B30)
-                                )
-                            ),
-                            RoundedCornerShape(2.dp)
-                        )
-                )
             }
 
             Text(
