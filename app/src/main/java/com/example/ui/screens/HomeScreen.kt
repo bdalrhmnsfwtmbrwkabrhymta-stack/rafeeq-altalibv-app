@@ -219,6 +219,8 @@ fun HomeScreen(
             HomeToolCardSpec("الماسح الضوئي", "تلخيص من الصور", Icons.Default.DocumentScanner, "image_ocr_summary", VibrantPurple),
             HomeToolCardSpec("بناء العادات", "التزام وتذكير يومي", Icons.Default.Loop, "habits", VibrantEmerald),
             HomeToolCardSpec("ألعاب الذكاء", "تحديات وشطرنج", Icons.Default.SportsEsports, "brain_games", VibrantCoral),
+            HomeToolCardSpec("ألعاب المذاكرة", "ألعاب تثبّت المعلومة", Icons.Default.SportsEsports, "games", VibrantCoral),
+            HomeToolCardSpec("خطتي والجداول", "خطة المذاكرة والجدول الأسبوعي", Icons.Default.EventNote, "plans", VibrantPurple),
             HomeToolCardSpec("أسماء الله الحسنى", "المعاني والتدبر", Icons.Default.Favorite, "god_names", VibrantEmerald),
             HomeToolCardSpec("مخزن الأفكار", "احفظ أفكارك", Icons.Default.Lightbulb, "idea_vault", VibrantAmber),
             HomeToolCardSpec("الدفعات والزكاة", "حساب الزكاة والميزانية", Icons.Default.AccountBalanceWallet, "zakat", VibrantRoyalBlue)

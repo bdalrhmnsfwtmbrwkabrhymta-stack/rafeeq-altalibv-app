@@ -36,6 +36,8 @@ fun AccountScreen(
     val displayPhotoUrl = userSettings.photoUrl.ifBlank { firebaseUser?.photoUrl?.toString().orEmpty() }
     val displayPhone = userSettings.phoneNumber.ifBlank { userSettings.whatsappNumber }
     val displayEmail = userSettings.userGmail.ifBlank { firebaseUser?.email.orEmpty() }
+    var showNameDialog by remember { mutableStateOf(false) }
+    var nameDraft by remember { mutableStateOf("") }
 
     Scaffold(
         containerColor = BackgroundLight
@@ -152,6 +154,37 @@ fun AccountScreen(
                 }
             }
 
+            item { AccountSectionTitle("الملف الشخصي") }
+
+            item {
+                AccountOptionCard(
+                    title = "الاسم الظاهر",
+                    subtitle = userSettings.userName.ifBlank { "اضغط لكتابة اسمك" },
+                    icon = Icons.Default.Badge,
+                    color = EmeraldPrimary,
+                    onClick = {
+                        nameDraft = userSettings.userName
+                        showNameDialog = true
+                    }
+                )
+            }
+
+            item {
+                AccountInfoRow(
+                    title = "رقم الموبايل",
+                    value = displayPhone.ifBlank { "غير مسجل" },
+                    icon = Icons.Default.Phone
+                )
+            }
+
+            item {
+                AccountInfoRow(
+                    title = "البريد الإلكتروني (Gmail)",
+                    value = displayEmail.ifBlank { "غير مسجل" },
+                    icon = Icons.Default.Email
+                )
+            }
+
             // Settings sections
             item {
                 AccountSectionTitle("الإعدادات الشخصية والدراسية")
@@ -196,6 +229,22 @@ fun AccountScreen(
 
             item {
                 AccountSectionTitle("المظهر والأمان")
+            }
+
+            item {
+                AccountSwitchRow(
+                    title = "الوضع الداكن",
+                    subtitle = if (userSettings.isDarkMode == true) "مفعّل" else "غير مفعّل",
+                    checked = userSettings.isDarkMode == true,
+                    onCheckedChange = { viewModel.setDarkMode(it) }
+                )
+            }
+
+            item {
+                AccountDisabledRow(
+                    title = "لغة التطبيق",
+                    value = "العربية"
+                )
             }
 
             item {
@@ -255,6 +304,18 @@ fun AccountScreen(
                 )
             }
         }
+    }
+
+    if (showNameDialog) {
+        AccountNameDialog(
+            draft = nameDraft,
+            onDraftChange = { nameDraft = it },
+            onSave = {
+                viewModel.setUserName(nameDraft.trim())
+                showNameDialog = false
+            },
+            onDismiss = { showNameDialog = false }
+        )
     }
 }
 
@@ -330,4 +391,172 @@ private fun AccountStatCard(
             Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = textColor)
         }
     }
+}
+
+@Composable
+private fun AccountInfoRow(
+    title: String,
+    value: String,
+    icon: ImageVector
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 5.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Premium3DIcon(
+                icon = icon,
+                primaryColor = TextMuted,
+                containerSize = 42.dp,
+                iconSize = 20.dp
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = value, fontSize = 12.sp, color = TextSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 5.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Premium3DIcon(
+                icon = Icons.Default.DarkMode,
+                primaryColor = NavPurple,
+                containerSize = 42.dp,
+                iconSize = 20.dp
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = subtitle, fontSize = 11.5.sp, color = TextSecondary)
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountDisabledRow(
+    title: String,
+    value: String
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = BackgroundLight,
+        border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 5.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Premium3DIcon(
+                icon = Icons.Default.Language,
+                primaryColor = TextMuted,
+                containerSize = 42.dp,
+                iconSize = 20.dp
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = value, fontSize = 11.5.sp, color = TextMuted)
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = SurfaceBorder
+            ) {
+                Text(
+                    text = "قريبًا",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountNameDialog(
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        title = {
+            Text(
+                text = "الاسم الظاهر",
+                fontFamily = AlexandriaFontFamily,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+        },
+        text = {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = onDraftChange,
+                singleLine = true,
+                label = { Text("اكتب اسمك") },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = EmeraldPrimary,
+                    unfocusedBorderColor = SurfaceBorder,
+                    focusedLabelColor = EmeraldPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onSave) {
+                Text("حفظ", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
+            }
+        },
+        cancelButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء", color = TextSecondary)
+            }
+        }
+    )
 }

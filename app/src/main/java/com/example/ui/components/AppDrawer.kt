@@ -34,18 +34,6 @@ data class DrawerMenuItem(
 )
 
 val APP_DRAWER_ITEMS: List<DrawerMenuItem> = listOf(
-    DrawerMenuItem("home", "الرئيسية", Icons.Default.Home, null, EmeraldPrimary),
-    DrawerMenuItem("exam_simulator", "الاختبار", Icons.Default.Assignment, null, VibrantAmber),
-    DrawerMenuItem("library", "المكتبة الدراسية", Icons.Default.LocalLibrary, "جديد", LibraryBluePrimary),
-    DrawerMenuItem("educational_games_hub", "مركز الألعاب التعليمية", Icons.Default.SportsEsports, "12 مرحلة", AccentRoyalBlue),
-    DrawerMenuItem("games", "ألعاب المذاكرة", Icons.Default.SportsEsports, null, GamesCrimsonPrimary),
-    DrawerMenuItem("plans", "خطتي والجداول", Icons.Default.CalendarMonth, null, PlansTealPrimary),
-    DrawerMenuItem("afkar_mutallim", "أفكار متعلم", Icons.Default.Forum, "عام", VibrantPurple),
-    DrawerMenuItem("quran", "المصحف الشريف", Icons.Default.MenuBook, null, EmeraldPrimary),
-    DrawerMenuItem("prayer", "الإسلاميات", Icons.Default.Mosque, null, Color(0xFF0284C7)),
-    DrawerMenuItem("ai", "فهيم • اسأل واشرح", Icons.Default.TipsAndUpdates, "اسأل", VibrantEmerald),
-    DrawerMenuItem("rafid", "الرسالة • تحميل الفيديو والصوت", Icons.Default.CloudDownload, "سريع", AccentRoyalBlue),
-    DrawerMenuItem("pdf_studio", "استوديو الـ PDF", Icons.Default.PictureAsPdf, null, PlayRed),
     DrawerMenuItem("account", "حسابي والإعدادات", Icons.Default.Settings, null, TextSecondary)
 )
 
