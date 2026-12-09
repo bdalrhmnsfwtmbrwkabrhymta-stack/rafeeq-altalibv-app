@@ -186,18 +186,20 @@ jobs:
           # Retry: several builds can publish at the same time, and the releases API
           # answers 422/502 transiently under that load. A failed publish used to lose
           # the APK for that build entirely, so retry before giving up.
+          LAST_ERR=""
           for attempt in 1 2 3 4; do
             if gh release create "$RELEASE_TAG" "$ASSET_PATH" \
                  --title "$RELEASE_TITLE" \
                  --notes-file "$NOTES_FILE" \
-                 --target "$GITHUB_SHA"; then
+                 --target "$GITHUB_SHA" 2>/tmp/gh_err.txt; then
               echo "published on attempt ${attempt}"
               exit 0
             fi
-            echo "::warning::release publish attempt ${attempt} failed, retrying"
-            sleep $((attempt * 10))
+            LAST_ERR="$(tr '\n' ' ' < /tmp/gh_err.txt | head -c 400)"
+            echo "::warning::release publish attempt ${attempt} failed: ${LAST_ERR}"
+            sleep $((attempt * 15))
           done
-          echo "::error::could not publish the release after 4 attempts"
+          echo "::error::could not publish the release after 4 attempts: ${LAST_ERR}"
           exit 1
 
       - name: Report APK download result
