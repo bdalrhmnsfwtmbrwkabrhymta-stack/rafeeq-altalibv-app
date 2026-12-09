@@ -1256,6 +1256,7 @@ private fun exportWhiteboardPageToImage(
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 42f
             isFakeBoldText = true
+            typeface = com.example.ui.theme.AndroidTypefaces.bold
         }
         page.textAnnotations.forEach { ann ->
             textPaint.color = ann.color.toArgb()

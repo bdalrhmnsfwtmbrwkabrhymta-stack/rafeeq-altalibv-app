@@ -1121,7 +1121,7 @@ private fun DrawScope.drawCanvasLabel(
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color.toArgb()
             this.textSize = textSizePx
-            this.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            this.typeface = com.example.ui.theme.AndroidTypefaces.bold
             this.textAlign = Paint.Align.CENTER
         }
         canvas.nativeCanvas.drawText(text, center.x, center.y, paint)

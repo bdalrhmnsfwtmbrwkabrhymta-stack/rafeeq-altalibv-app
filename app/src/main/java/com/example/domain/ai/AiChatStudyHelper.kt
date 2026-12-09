@@ -131,6 +131,7 @@ object AiChatStudyHelper {
             val contentWidth = pageWidth - (margin * 2)
 
             val titlePaint = Paint().apply {
+                typeface = com.example.ui.theme.AndroidTypefaces.regular
                 color = Color.rgb(24, 76, 120) // Deep scholarly blue
                 textSize = 18f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -138,6 +139,7 @@ object AiChatStudyHelper {
             }
 
             val metaPaint = Paint().apply {
+                typeface = com.example.ui.theme.AndroidTypefaces.regular
                 color = Color.rgb(100, 116, 139)
                 textSize = 10f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
@@ -145,6 +147,7 @@ object AiChatStudyHelper {
             }
 
             val bodyPaint = Paint().apply {
+                typeface = com.example.ui.theme.AndroidTypefaces.regular
                 color = Color.rgb(30, 41, 59)
                 textSize = 12f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
@@ -163,6 +166,7 @@ object AiChatStudyHelper {
             }
 
             val mathTextPaint = Paint().apply {
+                typeface = com.example.ui.theme.AndroidTypefaces.regular
                 color = Color.rgb(15, 23, 42)
                 textSize = 12f
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)

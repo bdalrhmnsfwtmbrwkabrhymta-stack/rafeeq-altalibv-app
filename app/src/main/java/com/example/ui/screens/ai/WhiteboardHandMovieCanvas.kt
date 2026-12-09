@@ -1232,7 +1232,7 @@ private fun DrawScope.drawArabicTextRtlReveal(
         this.color = color.toArgb()
         this.textSize = textSizePx
         this.textAlign = Paint.Align.CENTER
-        this.typeface = Typeface.create(Typeface.DEFAULT, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        this.typeface = if (bold) com.example.ui.theme.AndroidTypefaces.bold else com.example.ui.theme.AndroidTypefaces.regular
     }
     val maxAllowedWidth = size.width * 0.86f
     val rawWidth = paint.measureText(text)
@@ -1271,7 +1271,7 @@ private fun DrawScope.drawCenteredTextRaw(
         this.color = color.toArgb()
         this.textSize = textSizePx
         this.textAlign = Paint.Align.CENTER
-        this.typeface = Typeface.create(Typeface.DEFAULT, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        this.typeface = if (bold) com.example.ui.theme.AndroidTypefaces.bold else com.example.ui.theme.AndroidTypefaces.regular
     }
     drawContext.canvas.nativeCanvas.drawText(text, centerX, baselineY, paint)
 }

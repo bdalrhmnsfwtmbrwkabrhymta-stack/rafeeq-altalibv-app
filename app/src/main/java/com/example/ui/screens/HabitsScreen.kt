@@ -1448,14 +1448,14 @@ fun AnalogClockDial(
                 textSize = 14.sp.toPx()
                 textAlign = android.graphics.Paint.Align.CENTER
                 isAntiAlias = true
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                typeface = com.example.ui.theme.AndroidTypefaces.bold
             }
             val selectedTextPaint = android.graphics.Paint().apply {
                 color = android.graphics.Color.WHITE
                 textSize = 14.sp.toPx()
                 textAlign = android.graphics.Paint.Align.CENTER
                 isAntiAlias = true
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                typeface = com.example.ui.theme.AndroidTypefaces.bold
             }
 
             for (i in 1..count) {

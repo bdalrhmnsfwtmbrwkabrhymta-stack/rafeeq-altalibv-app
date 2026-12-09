@@ -562,7 +562,7 @@ fun QiblaCompassScreen(
                                 val labelPaint = Paint().apply {
                                     color = dialLabelColor
                                     textSize = 14.sp.toPx()
-                                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                                    typeface = com.example.ui.theme.AndroidTypefaces.bold
                                     textAlign = Paint.Align.CENTER
                                     isAntiAlias = true
                                 }

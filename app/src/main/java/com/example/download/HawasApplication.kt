@@ -22,6 +22,7 @@ class HawasApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         installBackgroundCrashShield()
+        com.example.ui.theme.AndroidTypefaces.init(this)
         val appCtx = this@HawasApplication
         appScope.launch {
             // 1. Always ensure notification channels exist (Direct Boot safe)
