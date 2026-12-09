@@ -46,6 +46,18 @@ import com.example.studytools.scanner.StudyScannerToolScreen
 import com.example.studytools.timer.StudyTimerCoordinator
 import com.example.studytools.timer.StudyTimerToolScreen
 import com.example.studytools.translator.StudyTranslatorToolScreen
+import com.example.ui.theme.AccentRoyalBlue
+import com.example.ui.theme.EmeraldDark
+import com.example.ui.theme.EmeraldMedium
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.EnergyGold
+import com.example.ui.theme.LibraryBluePrimary
+import com.example.ui.theme.PlansTealPrimary
+import com.example.ui.theme.ToolsOrangePrimary
+import com.example.ui.theme.VibrantAmber
+import com.example.ui.theme.VibrantCoral
+import com.example.ui.theme.VibrantEmerald
+import com.example.ui.theme.VibrantPurple
 import com.example.ui.MainViewModel
 import com.example.ui.theme.DisplayArabicFontFamily
 import com.example.ui.theme.HeaderBrandAmiriFontFamily
@@ -74,7 +86,7 @@ enum class StudyToolKey(
         subtitleAr = "بومودورو، عمل عميق، سبرينت، ماراثون وساعة إيقاف بإشعار خلفي مستمر",
         badgeAr = "إشعار خلفي",
         category = StudyToolCategory.FOCUS,
-        accentColor = Color(0xFF059669),
+        accentColor = VibrantEmerald,
         icon = Icons.Default.Timer
     ),
     INHERITANCE(
@@ -83,7 +95,7 @@ enum class StudyToolKey(
         subtitleAr = "حساب الأنصبة الشرعية بدقة: الفروض، الحجب، التعصيب، العول، الرد والعُمرية",
         badgeAr = "بالشرع",
         category = StudyToolCategory.LANGUAGE_SHARIA,
-        accentColor = Color(0xFFD97706),
+        accentColor = VibrantAmber,
         icon = Icons.Default.Balance
     ),
     IRAB(
@@ -92,7 +104,7 @@ enum class StudyToolKey(
         subtitleAr = "إعراب الجمل العربية ملوناً (فعل/اسم/حرف) مع السبب والعلامة + تدريب تفاعلي",
         badgeAr = "إعراب + تدريب",
         category = StudyToolCategory.LANGUAGE_SHARIA,
-        accentColor = Color(0xFF0F62FE),
+        accentColor = AccentRoyalBlue,
         icon = Icons.Default.AutoAwesome
     ),
     DICTIONARY(
@@ -101,7 +113,7 @@ enum class StudyToolKey(
         subtitleAr = "آلاف الكلمات A-Z، الشائعة، المتشابهات، حروف الجر، الأفعال الشاذة ونطق صوتي",
         badgeAr = "بدون نت",
         category = StudyToolCategory.LANGUAGE_SHARIA,
-        accentColor = Color(0xFF7C3AED),
+        accentColor = VibrantPurple,
         icon = Icons.AutoMirrored.Filled.MenuBook
     ),
     SCANNER(
@@ -110,7 +122,7 @@ enum class StudyToolKey(
         subtitleAr = "التقاط وتعديل الصفحات بالفلاتر، استخراج النصوص (OCR) وتصدير PDF متعدد الصفحات",
         badgeAr = "كاميرا + OCR",
         category = StudyToolCategory.DOCUMENTS,
-        accentColor = Color(0xFF0284C7),
+        accentColor = LibraryBluePrimary,
         icon = Icons.Default.DocumentScanner
     ),
     FILES(
@@ -119,7 +131,7 @@ enum class StudyToolKey(
         subtitleAr = "دمج ملفات PDF، استخراج النص وحفظه كملاحظة، تقسيم الصفحات وتحويل الصور لـ PDF",
         badgeAr = "PDF احترافي",
         category = StudyToolCategory.DOCUMENTS,
-        accentColor = Color(0xFFDC2626),
+        accentColor = ToolsOrangePrimary,
         icon = Icons.Default.PictureAsPdf
     ),
     TRANSLATOR(
@@ -128,7 +140,7 @@ enum class StudyToolKey(
         subtitleAr = "ترجمة ثنائية إنجليزي ↔ عربي أوفلاين بالكلمات والفقرات مع نطق صوتي ونسخ سريع",
         badgeAr = "فوري ثنائي",
         category = StudyToolCategory.LANGUAGE_SHARIA,
-        accentColor = Color(0xFF0D9488),
+        accentColor = PlansTealPrimary,
         icon = Icons.Default.Translate
     ),
     GPA_UNITS(
@@ -137,7 +149,7 @@ enum class StudyToolKey(
         subtitleAr = "حساب المعدل الفصلي GPA والنسبة المئوية + محول وحدات الفيزياء والكيمياء والثوابت",
         badgeAr = "GPA + SI",
         category = StudyToolCategory.SCIENCE_MATH,
-        accentColor = Color(0xFFEA580C),
+        accentColor = VibrantCoral,
         icon = Icons.Default.Calculate
     );
 
@@ -257,9 +269,9 @@ private fun StudyToolsHubDashboard(
     val isDark = MaterialTheme.colorScheme.background.let {
         (it.red * 0.299f + it.green * 0.587f + it.blue * 0.114f) < 0.45f
     }
-    val heroNavy = Color(0xFF101B2D)
-    val heroRoyalBlue = Color(0xFF1E3A8A)
-    val goldAccent = Color(0xFFE6B34B)
+    val heroNavy = EmeraldDark
+    val heroRoyalBlue = EmeraldMedium
+    val goldAccent = EnergyGold
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -492,7 +504,7 @@ private fun StudyToolsHubDashboard(
                                     )
                                 },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF0F62FE),
+                                    selectedContainerColor = EmeraldPrimary,
                                     selectedLabelColor = Color.White
                                 ),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
