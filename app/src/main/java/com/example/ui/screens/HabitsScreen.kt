@@ -1499,27 +1499,13 @@ fun ActiveHabitsView(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .background(Color(0xFFF3E8FF), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "🌱", fontSize = 36.sp)
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "لا توجد عادات نشطة بعد",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF1E1B4B)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "اختر من باقة العادات اليومية المقترحة وابدأ في تثبيت روتينك الدراسي والصحي.",
-                fontSize = 13.sp,
-                color = Color(0xFF6B7280),
-                textAlign = TextAlign.Center
+            com.example.ui.components.AppEmptyState(
+                icon = androidx.compose.material.icons.Icons.Default.Spa,
+                title = "لا توجد عادات نشطة بعد",
+                message = "اختر من باقة العادات اليومية المقترحة وابدأ في تثبيت روتينك الدراسي والصحي.",
+                accent = Color(0xFF7C3AED),
+                badgeBackground = Color(0xFFF3E8FF),
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
             Spacer(modifier = Modifier.height(20.dp))
             Button(

@@ -289,8 +289,18 @@ fun NotesScreen(
                 }
 
                 if (filteredNotes.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("لا توجد ملاحظات نصية حالياً. أضف ملاحظة جديدة للبدء!", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        com.example.ui.components.AppEmptyState(
+                            icon = androidx.compose.material.icons.Icons.Default.Edit,
+                            title = "لا توجد ملاحظات نصية بعد",
+                            message = "أضف أول ملاحظة واربطها بالمادة اللي بتذاكرها عشان تلاقيها بسرعة بعدين.",
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     LazyVerticalGrid(
