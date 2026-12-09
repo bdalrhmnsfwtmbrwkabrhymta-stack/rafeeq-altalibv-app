@@ -36,6 +36,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.domain.admin.AdminChatKind
 import com.example.domain.admin.AdminChatMessage
 import com.example.domain.admin.AdminChatSummary
 import com.example.domain.admin.AdminRepository
@@ -82,6 +84,8 @@ fun AdminChatInspectorScreen(
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isMutating by remember { mutableStateOf(false) }
+    var composerText by remember { mutableStateOf("") }
+    var isSendingMessage by remember { mutableStateOf(false) }
 
     var pendingDeleteMsg by remember { mutableStateOf<AdminChatMessage?>(null) }
     var pendingBanMsg by remember { mutableStateOf<AdminChatMessage?>(null) }
@@ -419,6 +423,61 @@ fun AdminChatInspectorScreen(
                             }
                         }
                     }
+                if (chat.kind == AdminChatKind.PUBLIC_CHAT) {
+                    Surface(
+                        color = colorScheme.surface,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = composerText,
+                                onValueChange = { composerText = it.take(1000) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("admin_public_chat_input"),
+                                placeholder = {
+                                    Text(
+                                        text = "اكتب رسالة كمشرف في أفكار متعلم…",
+                                        style = typography.bodySmall
+                                    )
+                                },
+                                maxLines = 4,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = {
+                                    val body = composerText.trim()
+                                    if (body.isEmpty() || isSendingMessage) return@Button
+                                    scope.launch {
+                                        isSendingMessage = true
+                                        repository.postPublicChatMessage(body, "المشرف")
+                                            .onSuccess {
+                                                composerText = ""
+                                                Toast.makeText(context, "تم نشر الرسالة", Toast.LENGTH_SHORT).show()
+                                            }
+                                            .onFailure { err ->
+                                                errorMessage = err.localizedMessage ?: "تعذر إرسال الرسالة."
+                                            }
+                                        isSendingMessage = false
+                                    }
+                                },
+                                enabled = composerText.isNotBlank() && !isSendingMessage,
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("admin_public_chat_send")
+                            ) {
+                                Text(if (isSendingMessage) "…" else "إرسال")
+                            }
+                        }
+                    }
+                }
                 }
             }
         }

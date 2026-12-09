@@ -15,7 +15,8 @@ val MODERATION_REPORT_REASONS: List<String> = listOf(
 enum class AdminChatKind(val collectionName: String, val labelAr: String) {
     DOFAAT_GROUP("groups", "دفعات"),
     PUBLIC_CHAT("publicChat", "أفكار متعلم"),
-    GENERAL_CHAT("chats", "محادثة")
+    GENERAL_CHAT("chats", "محادثة"),
+    COHORT("cohorts", "غرف الدفعات")
 }
 
 enum class ReportStatus(val raw: String, val labelAr: String) {

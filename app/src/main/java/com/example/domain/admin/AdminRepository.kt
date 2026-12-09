@@ -142,6 +142,54 @@ class AdminRepository(private val context: Context) {
                 )
             }
 
+            // 2b. Cohort rooms ('cohorts/{cohortId}') — the newer دفعات model
+            val cohortsSnap = db.collection("cohorts").get().await()
+            for (cohortDoc in cohortsSnap.documents) {
+                val title = cohortDoc.getString("title")?.takeIf { it.isNotBlank() } ?: continue
+                val gradeYear = cohortDoc.getString("gradeYear").orEmpty()
+                val stage = cohortDoc.getString("educationalStage").orEmpty()
+                val visibility = cohortDoc.getString("visibility").orEmpty()
+                val pinnedNotice = cohortDoc.getString("pinnedNotice").orEmpty()
+                val lastTs = cohortDoc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    ?: cohortDoc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+
+                val membersSnap = db.collection("cohorts")
+                    .document(cohortDoc.id)
+                    .collection("members")
+                    .get()
+                    .await()
+                val cohortMsgsSnap = db.collection("cohorts")
+                    .document(cohortDoc.id)
+                    .collection("messages")
+                    .get()
+                    .await()
+                val activeCohortMsgs = cohortMsgsSnap.documents.filter { it.getBoolean("isDeleted") != true }
+                val lastCohortMsg = activeCohortMsgs.maxByOrNull {
+                    it.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0L
+                }
+
+                summaries += AdminChatSummary(
+                    id = cohortDoc.id,
+                    name = title,
+                    subtitle = buildString {
+                        append("غرفة دفعة")
+                        if (gradeYear.isNotBlank()) append(" • $gradeYear")
+                        if (stage.isNotBlank()) append(" • $stage")
+                        append(" • ${membersSnap.size()} عضو")
+                        if (visibility.isNotBlank()) {
+                            append(" • ${if (visibility == "PUBLIC_COHORT") "عامة" else "خاصة"}")
+                        }
+                        if (pinnedNotice.isNotBlank()) append(" • إعلان مثبت")
+                    },
+                    emoji = "🎓",
+                    kind = AdminChatKind.COHORT,
+                    memberCount = membersSnap.size(),
+                    messageCount = activeCohortMsgs.size,
+                    lastMessagePreview = lastCohortMsg?.getString("text").orEmpty(),
+                    lastActivityMillis = lastTs?.toDate()?.time ?: 0L
+                )
+            }
+
             // 3. General Chats ('chats/{chatId}') if any exist
             val generalChatsSnap = db.collection("chats").get().await()
             for (chatDoc in generalChatsSnap.documents) {
@@ -179,6 +227,42 @@ class AdminRepository(private val context: Context) {
     }
 
     /**
+     * ينشر المشرف رسالة نصية في الشات العام (أفكار متعلم) باسمه الإداري.
+     * القواعد تسمح لأي مستخدم مسجل غير محظور بالنشر، والشروط مطابقة لما تتحقق منه القواعد.
+     */
+    suspend fun postPublicChatMessage(
+        text: String,
+        senderName: String = "المشرف"
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val db = firestore
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            return@withContext Result.failure(IllegalArgumentException("لا يمكن إرسال رسالة فارغة."))
+        }
+        if (clean.length > 1000) {
+            return@withContext Result.failure(IllegalArgumentException("الحد الأقصى 1000 حرف للرسالة."))
+        }
+        try {
+            val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                ?: return@withContext Result.failure(IllegalStateException("يجب تسجيل الدخول أولاً."))
+            val payload = hashMapOf<String, Any>(
+                "senderUid" to uid,
+                "senderName" to senderName.ifBlank { "المشرف" }.take(80),
+                "text" to clean,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("publicChat").add(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "publicChat")
+            Result.failure(IllegalStateException(translateAdminError(e, "تعذر إرسال الرسالة.")))
+        }
+    }
+
+    /**
      * Real-time message inspector stream for any selected chat.
      */
     fun observeChatMessages(chatId: String, kind: AdminChatKind): Flow<List<AdminChatMessage>> {
@@ -197,12 +281,18 @@ class AdminRepository(private val context: Context) {
                 .collection("messages")
                 .orderBy("createdAt", Query.Direction.ASCENDING)
                 .limitToLast(250)
+            AdminChatKind.COHORT -> db.collection("cohorts")
+                .document(chatId)
+                .collection("messages")
+                .orderBy("createdAt", Query.Direction.ASCENDING)
+                .limitToLast(250)
         }
 
         val path = when (kind) {
             AdminChatKind.PUBLIC_CHAT -> "publicChat"
             AdminChatKind.DOFAAT_GROUP -> "groups/$chatId/messages"
             AdminChatKind.GENERAL_CHAT -> "chats/$chatId/messages"
+            AdminChatKind.COHORT -> "cohorts/$chatId/messages"
         }
 
         return query.snapshots()
@@ -233,6 +323,7 @@ class AdminRepository(private val context: Context) {
             AdminChatKind.PUBLIC_CHAT -> db.collection("publicChat").document(messageId)
             AdminChatKind.DOFAAT_GROUP -> db.collection("groups").document(chatId).collection("messages").document(messageId)
             AdminChatKind.GENERAL_CHAT -> db.collection("chats").document(chatId).collection("messages").document(messageId)
+            AdminChatKind.COHORT -> db.collection("cohorts").document(chatId).collection("messages").document(messageId)
         }
         val path = docRef.path
         try {
