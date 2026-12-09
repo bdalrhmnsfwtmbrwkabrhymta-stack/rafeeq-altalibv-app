@@ -537,35 +537,18 @@ fun FlashcardsScreen(
                                             shape = RoundedCornerShape(16.dp),
                                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                                         ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(28.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Layers,
-                                                    null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(48.dp)
-                                                )
-                                                Spacer(modifier = Modifier.height(12.dp))
-                                                Text(
-                                                    if (isEnglish) "No Flashcard Decks Yet" else "لا توجد حزم بطاقات بعد",
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 16.sp
-                                                )
-                                                Spacer(modifier = Modifier.height(6.dp))
-                                                Text(
-                                                    if (isEnglish)
-                                                        "Tap the AI Generator below to scan a book page, import a PDF/Docx, or create a new deck."
-                                                    else
-                                                        "اضغط على زر التوليد بالذكاء الاصطناعي لتصوير صفحة من الكتاب، أو استيراد ملف PDF/Docx، أو إنشاء حزمة جديدة.",
-                                                    textAlign = TextAlign.Center,
-                                                    fontSize = 13.sp,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
+                                            com.example.ui.components.AppEmptyState(
+                                                icon = Icons.Default.Layers,
+                                                title = if (isEnglish) "No Flashcard Decks Yet" else "لا توجد حزم بطاقات بعد",
+                                                message = if (isEnglish) {
+                                                    "Create your first deck, or scan a book page and let the AI build one for you."
+                                                } else {
+                                                    "أنشئ أول حزمة، أو صوّر صفحة من الكتاب وخلي الذكاء الاصطناعي يبنيها لك."
+                                                },
+                                                actionLabel = if (isEnglish) "Create a deck" else "أنشئ حزمة جديدة",
+                                                onAction = { showAddDeckDialog = true },
+                                                modifier = Modifier.padding(16.dp)
+                                            )
                                         }
                                     }
                                 }

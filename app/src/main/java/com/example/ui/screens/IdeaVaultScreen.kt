@@ -254,44 +254,20 @@ fun IdeaVaultScreen(
                         .weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFFF59E0B).copy(alpha = 0.15f),
-                            modifier = Modifier.size(72.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Lightbulb,
-                                    contentDescription = null,
-                                    tint = Color(0xFFF59E0B),
-                                    modifier = Modifier.size(36.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = if (searchQuery.isNotBlank() || selectedCategoryFilter != "الكل" || onlyFavorites) "لا توجد أفكار مطابقة للتصفية" else "مخزن الأفكار فارغ حالياً!",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "سجل أي فكرة مشروع أو بحث أو فكرة دراسية تطرأ على ذهنك فوراً!",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = { showAddDialog = true },
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("أضف أول فكرة الآن")
-                        }
-                    }
+                    com.example.ui.components.AppEmptyState(
+                        icon = Icons.Default.Lightbulb,
+                        title = if (searchQuery.isNotBlank() || selectedCategoryFilter != "الكل" || onlyFavorites) {
+                            "لا توجد أفكار مطابقة للتصفية"
+                        } else {
+                            "مخزن الأفكار فارغ حالياً"
+                        },
+                        message = "سجل أي فكرة مشروع أو بحث أو فكرة دراسية تطرأ على ذهنك فوراً.",
+                        actionLabel = "أضف أول فكرة الآن",
+                        onAction = { showAddDialog = true },
+                        accent = Color(0xFFB45309),
+                        badgeBackground = Color(0xFFFEF3C7),
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
             } else {
                 LazyColumn(
