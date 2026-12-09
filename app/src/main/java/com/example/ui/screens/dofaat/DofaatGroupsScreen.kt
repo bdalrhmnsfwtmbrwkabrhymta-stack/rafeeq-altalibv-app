@@ -469,41 +469,12 @@ fun DofaatHostScreen(
                                 border = BorderStroke(1.dp, colorScheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = colorScheme.primaryContainer,
-                                        modifier = Modifier.size(72.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Default.GroupAdd,
-                                                contentDescription = "لا توجد جروبات",
-                                                tint = colorScheme.primary,
-                                                modifier = Modifier.size(34.dp)
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(14.dp))
-                                    Text(
-                                        text = "لسه مفيش جروبات — اعمل جروب أو انضم بكود",
-                                        style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = colorScheme.onSurface,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = "أنشئ جروب لدفعتك وشارك كود الدعوة مع زملائك، أو أدخل كود دعوة للانضمام.",
-                                        style = typography.bodySmall.copy(lineHeight = 20.sp),
-                                        color = colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                com.example.ui.components.AppEmptyState(
+                                    icon = Icons.Default.GroupAdd,
+                                    title = "لسه مفيش جروبات",
+                                    message = "اعمل جروب لدفعتك وشارك كود الدعوة مع زملائك، أو انضم بكود دعوة.",
+                                    modifier = Modifier.padding(16.dp)
+                                )
                             }
                         }
                     }

@@ -599,7 +599,7 @@ private fun TasksEmptyStateCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(60.dp)
+                    .size(84.dp)
                     .clip(CircleShape)
                     .background(TasksSecondarySurface),
                 contentAlignment = Alignment.Center
@@ -607,7 +607,7 @@ private fun TasksEmptyStateCard(
                 Icon(
                     imageVector = Icons.Default.CheckCircleOutline,
                     contentDescription = null,
-                    modifier = Modifier.size(30.dp),
+                    modifier = Modifier.size(36.dp),
                     tint = TasksPrimaryBlue
                 )
             }
@@ -625,7 +625,7 @@ private fun TasksEmptyStateCard(
                 },
                 fontFamily = AlexandriaFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = 17.sp,
                 color = TasksTextPrimary,
                 textAlign = TextAlign.Center
             )
@@ -638,10 +638,10 @@ private fun TasksEmptyStateCard(
                 },
                 fontFamily = AlexandriaFontFamily,
                 fontWeight = FontWeight.Normal,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = TasksTextSecondary,
                 textAlign = TextAlign.Center,
-                lineHeight = 19.sp
+                lineHeight = 20.sp
             )
 
             Spacer(modifier = Modifier.height(4.dp))
