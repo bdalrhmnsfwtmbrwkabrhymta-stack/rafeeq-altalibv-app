@@ -1125,7 +1125,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val centerX = size.width * 0.5f
-                val emberY = size.height * 0.70f
+                val emberY = size.height * 0.78f
                 val markCenterY = size.height * 0.40f
                 val seconds = progress * 2.4f
 
@@ -1227,31 +1227,13 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     )
                 }
 
-                // Ember line the sparks lift from
-                val spreadX = size.width * 0.30f
-                drawLine(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            Color(0x00000000),
-                            Color(0x55FF4A3D),
-                            Color(0x99FFB86B),
-                            Color(0x55FF4A3D),
-                            Color(0x00000000)
-                        ),
-                        startX = centerX - spreadX,
-                        endX = centerX + spreadX
-                    ),
-                    start = Offset(centerX - spreadX, emberY),
-                    end = Offset(centerX + spreadX, emberY),
-                    strokeWidth = 1.2.dp.toPx()
-                )
             }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = (-58).dp)
+                    .offset(y = (-44).dp)
                     .fillMaxWidth()
                     .testTag("splash_brand_block")
             ) {
@@ -1288,7 +1270,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     }
                 }
 
-                Spacer(modifier = Modifier.height(26.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // The app's own lettering from the icon, flanked by the green angle brackets
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -1303,7 +1285,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                         Text(
                             text = "<",
                             color = VibrantEmerald,
-                            fontSize = 22.sp,
+                            fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                             style = TextStyle(
                                 shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
@@ -1324,8 +1306,8 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                                     start = Offset(-190f + 380f * shimmer, 0f),
                                     end = Offset(190f + 380f * shimmer, 0f)
                                 ),
-                                fontSize = 46.sp,
-                                lineHeight = 58.sp,
+                                fontSize = 54.sp,
+                                lineHeight = 68.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = AlexandriaFontFamily,
                                 letterSpacing = 1.sp,
@@ -1337,7 +1319,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                         Text(
                             text = ">",
                             color = VibrantEmerald,
-                            fontSize = 22.sp,
+                            fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                             style = TextStyle(
                                 shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
@@ -1364,7 +1346,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .safeDrawingPadding()
-                    .padding(bottom = 46.dp)
+                    .padding(bottom = 74.dp)
                     .alpha(creditAnim.value)
                     .testTag("splash_credit_line")
             )
