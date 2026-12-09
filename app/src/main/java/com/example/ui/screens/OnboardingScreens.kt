@@ -64,6 +64,7 @@ import com.example.data.preferences.UserSettings
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
 import com.example.ui.theme.AlexandriaFontFamily
+import com.example.ui.theme.VibrantEmerald
 import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.delay
@@ -1038,28 +1039,18 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         finishOnce()
     }
 
-    val sparkTransition = rememberInfiniteTransition(label = "splashSparks")
-    val progress by sparkTransition.animateFloat(
+    // One clock drives the embers and the travelling spark, so everything moves in step.
+    val clock = rememberInfiniteTransition(label = "splashClock")
+    val progress by clock.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2400, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "splashSparkProgress"
+        label = "splashClockProgress"
     )
-    // Light sweeping across the wordmark, so the title keeps moving while the splash is up.
-    val shimmer by sparkTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2300, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "splashWordmarkShimmer"
-    )
-    // Slow float of the logo mark.
-    val markFloat by sparkTransition.animateFloat(
+    val markFloat by clock.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -1068,7 +1059,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         ),
         label = "splashMarkFloat"
     )
-    val accentPulse by sparkTransition.animateFloat(
+    val accentPulse by clock.animateFloat(
         initialValue = 0.45f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -1078,7 +1069,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         label = "splashAccentPulse"
     )
 
-    // Staged entrance: mark, then wordmark, then the credit line.
+    // Staged entrance: mark, then the wordmark, then the credit line.
     val markAnim = remember { Animatable(0f) }
     val wordAnim = remember { Animatable(0f) }
     val creditAnim = remember { Animatable(0f) }
@@ -1094,15 +1085,19 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         }
     }
 
-    val sparks = remember {
+    // Embers with real motion: each one is launched upward with a velocity, pulled back by
+    // gravity, drifts sideways and fades out before it can reach the wordmark.
+    val embers = remember {
         val rnd = java.util.Random(20260404L)
-        List(80) {
+        List(70) {
             SplashSpark(
-                xSpread = rnd.nextFloat(),
-                speed = 0.55f + rnd.nextFloat() * 0.95f,
+                x0 = (rnd.nextFloat() - 0.5f) * 0.58f,
+                vx = (rnd.nextFloat() - 0.5f) * 46f,
+                vy = 210f + rnd.nextFloat() * 130f,
+                gravity = 260f + rnd.nextFloat() * 90f,
+                life = 1.5f + rnd.nextFloat() * 0.9f,
                 phase = rnd.nextFloat(),
-                radius = 0.9f + rnd.nextFloat() * 1.7f,
-                drift = (rnd.nextFloat() - 0.5f) * 0.32f,
+                radius = 0.9f + rnd.nextFloat() * 1.6f,
                 warm = rnd.nextFloat()
             )
         }
@@ -1130,10 +1125,9 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val centerX = size.width * 0.5f
-                val spreadX = size.width * 0.30f
-                val emberY = size.height * 0.62f
-                val riseHeight = size.height * 0.46f
+                val emberY = size.height * 0.70f
                 val markCenterY = size.height * 0.40f
+                val seconds = progress * 2.4f
 
                 // Quiet emerald halo behind the logo mark
                 drawCircle(
@@ -1150,7 +1144,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     center = Offset(centerX, markCenterY)
                 )
 
-                // Warm ambient glow rising off the ember line
+                // Warm ambient glow the embers lift out of
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -1159,36 +1153,82 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                             Color(0x00000000)
                         ),
                         center = Offset(centerX, emberY),
-                        radius = size.minDimension * 0.66f
+                        radius = size.minDimension * 0.60f
                     ),
-                    radius = size.minDimension * 0.66f,
+                    radius = size.minDimension * 0.60f,
                     center = Offset(centerX, emberY)
                 )
 
-                sparks.forEach { spark ->
-                    val t = (progress * spark.speed + spark.phase) % 1f
-                    val y = emberY - riseHeight * t
-                    val sway = kotlin.math.sin(t * 3.4f + spark.phase * 6.2832f) * spreadX * spark.drift * t
-                    val x = centerX + (spark.xSpread - 0.5f) * spreadX * 2f * (0.35f + 0.65f * t) + sway
+                embers.forEach { ember ->
+                    val age = (seconds + ember.phase * ember.life) % ember.life
+                    val t = age / ember.life
+                    val dx = ember.x0 * size.width + ember.vx.dp.toPx() * age
+                    val rise = ember.vy.dp.toPx() * age - 0.5f * ember.gravity.dp.toPx() * age * age
+                    val x = centerX + dx
+                    val y = emberY - rise
+                    if (y > size.height || y < 0f) return@forEach
                     val fade = when {
                         t < 0.10f -> t / 0.10f
-                        t > 0.62f -> ((1f - t) / 0.38f).coerceIn(0f, 1f)
+                        t > 0.70f -> ((1f - t) / 0.30f).coerceIn(0f, 1f)
                         else -> 1f
                     }
-                    val core = if (spark.warm > 0.62f) Color(0xFFFFC46B) else Color(0xFFFF4A3D)
+                    if (fade <= 0.01f) return@forEach
+                    val core = if (ember.warm > 0.62f) Color(0xFFFFC46B) else Color(0xFFFF4A3D)
+                    val radius = ember.radius.dp.toPx() * (0.55f + 0.45f * (1f - t))
                     drawCircle(
-                        color = core.copy(alpha = 0.26f * fade),
-                        radius = spark.radius * 3.6f,
+                        color = core.copy(alpha = 0.24f * fade),
+                        radius = radius * 3.4f,
                         center = Offset(x, y)
                     )
                     drawCircle(
                         color = core.copy(alpha = 0.92f * fade),
-                        radius = spark.radius,
+                        radius = radius,
                         center = Offset(x, y)
                     )
                 }
 
+                // The one travelling spark: a single ember on an arc, with a fading trail.
+                val travel = ((seconds - 0.25f) / 1.55f).coerceIn(0f, 1f)
+                val travelFade = when {
+                    travel <= 0f || travel >= 1f -> 0f
+                    travel < 0.12f -> travel / 0.12f
+                    travel > 0.86f -> ((1f - travel) / 0.14f).coerceIn(0f, 1f)
+                    else -> 1f
+                }
+                if (travelFade > 0.01f) {
+                    val arc = 84.dp.toPx()
+                    fun sparkPoint(u: Float): Offset {
+                        val sx = size.width * (0.06f + 0.88f * u)
+                        val sy = size.height * (0.66f - 0.33f * u) -
+                            arc * kotlin.math.sin(kotlin.math.PI.toFloat() * u)
+                        return Offset(sx, sy)
+                    }
+                    val head = sparkPoint(travel)
+                    for (i in 1..18) {
+                        val u = travel - i * 0.015f
+                        if (u < 0f) continue
+                        val p = sparkPoint(u)
+                        val trailFade = (1f - i / 19f) * travelFade
+                        drawCircle(
+                            color = Color(0xFFFFC46B).copy(alpha = 0.30f * trailFade),
+                            radius = 2.6.dp.toPx() * (1f - i / 24f),
+                            center = p
+                        )
+                    }
+                    drawCircle(
+                        color = Color(0xFFFF8A4C).copy(alpha = 0.35f * travelFade),
+                        radius = 11.dp.toPx(),
+                        center = head
+                    )
+                    drawCircle(
+                        color = Color(0xFFFFD9A0).copy(alpha = 0.95f * travelFade),
+                        radius = 3.4.dp.toPx(),
+                        center = head
+                    )
+                }
+
                 // Ember line the sparks lift from
+                val spreadX = size.width * 0.30f
                 drawLine(
                     brush = Brush.horizontalGradient(
                         colors = listOf(
@@ -1250,34 +1290,44 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
 
                 Spacer(modifier = Modifier.height(26.dp))
 
-                // Wordmark
-                Text(
-                    text = "متعلم",
-                    style = TextStyle(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFFF8FAFC),
-                                Color(0xFFCDEEDF),
-                                Color(0xFFFFFFFF),
-                                Color(0xFFB9F5DC),
-                                Color(0xFFF8FAFC)
-                            ),
-                            start = Offset(-190f + 380f * shimmer, 0f),
-                            end = Offset(190f + 380f * shimmer, 0f)
-                        ),
-                        fontSize = 52.sp,
-                        lineHeight = 62.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = AlexandriaFontFamily,
-                        letterSpacing = 1.5.sp,
-                        textAlign = TextAlign.Center,
-                        shadow = Shadow(color = Color(0x990B3B2C), blurRadius = 30f)
-                    ),
-                    modifier = Modifier
-                        .offset(y = ((1f - wordAnim.value) * 20f).dp)
-                        .alpha(wordAnim.value)
-                        .testTag("splash_wordmark")
-                )
+                // The app's own lettering from the icon, flanked by the green angle brackets
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .offset(y = ((1f - wordAnim.value) * 20f).dp)
+                            .alpha(wordAnim.value)
+                            .testTag("splash_wordmark")
+                    ) {
+                        Text(
+                            text = "<",
+                            color = VibrantEmerald,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(
+                                shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
+                            )
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.splash_wordmark),
+                            contentDescription = "متعلم",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.height(56.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = ">",
+                            color = VibrantEmerald,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(
+                                shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
+                            )
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(22.dp))
 
@@ -1327,10 +1377,12 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
 
 
 private data class SplashSpark(
-    val xSpread: Float,
-    val speed: Float,
+    val x0: Float,
+    val vx: Float,
+    val vy: Float,
+    val gravity: Float,
+    val life: Float,
     val phase: Float,
     val radius: Float,
-    val drift: Float,
     val warm: Float
 )
