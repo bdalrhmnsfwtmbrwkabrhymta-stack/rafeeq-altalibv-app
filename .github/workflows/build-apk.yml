@@ -49,12 +49,12 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Create temporary debug keystore
+      - name: Use the repository debug keystore (stable signing key)
         run: |
           set -euo pipefail
           KEYSTORE_PATH="./debug.keystore"
           if [ -f "$KEYSTORE_PATH" ]; then
-            echo "Temporary debug keystore check: $KEYSTORE_PATH already exists."
+            echo "Repository debug keystore found: $KEYSTORE_PATH (stable signing key)."
           else
             echo "Generating temporary debug keystore at $KEYSTORE_PATH..."
             "${JAVA_HOME}/bin/keytool" -genkeypair -v \
@@ -72,6 +72,8 @@ jobs:
             exit 1
           fi
           echo "Confirmed that $KEYSTORE_PATH exists."
+          echo "Signing certificate fingerprint (must stay identical between builds):"
+          "${JAVA_HOME}/bin/keytool" -list -v -keystore "$KEYSTORE_PATH" -storepass android 2>/dev/null | grep -E "SHA1|SHA-1" || true
 
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace --no-daemon
