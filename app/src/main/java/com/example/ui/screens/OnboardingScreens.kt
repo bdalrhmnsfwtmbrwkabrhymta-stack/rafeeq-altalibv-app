@@ -63,9 +63,11 @@ import com.example.R
 import com.example.data.preferences.UserSettings
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
+import com.example.ui.theme.AlexandriaFontFamily
 import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Modern Onboarding & Auth Flow matching the user's screenshots:
@@ -1046,21 +1048,60 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         ),
         label = "splashSparkProgress"
     )
-
-    val revealAlpha by animateFloatAsState(
+    // Light sweeping across the wordmark, so the title keeps moving while the splash is up.
+    val shimmer by sparkTransition.animateFloat(
+        initialValue = 0f,
         targetValue = 1f,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-        label = "splashCreditReveal"
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2300, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "splashWordmarkShimmer"
     )
+    // Slow float of the logo mark.
+    val markFloat by sparkTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "splashMarkFloat"
+    )
+    val accentPulse by sparkTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "splashAccentPulse"
+    )
+
+    // Staged entrance: mark, then wordmark, then the credit line.
+    val markAnim = remember { Animatable(0f) }
+    val wordAnim = remember { Animatable(0f) }
+    val creditAnim = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        launch { markAnim.animateTo(1f, tween(durationMillis = 720, easing = FastOutSlowInEasing)) }
+        launch {
+            delay(200)
+            wordAnim.animateTo(1f, tween(durationMillis = 780, easing = FastOutSlowInEasing))
+        }
+        launch {
+            delay(560)
+            creditAnim.animateTo(1f, tween(durationMillis = 820, easing = FastOutSlowInEasing))
+        }
+    }
 
     val sparks = remember {
         val rnd = java.util.Random(20260404L)
-        List(130) {
+        List(80) {
             SplashSpark(
                 xSpread = rnd.nextFloat(),
                 speed = 0.55f + rnd.nextFloat() * 0.95f,
                 phase = rnd.nextFloat(),
-                radius = 1.4f + rnd.nextFloat() * 3.2f,
+                radius = 0.9f + rnd.nextFloat() * 1.7f,
                 drift = (rnd.nextFloat() - 0.5f) * 0.32f,
                 warm = rnd.nextFloat()
             )
@@ -1088,23 +1129,39 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                 .testTag("splash_screen_root")
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val emberY = size.height - 92.dp.toPx()
                 val centerX = size.width * 0.5f
-                val spreadX = size.width * 0.42f
-                val riseHeight = size.height * 0.62f
+                val spreadX = size.width * 0.30f
+                val emberY = size.height * 0.62f
+                val riseHeight = size.height * 0.46f
+                val markCenterY = size.height * 0.40f
 
-                // Warm ambient glow rising off the credit line
+                // Quiet emerald halo behind the logo mark
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0x55FF3B30),
-                            Color(0x33F97316),
+                            Color(0x4422C08A),
+                            Color(0x1A105B43),
+                            Color(0x00000000)
+                        ),
+                        center = Offset(centerX, markCenterY),
+                        radius = size.minDimension * 0.42f
+                    ),
+                    radius = size.minDimension * 0.42f,
+                    center = Offset(centerX, markCenterY)
+                )
+
+                // Warm ambient glow rising off the ember line
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0x33FF3B30),
+                            Color(0x1FF97316),
                             Color(0x00000000)
                         ),
                         center = Offset(centerX, emberY),
-                        radius = size.minDimension * 0.72f
+                        radius = size.minDimension * 0.66f
                     ),
-                    radius = size.minDimension * 0.72f,
+                    radius = size.minDimension * 0.66f,
                     center = Offset(centerX, emberY)
                 )
 
@@ -1115,7 +1172,7 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     val x = centerX + (spark.xSpread - 0.5f) * spreadX * 2f * (0.35f + 0.65f * t) + sway
                     val fade = when {
                         t < 0.10f -> t / 0.10f
-                        t > 0.72f -> ((1f - t) / 0.28f).coerceIn(0f, 1f)
+                        t > 0.62f -> ((1f - t) / 0.38f).coerceIn(0f, 1f)
                         else -> 1f
                     }
                     val core = if (spark.warm > 0.62f) Color(0xFFFFC46B) else Color(0xFFFF4A3D)
@@ -1136,9 +1193,9 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     brush = Brush.horizontalGradient(
                         colors = listOf(
                             Color(0x00000000),
-                            Color(0x77FF4A3D),
-                            Color(0xCCFFB86B),
-                            Color(0x77FF4A3D),
+                            Color(0x55FF4A3D),
+                            Color(0x99FFB86B),
+                            Color(0x55FF4A3D),
                             Color(0x00000000)
                         ),
                         startX = centerX - spreadX,
@@ -1146,7 +1203,101 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     ),
                     start = Offset(centerX - spreadX, emberY),
                     end = Offset(centerX + spreadX, emberY),
-                    strokeWidth = 1.4.dp.toPx()
+                    strokeWidth = 1.2.dp.toPx()
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = (-58).dp)
+                    .fillMaxWidth()
+                    .testTag("splash_brand_block")
+            ) {
+                // App mark: the real launcher artwork, floated on a soft glow
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.offset(y = ((markFloat * 8f) - 4f).dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(184.dp)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(Color(0x55FFFFFF), Color(0x14FFFFFF), Color(0x00000000))
+                                ),
+                                CircleShape
+                            )
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(104.dp)
+                            .scale(0.84f + 0.16f * markAnim.value)
+                            .alpha(markAnim.value)
+                            .shadow(22.dp, RoundedCornerShape(28.dp))
+                            .clip(RoundedCornerShape(28.dp))
+                            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(28.dp))
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_art),
+                            contentDescription = "شعار متعلم",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(26.dp))
+
+                // Wordmark
+                Text(
+                    text = "متعلم",
+                    style = TextStyle(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFF8FAFC),
+                                Color(0xFFCDEEDF),
+                                Color(0xFFFFFFFF),
+                                Color(0xFFB9F5DC),
+                                Color(0xFFF8FAFC)
+                            ),
+                            start = Offset(-190f + 380f * shimmer, 0f),
+                            end = Offset(190f + 380f * shimmer, 0f)
+                        ),
+                        fontSize = 52.sp,
+                        lineHeight = 62.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = AlexandriaFontFamily,
+                        letterSpacing = 1.5.sp,
+                        textAlign = TextAlign.Center,
+                        shadow = Shadow(color = Color(0x990B3B2C), blurRadius = 30f)
+                    ),
+                    modifier = Modifier
+                        .offset(y = ((1f - wordAnim.value) * 20f).dp)
+                        .alpha(wordAnim.value)
+                        .testTag("splash_wordmark")
+                )
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                // Red accent under the wordmark
+                Box(
+                    modifier = Modifier
+                        .width(58.dp)
+                        .height(3.dp)
+                        .alpha(wordAnim.value * accentPulse)
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color(0x00FF3B30),
+                                    Color(0xFFFF3B30),
+                                    Color(0xFFFF8A4C),
+                                    Color(0x00FF3B30)
+                                )
+                            ),
+                            RoundedCornerShape(2.dp)
+                        )
                 )
             }
 
@@ -1167,12 +1318,13 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     .align(Alignment.BottomCenter)
                     .safeDrawingPadding()
                     .padding(bottom = 46.dp)
-                    .alpha(revealAlpha)
+                    .alpha(creditAnim.value)
                     .testTag("splash_credit_line")
             )
         }
     }
 }
+
 
 private data class SplashSpark(
     val xSpread: Float,
