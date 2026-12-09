@@ -169,7 +169,9 @@ fun EnglishLearningDashboardScreen(
                     currentScreen is EnglishSubScreen.RecommendedLessonListen ||
                     currentScreen is EnglishSubScreen.RecommendedLessonPronounce ||
                     currentScreen is EnglishSubScreen.RecommendedLessonWrite ||
-                    currentScreen is EnglishSubScreen.RecommendedLessonSuccess
+                    currentScreen is EnglishSubScreen.RecommendedLessonSuccess ||
+                    currentScreen is EnglishSubScreen.A1Curriculum ||
+                    currentScreen is EnglishSubScreen.A1LessonPlayer
             if (!hideTopBar) {
                 TopAppBar(
                 title = {
@@ -202,6 +204,8 @@ fun EnglishLearningDashboardScreen(
                                 is EnglishSubScreen.RecommendedLessonPronounce,
                                 is EnglishSubScreen.RecommendedLessonWrite,
                                 is EnglishSubScreen.RecommendedLessonSuccess -> "حرف A"
+                                is EnglishSubScreen.A1Curriculum -> "مسار المستوى A1"
+                                is EnglishSubScreen.A1LessonPlayer -> "درس من مسار A1"
                             },
                             fontWeight = FontWeight.Black,
                             fontSize = 19.sp,
