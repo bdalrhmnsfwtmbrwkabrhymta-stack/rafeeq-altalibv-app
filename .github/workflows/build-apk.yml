@@ -183,11 +183,22 @@ jobs:
           EOF
           echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           echo "title=${RELEASE_TITLE}" >> "$GITHUB_OUTPUT"
-          gh release create "$RELEASE_TAG" "$ASSET_PATH" \
-            --title "$RELEASE_TITLE" \
-            --notes-file "$NOTES_FILE" \
-            --target "$GITHUB_SHA" \
-            --latest
+          # Retry: several builds can publish at the same time, and the releases API
+          # answers 422/502 transiently under that load. A failed publish used to lose
+          # the APK for that build entirely, so retry before giving up.
+          for attempt in 1 2 3 4; do
+            if gh release create "$RELEASE_TAG" "$ASSET_PATH" \
+                 --title "$RELEASE_TITLE" \
+                 --notes-file "$NOTES_FILE" \
+                 --target "$GITHUB_SHA"; then
+              echo "published on attempt ${attempt}"
+              exit 0
+            fi
+            echo "::warning::release publish attempt ${attempt} failed, retrying"
+            sleep $((attempt * 10))
+          done
+          echo "::error::could not publish the release after 4 attempts"
+          exit 1
 
       - name: Report APK download result
         if: always()
