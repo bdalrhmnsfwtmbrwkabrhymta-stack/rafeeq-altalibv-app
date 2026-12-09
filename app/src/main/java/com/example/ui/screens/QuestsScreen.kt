@@ -106,7 +106,7 @@ fun QuestsScreen(
                         Text(
                             text = if (isEnglish) "Adventure Quests & Goals ⚔️" else "مهام المغامرة والأهداف ⚔️",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
+                            fontSize = 20.sp
                         )
                     }
                 },

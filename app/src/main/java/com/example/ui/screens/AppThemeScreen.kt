@@ -86,7 +86,7 @@ fun AppThemeScreen(
             title = {
                 Text(
                     text = if (isEnglish) "App Theme & Appearance 🎨" else "المظهر والثيم الداكن 🎨",
-                    fontSize = 19.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
             },

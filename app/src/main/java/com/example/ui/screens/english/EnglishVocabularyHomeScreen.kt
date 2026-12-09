@@ -106,7 +106,7 @@ fun EnglishVocabularyHomeScreen(
                     Text(
                         text = "قاموس الـ 1000 كلمة 📚",
                         fontWeight = FontWeight.Black,
-                        fontSize = 19.sp,
+                        fontSize = 20.sp,
                         color = Color(0xFF1E1B4B),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center

@@ -1510,7 +1510,7 @@ fun MyPlanContent() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFF7C5CFC))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("جلسة اليوم المخصصة (١٥ دقيقة)", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("جلسة اليوم المخصصة (١٥ دقيقة)", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
@@ -2659,7 +2659,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Mic, contentDescription = null, tint = Color(0xFF7C5CFC))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("اختبار تقييم نطق الثنائية ($activeTestPair)", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("اختبار تقييم نطق الثنائية ($activeTestPair)", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
             },
             text = {

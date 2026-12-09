@@ -1544,7 +1544,7 @@ fun SubjectInputDialog(
                 text = if (initialSubject != null) (if (isEnglish) "Edit Subject" else "تعديل المادة الدراسية")
                 else (if (isEnglish) "Add New Subject" else "إضافة مادة دراسية جديدة"),
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
+                fontSize = 20.sp
             )
         },
         text = {

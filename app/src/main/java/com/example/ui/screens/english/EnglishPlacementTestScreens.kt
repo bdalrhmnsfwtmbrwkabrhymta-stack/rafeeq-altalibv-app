@@ -414,7 +414,7 @@ fun PlacementTestResultView(
                     Text(
                         text = "تقرير تحديد المستوى الرسمي 🎯",
                         fontWeight = FontWeight.Black,
-                        fontSize = 18.sp,
+                        fontSize = 20.sp,
                         color = Color(0xFF1E1B4B)
                     )
                 },

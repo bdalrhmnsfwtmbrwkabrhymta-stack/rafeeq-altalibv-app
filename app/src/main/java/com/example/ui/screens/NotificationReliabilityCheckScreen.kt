@@ -77,7 +77,7 @@ fun NotificationReliabilityCheckScreen(
                 title = {
                     Text(
                         text = "تقرير موثوقية الأذان والتنبيهات 📋",
-                        fontSize = 17.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                 },

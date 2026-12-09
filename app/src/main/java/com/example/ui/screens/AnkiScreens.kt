@@ -1040,7 +1040,7 @@ fun ScannerWorkflowScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (isEnglish) "AI Flashcard Studio" else "استوديو توليد البطاقات بالذكاء الاصطناعي", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+                title = { Text(if (isEnglish) "AI Flashcard Studio" else "استوديو توليد البطاقات بالذكاء الاصطناعي", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 },

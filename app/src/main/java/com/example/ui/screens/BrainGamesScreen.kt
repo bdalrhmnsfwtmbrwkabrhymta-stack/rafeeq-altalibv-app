@@ -133,7 +133,7 @@ fun BrainGamesScreen(
                         Text(
                             text = "تحدي ألعاب الذكاء والألغاز 🎮",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
+                            fontSize = 20.sp
                         )
                     }
                 },
@@ -724,7 +724,7 @@ fun BrainGamesScreen(
         AlertDialog(
             onDismissRequest = { showStageSelectDialog = false },
             title = {
-                Text("خريطة المراحل والألغاز 🗺️", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("خريطة المراحل والألغاز 🗺️", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {

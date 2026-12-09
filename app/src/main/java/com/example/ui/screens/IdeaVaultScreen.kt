@@ -372,7 +372,7 @@ fun IdeaVaultScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.TaskAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("تحويل الفكرة إلى مهمة دراسية", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("تحويل الفكرة إلى مهمة دراسية", fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 }
             },
             text = {

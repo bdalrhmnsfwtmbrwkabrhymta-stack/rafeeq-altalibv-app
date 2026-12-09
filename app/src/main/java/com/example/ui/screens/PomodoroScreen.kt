@@ -1197,7 +1197,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                 Text(
                     text = "📖 رسالة اليوم | نظمتهالك",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
+                    fontSize = 20.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )

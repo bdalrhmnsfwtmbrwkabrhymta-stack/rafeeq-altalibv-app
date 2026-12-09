@@ -122,7 +122,7 @@ fun ToolsScreen(
                         text = "الأدوات الدراسية والإسلامية 🛠️",
                         fontFamily = AlexandriaFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
+                        fontSize = 20.sp,
                         color = TextPrimary
                     )
                 },

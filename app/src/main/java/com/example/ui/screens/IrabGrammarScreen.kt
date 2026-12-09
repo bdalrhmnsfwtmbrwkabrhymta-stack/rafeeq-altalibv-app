@@ -158,7 +158,7 @@ fun IrabGrammarScreen(
                 title = {
                     Text(
                         text = "إعراب الجمل والفقرات",
-                        fontSize = 18.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1E1B4B)
                     )
