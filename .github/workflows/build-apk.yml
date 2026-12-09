@@ -236,3 +236,82 @@ jobs:
               echo "> **Warning:** GitHub Release publishing did not complete, but your debug APK build succeeded. You can download the APK from the **Artifacts** section of this workflow run under the name \`app-debug-apk\`."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  build-release-apk:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_PATH: ./debug.keystore
+      STORE_PASSWORD: android
+      KEY_ALIAS: androiddebugkey
+      KEY_PASSWORD: android
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Build release APK signed with the repository keystore
+        run: gradle :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Prepare release asset
+        id: prepare_asset
+        run: |
+          set -euo pipefail
+          SRC=""
+          for candidate in app/build/outputs/apk/release/app-release.apk; do
+            if [ -f "$candidate" ]; then SRC="$candidate"; break; fi
+          done
+          if [ -z "$SRC" ]; then
+            SRC="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1 || true)"
+          fi
+          if [ -z "$SRC" ] || [ ! -s "$SRC" ]; then
+            echo "::error::No release APK was produced."
+            find app/build/outputs/apk -type f -name '*.apk' -print || true
+            exit 1
+          fi
+          RAW_REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          SAFE_REPO_NAME="$(echo "$RAW_REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//')"
+          if [ -z "$SAFE_REPO_NAME" ]; then
+            SAFE_REPO_NAME="android-app"
+          fi
+          ASSET_FILENAME="${SAFE_REPO_NAME}-release-build-${GITHUB_RUN_NUMBER}.apk"
+          ASSET_PATH="${RUNNER_TEMP}/${ASSET_FILENAME}"
+          cp -f "$SRC" "$ASSET_PATH"
+          echo "asset_path=${ASSET_PATH}" >> "$GITHUB_OUTPUT"
+          echo "asset_name=${ASSET_FILENAME}" >> "$GITHUB_OUTPUT"
+          echo "Release APK bytes: $(stat -c%s "$ASSET_PATH")"
+
+      - name: Publish release APK to GitHub Releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ASSET_PATH="${{ steps.prepare_asset.outputs.asset_path }}"
+          ASSET_NAME="${{ steps.prepare_asset.outputs.asset_name }}"
+          RELEASE_TAG="release-apk-build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          RELEASE_TITLE="Release APK Build #${GITHUB_RUN_NUMBER}"
+          NOTES_FILE="${RUNNER_TEMP}/release-notes-release-${GITHUB_RUN_ID}.md"
+          cat <<EOF > "$NOTES_FILE"
+          Release build, shrunk and obfuscated, signed with the repository keystore.
+
+          - **Built by:** GitHub Actions
+          - **Workflow run number:** ${GITHUB_RUN_NUMBER}
+          - **Source commit SHA:** ${GITHUB_SHA}
+          - **Intended use:** Sideload testing, not a Play Store upload
+          EOF
+          gh release create "$RELEASE_TAG" "$ASSET_PATH" \
+            --title "$RELEASE_TITLE" \
+            --notes-file "$NOTES_FILE" \
+            --target "$GITHUB_SHA"
+          echo "Published $ASSET_NAME as $RELEASE_TAG"
