@@ -726,7 +726,7 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
-                                        text = "أَدَوَاتُ المُذَاكَرَة",
+                                        text = "أدوات المذاكرة",
                                         fontFamily = HeaderBrandAmiriFontFamily,
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold,

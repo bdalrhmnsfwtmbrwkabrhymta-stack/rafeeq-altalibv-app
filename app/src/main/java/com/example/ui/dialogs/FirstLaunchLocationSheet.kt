@@ -170,9 +170,9 @@ fun FirstLaunchLocationSheet(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Text(
-                                text = "تَحْدِيدُ الْمَوْقِعِ الْجُغْرَافِيِّ:",
-                                fontFamily = HeaderBrandAmiriFontFamily,
-                                fontSize = 27.sp,
+                                text = "تحديد الموقع",
+                                fontFamily = AlexandriaFontFamily,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center

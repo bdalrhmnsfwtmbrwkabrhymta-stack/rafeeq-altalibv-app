@@ -48,7 +48,7 @@ fun ToolsScreen(
 ) {
     val tools = listOf(
         ToolFeatureItem(
-            title = "أَدَوَاتُ المُذَاكَرَة الشاملة (٨ أدوات) 🛠️",
+            title = "أدوات المذاكرة الشاملة (٨ أدوات) 🛠️",
             description = "مؤقت المذاكرة، حاسبة المواريث، الإعراب الذكي، القاموس، الماسح، ملفات PDF، المترجم وحاسبة المعدل والوحدات",
             icon = Icons.Default.DashboardCustomize,
             route = "study_tools",
