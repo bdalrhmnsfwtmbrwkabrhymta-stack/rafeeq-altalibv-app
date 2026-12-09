@@ -77,7 +77,7 @@ jobs:
 
       - name: Build debug APK
         run: |
-          set -o pipefail
+          set +e
           gradle :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-build.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
