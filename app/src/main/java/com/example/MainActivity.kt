@@ -702,6 +702,10 @@ fun MainAppContent(
                         onNavigate = { route -> safeSetRoute(route) },
                         onCloseDrawer = {
                             coroutineScope.launch { drawerState.close() }
+                        },
+                        onSignOut = {
+                            mainViewModel.signOutFirebase(this@MainActivity)
+                            safeSetRoute("login")
                         }
                     )
                 }
@@ -1020,6 +1024,16 @@ fun MainAppContent(
                                     onNavigateToFlashcards = { currentRoute = "flashcards" },
                                     onNavigateToDocuments = { currentRoute = "documents" },
                                     onNavigateToNotes = { currentRoute = "notes" }
+                                )
+                                com.example.ui.navigation.AppDestination.FEEDBACK -> com.example.ui.screens.feedback.FeedbackScreen(
+                                    userSettings = userSettings,
+                                    onNavigateBack = { currentRoute = "account" }
+                                )
+                                com.example.ui.navigation.AppDestination.SUBSCRIPTION -> com.example.ui.screens.subscription.SubscriptionScreen(
+                                    onNavigateBack = { currentRoute = "account" }
+                                )
+                                com.example.ui.navigation.AppDestination.PRIVACY -> com.example.ui.screens.privacy.PrivacyPolicyScreen(
+                                    onNavigateBack = { currentRoute = "account" }
                                 )
                                 com.example.ui.navigation.AppDestination.ADDONS -> AddonsScreen(viewModel = mainViewModel, onNavigate = { currentRoute = it })
                                 com.example.ui.navigation.AppDestination.NOTIFICATION_RELIABILITY_CHECK -> NotificationReliabilityCheckScreen(

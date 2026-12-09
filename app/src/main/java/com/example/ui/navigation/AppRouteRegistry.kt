@@ -71,7 +71,10 @@ enum class AppDestination {
     ONBOARDING,
     EXAM_SIMULATOR,
     LOGIN,
-    REGISTER
+    REGISTER,
+    FEEDBACK,
+    SUBSCRIPTION,
+    PRIVACY
 }
 
 object AppRouteRegistry {
@@ -145,6 +148,9 @@ object AppRouteRegistry {
             "exam_simulator", "exam" -> AppDestination.EXAM_SIMULATOR
             "login", "student_gateway" -> AppDestination.LOGIN
             "register" -> AppDestination.REGISTER
+            "feedback" -> AppDestination.FEEDBACK
+            "subscription" -> AppDestination.SUBSCRIPTION
+            "privacy" -> AppDestination.PRIVACY
             else -> null
         }
     }
