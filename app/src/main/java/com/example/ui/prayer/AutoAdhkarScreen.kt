@@ -481,8 +481,8 @@ private fun AdhkarHeaderSection(
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.84f)
-                .shadow(3.dp, RoundedCornerShape(14.dp))
-                .clip(RoundedCornerShape(14.dp))
+                .shadow(3.dp, RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(AdhkarSkyBadge, Color(0xFFA7D4BE), AdhkarGoldBadge)
@@ -509,7 +509,7 @@ private fun AdhkarHeaderSection(
         ) {
             Surface(
                 onClick = onSelectMorning,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = if (isMorning) AdhkarRoyalBlue else Color.White.copy(alpha = 0.85f),
                 border = BorderStroke(1.dp, if (isMorning) AdhkarRoyalBlue else AdhkarGold.copy(alpha = 0.55f)),
                 modifier = Modifier
@@ -541,7 +541,7 @@ private fun AdhkarHeaderSection(
 
             Surface(
                 onClick = onSelectEvening,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = if (!isMorning) AdhkarRoyalBlue else Color.White.copy(alpha = 0.85f),
                 border = BorderStroke(1.dp, if (!isMorning) AdhkarRoyalBlue else AdhkarGold.copy(alpha = 0.55f)),
                 modifier = Modifier
@@ -857,7 +857,7 @@ private fun AdhkarAudioControlsCard(
     onStop: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White.copy(alpha = 0.92f),
         border = BorderStroke(1.dp, AdhkarGold.copy(alpha = 0.55f)),
         shadowElevation = 3.dp,
@@ -886,7 +886,7 @@ private fun AdhkarAudioControlsCard(
             )
             if (!stageLabel.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = AdhkarRoyalBlue.copy(alpha = 0.1f),
                     border = BorderStroke(1.dp, AdhkarRoyalBlue.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth()

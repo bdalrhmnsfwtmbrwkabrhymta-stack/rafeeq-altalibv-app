@@ -81,7 +81,7 @@ fun PrayerPreviewCard(
                 }
                 Button(
                     onClick = onNavigateToPrayer,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(

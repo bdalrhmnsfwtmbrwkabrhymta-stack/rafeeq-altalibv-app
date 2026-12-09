@@ -90,7 +90,7 @@ fun TasksScreen(
         if (showCloudSyncDialog) {
             AlertDialog(
                 onDismissRequest = { showCloudSyncDialog = false },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 containerColor = TasksCardSurface,
                 confirmButton = {
                     OutlinedButton(
@@ -318,7 +318,7 @@ fun TasksScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = TasksSecondarySurface
                             ) {
                                 Text(
@@ -536,7 +536,7 @@ private fun HeaderActionIconButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = if (isActive) TasksPrimaryBlue else TasksSecondarySurface,
         modifier = Modifier.size(36.dp)
     ) {
@@ -854,7 +854,7 @@ fun TaskCardItem(
                 if (onEdit != null) {
                     Surface(
                         onClick = onEdit,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = TasksSecondarySurface,
                         modifier = Modifier.size(34.dp)
                     ) {
@@ -871,7 +871,7 @@ fun TaskCardItem(
 
                 Surface(
                     onClick = onDelete,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = TasksSecondarySurface,
                     modifier = Modifier.size(34.dp)
                 ) {
@@ -969,7 +969,7 @@ private fun TaskEditorDialogContent(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             containerColor = TasksCardSurface,
             title = {
                 Text(
@@ -999,7 +999,7 @@ private fun TaskEditorDialogContent(
                                 fontSize = 12.sp
                             )
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = fieldColors,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -1020,7 +1020,7 @@ private fun TaskEditorDialogContent(
                                 fontSize = 12.sp
                             )
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = fieldColors,
                         minLines = 2,
                         maxLines = 4,
@@ -1042,7 +1042,7 @@ private fun TaskEditorDialogContent(
                                 fontSize = 12.sp
                             )
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = fieldColors,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -1071,7 +1071,7 @@ private fun TaskEditorDialogContent(
                                 val isSelected = priority == code || (code == "HIGH" && priority == "URGENT")
                                 Surface(
                                     onClick = { priority = code },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = if (isSelected) TasksPrimaryBlue else TasksSecondarySurface,
                                     modifier = Modifier.weight(1f)
                                 ) {

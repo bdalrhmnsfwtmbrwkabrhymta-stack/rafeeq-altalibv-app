@@ -258,7 +258,7 @@ fun PlacementTestQuestionView(
                     EnglishLevelCategory.B1 -> Color(0xFFE0F2FE)
                     EnglishLevelCategory.B2 -> Color(0xFFFCE7F3)
                 },
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
                     text = "${currentQuestion.levelCategory.badgeIcon} ${currentQuestion.levelCategory.nameAr} (${currentQuestion.levelCategory.cefrCode})",
@@ -330,7 +330,7 @@ fun PlacementTestQuestionView(
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
                         .clickable { onAnswerSelected(optionText) },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (isSelected) Color(0xFFEDE9FE) else Color.White
                     ),
@@ -442,7 +442,7 @@ fun PlacementTestResultView(
             // Main Score & Level Card
             item {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF6C5CE7)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -476,7 +476,7 @@ fun PlacementTestResultView(
 
                         // Success Percentage Banner
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = Color.White.copy(alpha = 0.18f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -524,7 +524,7 @@ fun PlacementTestResultView(
             // Level Definition Card ("تعريفه")
             item {
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier.fillMaxWidth()
@@ -588,7 +588,7 @@ fun PlacementTestResultView(
 
             items(result.levelBreakdown) { score ->
                 Card(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(
                         1.dp,
@@ -698,7 +698,7 @@ fun PlacementTestResultView(
                     Button(
                         onClick = onApplyAndStart,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C5CE7)),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
@@ -714,7 +714,7 @@ fun PlacementTestResultView(
 
                     OutlinedButton(
                         onClick = onRetakeQuiz,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))

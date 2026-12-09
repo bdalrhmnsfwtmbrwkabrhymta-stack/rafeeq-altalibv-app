@@ -401,7 +401,7 @@ private fun ExamBuilderSetupView(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
@@ -578,7 +578,7 @@ private fun ExamBuilderSetupView(
             ExamEducationStage.entries.forEach { stage ->
                 val isSelected = selectedStage == stage
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
                         1.4.dp,
@@ -659,7 +659,7 @@ private fun ExamBuilderSetupView(
             onValueChange = onCustomSubjectChange,
             singleLine = true,
             label = { Text("أو اكتب اسم مادة أخرى", fontFamily = AlexandriaFontFamily, fontSize = 12.5.sp) },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("exam_custom_subject_input")
@@ -766,7 +766,7 @@ private fun PdfSourcePickerCard(
     onRemovePdf: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.4.dp,

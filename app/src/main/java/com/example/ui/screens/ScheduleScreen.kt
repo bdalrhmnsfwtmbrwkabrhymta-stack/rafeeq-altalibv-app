@@ -335,7 +335,7 @@ fun ScheduleScreen(
                                         }
 
                                         Surface(
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             color = subjColor.copy(alpha = 0.15f),
                                             border = BorderStroke(1.dp, subjColor.copy(alpha = 0.5f))
                                         ) {
@@ -433,7 +433,7 @@ fun ScheduleScreen(
                             item {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
@@ -486,7 +486,7 @@ fun ScheduleScreen(
                                 Row {
                                     Button(
                                         onClick = { showAddLessonDialog = true },
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                     ) {
                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -514,7 +514,7 @@ fun ScheduleScreen(
                             item {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                     border = CardDefaults.outlinedCardBorder()
                                 ) {
@@ -601,7 +601,7 @@ fun ScheduleScreen(
                                         .clickable {
                                             viewModel.toggleCustomDailyLesson(index)
                                         },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     colors = CardDefaults.cardColors(
                                         containerColor = if (lesson.isDone) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                         else MaterialTheme.colorScheme.surface
@@ -633,7 +633,7 @@ fun ScheduleScreen(
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Surface(
-                                                    shape = RoundedCornerShape(6.dp),
+                                                    shape = RoundedCornerShape(8.dp),
                                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                                 ) {
                                                     Text(
@@ -672,7 +672,7 @@ fun ScheduleScreen(
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (userSettings.isLectureNotificationEnabled)
                                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
@@ -816,7 +816,7 @@ fun ScheduleScreen(
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             },
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             modifier = Modifier.fillMaxWidth(),
                                             contentPadding = PaddingValues(vertical = 4.dp, horizontal = 10.dp)
                                         ) {
@@ -874,7 +874,7 @@ fun ScheduleScreen(
                                             showAddSessionDialog = true
                                         }
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -933,7 +933,7 @@ fun ScheduleScreen(
                                                     showAddSessionDialog = true
                                                 }
                                             },
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = RoundedCornerShape(8.dp)
                                         ) {
                                             Icon(Icons.Default.Add, contentDescription = null)
                                             Spacer(modifier = Modifier.width(6.dp))
@@ -990,7 +990,7 @@ fun ScheduleScreen(
                                             if (userSettings.isLectureNotificationEnabled) {
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Surface(
-                                                    shape = RoundedCornerShape(6.dp),
+                                                    shape = RoundedCornerShape(8.dp),
                                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                                                 ) {
                                                     Row(
@@ -1129,7 +1129,7 @@ fun ScheduleScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 50.dp),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(12.dp)
                                     ) {
                                         Icon(Icons.Default.Check, contentDescription = null)
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -1388,7 +1388,7 @@ fun ScheduleScreen(
                             Toast.makeText(context, "يرجى كتابة اسم المادة أولاً", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -1469,7 +1469,7 @@ fun ScheduleScreen(
                             Toast.makeText(context, "تمت إضافة الدرس بنجاح ✨", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("إضافة", fontWeight = FontWeight.Bold)
                 }
@@ -1519,14 +1519,14 @@ fun ScheduleScreen(
                             onValueChange = { newSessionStartTime = it },
                             label = { Text("وقت البدء") },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         )
                         OutlinedTextField(
                             value = newSessionEndTime,
                             onValueChange = { newSessionEndTime = it },
                             label = { Text("وقت الانتهاء") },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         )
                     }
 
@@ -1535,7 +1535,7 @@ fun ScheduleScreen(
                         onValueChange = { newSessionRoom = it },
                         label = { Text("القاعة / المكان (اختياري)") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
 
                     OutlinedTextField(
@@ -1543,11 +1543,11 @@ fun ScheduleScreen(
                         onValueChange = { newSessionNote = it },
                         label = { Text("ملاحظات إضافية (اختياري)") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = if (userSettings.isLectureNotificationEnabled)
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                         else
@@ -1598,7 +1598,7 @@ fun ScheduleScreen(
                         }
                     },
                     enabled = subjects.isNotEmpty(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("حفظ الحصة", fontWeight = FontWeight.Bold)
                 }

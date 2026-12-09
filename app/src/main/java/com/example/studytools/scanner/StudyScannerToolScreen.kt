@@ -323,7 +323,7 @@ fun StudyScannerToolScreen(
 
                 if (pages.isEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
@@ -363,7 +363,7 @@ fun StudyScannerToolScreen(
                         itemsIndexed(pages) { index, page ->
                             val isSelected = index == selectedPageIndex
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(
                                     if (isSelected) 2.5.dp else 1.dp,
                                     if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
@@ -399,7 +399,7 @@ fun StudyScannerToolScreen(
                     // Active Page Preview + Controls
                     if (previewBitmap != null && currentPage != null) {
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
@@ -486,7 +486,7 @@ fun StudyScannerToolScreen(
                                             }
                                         },
                                         enabled = !isProcessing,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier
                                             .weight(1f)
                                             .heightIn(min = 48.dp)
@@ -509,7 +509,7 @@ fun StudyScannerToolScreen(
                                             }
                                         },
                                         enabled = !isProcessing,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier
                                             .weight(1f)
                                             .heightIn(min = 48.dp)
@@ -526,7 +526,7 @@ fun StudyScannerToolScreen(
 
                     lastExportedPdfFile?.let { pdfFile ->
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -563,7 +563,7 @@ fun StudyScannerToolScreen(
 
                     if (extractedText.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()

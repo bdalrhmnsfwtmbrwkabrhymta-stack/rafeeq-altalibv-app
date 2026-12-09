@@ -924,7 +924,7 @@ fun SalawatAndAzkarTabContent(
 
                     // Custom Interval Section
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = if (isCustomMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                         border = BorderStroke(1.dp, if (isCustomMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier
@@ -1046,7 +1046,7 @@ fun SalawatAndAzkarTabContent(
                                     Button(
                                         onClick = { salawatFilePickerLauncher.launch("audio/*") },
                                         modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(10.dp)
+                                        shape = RoundedCornerShape(8.dp)
                                     ) {
                                         Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -1136,7 +1136,7 @@ fun SalawatAndAzkarTabContent(
                                                     )
                                                     Spacer(modifier = Modifier.width(6.dp))
                                                     Surface(
-                                                        shape = RoundedCornerShape(6.dp),
+                                                        shape = RoundedCornerShape(8.dp),
                                                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
                                                     ) {
                                                         Text(
@@ -1263,7 +1263,7 @@ fun SalawatAndAzkarTabContent(
                                                         )
                                                         Spacer(modifier = Modifier.width(6.dp))
                                                         Surface(
-                                                            shape = RoundedCornerShape(6.dp),
+                                                            shape = RoundedCornerShape(8.dp),
                                                             color = if (isDownloaded) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer
                                                         ) {
                                                             Text(
@@ -1407,7 +1407,7 @@ fun SalawatAndAzkarTabContent(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Icon(Icons.Default.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1514,7 +1514,7 @@ fun SalawatAndAzkarTabContent(
                                         )
                                         timePicker.show()
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1524,7 +1524,7 @@ fun SalawatAndAzkarTabContent(
 
                                 OutlinedButton(
                                     onClick = { azanAudioPlayer.playMorningAzkar() },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1612,7 +1612,7 @@ fun SalawatAndAzkarTabContent(
                                         )
                                         timePicker.show()
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1622,7 +1622,7 @@ fun SalawatAndAzkarTabContent(
 
                                 OutlinedButton(
                                     onClick = { azanAudioPlayer.playEveningAzkar() },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1665,7 +1665,7 @@ fun AzanAndMuezzinTabContent(
         // Global Adhan Notification Switch & Full Audio Mode
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1804,7 +1804,7 @@ fun AzanAndMuezzinTabContent(
         // Optional Cloud HQ Audio Pack Sync + Photorealistic Fullscreen Adhan Previews (Mockups 1-4)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, Color(0xFFDBEAFE))
         ) {
@@ -1936,7 +1936,7 @@ fun CityAndLocationTabContent(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(8.dp)
             )
 
             // Current Location Indicator
@@ -1983,7 +1983,7 @@ fun CityAndLocationTabContent(
                             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Row(
                             modifier = Modifier

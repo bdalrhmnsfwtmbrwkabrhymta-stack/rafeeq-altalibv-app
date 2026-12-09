@@ -477,7 +477,7 @@ fun PlayerOverviewCard(
 
                 // Rank Badge
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = try { Color(android.graphics.Color.parseColor(levelInfo.rank.colorHex)).copy(alpha = 0.15f) } catch (_: Exception) { MaterialTheme.colorScheme.primaryContainer }
                 ) {
                     Row(
@@ -539,7 +539,7 @@ fun PlayerOverviewCard(
                 // Streak Card
                 Surface(
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.surface
                 ) {
                     Row(
@@ -570,7 +570,7 @@ fun PlayerOverviewCard(
                     modifier = Modifier
                         .weight(1f)
                         .clickable(onClick = onShieldClick),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.surface
                 ) {
                     Row(
@@ -678,7 +678,7 @@ fun QuestsListTab(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -799,7 +799,7 @@ fun QuestItemCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (quest.isCompleted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface
         ),
@@ -814,7 +814,7 @@ fun QuestItemCard(
                 // Type & Category Tags
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = typeBadgeColor.copy(alpha = 0.15f)
                     ) {
                         Text(
@@ -827,7 +827,7 @@ fun QuestItemCard(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
                     ) {
                         Text(
@@ -851,7 +851,7 @@ fun QuestItemCard(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = Color(0xFFFBC02D).copy(alpha = 0.2f)
                     ) {
                         Text(
@@ -1050,7 +1050,7 @@ fun LevelAndRankTab(
 
                     if (isCurrent) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primary
                         ) {
                             Text(
@@ -1084,7 +1084,7 @@ fun LevelAndRankTab(
             items(levelHistory) { entry ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
@@ -1173,7 +1173,7 @@ fun ShieldsAndRecoveryTab(
                         onClick = onUseShield,
                         enabled = userSettings.streakShieldsCount > 0,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1229,7 +1229,7 @@ fun ShieldsAndRecoveryTab(
                     OutlinedButton(
                         onClick = onOpenRecovery,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1538,7 +1538,7 @@ fun SystemLogsTab(
                 items(logs, key = { it.id }) { log ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Row(
@@ -1745,7 +1745,7 @@ fun LevelUpCelebrationDialog(
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(if (isEnglish) "Awesome! 🚀" else "رائع، استمر! 🚀", fontWeight = FontWeight.Bold)
                 }
@@ -1791,7 +1791,7 @@ fun RankUpCelebrationDialog(
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(if (isEnglish) "Claim Honor! 🏆" else "استلام التكريم! 🏆", fontWeight = FontWeight.Bold)
                 }
@@ -1842,7 +1842,7 @@ fun StreakRecoveryChallengeDialog(
                 Button(
                     onClick = onCompleteChallenge,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(if (isEnglish) "Complete & Restore Streak 🔥" else "إتمام واستعادة التتابع 🔥", fontWeight = FontWeight.Bold)
                 }

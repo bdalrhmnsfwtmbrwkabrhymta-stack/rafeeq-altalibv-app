@@ -117,7 +117,7 @@ fun HomeDictionaryCard(
             .fillMaxWidth()
             .testTag("home_dictionary_card")
             .clickable { onOpenDictionary() },
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         border = BorderStroke(1.dp, royalIndigo.copy(alpha = 0.25f))
@@ -265,7 +265,7 @@ fun HomeDictionaryCard(
                                 )
                             }
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
                                 Text(
@@ -334,7 +334,7 @@ fun HomeDictionaryCard(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(12.dp)
                 )
 
                 // Quick Category Badges
@@ -365,7 +365,7 @@ fun HomeDictionaryCard(
                                     fontWeight = FontWeight.Medium
                                 )
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.weight(1f)
                         )
                     }

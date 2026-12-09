@@ -194,7 +194,7 @@ private fun ExamSheetScrollContent(
 @Composable
 private fun OfficialExamPaperHeaderCard(paper: GeneratedExamPaper) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
         shadowElevation = 2.dp,
@@ -345,7 +345,7 @@ private fun HeaderMetaCell(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = tint.copy(alpha = 0.08f),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.22f)),
         modifier = modifier
@@ -408,7 +408,7 @@ private fun ExamSectionHeaderBanner(section: ExamPaperSection) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = accentColor
                 ) {
                     Text(
@@ -446,7 +446,7 @@ private fun ExamSheetQuestionCard(
     val accent = sectionAccentColor(question.type)
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 1.dp,
@@ -641,7 +641,7 @@ private fun ExamSheetQuestionCard(
                         },
                         minLines = if (question.type == ExamQuestionType.SHORT_ANSWER) 2 else 4,
                         maxLines = 8,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -711,7 +711,7 @@ private fun OfficialExamPaperFooterCard(
                     color = ExamEmerald
                 )
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = ExamEmerald
                 ) {
                     Text(
@@ -738,7 +738,7 @@ private fun OfficialExamPaperFooterCard(
 
             Button(
                 onClick = onOpenMarkScheme,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp)
@@ -756,7 +756,7 @@ private fun OfficialExamPaperFooterCard(
 
             OutlinedButton(
                 onClick = onCreateNewExam,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -907,7 +907,7 @@ private fun ExamMarkSchemeScrollContent(
             ) {
                 OutlinedButton(
                     onClick = onBackToSheet,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -916,7 +916,7 @@ private fun ExamMarkSchemeScrollContent(
                 }
                 Button(
                     onClick = onCreateNewExam,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -943,7 +943,7 @@ private fun MarkSchemeQuestionCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.2.dp,
@@ -1013,7 +1013,7 @@ private fun MarkSchemeQuestionCard(
                 }
                 else -> if (studentWrittenAnswer.isNotBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1140,7 +1140,7 @@ private fun MarkSchemeQuestionCard(
 
             if (question.sourceReference.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = ExamAmberSoft,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1163,7 +1163,7 @@ private fun StudentAnswerComparisonBadge(
     text: String
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = if (isCorrect) ExamEmeraldSoft else ExamCrimsonSoft,
         border = BorderStroke(1.dp, if (isCorrect) ExamEmerald.copy(alpha = 0.4f) else ExamCrimson.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth()

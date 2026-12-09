@@ -560,7 +560,7 @@ fun HabitsScreen(
 fun TopSproutBanner() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color(0xFFF2FBF4),
         border = BorderStroke(1.dp, Color(0xFFD1FAE5)),
         shadowElevation = 0.5.dp
@@ -670,7 +670,7 @@ fun HabitPresetCard(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(habit.iconBgColor, RoundedCornerShape(14.dp)),
+                        .background(habit.iconBgColor, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1012,7 +1012,7 @@ fun HabitConfigurationSheetContent(
                     val (code, label, _) = soundOptions[idx]
                     val isSelected = selectedSound == code
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = if (isSelected) Color(0xFF7C3AED) else Color(0xFFF8FAFC),
                         border = BorderStroke(1.dp, if (isSelected) Color(0xFF6D28D9) else Color(0xFFE2E8F0)),
                         modifier = Modifier.clickable {
@@ -1056,7 +1056,7 @@ fun HabitConfigurationSheetContent(
 
             // Info hint
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = Color(0xFFEDE9FE).copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1329,7 +1329,7 @@ fun InteractiveTimePickerDialog(
                                     val formatted = String.format("%02d:%02d %s", selectedHour, selectedMinute, period)
                                     onConfirm(formatted)
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFF7C3AED),
                                     contentColor = Color.White
@@ -1510,7 +1510,7 @@ fun ActiveHabitsView(
             Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = onSwitchToPresets,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED))
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
@@ -1529,7 +1529,7 @@ fun ActiveHabitsView(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = Color(0xFFFAF5FF),
                     border = BorderStroke(1.dp, Color(0xFFE9D8FD))
                 ) {

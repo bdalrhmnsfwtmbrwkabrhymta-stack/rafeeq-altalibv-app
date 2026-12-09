@@ -90,9 +90,9 @@ fun EnglishAnalyticsDashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(22.dp)),
+                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
                 ) {
                     Column(
@@ -170,7 +170,7 @@ fun EnglishAnalyticsDashboardScreen(
                         )
 
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = Color(0xFFEDE9FE),
                             modifier = Modifier.align(Alignment.End)
                         ) {
@@ -193,9 +193,9 @@ fun EnglishAnalyticsDashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(22.dp)),
+                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
                 ) {
                     Column(
@@ -281,9 +281,9 @@ fun EnglishAnalyticsDashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(22.dp)),
+                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
                 ) {
                     Column(
@@ -368,9 +368,9 @@ fun EnglishAnalyticsDashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(22.dp)),
+                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
                 ) {
                     Column(
@@ -433,10 +433,10 @@ fun EnglishAnalyticsDashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(22.dp))
+                        .shadow(1.5.dp, RoundedCornerShape(20.dp))
                         .clickable { isKnowledgeMapExpanded = !isKnowledgeMapExpanded },
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
@@ -490,9 +490,9 @@ fun EnglishAnalyticsDashboardScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(22.dp)),
+                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
                 ) {
                     Column(
@@ -524,7 +524,7 @@ fun EnglishAnalyticsDashboardScreen(
                                 onClick = {
                                     Toast.makeText(context, "تم التحقق من بياناتك المحلية وتحديثها بنجاح 🔄", Toast.LENGTH_SHORT).show()
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
@@ -541,7 +541,7 @@ fun EnglishAnalyticsDashboardScreen(
                                     Toast.makeText(context, "تم تصدير النسخة الاحتياطية بنجاح إلى الحافظة 📋", Toast.LENGTH_SHORT).show()
                                 },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)

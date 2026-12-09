@@ -304,7 +304,7 @@ fun BrainGamesScreen(
                         },
                         enabled = !isAnswered && eliminatedOptions.isEmpty() && totalCoins >= 20,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
                         Text("✂️ 50:50 (20🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -321,7 +321,7 @@ fun BrainGamesScreen(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
                         Text(if (showHint) "💡 إخفاء" else "💡 تلميح (15🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -337,7 +337,7 @@ fun BrainGamesScreen(
                         },
                         enabled = !isAnswered && totalCoins >= 10,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
                         Text("⏳ +20ث (10🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -400,7 +400,7 @@ fun BrainGamesScreen(
 
                         // Visual Diagram / Puzzle Arena Box
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth()
@@ -545,7 +545,7 @@ fun BrainGamesScreen(
                         if (isAnswered) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isAnswerCorrect) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
                                 ),
@@ -585,7 +585,7 @@ fun BrainGamesScreen(
                                     ) {
                                         OutlinedButton(
                                             onClick = { showExplanation = !showExplanation },
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = RoundedCornerShape(8.dp)
                                         ) {
                                             Text(if (showExplanation) "إخفاء الشرح" else "📖 شرح اللغز والحل", fontSize = 12.sp)
                                         }
@@ -596,7 +596,7 @@ fun BrainGamesScreen(
                                                     currentLevel++
                                                 },
                                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-                                                shape = RoundedCornerShape(10.dp)
+                                                shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 Text("المرحلة التالية ➔", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                             }
@@ -609,7 +609,7 @@ fun BrainGamesScreen(
                                                     isTimerActive = true
                                                 },
                                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
-                                                shape = RoundedCornerShape(10.dp)
+                                                shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 Text("إعادة المحاولة 🔄", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                             }
@@ -625,7 +625,7 @@ fun BrainGamesScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 10.dp),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = Color(0xFFFFF9C4),
                                 border = BorderStroke(1.dp, Color(0xFFFBC02D))
                             ) {
@@ -651,7 +651,7 @@ fun BrainGamesScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 10.dp),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
                             ) {
@@ -708,7 +708,7 @@ fun BrainGamesScreen(
 
                         Button(
                             onClick = { showStageSelectDialog = true },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text("خريطة المراحل 🗺️", fontSize = 12.sp, fontWeight = FontWeight.Bold)

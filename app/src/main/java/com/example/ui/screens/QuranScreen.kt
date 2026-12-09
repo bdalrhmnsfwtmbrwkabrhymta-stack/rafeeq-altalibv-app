@@ -757,7 +757,7 @@ private fun QuranSurahsHubContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(QuranPalette.HeroGradient)
                     .padding(18.dp)
             ) {
@@ -878,9 +878,9 @@ private fun QuranSurahsHubContent(
                         Surface(
                             modifier = Modifier
                                 .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .clickable { onSelectFilter(key) },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = if (active) QuranPalette.RoyalBlue else QuranPalette.Surface,
                             border = if (active) null else BorderStroke(1.dp, QuranPalette.Border)
                         ) {
@@ -908,10 +908,10 @@ private fun QuranSurahsHubContent(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable { onOpenSurahPage(surah) }
                     .testTag("surah_card_${surah.number}"),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = QuranPalette.Surface,
                 border = BorderStroke(
                     width = if (isThisPlaying) 1.5.dp else 1.dp,
@@ -929,7 +929,7 @@ private fun QuranSurahsHubContent(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(QuranPalette.RoyalBlue),
                         contentAlignment = Alignment.Center
                     ) {

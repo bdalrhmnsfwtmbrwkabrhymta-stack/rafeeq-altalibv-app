@@ -203,10 +203,10 @@ fun QuranFourTabBar(
             Surface(
                 modifier = Modifier
                     .heightIn(min = 40.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .clickable { onSelectTab(tab) }
                     .testTag("quran_tab_${tab.name.lowercase()}"),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = if (isSelected) QuranPalette.RoyalBlue else QuranPalette.Surface,
                 border = if (isSelected) null else BorderStroke(1.dp, QuranPalette.Border),
                 shadowElevation = if (isSelected) 2.dp else 0.dp

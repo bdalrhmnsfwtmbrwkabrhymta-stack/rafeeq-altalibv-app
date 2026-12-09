@@ -201,7 +201,7 @@ fun MandatoryUserSetupDialog(
                 // Tabs: إنشاء حساب جديد / تسجيل الدخول
                 PrimaryTabRow(
                     selectedTabIndex = selectedTab,
-                    modifier = Modifier.clip(RoundedCornerShape(14.dp))
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
                 ) {
                     Tab(
                         selected = selectedTab == 0,
@@ -271,7 +271,7 @@ fun MandatoryUserSetupDialog(
                                 }
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("mandatory_name_input")
@@ -421,7 +421,7 @@ fun MandatoryUserSetupDialog(
                             },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("mandatory_whatsapp_input")
@@ -456,7 +456,7 @@ fun MandatoryUserSetupDialog(
                                     color = if (isPasswordValid) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -473,7 +473,7 @@ fun MandatoryUserSetupDialog(
                             },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -516,7 +516,7 @@ fun MandatoryUserSetupDialog(
                                 }
                             },
                             enabled = isRegFormValid,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 50.dp)
@@ -531,7 +531,7 @@ fun MandatoryUserSetupDialog(
                         // Phase 2: Waiting for OTP & Verification
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
                             border = CardDefaults.outlinedCardBorder()
                         ) {
@@ -745,7 +745,7 @@ fun MandatoryUserSetupDialog(
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -771,7 +771,7 @@ fun MandatoryUserSetupDialog(
                         visualTransformation = if (isLoginPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -779,7 +779,7 @@ fun MandatoryUserSetupDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = loginErrorText!!,
@@ -814,7 +814,7 @@ fun MandatoryUserSetupDialog(
                             }
                         },
                         enabled = loginPhoneValidation.first && loginPassword.isNotBlank() && !isLoginLoading,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 50.dp)

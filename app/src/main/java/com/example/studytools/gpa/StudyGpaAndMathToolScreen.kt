@@ -145,7 +145,7 @@ fun StudyGpaAndMathToolScreen(
                                 val selected = activeTab == idx
                                 Button(
                                     onClick = { activeTab = idx },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = if (selected) Color(0xFF2563EB) else Color.White.copy(alpha = 0.12f),
                                         contentColor = Color.White
@@ -164,7 +164,7 @@ fun StudyGpaAndMathToolScreen(
                 if (activeTab == 0) {
                     // Summary Banner
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -206,7 +206,7 @@ fun StudyGpaAndMathToolScreen(
 
                     courses.forEachIndexed { idx, row ->
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
@@ -260,7 +260,7 @@ fun StudyGpaAndMathToolScreen(
                         onClick = {
                             courses.add(GpaCourseRow(nextId++, "مادة جديدة", "2", "85"))
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
@@ -307,7 +307,7 @@ fun StudyGpaAndMathToolScreen(
                                 label = { Text("أدخل القيمة") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("unit_value_input")
@@ -346,7 +346,7 @@ fun StudyGpaAndMathToolScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = Color(0xFF059669).copy(alpha = 0.14f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {

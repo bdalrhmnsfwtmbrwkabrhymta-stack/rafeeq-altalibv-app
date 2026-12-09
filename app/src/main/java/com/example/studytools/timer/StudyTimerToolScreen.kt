@@ -215,7 +215,7 @@ fun StudyTimerToolScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = Color.White.copy(alpha = 0.12f)
                             ) {
                                 Text(
@@ -262,7 +262,7 @@ fun StudyTimerToolScreen(
 
                 // Main Circular Countdown Ring Card
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 4.dp,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

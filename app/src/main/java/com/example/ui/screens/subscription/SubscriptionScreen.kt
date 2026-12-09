@@ -127,7 +127,7 @@ private fun PlanCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(Color.White)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)

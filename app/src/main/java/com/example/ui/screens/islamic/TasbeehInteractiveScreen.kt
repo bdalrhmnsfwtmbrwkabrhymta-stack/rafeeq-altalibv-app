@@ -488,7 +488,7 @@ fun TasbeehInteractiveScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .absoluteOffset { IntOffset(captionOffsetX, captionOffsetY) }
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable { showMaterialPicker = true }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                             .testTag("tasbeeh_material_badge"),
@@ -823,7 +823,7 @@ fun TasbeehInteractiveScreen(onBack: () -> Unit) {
                             cycleTotal = 0
                             prefs.edit().putInt("guided_cycle_total", 0).apply()
                         },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFF5C84B),
                             contentColor = Color(0xFF1A1205)

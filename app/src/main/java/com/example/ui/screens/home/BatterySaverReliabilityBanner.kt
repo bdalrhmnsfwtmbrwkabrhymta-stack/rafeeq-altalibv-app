@@ -154,7 +154,7 @@ fun BatterySaverReliabilityBanner(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = 6.dp, horizontal = 10.dp)
                     ) {
@@ -177,7 +177,7 @@ fun BatterySaverReliabilityBanner(
                         onClick = {
                             NotificationReliabilityManager.openOemAutoStartSettings(context)
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         ),

@@ -158,7 +158,7 @@ fun CalculatorHistorySettingsScreen(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = CalcColors.CardWhite,
                     border = BorderStroke(1.dp, CalcColors.BorderSoft),
                     modifier = Modifier.fillMaxWidth()
@@ -232,7 +232,7 @@ fun CalculatorHistorySettingsScreen(
                         clipboardManager.setText(AnnotatedString(copyText))
                         Toast.makeText(context, "تم نسخ النتيجة: $copyText", Toast.LENGTH_SHORT).show()
                     },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = CalcColors.RoyalBlue,
                         contentColor = Color.White
@@ -263,7 +263,7 @@ fun CalculatorHistorySettingsScreen(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = CalcColors.CardWhite,
                     border = BorderStroke(1.dp, CalcColors.BorderSoft),
                     modifier = Modifier.fillMaxWidth()
@@ -289,7 +289,7 @@ fun CalculatorHistorySettingsScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = CalcColors.CanvasBg,
                                 border = BorderStroke(1.dp, CalcColors.BorderSoft)
                             ) {
@@ -327,7 +327,7 @@ fun CalculatorHistorySettingsScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = CalcColors.CanvasBg,
                                 border = BorderStroke(1.dp, CalcColors.BorderSoft)
                             ) {

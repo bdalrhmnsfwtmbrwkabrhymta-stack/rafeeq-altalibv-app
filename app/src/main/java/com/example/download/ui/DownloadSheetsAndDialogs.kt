@@ -174,7 +174,7 @@ fun QualitySelectionBottomSheet(
                 Button(
                     onClick = { onSelectQuality(highestQuality, if (audioLanguages.size > 1) selectedAudioLang else null) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.Bolt, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -251,11 +251,11 @@ fun QualitySelectionBottomSheet(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 onSelectQuality(option, if (audioLanguages.size > 1) selectedAudioLang else null)
                             },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = if (isDefault) {
                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                         } else {
@@ -410,7 +410,7 @@ fun PlaylistSelectionBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .clickable {
                                 entries[index] = item.copy(selected = !item.selected)
                             }
@@ -457,7 +457,7 @@ fun PlaylistSelectionBottomSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 6.dp),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                         ) {
                             Text(
@@ -476,7 +476,7 @@ fun PlaylistSelectionBottomSheet(
                 onClick = { onConfirmBatch(entries.toList(), selectedQuality) },
                 enabled = selectedCount > 0,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Text("بدء تحميل ($selectedCount) عنصر", fontFamily = AlexandriaFontFamily)
             }

@@ -877,7 +877,7 @@ internal fun PdfToImagesToolScreen(
                                 if (selectedUri != null) {
                                     Spacer(modifier = Modifier.height(14.dp))
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = palette.chipSurface,
                                         border = BorderStroke(1.dp, palette.borderSubtle),
                                         modifier = Modifier.fillMaxWidth()
@@ -1059,7 +1059,7 @@ internal fun PdfToImagesToolScreen(
                                         PdfToImagesRangeMode.entries.forEach { mode ->
                                             val isSelected = rangeMode == mode
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1071,7 +1071,7 @@ internal fun PdfToImagesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isConverting) {
                                                         rangeModeName = mode.name
                                                         conversionOutcome = null
@@ -1144,7 +1144,7 @@ internal fun PdfToImagesToolScreen(
                                                     color = palette.textPrimary
                                                 ),
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 colors = OutlinedTextFieldDefaults.colors(
                                                     focusedBorderColor = palette.primaryBlue,
                                                     unfocusedBorderColor = palette.borderSubtle,
@@ -1178,7 +1178,7 @@ internal fun PdfToImagesToolScreen(
                                                     color = palette.textPrimary
                                                 ),
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 colors = OutlinedTextFieldDefaults.colors(
                                                     focusedBorderColor = palette.primaryBlue,
                                                     unfocusedBorderColor = palette.borderSubtle,
@@ -1206,7 +1206,7 @@ internal fun PdfToImagesToolScreen(
                                     if (validPageRange != null && totalPages > 0) {
                                         val countToConvert = validPageRange.last - validPageRange.first + 1
                                         Surface(
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             color = palette.primaryBlue.copy(alpha = 0.08f),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -1241,7 +1241,7 @@ internal fun PdfToImagesToolScreen(
                                         PdfToImagesFormatOption.entries.forEach { option ->
                                             val isSelected = formatOption == option
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1253,7 +1253,7 @@ internal fun PdfToImagesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isConverting) {
                                                         formatOptionName = option.name
                                                         conversionOutcome = null
@@ -1324,7 +1324,7 @@ internal fun PdfToImagesToolScreen(
                                         PdfToImagesDpiOption.entries.forEach { option ->
                                             val isSelected = dpiOption == option
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1336,7 +1336,7 @@ internal fun PdfToImagesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isConverting) {
                                                         dpiOptionName = option.name
                                                         conversionOutcome = null

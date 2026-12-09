@@ -173,7 +173,7 @@ fun WhatsAppDailyReportCard(
             // 💧 Water Health Tracker Section ("هل شربت ماء كافي اليوم؟")
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF0288D1).copy(alpha = 0.2f))
             ) {
@@ -269,7 +269,7 @@ fun WhatsAppDailyReportCard(
                 Spacer(modifier = Modifier.height(10.dp))
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = Color(0xFF2E7D32).copy(alpha = 0.08f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2E7D32).copy(alpha = 0.25f))
                 ) {
@@ -345,7 +345,7 @@ fun WhatsAppDailyReportCard(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF0088CC)
                 )
@@ -377,7 +377,7 @@ fun WhatsAppDailyReportCard(
                         viewModel.sendAthkarToWhatsApp(context)
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                 ) {
                     Text("📿 أذكار اليوم", fontSize = 11.sp)
@@ -388,7 +388,7 @@ fun WhatsAppDailyReportCard(
                         viewModel.sendWaterReminderToWhatsApp(context)
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                 ) {
                     Text("💧 تذكير الماء", fontSize = 11.sp)
@@ -399,7 +399,7 @@ fun WhatsAppDailyReportCard(
                         viewModel.sendFridayReminderToWhatsApp(context)
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                 ) {
                     Text("🕌 سورتي الجمعة", fontSize = 11.sp)

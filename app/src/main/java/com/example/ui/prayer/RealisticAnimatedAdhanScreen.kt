@@ -557,7 +557,7 @@ private fun AdhanAudioWaveVisualizer() {
 private fun PostAdhanDuaGlassCard() {
     val adhanDuaaText = "«اللهم ربَّ هذه الدعوة التامة، والصلاة القائمة،\nآتِ محمدًا الوسيلة والفضيلة،\nوابعثه مقامًا محمودًا الذي وعدته»"
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = AdhanDarkGlassSurface,
         border = BorderStroke(1.dp, AdhanWarmGold.copy(alpha = 0.35f)),
         modifier = Modifier
@@ -604,7 +604,7 @@ private fun QuickPrayerActionRow(
     ) {
         Surface(
             onClick = onOpenQibla,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             color = AdhanDarkGlassSurface,
             border = BorderStroke(1.dp, AdhanDarkGlassBorder),
             shadowElevation = 6.dp,
@@ -640,7 +640,7 @@ private fun QuickPrayerActionRow(
 
         Surface(
             onClick = onNearbyMosques,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             color = AdhanDarkGlassSurface,
             border = BorderStroke(1.dp, AdhanDarkGlassBorder),
             shadowElevation = 6.dp,

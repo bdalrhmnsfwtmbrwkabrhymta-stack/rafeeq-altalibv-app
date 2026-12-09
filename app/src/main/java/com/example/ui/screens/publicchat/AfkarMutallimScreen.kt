@@ -348,7 +348,7 @@ fun AfkarMutallimScreen(
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         Brush.linearGradient(
                                             listOf(colorScheme.primary, colorScheme.tertiary)
@@ -388,7 +388,7 @@ fun AfkarMutallimScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = colorScheme.primaryContainer,
                                 modifier = Modifier.padding(start = 4.dp)
                             ) {
@@ -444,7 +444,7 @@ fun AfkarMutallimScreen(
                 if (!errorMessage.isNullOrBlank()) {
                     Surface(
                         color = colorScheme.errorContainer,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -552,7 +552,7 @@ fun AfkarMutallimScreen(
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Sentences
                                 ),
-                                shape = RoundedCornerShape(22.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = colorScheme.primary,
                                     unfocusedBorderColor = colorScheme.outlineVariant,
@@ -674,7 +674,7 @@ private fun PublicChatMessageCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = cardBg,
         border = BorderStroke(1.dp, borderColor),
         tonalElevation = if (isMine) 0.dp else 1.dp,
@@ -906,7 +906,7 @@ private fun ReportPublicMessageDialog(
                         PUBLIC_CHAT_REPORT_REASONS.forEach { reason ->
                             val isSelected = selectedReason == reason
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = if (isSelected) {
                                     colorScheme.errorContainer.copy(alpha = 0.55f)
                                 } else {
@@ -919,7 +919,7 @@ private fun ReportPublicMessageDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable(enabled = !isSubmitting) { selectedReason = reason }
                                     .testTag("option_report_reason_$reason")
                             ) {
@@ -1008,7 +1008,7 @@ private fun EditPublicMessageDialog(
                             draft = incoming.take(PUBLIC_CHAT_MAX_CHARS)
                         },
                         maxLines = 5,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_edit_public_message")

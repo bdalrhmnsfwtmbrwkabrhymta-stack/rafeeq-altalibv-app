@@ -889,7 +889,7 @@ fun LevelAssessmentIntroContent(onStartQuiz: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(12.dp)
         ) {
             Text("ابدأ الاختبار", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
@@ -1185,7 +1185,7 @@ fun ChallengeRoomContent() {
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 40.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, Color(0xFFCBD5E1))
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color(0xFF475569), modifier = Modifier.size(16.dp))
@@ -1199,7 +1199,7 @@ fun ChallengeRoomContent() {
                         modifier = Modifier
                             .weight(1.2f)
                             .heightIn(min = 40.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -1307,7 +1307,7 @@ fun ChallengeRoomContent() {
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
                 .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(12.dp)
         ) {
             Text("مستنيين حد يدخل...", fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
@@ -1580,7 +1580,7 @@ fun MyPlanContent() {
                     ) {
                         Box(
                             modifier = Modifier
-                                .background(Color(0xFF7C5CFC).copy(alpha = 0.3f), RoundedCornerShape(30.dp))
+                                .background(Color(0xFF7C5CFC).copy(alpha = 0.3f), RoundedCornerShape(28.dp))
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text("١٥ دقيقة • ٤ مهارات مدمجة", fontSize = 11.sp, color = Color(0xFFA5B4FC), fontWeight = FontWeight.Bold)
@@ -1643,7 +1643,7 @@ fun MyPlanContent() {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1911,7 +1911,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                             .fillMaxWidth()
                             .clickable { onSelectLesson(EnglishSubScreen.RecommendedLessonTutorial(0)) },
                         colors = CardDefaults.cardColors(containerColor = Color.White),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, if (isStart) Color(0xFF7C5CFC) else Color(0xFFE2E8F0))
                     ) {
                         Row(
@@ -1982,7 +1982,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                                 onSelectLesson(EnglishSubScreen.GrammarMap)
                             },
                         colors = CardDefaults.cardColors(containerColor = if (isUnlocked) Color.White else Color(0xFFF8FAFC)),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, if (isUnlocked) Color(0xFFE2E8F0) else Color(0xFFF1F5F9))
                     ) {
                         Row(
@@ -2051,7 +2051,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                                 onSelectLesson(EnglishSubScreen.ConversationalSpeaking)
                             },
                         colors = CardDefaults.cardColors(containerColor = if (isUnlocked) Color.White else Color(0xFFF8FAFC)),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, if (isUnlocked) Color(0xFFE2E8F0) else Color(0xFFF1F5F9))
                     ) {
                         Row(
@@ -2687,7 +2687,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFFF8FAFC), RoundedCornerShape(10.dp))
+                            .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -2790,7 +2790,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
+                            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
                             .padding(10.dp)
                     ) {
                         Text("💡 نصيحة اليوم: اتدرب على الفرق بين P و B قدام المراية عشان تميز اندفاع الهواء.", fontSize = 11.5.sp, color = Color(0xFFFDE047), fontWeight = FontWeight.SemiBold)
@@ -2886,7 +2886,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -2977,7 +2977,7 @@ fun SoundItemCard(sound: SoundItemData, speak: (String) -> Unit) {
                 sound.words.forEach { word ->
                     Box(
                         modifier = Modifier
-                            .background(Color(0xFFF1F5F9), RoundedCornerShape(10.dp))
+                            .background(Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
                             .clickable { speak(word) }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -3009,7 +3009,7 @@ fun SoundItemCard(sound: SoundItemData, speak: (String) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 40.dp),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))

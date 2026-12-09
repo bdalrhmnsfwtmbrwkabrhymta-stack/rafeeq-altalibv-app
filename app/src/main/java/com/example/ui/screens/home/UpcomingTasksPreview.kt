@@ -91,7 +91,7 @@ fun UpcomingTasksPreview(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     pendingTasks.forEach { task ->
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -130,7 +130,7 @@ fun UpcomingTasksPreview(
 
                                 if (task.tag.isNotBlank()) {
                                     Surface(
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                                     ) {
                                         Text(

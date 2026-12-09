@@ -148,7 +148,7 @@ fun StudyTimerModalDialog(
                         onClick = { isRunning = !isRunning },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = if (isRunning) PlayRed else EmeraldPrimary),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
@@ -158,7 +158,7 @@ fun StudyTimerModalDialog(
                     OutlinedButton(
                         onClick = onStartFullTimer,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("الشاشة الكاملة 🖥️", fontSize = 13.sp)
                     }
@@ -227,7 +227,7 @@ fun QuickTasksBottomSheet(
                     onValueChange = { newTaskTitle = it },
                     placeholder = { Text("أضف مهمة مذاكرة جديدة...") },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -240,7 +240,7 @@ fun QuickTasksBottomSheet(
                     },
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(EmeraldPrimary)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "إضافة", tint = Color.White)
@@ -265,7 +265,7 @@ fun QuickTasksBottomSheet(
                 } else {
                     items(tasks) { task ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (task.isCompleted) PastelMint else BackgroundLight,
                             modifier = Modifier.fillMaxWidth().clickable { onToggleTask(task) }
                         ) {
@@ -351,7 +351,7 @@ fun SmartAssistantBottomSheet(
 
             suggestions.forEach { suggestion ->
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = PastelPurple,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -379,7 +379,7 @@ fun SmartAssistantBottomSheet(
             Button(
                 onClick = onOpenAiScreen,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = NavPurple)
             ) {
                 Icon(Icons.Default.Chat, contentDescription = null)
@@ -432,7 +432,7 @@ fun FeatureDetailSheet(
             Button(
                 onClick = onActionClick,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
             ) {
                 Text("فتح الأداة الآن 🚀", fontWeight = FontWeight.Bold)

@@ -337,7 +337,7 @@ fun PomodoroStrictAppLockSection(
                         ) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBEB))
                             ) {
                                 Column(
@@ -381,7 +381,7 @@ fun PomodoroStrictAppLockSection(
                                                 AppFocusManager.openAppDetailsForRestrictedSettings(context)
                                             },
                                             modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706))
                                         ) {
                                             Text(
@@ -393,7 +393,7 @@ fun PomodoroStrictAppLockSection(
                                         }
                                         OutlinedButton(
                                             onClick = { showRestrictedHelpDialog = true },
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = RoundedCornerShape(8.dp)
                                         ) {
                                             Text(
                                                 text = "الشرح",
@@ -562,7 +562,7 @@ fun PomodoroStrictAppLockSection(
                         Button(
                             onClick = { showAppPickerDialog = true },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isStrictEnforcedNow) Color(0xFF475569) else accentColor
                             )
@@ -729,7 +729,7 @@ fun PomodoroAppPickerDialog(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.86f),
-            shape = RoundedCornerShape(26.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
         ) {
@@ -782,7 +782,7 @@ fun PomodoroAppPickerDialog(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -832,7 +832,7 @@ fun PomodoroAppPickerDialog(
                             ).show()
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Text("تحديد السوشيال ميديا فقط", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
@@ -843,7 +843,7 @@ fun PomodoroAppPickerDialog(
                             AppFocusManager.setLockedPackages(context, lockedPackages + allPkgs)
                         },
                         modifier = Modifier.weight(0.65f),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Text("تحديد الكل", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
@@ -865,7 +865,7 @@ fun PomodoroAppPickerDialog(
                         .fillMaxWidth()
                         .padding(bottom = 4.dp),
                     color = Color(0xFFF0FDF4),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
                         text = "🛡️ القائمة البيضاء الإجبارية: تطبيق متعلم، تطبيق الهاتف والمكالمات الطارئة، والشاشة الرئيسية مستثناة دائماً لحمايتك.",
@@ -923,7 +923,7 @@ fun PomodoroAppPickerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 50.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accentColor)
                 ) {
                     Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -955,10 +955,10 @@ private fun AppPickerRowItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable { onToggle() },
         color = if (isLocked) accentColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(12.dp)
     ) {
         Row(
             modifier = Modifier
@@ -972,7 +972,7 @@ private fun AppPickerRowItem(
                     contentDescription = app.nameArabic,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
                 )
             } else {
                 Box(
@@ -1021,7 +1021,7 @@ private fun AppPickerRowItem(
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
                             color = Color(0xFFDBEAFE),
-                            shape = RoundedCornerShape(6.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = "مثبت",
@@ -1104,7 +1104,7 @@ fun StrictLockBlockedActionDialog(
                 )
                 Surface(
                     color = Color(0xFFFEF2F2),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(
                         modifier = Modifier

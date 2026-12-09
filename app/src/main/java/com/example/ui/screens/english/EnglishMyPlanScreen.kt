@@ -94,7 +94,7 @@ fun EnglishMyPlanScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(1.2.dp, Color(0xFFDDD6FE).copy(alpha = 0.8f))
                 ) {
@@ -109,7 +109,7 @@ fun EnglishMyPlanScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = Color(0xFFEDE9FE)
                             ) {
                                 Row(
@@ -193,7 +193,7 @@ fun EnglishMyPlanScreen(
 
                         // Green Status Pill
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = Color(0xFFDCFCE7),
                             modifier = Modifier
                                 .align(Alignment.CenterHorizontally)
@@ -226,7 +226,7 @@ fun EnglishMyPlanScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(1.2.dp, Color(0xFFFED7AA).copy(alpha = 0.8f))
                 ) {

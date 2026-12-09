@@ -304,7 +304,7 @@ fun StudyTranslatorToolScreen(
                             Button(
                                 onClick = { executeTranslate(tryAiForSentences = true) },
                                 enabled = !isTranslatingAi && inputText.isNotBlank(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("translator_submit_button")
@@ -343,7 +343,7 @@ fun StudyTranslatorToolScreen(
                 // Result Card
                 output?.let { res ->
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.5.dp, Color(0xFF059669).copy(alpha = 0.6f)),
                         modifier = Modifier
@@ -544,7 +544,7 @@ private fun LanguagePickerField(
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier

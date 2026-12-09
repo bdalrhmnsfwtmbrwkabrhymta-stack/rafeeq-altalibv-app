@@ -301,7 +301,7 @@ fun OcrSummarizerScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     ),
@@ -357,7 +357,7 @@ fun OcrSummarizerScreen(
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .testTag("camera_ocr_button"),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary
                                 )
@@ -377,7 +377,7 @@ fun OcrSummarizerScreen(
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                                     .testTag("gallery_ocr_button"),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
                             ) {
                                 Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -482,7 +482,7 @@ fun OcrSummarizerScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -509,7 +509,7 @@ fun OcrSummarizerScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                     ) {
                         Tab(
                             selected = selectedTab == 0,
@@ -695,7 +695,7 @@ fun OcrSummarizerScreen(
                                                     selectedSubjectId = if (selectedSubjectId == subject.id) null else subject.id
                                                 },
                                                 label = { Text(subject.name, fontSize = 11.sp) },
-                                                shape = RoundedCornerShape(10.dp)
+                                                shape = RoundedCornerShape(8.dp)
                                             )
                                         }
                                     }
@@ -792,7 +792,7 @@ fun OcrSummarizerScreen(
                                         .fillMaxWidth()
                                         .heightIn(min = 200.dp, max = 380.dp)
                                         .testTag("editable_lesson_text"),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     placeholder = {
                                         Text(
                                             if (isEnglish) "Extracted lesson text will appear here. Tap to edit, add headers, format, or organize points..."
@@ -1154,7 +1154,7 @@ fun OcrSummarizerScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 250.dp, max = 500.dp)
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .background(Color.Black.copy(alpha = 0.05f)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1174,7 +1174,7 @@ fun OcrSummarizerScreen(
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                         ),

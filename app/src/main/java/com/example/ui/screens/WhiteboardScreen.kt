@@ -581,7 +581,7 @@ fun WhiteboardScreen(
                         val isSelectedSize = kotlin.math.abs(strokeWidth - size) < 2f
                         Surface(
                             onClick = { strokeWidth = size },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = if (isSelectedSize) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(
                                 1.dp,

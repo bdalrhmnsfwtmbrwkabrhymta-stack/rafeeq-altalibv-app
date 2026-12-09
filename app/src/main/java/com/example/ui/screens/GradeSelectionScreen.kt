@@ -297,7 +297,7 @@ fun GradeSelectionScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { selectedGradeYear = gradeYear },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = if (isGradeSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                 border = androidx.compose.foundation.BorderStroke(
                                     1.dp,
@@ -344,7 +344,7 @@ fun GradeSelectionScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { selectedBranch = branchKey },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                                     border = androidx.compose.foundation.BorderStroke(
                                         1.dp,

@@ -259,8 +259,8 @@ fun GlassFolderCard(
                     .padding(top = 12.dp, start = 18.dp, end = 18.dp)
                     .fillMaxWidth(0.76f)
                     .fillMaxHeight(0.62f)
-                    .shadow(4.dp, RoundedCornerShape(14.dp))
-                    .clip(RoundedCornerShape(14.dp))
+                    .shadow(4.dp, RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
@@ -269,7 +269,7 @@ fun GlassFolderCard(
                             )
                         )
                     )
-                    .border(0.8.dp, Color.White, RoundedCornerShape(14.dp))
+                    .border(0.8.dp, Color.White, RoundedCornerShape(12.dp))
             ) {
                 // Subtle document rule lines on peeking sheet
                 Column(
@@ -391,7 +391,7 @@ fun GlassFolderCard(
                     }
                     "dots" -> {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = palette.pillBadgeBg.copy(alpha = 0.85f),
                             border = BorderStroke(1.dp, palette.pillBadgeBorder)
                         ) {
@@ -454,7 +454,7 @@ fun GlassBookCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = if (palette.isDark) palette.surfaceCard.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.88f),
         shadowElevation = 6.dp,
         border = BorderStroke(1.dp, palette.glassBorder)
@@ -469,13 +469,13 @@ fun GlassBookCard(
             Box(
                 modifier = Modifier
                     .size(width = 64.dp, height = 84.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(
                         Brush.linearGradient(
                             colors = listOf(Color(0xFF0EA5E9).copy(alpha = 0.20f), Color(0xFFF97316).copy(alpha = 0.22f))
                         )
                     )
-                    .border(1.dp, palette.glassBorder, RoundedCornerShape(14.dp)),
+                    .border(1.dp, palette.glassBorder, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 if (!book.officialCoverUrl.isNullOrBlank()) {
@@ -513,7 +513,7 @@ fun GlassBookCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = StudyLibraryColors.AccentYellow
                     ) {
                         Text(
@@ -526,7 +526,7 @@ fun GlassBookCard(
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = palette.pillBadgeBg
                     ) {
                         Text(
@@ -633,13 +633,13 @@ fun GlassEmptyStateCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(22.dp))
-            .clip(RoundedCornerShape(22.dp))
+            .shadow(12.dp, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(
                 if (palette.isDark) palette.surfaceCard.copy(alpha = 0.88f)
                 else Color.White.copy(alpha = 0.90f)
             )
-            .border(1.2.dp, palette.glassBorder, RoundedCornerShape(22.dp))
+            .border(1.2.dp, palette.glassBorder, RoundedCornerShape(20.dp))
     ) {
         // Subtle gradient glow accent strip at top
         Box(
@@ -697,7 +697,7 @@ fun GlassEmptyStateCard(
             if (!isFilterActive) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = if (palette.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
                 ) {
                     Text(
@@ -714,7 +714,7 @@ fun GlassEmptyStateCard(
 
             Button(
                 onClick = { onOpenOfficialMinistryLibrary(officialCatalogUrl) },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = palette.badgeBg,
                     contentColor = palette.badgeContent
@@ -737,7 +737,7 @@ fun GlassEmptyStateCard(
 
             OutlinedButton(
                 onClick = onOpenLocalDocuments,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, palette.glassBorder),
                 modifier = Modifier
                     .fillMaxWidth()

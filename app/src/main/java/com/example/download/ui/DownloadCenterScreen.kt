@@ -316,7 +316,7 @@ fun DownloadCenterScreen(
                 ) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
                     ) {
                         Row(
@@ -356,7 +356,7 @@ fun DownloadCenterScreen(
                         clipboardPrompt?.let { clipUrl ->
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
                             ) {
@@ -421,7 +421,7 @@ fun DownloadCenterScreen(
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .testTag("smart_download_extract_btn"),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             if (extractionState is UiExtractionState.Extracting) {
                                 CircularProgressIndicator(
@@ -771,7 +771,7 @@ fun DownloadCenterScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(10.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(8.dp))
                     )
                 }
 

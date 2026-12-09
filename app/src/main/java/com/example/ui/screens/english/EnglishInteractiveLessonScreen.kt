@@ -138,9 +138,9 @@ fun EnglishInteractiveLessonScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(elevation = 1.5.dp, shape = RoundedCornerShape(22.dp)),
+                    .shadow(elevation = 1.5.dp, shape = RoundedCornerShape(20.dp)),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.8f))
             ) {
                 Column(
@@ -514,7 +514,7 @@ fun EnglishInteractiveLessonScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(60.dp),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color(0xFFF8FAFC),

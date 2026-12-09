@@ -591,7 +591,7 @@ fun VoiceNoteCardItem(
                     .fillMaxWidth()
                     .background(
                         MaterialTheme.colorScheme.background,
-                        RoundedCornerShape(10.dp)
+                        RoundedCornerShape(8.dp)
                     )
                     .padding(10.dp)
             ) {
@@ -612,7 +612,7 @@ fun VoiceNoteCardItem(
                 // Speech Playback Button
                 OutlinedButton(
                     onClick = onSpeakToggle,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Icon(

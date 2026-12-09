@@ -747,9 +747,9 @@ private fun MushafQuickIndexBottomSheet(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 40.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable { sheetTab = idx },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = if (active) QuranPalette.RoyalBlue else QuranPalette.Background,
                         border = if (active) null else BorderStroke(1.dp, QuranPalette.Border)
                     ) {
@@ -781,9 +781,9 @@ private fun MushafQuickIndexBottomSheet(
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable { onJumpToPage(surah.page) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = QuranPalette.Background,
                                 border = BorderStroke(1.dp, QuranPalette.Border)
                             ) {
@@ -798,7 +798,7 @@ private fun MushafQuickIndexBottomSheet(
                                         Box(
                                             modifier = Modifier
                                                 .size(34.dp)
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(RoundedCornerShape(8.dp))
                                                 .background(QuranPalette.RoyalBlue),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -852,9 +852,9 @@ private fun MushafQuickIndexBottomSheet(
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable { onJumpToPage(juz.startPage) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = QuranPalette.Background,
                                 border = BorderStroke(1.dp, QuranPalette.Border)
                             ) {
@@ -869,7 +869,7 @@ private fun MushafQuickIndexBottomSheet(
                                         Box(
                                             modifier = Modifier
                                                 .size(34.dp)
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(RoundedCornerShape(8.dp))
                                                 .background(QuranPalette.RoyalBlue),
                                             contentAlignment = Alignment.Center
                                         ) {

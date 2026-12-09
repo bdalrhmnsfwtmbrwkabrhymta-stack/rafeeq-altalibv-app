@@ -151,7 +151,7 @@ fun FahimBookPageReplyCard(
     var showActionMenu by remember { mutableStateOf(false) }
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = BoardCardBg,
         border = BorderStroke(1.2.dp, BoardBorder),
         shadowElevation = 3.dp,
@@ -470,7 +470,7 @@ fun FahimBookPageReplyCard(
                 if (bookPage.checkQuestion.isNotBlank()) {
                     Surface(
                         onClick = { onAnswerCheckQuestion("إجابتي على سؤال (${bookPage.checkQuestion}): ") },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = Color(0xFFFFFBEB),
                         border = BorderStroke(1.dp, Color(0xFFFDE68A)),
                         modifier = Modifier.fillMaxWidth()
@@ -668,7 +668,7 @@ private fun FahimErrorReplyCard(
     onRetry: (String) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MistakeContainer,
         border = BorderStroke(1.3.dp, MistakeBorder),
         modifier = Modifier
@@ -849,7 +849,7 @@ internal fun ChalkboardStepsListBox(
 
             shownSteps.forEachIndexed { idx, step ->
                 Surface(
-                    shape = RoundedCornerShape(13.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = Color.White,
                     border = BorderStroke(1.dp, StepsBorder.copy(alpha = 0.8f)),
                     modifier = Modifier.fillMaxWidth()
@@ -902,7 +902,7 @@ internal fun ChalkboardStepsListBox(
                             }
                             if (step.equationOrHighlight.isNotBlank()) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color(0xFFF0F9FF),
                                     border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
                                     modifier = Modifier
@@ -938,7 +938,7 @@ internal fun ChalkboardSectionBox(
     bodyText: String
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = containerColor,
         border = BorderStroke(1.2.dp, borderColor),
         modifier = Modifier.fillMaxWidth()

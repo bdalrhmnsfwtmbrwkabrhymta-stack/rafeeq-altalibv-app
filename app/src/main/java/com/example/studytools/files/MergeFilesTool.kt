@@ -921,7 +921,7 @@ internal fun MergeFilesToolScreen(
 
                                     selectedItems.forEachIndexed { index, item ->
                                         Surface(
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             color = palette.chipSurface,
                                             border = BorderStroke(1.dp, palette.borderSubtle),
                                             modifier = Modifier
@@ -955,7 +955,7 @@ internal fun MergeFilesToolScreen(
 
                                                 // Real thumbnail
                                                 Surface(
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    shape = RoundedCornerShape(8.dp),
                                                     color = Color.White,
                                                     border = BorderStroke(1.dp, palette.borderSubtle),
                                                     modifier = Modifier.size(width = 54.dp, height = 68.dp)
@@ -1023,7 +1023,7 @@ internal fun MergeFilesToolScreen(
                                                             Color(0xFF0284C7)
                                                         }
                                                         Surface(
-                                                            shape = RoundedCornerShape(6.dp),
+                                                            shape = RoundedCornerShape(8.dp),
                                                             color = badgeBg
                                                         ) {
                                                             Text(
@@ -1174,7 +1174,7 @@ internal fun MergeFilesToolScreen(
                                         MixedMergePageSizeOption.entries.forEach { option ->
                                             val isSelected = pageSizeMode == option
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1186,7 +1186,7 @@ internal fun MergeFilesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isMerging) {
                                                         pageSizeModeName = option.name
                                                         mergeOutcome = null
@@ -1236,7 +1236,7 @@ internal fun MergeFilesToolScreen(
                                         MixedMergeOrientationOption.entries.forEach { option ->
                                             val isSelected = orientationMode == option
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1248,7 +1248,7 @@ internal fun MergeFilesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isMerging) {
                                                         orientationModeName = option.name
                                                         mergeOutcome = null
@@ -1298,7 +1298,7 @@ internal fun MergeFilesToolScreen(
                                         MixedMergeMarginOption.entries.forEach { option ->
                                             val isSelected = marginOption == option
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1310,7 +1310,7 @@ internal fun MergeFilesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isMerging) {
                                                         marginOptionName = option.name
                                                         mergeOutcome = null
@@ -1360,7 +1360,7 @@ internal fun MergeFilesToolScreen(
                                         MixedMergeImageQualityOption.entries.forEach { option ->
                                             val isSelected = qualityOption == option
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1372,7 +1372,7 @@ internal fun MergeFilesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isMerging) {
                                                         qualityOptionName = option.name
                                                         mergeOutcome = null

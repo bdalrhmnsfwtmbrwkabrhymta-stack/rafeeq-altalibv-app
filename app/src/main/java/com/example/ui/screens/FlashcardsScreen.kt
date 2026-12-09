@@ -202,7 +202,7 @@ fun FlashcardsScreen(
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(Icons.Default.CameraAlt, null)
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -215,7 +215,7 @@ fun FlashcardsScreen(
                                         launchGalleryPicker()
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                                 ) {
                                     Icon(Icons.Default.PhotoLibrary, null)
@@ -230,7 +230,7 @@ fun FlashcardsScreen(
                                         showScannerView = true
                                     },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(10.dp)
+                                    shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Icon(Icons.Default.Description, null)
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -426,7 +426,7 @@ fun FlashcardsScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { currentScreenMode = "QUICK_REVIEW" },
-                                        shape = RoundedCornerShape(18.dp),
+                                        shape = RoundedCornerShape(16.dp),
                                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                         border = BorderStroke(1.5.dp, Color(0xFFFF7A00).copy(alpha = 0.4f)),
                                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -676,7 +676,7 @@ fun DeckCardItem(
 
                 Button(
                     onClick = onReviewClick,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp))

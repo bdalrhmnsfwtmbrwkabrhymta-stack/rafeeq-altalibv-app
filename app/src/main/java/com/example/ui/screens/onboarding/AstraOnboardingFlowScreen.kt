@@ -476,7 +476,7 @@ fun AstraOnboardingFlowScreen(
                         }
                     },
                     enabled = canAdvance,
-                    shape = RoundedCornerShape(30.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = OnboardingPrimaryBlue,
                         contentColor = Color.White,
@@ -553,7 +553,7 @@ private fun StepWelcomeGoogleAndName(
 
         // Google Sign-In Card (White / Soft Blue Surface)
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = OnboardingCardBg,
             border = BorderStroke(
                 1.5.dp,
@@ -629,7 +629,7 @@ private fun StepWelcomeGoogleAndName(
             onValueChange = onNameChange,
             placeholder = { Text("اكتب اسمك هنا", color = Color(0xFF94A3B8)) },
             singleLine = true,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = OnboardingDeepText,
                 unfocusedTextColor = OnboardingDeepText,
@@ -760,7 +760,7 @@ private fun StepStageGradeTrack(
             selectedStage.defaultGrades.forEach { grade ->
                 val isSelected = selectedGrade == grade
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) OnboardingSelectedCardBg else OnboardingCardBg,
                     border = BorderStroke(1.2.dp, if (isSelected) OnboardingPrimaryBlue else OnboardingBorderColor),
                     modifier = Modifier
@@ -813,7 +813,7 @@ private fun StepStageGradeTrack(
             curriculumScopes.forEach { scopeLabel ->
                 val isScopeSelected = selectedCurriculumScope == scopeLabel
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (isScopeSelected) OnboardingPrimaryBlue else OnboardingCardBg,
                     border = BorderStroke(1.2.dp, if (isScopeSelected) OnboardingPrimaryBlue else OnboardingBorderColor),
                     modifier = Modifier
@@ -992,7 +992,7 @@ private fun StepSubjectSelection(
                 onValueChange = onCustomInputChange,
                 placeholder = { Text("+ أضف مادتك", color = Color(0xFF94A3B8), fontSize = 13.sp) },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = OnboardingDeepText,
                     unfocusedTextColor = OnboardingDeepText,
@@ -1005,7 +1005,7 @@ private fun StepSubjectSelection(
             )
             FilledTonalButton(
                 onClick = onAddCustomSubject,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = OnboardingSelectedCardBg,
                     contentColor = OnboardingPrimaryBlue
@@ -1077,7 +1077,7 @@ private fun StepStressAndConcern(
             AstraOnboardingCatalog.examConcerns.forEach { concern ->
                 val selected = selectedConcern == concern
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (selected) OnboardingSelectedCardBg else OnboardingCardBg,
                     border = BorderStroke(1.2.dp, if (selected) OnboardingPrimaryBlue else OnboardingBorderColor),
                     modifier = Modifier
@@ -1124,7 +1124,7 @@ private fun StepDailyCommitment(
             AstraOnboardingCatalog.dailyMinuteOptions.forEach { mins ->
                 val isSelected = dailyMinutes == mins
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = if (isSelected) OnboardingPrimaryBlue else OnboardingCardBg,
                     border = BorderStroke(1.5.dp, if (isSelected) OnboardingPrimaryBlue else OnboardingBorderColor),
                     modifier = Modifier
@@ -1243,7 +1243,7 @@ private fun StepStudyTimeAndTutor(
             AstraOnboardingCatalog.studyTimeSlots.forEach { slot ->
                 val selected = selectedSlot.id == slot.id
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (selected) OnboardingPrimaryBlue else OnboardingCardBg,
                     border = BorderStroke(1.dp, if (selected) OnboardingPrimaryBlue else OnboardingBorderColor),
                     modifier = Modifier
@@ -1392,7 +1392,7 @@ private fun StepBuildingStudyPlan(
         )
         Spacer(modifier = Modifier.height(26.dp))
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             color = OnboardingCardBg,
             border = BorderStroke(1.dp, OnboardingBorderColor),
             modifier = Modifier.fillMaxWidth(0.92f)
@@ -1436,7 +1436,7 @@ private fun AstraOptionCard(
     testTag: String
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = if (selected) OnboardingSelectedCardBg else OnboardingCardBg,
         border = BorderStroke(
             width = if (selected) 1.8.dp else 1.dp,

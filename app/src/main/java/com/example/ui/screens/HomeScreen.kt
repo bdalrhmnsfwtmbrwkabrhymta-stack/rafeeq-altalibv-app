@@ -760,7 +760,7 @@ fun HomeScreen(
                                 ]
                                 Surface(
                                     onClick = { onNavigate(route) },
-                                    shape = RoundedCornerShape(18.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = if (isDarkTheme) Color(0xFF13203A) else Color.White,
                                     border = BorderStroke(1.dp, SurfaceBorder.copy(alpha = 0.7f)),
                                     modifier = Modifier
@@ -778,7 +778,7 @@ fun HomeScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(34.dp)
-                                                .clip(RoundedCornerShape(11.dp))
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .background(palette.second),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -993,7 +993,7 @@ fun HomeScreen(
                 val examBanner: @Composable (Modifier) -> Unit = { bannerModifier ->
                     Surface(
                         onClick = { showExamDialog = true },
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = cardSurface,
                         shadowElevation = 4.dp,
                         border = BorderStroke(1.dp, zajilHeroBlue.copy(alpha = 0.25f)),
@@ -1008,7 +1008,7 @@ fun HomeScreen(
                             Box(
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .clip(RoundedCornerShape(15.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(zajilHeroBlue),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1172,7 +1172,7 @@ fun HomeScreen(
                 // 9. PRESERVED TELEGRAM DAILY REPORT CARD
                 // ----------------------------------------------------------
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = cardSurface,
                     shadowElevation = 3.dp,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -1215,7 +1215,7 @@ fun HomeScreen(
                                 }
                             }
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = VibrantRoyalBlue.copy(alpha = 0.12f)
                             ) {
                                 Text(
@@ -1269,7 +1269,7 @@ fun HomeScreen(
                                     )
                                 },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0088CC))
                             ) {
                                 Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1278,7 +1278,7 @@ fun HomeScreen(
                             }
                             OutlinedButton(
                                 onClick = { DailyTelegramReportHelper.openTelegramBot(context) },
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(12.dp)
                             ) {
                                 Icon(Icons.Default.SmartToy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -1292,7 +1292,7 @@ fun HomeScreen(
                 // 10. PRESERVED WATER TRACKER CARD
                 // ----------------------------------------------------------
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = cardSurface,
                     shadowElevation = 2.dp,
                     border = BorderStroke(1.dp, VibrantRoyalBlue.copy(alpha = 0.25f)),
@@ -1368,7 +1368,7 @@ fun HomeScreen(
                 // ----------------------------------------------------------
                 if (isThursdayOrFriday || true) {
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = cardSurface,
                         shadowElevation = 2.dp,
                         border = BorderStroke(1.dp, VibrantEmerald.copy(alpha = 0.35f)),
@@ -1512,7 +1512,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("home_quick_fahim_input"),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             singleLine = true
                         )
                         Row(
@@ -1843,7 +1843,7 @@ private fun OrganicAuraRealisticCard(
     modifier: Modifier = Modifier,
     isCompactLandscape: Boolean = false
 ) {
-    val cardShape = RoundedCornerShape(26.dp)
+    val cardShape = RoundedCornerShape(24.dp)
     Surface(
         onClick = onClick,
         shape = cardShape,
@@ -1892,7 +1892,7 @@ private fun OrganicAuraRealisticCard(
             ) {
                 // Realistic 3D/Studio Image inside crisp rounded frame
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = Color.White,
                     shadowElevation = 4.dp,
                     border = BorderStroke(1.5.dp, Color.White),
@@ -2005,7 +2005,7 @@ private fun VibrantSideNotchCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val cardShape = RoundedCornerShape(22.dp)
+    val cardShape = RoundedCornerShape(20.dp)
 
     Surface(
         onClick = onClick,
@@ -2057,7 +2057,7 @@ private fun VibrantSideNotchCard(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(Color.White.copy(alpha = 0.22f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -2120,7 +2120,7 @@ private fun HomeStatChip(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = accent.copy(alpha = 0.10f),
         modifier = modifier
     ) {
@@ -2215,7 +2215,7 @@ private fun ExamCountdownManagerDialog(
                     exams.take(3).forEach { exam ->
                         val daysLeft = max(0L, (exam.examTimestampMillis - System.currentTimeMillis()) / 86_400_000L)
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.fillMaxWidth()
                         ) {

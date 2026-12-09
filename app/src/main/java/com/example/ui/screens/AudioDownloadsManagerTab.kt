@@ -188,7 +188,7 @@ fun AudioDownloadsManagerTab(
                         selected = sectionTab == "ALL",
                         onClick = { sectionTab = "ALL" },
                         label = { Text("الكل (${downloadedSurahs.size + importedAudios.size})") },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
                             selectedLabelColor = Color.White
@@ -200,7 +200,7 @@ fun AudioDownloadsManagerTab(
                         selected = sectionTab == "DOWNLOADED",
                         onClick = { sectionTab = "DOWNLOADED" },
                         label = { Text("تنزيلات القراء (${downloadedSurahs.size}) 📥") },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
                             selectedLabelColor = Color.White
@@ -212,7 +212,7 @@ fun AudioDownloadsManagerTab(
                         selected = sectionTab == "IMPORTED",
                         onClick = { sectionTab = "IMPORTED" },
                         label = { Text("أصوات الهاتف (${importedAudios.size}) 📱") },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
                             selectedLabelColor = Color.White
@@ -224,7 +224,7 @@ fun AudioDownloadsManagerTab(
                         selected = sectionTab == "DOWNLOAD_NEW",
                         onClick = { sectionTab = "DOWNLOAD_NEW" },
                         label = { Text("تنزيل سور جديدة ⚡") },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
                             selectedLabelColor = Color.White
@@ -278,7 +278,7 @@ fun AudioDownloadsManagerTab(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isPlayingThis) emeraldMedium.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
                         ),
@@ -296,7 +296,7 @@ fun AudioDownloadsManagerTab(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color(0xFF2E7D32).copy(alpha = 0.15f),
                                     modifier = Modifier.size(42.dp)
                                 ) {
@@ -391,7 +391,7 @@ fun AudioDownloadsManagerTab(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isPlayingThis) emeraldMedium.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
                         ),
@@ -409,7 +409,7 @@ fun AudioDownloadsManagerTab(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = emeraldMedium.copy(alpha = 0.12f),
                                     modifier = Modifier.size(42.dp)
                                 ) {
@@ -626,7 +626,7 @@ fun DownloadNewSurahsSection(
                     leadingIcon = {
                         Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(14.dp))
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = emeraldMedium,
                         selectedLabelColor = Color.White,
@@ -697,7 +697,7 @@ fun DownloadNewSurahsSection(
                         } else if (isDownloaded) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color(0xFF2E7D32).copy(alpha = 0.15f)
                                 ) {
                                     Row(

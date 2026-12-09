@@ -346,7 +346,7 @@ fun DofaatGroupChatScreen(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = groupAccent.copy(alpha = 0.14f),
                         modifier = Modifier.size(42.dp)
                     ) {
@@ -1015,7 +1015,7 @@ private fun DofaatReportMessageDialog(
                         MODERATION_REPORT_REASONS.forEach { reason ->
                             val isSelected = selectedReason == reason
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = if (isSelected) {
                                     colorScheme.errorContainer.copy(alpha = 0.55f)
                                 } else {
@@ -1028,7 +1028,7 @@ private fun DofaatReportMessageDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable(enabled = !isSubmitting) { selectedReason = reason }
                                     .testTag("option_dofaat_report_reason_$reason")
                             ) {
@@ -1104,7 +1104,7 @@ private fun DofaatGroupInfoDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = groupAccent.copy(alpha = 0.14f),
                         modifier = Modifier.size(44.dp)
                     ) {
@@ -1138,11 +1138,11 @@ private fun DofaatGroupInfoDialog(
 
                     // Invite Code Box
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = colorScheme.primaryContainer.copy(alpha = 0.55f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(onClick = onCopyCode)
                     ) {
                         Row(

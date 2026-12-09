@@ -604,7 +604,7 @@ internal fun ImagesToPdfToolScreen(
                                             pageSizeMode = mode
                                         }
                                     },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = if (isSelected) palette.primaryBlue.copy(alpha = 0.08f) else palette.chipSurface,
                                     border = BorderStroke(
                                         width = if (isSelected) 1.5.dp else 1.dp,
@@ -809,7 +809,7 @@ internal fun ImagesToPdfToolScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .clip(RoundedCornerShape(9.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(palette.primaryBlue.copy(alpha = 0.12f)),
                                     contentAlignment = Alignment.Center
                                 ) {

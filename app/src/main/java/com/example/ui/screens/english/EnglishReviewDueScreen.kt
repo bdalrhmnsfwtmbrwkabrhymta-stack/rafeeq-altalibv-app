@@ -208,8 +208,8 @@ fun EnglishReviewDueScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .shadow(elevation = 2.dp, shape = RoundedCornerShape(26.dp)),
-            shape = RoundedCornerShape(26.dp),
+                .shadow(elevation = 2.dp, shape = RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             border = BorderStroke(1.2.dp, Color(0xFFDDD6FE).copy(alpha = 0.8f))
         ) {
@@ -242,7 +242,7 @@ fun EnglishReviewDueScreen(
                             .clickable {
                                 speak(currentItem.englishSentence, true)
                             },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = Color(0xFFEDE9FE).copy(alpha = 0.7f),
                         border = BorderStroke(1.dp, Color(0xFFC4B5FD).copy(alpha = 0.5f))
                     ) {
@@ -275,7 +275,7 @@ fun EnglishReviewDueScreen(
                             .clickable {
                                 speak(currentItem.englishSentence, false)
                             },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = Color(0xFFEDE9FE).copy(alpha = 0.7f),
                         border = BorderStroke(1.dp, Color(0xFFC4B5FD).copy(alpha = 0.5f))
                     ) {
@@ -373,7 +373,7 @@ fun EnglishReviewDueScreen(
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (isListening) Color(0xFF10B981) else Color(0xFF6C5CE7)
             ),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 20.dp)

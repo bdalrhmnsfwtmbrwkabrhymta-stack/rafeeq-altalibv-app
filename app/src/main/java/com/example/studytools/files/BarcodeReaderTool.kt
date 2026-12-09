@@ -460,7 +460,7 @@ internal fun BarcodeReaderToolScreen(
                             Button(
                                 onClick = { launchImagePicker() },
                                 enabled = !isDecodingImage,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = palette.primaryBlue,
                                     contentColor = Color.White,
@@ -845,14 +845,14 @@ private fun ImageScanFeedbackCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(palette.chipSurface)
                     )
                 } else {
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(Color(0xFFFEE4E2)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1059,7 +1059,7 @@ private fun CameraPermissionExplanationCard(
     onPickImageFallback: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = palette.chipSurface,
         border = BorderStroke(1.dp, palette.borderSubtle),
         modifier = Modifier.fillMaxWidth()
@@ -1199,7 +1199,7 @@ private fun CameraUnavailableNoticeBox(
     onRetryCamera: (() -> Unit)? = null
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color(0xFFFEF3F2),
         border = BorderStroke(1.dp, Color(0xFFFECDCA)),
         modifier = Modifier.fillMaxWidth()
@@ -1449,7 +1449,7 @@ private fun CameraXBarcodeScannerBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(275.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFF0F172A))
                 .testTag("barcode_reader_camera_preview_box"),
             contentAlignment = Alignment.Center

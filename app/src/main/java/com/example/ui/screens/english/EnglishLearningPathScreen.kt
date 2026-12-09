@@ -291,7 +291,7 @@ fun EnglishLearningPathScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF7C5CFC),
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable { onStartPlacementTest() }
                                     .padding(horizontal = 4.dp, vertical = 2.dp)
                             )
@@ -318,7 +318,7 @@ fun EnglishLearningPathScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = if (isUnlocked) Color.White else Color(0xFFF8FAFC)
                         ),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(
                             1.dp,
                             if (unit.isRecommendedNow) Color(0xFF7C5CFC) else if (isUnlocked) Color(0xFFE2E8F0) else Color(0xFFF1F5F9)

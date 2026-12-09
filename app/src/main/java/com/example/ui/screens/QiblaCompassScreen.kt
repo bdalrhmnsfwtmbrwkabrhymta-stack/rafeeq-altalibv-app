@@ -373,7 +373,7 @@ fun QiblaCompassScreen(
             // 2. LIVE INTERACTIVE QIBLA COMPASS CARD (Images 3 & 5)
             // =================================================================
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = compassCardBg,
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.2.dp, compassBorderColor),
@@ -719,7 +719,7 @@ fun QiblaCompassScreen(
             // 3. DISTANCE & SHORTEST GREAT-CIRCLE PATH GLOBE CARD (Image 4)
             // =================================================================
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 2.dp,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -1211,7 +1211,7 @@ private fun LocationOptionRowCard(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
         modifier = Modifier.fillMaxWidth()
@@ -1228,7 +1228,7 @@ private fun LocationOptionRowCard(
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = accent.copy(alpha = 0.12f),
                     modifier = Modifier.size(46.dp)
                 ) {
@@ -1325,7 +1325,7 @@ private fun OfflineCityPickerDialog(
                     placeholder = { Text("ابحث عن مدينتك (القاهرة، المحمودية، الإسكندرية...)") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1339,7 +1339,7 @@ private fun OfflineCityPickerDialog(
                         val isSelected = currentCity.contains(item.cityArabic.substringBefore(" ("))
                         Surface(
                             onClick = { onCitySelected(item) },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                             modifier = Modifier.fillMaxWidth()
                         ) {

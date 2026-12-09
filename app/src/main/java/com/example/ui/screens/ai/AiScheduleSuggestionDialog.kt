@@ -52,7 +52,7 @@ fun AiScheduleSuggestionDialog(
     ) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             containerColor = DialogCardSurface,
             title = {
                 Row(
@@ -62,7 +62,7 @@ fun AiScheduleSuggestionDialog(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(DialogSecondarySurface),
                         contentAlignment = Alignment.Center
                     ) {
@@ -135,12 +135,12 @@ fun AiScheduleSuggestionDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("ai_schedule_input"),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         minLines = 2
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = DialogSecondarySurface,
                         modifier = Modifier.fillMaxWidth()
                     ) {

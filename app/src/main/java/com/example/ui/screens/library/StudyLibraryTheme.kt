@@ -224,7 +224,7 @@ fun PosterYellowHighlight(
             modifier = Modifier
                 .matchParentSize()
                 .padding(top = 4.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(StudyLibraryColors.AccentYellow)
         )
         Text(

@@ -497,7 +497,7 @@ fun CasioKeyButton(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(8.dp),
         color = containerColor,
         tonalElevation = 2.dp,
         border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.15f))
@@ -799,14 +799,14 @@ fun VectorCalculatorView(isEnglish: Boolean) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { calculateDotProduct() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp)) {
+                    Button(onClick = { calculateDotProduct() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp)) {
                         Text("الضرب القياسي A·B")
                     }
-                    Button(onClick = { calculateCrossProduct() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp)) {
+                    Button(onClick = { calculateCrossProduct() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(8.dp)) {
                         Text("الضرب الاتجاهي A×B")
                     }
                 }
-                Button(onClick = { calculateMagnitudes() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp)) {
+                Button(onClick = { calculateMagnitudes() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
                     Text("معيار المتجهات ||A|| , ||B||")
                 }
             }
@@ -891,7 +891,7 @@ fun EquationCalculatorView(isEnglish: Boolean) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
             ) {
                 Column(
@@ -914,7 +914,7 @@ fun EquationCalculatorView(isEnglish: Boolean) {
                     Button(
                         onClick = { solveQuadratic() },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(if (isEnglish) "Find Roots x₁, x₂" else "إيجاد جذور المعادلة x₁, x₂")
                     }
@@ -935,7 +935,7 @@ fun EquationCalculatorView(isEnglish: Boolean) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
             ) {
                 Column(
@@ -966,7 +966,7 @@ fun EquationCalculatorView(isEnglish: Boolean) {
                     Button(
                         onClick = { solveDerivative() },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(if (isEnglish) "Calculate Derivative d/dx" else "احسب الميل / التفاضل d/dx")
                     }
@@ -1034,7 +1034,7 @@ fun StatsCalculatorView(isEnglish: Boolean) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Column(
@@ -1071,7 +1071,7 @@ fun StatsCalculatorView(isEnglish: Boolean) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -1196,7 +1196,7 @@ fun ComplexCalculatorView(isEnglish: Boolean) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Column(
@@ -1283,14 +1283,14 @@ fun ComplexCalculatorView(isEnglish: Boolean) {
                         Button(
                             onClick = { operate("+") },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("Z₁ + Z₂", fontSize = 13.sp)
                         }
                         Button(
                             onClick = { operate("-") },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("Z₁ − Z₂", fontSize = 13.sp)
                         }
@@ -1302,14 +1302,14 @@ fun ComplexCalculatorView(isEnglish: Boolean) {
                         Button(
                             onClick = { operate("*") },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("Z₁ × Z₂", fontSize = 13.sp)
                         }
                         Button(
                             onClick = { operate("/") },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("Z₁ ÷ Z₂", fontSize = 13.sp)
                         }
@@ -1318,7 +1318,7 @@ fun ComplexCalculatorView(isEnglish: Boolean) {
                     OutlinedButton(
                         onClick = { analyzeZ1() },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(if (isEnglish) "Analyze Z₁ (|Z₁|, θ, Polar, Z̄₁)" else "تحليل Z₁ (المقياس |Z₁|، الزاوية θ، القطبية، المرافق)")
                     }
@@ -1330,7 +1330,7 @@ fun ComplexCalculatorView(isEnglish: Boolean) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -1453,7 +1453,7 @@ fun BaseNCalculatorView(isEnglish: Boolean) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Column(
@@ -1606,7 +1606,7 @@ fun BaseNCalculatorView(isEnglish: Boolean) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -1728,7 +1728,7 @@ fun TableCalculatorView(isEnglish: Boolean) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Column(
@@ -1827,7 +1827,7 @@ fun TableCalculatorView(isEnglish: Boolean) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Text(
@@ -1844,7 +1844,7 @@ fun TableCalculatorView(isEnglish: Boolean) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {

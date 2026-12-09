@@ -138,7 +138,7 @@ fun FeedbackScreen(
                     )
                     Button(
                         onClick = onNavigateBack,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -244,7 +244,7 @@ fun FeedbackScreen(
                     }
                 },
                 enabled = !isSending,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                 modifier = Modifier
                     .fillMaxWidth()

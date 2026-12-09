@@ -233,7 +233,7 @@ fun AdminDashboardScreen(
                             onValueChange = { if (it.length <= 240) banReasonInput = it },
                             label = { Text("سبب الحظر (اختياري)") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -317,7 +317,7 @@ fun AdminDashboardScreen(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         Brush.linearGradient(
                                             listOf(colorScheme.primary, colorScheme.tertiary)
@@ -680,13 +680,13 @@ private fun AdminChatsTabContent(
                 ) {
                     items(filtered, key = { "${it.kind.name}_${it.id}" }) { chat ->
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = colorScheme.surface,
                             border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
                             shadowElevation = 1.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(18.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .clickable { onOpenChat(chat) }
                                 .testTag("admin_chat_row_${chat.id}")
                         ) {
@@ -697,7 +697,7 @@ private fun AdminChatsTabContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = colorScheme.primaryContainer,
                                     modifier = Modifier.size(46.dp)
                                 ) {
@@ -803,7 +803,7 @@ private fun AdminReportsTabContent(
             ) {
                 items(visibleReports, key = { it.id }) { report ->
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = colorScheme.surface,
                         border = BorderStroke(
                             1.dp,
@@ -824,7 +824,7 @@ private fun AdminReportsTabContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = colorScheme.errorContainer
                                 ) {
                                     Text(
@@ -835,7 +835,7 @@ private fun AdminReportsTabContent(
                                     )
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = when (report.status) {
                                         ReportStatus.OPEN -> colorScheme.primaryContainer
                                         ReportStatus.RESOLVED -> Color(0xFF10B981).copy(alpha = 0.16f)

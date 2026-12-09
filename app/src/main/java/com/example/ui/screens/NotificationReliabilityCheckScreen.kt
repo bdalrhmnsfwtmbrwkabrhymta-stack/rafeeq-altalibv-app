@@ -296,7 +296,7 @@ fun NotificationReliabilityCheckScreen(
                             Toast.makeText(context, "تمت إعادة الجدولة والإصلاح الشامل ⚡", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.BuildCircle, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -405,7 +405,7 @@ private fun ChecklistItemCard(
                 if (!isPass) {
                     Button(
                         onClick = onFixClick,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isWarning) Color(0xFFEF6C00) else Color(0xFFD32F2F)

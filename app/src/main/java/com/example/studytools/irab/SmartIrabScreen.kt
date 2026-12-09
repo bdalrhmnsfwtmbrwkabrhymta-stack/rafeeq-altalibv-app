@@ -475,7 +475,7 @@ fun SmartIrabScreen(
                         items(analysisResult?.tokens.orEmpty()) { token ->
                             val accent = categoryAccentColor(token.category)
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 shadowElevation = 2.dp,
                                 border = BorderStroke(1.5.dp, accent),
@@ -540,7 +540,7 @@ fun SmartIrabScreen(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
@@ -643,7 +643,7 @@ fun SmartIrabScreen(
                                             selectedAnswerIdx = null
                                             currentQuestionIdx = (currentQuestionIdx + 1) % questions.size
                                         },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text("السؤال التالي", fontWeight = FontWeight.Bold)

@@ -47,7 +47,7 @@ fun Premium3DIcon(
     modifier: Modifier = Modifier,
     containerSize: Dp = 42.dp,
     iconSize: Dp = 22.dp,
-    shape: Shape = RoundedCornerShape(14.dp),
+    shape: Shape = RoundedCornerShape(12.dp),
     contentDescription: String? = null,
     enablePulse: Boolean = false,
     onClick: (() -> Unit)? = null

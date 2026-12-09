@@ -120,7 +120,7 @@ fun AiWelcomeHeroCard(
                         Button(
                             onClick = onOpenStudyPlanner,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Default.AddCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -130,7 +130,7 @@ fun AiWelcomeHeroCard(
                         OutlinedButton(
                             onClick = onAnalyzeStudyPlan,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Default.Analytics, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -142,7 +142,7 @@ fun AiWelcomeHeroCard(
                     Button(
                         onClick = onOpenTopicClarifier,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                     ) {
                         Icon(Icons.Default.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -160,7 +160,7 @@ fun AiWelcomeHeroCard(
                                 onQuickPrompt(if (isEnglish) "Explain and solve the question in this photo step-by-step:" else "قم بتحليل وحل المسألة الرياضية في هذه الصورة خطوة بخطوة:")
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -172,7 +172,7 @@ fun AiWelcomeHeroCard(
                                 onQuickPrompt(if (isEnglish) "Summarize the key points of this lesson:" else "لخص النقاط الأساسية المستفادة من هذا الدرس:")
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.Default.AutoStories, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))

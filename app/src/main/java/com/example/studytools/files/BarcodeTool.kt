@@ -751,7 +751,7 @@ internal fun BarcodeToolScreen(
                                             color = palette.textPrimary
                                         ),
                                         maxLines = 4,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
                                             focusedBorderColor = if (validation.isValid) palette.primaryBlue else Color(0xFFDC2626),
                                             unfocusedBorderColor = if (inputText.isNotEmpty() && !validation.isValid) {
@@ -847,7 +847,7 @@ internal fun BarcodeToolScreen(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = Color.White,
                                     border = BorderStroke(1.dp, palette.borderSubtle),
                                     modifier = Modifier
@@ -944,7 +944,7 @@ internal fun BarcodeToolScreen(
                                 BarcodeFormatOption.entries.forEach { option ->
                                     val isSelected = formatOption == option
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = if (isSelected) {
                                             palette.primaryBlue.copy(alpha = 0.09f)
                                         } else {
@@ -956,7 +956,7 @@ internal fun BarcodeToolScreen(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .clickable(enabled = !isSaving) {
                                                 formatOptionName = option.name
                                                 savedOutcome = null
@@ -1041,7 +1041,7 @@ internal fun BarcodeToolScreen(
                                         BarcodeSizeOption.entries.forEach { option ->
                                             val isSelected = sizeOption == option
                                             Surface(
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 color = if (isSelected) {
                                                     palette.primaryBlue.copy(alpha = 0.09f)
                                                 } else {
@@ -1053,7 +1053,7 @@ internal fun BarcodeToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .clip(RoundedCornerShape(12.dp))
                                                     .clickable(enabled = !isSaving) {
                                                         sizeOptionName = option.name
                                                         savedOutcome = null
@@ -1209,7 +1209,7 @@ internal fun BarcodeToolScreen(
 
                                 // D) Show Text Below Barcode Toggle
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = palette.chipSurface,
                                     border = BorderStroke(
                                         1.dp,
@@ -1217,7 +1217,7 @@ internal fun BarcodeToolScreen(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable(enabled = !isSaving) {
                                             showTextBelowBarcode = !showTextBelowBarcode
                                             savedOutcome = null
@@ -1274,7 +1274,7 @@ internal fun BarcodeToolScreen(
                                     BarcodeOutputSaveMode.entries.forEach { mode ->
                                         val isSelected = saveMode == mode
                                         Surface(
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             color = if (isSelected) {
                                                 palette.primaryBlue.copy(alpha = 0.09f)
                                             } else {
@@ -1286,7 +1286,7 @@ internal fun BarcodeToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .clickable(enabled = !isSaving) {
                                                     saveModeName = mode.name
                                                     savedOutcome = null

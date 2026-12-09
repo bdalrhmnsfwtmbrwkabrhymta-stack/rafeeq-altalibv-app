@@ -819,7 +819,7 @@ internal fun BackgroundRemovalToolScreen(
                                 if (selectedUri != null || selectedImages.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(14.dp))
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = palette.chipSurface,
                                         border = BorderStroke(1.dp, palette.borderSubtle),
                                         modifier = Modifier.fillMaxWidth()
@@ -1111,7 +1111,7 @@ internal fun BackgroundRemovalToolScreen(
 
                                 // B) Feather Edges Toggle ("تنقية الحواف")
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = palette.chipSurface,
                                     border = BorderStroke(
                                         1.dp,
@@ -1119,7 +1119,7 @@ internal fun BackgroundRemovalToolScreen(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable(enabled = !isSavingHighRes) {
                                             featherEdges = !featherEdges
                                             if (isUndoneToOriginal) isUndoneToOriginal = false
@@ -1165,7 +1165,7 @@ internal fun BackgroundRemovalToolScreen(
 
                                 // C) Remove Small Specks Toggle ("إزالة البقع الصغيرة")
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = palette.chipSurface,
                                     border = BorderStroke(
                                         1.dp,
@@ -1173,7 +1173,7 @@ internal fun BackgroundRemovalToolScreen(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable(enabled = !isSavingHighRes) {
                                             removeSmallSpecks = !removeSmallSpecks
                                             if (isUndoneToOriginal) isUndoneToOriginal = false
@@ -1235,7 +1235,7 @@ private fun CheckerboardTransparencyPreviewBox(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color.White,
         border = BorderStroke(1.dp, borderSubtle),
         modifier = modifier
@@ -1243,7 +1243,7 @@ private fun CheckerboardTransparencyPreviewBox(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(14.dp)),
+                .clip(RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             ComposeCanvas(modifier = Modifier.fillMaxSize()) {

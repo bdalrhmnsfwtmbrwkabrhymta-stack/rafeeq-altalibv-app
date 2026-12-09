@@ -341,11 +341,11 @@ fun StudentLoginScreen(
 
                 // Top Squircle Badge with Book Icon
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = Color.Transparent,
                     modifier = Modifier
                         .size(96.dp)
-                        .shadow(elevation = 12.dp, shape = RoundedCornerShape(26.dp), spotColor = Color(0xFF7C3AED).copy(alpha = 0.4f))
+                        .shadow(elevation = 12.dp, shape = RoundedCornerShape(24.dp), spotColor = Color(0xFF7C3AED).copy(alpha = 0.4f))
                 ) {
                     Box(
                         modifier = Modifier

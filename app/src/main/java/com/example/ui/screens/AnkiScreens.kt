@@ -156,7 +156,7 @@ fun AnkiReviewSessionScreen(
                             Button(
                                 onClick = onBack,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(if (isEnglish) "Return to Decks" else "العودة إلى الحزم", fontSize = 16.sp)
                             }
@@ -363,7 +363,7 @@ fun AnkiReviewSessionScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 52.dp),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
                                 Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -634,7 +634,7 @@ fun AnkiReviewSessionScreen(
                                 Spacer(modifier = Modifier.height(16.dp))
 
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = Color(0xFF10B981).copy(alpha = 0.08f),
                                     border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.3f)),
                                     modifier = Modifier.fillMaxWidth()
@@ -769,7 +769,7 @@ fun AnkiReviewSessionScreen(
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f))
                         ) {
                             Text(
@@ -798,7 +798,7 @@ fun SpacedRepetitionButton(
 ) {
     Surface(
         modifier = modifier.height(60.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = buttonColor.copy(alpha = 0.15f),
         border = BorderStroke(1.5.dp, buttonColor.copy(alpha = 0.6f)),
         onClick = onClick
@@ -1048,7 +1048,7 @@ fun ScannerWorkflowScreen(
                     if (generatedCards.isNotEmpty()) {
                         Button(
                             onClick = { saveCards() },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.padding(end = 8.dp)
                         ) {
                             Icon(Icons.Default.Save, null, modifier = Modifier.size(16.dp))
@@ -1128,7 +1128,7 @@ fun ScannerWorkflowScreen(
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(8.dp)
                             ) {
                                 Icon(Icons.Default.CameraAlt, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -1140,7 +1140,7 @@ fun ScannerWorkflowScreen(
                                     launchGalleryPicker()
                                 },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(8.dp)
                             ) {
                                 Icon(Icons.Default.Image, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -1150,7 +1150,7 @@ fun ScannerWorkflowScreen(
                             OutlinedButton(
                                 onClick = { docPickerLauncher.launch(arrayOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain")) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(8.dp)
                             ) {
                                 Icon(Icons.Default.AttachFile, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -1286,7 +1286,7 @@ fun ScannerWorkflowScreen(
                 Button(
                     onClick = { processContent() },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.AutoAwesome, null)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1324,7 +1324,7 @@ fun ScannerWorkflowScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -1334,7 +1334,7 @@ fun ScannerWorkflowScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                 ) {
                                     Text(
@@ -1437,7 +1437,7 @@ fun CardBrowserScreen(
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                             ) {
                                 Row(
@@ -1446,7 +1446,7 @@ fun CardBrowserScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                                         ) {
                                             Text(

@@ -107,7 +107,7 @@ fun AdhanAudioSelectorScreen(
         val outerModifier = if (embedded) {
             Modifier
                 .fillMaxWidth()
-                .background(SoftWhiteBg, RoundedCornerShape(22.dp))
+                .background(SoftWhiteBg, RoundedCornerShape(20.dp))
                 .padding(horizontal = 12.dp, vertical = 16.dp)
         } else {
             Modifier

@@ -736,7 +736,7 @@ internal fun WatermarkPdfToolScreen(
                                         )
                                     },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = palette.primaryBlue,
                                         unfocusedBorderColor = palette.borderSubtle,
@@ -1009,7 +1009,7 @@ internal fun WatermarkPdfToolScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(140.dp)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .background(palette.chipSurface),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -1094,7 +1094,7 @@ internal fun WatermarkPdfToolScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(140.dp)
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .background(palette.chipSurface),
                                             contentAlignment = Alignment.Center
                                         ) {

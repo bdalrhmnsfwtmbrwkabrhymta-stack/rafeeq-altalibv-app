@@ -309,7 +309,7 @@ fun DofaatHostScreen(
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = colorScheme.primaryContainer,
                         modifier = Modifier.padding(start = 4.dp)
                     ) {
@@ -399,7 +399,7 @@ fun DofaatHostScreen(
                 // Error Banner if any
                 AnimatedVisibility(visible = !groupsError.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = colorScheme.errorContainer,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -698,7 +698,7 @@ private fun CreateDofaatGroupDialog(
                         label = { Text("اسم الجروب *") },
                         placeholder = { Text("أدخل اسم الجروب") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_dofaat_group_name")
@@ -710,7 +710,7 @@ private fun CreateDofaatGroupDialog(
                         label = { Text("وصف قصير (اختياري)") },
                         placeholder = { Text("مراجعة، ملخصات، وحل أسئلة مع بعض") },
                         maxLines = 2,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_dofaat_group_desc")
@@ -797,7 +797,7 @@ private fun CreateDofaatGroupDialog(
                 Button(
                     onClick = { onCreate(name, description, selectedEmoji, selectedColorHex) },
                     enabled = !isLoading && name.trim().length >= 2,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("btn_confirm_create_dofaat_group")
@@ -858,7 +858,7 @@ private fun JoinDofaatGroupDialog(
                         placeholder = { Text("أدخل كود الدعوة المكون من 6 أحرف") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("input_dofaat_invite_code")
@@ -876,7 +876,7 @@ private fun JoinDofaatGroupDialog(
                 Button(
                     onClick = { onJoin(codeInput) },
                     enabled = !isLoading && codeInput.length == 6,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("btn_confirm_join_dofaat_group")

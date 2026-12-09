@@ -890,7 +890,7 @@ private fun WhiteboardEmptyCanvasContent(
     ) {
         // 1. Clean Empty Teacher Board Card
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = Color.White,
             border = BorderStroke(1.3.dp, Color(0xFFCBD5E1)),
             shadowElevation = 2.dp,
@@ -1073,7 +1073,7 @@ private fun WhiteboardEmptyCanvasContent(
             ) {
                 Surface(
                     onClick = { onSelectExplanationLength(false) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (!isFullExplanation) Color(0xFFEFF6FF) else Color.White,
                     border = BorderStroke(
                         if (!isFullExplanation) 1.5.dp else 1.dp,
@@ -1111,7 +1111,7 @@ private fun WhiteboardEmptyCanvasContent(
 
                 Surface(
                     onClick = { onSelectExplanationLength(true) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (isFullExplanation) Color(0xFFEFF6FF) else Color.White,
                     border = BorderStroke(
                         if (isFullExplanation) 1.5.dp else 1.dp,
@@ -1152,7 +1152,7 @@ private fun WhiteboardEmptyCanvasContent(
         // 5. Preserved Mind Map Action + Dual Dialect Mic Pills (مصري / فصحى)
         OutlinedButton(
             onClick = onMindMapClick,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.3.dp, BoardBorderBlue),
             colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
                 containerColor = Color.White,
@@ -1428,7 +1428,7 @@ private fun WhiteboardActiveContent(
         // 2. Active PDF Page Selector Bar (when a book/PDF is loaded)
         if (pdfDoc != null) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = Color.White,
                 border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                 modifier = Modifier
@@ -1494,7 +1494,7 @@ private fun WhiteboardActiveContent(
                             onClick = onPrevPdfPage,
                             enabled = pdfDoc.currentPageIndex > 0,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Icon(Icons.Default.ChevronRight, null, modifier = Modifier.size(16.dp))
                             Text("السابقة", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp)
@@ -1510,7 +1510,7 @@ private fun WhiteboardActiveContent(
                             onClick = onNextPdfPage,
                             enabled = pdfDoc.currentPageIndex < pdfDoc.pageCount - 1,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text("التالية", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp)
                             Icon(Icons.Default.ChevronLeft, null, modifier = Modifier.size(16.dp))
@@ -1525,7 +1525,7 @@ private fun WhiteboardActiveContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(210.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFFF1F5F9))
                         )
                     }
@@ -1546,7 +1546,7 @@ private fun WhiteboardActiveContent(
                 val selected = activeBoardViewMode == modeIdx
                 Surface(
                     onClick = { onSelectBoardViewMode(modeIdx) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (selected) BoardRoyalBlue else Color.White,
                     border = BorderStroke(1.2.dp, if (selected) BoardRoyalBlue else Color(0xFFCBD5E1)),
                     modifier = Modifier
@@ -1807,7 +1807,7 @@ private fun CompactBoardControlChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = modifier.height(34.dp)
@@ -1857,7 +1857,7 @@ private fun TeacherSequentialChalkboardCard(
     val allRevealed = revealedStepCount >= totalSteps
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = Color.White,
         border = BorderStroke(1.6.dp, BoardRoyalBlue.copy(alpha = 0.45f)),
         shadowElevation = 3.dp,

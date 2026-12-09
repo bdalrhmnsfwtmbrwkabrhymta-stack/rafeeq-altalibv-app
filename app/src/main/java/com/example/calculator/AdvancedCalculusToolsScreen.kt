@@ -118,7 +118,7 @@ fun AdvancedCalculusToolsScreen(
                         val selected = tab == activeTab
                         Surface(
                             onClick = { onSelectTab(tab) },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = if (selected) CalcColors.RoyalBlue else CalcColors.CardWhite,
                             border = BorderStroke(
                                 1.dp,
@@ -330,7 +330,7 @@ private fun SolveToolContent(angleUnit: AngleUnit, decimalPlaces: Int) {
                     mode = m
                     outcome = null
                 },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = if (selected) CalcColors.ToolChipBg else CalcColors.CardWhite,
                 border = BorderStroke(1.dp, if (selected) CalcColors.RoyalBlue else CalcColors.BorderSoft)
             ) {
@@ -461,7 +461,7 @@ private fun MatrixToolContent(decimalPlaces: Int) {
                     dim = size
                     outcome = null
                 },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = if (selected) CalcColors.RoyalBlue else CalcColors.CardWhite,
                 border = BorderStroke(1.dp, if (selected) CalcColors.RoyalBlue else CalcColors.BorderSoft),
                 modifier = Modifier.weight(1f)
@@ -824,7 +824,7 @@ private fun LtrNumberField(
                 textAlign = TextAlign.Center,
                 color = CalcColors.TextDark
             ),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -838,7 +838,7 @@ private fun PrimaryCalcActionButton(
 ) {
     Button(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = CalcColors.RoyalBlue,
             contentColor = Color.White
@@ -861,7 +861,7 @@ private fun PrimaryCalcActionButton(
 private fun ToolResultCard(outcome: AdvancedCalculusEngine.ToolOutcome?) {
     if (outcome == null) return
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = CalcColors.CardWhite,
         border = BorderStroke(
             1.dp,

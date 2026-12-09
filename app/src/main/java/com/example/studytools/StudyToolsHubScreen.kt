@@ -424,7 +424,7 @@ private fun StudyToolsHubDashboard(
                         )
                         Surface(
                             onClick = { onSelectTool(StudyToolKey.TIMER) },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = if (isDark) Color(0xFF064E3B) else Color(0xFFECFDF5),
                             border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.45f)),
                             modifier = Modifier

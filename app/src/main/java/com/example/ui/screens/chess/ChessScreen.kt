@@ -609,7 +609,7 @@ fun ChessScreen(
                         ) {
                             items(board.moveHistory.chunked(2).withIndex().toList()) { (turnIdx, pair) ->
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 ) {
                                     Row(
@@ -686,7 +686,7 @@ fun ChessScreen(
                                     showBotSelectDialog = false
                                     startNewGame(ChessGameMode.VS_BOTS)
                                 },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = if (selectedBotIndex == idx) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             border = if (selectedBotIndex == idx) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
                         ) {
@@ -783,7 +783,7 @@ fun ChessScreen(
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .background(theme.darkColor)
                                     .padding(4.dp)
                             ) {
@@ -992,7 +992,7 @@ fun ChessPlayerCard(
                 val mins = timeRemainingSeconds / 60
                 val secs = timeRemainingSeconds % 60
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = if (timeRemainingSeconds < 30) Color(0xFFEF4444) else if (isTurn) Color(0xFF1E293B) else Color(0xFF64748B)
                 ) {
                     Text(

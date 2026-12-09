@@ -175,7 +175,7 @@ fun PrayerTimesDetailSubScreen(
         ) {
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -671,7 +671,7 @@ fun QuranHifzSubScreen(
                         ).show()
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isRangeMemorized) Color(0xFF059669) else MaterialTheme.colorScheme.primary
                     )
@@ -683,7 +683,7 @@ fun QuranHifzSubScreen(
 
                 OutlinedButton(
                     onClick = onOpenFullMushaf,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("المصحف كامل", fontWeight = FontWeight.Bold)
                 }
@@ -796,7 +796,7 @@ fun PrayerTrackerLogSubScreen(onBack: () -> Unit) {
         ) {
             // Streak Banner
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -822,7 +822,7 @@ fun PrayerTrackerLogSubScreen(onBack: () -> Unit) {
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = Color.White.copy(alpha = 0.18f)
                     ) {
                         Text(
@@ -847,7 +847,7 @@ fun PrayerTrackerLogSubScreen(onBack: () -> Unit) {
                         completedToday = if (next) completedToday + id else completedToday - id
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = if (checked) Color(0xFFECFDF5) else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
                         1.dp,

@@ -539,7 +539,7 @@ fun InheritanceCalculatorScreen(
                     computedResult?.let { result ->
                         Spacer(modifier = Modifier.height(4.dp))
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surface,
                             shadowElevation = 4.dp,
                             border = BorderStroke(1.5.dp, EmeraldAccent.copy(alpha = 0.5f)),
@@ -591,7 +591,7 @@ fun InheritanceCalculatorScreen(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = RoyalBlueAccent.copy(alpha = 0.08f)
                                 ) {
                                     Text(
@@ -626,7 +626,7 @@ fun InheritanceCalculatorScreen(
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Surface(
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    shape = RoundedCornerShape(8.dp),
                                                     color = EmeraldAccent
                                                 ) {
                                                     Text(
@@ -771,7 +771,7 @@ private fun HeirStepperRow(
         ) {
             Surface(
                 onClick = onDecrement,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = minusColor,
                 modifier = Modifier
                     .size(44.dp)
@@ -786,7 +786,7 @@ private fun HeirStepperRow(
                 }
             }
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.widthIn(min = 56.dp)
             ) {
@@ -801,7 +801,7 @@ private fun HeirStepperRow(
             }
             Surface(
                 onClick = onIncrement,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = plusColor,
                 modifier = Modifier
                     .size(44.dp)

@@ -172,7 +172,7 @@ private fun DrawerProfileBlock(userSettings: UserSettings) {
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(EmeraldPrimary),
             contentAlignment = Alignment.Center
         ) {
@@ -220,7 +220,7 @@ private fun DrawerRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(if (isSelected) EmeraldContainer.copy(alpha = 0.55f) else Color.Transparent)
             .testTag("drawer_item_${spec.id}")
             .clickable { onClick() }

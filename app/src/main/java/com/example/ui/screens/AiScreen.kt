@@ -385,7 +385,7 @@ fun AiScreen(
                         onValueChange = { comparisonTopicInput = it },
                         placeholder = { Text("اكتب المفهومين المراد المقارنة بينهما") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
                 }
@@ -469,7 +469,7 @@ fun AiScreen(
                         onValueChange = { renameTutorInput = it.take(24) },
                         placeholder = { Text("اكتب الاسم المفضل للمساعد") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -520,7 +520,7 @@ fun AiScreen(
                                 showStylePickerDialog = false
                                 Toast.makeText(context, "أسلوب الشرح: ${style.labelAr}", Toast.LENGTH_SHORT).show()
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = if (selected) Color(0xFFEFF6FF) else Color(0xFFF8FAFC),
                             border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) FahimBlue else DaylightBorder),
                             modifier = Modifier.fillMaxWidth()
@@ -625,7 +625,7 @@ fun AiScreen(
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(malzamaNotes, key = { it.id }) { note ->
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = Color(0xFFF8FAFC),
                                         border = BorderStroke(1.dp, DaylightBorder),
                                         modifier = Modifier.fillMaxWidth()
@@ -720,7 +720,7 @@ fun AiScreen(
                                             viewModel.restoreFahimConversation(conv.messages)
                                             showNotebookDialog = false
                                         },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = Color(0xFFF8FAFC),
                                         border = BorderStroke(1.dp, DaylightBorder),
                                         modifier = Modifier.fillMaxWidth()
@@ -1140,7 +1140,7 @@ fun AiScreen(
                 // Clean empty state without any fabricated sample questions
                 item {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = DaylightSurface,
                         border = BorderStroke(1.dp, DaylightBorder),
                         modifier = Modifier
@@ -1398,7 +1398,7 @@ fun AiScreen(
                     val selected = requestMode == mode
                     Surface(
                         onClick = { requestMode = mode },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = if (selected) FahimBlue else DaylightSurface,
                         border = BorderStroke(
                             width = if (selected) 1.4.dp else 1.dp,
@@ -1604,7 +1604,7 @@ private fun FahimActionPill(
     Surface(
         onClick = onClick,
         modifier = modifier.height(54.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color.White,
         border = BorderStroke(1.5.dp, Color(0xFF1E4E8C)),
         shadowElevation = 1.dp
@@ -1758,7 +1758,7 @@ private fun FahimMessageBubble(
 @Composable
 private fun FahimLoadingBubble() {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = DaylightSurface,
         border = BorderStroke(1.2.dp, DaylightBorder),
         modifier = Modifier.fillMaxWidth()

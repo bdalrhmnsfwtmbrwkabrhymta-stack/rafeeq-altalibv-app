@@ -541,7 +541,7 @@ private fun FileToolsHubContent(
                             onClick = onNavigateBack,
                             modifier = Modifier
                                 .size(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(palette.chipSurface)
                                 .testTag("filetools_back_button")
                         ) {
@@ -577,7 +577,7 @@ private fun FileToolsHubContent(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(palette.primaryBlue.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1380,7 +1380,7 @@ private fun MergePdfToolScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(palette.primaryBlue.copy(alpha = 0.12f)),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -1711,7 +1711,7 @@ private fun UnifiedFileToolTemplateScreen(
                         if (selectedFiles.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(16.dp))
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = palette.chipSurface,
                                 modifier = Modifier.fillMaxWidth()
                             ) {

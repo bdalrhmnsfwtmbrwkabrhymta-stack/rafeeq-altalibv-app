@@ -116,7 +116,7 @@ fun DailyPrayerTimesSection(
         // Slim 1-line Date, Qibla & Quick GPS Bar (Zero wasted vertical space)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         ) {
@@ -163,7 +163,7 @@ fun DailyPrayerTimesSection(
                                 Toast.LENGTH_SHORT
                             ).show()
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                     ) {
                         Row(
@@ -188,7 +188,7 @@ fun DailyPrayerTimesSection(
 
                     Surface(
                         onClick = onOpenSettings,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.surface
                     ) {
                         Icon(
@@ -344,7 +344,7 @@ fun PrayerTimeRowCard(
                         if (prayer.isNext) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.primary
                             ) {
                                 Text(
@@ -358,7 +358,7 @@ fun PrayerTimeRowCard(
                         } else if (prayer.isCurrent) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.secondary
                             ) {
                                 Text(

@@ -172,7 +172,7 @@ fun StudyScheduleGeneratorScreen(
                 selectedTabIndex = selectedTabIndex,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
             ) {
                 Tab(
                     selected = selectedTabIndex == 0,
@@ -520,7 +520,7 @@ fun SubjectsAndDeadlinesTab(
         // High Thinking & AI Generation Actions
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 ),
@@ -564,7 +564,7 @@ fun SubjectsAndDeadlinesTab(
                     Button(
                         onClick = onGenerateClick,
                         enabled = subjects.isNotEmpty() && !isLoading,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 50.dp)
@@ -740,7 +740,7 @@ fun PreferencesTab(
         // Daily Available Hours
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -794,7 +794,7 @@ fun PreferencesTab(
         // Preferred Study Period
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -811,7 +811,7 @@ fun PreferencesTab(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable { onPreferencesChange(preferences.copy(preferredPeriod = period)) }
                                 .padding(vertical = 6.dp, horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -835,7 +835,7 @@ fun PreferencesTab(
         // Study Pace & Style
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -852,7 +852,7 @@ fun PreferencesTab(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable { onPreferencesChange(preferences.copy(pace = pace)) }
                                 .padding(vertical = 6.dp, horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -876,7 +876,7 @@ fun PreferencesTab(
         // Pomodoro Interval & Rest Toggles
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -960,7 +960,7 @@ fun PreferencesTab(
         // Custom Notes
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -994,7 +994,7 @@ fun PreferencesTab(
             Button(
                 onClick = onGenerateClick,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp)
@@ -1162,7 +1162,7 @@ fun GeneratedPlanTab(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -1176,7 +1176,7 @@ fun GeneratedPlanTab(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -1190,7 +1190,7 @@ fun GeneratedPlanTab(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -1211,7 +1211,7 @@ fun GeneratedPlanTab(
         // Subject Allocation Distribution
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -1285,7 +1285,7 @@ fun GeneratedPlanTab(
         if (activeDay != null) {
             item {
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -1335,7 +1335,7 @@ fun GeneratedPlanTab(
         if (plan.highYieldTips.isNotEmpty()) {
             item {
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
                     ),
@@ -1371,7 +1371,7 @@ fun GeneratedPlanTab(
                 // Primary Action: Save to App
                 Button(
                     onClick = { onSaveToApp(plan) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 50.dp)
@@ -1503,7 +1503,7 @@ fun SessionItemRow(
 
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(6.dp)
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
                     text = session.timeSlot,
@@ -1599,7 +1599,7 @@ fun SubjectInputDialog(
                     Text(if (isEnglish) "Deadline:" else "الموعد النهائي / موعد الامتحان:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(6.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             "بعد $deadlineDays أيام",
@@ -1673,7 +1673,7 @@ fun SubjectInputDialog(
                     }
                 },
                 enabled = name.isNotBlank(),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.testTag("save_subject_button")
             ) {
                 Text(if (isEnglish) "Save" else "حفظ")

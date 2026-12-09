@@ -340,7 +340,7 @@ fun BookTrainerScreen(
                     // 1. Hero Explanation Card (Exact copy from Video 2)
                     item {
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = TrainerMintBg,
                             border = BorderStroke(1.5.dp, TrainerGreen.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
@@ -393,7 +393,7 @@ fun BookTrainerScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(126.dp)
-                                        .clip(RoundedCornerShape(18.dp))
+                                        .clip(RoundedCornerShape(16.dp))
                                         .background(TrainerMintBg.copy(alpha = 0.55f))
                                         .clickable { showSourcePickerSheet = true },
                                     contentAlignment = Alignment.Center
@@ -512,7 +512,7 @@ fun BookTrainerScreen(
                     if (trainedBooks.isEmpty()) {
                         item {
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
@@ -588,7 +588,7 @@ fun BookTrainerScreen(
                                 selectedSourceBadge = "كتاب مدمج أوفلاين: ${offlineBook.title} ✅"
                                 startBookTraining()
                             },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
@@ -758,7 +758,7 @@ fun BookTrainerScreen(
                                     selectedSourceBadge = "تم اختيار: ${book.title} ✅"
                                     showOfflineLibraryPickerDialog = false
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = TrainerMintBg,
                                 border = BorderStroke(1.dp, TrainerGreen.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
@@ -961,9 +961,9 @@ fun CheckedBookStickerIcon(size: androidx.compose.ui.unit.Dp = 36.dp) {
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(TrainerMintBg)
-            .border(1.5.dp, TrainerGreen, RoundedCornerShape(11.dp)),
+            .border(1.5.dp, TrainerGreen, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -985,7 +985,7 @@ private fun BookSourceOptionCard(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
@@ -999,7 +999,7 @@ private fun BookSourceOptionCard(
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(iconTint.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -1047,7 +1047,7 @@ private fun BatteryChargingTrainingCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = Color(0xFF0F172A),
         border = BorderStroke(2.dp, TrainerGreen),
         modifier = Modifier.fillMaxWidth()
@@ -1087,15 +1087,15 @@ private fun BatteryChargingTrainingCard(
                     modifier = Modifier
                         .weight(1f)
                         .height(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .border(2.dp, Color(0xFF4ADE80), RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(2.dp, Color(0xFF4ADE80), RoundedCornerShape(8.dp))
                         .padding(4.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
                             .fillMaxWidth(animatedFill)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(TrainerGreen)
                     )
                 }
@@ -1259,7 +1259,7 @@ private fun TrainedBookFullDetailView(
 
                         // Editable "الاسم" row
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1342,7 +1342,7 @@ private fun TrainedBookFullDetailView(
             // 2. Section: "اللي فهمته من الكتاب" (Numbered Lessons with Page Numbers)
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -1364,7 +1364,7 @@ private fun TrainedBookFullDetailView(
                         book.lessons.forEach { lesson ->
                             Surface(
                                 onClick = { onLessonClick(lesson) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1441,7 +1441,7 @@ private fun TrainedBookFullDetailView(
                     ) {
                         OutlinedButton(
                             onClick = onRetrainBook,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
@@ -1454,7 +1454,7 @@ private fun TrainedBookFullDetailView(
 
                         OutlinedButton(
                             onClick = onBack,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
@@ -1467,7 +1467,7 @@ private fun TrainedBookFullDetailView(
 
                         OutlinedButton(
                             onClick = onForgetBook,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626)),
                             border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
                             modifier = Modifier.weight(1f)
@@ -1596,7 +1596,7 @@ private fun TrainedBookLessonsStudyWorkspace(
                             val selected = activeTab == idx
                             Surface(
                                 onClick = { activeTab = idx },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = if (selected) TrainerGreen else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                             ) {
                                 Text(
@@ -1680,7 +1680,7 @@ private fun TrainedBookLessonsStudyWorkspace(
                     // Tab 1: Summary Handout + 1-Tap Save to Shantaty ("اللي عملته في التطبيق")
                     item {
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = TrainerMintBg,
                             border = BorderStroke(1.5.dp, TrainerGreen),
                             modifier = Modifier.fillMaxWidth()
@@ -1737,7 +1737,7 @@ private fun TrainedBookLessonsStudyWorkspace(
                                             onNavigateToShantaty()
                                         }
                                     },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = TrainerGreen),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {

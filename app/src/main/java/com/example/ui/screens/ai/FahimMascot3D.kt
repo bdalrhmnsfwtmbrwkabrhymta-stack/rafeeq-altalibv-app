@@ -252,7 +252,7 @@ fun FahimMascot3D(
                     FahimMoodState.FRIENDLY_IDLE -> MascotInkText
                 }
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = bubbleBg,
                     border = BorderStroke(1.2.dp, bubbleBorder),
                     shadowElevation = 2.dp,

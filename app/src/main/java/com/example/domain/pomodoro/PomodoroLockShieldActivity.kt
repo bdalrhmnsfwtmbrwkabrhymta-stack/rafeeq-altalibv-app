@@ -222,9 +222,9 @@ private fun LockShieldScreenContent(
                     brush = Brush.linearGradient(
                         listOf(Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFF3B82F6))
                     ),
-                    shape = RoundedCornerShape(30.dp)
+                    shape = RoundedCornerShape(28.dp)
                 ),
-            shape = RoundedCornerShape(30.dp),
+            shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF162035)),
             elevation = CardDefaults.cardElevation(defaultElevation = 16.dp)
         ) {
@@ -333,8 +333,8 @@ private fun LockShieldScreenContent(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(22.dp)),
-                    shape = RoundedCornerShape(22.dp),
+                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp)),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A))
                 ) {
                     Column(

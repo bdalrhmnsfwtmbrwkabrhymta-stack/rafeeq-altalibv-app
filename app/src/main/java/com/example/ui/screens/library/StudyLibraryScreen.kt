@@ -181,7 +181,7 @@ fun StudyLibraryScreen(
                     // Personalized Grade & Exam Simulator Shortcut Banner
                     item {
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = Color(0xFF4F46E5).copy(alpha = if (isLibraryDarkMode) 0.24f else 0.12f),
                             border = BorderStroke(1.dp, Color(0xFF6366F1).copy(alpha = 0.4f)),
                             modifier = Modifier
@@ -327,7 +327,7 @@ fun StudyLibraryScreen(
                             // Quick Access Button for "درب على كتابك" inside المكتبة الدراسية (No شنطتي here)
                             Surface(
                                 onClick = { onNavigate("book_trainer") },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = Color(0xFF16A34A),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -376,7 +376,7 @@ fun StudyLibraryScreen(
                                             selectedStage = stage
                                             selectedSubject = null
                                         },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = when {
                                             isSelected -> StudyLibraryColors.AccentYellow
                                             isBac -> if (palette.isDark) Color(0xFF1E293B) else Color(0xFF111827)
@@ -460,7 +460,7 @@ fun StudyLibraryScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = palette.surfaceCard.copy(alpha = 0.85f),
                             border = BorderStroke(1.dp, palette.glassBorder),
                             shadowElevation = 3.dp
@@ -504,7 +504,7 @@ fun StudyLibraryScreen(
                                             val active = type == selectedStudyType
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .clip(RoundedCornerShape(8.dp))
                                                     .background(
                                                         if (active) StudyLibraryColors.AccentYellow
                                                         else Color.Transparent
@@ -546,7 +546,7 @@ fun StudyLibraryScreen(
                                                         selectedBacTrack = track
                                                         selectedSubject = null
                                                     },
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    shape = RoundedCornerShape(8.dp),
                                                     color = if (activeTrack) palette.badgeBg else palette.pillBadgeBg.copy(alpha = 0.6f),
                                                     border = BorderStroke(1.dp, if (activeTrack) palette.badgeBg else palette.pillBadgeBorder)
                                                 ) {
@@ -767,7 +767,7 @@ fun StudyLibraryScreen(
                                         val isActive = selectedTerm == termItem
                                         Surface(
                                             onClick = { selectedTerm = termItem },
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             color = if (isActive) StudyLibraryColors.AccentYellow else palette.surfaceCard.copy(alpha = 0.85f),
                                             border = BorderStroke(1.dp, if (isActive) StudyLibraryColors.AccentYellow else palette.glassBorder)
                                         ) {
@@ -790,7 +790,7 @@ fun StudyLibraryScreen(
                                         val isActive = selectedBookType == bType
                                         Surface(
                                             onClick = { selectedBookType = bType },
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             color = if (isActive) palette.badgeBg else palette.surfaceCard.copy(alpha = 0.80f),
                                             border = BorderStroke(1.dp, if (isActive) palette.badgeBg else palette.glassBorder)
                                         ) {
@@ -878,7 +878,7 @@ fun StudyLibraryScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = palette.surfaceCard.copy(alpha = 0.85f),
                             border = BorderStroke(1.dp, palette.glassBorder)
                         ) {
@@ -910,7 +910,7 @@ fun StudyLibraryScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Surface(
                                     onClick = { openExternalUrl(context, StudyLibraryCatalog.MOE_MAIN_BOOKS_URL) },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = StudyLibraryColors.AccentYellow
                                 ) {
                                     Row(

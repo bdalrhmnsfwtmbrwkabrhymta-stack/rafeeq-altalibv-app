@@ -56,7 +56,7 @@ fun AccountScreen(
                     extraContent = {
                         // User Profile Summary Card inside header
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = Color.White.copy(alpha = 0.18f),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -321,7 +321,7 @@ private fun AccountOptionCard(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
         shadowElevation = 2.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
@@ -382,7 +382,7 @@ private fun AccountInfoRow(
     icon: ImageVector
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
         shadowElevation = 2.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
@@ -418,7 +418,7 @@ private fun AccountSwitchRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
         shadowElevation = 2.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
@@ -456,7 +456,7 @@ private fun AccountDisabledRow(
     value: String
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = BackgroundLight,
         border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
         modifier = Modifier
@@ -502,7 +502,7 @@ private fun AccountNameEditor(
     onSave: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
         shadowElevation = 2.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
@@ -531,7 +531,7 @@ private fun AccountNameEditor(
                 value = draft,
                 onValueChange = onDraftChange,
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 placeholder = { Text("اكتب اسمك", fontSize = 13.sp, color = TextMuted) },
                 modifier = Modifier
                     .fillMaxWidth()

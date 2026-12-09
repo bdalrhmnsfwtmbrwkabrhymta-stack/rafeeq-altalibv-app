@@ -129,7 +129,7 @@ fun FirebaseAuthFirestoreCard(
             if (firebaseUser != null) {
                 val user = firebaseUser!!
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth()
@@ -292,7 +292,7 @@ fun FirebaseAuthFirestoreCard(
                 // USER NOT SIGNED IN VIEW
                 // ==========================================
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -335,7 +335,7 @@ fun FirebaseAuthFirestoreCard(
                         .fillMaxWidth()
                         .heightIn(min = 50.dp)
                         .testTag("btn_google_signin"),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary
                     ),
@@ -403,7 +403,7 @@ fun FirebaseAuthFirestoreCard(
                             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                         }
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("نعم، استرجع البيانات")
                 }

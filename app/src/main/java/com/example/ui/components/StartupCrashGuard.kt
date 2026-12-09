@@ -248,7 +248,7 @@ fun StartupErrorFallbackScreen(
                 modifier = Modifier
                     .weight(1f)
                     .testTag("startup_error_retry_button"),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
@@ -260,7 +260,7 @@ fun StartupErrorFallbackScreen(
                 modifier = Modifier
                     .weight(1f)
                     .testTag("startup_error_home_button"),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))

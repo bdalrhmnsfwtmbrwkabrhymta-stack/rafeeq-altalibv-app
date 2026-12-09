@@ -196,7 +196,7 @@ fun IdeaVaultScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
@@ -241,7 +241,7 @@ fun IdeaVaultScreen(
                             labelColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     )
                 }
             }
@@ -381,7 +381,7 @@ fun IdeaVaultScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
                             Text(text = idea.title, fontWeight = FontWeight.Bold)
@@ -464,7 +464,7 @@ fun IdeaVaultCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onEdit() },
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -584,7 +584,7 @@ fun IdeaVaultCard(
                     idea.tags.split(",", "،").map { it.trim() }.filter { it.isNotBlank() }.forEach { tag ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(6.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = "#$tag",
@@ -833,7 +833,7 @@ fun IdeaEditDialog(
                             selected = category == catOption,
                             onClick = { category = catOption },
                             label = { Text(catOption, fontSize = 11.sp) },
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(8.dp)
                         )
                     }
                 }
@@ -851,7 +851,7 @@ fun IdeaEditDialog(
                         Box {
                             OutlinedCard(
                                 onClick = { priorityExpanded = true },
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -889,7 +889,7 @@ fun IdeaEditDialog(
                         Box {
                             OutlinedCard(
                                 onClick = { statusExpanded = true },
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(8.dp)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -989,7 +989,7 @@ fun IdeaEditDialog(
                         onSave(title, description, category, priority, status, colorHex, tags, isPinned, isFavorite)
                     }
                 },
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text(if (idea == null) "حفظ الفكرة" else "تحديث الفكرة", fontWeight = FontWeight.Bold)
             }

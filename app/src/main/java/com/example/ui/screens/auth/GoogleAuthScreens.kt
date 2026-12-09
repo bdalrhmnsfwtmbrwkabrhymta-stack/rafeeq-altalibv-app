@@ -247,7 +247,7 @@ private fun MutaallimLogoSquare(modifier: Modifier = Modifier) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(20.dp))
             )
         }
     }
@@ -1435,14 +1435,14 @@ fun EmailVerificationPromptScreen(
                 Spacer(modifier = Modifier.height(22.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = Color.White,
                     border = BorderStroke(1.dp, AuthCapsuleBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .shadow(
                             elevation = 14.dp,
-                            shape = RoundedCornerShape(26.dp),
+                            shape = RoundedCornerShape(24.dp),
                             ambientColor = AuthBlueStart.copy(alpha = 0.08f),
                             spotColor = AuthBlueStart.copy(alpha = 0.16f)
                         )

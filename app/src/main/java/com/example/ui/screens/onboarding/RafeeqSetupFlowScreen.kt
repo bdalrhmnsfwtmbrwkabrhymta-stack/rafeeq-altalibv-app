@@ -272,7 +272,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                     ) {
                         // Quick Language Switcher
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                             modifier = Modifier.clickable {
                                 val next = if (selectedLangCode == "ar") "en" else "ar"
@@ -362,7 +362,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                     if (currentStep > 1 && currentStep < totalSteps) {
                         OutlinedButton(
                             onClick = { currentStep-- },
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -409,7 +409,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                                         )
                                     )
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isFormValid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                                 )
@@ -429,7 +429,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                                     PrayerAlarmScheduler.rescheduleAll(context)
                                     currentStep = 3
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
                             ) {
                                 Text("الموقع مضبوط (التالي: الإشعارات 🔔)", fontWeight = FontWeight.Bold)
@@ -442,7 +442,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                                 onClick = {
                                     currentStep = 4
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7))
                             ) {
                                 Text("التالي (إتمام الحساب والبدء 🚀)", fontWeight = FontWeight.Bold)
@@ -466,7 +466,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                                     }
                                     onFinishSetup()
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -643,7 +643,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                     ) {
                         filteredCities.forEach { (city, lat, lng) ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1115,7 +1115,7 @@ private fun StudentAccountGamificationStep(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             singleLine = true
         )
 
@@ -1139,7 +1139,7 @@ private fun StudentAccountGamificationStep(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             singleLine = true
         )
 
@@ -1159,7 +1159,7 @@ private fun StudentAccountGamificationStep(
                     Toast.makeText(context, telegramValidation.second, Toast.LENGTH_SHORT).show()
                 }
             },
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (isTelegramLinked) Color(0xFF10B981) else Color(0xFF0284C7)
             ),
@@ -1178,7 +1178,7 @@ private fun StudentAccountGamificationStep(
 
         // Telegram Connection Status & Backend Verification Box
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = if (isTelegramLinked) Color(0xFF10B981).copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             border = BorderStroke(
                 1.dp,
@@ -1261,7 +1261,7 @@ private fun StudentAccountGamificationStep(
 
         // 3. Student Age Stepper
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth()
@@ -1369,7 +1369,7 @@ private fun StudentAccountGamificationStep(
             placeholder = { Text("example@gmail.com") },
             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = Color(0xFFEA4335)) },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             singleLine = true
         )
 
@@ -1377,7 +1377,7 @@ private fun StudentAccountGamificationStep(
 
         // Terms & Conditions Consent Note
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1466,7 +1466,7 @@ private fun NotificationAndBatterySetupStep(
     ) {
         // Top Header Banner
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = if (diagnostics.isFullPass) Color(0xFF10B981).copy(alpha = 0.15f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
             border = BorderStroke(
                 1.dp,
@@ -1580,7 +1580,7 @@ private fun NotificationAndBatterySetupStep(
                                 com.example.domain.notification.NotificationReliabilityManager.openNotificationSettings(context)
                             }
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1653,7 +1653,7 @@ private fun NotificationAndBatterySetupStep(
                         onClick = {
                             com.example.domain.notification.NotificationReliabilityManager.openExactAlarmSettings(context)
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1725,7 +1725,7 @@ private fun NotificationAndBatterySetupStep(
                         onClick = {
                             com.example.domain.notification.NotificationReliabilityManager.requestIgnoreBatteryOptimizations(context)
                         },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1782,7 +1782,7 @@ private fun NotificationAndBatterySetupStep(
                             Toast.makeText(context, "يرجى التحقق من التشغيل التلقائي من إعدادات الهاتف", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Text("فتح 📱", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
@@ -1903,7 +1903,7 @@ private fun ReadyToStartStep(
 
         // Summary Cards
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             shadowElevation = 2.dp,
@@ -1962,12 +1962,12 @@ private fun ReadyToStartStep(
 
         Button(
             onClick = onStart,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 54.dp)
-                .shadow(6.dp, RoundedCornerShape(18.dp))
+                .shadow(6.dp, RoundedCornerShape(16.dp))
         ) {
             Text("ابدأ رحلتك الآن مع متعلم 🚀", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }

@@ -38,7 +38,7 @@ fun EnglishLearningHomeCard(
             .fillMaxWidth()
             .testTag("home_english_learning_button")
             .clickable { onNavigateToEnglish() },
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         border = BorderStroke(1.dp, roseTop.copy(alpha = 0.25f))

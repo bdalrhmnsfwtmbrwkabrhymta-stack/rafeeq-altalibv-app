@@ -159,14 +159,14 @@ fun LibraryScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(palette.surfaceCard.copy(alpha = 0.86f))
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
                         onClick = { selectedSectionTab = 0 },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = StudyLibraryColors.AccentYellow,
                         modifier = Modifier
                             .weight(1f)
@@ -196,7 +196,7 @@ fun LibraryScreen(
 
                     Surface(
                         onClick = { selectedSectionTab = 1 },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = Color.Transparent,
                         modifier = Modifier
                             .weight(1f)
@@ -251,14 +251,14 @@ fun LibraryScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(Color.White.copy(alpha = 0.16f))
                                     .padding(4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Surface(
                                     onClick = { selectedSectionTab = 0 },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color.Transparent,
                                     modifier = Modifier.weight(1f)
                                 ) {
@@ -276,7 +276,7 @@ fun LibraryScreen(
                                 }
                                 Surface(
                                     onClick = { selectedSectionTab = 1 },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color.White,
                                     modifier = Modifier.weight(1f)
                                 ) {
@@ -429,7 +429,7 @@ private fun LibraryStatBadge(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = bgColor,
         modifier = modifier
     ) {

@@ -803,7 +803,7 @@ fun QuickReviewSetupView(
                                         brush = Brush.linearGradient(
                                             listOf(Color(0xFFFF7A00), Color(0xFFFF9E40))
                                         ),
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = RoundedCornerShape(12.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -850,7 +850,7 @@ fun QuickReviewSetupView(
             // Card Count Selector (15, 25, 40)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
@@ -924,7 +924,7 @@ fun QuickReviewSetupView(
                 label = { Text(if (isEnglish) "Topic / Subject Title" else "عنوان الموضوع / اسم المادة") },
                 placeholder = { Text(if (isEnglish) "Enter topic or subject title" else "أدخل عنوان الموضوع أو اسم المادة") },
                 leadingIcon = { Icon(Icons.Default.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -1264,7 +1264,7 @@ fun CardCountOption(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
         border = BorderStroke(
             1.5.dp,
@@ -1604,7 +1604,7 @@ fun QuickReviewPlayerView(
                                 if (currentCard.keyConcept.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         color = Color(0xFFFF7A00).copy(alpha = 0.12f)
                                     ) {
                                         Text(
@@ -1932,7 +1932,7 @@ fun QuickReviewSummaryView(
             // Stats Breakdown Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
             ) {
@@ -1964,7 +1964,7 @@ fun QuickReviewSummaryView(
             Button(
                 onClick = onReviewUnmastered,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF7A00))
             ) {
                 Icon(Icons.Default.Replay, null)
@@ -1977,7 +1977,7 @@ fun QuickReviewSummaryView(
             OutlinedButton(
                 onClick = onSaveDeck,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.BookmarkAdd, null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -2085,7 +2085,7 @@ fun SourceSheetItem(
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
         modifier = Modifier
             .fillMaxWidth()

@@ -384,7 +384,7 @@ internal fun CompressPdfToolScreen(
                                         }
 
                                         Surface(
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             color = palette.chipSurface,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -536,7 +536,7 @@ internal fun CompressPdfToolScreen(
                 if (isCompressing) {
                     item(key = "compress_progress_card") {
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = palette.cardSurface,
                             border = BorderStroke(1.dp, palette.borderSubtle),
                             modifier = Modifier
@@ -732,7 +732,7 @@ internal fun CompressPdfToolScreen(
                                                 errorMessage = null
                                             }
                                         },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = if (isSelected) {
                                             palette.primaryBlue.copy(alpha = 0.08f)
                                         } else {

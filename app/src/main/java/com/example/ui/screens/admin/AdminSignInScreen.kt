@@ -285,7 +285,7 @@ fun AdminSignInScreen(
 
                 // Executive Security Emblem
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = AdminSurfaceCard,
                     border = BorderStroke(1.5.dp, AdminAccentIndigo.copy(alpha = 0.55f)),
                     shadowElevation = 12.dp,
@@ -352,7 +352,7 @@ fun AdminSignInScreen(
                         // Honest Error Banner
                         AnimatedVisibility(visible = !errorMessage.isNullOrBlank()) {
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = AdminErrorBg,
                                 border = BorderStroke(1.dp, AdminErrorBorder.copy(alpha = 0.65f)),
                                 modifier = Modifier

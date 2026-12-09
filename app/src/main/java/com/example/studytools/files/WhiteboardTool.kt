@@ -895,7 +895,7 @@ internal fun WhiteboardToolScreen(
                                 if (selectedUri != null || selectedImages.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(14.dp))
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = palette.chipSurface,
                                         border = BorderStroke(1.dp, palette.borderSubtle),
                                         modifier = Modifier.fillMaxWidth()
@@ -1068,7 +1068,7 @@ internal fun WhiteboardToolScreen(
 
                                     boardDetectionNotice?.let { notice ->
                                         Surface(
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(8.dp),
                                             color = palette.primaryBlue.copy(alpha = 0.08f),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -1441,7 +1441,7 @@ internal fun WhiteboardToolScreen(
                                     WhiteboardEnhanceLevel.entries.forEach { level ->
                                         val isSelected = enhanceLevel == level
                                         Surface(
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             color = if (isSelected) {
                                                 palette.primaryBlue.copy(alpha = 0.09f)
                                             } else {
@@ -1453,7 +1453,7 @@ internal fun WhiteboardToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .clickable(enabled = !isProcessingSave) {
                                                     enhanceLevelName = level.name
                                                     savedOutcome = null
@@ -1510,7 +1510,7 @@ internal fun WhiteboardToolScreen(
                                     WhiteboardOutputMode.entries.forEach { mode ->
                                         val isSelected = outputMode == mode
                                         Surface(
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             color = if (isSelected) {
                                                 palette.primaryBlue.copy(alpha = 0.09f)
                                             } else {
@@ -1522,7 +1522,7 @@ internal fun WhiteboardToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .clickable(enabled = !isProcessingSave) {
                                                     outputModeName = mode.name
                                                     savedOutcome = null
@@ -1615,7 +1615,7 @@ private fun WhiteboardCornerCropEditor(
     var activeCornerIndex by remember { mutableIntStateOf(-1) }
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color(0xFF101828),
         border = BorderStroke(1.dp, borderSubtle),
         modifier = Modifier
@@ -1635,7 +1635,7 @@ private fun WhiteboardCornerCropEditor(
                     modifier = Modifier
                         .aspectRatio(imgAspect)
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
                 ) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),

@@ -126,7 +126,7 @@ fun ScientificCalculatorScreen(
                 ) {
                     Surface(
                         onClick = calcViewModel::cycleAngleUnit,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = CalcColors.ToolChipBg,
                         border = BorderStroke(1.dp, CalcColors.ToolChipBorder),
                         modifier = Modifier
@@ -647,7 +647,7 @@ private fun CalculatorLcdCard(
 private fun StatusBadge(label: String, color: Color) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(color.copy(alpha = 0.16f))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
@@ -673,7 +673,7 @@ private fun ToolRowKey(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(11.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CalcColors.ToolChipBg,
         border = BorderStroke(1.dp, CalcColors.ToolChipBorder),
         modifier = modifier
@@ -706,7 +706,7 @@ private fun SolidColorKey(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = bgColor,
         border = if (isActive) BorderStroke(2.dp, CalcColors.TextDark) else null,
         shadowElevation = if (isActive) 4.dp else 1.dp,
@@ -731,7 +731,7 @@ private fun SolidColorKey(
 private fun DeleteOrangeKey(modifier: Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CalcColors.DeleteOrange,
         shadowElevation = 1.dp,
         modifier = modifier
@@ -809,7 +809,7 @@ private fun NumWhiteKey(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CalcColors.CardWhite,
         border = BorderStroke(1.dp, CalcColors.BorderSoft),
         modifier = modifier
@@ -838,7 +838,7 @@ private fun OpWhiteKey(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CalcColors.CardWhite,
         border = BorderStroke(1.dp, CalcColors.BorderSoft),
         modifier = modifier

@@ -237,7 +237,7 @@ fun GodNamesScreen(
                                 ) {
                                     Surface(
                                         modifier = Modifier.size(38.dp),
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         color = Color(0xFFF9F7F2),
                                         border = BorderStroke(1.dp, Color(0xFFDCEDC8))
                                     ) {
@@ -337,9 +337,9 @@ fun GodNameCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(108.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable { onClick() },
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color.White, // White cards matching screenshot 2
         tonalElevation = 1.dp,
         shadowElevation = 2.dp,
@@ -482,7 +482,7 @@ fun GodNameDetailDialog(
                 if (nameItem.quranRef.isNotBlank()) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = Color(0xFFFEFCE8),
                         border = BorderStroke(1.dp, Color(0xFFFEF08A)),
                         modifier = Modifier.fillMaxWidth()
@@ -509,12 +509,12 @@ fun GodNameDetailDialog(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .clickable {
                             tasbihCount++
                             triggerVibration()
                         },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = Color(0xFFE8F5E9),
                     border = BorderStroke(1.5.dp, Color(0xFFA5D6A7))
                 ) {

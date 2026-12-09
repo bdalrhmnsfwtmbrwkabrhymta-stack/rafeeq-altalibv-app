@@ -152,7 +152,7 @@ fun FirstLaunchLocationSheet(
                 ) {
                     // Main Elevated Surface Card (starts 52.dp down to let glowing pin badge overlap cleanly)
                     Surface(
-                        shape = RoundedCornerShape(30.dp),
+                        shape = RoundedCornerShape(28.dp),
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = 18.dp,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -189,7 +189,7 @@ fun FirstLaunchLocationSheet(
 
                             // Auto-lock toggle pill matching reference UI
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                 border = BorderStroke(
                                     1.dp,
@@ -225,7 +225,7 @@ fun FirstLaunchLocationSheet(
 
                             if (!errorMessage.isNullOrBlank()) {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = LocationSheetAmberGold.copy(alpha = 0.12f),
                                     border = BorderStroke(1.dp, LocationSheetAmberGold.copy(alpha = 0.45f)),
                                     modifier = Modifier.fillMaxWidth()
@@ -342,7 +342,7 @@ fun FirstLaunchLocationSheet(
                                             )
                                         },
                                         singleLine = true,
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     )
 
@@ -439,7 +439,7 @@ private fun ManualCityChip(
 ) {
     Surface(
         onClick = onSelect,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
         border = BorderStroke(1.dp, LocationSheetRoyalBlue.copy(alpha = 0.25f)),
         modifier = Modifier

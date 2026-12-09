@@ -50,7 +50,7 @@ fun FahimMindMapCanvas(
         modifier = modifier
             .fillMaxWidth()
             .testTag("fahim_mindmap_card"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.2.dp, Color(0xFFE2E8F0)),
         shadowElevation = 2.dp
@@ -202,7 +202,7 @@ private fun MindMapBranchCard(
     val accent = Color(branch.colorHex)
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = accent.copy(alpha = 0.08f),
         border = BorderStroke(1.2.dp, accent.copy(alpha = 0.45f))
     ) {
@@ -213,7 +213,7 @@ private fun MindMapBranchCard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = accent,
                 modifier = Modifier.fillMaxWidth()
             ) {

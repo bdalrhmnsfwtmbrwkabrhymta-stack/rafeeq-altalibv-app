@@ -142,7 +142,7 @@ fun QuranAudioTabContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(QuranPalette.HeroGradient)
                         .padding(18.dp)
                 ) {
@@ -215,10 +215,10 @@ fun QuranAudioTabContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 44.dp)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(20.dp))
                                 .clickable { audioSubFilter = "SURAHS" }
                                 .testTag("audio_download_shortcut"),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = Color.White.copy(alpha = 0.14f),
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.65f))
                         ) {
@@ -367,7 +367,7 @@ fun QuranAudioTabContent(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable {
                                 val rawId = juzAudio.rawResId
                                 if (rawId != null) {
@@ -376,7 +376,7 @@ fun QuranAudioTabContent(
                                     onPlayJuz(juzAudio.juzNumber)
                                 }
                             },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = QuranPalette.Surface,
                         border = BorderStroke(
                             width = if (isPlayingThis) 1.5.dp else 1.dp,
@@ -392,7 +392,7 @@ fun QuranAudioTabContent(
                             Box(
                                 modifier = Modifier
                                     .size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(QuranPalette.RoyalBlue),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -504,9 +504,9 @@ fun QuranAudioTabContent(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onPlaySurah(surah.number, surah.nameAr, selectedReciterIndex) },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = QuranPalette.Surface,
                         border = BorderStroke(
                             width = if (isPlayingThis) 1.5.dp else 1.dp,
@@ -522,7 +522,7 @@ fun QuranAudioTabContent(
                             Box(
                                 modifier = Modifier
                                     .size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(QuranPalette.RoyalBlue),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -638,13 +638,13 @@ fun QuranAudioTabContent(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable {
                                 item.rawResId?.let { res ->
                                     onPlayRawAudio(res, item.titleAr, if (item.juzNumber > 0) item.juzNumber else null)
                                 }
                             },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = QuranPalette.Surface,
                         border = BorderStroke(1.dp, QuranPalette.Border)
                     ) {
@@ -655,7 +655,7 @@ fun QuranAudioTabContent(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(QuranPalette.RoyalBlueSoft),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -719,9 +719,9 @@ fun QuranAudioTabContent(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onPlayFilePath(dl.filePath, title, dl.surahNumber, null) },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = QuranPalette.Surface,
                         border = BorderStroke(1.dp, QuranPalette.Border)
                     ) {
@@ -732,7 +732,7 @@ fun QuranAudioTabContent(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(QuranPalette.RoyalBlue),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -771,9 +771,9 @@ fun QuranAudioTabContent(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onPlayFilePath(imp.filePath, imp.title, imp.surahNumber, null) },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = QuranPalette.Surface,
                         border = BorderStroke(1.dp, QuranPalette.Border)
                     ) {
@@ -784,7 +784,7 @@ fun QuranAudioTabContent(
                             Box(
                                 modifier = Modifier
                                     .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(QuranPalette.RoyalBlueSoft),
                                 contentAlignment = Alignment.Center
                             ) {

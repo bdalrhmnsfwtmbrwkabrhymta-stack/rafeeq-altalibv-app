@@ -157,7 +157,7 @@ fun AdminConsoleScreen(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("admin_pin_input")
@@ -175,7 +175,7 @@ fun AdminConsoleScreen(
                                 pinError = true
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 50.dp)
@@ -308,7 +308,7 @@ fun AdminConsoleScreen(
                                     viewModel.setAppLockedByAdmin(userSettings.isAppLockedByAdmin, lockMessage)
                                     Toast.makeText(context, "تم حفظ رسالة القفل بنجاح ✓", Toast.LENGTH_SHORT).show()
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.align(Alignment.End)
                             ) {
                                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -516,7 +516,7 @@ fun AdminConsoleScreen(
                                 onClick = {
                                     DailyTelegramReportHelper.openTelegramBot(context)
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF0288D1))

@@ -678,7 +678,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .weight(1.3f)
                         .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(27.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF00CBA7),
                         disabledContainerColor = Color(0xFF00CBA7).copy(alpha = 0.35f)
@@ -711,7 +711,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .weight(1.1f)
                         .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(27.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isStrictLockEnforcedNow) Color(0xFF64748B) else Color(0xFFF59E0B),
                         disabledContainerColor = Color(0xFFF59E0B).copy(alpha = 0.35f)
@@ -744,7 +744,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .weight(1.1f)
                         .heightIn(min = 54.dp),
-                    shape = RoundedCornerShape(27.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isStrictLockEnforcedNow) Color(0xFF475569) else Color(0xFFEF4444)
                     ),

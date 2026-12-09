@@ -118,8 +118,8 @@ fun ZakatCalculatorScreen(
                             Surface(
                                 modifier = Modifier
                                     .size(48.dp)
-                                    .shadow(4.dp, RoundedCornerShape(14.dp)),
-                                shape = RoundedCornerShape(14.dp),
+                                    .shadow(4.dp, RoundedCornerShape(12.dp)),
+                                shape = RoundedCornerShape(12.dp),
                                 color = Color(0xFF26A69A),
                                 border = BorderStroke(1.5.dp, Color(0xFF80CBC4))
                             ) {
@@ -183,7 +183,7 @@ fun ZakatCalculatorScreen(
                 // Mandatory Gram Price Input
                 item {
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = Color.White,
                         border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
                         shadowElevation = 2.dp,
@@ -215,7 +215,7 @@ fun ZakatCalculatorScreen(
                                 placeholder = { Text("أدخل سعر الجرام الحالي") },
                                 trailingIcon = { Text("ج.م / جرام", fontSize = 12.sp, color = Color(0xFF64748B), modifier = Modifier.padding(end = 12.dp)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 singleLine = true
                             )
                         }
@@ -334,7 +334,7 @@ fun ZakatCalculatorScreen(
     if (showExplanationDialog) {
         Dialog(onDismissRequest = { showExplanationDialog = false }) {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = Color.White,
                 modifier = Modifier
                     .fillMaxWidth(0.95f)
@@ -431,7 +431,7 @@ fun ZakatCalculatorScreen(
 
                     // Due Amount Big Card
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = if (hasReachedNisab) Color(0xFF004D40) else Color(0xFFF1F5F9),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -476,7 +476,7 @@ fun ZakatCalculatorScreen(
                     Button(
                         onClick = { showResultDialog = false },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00897B))
                     ) {
                         Text("تم، حسناً", fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -494,7 +494,7 @@ fun ZakatSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 1.5.dp,

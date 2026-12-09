@@ -196,7 +196,7 @@ fun UniversalNotificationPermissionDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(26.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
@@ -362,7 +362,7 @@ fun UniversalNotificationPermissionDialog(
                                 grantNextMissingPermission()
                             }
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isAllFullyConfigured) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
                         ),

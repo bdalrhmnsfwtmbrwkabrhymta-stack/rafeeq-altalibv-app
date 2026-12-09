@@ -200,7 +200,7 @@ fun InteractiveExcalidrawToolbar(
             val selected = activeTool == tool
             Surface(
                 onClick = { onSelectTool(tool) },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = if (selected) ExcalidrawRoyalBlue else Color.White,
                 border = BorderStroke(
                     1.dp,
@@ -259,7 +259,7 @@ fun InteractiveExcalidrawToolbar(
         if (canUndo) {
             Surface(
                 onClick = onUndo,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = Color.White,
                 border = BorderStroke(1.dp, ExcalidrawTableBorder),
                 modifier = Modifier
@@ -277,7 +277,7 @@ fun InteractiveExcalidrawToolbar(
             }
             Surface(
                 onClick = onClearInk,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = Color(0xFFFEF2F2),
                 border = BorderStroke(1.dp, Color(0xFFFECACA)),
                 modifier = Modifier
@@ -1270,7 +1270,7 @@ fun SeparatedEquationStepCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = when {
             step.isFinalResult -> Color(0xFFECFDF5)
             isActive || showCursor -> Color(0xFFEFF6FF)
@@ -1328,7 +1328,7 @@ fun SeparatedEquationStepCard(
             if (hasFormula && visibleFormula.isNotBlank()) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = if (step.isFinalResult) Color.White else ExcalidrawRowAlt,
                         border = BorderStroke(
                             1.dp,
@@ -1367,7 +1367,7 @@ fun ExcalidrawCleanTable(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color.White,
         border = BorderStroke(1.dp, ExcalidrawTableBorder),
         shadowElevation = 1.dp,

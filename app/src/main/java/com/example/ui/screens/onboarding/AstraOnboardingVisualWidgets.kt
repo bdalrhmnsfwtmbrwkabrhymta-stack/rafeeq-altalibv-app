@@ -465,7 +465,7 @@ fun AstraSwipeToCommitControl(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .clip(RoundedCornerShape(32.dp))
+                    .clip(RoundedCornerShape(28.dp))
                     .background(Color(0xFFEFF6FF))
                     .onSizeChanged { trackWidthPx = it.width.toFloat() }
                     .clickable { onCommitted() }

@@ -353,7 +353,7 @@ fun IrabGrammarScreen(
                     val wordCount = if (inputText.isBlank()) 0 else inputText.trim().split("\\s+".toRegex()).size
 
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = Color.White,
                         border = BorderStroke(1.5.dp, if (inputText.isNotBlank()) PurplePrimary.copy(alpha = 0.6f) else Color(0xFFE2E8F0)),
                         shadowElevation = 3.dp,
@@ -446,7 +446,7 @@ fun IrabGrammarScreen(
                     Button(
                         onClick = { runIrabAnalysis(inputText) },
                         enabled = !isAnalyzing && inputText.isNotBlank(),
-                        shape = RoundedCornerShape(26.dp),
+                        shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PurplePrimary,
                             disabledContainerColor = PurplePrimary.copy(alpha = 0.5f)
@@ -456,7 +456,7 @@ fun IrabGrammarScreen(
                             .heightIn(min = 56.dp)
                             .shadow(
                                 elevation = 8.dp,
-                                shape = RoundedCornerShape(26.dp),
+                                shape = RoundedCornerShape(24.dp),
                                 spotColor = PurplePrimary.copy(alpha = 0.5f)
                             )
                     ) {
@@ -591,7 +591,7 @@ fun IrabGrammarScreen(
     if (showTutorialDialog) {
         Dialog(onDismissRequest = { showTutorialDialog = false }) {
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = Color.White,
                 shadowElevation = 16.dp,
                 modifier = Modifier
@@ -853,7 +853,7 @@ fun IrabResultDetailsCard(
     ) {
         // Main Summary Banner Card
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = Color.White,
             border = BorderStroke(1.5.dp, PurplePrimary.copy(alpha = 0.35f)),
             shadowElevation = 4.dp,
@@ -870,7 +870,7 @@ fun IrabResultDetailsCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = PurplePrimary
                     ) {
                         Text(
@@ -966,7 +966,7 @@ fun WordIrabBreakdownCard(
     onPlayTts: (String) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         shadowElevation = 2.dp,
@@ -1139,7 +1139,7 @@ fun GrammarQuizSection(
 
         // Question Card
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = Color.White,
             border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
             shadowElevation = 3.dp,
@@ -1161,7 +1161,7 @@ fun GrammarQuizSection(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = PurpleLight
                 ) {
                     Text(

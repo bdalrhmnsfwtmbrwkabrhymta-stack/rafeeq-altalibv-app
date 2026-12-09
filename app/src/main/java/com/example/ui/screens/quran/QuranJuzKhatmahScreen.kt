@@ -67,7 +67,7 @@ fun QuranJuzTabContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(QuranPalette.HeroGradient)
                     .padding(18.dp)
             ) {
@@ -101,10 +101,10 @@ fun QuranJuzTabContent(
                         Surface(
                             modifier = Modifier
                                 .heightIn(min = 42.dp)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(20.dp))
                                 .clickable { onContinueDailyWird() }
                                 .testTag("juz_continue_wird_button"),
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(20.dp),
                             color = Color.White
                         ) {
                             Box(
@@ -144,10 +144,10 @@ fun QuranJuzTabContent(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable { onOpenJuzPage(juz.startPage) }
                     .testTag("juz_card_${juz.number}"),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = QuranPalette.Surface,
                 border = BorderStroke(
                     width = if (isThisPlaying) 1.5.dp else 1.dp,
@@ -165,7 +165,7 @@ fun QuranJuzTabContent(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(QuranPalette.RoyalBlue),
                         contentAlignment = Alignment.Center
                     ) {
@@ -268,7 +268,7 @@ fun QuranKhatmahTabContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(QuranPalette.HeroGradient)
                     .padding(18.dp)
             ) {
@@ -360,9 +360,9 @@ fun QuranKhatmahTabContent(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable { onContinueBookmark() },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = QuranPalette.Surface,
                 border = BorderStroke(1.dp, QuranPalette.Border)
             ) {
@@ -377,7 +377,7 @@ fun QuranKhatmahTabContent(
                         Box(
                             modifier = Modifier
                                 .size(46.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(QuranPalette.RoyalBlueSoft),
                             contentAlignment = Alignment.Center
                         ) {
@@ -408,7 +408,7 @@ fun QuranKhatmahTabContent(
 
                     Button(
                         onClick = onContinueBookmark,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = QuranPalette.RoyalBlue)
                     ) {
                         Text(
@@ -426,7 +426,7 @@ fun QuranKhatmahTabContent(
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = QuranPalette.Surface,
                 border = BorderStroke(1.dp, QuranPalette.Border)
             ) {
@@ -492,7 +492,7 @@ fun QuranKhatmahTabContent(
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = QuranPalette.RoyalBlueSoft,
                 border = BorderStroke(1.dp, QuranPalette.RoyalBlueTint)
             ) {

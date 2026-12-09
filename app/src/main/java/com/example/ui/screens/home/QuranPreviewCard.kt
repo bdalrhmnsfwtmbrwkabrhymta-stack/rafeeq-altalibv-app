@@ -40,7 +40,7 @@ fun QuranPreviewCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onOpenQuran() },
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         border = BorderStroke(1.dp, royalBlue.copy(alpha = 0.25f))
@@ -120,7 +120,7 @@ fun QuranPreviewCard(
                 // 1. Verse of the Day Card
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     border = BorderStroke(1.dp, royalBlue.copy(alpha = 0.15f))
                 ) {

@@ -220,9 +220,9 @@ fun MushafSurahHeaderBanner(
         modifier = modifier
             .fillMaxWidth()
             .height(54.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(blueDark)
-            .border(1.5.dp, gold, RoundedCornerShape(10.dp)),
+            .border(1.5.dp, gold, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

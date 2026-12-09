@@ -144,7 +144,7 @@ fun InAppBrowserScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(22.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 color = fieldBg,
                                 border = BorderStroke(1.dp, lineColor),
                                 modifier = Modifier.weight(1f)

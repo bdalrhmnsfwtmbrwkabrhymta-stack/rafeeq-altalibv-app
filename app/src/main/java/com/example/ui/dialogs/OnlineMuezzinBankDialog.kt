@@ -170,7 +170,7 @@ fun OnlineMuezzinBankDialog(
                         val isPreviewing = previewingVoiceId == voice.id
 
                         Card(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSelected)
                                     MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
@@ -202,7 +202,7 @@ fun OnlineMuezzinBankDialog(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.secondaryContainer,
-                                                shape = RoundedCornerShape(6.dp)
+                                                shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 Text(
                                                     text = voice.location,
@@ -281,7 +281,7 @@ fun OnlineMuezzinBankDialog(
                                             }
                                         },
                                         modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         contentPadding = PaddingValues(vertical = 4.dp, horizontal = 8.dp)
                                     ) {
                                         Icon(
@@ -323,7 +323,7 @@ fun OnlineMuezzinBankDialog(
                                         },
                                         enabled = !isDownloading,
                                         modifier = Modifier.weight(1.3f),
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         contentPadding = PaddingValues(vertical = 4.dp, horizontal = 8.dp)
                                     ) {
                                         Icon(

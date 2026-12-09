@@ -762,7 +762,7 @@ internal fun SplitPdfToolScreen(
                                                 },
                                                 singleLine = true,
                                                 isError = customRangeInput.isNotBlank() && rangeInputValidation.second != null,
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .testTag("split_custom_range_input")
@@ -777,7 +777,7 @@ internal fun SplitPdfToolScreen(
                                                     }
                                                 },
                                                 enabled = customRangeInput.isNotBlank() && rangeInputValidation.first != null && !isExecuting,
-                                                shape = RoundedCornerShape(14.dp),
+                                                shape = RoundedCornerShape(12.dp),
                                                 colors = ButtonDefaults.buttonColors(
                                                     containerColor = palette.primaryBlue,
                                                     contentColor = Color.White,
@@ -888,7 +888,7 @@ internal fun SplitPdfToolScreen(
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                             singleLine = true,
                                             isError = equalPartsValidation.second != null,
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .testTag("split_equal_parts_input")
@@ -914,7 +914,7 @@ internal fun SplitPdfToolScreen(
                     if (splitPlans.isNotEmpty() && activeValidationError == null) {
                         item(key = "split_summary_card") {
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 color = palette.cardSurface,
                                 shadowElevation = 1.dp,
                                 border = BorderStroke(1.dp, palette.primaryBlue.copy(alpha = 0.25f)),
@@ -1519,7 +1519,7 @@ internal fun ExtractPagesPdfToolScreen(
                                     },
                                     singleLine = true,
                                     isError = pagesExpressionInput.isNotBlank() && validationError != null,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("extract_pages_input")
@@ -1574,7 +1574,7 @@ internal fun ExtractPagesPdfToolScreen(
                                     val selected = outputMode == mode
                                     Surface(
                                         onClick = { outputMode = mode },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = if (selected) palette.primaryBlue.copy(alpha = 0.10f) else palette.chipSurface,
                                         border = BorderStroke(
                                             width = 1.dp,

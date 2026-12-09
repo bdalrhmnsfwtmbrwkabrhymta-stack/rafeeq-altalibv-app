@@ -432,7 +432,7 @@ fun UserProfileTabSection(
 
             // Switch / Register Account Card
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
                 modifier = Modifier
@@ -460,7 +460,7 @@ fun UserProfileTabSection(
 
             // Onboarding Tour Card
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
                 modifier = Modifier
@@ -490,7 +490,7 @@ fun UserProfileTabSection(
 
             // Re-run Account Setup & Onboarding
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
                 modifier = Modifier
@@ -626,7 +626,7 @@ fun ThemeAndColorsTabSection(
                     OutlinedButton(
                         onClick = { viewModel.setAppThemePreset(presetId) },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = if (isSelected) ButtonDefaults.outlinedButtonColors(containerColor = color.copy(alpha = 0.15f)) else ButtonDefaults.outlinedButtonColors(),
                         border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
@@ -645,7 +645,7 @@ fun ThemeAndColorsTabSection(
                     OutlinedButton(
                         onClick = { viewModel.setAppThemePreset(presetId) },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = if (isSelected) ButtonDefaults.outlinedButtonColors(containerColor = color.copy(alpha = 0.15f)) else ButtonDefaults.outlinedButtonColors(),
                         border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
@@ -753,7 +753,7 @@ fun VoiceLanguageSettingsCard(
                 val isSelected = currentVoiceLang == lang
                 val isPreviewing = previewingLang == lang
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                     } else {
@@ -825,7 +825,7 @@ fun VoiceLanguageSettingsCard(
 
                         OutlinedButton(
                             onClick = { viewModel.previewVoiceLanguageSample(lang) },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                             modifier = Modifier.testTag("voice_lang_sample_btn_${lang.code}")
                         ) {
@@ -847,7 +847,7 @@ fun VoiceLanguageSettingsCard(
 
             if (!voiceWarning.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = Color(0xFFFEF2F2),
                     border = BorderStroke(1.dp, Color(0xFFFECACA)),
                     modifier = Modifier.fillMaxWidth()
@@ -919,7 +919,7 @@ fun NotificationProtectionTabSection(
                 OutlinedButton(
                     onClick = { onNavigate("notification_reliability_check") },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
                     Icon(Icons.Default.FactCheck, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1051,7 +1051,7 @@ private fun PermissionStatusRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(if (isOk) Color(0xFF10B981).copy(alpha = 0.10f) else Color(0xFFEF4444).copy(alpha = 0.10f))
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
