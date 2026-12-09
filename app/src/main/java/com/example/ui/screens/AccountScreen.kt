@@ -36,8 +36,7 @@ fun AccountScreen(
     val displayPhotoUrl = userSettings.photoUrl.ifBlank { firebaseUser?.photoUrl?.toString().orEmpty() }
     val displayPhone = userSettings.phoneNumber.ifBlank { userSettings.whatsappNumber }
     val displayEmail = userSettings.userGmail.ifBlank { firebaseUser?.email.orEmpty() }
-    var showNameDialog by remember { mutableStateOf(false) }
-    var nameDraft by remember { mutableStateOf("") }
+    var nameDraft by remember(userSettings.userName) { mutableStateOf(userSettings.userName) }
 
     Scaffold(
         containerColor = BackgroundLight
@@ -157,15 +156,10 @@ fun AccountScreen(
             item { AccountSectionTitle("الملف الشخصي") }
 
             item {
-                AccountOptionCard(
-                    title = "الاسم الظاهر",
-                    subtitle = userSettings.userName.ifBlank { "اضغط لكتابة اسمك" },
-                    icon = Icons.Default.Badge,
-                    color = EmeraldPrimary,
-                    onClick = {
-                        nameDraft = userSettings.userName
-                        showNameDialog = true
-                    }
+                AccountNameEditor(
+                    draft = nameDraft,
+                    onDraftChange = { nameDraft = it },
+                    onSave = { viewModel.setUserName(nameDraft.trim()) }
                 )
             }
 
@@ -304,18 +298,6 @@ fun AccountScreen(
                 )
             }
         }
-    }
-
-    if (showNameDialog) {
-        AccountNameDialog(
-            draft = nameDraft,
-            onDraftChange = { nameDraft = it },
-            onSave = {
-                viewModel.setUserName(nameDraft.trim())
-                showNameDialog = false
-            },
-            onDismiss = { showNameDialog = false }
-        )
     }
 }
 
@@ -462,8 +444,7 @@ private fun AccountSwitchRow(
             }
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary)
+                onCheckedChange = onCheckedChange
             )
         }
     }
@@ -515,48 +496,62 @@ private fun AccountDisabledRow(
 }
 
 @Composable
-private fun AccountNameDialog(
+private fun AccountNameEditor(
     draft: String,
     onDraftChange: (String) -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit
+    onSave: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color.White,
-        title = {
-            Text(
-                text = "الاسم الظاهر",
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
-        },
-        text = {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, SurfaceBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 5.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Premium3DIcon(
+                    icon = Icons.Default.Badge,
+                    primaryColor = EmeraldPrimary,
+                    containerSize = 42.dp,
+                    iconSize = 20.dp
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "الاسم الظاهر",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             OutlinedTextField(
                 value = draft,
                 onValueChange = onDraftChange,
                 singleLine = true,
-                label = { Text("اكتب اسمك") },
                 shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = EmeraldPrimary,
-                    unfocusedBorderColor = SurfaceBorder,
-                    focusedLabelColor = EmeraldPrimary
-                ),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = { Text("اكتب اسمك", fontSize = 13.sp, color = TextMuted) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("account_display_name_field")
             )
-        },
-        confirmButton = {
-            TextButton(onClick = onSave) {
-                Text("حفظ", color = EmeraldPrimary, fontWeight = FontWeight.Bold)
-            }
-        },
-        cancelButton = {
-            TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = TextSecondary)
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Button(
+                    onClick = onSave,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 0.dp),
+                    modifier = Modifier.heightIn(min = 40.dp)
+                ) {
+                    Text("حفظ الاسم", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
             }
         }
-    )
+    }
 }
