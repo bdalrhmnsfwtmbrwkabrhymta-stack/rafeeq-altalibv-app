@@ -426,67 +426,22 @@ internal fun CompressPdfToolScreen(
                                             color = palette.textSecondary
                                         )
 
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Button(
-                                                onClick = { openPdfUri(context, outcome.savedFile.openUri) },
-                                                shape = RoundedCornerShape(16.dp),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = palette.primaryBlue,
-                                                    contentColor = Color.White
-                                                ),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 48.dp)
-                                                    .testTag("compress_pdf_open_result_button")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.OpenInNew,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
+                                        FileToolActionPair(
+                                            palette = palette,
+                                            primaryLabel = "فتح الملف",
+                                            primaryIcon = Icons.Default.OpenInNew,
+                                            onPrimary = { openPdfUri(context, outcome.savedFile.openUri) },
+                                            secondaryLabel = "فتح المجلد",
+                                            secondaryIcon = Icons.Default.FolderOpen,
+                                            onSecondary = {
+                                                openResalaDownloadsFolder(
+                                                    context = context,
+                                                    firstFileUri = outcome.savedFile.openUri
                                                 )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    text = "فتح الملف",
-                                                    fontFamily = AlexandriaFontFamily,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.5.sp
-                                                )
-                                            }
-
-                                            OutlinedButton(
-                                                onClick = {
-                                                    openResalaDownloadsFolder(
-                                                        context = context,
-                                                        firstFileUri = outcome.savedFile.openUri
-                                                    )
-                                                },
-                                                shape = RoundedCornerShape(16.dp),
-                                                border = BorderStroke(1.2.dp, palette.primaryBlue),
-                                                colors = ButtonDefaults.outlinedButtonColors(
-                                                    contentColor = palette.primaryBlue
-                                                ),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 48.dp)
-                                                    .testTag("compress_pdf_open_folder_button")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.FolderOpen,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    text = "فتح المجلد",
-                                                    fontFamily = AlexandriaFontFamily,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.5.sp
-                                                )
-                                            }
-                                        }
+                                            },
+                                            primaryTestTag = "compress_pdf_open_result_button",
+                                            secondaryTestTag = "compress_pdf_open_folder_button"
+                                        )
                                     }
                                 }
                             }

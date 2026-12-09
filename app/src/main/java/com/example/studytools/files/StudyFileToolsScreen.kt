@@ -799,6 +799,82 @@ internal fun FileToolScreenTopBar(
 }
 
 @Composable
+internal fun FileToolActionPair(
+    palette: FileToolsPalette,
+    primaryLabel: String,
+    primaryIcon: ImageVector,
+    onPrimary: () -> Unit,
+    secondaryLabel: String,
+    secondaryIcon: ImageVector,
+    onSecondary: () -> Unit,
+    primaryTestTag: String? = null,
+    secondaryTestTag: String? = null
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Button(
+            onClick = onPrimary,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.primaryBlue,
+                contentColor = Color.White
+            ),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .then(if (primaryTestTag != null) Modifier.testTag(primaryTestTag) else Modifier)
+        ) {
+            Icon(
+                imageVector = primaryIcon,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = primaryLabel,
+                fontFamily = AlexandriaFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        OutlinedButton(
+            onClick = onSecondary,
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.2.dp, palette.primaryBlue),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = palette.primaryBlue
+            ),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .then(if (secondaryTestTag != null) Modifier.testTag(secondaryTestTag) else Modifier)
+        ) {
+            Icon(
+                imageVector = secondaryIcon,
+                contentDescription = null,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = secondaryLabel,
+                fontFamily = AlexandriaFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 internal fun FileToolEmptyState(
     palette: FileToolsPalette,
     icon: ImageVector,
