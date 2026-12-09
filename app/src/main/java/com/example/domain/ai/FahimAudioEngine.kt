@@ -8,12 +8,18 @@ import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -266,10 +272,11 @@ open class FahimAudioEngine(private val context: Context) {
     }
 
     /**
-     * يقسم النص الطويل على حدود الجمل بحد أقصى لطول الطلب، ويشغل كل جملة بالتتابع:
-     * 1. يبحث في كاش الديسك SHA-256(text + language + voice) أو يطلب `gemini-3.8-flash-lite-tts` عبر Firebase AI Logic.
-     * 2. عند عدم توفر الإنترنت أو فشل الطلب، يرجع لـ Android TextToSpeech المحلي بنفس اللغة المختارة،
-     *    وإذا كانت اللغة غير متاحة على الجهاز يعرض رسالة واضحة للمستخدم.
+     * يشغّل النص كاملاً بصوت واحد من أوله لآخره (لا تبديل للصوت داخل نفس الإجابة):
+     * 1. تُولَّد الجملة الأولى — مع إعادة المحاولة على المسار الجيد — قبل بدء أي تشغيل، وهي التي تحدد صوت الإجابة كلها.
+     * 2. إن فشلت الجملة الأولى بعد كل المحاولات، تتحول الإجابة كلها إلى صوت الجهاز قبل أن يبدأ الصوت، ويُسجَّل السبب.
+     * 3. أثناء تشغيل كل جملة تُجهَّز الجملة التالية في الخلفية، فإعادة المحاولة تختبئ خلف الصوت الجاري.
+     * 4. إذا فشلت جملة في منتصف الإجابة بعد كل المحاولات، تُسجَّل جملتها وسببها وتُتخطى وحدها، ويستمر باقي الإجابة بنفس الصوت.
      */
     private suspend fun speakLiteralTextInternal(
         literalText: String,
@@ -278,31 +285,36 @@ open class FahimAudioEngine(private val context: Context) {
         gender: FahimVoiceGender,
         speed: Float,
         stepIndexForCallback: Int
-    ) {
+    ) = coroutineScope {
         val sentenceChunks = neuralTtsClient.splitTextOnSentenceBoundaries(
             text = literalText,
             maxCharsPerRequest = EdgeNeuralTtsClient.MAX_CHARS_PER_TTS_REQUEST
         )
-        if (sentenceChunks.isEmpty()) return
+        if (sentenceChunks.isEmpty()) return@coroutineScope
 
-        var notifiedMissingDeviceVoice = false
+        val includeStyleInstruction =
+            (dialect == FahimDialect.EGYPTIAN || language != AppVoiceLanguage.ARABIC_EG)
 
-        for ((chunkIdx, chunk) in sentenceChunks.withIndex()) {
-            var playedWav = false
-            val wavResult = neuralTtsClient.synthesizeChunkToWavFile(
-                literalChunkText = chunk,
-                language = language,
-                gender = gender,
-                includeStyleInstruction = (dialect == FahimDialect.EGYPTIAN || language != AppVoiceLanguage.ARABIC_EG)
+        // 1) الجملة الأولى تقرر صوت الإجابة كلها.
+        val firstWav = synthesizeNeuralChunkWithRetries(
+            text = sentenceChunks.first(),
+            language = language,
+            gender = gender,
+            includeStyleInstruction = includeStyleInstruction,
+            chunkIdx = 0,
+            chunkCount = sentenceChunks.size
+        )
+
+        if (firstWav == null) {
+            Log.w(
+                VOICE_TAG,
+                "Neural TTS unavailable for the whole answer; using device voice before playback starts " +
+                    "(chunks=${sentenceChunks.size}, language=${language.code}, " +
+                    "reason=${neuralTtsClient.lastFailureReason ?: "unknown"})"
             )
-            if (wavResult != null) {
-                val (wavFile, label) = wavResult
-                _activeEngineLabel.value = label
-                playedWav = playAudioFileAndAwait(wavFile, speed)
-            }
-
-            if (!playedWav) {
-                _activeEngineLabel.value = "صوت الجهاز المحلي (${language.labelAr})"
+            _activeEngineLabel.value = "صوت الجهاز المحلي (${language.labelAr})"
+            var notifiedMissingDeviceVoice = false
+            for ((chunkIdx, chunk) in sentenceChunks.withIndex()) {
                 val ok = speakViaAndroidTtsAndAwait(
                     text = chunk,
                     language = language,
@@ -311,11 +323,120 @@ open class FahimAudioEngine(private val context: Context) {
                     stepIdx = stepIndexForCallback * 100 + chunkIdx,
                     showMissingWarning = !notifiedMissingDeviceVoice
                 )
-                if (!ok) {
-                    notifiedMissingDeviceVoice = true
+                if (!ok) notifiedMissingDeviceVoice = true
+            }
+            return@coroutineScope
+        }
+
+        // 2) تجهيز الجملة التالية في الخلفية أثناء تشغيل الجملة الحالية.
+        var prefetched: Deferred<Pair<File, String>?>? =
+            if (sentenceChunks.size > 1) {
+                async {
+                    synthesizeNeuralChunkWithRetries(
+                        text = sentenceChunks[1],
+                        language = language,
+                        gender = gender,
+                        includeStyleInstruction = includeStyleInstruction,
+                        chunkIdx = 1,
+                        chunkCount = sentenceChunks.size
+                    )
+                }
+            } else {
+                null
+            }
+
+        var currentWav: Pair<File, String>? = firstWav
+        for (chunkIdx in sentenceChunks.indices) {
+            val wav = currentWav
+            if (wav != null) {
+                _activeEngineLabel.value = wav.second
+                val played = playAudioFileAndAwait(wav.first, speed)
+                if (!played) {
+                    // ملف تالف أو مشغّل فشل: احذفه من الكاش حتى يُعاد توليده لاحقاً، ولا نغيّر الصوت داخل الإجابة.
+                    runCatching { wav.first.delete() }
+                    Log.w(
+                        VOICE_TAG,
+                        "Playback failed on chunk ${chunkIdx + 1}/${sentenceChunks.size}; kept the same voice and dropped the bad cached file"
+                    )
+                }
+            } else {
+                Log.w(
+                    VOICE_TAG,
+                    "Skipped audio for chunk ${chunkIdx + 1}/${sentenceChunks.size} to keep one voice for the answer " +
+                        "(reason=${neuralTtsClient.lastFailureReason ?: "unknown"})"
+                )
+            }
+
+            if (chunkIdx + 1 < sentenceChunks.size) {
+                currentWav = prefetched?.await()
+                val nextToPrefetch = chunkIdx + 2
+                prefetched = if (nextToPrefetch < sentenceChunks.size) {
+                    async {
+                        synthesizeNeuralChunkWithRetries(
+                            text = sentenceChunks[nextToPrefetch],
+                            language = language,
+                            gender = gender,
+                            includeStyleInstruction = includeStyleInstruction,
+                            chunkIdx = nextToPrefetch,
+                            chunkCount = sentenceChunks.size
+                        )
+                    }
+                } else {
+                    null
                 }
             }
         }
+    }
+
+    /**
+     * محاولات متعددة على المسار الجيد قبل أي تفكير في البديل، مع تسجيل سبب كل فشل.
+     * كاش الديسك يُرجع الملف فوراً عند وجوده، فالمحاولة الثانية بعد الفشل لا تكرر طلباً ناجحاً.
+     */
+    private suspend fun synthesizeNeuralChunkWithRetries(
+        text: String,
+        language: AppVoiceLanguage,
+        gender: FahimVoiceGender,
+        includeStyleInstruction: Boolean,
+        chunkIdx: Int,
+        chunkCount: Int
+    ): Pair<File, String>? {
+        val startedAt = System.currentTimeMillis()
+        for ((attempt, waitMs) in NEURAL_RETRY_DELAYS_MS.withIndex()) {
+            if (waitMs > 0L) delay(waitMs)
+            if (!currentCoroutineContext().isActive) return null
+            if (attempt > 0 && System.currentTimeMillis() - startedAt > NEURAL_RETRY_TOTAL_BUDGET_MS) {
+                Log.w(
+                    VOICE_TAG,
+                    "Neural TTS retry budget exhausted for chunk ${chunkIdx + 1}/$chunkCount " +
+                        "after ${System.currentTimeMillis() - startedAt}ms"
+                )
+                return null
+            }
+
+            val result = neuralTtsClient.synthesizeChunkToWavFile(
+                literalChunkText = text,
+                language = language,
+                gender = gender,
+                includeStyleInstruction = includeStyleInstruction
+            )
+            if (result != null) {
+                if (attempt > 0) {
+                    Log.i(
+                        VOICE_TAG,
+                        "Neural TTS recovered on attempt ${attempt + 1} for chunk " +
+                            "${chunkIdx + 1}/$chunkCount"
+                    )
+                }
+                return result
+            }
+            Log.w(
+                VOICE_TAG,
+                "Neural TTS attempt ${attempt + 1}/${NEURAL_RETRY_DELAYS_MS.size} failed for chunk " +
+                    "${chunkIdx + 1}/$chunkCount (len=${text.length}, " +
+                    "reason=${neuralTtsClient.lastFailureReason ?: "unknown"})"
+            )
+        }
+        return null
     }
 
     private suspend fun playRemoteTtsAndAwait(
@@ -584,6 +705,17 @@ open class FahimAudioEngine(private val context: Context) {
     }
 
     companion object {
+        private const val VOICE_TAG = "FahimVoice"
+
+        /**
+         * انتظار متزايد بين محاولات الصوت العصبي: ~13.5 ثانية إجمالاً على المسار الجيد
+         * قبل أن يُعدّ الطلب فاشلاً فعلاً.
+         */
+        private val NEURAL_RETRY_DELAYS_MS = longArrayOf(0L, 700L, 1_800L, 4_000L, 7_000L)
+
+        /** سقف زمني لكل جملة حتى لا يطول الصمت إذا كان الاتصال معلقاً. */
+        private const val NEURAL_RETRY_TOTAL_BUDGET_MS = 25_000L
+
         @Volatile
         private var sharedInstance: FahimAudioEngine? = null
 
