@@ -644,9 +644,10 @@ private fun HubGridToolCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = tool.title,
-                        style = PdfTypography.uiTitle(14.5.sp, FontWeight.Bold),
+                        style = PdfTypography.uiTitle(14.sp, FontWeight.Bold),
                         color = PdfStudioColors.titleText(),
-                        maxLines = 1,
+                        maxLines = 2,
+                        minLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(2.dp))
