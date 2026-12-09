@@ -651,7 +651,7 @@ fun DashboardContent(
                 // Feature 4
                 DashboardListItem(
                     title = "مسار التعلم",
-                    subtitle = "متقن ٣٠ مفتوح ٢٥٦ مقفول",
+                    subtitle = "مسار كامل من الحروف لحد B2 — بيتفتح معاك",
                     icon = Icons.Default.Timeline,
                     iconBg = Color(0xFFFAF5FF),
                     iconColor = Color(0xFF9333EA),
@@ -661,7 +661,7 @@ fun DashboardContent(
                 // Feature 5
                 DashboardListItem(
                     title = "خريطة القواعد",
-                    subtitle = "متقن من ٨٨ قاعدة مفتوح",
+                    subtitle = "قواعد مستواك مرتّبة خطوة بخطوة",
                     icon = Icons.Default.Schema,
                     iconBg = Color(0xFFF0FDFA),
                     iconColor = Color(0xFF0D9488),
@@ -671,7 +671,7 @@ fun DashboardContent(
                 // Feature 6
                 DashboardListItem(
                     title = "الكلمات",
-                    subtitle = "٥٧١ كلمة في القاموس — بتفتح مع المسار",
+                    subtitle = "قاموس مدمج — الكلمات بتفتح مع المسار",
                     icon = Icons.Default.AutoStories,
                     iconBg = Color(0xFFECFEFF),
                     iconColor = Color(0xFF0891B2),
@@ -681,7 +681,7 @@ fun DashboardContent(
                 // Feature 7
                 DashboardListItem(
                     title = "النطق",
-                    subtitle = "متقن من ٢ صوت • مفتوح",
+                    subtitle = "أصوات إنجليزية بتمارين نطق",
                     icon = Icons.Default.RecordVoiceOver,
                     iconBg = Color(0xFFFFF1F2),
                     iconColor = Color(0xFFE11D48),
@@ -691,7 +691,7 @@ fun DashboardContent(
                 // Feature 8
                 DashboardListItem(
                     title = "الاستماع",
-                    subtitle = "متقن من ٢٥ درس • مفتوح",
+                    subtitle = "دروس استماع بأسئلة فهم",
                     icon = Icons.Default.Headset,
                     iconBg = Color(0xFFF8FAFC),
                     iconColor = Color(0xFF475569),
@@ -701,7 +701,7 @@ fun DashboardContent(
                 // Feature 9
                 DashboardListItem(
                     title = "التحدث",
-                    subtitle = "متقن من ٢٤ موقف • مفتوح",
+                    subtitle = "مواقف محادثة حقيقية بالصوت",
                     icon = Icons.Default.Forum,
                     iconBg = Color(0xFFFAF5FF),
                     iconColor = Color(0xFF7C5CFC),
@@ -711,7 +711,7 @@ fun DashboardContent(
                 // Feature 10
                 DashboardListItem(
                     title = "القراءة",
-                    subtitle = "متقن من ٢٢ قصة • ٣ مفتوح",
+                    subtitle = "قصص قراءة بمستوى متدرّج",
                     icon = Icons.Default.MenuBook,
                     iconBg = Color(0xFFFDF2F8),
                     iconColor = Color(0xFFDB2777),
@@ -721,7 +721,7 @@ fun DashboardContent(
                 // Feature 11
                 DashboardListItem(
                     title = "الكتابة",
-                    subtitle = "متقن من ٢ موضوع • مفتوح",
+                    subtitle = "مواضيع كتابة بتصحيح فوري",
                     icon = Icons.Default.HistoryEdu,
                     iconBg = Color(0xFFFFFBEB),
                     iconColor = Color(0xFFD97706),
