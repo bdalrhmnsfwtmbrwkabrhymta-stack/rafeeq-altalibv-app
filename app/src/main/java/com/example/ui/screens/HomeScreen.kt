@@ -55,6 +55,15 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
 import com.example.ui.screens.ai.SecretDeveloperControlDialogs
 import com.example.ui.theme.CURATED_ACCENT_CHOICES
+import com.example.ui.theme.SurfaceBorder
+import com.example.ui.theme.ToolsOrangePrimary
+import com.example.ui.theme.ToolsOrangeContainer
+import com.example.ui.theme.LibraryBluePrimary
+import com.example.ui.theme.LibraryBlueContainer
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.PastelPurple
+import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.DisplayArabicFontFamily
 import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import com.example.ui.theme.ReadexProFontFamily
@@ -684,135 +693,118 @@ fun HomeScreen(
                 // ----------------------------------------------------------
                 // 5B. STUDY TOOLS HUB FEATURED CARD («أَدَوَاتُ المُذَاكَرَة» - 8 Tools)
                 // ----------------------------------------------------------
-                Surface(
-                    onClick = { onNavigate("study_tools") },
-                    shape = RoundedCornerShape(24.dp),
-                    color = if (isDarkTheme) Color(0xFF101B2D) else Color(0xFF0F172A),
-                    shadowElevation = 6.dp,
-                    border = BorderStroke(1.dp, Color(0xFFE6B34B).copy(alpha = 0.35f)),
+                // ----------------------------------------------------------
+                // 5B. STUDY TOOLS: square tiles grid (one tile per tool)
+                // ----------------------------------------------------------
+                val studyToolQuickItems = remember {
+                    listOf(
+                        Triple("مؤقت المذاكرة", "study_timer", Icons.Default.Timer),
+                        Triple("حاسبة المواريث", "study_inheritance", Icons.Default.Balance),
+                        Triple("الإعراب الذكي", "study_irab", Icons.Default.AutoAwesome),
+                        Triple("القاموس الشامل", "study_dictionary", Icons.Default.AutoStories),
+                        Triple("الماسح الذكي", "study_scanner", Icons.Default.DocumentScanner),
+                        Triple("ملفات وPDF", "study_files", Icons.Default.PictureAsPdf),
+                        Triple("المترجم", "study_translator", Icons.Default.Translate),
+                        Triple("المعدل والوحدات", "study_gpa", Icons.Default.Calculate)
+                    )
+                }
+                val studyToolTileColors = remember {
+                    listOf(
+                        ToolsOrangePrimary to ToolsOrangeContainer,
+                        LibraryBluePrimary to LibraryBlueContainer,
+                        EmeraldPrimary to EmeraldContainer,
+                        VibrantPurple to PastelPurple
+                    )
+                }
+
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("home_study_tools_card")
+                        .testTag("home_study_tools_card"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        Text(
+                            text = "أدوات المذاكرة",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            onClick = { onNavigate("study_tools") },
+                            shape = RoundedCornerShape(50),
+                            color = ToolsOrangeContainer
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(15.dp))
-                                        .background(Color(0xFFE6B34B).copy(alpha = 0.18f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.DashboardCustomize,
-                                        contentDescription = "أدوات المذاكرة",
-                                        tint = Color(0xFFE6B34B),
-                                        modifier = Modifier.size(26.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "أدوات المذاكرة",
-                                        fontFamily = HeaderBrandAmiriFontFamily,
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFE6B34B)
-                                    )
-                                    Text(
-                                        text = "٨ أدوات بتساعدك وانت بتذاكر",
-                                        fontFamily = DisplayArabicFontFamily,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Color(0xFFCBD5E1)
-                                    )
-                                }
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color(0xFF0F62FE)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "افتح الكل",
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = "فتح أدوات المذاكرة",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        val studyToolQuickItems = remember {
-                            listOf(
-                                Triple("مؤقت المذاكرة", "study_timer", Icons.Default.Timer),
-                                Triple("حاسبة المواريث", "study_inheritance", Icons.Default.Balance),
-                                Triple("الإعراب الذكي", "study_irab", Icons.Default.AutoAwesome),
-                                Triple("القاموس الشامل", "study_dictionary", Icons.Default.AutoStories),
-                                Triple("الماسح الذكي", "study_scanner", Icons.Default.DocumentScanner),
-                                Triple("ملفات وPDF", "study_files", Icons.Default.PictureAsPdf),
-                                Triple("المترجم", "study_translator", Icons.Default.Translate),
-                                Triple("المعدل والوحدات", "study_gpa", Icons.Default.Calculate)
+                            Text(
+                                text = "افتح الكل",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ToolsOrangePrimary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
+                    }
+
+                    studyToolQuickItems.chunked(4).forEach { rowItems ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            studyToolQuickItems.forEach { (label, route, icon) ->
+                            rowItems.forEachIndexed { index, (label, route, icon) ->
+                                val palette = studyToolTileColors[
+                                    (studyToolQuickItems.indexOfFirst { it.second == route }) % studyToolTileColors.size
+                                ]
                                 Surface(
                                     onClick = { onNavigate(route) },
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = Color.White.copy(alpha = 0.08f),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (isDarkTheme) Color(0xFF13203A) else Color.White,
+                                    border = BorderStroke(1.dp, SurfaceBorder.copy(alpha = 0.7f)),
                                     modifier = Modifier
-                                        .defaultMinSize(minHeight = 48.dp)
+                                        .weight(1f)
+                                        .aspectRatio(1f)
                                         .testTag("home_quick_$route")
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(6.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
                                     ) {
-                                        Icon(
-                                            imageVector = icon,
-                                            contentDescription = label,
-                                            tint = Color(0xFFE6B34B),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(RoundedCornerShape(11.dp))
+                                                .background(palette.second),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = icon,
+                                                contentDescription = label,
+                                                tint = palette.first,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
                                         Text(
                                             text = label,
-                                            fontSize = 12.5.sp,
+                                            fontSize = 10.5.sp,
+                                            lineHeight = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = Color.White
+                                            color = TextPrimary,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                     }
                                 }
+                            }
+                            repeat(4 - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
