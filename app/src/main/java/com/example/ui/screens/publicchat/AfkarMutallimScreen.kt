@@ -482,33 +482,11 @@ fun AfkarMutallimScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = colorScheme.primaryContainer,
-                                    modifier = Modifier.size(72.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.Lightbulb,
-                                            contentDescription = null,
-                                            tint = colorScheme.primary,
-                                            modifier = Modifier.size(34.dp)
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(14.dp))
-                                Text(
-                                    text = "لسه مفيش أفكار — اكتب أول فكرة",
-                                    style = typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = colorScheme.onBackground,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "شارك طريقة مذاكرة، نصيحة تنظيم وقت، أو فكرة مفيدة مع زملائك في مجتمع متعلم.",
-                                    style = typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
+                                com.example.ui.components.AppEmptyState(
+                                    icon = Icons.Default.Lightbulb,
+                                    title = "لسه مفيش أفكار",
+                                    message = "شارك طريقة مذاكرة، نصيحة تنظيم وقت، أو فكرة مفيدة مع زملائك في مجتمع متعلم.",
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }

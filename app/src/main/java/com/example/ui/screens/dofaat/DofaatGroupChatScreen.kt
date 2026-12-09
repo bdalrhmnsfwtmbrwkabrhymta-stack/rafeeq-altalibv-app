@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -470,27 +471,15 @@ fun DofaatGroupChatScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(28.dp),
+                                .padding(20.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(text = group.emoji, fontSize = 36.sp)
-                                Text(
-                                    text = "لسه مفيش رسايل — ابدأ أول رسالة",
-                                    style = typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    text = "أرسل رسالة نصية أو صوتية، أو شارك كود الدعوة (${group.inviteCode}) مع زملائك.",
-                                    style = typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                            com.example.ui.components.AppEmptyState(
+                                icon = Icons.Default.ChatBubbleOutline,
+                                title = "لسه مفيش رسايل",
+                                message = "أرسل رسالة نصية أو صوتية، أو شارك كود الدعوة (${group.inviteCode}) مع زملائك.",
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
 
