@@ -144,6 +144,7 @@ fun DownloadCenterScreen(
     var diagnosticTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var detailsTarget by remember { mutableStateOf<DownloadEntity?>(null) }
     var activePlayerItem by remember { mutableStateOf<DownloadEntity?>(null) }
+    var browserUrl by remember { mutableStateOf<String?>(null) }
 
     val notificationPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -201,6 +202,20 @@ fun DownloadCenterScreen(
             title = item.title,
             mediaUriString = mediaUri,
             onBack = { activePlayerItem = null }
+        )
+        return
+    }
+
+    val activeBrowserUrl = browserUrl
+    if (activeBrowserUrl != null) {
+        InAppBrowserScreen(
+            initialUrl = activeBrowserUrl,
+            onNavigateBack = { browserUrl = null },
+            onDownloadRequested = { detectedUrl ->
+                browserUrl = null
+                ensureRuntimePermissions()
+                vm.startExtraction(detectedUrl)
+            }
         )
         return
     }
@@ -269,6 +284,12 @@ fun DownloadCenterScreen(
                         }
                     },
                     actions = {
+                        IconButton(
+                            onClick = { browserUrl = "https://www.google.com" },
+                            modifier = Modifier.testTag("smart_download_browser_btn")
+                        ) {
+                            Icon(Icons.Default.Public, contentDescription = "المتصفح الداخلي")
+                        }
                         IconButton(
                             onClick = { showSettingsSheet = true },
                             modifier = Modifier.testTag("smart_download_settings_btn")
@@ -594,10 +615,9 @@ fun DownloadCenterScreen(
                             }) { Text("تسجيل دخول") }
                         }
                         TextButton(onClick = {
+                            val target = state.url
                             vm.dismissExtractionSheet()
-                            runCatching {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(state.url)))
-                            }
+                            browserUrl = target
                         }) { Text("فتح في المتصفح") }
                     }
                 }
