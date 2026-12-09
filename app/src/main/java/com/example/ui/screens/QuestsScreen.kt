@@ -745,20 +745,16 @@ fun QuestsListTab(
                         .padding(top = 40.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "🎯", fontSize = 42.sp)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = if (isEnglish) "No quests found in this category!" else "لا توجد مهام في هذا التصنيف حالياً!",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (isEnglish) "Tap '+ New Quest' to create your first mission" else "اضغط على '+ مهمة جديدة' لإنشاء هدفك التالي",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    com.example.ui.components.AppEmptyState(
+                        icon = androidx.compose.material.icons.Icons.Default.EmojiEvents,
+                        title = if (isEnglish) "No quests in this category" else "لا توجد مهام في هذا التصنيف حالياً",
+                        message = if (isEnglish) {
+                            "Tap '+ New Quest' to create your first mission."
+                        } else {
+                            "اضغط على «+ مهمة جديدة» لإنشاء هدفك التالي."
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         } else {
