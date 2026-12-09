@@ -140,7 +140,7 @@ fun HeaderCard(
                             text = "رحلتك نحو التفوق والتميز الدراسي 🚀",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF64748B),
+                            color = com.example.ui.theme.HawasTextSlate,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -168,8 +168,8 @@ fun HeaderCard(
             Surface(
                 onClick = onNavigateToGradeSelection,
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF8FAFC),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                color = com.example.ui.theme.HawasSurfaceSoft,
+                border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -252,7 +252,7 @@ fun HeaderCard(
                             text = "${currentQuoteIndex + 1}/${todayQuotes.size}",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF64748B)
+                            color = com.example.ui.theme.HawasTextSlate
                         )
 
                         IconButton(

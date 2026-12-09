@@ -53,8 +53,8 @@ fun AiWelcomeHeroCard(
                     .background(
                         when (selectedTab) {
                             0 -> Color(0xFF3B82F6)
-                            1 -> Color(0xFFF59E0B)
-                            else -> Color(0xFF10B981)
+                            1 -> com.example.ui.theme.VibrantAmber
+                            else -> com.example.ui.theme.VibrantEmerald
                         }
                     )
             ) {

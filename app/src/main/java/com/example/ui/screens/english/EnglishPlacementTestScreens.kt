@@ -133,7 +133,7 @@ fun PlacementTestIntroView(
         // Big Purple Button matching Screenshot 1
         Button(
             onClick = onStartQuiz,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C5CE7)),
+            colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.VibrantPurple),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 54.dp),
@@ -235,7 +235,7 @@ fun PlacementTestQuestionView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp),
-                color = Color(0xFF6C5CE7),
+                color = com.example.ui.theme.VibrantPurple,
                 trackColor = Color(0xFFEDE9FE)
             )
         }
@@ -273,7 +273,7 @@ fun PlacementTestQuestionView(
                 text = "السؤال ${currentIndex + 1} من $totalQuestions",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF64748B)
+                color = com.example.ui.theme.HawasTextSlate
             )
         }
 
@@ -336,7 +336,7 @@ fun PlacementTestQuestionView(
                     ),
                     border = BorderStroke(
                         width = if (isSelected) 2.dp else 1.2.dp,
-                        color = if (isSelected) Color(0xFF6C5CE7) else Color(0xFF1E293B)
+                        color = if (isSelected) com.example.ui.theme.VibrantPurple else Color(0xFF1E293B)
                     )
                 ) {
                     Box(
@@ -349,7 +349,7 @@ fun PlacementTestQuestionView(
                             text = optionText,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) Color(0xFF4338CA) else Color(0xFF0F172A)
+                            color = if (isSelected) Color(0xFF4338CA) else com.example.ui.theme.HawasTextDark
                         )
                     }
                 }
@@ -443,7 +443,7 @@ fun PlacementTestResultView(
             item {
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF6C5CE7)),
+                    colors = CardDefaults.cardColors(containerColor = com.example.ui.theme.VibrantPurple),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -512,7 +512,7 @@ fun PlacementTestResultView(
                                         text = "${result.overallPercentage}%",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = Color(0xFF6C5CE7)
+                                        color = com.example.ui.theme.VibrantPurple
                                     )
                                 }
                             }
@@ -526,7 +526,7 @@ fun PlacementTestResultView(
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -534,7 +534,7 @@ fun PlacementTestResultView(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFF6C5CE7), modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Info, contentDescription = null, tint = com.example.ui.theme.VibrantPurple, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "تعريف مستواك الحالي (${result.determinedLevel.cefrCode})",
@@ -554,13 +554,13 @@ fun PlacementTestResultView(
                         Divider(color = Color(0xFFF1F5F9))
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Flag, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Flag, contentDescription = null, tint = com.example.ui.theme.VibrantEmerald, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "من أين ستبدأ في التطبيق؟",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF10B981)
+                                color = com.example.ui.theme.VibrantEmerald
                             )
                         }
 
@@ -592,7 +592,7 @@ fun PlacementTestResultView(
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     border = BorderStroke(
                         1.dp,
-                        if (score.isPassed) Color(0xFF10B981).copy(alpha = 0.5f) else Color(0xFFE2E8F0)
+                        if (score.isPassed) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.5f) else com.example.ui.theme.HawasBorderSubtle
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -621,7 +621,7 @@ fun PlacementTestResultView(
                             Text(
                                 text = "${score.correctCount} من ${score.totalCount} أسئلة صحيحة (${score.percentage}%)",
                                 fontSize = 11.5.sp,
-                                color = Color(0xFF64748B)
+                                color = com.example.ui.theme.HawasTextSlate
                             )
                         }
 
@@ -644,7 +644,7 @@ fun PlacementTestResultView(
                                 color = when {
                                     score.isPassed -> Color(0xFF15803D)
                                     score.category == result.determinedLevel -> Color(0xFFB45309)
-                                    else -> Color(0xFF64748B)
+                                    else -> com.example.ui.theme.HawasTextSlate
                                 },
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
@@ -697,7 +697,7 @@ fun PlacementTestResultView(
                 ) {
                     Button(
                         onClick = onApplyAndStart,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C5CE7)),
+                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.VibrantPurple),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()

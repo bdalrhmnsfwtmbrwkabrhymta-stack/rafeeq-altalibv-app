@@ -68,7 +68,7 @@ fun FirebaseAuthFirestoreCard(
                         .size(44.dp)
                         .clip(CircleShape)
                         .background(
-                            if (firebaseUser != null) Color(0xFF10B981).copy(alpha = 0.15f)
+                            if (firebaseUser != null) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f)
                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                         ),
                     contentAlignment = Alignment.Center
@@ -76,7 +76,7 @@ fun FirebaseAuthFirestoreCard(
                     Icon(
                         imageVector = if (firebaseUser != null) Icons.Default.CloudDone else Icons.Default.CloudQueue,
                         contentDescription = "Cloud Status",
-                        tint = if (firebaseUser != null) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                        tint = if (firebaseUser != null) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -168,7 +168,7 @@ fun FirebaseAuthFirestoreCard(
 
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFF10B981).copy(alpha = 0.15f)
+                                color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -178,14 +178,14 @@ fun FirebaseAuthFirestoreCard(
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF10B981))
+                                            .background(com.example.ui.theme.VibrantEmerald)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "متصل 🟢",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF10B981)
+                                        color = com.example.ui.theme.VibrantEmerald
                                     )
                                 }
                             }

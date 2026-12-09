@@ -280,7 +280,7 @@ fun PrayerScreen(
                         IslamicHubTileSpec(
                             title = "الأذان",
                             subtitle = "اختيار الصوت وإعدادات التنبيه",
-                            auraPrimary = Color(0xFFF59E0B),
+                            auraPrimary = com.example.ui.theme.VibrantAmber,
                             auraSecondary = Color(0xFFFBBF24),
                             testTag = "islamic_card_adhan",
                             iconKind = IslamicCardIconKind.SPEAKER,
@@ -289,8 +289,8 @@ fun PrayerScreen(
                         IslamicHubTileSpec(
                             title = "القبلة",
                             subtitle = "بوصلة حية واتجاه الكعبة",
-                            auraPrimary = Color(0xFF64748B),
-                            auraSecondary = Color(0xFFF59E0B),
+                            auraPrimary = com.example.ui.theme.HawasTextSlate,
+                            auraSecondary = com.example.ui.theme.VibrantAmber,
                             testTag = "islamic_card_qibla",
                             iconKind = IslamicCardIconKind.KAABA,
                             section = IslamicSubSection.QIBLA
@@ -325,7 +325,7 @@ fun PrayerScreen(
                         IslamicHubTileSpec(
                             title = "حفظ القرآن",
                             subtitle = "حدد سورة وآيات واختبر حفظك",
-                            auraPrimary = Color(0xFF10B981),
+                            auraPrimary = com.example.ui.theme.VibrantEmerald,
                             auraSecondary = Color(0xFF34D399),
                             testTag = "islamic_card_hifz",
                             iconKind = IslamicCardIconKind.BOOK,
@@ -335,7 +335,7 @@ fun PrayerScreen(
                             title = "سجل الصلوات",
                             subtitle = "سجل كل صلاة وتابع سلسلتك",
                             auraPrimary = Color(0xFF14B8A6),
-                            auraSecondary = Color(0xFF10B981),
+                            auraSecondary = com.example.ui.theme.VibrantEmerald,
                             testTag = "islamic_card_prayer_log",
                             iconKind = IslamicCardIconKind.CLIPBOARD,
                             section = IslamicSubSection.PRAYER_LOG
@@ -344,7 +344,7 @@ fun PrayerScreen(
                             title = "تشخيص الأذان",
                             subtitle = "افحص صلاحيات الإشعارات والصوت",
                             auraPrimary = Color(0xFFEA580C),
-                            auraSecondary = Color(0xFF10B981),
+                            auraSecondary = com.example.ui.theme.VibrantEmerald,
                             testTag = "islamic_card_diagnostics",
                             iconKind = IslamicCardIconKind.WRENCH,
                             externalRoute = "notification_reliability_check"
@@ -353,7 +353,7 @@ fun PrayerScreen(
                             title = "القرآن الكريم",
                             subtitle = "افتح المصحف والتلاوات",
                             auraPrimary = primaryColor,
-                            auraSecondary = Color(0xFFF59E0B),
+                            auraSecondary = com.example.ui.theme.VibrantAmber,
                             testTag = "islamic_card_quran",
                             iconKind = IslamicCardIconKind.MUSHAF,
                             externalRoute = "quran"
@@ -435,7 +435,7 @@ fun PrayerScreen(
                                             fontFamily = CairoFontFamily,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Medium,
-                                            color = Color(0xFFE2E8F0)
+                                            color = com.example.ui.theme.HawasBorderSubtle
                                         )
                                     }
                                 }
@@ -2025,7 +2025,7 @@ fun CityAndLocationTabContent(
                         .fillMaxWidth()
                         .height(120.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0F172A)),
+                        .background(com.example.ui.theme.HawasTextDark),
                     contentAlignment = Alignment.Center
                 ) {
                     val gridLineColor = Color.White.copy(alpha = 0.15f)
@@ -2050,7 +2050,7 @@ fun CityAndLocationTabContent(
                         val makkahY = ((90.0 - 21.4225) / 180.0 * h).toFloat()
 
                         drawLine(qiblaColor.copy(alpha = 0.6f), Offset(pinX, pinY), Offset(makkahX, makkahY), strokeWidth = 2f)
-                        drawCircle(Color(0xFFF59E0B), radius = 6f, center = Offset(makkahX, makkahY))
+                        drawCircle(com.example.ui.theme.VibrantAmber, radius = 6f, center = Offset(makkahX, makkahY))
                         drawCircle(pinColor, radius = 8f, center = Offset(pinX, pinY))
                         drawCircle(Color.White, radius = 3f, center = Offset(pinX, pinY))
                     }

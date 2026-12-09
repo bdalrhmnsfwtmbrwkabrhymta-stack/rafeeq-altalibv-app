@@ -36,10 +36,10 @@ data class AccentThemeChoice(
 )
 
 val CURATED_ACCENT_CHOICES = listOf(
-    AccentThemeChoice("ROYAL_BLUE", "الأزرق الملكي", Color(0xFF2563EB)),
-    AccentThemeChoice("VIBRANT_PURPLE", "البنفسجي الحيوي", Color(0xFF6C5CE7)),
-    AccentThemeChoice("EMERALD", "الأخضر الزمردي", Color(0xFF10B981)),
-    AccentThemeChoice("AMBER", "الكهرماني", Color(0xFFF59E0B)),
+    AccentThemeChoice("ROYAL_BLUE", "الأزرق الملكي", com.example.ui.theme.AccentRoyalBlue),
+    AccentThemeChoice("VIBRANT_PURPLE", "البنفسجي الحيوي", com.example.ui.theme.VibrantPurple),
+    AccentThemeChoice("EMERALD", "الأخضر الزمردي", com.example.ui.theme.VibrantEmerald),
+    AccentThemeChoice("AMBER", "الكهرماني", com.example.ui.theme.VibrantAmber),
     AccentThemeChoice("CORAL", "المرجاني الدافئ", Color(0xFFFF6B6B))
 )
 
@@ -54,15 +54,15 @@ fun buildPresetColorScheme(
     return when (preset.uppercase()) {
         "ROYAL_BLUE", "BLUE_WHITE", "LIGHT_BLUE", "DEFAULT", "LIGHT", "" -> if (isDarkFallback) darkColorScheme(
             primary = Color(0xFF60A5FA),
-            onPrimary = Color(0xFF0F172A),
+            onPrimary = com.example.ui.theme.HawasTextDark,
             primaryContainer = Color(0xFF1E3A8A),
             onPrimaryContainer = Color(0xFFEFF6FF),
             secondary = Color(0xFF3B82F6),
             onSecondary = Color.White,
             background = Color(0xFF0B132B),
-            onBackground = Color(0xFFF8FAFC),
+            onBackground = com.example.ui.theme.HawasSurfaceSoft,
             surface = Color(0xFF1C2541),
-            onSurface = Color(0xFFF8FAFC),
+            onSurface = com.example.ui.theme.HawasSurfaceSoft,
             surfaceVariant = Color(0xFF2E3D66),
             onSurfaceVariant = Color(0xFFDBEAFE),
             outline = Color(0xFF60A5FA).copy(alpha = 0.4f),
@@ -74,76 +74,76 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFF1E3A8A),
             secondary = Color(0xFF1D4ED8),
             onSecondary = Color.White,
-            background = Color(0xFFF8FAFC),
+            background = com.example.ui.theme.HawasSurfaceSoft,
             onBackground = Color(0xFF0A0F1A),
             surface = Color(0xFFFFFFFF),
             onSurface = Color(0xFF0A0F1A),
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF334155),
             outline = Color(0xFFCBD5E1),
-            outlineVariant = Color(0xFFE2E8F0)
+            outlineVariant = com.example.ui.theme.HawasBorderSubtle
         )
         "VIBRANT_PURPLE" -> if (isDarkFallback) darkColorScheme(
             primary = Color(0xFFA29BFE),
             onPrimary = Color(0xFF1E1B4B),
             primaryContainer = Color(0xFF4C1D95),
             onPrimaryContainer = Color(0xFFF3E8FF),
-            secondary = Color(0xFF6C5CE7),
+            secondary = com.example.ui.theme.VibrantPurple,
             onSecondary = Color.White,
-            background = Color(0xFF0F172A),
-            onBackground = Color(0xFFF8FAFC),
+            background = com.example.ui.theme.HawasTextDark,
+            onBackground = com.example.ui.theme.HawasSurfaceSoft,
             surface = Color(0xFF1E293B),
-            onSurface = Color(0xFFF8FAFC),
+            onSurface = com.example.ui.theme.HawasSurfaceSoft,
             surfaceVariant = Color(0xFF334155),
-            onSurfaceVariant = Color(0xFFE2E8F0),
-            outline = Color(0xFF6C5CE7).copy(alpha = 0.4f),
+            onSurfaceVariant = com.example.ui.theme.HawasBorderSubtle,
+            outline = com.example.ui.theme.VibrantPurple.copy(alpha = 0.4f),
             outlineVariant = Color(0xFF334155)
         ) else lightColorScheme(
-            primary = Color(0xFF6C5CE7),
+            primary = com.example.ui.theme.VibrantPurple,
             onPrimary = Color.White,
             primaryContainer = Color(0xFFEDE9FE),
             onPrimaryContainer = Color(0xFF4C1D95),
             secondary = Color(0xFF7C3AED),
             onSecondary = Color.White,
-            background = Color(0xFFF8FAFC),
-            onBackground = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasSurfaceSoft,
+            onBackground = com.example.ui.theme.HawasTextDark,
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A),
+            onSurface = com.example.ui.theme.HawasTextDark,
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF475569),
             outline = Color(0xFFCBD5E1),
-            outlineVariant = Color(0xFFE2E8F0)
+            outlineVariant = com.example.ui.theme.HawasBorderSubtle
         )
         "AMBER" -> if (isDarkFallback) darkColorScheme(
             primary = Color(0xFFFBBF24),
             onPrimary = Color(0xFF451A03),
             primaryContainer = Color(0xFF78350F),
             onPrimaryContainer = Color(0xFFFEF3C7),
-            secondary = Color(0xFFF59E0B),
+            secondary = com.example.ui.theme.VibrantAmber,
             onSecondary = Color(0xFF451A03),
-            background = Color(0xFF0F172A),
-            onBackground = Color(0xFFF8FAFC),
+            background = com.example.ui.theme.HawasTextDark,
+            onBackground = com.example.ui.theme.HawasSurfaceSoft,
             surface = Color(0xFF1E293B),
-            onSurface = Color(0xFFF8FAFC),
+            onSurface = com.example.ui.theme.HawasSurfaceSoft,
             surfaceVariant = Color(0xFF334155),
-            onSurfaceVariant = Color(0xFFE2E8F0),
-            outline = Color(0xFFF59E0B).copy(alpha = 0.4f),
+            onSurfaceVariant = com.example.ui.theme.HawasBorderSubtle,
+            outline = com.example.ui.theme.VibrantAmber.copy(alpha = 0.4f),
             outlineVariant = Color(0xFF334155)
         ) else lightColorScheme(
-            primary = Color(0xFFF59E0B),
+            primary = com.example.ui.theme.VibrantAmber,
             onPrimary = Color.White,
             primaryContainer = Color(0xFFFEF3C7),
             onPrimaryContainer = Color(0xFF78350F),
             secondary = Color(0xFFD97706),
             onSecondary = Color.White,
-            background = Color(0xFFF8FAFC),
-            onBackground = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasSurfaceSoft,
+            onBackground = com.example.ui.theme.HawasTextDark,
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A),
+            onSurface = com.example.ui.theme.HawasTextDark,
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF475569),
             outline = Color(0xFFCBD5E1),
-            outlineVariant = Color(0xFFE2E8F0)
+            outlineVariant = com.example.ui.theme.HawasBorderSubtle
         )
         "CORAL" -> if (isDarkFallback) darkColorScheme(
             primary = Color(0xFFFF8787),
@@ -152,12 +152,12 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFFFEE2E2),
             secondary = Color(0xFFFF6B6B),
             onSecondary = Color.White,
-            background = Color(0xFF0F172A),
-            onBackground = Color(0xFFF8FAFC),
+            background = com.example.ui.theme.HawasTextDark,
+            onBackground = com.example.ui.theme.HawasSurfaceSoft,
             surface = Color(0xFF1E293B),
-            onSurface = Color(0xFFF8FAFC),
+            onSurface = com.example.ui.theme.HawasSurfaceSoft,
             surfaceVariant = Color(0xFF334155),
-            onSurfaceVariant = Color(0xFFE2E8F0),
+            onSurfaceVariant = com.example.ui.theme.HawasBorderSubtle,
             outline = Color(0xFFFF6B6B).copy(alpha = 0.4f),
             outlineVariant = Color(0xFF334155)
         ) else lightColorScheme(
@@ -167,14 +167,14 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFF881337),
             secondary = Color(0xFFF43F5E),
             onSecondary = Color.White,
-            background = Color(0xFFF8FAFC),
-            onBackground = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasSurfaceSoft,
+            onBackground = com.example.ui.theme.HawasTextDark,
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A),
+            onSurface = com.example.ui.theme.HawasTextDark,
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF475569),
             outline = Color(0xFFCBD5E1),
-            outlineVariant = Color(0xFFE2E8F0)
+            outlineVariant = com.example.ui.theme.HawasBorderSubtle
         )
         "ORANGE_WHITE" -> if (isDarkFallback) darkColorScheme(
             primary = Color(0xFFFB923C),
@@ -183,10 +183,10 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFFFFEDD5),
             secondary = Color(0xFFFDBA74),
             onSecondary = Color(0xFF431407),
-            background = Color(0xFF0F172A),
-            onBackground = Color(0xFFF8FAFC),
+            background = com.example.ui.theme.HawasTextDark,
+            onBackground = com.example.ui.theme.HawasSurfaceSoft,
             surface = Color(0xFF1E293B),
-            onSurface = Color(0xFFF8FAFC),
+            onSurface = com.example.ui.theme.HawasSurfaceSoft,
             surfaceVariant = Color(0xFF334155),
             onSurfaceVariant = Color(0xFFCBD5E1),
             outline = Color(0xFFFB923C).copy(alpha = 0.4f),
@@ -198,14 +198,14 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFF7C2D12),
             secondary = Color(0xFFF97316),
             onSecondary = Color.White,
-            background = Color(0xFFF8FAFC),
-            onBackground = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasSurfaceSoft,
+            onBackground = com.example.ui.theme.HawasTextDark,
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A),
+            onSurface = com.example.ui.theme.HawasTextDark,
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF475569),
             outline = Color(0xFFCBD5E1),
-            outlineVariant = Color(0xFFE2E8F0)
+            outlineVariant = com.example.ui.theme.HawasBorderSubtle
         )
         "DARK", "ORANGE_DARK" -> darkColorScheme(
             primary = Color(0xFFFB923C),
@@ -214,7 +214,7 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFFFFEDD5),
             secondary = Color(0xFFFDBA74),
             onSecondary = Color(0xFF431407),
-            background = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasTextDark,
             onBackground = Color(0xFFFFFFFF),
             surface = Color(0xFF1E293B),
             onSurface = Color(0xFFFFFFFF),
@@ -224,12 +224,12 @@ fun buildPresetColorScheme(
             outlineVariant = Color(0xFF334155)
         )
         "MONOCHROME", "BLACK_WHITE" -> if (isDarkFallback) darkColorScheme(
-            primary = Color(0xFFE2E8F0),
-            onPrimary = Color(0xFF0F172A),
+            primary = com.example.ui.theme.HawasBorderSubtle,
+            onPrimary = com.example.ui.theme.HawasTextDark,
             primaryContainer = Color(0xFF334155),
-            onPrimaryContainer = Color(0xFFF8FAFC),
+            onPrimaryContainer = com.example.ui.theme.HawasSurfaceSoft,
             secondary = Color(0xFF94A3B8),
-            onSecondary = Color(0xFF0F172A),
+            onSecondary = com.example.ui.theme.HawasTextDark,
             background = Color(0xFF000000),
             onBackground = Color(0xFFFFFFFF),
             surface = Color(0xFF121212),
@@ -239,10 +239,10 @@ fun buildPresetColorScheme(
             outline = Color(0xFF52525B),
             outlineVariant = Color(0xFF27272A)
         ) else lightColorScheme(
-            primary = Color(0xFF0F172A),
+            primary = com.example.ui.theme.HawasTextDark,
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFE2E8F0),
-            onPrimaryContainer = Color(0xFF0F172A),
+            primaryContainer = com.example.ui.theme.HawasBorderSubtle,
+            onPrimaryContainer = com.example.ui.theme.HawasTextDark,
             secondary = Color(0xFF475569),
             onSecondary = Color.White,
             background = Color(0xFFFFFFFF),
@@ -252,19 +252,19 @@ fun buildPresetColorScheme(
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF334155),
             outline = Color(0xFFCBD5E1),
-            outlineVariant = Color(0xFFE2E8F0)
+            outlineVariant = com.example.ui.theme.HawasBorderSubtle
         )
         "SPACE" -> darkColorScheme(
             primary = Color(0xFF38BDF8),
-            onPrimary = Color(0xFF0F172A),
+            onPrimary = com.example.ui.theme.HawasTextDark,
             primaryContainer = Color(0xFF0369A1),
             onPrimaryContainer = Color(0xFFE0F2FE),
-            secondary = Color(0xFFF59E0B),
-            onSecondary = Color(0xFF0F172A),
+            secondary = com.example.ui.theme.VibrantAmber,
+            onSecondary = com.example.ui.theme.HawasTextDark,
             background = Color(0xFF050B14),
             onBackground = Color(0xFFF1F5F9),
-            surface = Color(0xFF0F172A),
-            onSurface = Color(0xFFF8FAFC),
+            surface = com.example.ui.theme.HawasTextDark,
+            onSurface = com.example.ui.theme.HawasSurfaceSoft,
             surfaceVariant = Color(0xFF1E293B),
             onSurfaceVariant = Color(0xFF94A3B8),
             outline = Color(0xFF38BDF8).copy(alpha = 0.4f),
@@ -297,10 +297,10 @@ fun buildPresetColorScheme(
             onBackground = Color(0xFFEFF6FF),
             surface = Color(0xFF1D4ED8),
             onSurface = Color(0xFFEFF6FF),
-            surfaceVariant = Color(0xFF2563EB),
+            surfaceVariant = com.example.ui.theme.AccentRoyalBlue,
             onSurfaceVariant = Color(0xFFDBEAFE),
             outline = Color(0xFF3B82F6),
-            outlineVariant = Color(0xFF2563EB)
+            outlineVariant = com.example.ui.theme.AccentRoyalBlue
         )
         "GREEN", "EMERALD" -> if (isDarkFallback) darkColorScheme(
             primary = Color(0xFF34D399),
@@ -318,20 +318,20 @@ fun buildPresetColorScheme(
             outline = Color(0xFF34D399),
             outlineVariant = Color(0xFF047857)
         ) else lightColorScheme(
-            primary = Color(0xFF10B981),
+            primary = com.example.ui.theme.VibrantEmerald,
             onPrimary = Color.White,
             primaryContainer = Color(0xFFD1FAE5),
             onPrimaryContainer = Color(0xFF065F46),
             secondary = Color(0xFF34D399),
             onSecondary = Color.White,
-            background = Color(0xFFF8FAFC),
-            onBackground = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasSurfaceSoft,
+            onBackground = com.example.ui.theme.HawasTextDark,
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A),
+            onSurface = com.example.ui.theme.HawasTextDark,
             surfaceVariant = Color(0xFFF1F5F9),
             onSurfaceVariant = Color(0xFF475569),
             outline = Color(0xFFCBD5E1),
-            outlineVariant = Color(0xFFE2E8F0)
+            outlineVariant = com.example.ui.theme.HawasBorderSubtle
         )
         "ORANGE" -> if (isDarkFallback) darkColorScheme(
             primary = Color(0xFFFB923C),
@@ -340,7 +340,7 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFFFFEDD5),
             secondary = Color(0xFFFDBA74),
             onSecondary = Color(0xFF431407),
-            background = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasTextDark,
             onBackground = Color(0xFFFFFFFF),
             surface = Color(0xFF1E293B),
             onSurface = Color(0xFFFFFFFF),
@@ -355,10 +355,10 @@ fun buildPresetColorScheme(
             onPrimaryContainer = Color(0xFF7C2D12),
             secondary = Color(0xFFFB923C),
             onSecondary = Color.White,
-            background = Color(0xFFF8FAFC),
-            onBackground = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasSurfaceSoft,
+            onBackground = com.example.ui.theme.HawasTextDark,
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A),
+            onSurface = com.example.ui.theme.HawasTextDark,
             surfaceVariant = Color(0xFFFFF7ED),
             onSurfaceVariant = Color(0xFF431407),
             outline = Color(0xFFEA580C).copy(alpha = 0.25f),
@@ -381,9 +381,9 @@ fun buildPresetColorScheme(
             outlineVariant = Color(0xFF0D9488)
         )
         "CUSTOM" -> {
-            val bg = parseHexColor(customBgHex, Color(0xFFF8FAFC))
+            val bg = parseHexColor(customBgHex, com.example.ui.theme.HawasSurfaceSoft)
             val app = parseHexColor(customAppHex, Color(0xFFEA580C))
-            val txt = parseHexColor(customTextHex, Color(0xFF0F172A))
+            val txt = parseHexColor(customTextHex, com.example.ui.theme.HawasTextDark)
             val card = parseHexColor(customCardHex, Color(0xFFFFFFFF))
             val isDarkBg = (bg.red * 0.299 + bg.green * 0.587 + bg.blue * 0.114) < 0.5
             if (isDarkBg) {
@@ -427,19 +427,19 @@ fun buildPresetColorScheme(
             onPrimary = Color(0xFF431407),
             primaryContainer = Color(0xFF7C2D12),
             onPrimaryContainer = Color(0xFFFFEDD5),
-            background = Color(0xFF0F172A),
-            onBackground = Color(0xFFF8FAFC),
+            background = com.example.ui.theme.HawasTextDark,
+            onBackground = com.example.ui.theme.HawasSurfaceSoft,
             surface = Color(0xFF1E293B),
-            onSurface = Color(0xFFF8FAFC)
+            onSurface = com.example.ui.theme.HawasSurfaceSoft
         ) else lightColorScheme(
             primary = Color(0xFFEA580C),
             onPrimary = Color.White,
             primaryContainer = Color(0xFFFFEDD5),
             onPrimaryContainer = Color(0xFF7C2D12),
-            background = Color(0xFFF8FAFC),
-            onBackground = Color(0xFF0F172A),
+            background = com.example.ui.theme.HawasSurfaceSoft,
+            onBackground = com.example.ui.theme.HawasTextDark,
             surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF0F172A)
+            onSurface = com.example.ui.theme.HawasTextDark
         )
     }
 }

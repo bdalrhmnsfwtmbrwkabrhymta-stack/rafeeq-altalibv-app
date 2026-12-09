@@ -127,7 +127,7 @@ fun AstraCurvedRulerAgePicker(
             text = "$age",
             fontSize = 68.sp,
             fontWeight = FontWeight.Black,
-            color = Color(0xFF0F172A),
+            color = com.example.ui.theme.HawasTextDark,
             letterSpacing = (-1).sp
         )
         Surface(
@@ -234,7 +234,7 @@ fun AstraCurvedRulerAgePicker(
             }
             Text(
                 text = "اسحب المسطرة يميناً أو يساراً",
-                color = Color(0xFF64748B),
+                color = com.example.ui.theme.HawasTextSlate,
                 fontSize = 12.sp
             )
             FilledTonalIconButton(
@@ -304,8 +304,8 @@ fun AstraStressEmojiCanvas(
         val eyeRadius = radius * (0.09f + norm * 0.04f)
 
         // Eyes
-        drawCircle(Color(0xFF0F172A), radius = eyeRadius, center = Offset(cx - eyeOffsetX, eyeY))
-        drawCircle(Color(0xFF0F172A), radius = eyeRadius, center = Offset(cx + eyeOffsetX, eyeY))
+        drawCircle(com.example.ui.theme.HawasTextDark, radius = eyeRadius, center = Offset(cx - eyeOffsetX, eyeY))
+        drawCircle(com.example.ui.theme.HawasTextDark, radius = eyeRadius, center = Offset(cx + eyeOffsetX, eyeY))
         // Eye highlights
         drawCircle(Color.White, radius = eyeRadius * 0.35f, center = Offset(cx - eyeOffsetX - eyeRadius * 0.25f, eyeY - eyeRadius * 0.25f))
         drawCircle(Color.White, radius = eyeRadius * 0.35f, center = Offset(cx + eyeOffsetX - eyeRadius * 0.25f, eyeY - eyeRadius * 0.25f))
@@ -313,14 +313,14 @@ fun AstraStressEmojiCanvas(
         // Eyebrows tilt with stress
         val browLift = (norm - 0.3f) * radius * 0.22f
         drawLine(
-            color = Color(0xFF0F172A),
+            color = com.example.ui.theme.HawasTextDark,
             start = Offset(cx - eyeOffsetX - radius * 0.16f, eyeY - radius * 0.24f + browLift),
             end = Offset(cx - eyeOffsetX + radius * 0.14f, eyeY - radius * 0.28f - browLift * 0.6f),
             strokeWidth = 4.dp.toPx(),
             cap = StrokeCap.Round
         )
         drawLine(
-            color = Color(0xFF0F172A),
+            color = com.example.ui.theme.HawasTextDark,
             start = Offset(cx + eyeOffsetX - radius * 0.14f, eyeY - radius * 0.28f - browLift * 0.6f),
             end = Offset(cx + eyeOffsetX + radius * 0.16f, eyeY - radius * 0.24f + browLift),
             strokeWidth = 4.dp.toPx(),
@@ -336,7 +336,7 @@ fun AstraStressEmojiCanvas(
         mouthPath.quadraticTo(cx, mouthY + curveOffset, cx + mouthHalfW, mouthY)
         drawPath(
             path = mouthPath,
-            color = Color(0xFF0F172A),
+            color = com.example.ui.theme.HawasTextDark,
             style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
         )
 
@@ -405,7 +405,7 @@ fun AstraSwipeToCommitControl(
                     val outerR = size.minDimension * 0.48f * glowScale
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFFF59E0B).copy(alpha = 0.32f), Color.Transparent),
+                            colors = listOf(com.example.ui.theme.VibrantAmber.copy(alpha = 0.32f), Color.Transparent),
                             center = c,
                             radius = outerR
                         ),
@@ -418,7 +418,7 @@ fun AstraSwipeToCommitControl(
                         val r1 = size.minDimension * 0.34f
                         val r2 = size.minDimension * 0.45f
                         drawLine(
-                            color = Color(0xFFF59E0B).copy(alpha = 0.75f),
+                            color = com.example.ui.theme.VibrantAmber.copy(alpha = 0.75f),
                             start = Offset(c.x + (cos(angle) * r1).toFloat(), c.y + (sin(angle) * r1).toFloat()),
                             end = Offset(c.x + (cos(angle) * r2).toFloat(), c.y + (sin(angle) * r2).toFloat()),
                             strokeWidth = 3.dp.toPx(),
@@ -431,7 +431,7 @@ fun AstraSwipeToCommitControl(
                         center = c
                     )
                     drawCircle(
-                        color = Color(0xFFF59E0B),
+                        color = com.example.ui.theme.VibrantAmber,
                         radius = size.minDimension * 0.31f,
                         center = c,
                         style = Stroke(width = 3.dp.toPx())
@@ -479,14 +479,14 @@ fun AstraSwipeToCommitControl(
                         .fillMaxWidth(fraction = (0.18f + progress * 0.82f).coerceIn(0.18f, 1f))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF1A6FE3), Color(0xFFF59E0B))
+                                listOf(Color(0xFF1A6FE3), com.example.ui.theme.VibrantAmber)
                             )
                         )
                 )
 
                 Text(
                     text = "اسحب للالتزام بـ $dailyMinutes دقيقة يومياً ←",
-                    color = Color(0xFF0F172A),
+                    color = com.example.ui.theme.HawasTextDark,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -548,7 +548,7 @@ fun AstraSunArcTimePicker(
     val isNight = sunProgress > 0.8f
     val orbColor = when {
         sunProgress < 0.25f -> Color(0xFFFB923C)
-        sunProgress < 0.6f -> Color(0xFFF59E0B)
+        sunProgress < 0.6f -> com.example.ui.theme.VibrantAmber
         sunProgress < 0.82f -> Color(0xFFF97316)
         else -> Color(0xFF4F46E5)
     }
@@ -724,14 +724,14 @@ fun AstraTutorSpaceCharacter(
                 )
                 // Chest control module
                 drawRoundRect(
-                    color = Color(0xFFE2E8F0),
+                    color = com.example.ui.theme.HawasBorderSubtle,
                     topLeft = Offset(cx - 18.dp.toPx(), cy + 2.dp.toPx()),
                     size = Size(36.dp.toPx(), 24.dp.toPx()),
                     cornerRadius = CornerRadius(6.dp.toPx())
                 )
                 drawCircle(accent, radius = 4.5.dp.toPx(), center = Offset(cx - 8.dp.toPx(), cy + 14.dp.toPx()))
-                drawCircle(Color(0xFF0F172A), radius = 3.5.dp.toPx(), center = Offset(cx + 8.dp.toPx(), cy + 10.dp.toPx()))
-                drawCircle(Color(0xFF0F172A), radius = 3.5.dp.toPx(), center = Offset(cx + 8.dp.toPx(), cy + 19.dp.toPx()))
+                drawCircle(com.example.ui.theme.HawasTextDark, radius = 3.5.dp.toPx(), center = Offset(cx + 8.dp.toPx(), cy + 10.dp.toPx()))
+                drawCircle(com.example.ui.theme.HawasTextDark, radius = 3.5.dp.toPx(), center = Offset(cx + 8.dp.toPx(), cy + 19.dp.toPx()))
 
                 // Helmet outer shell
                 drawCircle(
@@ -757,7 +757,7 @@ fun AstraTutorSpaceCharacter(
                 // Glossy visor
                 drawRoundRect(
                     brush = Brush.linearGradient(
-                        listOf(Color(0xFF0F172A), Color(0xFF1E3A8A))
+                        listOf(com.example.ui.theme.HawasTextDark, Color(0xFF1E3A8A))
                     ),
                     topLeft = Offset(cx - 29.dp.toPx(), cy - 64.dp.toPx()),
                     size = Size(58.dp.toPx(), 42.dp.toPx()),
@@ -795,7 +795,7 @@ fun AstraTutorSpaceCharacter(
             text = persona.nameAr,
             fontSize = 26.sp,
             fontWeight = FontWeight.Black,
-            color = Color(0xFF0F172A)
+            color = com.example.ui.theme.HawasTextDark
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -811,7 +811,7 @@ fun AstraTutorSpaceCharacter(
             onClick = onSpeakSample,
             shape = RoundedCornerShape(50),
             border = BorderStroke(1.5.dp, persona.accentColor),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF0F172A)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = com.example.ui.theme.HawasTextDark),
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .testTag("play_tutor_voice_btn")

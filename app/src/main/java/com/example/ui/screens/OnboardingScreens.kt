@@ -124,7 +124,7 @@ fun OnboardingScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFF8FAFC)
+        color = com.example.ui.theme.HawasSurfaceSoft
     ) {
         Box(
             modifier = Modifier
@@ -133,7 +133,7 @@ fun OnboardingScreen(
                     Brush.verticalGradient(
                         colors = listOf(
                             Color(0xFFEDE9FE).copy(alpha = 0.45f),
-                            Color(0xFFF8FAFC),
+                            com.example.ui.theme.HawasSurfaceSoft,
                             Color(0xFFF1F5F9)
                         )
                     )
@@ -228,7 +228,7 @@ fun OnboardingScreen(
                             text = slide.description,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF64748B),
+                            color = com.example.ui.theme.HawasTextSlate,
                             textAlign = TextAlign.Center,
                             lineHeight = 24.sp
                         )
@@ -312,7 +312,7 @@ fun StudentLoginScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFF8FAFC)
+        color = com.example.ui.theme.HawasSurfaceSoft
     ) {
         Box(
             modifier = Modifier
@@ -321,7 +321,7 @@ fun StudentLoginScreen(
                     Brush.verticalGradient(
                         colors = listOf(
                             Color(0xFFEDE9FE).copy(alpha = 0.5f),
-                            Color(0xFFF8FAFC),
+                            com.example.ui.theme.HawasSurfaceSoft,
                             Color(0xFFF1F5F9)
                         )
                     )
@@ -383,7 +383,7 @@ fun StudentLoginScreen(
                     text = "طريقك نحو مستقبل أفضل",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF64748B)
+                    color = com.example.ui.theme.HawasTextSlate
                 )
 
                 Spacer(modifier = Modifier.height(36.dp))
@@ -392,7 +392,7 @@ fun StudentLoginScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -410,7 +410,7 @@ fun StudentLoginScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Smartphone,
                                 contentDescription = null,
-                                tint = Color(0xFF64748B)
+                                tint = com.example.ui.theme.HawasTextSlate
                             )
                         },
                         singleLine = true,
@@ -433,7 +433,7 @@ fun StudentLoginScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -451,7 +451,7 @@ fun StudentLoginScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Lock,
                                 contentDescription = null,
-                                tint = Color(0xFF64748B)
+                                tint = com.example.ui.theme.HawasTextSlate
                             )
                         },
                         leadingIcon = {
@@ -555,7 +555,7 @@ fun StudentLoginScreen(
                         text = "أول مرة هنا؟",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF64748B),
+                        color = com.example.ui.theme.HawasTextSlate,
                         modifier = Modifier.padding(horizontal = 14.dp)
                     )
                     HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFCBD5E1))
@@ -567,7 +567,7 @@ fun StudentLoginScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color(0xFFF1F5F9).copy(alpha = 0.8f),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
@@ -627,7 +627,7 @@ fun StudentRegisterScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFFF8FAFC)
+        color = com.example.ui.theme.HawasSurfaceSoft
     ) {
         Box(
             modifier = Modifier
@@ -636,7 +636,7 @@ fun StudentRegisterScreen(
                     Brush.verticalGradient(
                         colors = listOf(
                             Color(0xFFEDE9FE).copy(alpha = 0.5f),
-                            Color(0xFFF8FAFC),
+                            com.example.ui.theme.HawasSurfaceSoft,
                             Color(0xFFF1F5F9)
                         )
                     )
@@ -684,7 +684,7 @@ fun StudentRegisterScreen(
                     text = "اعمل حسابك في ثواني — ومجاناً",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF64748B)
+                    color = com.example.ui.theme.HawasTextSlate
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
@@ -693,7 +693,7 @@ fun StudentRegisterScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -704,7 +704,7 @@ fun StudentRegisterScreen(
                             Text("الاسم", color = Color(0xFF94A3B8), fontSize = 15.sp)
                         },
                         trailingIcon = {
-                            Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Default.Person, contentDescription = null, tint = com.example.ui.theme.HawasTextSlate)
                         },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -723,7 +723,7 @@ fun StudentRegisterScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -734,7 +734,7 @@ fun StudentRegisterScreen(
                             Text("رقم الهاتف", color = Color(0xFF94A3B8), fontSize = 15.sp)
                         },
                         trailingIcon = {
-                            Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Outlined.Smartphone, contentDescription = null, tint = com.example.ui.theme.HawasTextSlate)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -754,7 +754,7 @@ fun StudentRegisterScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -765,7 +765,7 @@ fun StudentRegisterScreen(
                             Text("كلمة السر", color = Color(0xFF94A3B8), fontSize = 15.sp)
                         },
                         trailingIcon = {
-                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = com.example.ui.theme.HawasTextSlate)
                         },
                         leadingIcon = {
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
@@ -795,7 +795,7 @@ fun StudentRegisterScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -806,7 +806,7 @@ fun StudentRegisterScreen(
                             Text("تأكيد كلمة السر", color = Color(0xFF94A3B8), fontSize = 15.sp)
                         },
                         trailingIcon = {
-                            Icon(Icons.Default.LockPerson, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Default.LockPerson, contentDescription = null, tint = com.example.ui.theme.HawasTextSlate)
                         },
                         leadingIcon = {
                             IconButton(onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible }) {
@@ -836,7 +836,7 @@ fun StudentRegisterScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -847,7 +847,7 @@ fun StudentRegisterScreen(
                             Text("كود دعوة (اختياري)", color = Color(0xFF94A3B8), fontSize = 15.sp)
                         },
                         trailingIcon = {
-                            Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Default.CardGiftcard, contentDescription = null, tint = com.example.ui.theme.HawasTextSlate)
                         },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -927,7 +927,7 @@ fun StudentRegisterScreen(
                         text = "عندك حساب؟",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF64748B),
+                        color = com.example.ui.theme.HawasTextSlate,
                         modifier = Modifier.padding(horizontal = 14.dp)
                     )
                     HorizontalDivider(modifier = Modifier.weight(1f), color = Color(0xFFCBD5E1))
@@ -939,7 +939,7 @@ fun StudentRegisterScreen(
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color(0xFFF1F5F9).copy(alpha = 0.8f),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
@@ -1297,11 +1297,11 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                             style = TextStyle(
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        Color(0xFFF8FAFC),
+                                        com.example.ui.theme.HawasSurfaceSoft,
                                         Color(0xFFCDEEDF),
                                         Color(0xFFFFFFFF),
                                         Color(0xFFB9F5DC),
-                                        Color(0xFFF8FAFC)
+                                        com.example.ui.theme.HawasSurfaceSoft
                                     ),
                                     start = Offset(-190f + 380f * shimmer, 0f),
                                     end = Offset(190f + 380f * shimmer, 0f)

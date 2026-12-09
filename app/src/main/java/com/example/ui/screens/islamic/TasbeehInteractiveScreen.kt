@@ -924,7 +924,7 @@ fun TasbeehInteractiveScreen(onBack: () -> Unit) {
                         },
                         label = { Text("تلقائي", fontWeight = FontWeight.Bold, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFFF59E0B).copy(alpha = 0.28f),
+                            selectedContainerColor = com.example.ui.theme.VibrantAmber.copy(alpha = 0.28f),
                             selectedLabelColor = Color(0xFFFDE047),
                             labelColor = Color(0xFFCBD5E1)
                         )

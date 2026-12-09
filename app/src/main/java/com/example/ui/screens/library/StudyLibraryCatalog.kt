@@ -225,13 +225,13 @@ object StudyLibraryCatalog {
     private val blueOrangeLight = listOf(Color(0xFF0EA5E9), Color(0xFF1D4ED8), Color(0xFFF97316))
     private val blueOrangeDark = listOf(Color(0xFF0F766E), Color(0xFF1E3A8A), Color(0xFFEA580C))
 
-    private val archivePaperLight = listOf(Color(0xFF334155), Color(0xFF64748B), Color(0xFFFB923C))
+    private val archivePaperLight = listOf(Color(0xFF334155), com.example.ui.theme.HawasTextSlate, Color(0xFFFB923C))
     private val archivePaperDark = listOf(Color(0xFF1E293B), Color(0xFF334155), Color(0xFFEA580C))
 
     private val crimsonTealLight = listOf(Color(0xFF0D9488), Color(0xFFEA580C), Color(0xFFE11D48))
     private val crimsonTealDark = listOf(Color(0xFF0F4C5C), Color(0xFFDC2626), Color(0xFFF97316))
 
-    private val indigoAmberLight = listOf(Color(0xFF4F46E5), Color(0xFF0284C7), Color(0xFFF59E0B))
+    private val indigoAmberLight = listOf(Color(0xFF4F46E5), Color(0xFF0284C7), com.example.ui.theme.VibrantAmber)
     private val indigoAmberDark = listOf(Color(0xFF312E81), Color(0xFF0369A1), Color(0xFFD97706))
 
     fun getSubjectsFor(

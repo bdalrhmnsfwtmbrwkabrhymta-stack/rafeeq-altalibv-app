@@ -158,12 +158,12 @@ private fun LegacyRafeeqSetupFlowScreen(
 
     val languages = remember {
         listOf(
-            AppLanguageOption("ar", "العربية", "الكعبة المشرفة (مكة المكرمة)", "🕋", "🇸🇦", Color(0xFF10B981)),
+            AppLanguageOption("ar", "العربية", "الكعبة المشرفة (مكة المكرمة)", "🕋", "🇸🇦", com.example.ui.theme.VibrantEmerald),
             AppLanguageOption("en", "English", "Big Ben (London)", "🕰️", "🇬🇧", Color(0xFF3B82F6)),
             AppLanguageOption("fr", "Français", "Tour Eiffel (Paris)", "🗼", "🇫🇷", Color(0xFF8B5CF6)),
             AppLanguageOption("es", "Español", "La Sagrada Família (Madrid)", "⛪", "🇪🇸", Color(0xFFF97316)),
             AppLanguageOption("de", "Deutsch", "Brandenburg Gate (Berlin)", "🏛️", "🇩🇪", Color(0xFF06B6D4)),
-            AppLanguageOption("tr", "Türkçe", "Sultan Ahmed Mosque (Istanbul)", "🕌", "🇹🇷", Color(0xFFF59E0B)),
+            AppLanguageOption("tr", "Türkçe", "Sultan Ahmed Mosque (Istanbul)", "🕌", "🇹🇷", com.example.ui.theme.VibrantAmber),
             AppLanguageOption("id", "Indonesia", "Borobudur Temple (Jakarta)", "🛕", "🇮🇩", Color(0xFFEF4444)),
             AppLanguageOption("ru", "Русский", "Saint Basil's Kremlin (Moscow)", "🏰", "🇷🇺", Color(0xFFEC4899)),
             AppLanguageOption("zh", "中文", "万里长城 (Great Wall)", "🏯", "🇨🇳", Color(0xFFDC2626))
@@ -430,7 +430,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                                     currentStep = 3
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.VibrantEmerald)
                             ) {
                                 Text("الموقع مضبوط (التالي: الإشعارات 🔔)", fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -860,7 +860,7 @@ private fun GpsLocationStep(
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.35f)),
+            border = BorderStroke(1.dp, com.example.ui.theme.VibrantEmerald.copy(alpha = 0.35f)),
             shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -870,14 +870,14 @@ private fun GpsLocationStep(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF10B981).copy(alpha = 0.15f),
+                    color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f),
                     modifier = Modifier.size(80.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Default.LocationOn,
                             contentDescription = null,
-                            tint = Color(0xFF10B981),
+                            tint = com.example.ui.theme.VibrantEmerald,
                             modifier = Modifier.size(44.dp)
                         )
                     }
@@ -1103,7 +1103,7 @@ private fun StudentAccountGamificationStep(
             onValueChange = onStudentNameChange,
             label = { Text("اسم الطالب بالكامل (إجباري) 🔴 *") },
             placeholder = { Text("اكتب اسمك الكامل") },
-            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = if (isNameValid) Color(0xFF10B981) else MaterialTheme.colorScheme.error) },
+            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = if (isNameValid) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.error) },
             isError = studentName.isNotBlank() && !isNameValid,
             supportingText = {
                 if (studentName.isNotBlank() && !isNameValid) {
@@ -1111,7 +1111,7 @@ private fun StudentAccountGamificationStep(
                 } else if (!isNameValid) {
                     Text(nameValidation.second, color = Color(0xFFE65100), fontSize = 11.sp)
                 } else {
-                    Text(nameValidation.second, color = Color(0xFF10B981), fontSize = 11.sp)
+                    Text(nameValidation.second, color = com.example.ui.theme.VibrantEmerald, fontSize = 11.sp)
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -1135,7 +1135,7 @@ private fun StudentAccountGamificationStep(
                 } else if (!isTelegramValid) {
                     Text(telegramValidation.second, color = Color(0xFFE65100), fontSize = 11.sp)
                 } else {
-                    Text(telegramValidation.second, color = Color(0xFF10B981), fontSize = 11.sp)
+                    Text(telegramValidation.second, color = com.example.ui.theme.VibrantEmerald, fontSize = 11.sp)
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -1161,7 +1161,7 @@ private fun StudentAccountGamificationStep(
             },
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isTelegramLinked) Color(0xFF10B981) else Color(0xFF0284C7)
+                containerColor = if (isTelegramLinked) com.example.ui.theme.VibrantEmerald else Color(0xFF0284C7)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1179,10 +1179,10 @@ private fun StudentAccountGamificationStep(
         // Telegram Connection Status & Backend Verification Box
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = if (isTelegramLinked) Color(0xFF10B981).copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            color = if (isTelegramLinked) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             border = BorderStroke(
                 1.dp,
-                if (isTelegramLinked) Color(0xFF10B981).copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                if (isTelegramLinked) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1203,7 +1203,7 @@ private fun StudentAccountGamificationStep(
                         Icon(
                             imageVector = if (isTelegramLinked) Icons.Default.CheckCircle else Icons.Default.Info,
                             contentDescription = null,
-                            tint = if (isTelegramLinked) Color(0xFF10B981) else Color(0xFFF59E0B),
+                            tint = if (isTelegramLinked) com.example.ui.theme.VibrantEmerald else com.example.ui.theme.VibrantAmber,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1467,10 +1467,10 @@ private fun NotificationAndBatterySetupStep(
         // Top Header Banner
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = if (diagnostics.isFullPass) Color(0xFF10B981).copy(alpha = 0.15f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+            color = if (diagnostics.isFullPass) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
             border = BorderStroke(
                 1.dp,
-                if (diagnostics.isFullPass) Color(0xFF10B981).copy(alpha = 0.4f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                if (diagnostics.isFullPass) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.4f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1480,7 +1480,7 @@ private fun NotificationAndBatterySetupStep(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (diagnostics.isFullPass) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                    color = if (diagnostics.isFullPass) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(60.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1522,10 +1522,10 @@ private fun NotificationAndBatterySetupStep(
         val isNotifGranted = diagnostics.notificationsStatus == com.example.domain.notification.NotificationReliabilityManager.HealthStatus.PASS
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = if (isNotifGranted) Color(0xFF10B981).copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
+            color = if (isNotifGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
             border = BorderStroke(
                 1.dp,
-                if (isNotifGranted) Color(0xFF10B981).copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                if (isNotifGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1538,14 +1538,14 @@ private fun NotificationAndBatterySetupStep(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Surface(
                             shape = CircleShape,
-                            color = if (isNotifGranted) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.primaryContainer,
+                            color = if (isNotifGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.Notifications,
                                     contentDescription = null,
-                                    tint = if (isNotifGranted) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                                    tint = if (isNotifGranted) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -1558,7 +1558,7 @@ private fun NotificationAndBatterySetupStep(
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isNotifGranted) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFEF4444).copy(alpha = 0.15f)
+                        color = if (isNotifGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f) else Color(0xFFEF4444).copy(alpha = 0.15f)
                     ) {
                         Text(
                             text = if (isNotifGranted) "مفعل ✅" else "معطل ❌",
@@ -1599,10 +1599,10 @@ private fun NotificationAndBatterySetupStep(
                 diagnostics.exactAlarmsStatus == com.example.domain.notification.NotificationReliabilityManager.HealthStatus.NOT_REQUIRED
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = if (isExactGranted) Color(0xFF10B981).copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
+            color = if (isExactGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
             border = BorderStroke(
                 1.dp,
-                if (isExactGranted) Color(0xFF10B981).copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                if (isExactGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1615,14 +1615,14 @@ private fun NotificationAndBatterySetupStep(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Surface(
                             shape = CircleShape,
-                            color = if (isExactGranted) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.secondaryContainer,
+                            color = if (isExactGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.2f) else MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.Alarm,
                                     contentDescription = null,
-                                    tint = if (isExactGranted) Color(0xFF10B981) else MaterialTheme.colorScheme.secondary,
+                                    tint = if (isExactGranted) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -1635,7 +1635,7 @@ private fun NotificationAndBatterySetupStep(
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isExactGranted) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFF59E0B).copy(alpha = 0.15f)
+                        color = if (isExactGranted) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f) else com.example.ui.theme.VibrantAmber.copy(alpha = 0.15f)
                     ) {
                         Text(
                             text = if (isExactGranted) "مسموح ✅" else "مقيد ⚠️",
@@ -1671,10 +1671,10 @@ private fun NotificationAndBatterySetupStep(
         val isBatteryIgnored = diagnostics.batteryOptimizationStatus == com.example.domain.notification.NotificationReliabilityManager.HealthStatus.PASS
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = if (isBatteryIgnored) Color(0xFF10B981).copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
+            color = if (isBatteryIgnored) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
             border = BorderStroke(
                 1.dp,
-                if (isBatteryIgnored) Color(0xFF10B981).copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                if (isBatteryIgnored) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1687,14 +1687,14 @@ private fun NotificationAndBatterySetupStep(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Surface(
                             shape = CircleShape,
-                            color = if (isBatteryIgnored) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.tertiaryContainer,
+                            color = if (isBatteryIgnored) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.2f) else MaterialTheme.colorScheme.tertiaryContainer,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.BatteryChargingFull,
                                     contentDescription = null,
-                                    tint = if (isBatteryIgnored) Color(0xFF10B981) else MaterialTheme.colorScheme.tertiary,
+                                    tint = if (isBatteryIgnored) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.tertiary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -1707,7 +1707,7 @@ private fun NotificationAndBatterySetupStep(
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isBatteryIgnored) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFF59E0B).copy(alpha = 0.15f)
+                        color = if (isBatteryIgnored) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f) else com.example.ui.theme.VibrantAmber.copy(alpha = 0.15f)
                     ) {
                         Text(
                             text = if (isBatteryIgnored) "مستثنى ✅" else "محسّن ⚠️",
@@ -1918,7 +1918,7 @@ private fun ReadyToStartStep(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text("مكافأة البداية: +100 نقطة خبرة (XP)", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                        Text("تمت إضافتها لحسابك لتبدأ بقوة في لوحة شرف الطلاب", fontSize = 11.5.sp, color = Color(0xFF10B981))
+                        Text("تمت إضافتها لحسابك لتبدأ بقوة في لوحة شرف الطلاب", fontSize = 11.5.sp, color = com.example.ui.theme.VibrantEmerald)
                     }
                 }
 

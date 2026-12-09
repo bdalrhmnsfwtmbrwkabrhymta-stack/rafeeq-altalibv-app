@@ -76,7 +76,7 @@ fun CalculatorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(com.example.ui.theme.HawasTextDark)
     ) {
         // Show Mode Selector Header only in secondary modes
         if (currentCalcMode != CalcMode.COMP) {
@@ -253,7 +253,7 @@ fun ScientificCalculatorView(
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
-                                listOf(Color(0xFF2563EB), Color(0xFF7C3AED))
+                                listOf(com.example.ui.theme.AccentRoyalBlue, Color(0xFF7C3AED))
                             )
                         ),
                     contentAlignment = Alignment.Center
@@ -481,7 +481,7 @@ fun CasioKeyButton(
         isShiftKey -> Color(0xFFEAB308) // Casio Shift Amber Gold
         isAlphaKey -> Color(0xFFF43F5E) // Casio Alpha Magenta / Rose Pink
         isActionKey -> Color(0xFF059669) // Distinct Mint / Lime Green for DEL & AC
-        isEqualsKey -> Color(0xFF2563EB) // Electric Royal Blue
+        isEqualsKey -> com.example.ui.theme.AccentRoyalBlue // Electric Royal Blue
         isOperator -> Color(0xFF1E3A8A)  // Deep Indigo / Navy Operator
         isVariableX -> Color(0xFF991B1B) // Deep Red for Variable X
         isNumber -> Color(0xFF1E293B)    // Dark Slate Number Keys

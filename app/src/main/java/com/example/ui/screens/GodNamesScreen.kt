@@ -447,8 +447,8 @@ fun GodNameDetailDialog(
                 // Meaning Card
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    color = com.example.ui.theme.HawasSurfaceSoft,
+                    border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -459,7 +459,7 @@ fun GodNameDetailDialog(
                                 text = "المعنى والدلالة الإيمانية:",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0F172A)
+                                color = com.example.ui.theme.HawasTextDark
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))

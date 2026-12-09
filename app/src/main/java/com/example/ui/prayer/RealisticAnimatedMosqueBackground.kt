@@ -313,7 +313,7 @@ fun RealisticAnimatedMosqueBackground(
                         path = rayPath,
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                Color(0xFFF59E0B).copy(alpha = 0.12f + pulse * 0.06f),
+                                com.example.ui.theme.VibrantAmber.copy(alpha = 0.12f + pulse * 0.06f),
                                 Color.Transparent
                             ),
                             start = Offset(w * 0.85f, h * 0.28f),

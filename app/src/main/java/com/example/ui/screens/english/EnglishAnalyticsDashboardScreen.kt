@@ -116,7 +116,7 @@ fun EnglishAnalyticsDashboardScreen(
                                     Icon(
                                         imageVector = Icons.Default.LocalFireDepartment,
                                         contentDescription = null,
-                                        tint = Color(0xFF10B981),
+                                        tint = com.example.ui.theme.VibrantEmerald,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -124,7 +124,7 @@ fun EnglishAnalyticsDashboardScreen(
                                         text = "سلسلة 0 يوم",
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF10B981)
+                                        color = com.example.ui.theme.VibrantEmerald
                                     )
                                 }
                             }
@@ -155,7 +155,7 @@ fun EnglishAnalyticsDashboardScreen(
                                             .width(16.dp)
                                             .height(4.dp)
                                             .clip(RoundedCornerShape(4.dp))
-                                            .background(Color(0xFFE2E8F0))
+                                            .background(com.example.ui.theme.HawasBorderSubtle)
                                     )
                                 }
                             }
@@ -166,7 +166,7 @@ fun EnglishAnalyticsDashboardScreen(
                             text = "لسه مفيش تمارين مسجلة — ابدأ أول درس لتسجيل نشاطك",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF64748B)
+                            color = com.example.ui.theme.HawasTextSlate
                         )
 
                         Surface(
@@ -266,7 +266,7 @@ fun EnglishAnalyticsDashboardScreen(
                             text = "لسه مفيش تقييم للمهارات — ابدأ اختبار المستوى أو أول درس",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF64748B),
+                            color = com.example.ui.theme.HawasTextSlate,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.Center
                         )
@@ -299,7 +299,7 @@ fun EnglishAnalyticsDashboardScreen(
                         Text(
                             text = "العدي: كل الأساسيات + إنجاز ٨٠٪ + إتقان ٨٠ + ثقة ٦٥",
                             fontSize = 11.5.sp,
-                            color = Color(0xFF64748B)
+                            color = com.example.ui.theme.HawasTextSlate
                         )
 
                         val levelItems = listOf(
@@ -339,7 +339,7 @@ fun EnglishAnalyticsDashboardScreen(
                                 Text(
                                     text = stats,
                                     fontSize = 11.sp,
-                                    color = Color(0xFF64748B),
+                                    color = com.example.ui.theme.HawasTextSlate,
                                     modifier = Modifier.fillMaxWidth(),
                                     textAlign = TextAlign.End
                                 )
@@ -386,7 +386,7 @@ fun EnglishAnalyticsDashboardScreen(
                         Text(
                             text = "بتتفتح من الحقيقة وبتدي نقاط في تقدمك العام والمتصدرين.",
                             fontSize = 12.sp,
-                            color = Color(0xFF64748B)
+                            color = com.example.ui.theme.HawasTextSlate
                         )
 
                         // Achievements Badges
@@ -405,15 +405,15 @@ fun EnglishAnalyticsDashboardScreen(
                                     rowBadges.forEach { badge ->
                                         Surface(
                                             shape = RoundedCornerShape(20.dp),
-                                            color = Color(0xFFF8FAFC),
-                                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                            color = com.example.ui.theme.HawasSurfaceSoft,
+                                            border = BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle),
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Text(
                                                 text = badge,
                                                 fontSize = 10.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF64748B),
+                                                color = com.example.ui.theme.HawasTextSlate,
                                                 textAlign = TextAlign.Center,
                                                 modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
                                             )
@@ -460,7 +460,7 @@ fun EnglishAnalyticsDashboardScreen(
                                 Text(
                                     text = "٢٥٩ مفهوم — كل واحد ومتطلباته وحالته",
                                     fontSize = 12.sp,
-                                    color = Color(0xFF64748B)
+                                    color = com.example.ui.theme.HawasTextSlate
                                 )
                             }
                         }
@@ -510,7 +510,7 @@ fun EnglishAnalyticsDashboardScreen(
                         Text(
                             text = "بياناتك على جهازك بس. صدرها ملف JSON وارجعها على أي جهاز — الدمج ماييضاعفش حاجة.",
                             fontSize = 12.sp,
-                            color = Color(0xFF64748B),
+                            color = com.example.ui.theme.HawasTextSlate,
                             lineHeight = 18.sp,
                             modifier = Modifier.fillMaxWidth(),
                             textAlign = TextAlign.End

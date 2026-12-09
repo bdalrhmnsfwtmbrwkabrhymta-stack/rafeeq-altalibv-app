@@ -34,7 +34,7 @@ fun QuranPreviewCard(
 ) {
     val royalBlueDark = Color(0xFF1356B5)
     val royalBlue = Color(0xFF1A6FE3)
-    val goldAccent = Color(0xFFF59E0B)
+    val goldAccent = com.example.ui.theme.VibrantAmber
 
     Card(
         modifier = modifier

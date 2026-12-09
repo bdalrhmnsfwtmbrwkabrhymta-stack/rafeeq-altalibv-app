@@ -233,7 +233,7 @@ fun SwipeToStopAdhanBar(
                         .size(thumbDiameterDp)
                         .clip(CircleShape)
                         .background(
-                            if (swipeFraction >= 0.65f || dismissed) Color(0xFF10B981) else Color.White
+                            if (swipeFraction >= 0.65f || dismissed) com.example.ui.theme.VibrantEmerald else Color.White
                         )
                         .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape)
                         .pointerInput(maxTravelPx) {
@@ -273,7 +273,7 @@ fun SwipeToStopAdhanBar(
                         Icon(
                             imageVector = Icons.Default.ChevronLeft,
                             contentDescription = null,
-                            tint = if (swipeFraction >= 0.65f || dismissed) Color.White else Color(0xFF0F172A),
+                            tint = if (swipeFraction >= 0.65f || dismissed) Color.White else com.example.ui.theme.HawasTextDark,
                             modifier = Modifier.size(18.dp)
                         )
                         Icon(

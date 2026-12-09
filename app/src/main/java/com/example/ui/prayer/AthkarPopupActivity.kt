@@ -333,7 +333,7 @@ fun AthkarPopupContent(
         colors = when {
             isSalawat -> listOf(Color(0xFF042F2E), Color(0xFF064E3B), Color(0xFF021B1A))
             isMorning -> listOf(Color(0xFF0A192F), Color(0xFF132F4C), Color(0xFF172A46))
-            else -> listOf(Color(0xFF111827), Color(0xFF1E293B), Color(0xFF0F172A))
+            else -> listOf(Color(0xFF111827), Color(0xFF1E293B), com.example.ui.theme.HawasTextDark)
         }
     )
 
@@ -483,7 +483,7 @@ fun AthkarPopupContent(
                 AnimatedVisibility(visible = isAudioPlaying) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = Color(0xFF10B981).copy(alpha = 0.25f),
+                        color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.25f),
                         border = BorderStroke(1.dp, Color(0xFF34D399).copy(alpha = 0.4f)),
                         modifier = Modifier.padding(bottom = 6.dp)
                     ) {

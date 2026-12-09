@@ -838,7 +838,7 @@ private fun AdminReportsTabContent(
                                     shape = RoundedCornerShape(8.dp),
                                     color = when (report.status) {
                                         ReportStatus.OPEN -> colorScheme.primaryContainer
-                                        ReportStatus.RESOLVED -> Color(0xFF10B981).copy(alpha = 0.16f)
+                                        ReportStatus.RESOLVED -> com.example.ui.theme.VibrantEmerald.copy(alpha = 0.16f)
                                         ReportStatus.DISMISSED -> colorScheme.surfaceVariant
                                     }
                                 ) {

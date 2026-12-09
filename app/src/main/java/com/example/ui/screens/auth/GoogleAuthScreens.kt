@@ -117,11 +117,11 @@ enum class AuthGateMode {
 private val AuthBgTop = Color(0xFFEAF2FF)
 private val AuthBgMid = Color(0xFFF7FAFF)
 private val AuthBgBottom = Color(0xFFE8F1FF)
-private val AuthTitleColor = Color(0xFF0F172A)
-private val AuthSubtitleColor = Color(0xFF64748B)
+private val AuthTitleColor = com.example.ui.theme.HawasTextDark
+private val AuthSubtitleColor = com.example.ui.theme.HawasTextSlate
 private val AuthCapsuleBorder = Color(0xFFE2ECF8)
 private val AuthBlueStart = Color(0xFF1A6FE3)
-private val AuthBlueMid = Color(0xFF2563EB)
+private val AuthBlueMid = com.example.ui.theme.AccentRoyalBlue
 private val AuthBlueEnd = Color(0xFF38BDF8)
 private val AuthFacebookBlue = Color(0xFF1877F2)
 
@@ -1724,7 +1724,7 @@ fun GoogleProfileCompletionScreen(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = "موثق عبر Google",
-                            tint = Color(0xFF10B981),
+                            tint = com.example.ui.theme.VibrantEmerald,
                             modifier = Modifier.size(20.dp)
                         )
                     }

@@ -1220,7 +1220,7 @@ fun AiConceptLinkingLabSection(
                             enabled = !addedToAnkiSuccess,
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (addedToAnkiSuccess) Color(0xFF10B981) else MaterialTheme.colorScheme.secondary
+                                containerColor = if (addedToAnkiSuccess) com.example.ui.theme.VibrantEmerald else MaterialTheme.colorScheme.secondary
                             ),
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -1396,7 +1396,7 @@ fun PdfPageByPageReaderSection(
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = Color(0xFFE2E8F0))
+                    HorizontalDivider(color = com.example.ui.theme.HawasBorderSubtle)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(

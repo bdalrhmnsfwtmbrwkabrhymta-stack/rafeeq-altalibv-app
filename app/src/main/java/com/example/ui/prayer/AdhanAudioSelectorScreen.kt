@@ -78,8 +78,8 @@ import kotlin.math.sin
 private val RoyalBlueDeep = Color(0xFF0D47A1)
 private val RoyalBlueTitle = Color(0xFF0F3D99)
 private val StudioGold = Color(0xFFC9972C)
-private val StudioGoldBright = Color(0xFFF59E0B)
-private val SoftWhiteBg = Color(0xFFF8FAFC)
+private val StudioGoldBright = com.example.ui.theme.VibrantAmber
+private val SoftWhiteBg = com.example.ui.theme.HawasSurfaceSoft
 
 /**
  * Studio-Grade Adhan Voice Selector displaying ONLY the 3 core offline 320 kbps HD voices:
@@ -306,7 +306,7 @@ private fun StudioAdhanVoiceCard(
             border = if (isSelected) {
                 BorderStroke(2.dp, RoyalBlueDeep)
             } else {
-                BorderStroke(1.dp, Color(0xFFE2E8F0))
+                BorderStroke(1.dp, com.example.ui.theme.HawasBorderSubtle)
             },
             modifier = Modifier.fillMaxWidth()
         ) {

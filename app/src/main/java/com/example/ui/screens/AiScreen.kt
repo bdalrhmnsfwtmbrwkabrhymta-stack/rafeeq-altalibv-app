@@ -131,14 +131,14 @@ import com.example.ui.theme.ReadexProFontFamily
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 
-private val DaylightBackground = Color(0xFFF8FAFC)
+private val DaylightBackground = com.example.ui.theme.HawasSurfaceSoft
 private val DaylightSurface = Color(0xFFFFFFFF)
-private val DaylightBorder = Color(0xFFE2E8F0)
+private val DaylightBorder = com.example.ui.theme.HawasBorderSubtle
 private val DaylightInk = Color(0xFF1E1B18)
-private val DaylightMuted = Color(0xFF64748B)
+private val DaylightMuted = com.example.ui.theme.HawasTextSlate
 private val FahimBlue = Color(0xFF1A6FE3)
 private val FahimAmber = Color(0xFFD97706)
-private val FahimEmerald = Color(0xFF10B981)
+private val FahimEmerald = com.example.ui.theme.VibrantEmerald
 private val FahimTeal = Color(0xFF0D9488)
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -521,7 +521,7 @@ fun AiScreen(
                                 Toast.makeText(context, "أسلوب الشرح: ${style.labelAr}", Toast.LENGTH_SHORT).show()
                             },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selected) Color(0xFFEFF6FF) else Color(0xFFF8FAFC),
+                            color = if (selected) Color(0xFFEFF6FF) else com.example.ui.theme.HawasSurfaceSoft,
                             border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) FahimBlue else DaylightBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -626,7 +626,7 @@ fun AiScreen(
                                 items(malzamaNotes, key = { it.id }) { note ->
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFFF8FAFC),
+                                        color = com.example.ui.theme.HawasSurfaceSoft,
                                         border = BorderStroke(1.dp, DaylightBorder),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -721,7 +721,7 @@ fun AiScreen(
                                             showNotebookDialog = false
                                         },
                                         shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFFF8FAFC),
+                                        color = com.example.ui.theme.HawasSurfaceSoft,
                                         border = BorderStroke(1.dp, DaylightBorder),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {

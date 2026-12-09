@@ -49,10 +49,10 @@ import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
 
 private val DevBlue = Color(0xFF1A6FE3)
-private val DevEmerald = Color(0xFF10B981)
+private val DevEmerald = com.example.ui.theme.VibrantEmerald
 private val DevSurface = Color(0xFFFFFFFF)
 private val DevInk = Color(0xFF1E1B18)
-private val DevMuted = Color(0xFF64748B)
+private val DevMuted = com.example.ui.theme.HawasTextSlate
 
 /**
  * لوحة تحكم المطور المخفية بالكامل (PIN: 2026) واختبار اتصال Gemini الحي.

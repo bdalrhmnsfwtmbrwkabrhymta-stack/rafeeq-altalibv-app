@@ -851,7 +851,7 @@ fun PrayerTrackerLogSubScreen(onBack: () -> Unit) {
                     color = if (checked) Color(0xFFECFDF5) else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
                         1.dp,
-                        if (checked) Color(0xFF10B981).copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+                        if (checked) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -918,7 +918,7 @@ fun PrayerTrackerLogSubScreen(onBack: () -> Unit) {
                                 Surface(
                                     shape = CircleShape,
                                     color = when {
-                                        doneCount == 5 -> Color(0xFF10B981)
+                                        doneCount == 5 -> com.example.ui.theme.VibrantEmerald
                                         doneCount > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                         else -> MaterialTheme.colorScheme.surfaceVariant
                                     },

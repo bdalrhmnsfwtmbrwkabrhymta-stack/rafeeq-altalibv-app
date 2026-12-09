@@ -172,7 +172,7 @@ fun EnglishVocabularyHomeScreen(
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
-                                borderColor = if (isSelected) Color(0xFF7C5CFC) else Color(0xFFE2E8F0)
+                                borderColor = if (isSelected) Color(0xFF7C5CFC) else com.example.ui.theme.HawasBorderSubtle
                             ),
                             shape = RoundedCornerShape(20.dp)
                         )
@@ -202,7 +202,7 @@ fun EnglishVocabularyHomeScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
-                                        .background(Color(0xFF10B981), CircleShape)
+                                        .background(com.example.ui.theme.VibrantEmerald, CircleShape)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
@@ -223,7 +223,7 @@ fun EnglishVocabularyHomeScreen(
                             Text(
                                 text = "تم بدء $startedTotalCount كلمة · $masteredTotalCount كلمة ثابتة من أصل $totalWordsCount",
                                 fontSize = 11.5.sp,
-                                color = Color(0xFF64748B)
+                                color = com.example.ui.theme.HawasTextSlate
                             )
                         }
 
@@ -256,7 +256,7 @@ fun EnglishVocabularyHomeScreen(
                             modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.LockOpen, contentDescription = null, tint = Color(0xFF64748B), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.LockOpen, contentDescription = null, tint = com.example.ui.theme.HawasTextSlate, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("مفتوح: متاح للدراسة", fontSize = 12.sp, color = Color(0xFF475569), fontWeight = FontWeight.Medium)
                         }
@@ -313,7 +313,7 @@ fun EnglishVocabularyHomeScreen(
                         focusedContainerColor = Color.White,
                         unfocusedContainerColor = Color.White,
                         focusedBorderColor = Color(0xFF7C5CFC),
-                        unfocusedBorderColor = Color(0xFFE2E8F0)
+                        unfocusedBorderColor = com.example.ui.theme.HawasBorderSubtle
                     ),
                     singleLine = true
                 )
@@ -413,7 +413,7 @@ fun EnglishVocabularyHomeScreen(
                                         Text(
                                             text = "${category.words.size} كلمة · بدأت ${category.startedCount} · ثابتة ${category.masteredCount}",
                                             fontSize = 11.5.sp,
-                                            color = Color(0xFF64748B)
+                                            color = com.example.ui.theme.HawasTextSlate
                                         )
                                     }
                                 }
@@ -500,7 +500,7 @@ fun WordListItemCard(
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = when (word.status) {
-                        WordStatus.NEW -> Color(0xFF64748B)
+                        WordStatus.NEW -> com.example.ui.theme.HawasTextSlate
                         WordStatus.IN_PROGRESS -> Color(0xFFB45309)
                         WordStatus.MASTERED -> Color(0xFF047857)
                     },

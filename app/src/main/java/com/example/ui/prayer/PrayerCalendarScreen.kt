@@ -905,7 +905,7 @@ private fun AzkarSection(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (count >= dhikr.targetCount) Color(0xFF10B981) else primaryColor
+                                containerColor = if (count >= dhikr.targetCount) com.example.ui.theme.VibrantEmerald else primaryColor
                             ),
                             shape = RoundedCornerShape(8.dp)
                         ) {
@@ -985,11 +985,11 @@ private fun ToolsSection(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFFF59E0B).copy(alpha = 0.15f),
+                    color = com.example.ui.theme.VibrantAmber.copy(alpha = 0.15f),
                     modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Paid, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Paid, contentDescription = null, tint = com.example.ui.theme.VibrantAmber, modifier = Modifier.size(20.dp))
                     }
                 }
                 Spacer(modifier = Modifier.width(12.dp))

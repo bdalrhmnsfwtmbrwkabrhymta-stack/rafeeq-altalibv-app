@@ -318,7 +318,7 @@ fun HomeScreen(
                                         }
                                     }
                             ) {
-                                val titleDiacriticColor = if (isDarkTheme) Color(0xFFF8FAFC) else Color(0xFF1E1B18)
+                                val titleDiacriticColor = if (isDarkTheme) com.example.ui.theme.HawasSurfaceSoft else Color(0xFF1E1B18)
                                 val styledAppTitle = remember(isDarkTheme) {
                                     buildAnnotatedString {
                                         // RTL visual sweep: Royal Blue '#1A6FE3' -> Sky '#0EA5E9'
@@ -364,7 +364,7 @@ fun HomeScreen(
                                     maxFontSize = 11.5.sp,
                                     minFontSize = 9.5.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (isDarkTheme) Color(0xFF94A3B8) else Color(0xFF64748B),
+                                    color = if (isDarkTheme) Color(0xFF94A3B8) else com.example.ui.theme.HawasTextSlate,
                                     overflowToTwoLinesAtMinSize = false,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -777,7 +777,7 @@ fun HomeScreen(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(34.dp)
+                                                .size(40.dp)
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .background(palette.second),
                                             contentAlignment = Alignment.Center
@@ -831,7 +831,7 @@ fun HomeScreen(
                                     listOf(
                                         Color(0xFF1557B8),
                                         Color(0xFF1A6FE3),
-                                        Color(0xFF2563EB)
+                                        com.example.ui.theme.AccentRoyalBlue
                                     )
                                 )
                             )
@@ -848,7 +848,7 @@ fun HomeScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(50.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(Color(0xFFFFD54F).copy(alpha = 0.22f))
                                         .border(
@@ -948,7 +948,7 @@ fun HomeScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(50.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(tipPink),
                                     contentAlignment = Alignment.Center
@@ -1187,7 +1187,7 @@ fun HomeScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(40.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(Color(0xFF0088CC)),
                                     contentAlignment = Alignment.Center
@@ -1755,7 +1755,7 @@ private fun ZajilStackedHeroCard(
                             fontFamily = DisplayArabicFontFamily,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
+                            color = com.example.ui.theme.HawasTextDark
                         )
                         Text(
                             text = "  •  ",
@@ -2056,7 +2056,7 @@ private fun VibrantSideNotchCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(40.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.White.copy(alpha = 0.22f)),
                         contentAlignment = Alignment.Center

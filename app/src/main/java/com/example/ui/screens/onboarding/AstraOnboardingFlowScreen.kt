@@ -43,11 +43,11 @@ import java.util.Locale
 private const val TOTAL_ASTRA_STEPS = 11
 
 private val OnboardingPrimaryBlue = Color(0xFF1A6FE3)
-private val OnboardingDeepText = Color(0xFF0F172A)
+private val OnboardingDeepText = com.example.ui.theme.HawasTextDark
 private val OnboardingSubText = Color(0xFF475569)
-private val OnboardingCardBg = Color(0xFFF8FAFC)
+private val OnboardingCardBg = com.example.ui.theme.HawasSurfaceSoft
 private val OnboardingSelectedCardBg = Color(0xFFEFF6FF)
-private val OnboardingBorderColor = Color(0xFFE2E8F0)
+private val OnboardingBorderColor = com.example.ui.theme.HawasBorderSubtle
 
 @Composable
 fun AstraOnboardingFlowScreen(
@@ -245,7 +245,7 @@ fun AstraOnboardingFlowScreen(
                                     .weight(1f)
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(50))
-                                    .background(Color(0xFFE2E8F0))
+                                    .background(com.example.ui.theme.HawasBorderSubtle)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -481,7 +481,7 @@ fun AstraOnboardingFlowScreen(
                         containerColor = OnboardingPrimaryBlue,
                         contentColor = Color.White,
                         disabledContainerColor = Color(0xFFCBD5E1),
-                        disabledContentColor = Color(0xFF64748B)
+                        disabledContentColor = com.example.ui.theme.HawasTextSlate
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -557,7 +557,7 @@ private fun StepWelcomeGoogleAndName(
             color = OnboardingCardBg,
             border = BorderStroke(
                 1.5.dp,
-                if (firebaseEmail != null) Color(0xFF10B981) else OnboardingPrimaryBlue.copy(alpha = 0.45f)
+                if (firebaseEmail != null) com.example.ui.theme.VibrantEmerald else OnboardingPrimaryBlue.copy(alpha = 0.45f)
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -570,7 +570,7 @@ private fun StepWelcomeGoogleAndName(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Default.Verified, contentDescription = "متصل", tint = Color(0xFF10B981))
+                        Icon(Icons.Default.Verified, contentDescription = "متصل", tint = com.example.ui.theme.VibrantEmerald)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 "تم ربط حساب Google بنجاح ☁️",
@@ -1371,7 +1371,7 @@ private fun StepBuildingStudyPlan(
                 .fillMaxWidth(0.84f)
                 .height(8.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Color(0xFFE2E8F0))
+                .background(com.example.ui.theme.HawasBorderSubtle)
         ) {
             Box(
                 modifier = Modifier

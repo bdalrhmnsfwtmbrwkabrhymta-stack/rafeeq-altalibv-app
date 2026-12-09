@@ -609,10 +609,10 @@ fun ThemeAndColorsTabSection(
             }
 
             val quickThemes = listOf(
-                Triple("ROYAL_BLUE", "أزرق ملكي 🔵", Color(0xFF2563EB)),
-                Triple("VIBRANT_PURPLE", "بنفسجي حيوي 🟣", Color(0xFF6C5CE7)),
-                Triple("EMERALD", "أخضر زمردي 🟢", Color(0xFF10B981)),
-                Triple("AMBER", "كهرماني 🟡", Color(0xFFF59E0B)),
+                Triple("ROYAL_BLUE", "أزرق ملكي 🔵", com.example.ui.theme.AccentRoyalBlue),
+                Triple("VIBRANT_PURPLE", "بنفسجي حيوي 🟣", com.example.ui.theme.VibrantPurple),
+                Triple("EMERALD", "أخضر زمردي 🟢", com.example.ui.theme.VibrantEmerald),
+                Triple("AMBER", "كهرماني 🟡", com.example.ui.theme.VibrantAmber),
                 Triple("CORAL", "مرجاني 🔴", Color(0xFFFF6B6B)),
                 Triple("SPACE", "فضاء 🌌", Color(0xFF38BDF8))
             )
@@ -1052,7 +1052,7 @@ private fun PermissionStatusRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (isOk) Color(0xFF10B981).copy(alpha = 0.10f) else Color(0xFFEF4444).copy(alpha = 0.10f))
+            .background(if (isOk) com.example.ui.theme.VibrantEmerald.copy(alpha = 0.10f) else Color(0xFFEF4444).copy(alpha = 0.10f))
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -1064,7 +1064,7 @@ private fun PermissionStatusRow(
             Icon(
                 imageVector = if (isOk) Icons.Default.CheckCircle else Icons.Default.Cancel,
                 contentDescription = null,
-                tint = if (isOk) Color(0xFF10B981) else Color(0xFFEF4444),
+                tint = if (isOk) com.example.ui.theme.VibrantEmerald else Color(0xFFEF4444),
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -1087,7 +1087,7 @@ private fun PermissionStatusRow(
                 text = "مفعل ✅",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF10B981)
+                color = com.example.ui.theme.VibrantEmerald
             )
         }
     }

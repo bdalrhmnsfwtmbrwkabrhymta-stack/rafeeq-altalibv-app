@@ -376,7 +376,7 @@ fun QuranKhatmahTabContent(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Box(
                             modifier = Modifier
-                                .size(46.dp)
+                                .size(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(QuranPalette.RoyalBlueSoft),
                             contentAlignment = Alignment.Center

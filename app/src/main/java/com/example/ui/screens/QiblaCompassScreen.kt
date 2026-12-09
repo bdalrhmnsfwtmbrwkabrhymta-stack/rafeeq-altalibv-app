@@ -515,7 +515,7 @@ fun QiblaCompassScreen(
                             }
                             drawPath(
                                 path = topTri,
-                                color = if (isFacingQibla) alignedEmerald else Color(0xFF0F172A)
+                                color = if (isFacingQibla) alignedEmerald else com.example.ui.theme.HawasTextDark
                             )
 
                             if (isFacingQibla) {
@@ -610,7 +610,7 @@ fun QiblaCompassScreen(
                                 // Golden Kaaba Target Marker near Needle Tip
                                 val tipDotY = tipY + 4.dp.toPx()
                                 drawCircle(
-                                    color = Color(0xFFF59E0B),
+                                    color = com.example.ui.theme.VibrantAmber,
                                     radius = 9.dp.toPx(),
                                     center = Offset(center.x, tipDotY)
                                 )
@@ -823,7 +823,7 @@ fun QiblaCompassScreen(
                                 modifier = Modifier
                                     .size(9.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFF59E0B))
+                                    .background(com.example.ui.theme.VibrantAmber)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text("الكعبة", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
@@ -1023,7 +1023,7 @@ private fun GreatCircleGlobeView(
     val globeBg = if (isDark) Color(0xFF152538) else Color(0xFFEAF4F5)
     val gridStroke = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFF94A3B8).copy(alpha = 0.35f)
     val rimStroke = if (isDark) primaryColor.copy(alpha = 0.35f) else Color(0xFFCBD5E1)
-    val goldAccent = Color(0xFFF59E0B)
+    val goldAccent = com.example.ui.theme.VibrantAmber
 
     Box(
         modifier = Modifier

@@ -129,7 +129,7 @@ fun IdeaVaultScreen(
                         Icon(
                             imageVector = if (onlyFavorites) Icons.Default.Star else Icons.Default.StarBorder,
                             contentDescription = "المفضلة",
-                            tint = if (onlyFavorites) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (onlyFavorites) com.example.ui.theme.VibrantAmber else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -174,8 +174,8 @@ fun IdeaVaultScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IdeaStatBadge(label = "الإجمالي", count = totalIdeasCount, icon = Icons.Default.Lightbulb, tint = Color(0xFF3B82F6))
-                    IdeaStatBadge(label = "قيد التنفيذ", count = inProgressCount, icon = Icons.Default.TrendingUp, tint = Color(0xFFF59E0B))
-                    IdeaStatBadge(label = "تم إنجازها", count = completedCount, icon = Icons.Default.CheckCircle, tint = Color(0xFF10B981))
+                    IdeaStatBadge(label = "قيد التنفيذ", count = inProgressCount, icon = Icons.Default.TrendingUp, tint = com.example.ui.theme.VibrantAmber)
+                    IdeaStatBadge(label = "تم إنجازها", count = completedCount, icon = Icons.Default.CheckCircle, tint = com.example.ui.theme.VibrantEmerald)
                 }
             }
 
@@ -542,7 +542,7 @@ fun IdeaVaultCard(
                         Icon(
                             imageVector = if (idea.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                             contentDescription = "المفضلة",
-                            tint = if (idea.isFavorite) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            tint = if (idea.isFavorite) com.example.ui.theme.VibrantAmber else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -616,8 +616,8 @@ fun IdeaVaultCard(
                         trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = when (idea.status) {
-                                "مكتملة" -> Color(0xFF10B981).copy(alpha = 0.15f)
-                                "قيد التنفيذ" -> Color(0xFFF59E0B).copy(alpha = 0.15f)
+                                "مكتملة" -> com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f)
+                                "قيد التنفيذ" -> com.example.ui.theme.VibrantAmber.copy(alpha = 0.15f)
                                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                             },
                             labelColor = when (idea.status) {

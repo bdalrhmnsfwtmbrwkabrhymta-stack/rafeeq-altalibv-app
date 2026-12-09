@@ -41,15 +41,15 @@ data class AppThemeOption(
 )
 
 val PRESET_THEMES = listOf(
-    AppThemeOption("ROYAL_BLUE", "أبيض مع الأزرق الملكي 🔵 (الافتراضي)", "Clean White & Royal Blue 🔵 (Default)", Color(0xFFF8FAFC), Color(0xFF2563EB), Color(0xFF0F172A), Color(0xFFFFFFFF)),
-    AppThemeOption("VIBRANT_PURPLE", "أبيض مع البنفسجي الحيوي 🟣", "Clean White & Vibrant Purple 🟣", Color(0xFFF8FAFC), Color(0xFF6C5CE7), Color(0xFF0F172A), Color(0xFFFFFFFF)),
-    AppThemeOption("EMERALD", "أبيض مع الأخضر الزمردي 🟢", "Clean White & Emerald 🟢", Color(0xFFF8FAFC), Color(0xFF10B981), Color(0xFF0F172A), Color(0xFFFFFFFF)),
-    AppThemeOption("AMBER", "أبيض مع الكهرماني الذهبي 🟡", "Clean White & Amber 🟡", Color(0xFFF8FAFC), Color(0xFFF59E0B), Color(0xFF0F172A), Color(0xFFFFFFFF)),
-    AppThemeOption("CORAL", "أبيض مع المرجاني الدافئ 🔴", "Clean White & Coral 🔴", Color(0xFFF8FAFC), Color(0xFFFF6B6B), Color(0xFF0F172A), Color(0xFFFFFFFF)),
-    AppThemeOption("ORANGE_WHITE", "برتقالي في أبيض 🍊", "Orange & White 🍊", Color(0xFFF8FAFC), Color(0xFFEA580C), Color(0xFF0F172A), Color(0xFFFFFFFF)),
-    AppThemeOption("MONOCHROME", "أبيض وأسود أنيق ⚪⚫ (كلاسيك)", "Monochrome ⚪⚫ (Black & White)", Color(0xFFFFFFFF), Color(0xFF0F172A), Color(0xFF000000), Color(0xFFF1F5F9)),
-    AppThemeOption("ORANGE_DARK", "برتقالي داكن 🌙 (ليلي)", "Orange Dark 🌙 (Night)", Color(0xFF0F172A), Color(0xFFFB923C), Color(0xFFFFFFFF), Color(0xFF1E293B)),
-    AppThemeOption("SPACE", "الفضاء الكوني 🌌", "Space Dark 🌌", Color(0xFF050B14), Color(0xFF38BDF8), Color(0xFFF1F5F9), Color(0xFF0F172A))
+    AppThemeOption("ROYAL_BLUE", "أبيض مع الأزرق الملكي 🔵 (الافتراضي)", "Clean White & Royal Blue 🔵 (Default)", com.example.ui.theme.HawasSurfaceSoft, com.example.ui.theme.AccentRoyalBlue, com.example.ui.theme.HawasTextDark, Color(0xFFFFFFFF)),
+    AppThemeOption("VIBRANT_PURPLE", "أبيض مع البنفسجي الحيوي 🟣", "Clean White & Vibrant Purple 🟣", com.example.ui.theme.HawasSurfaceSoft, com.example.ui.theme.VibrantPurple, com.example.ui.theme.HawasTextDark, Color(0xFFFFFFFF)),
+    AppThemeOption("EMERALD", "أبيض مع الأخضر الزمردي 🟢", "Clean White & Emerald 🟢", com.example.ui.theme.HawasSurfaceSoft, com.example.ui.theme.VibrantEmerald, com.example.ui.theme.HawasTextDark, Color(0xFFFFFFFF)),
+    AppThemeOption("AMBER", "أبيض مع الكهرماني الذهبي 🟡", "Clean White & Amber 🟡", com.example.ui.theme.HawasSurfaceSoft, com.example.ui.theme.VibrantAmber, com.example.ui.theme.HawasTextDark, Color(0xFFFFFFFF)),
+    AppThemeOption("CORAL", "أبيض مع المرجاني الدافئ 🔴", "Clean White & Coral 🔴", com.example.ui.theme.HawasSurfaceSoft, Color(0xFFFF6B6B), com.example.ui.theme.HawasTextDark, Color(0xFFFFFFFF)),
+    AppThemeOption("ORANGE_WHITE", "برتقالي في أبيض 🍊", "Orange & White 🍊", com.example.ui.theme.HawasSurfaceSoft, Color(0xFFEA580C), com.example.ui.theme.HawasTextDark, Color(0xFFFFFFFF)),
+    AppThemeOption("MONOCHROME", "أبيض وأسود أنيق ⚪⚫ (كلاسيك)", "Monochrome ⚪⚫ (Black & White)", Color(0xFFFFFFFF), com.example.ui.theme.HawasTextDark, Color(0xFF000000), Color(0xFFF1F5F9)),
+    AppThemeOption("ORANGE_DARK", "برتقالي داكن 🌙 (ليلي)", "Orange Dark 🌙 (Night)", com.example.ui.theme.HawasTextDark, Color(0xFFFB923C), Color(0xFFFFFFFF), Color(0xFF1E293B)),
+    AppThemeOption("SPACE", "الفضاء الكوني 🌌", "Space Dark 🌌", Color(0xFF050B14), Color(0xFF38BDF8), Color(0xFFF1F5F9), com.example.ui.theme.HawasTextDark)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,9 +70,9 @@ fun AppThemeScreen(
         id = "CUSTOM",
         titleArabic = "مخصص (انقر على أي لون لتغييره)",
         titleEnglish = "Custom Theme (Tap any color to edit)",
-        bgColor = parseHexColor(userSettings.customBgColorHex, Color(0xFFF8FAFC)),
+        bgColor = parseHexColor(userSettings.customBgColorHex, com.example.ui.theme.HawasSurfaceSoft),
         appColor = parseHexColor(userSettings.customAppColorHex, Color(0xFFD95338)),
-        textColor = parseHexColor(userSettings.customTextColorHex, Color(0xFF0F172A)),
+        textColor = parseHexColor(userSettings.customTextColorHex, com.example.ui.theme.HawasTextDark),
         cardColor = parseHexColor(userSettings.customCardColorHex, Color(0xFFFFFFFF))
     )
 

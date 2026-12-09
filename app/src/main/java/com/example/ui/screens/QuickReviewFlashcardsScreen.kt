@@ -602,7 +602,7 @@ fun QuickReviewFlashcardsScreen(
                                             modifier = Modifier.padding(14.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(Icons.Default.EditNote, null, tint = Color(0xFF10B981))
+                                            Icon(Icons.Default.EditNote, null, tint = com.example.ui.theme.VibrantEmerald)
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(note.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -974,7 +974,7 @@ fun QuickReviewSetupView(
                     title = if (isEnglish) "Paste Text" else "الصق النص",
                     desc = if (customPastedText.isNotBlank()) "${customPastedText.length} حرف" else "نص مخصص",
                     isActive = selectedSourceType == "TEXT" && customPastedText.isNotBlank(),
-                    activeColor = Color(0xFF10B981),
+                    activeColor = com.example.ui.theme.VibrantEmerald,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         // Quick Paste from clipboard
@@ -1643,7 +1643,7 @@ fun QuickReviewPlayerView(
                             .shadow(6.dp, RoundedCornerShape(24.dp)),
                         shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.5.dp, Color(0xFF10B981).copy(alpha = 0.3f))
+                        border = BorderStroke(1.5.dp, com.example.ui.theme.VibrantEmerald.copy(alpha = 0.3f))
                     ) {
                         Column(
                             modifier = Modifier
@@ -1659,7 +1659,7 @@ fun QuickReviewPlayerView(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = Color(0xFF10B981).copy(alpha = 0.15f)
+                                    color = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f)
                                 ) {
                                     Text(
                                         text = "💡 الإجابة النموذجية",
@@ -1674,7 +1674,7 @@ fun QuickReviewPlayerView(
                                     onClick = { onSpeakText(currentCard.answer) },
                                     modifier = Modifier.size(36.dp)
                                 ) {
-                                    Icon(Icons.Default.VolumeUp, "Speak Answer", tint = Color(0xFF10B981))
+                                    Icon(Icons.Default.VolumeUp, "Speak Answer", tint = com.example.ui.theme.VibrantEmerald)
                                 }
                             }
 
@@ -1701,7 +1701,7 @@ fun QuickReviewPlayerView(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
-                                            Text("📐 القانون / القاعدة:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2563EB))
+                                            Text("📐 القانون / القاعدة:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.AccentRoyalBlue)
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(currentCard.formulaOrRule, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                                         }
@@ -1712,7 +1712,7 @@ fun QuickReviewPlayerView(
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFFF59E0B).copy(alpha = 0.12f),
+                                        color = com.example.ui.theme.VibrantAmber.copy(alpha = 0.12f),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
@@ -1774,7 +1774,7 @@ fun QuickReviewPlayerView(
                     RatingActionChip(
                         label = "صعبة",
                         subtitle = "بصعوبة",
-                        color = Color(0xFFF59E0B),
+                        color = com.example.ui.theme.VibrantAmber,
                         modifier = Modifier.weight(1f),
                         onClick = { onRateCard(2) }
                     )
@@ -1792,7 +1792,7 @@ fun QuickReviewPlayerView(
                     RatingActionChip(
                         label = "سهلة",
                         subtitle = "أتقنتها",
-                        color = Color(0xFF10B981),
+                        color = com.example.ui.theme.VibrantEmerald,
                         modifier = Modifier.weight(1f),
                         onClick = { onRateCard(4) }
                     )
@@ -1897,13 +1897,13 @@ fun QuickReviewSummaryView(
             Box(
                 modifier = Modifier
                     .size(84.dp)
-                    .background(Color(0xFF10B981).copy(alpha = 0.15f), CircleShape),
+                    .background(com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.EmojiEvents,
                     contentDescription = null,
-                    tint = Color(0xFF10B981),
+                    tint = com.example.ui.theme.VibrantEmerald,
                     modifier = Modifier.size(44.dp)
                 )
             }
@@ -1923,7 +1923,7 @@ fun QuickReviewSummaryView(
             Text(
                 text = "مستوى الإتقان التقديري: $masteryPercentage%",
                 fontSize = 15.sp,
-                color = if (masteryPercentage >= 70) Color(0xFF10B981) else Color(0xFFFF7A00),
+                color = if (masteryPercentage >= 70) com.example.ui.theme.VibrantEmerald else Color(0xFFFF7A00),
                 fontWeight = FontWeight.Bold
             )
 
@@ -1944,7 +1944,7 @@ fun QuickReviewSummaryView(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        SummaryStatItem("متقنة تماماً (Easy)", "$easyCount", Color(0xFF10B981))
+                        SummaryStatItem("متقنة تماماً (Easy)", "$easyCount", com.example.ui.theme.VibrantEmerald)
                         SummaryStatItem("جيدة (Good)", "$goodCount", Color(0xFF3B82F6))
                     }
                     Spacer(modifier = Modifier.height(10.dp))
@@ -1952,7 +1952,7 @@ fun QuickReviewSummaryView(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        SummaryStatItem("صعبة (Hard)", "$hardCount", Color(0xFFF59E0B))
+                        SummaryStatItem("صعبة (Hard)", "$hardCount", com.example.ui.theme.VibrantAmber)
                         SummaryStatItem("تحتاج إعادة (Again)", "$againCount", Color(0xFFEF4444))
                     }
                 }
@@ -2060,7 +2060,7 @@ fun SourceSelectionSheetContent(
             icon = Icons.Default.ContentPaste,
             title = if (isEnglish) "Paste Text Directly" else "الصق النص مباشرة",
             subtitle = if (isEnglish) "Paste custom definitions, notes or summaries" else "كتابة أو لصق ملخص أو قوانين معينة",
-            color = Color(0xFF10B981),
+            color = com.example.ui.theme.VibrantEmerald,
             onClick = onSelectPasteText
         )
 
@@ -2151,10 +2151,10 @@ fun QuickStatsHistoryDialog(
 
                     Card(
                         modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF10B981).copy(alpha = 0.15f))
+                        colors = CardDefaults.cardColors(containerColor = com.example.ui.theme.VibrantEmerald.copy(alpha = 0.15f))
                     ) {
                         Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("25+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
+                            Text("25+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibrantEmerald)
                             Text("كارت في الدقيقة", fontSize = 10.sp)
                         }
                     }

@@ -147,10 +147,10 @@ val VIDEO_TASBEEH_MATERIALS: List<TasbeehBeadMaterial> = listOf(
         deepColor = Color(0xFF3E4856),
         midColor = Color(0xFFC8D3E0),
         highlightColor = Color(0xFFFFFFFF),
-        rimColor = Color(0xFFE2E8F0),
+        rimColor = com.example.ui.theme.HawasBorderSubtle,
         ambientGlow = Color(0xFF7DD3FC),
         tasselPrimary = Color(0xFF60749B),
-        tasselAccent = Color(0xFFE2E8F0)
+        tasselAccent = com.example.ui.theme.HawasBorderSubtle
     ),
     TasbeehBeadMaterial(
         index = 8,

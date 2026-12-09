@@ -100,10 +100,10 @@ import kotlin.math.sin
 val ExcalidrawCharcoal = Color(0xFF1E1B18)
 val ExcalidrawRoyalBlue = Color(0xFF1A6FE3)
 val ExcalidrawAmberGold = Color(0xFFD97706)
-val ExcalidrawEmerald = Color(0xFF10B981)
-val ExcalidrawGridLine = Color(0xFFE2E8F0)
+val ExcalidrawEmerald = com.example.ui.theme.VibrantEmerald
+val ExcalidrawGridLine = com.example.ui.theme.HawasBorderSubtle
 val ExcalidrawTableBorder = Color(0xFFCBD5E1)
-val ExcalidrawRowAlt = Color(0xFFF8FAFC)
+val ExcalidrawRowAlt = com.example.ui.theme.HawasSurfaceSoft
 
 /**
  * أدوات الرسم التفاعلي اليدوي بأسلوب Excalidraw مباشرة فوق السبورة.

@@ -86,7 +86,7 @@ private val VisorBottomBlack = Color(0xFF05080F)
 private val EyeGlowCyan = Color(0xFF7DD3FC)
 private val EyeCoreWhite = Color(0xFFE0F2FE)
 private val StylusCyanAura = Color(0xFF38BDF8)
-private val MascotGoldLaugh = Color(0xFFF59E0B)
+private val MascotGoldLaugh = com.example.ui.theme.VibrantAmber
 private val MascotAngryOrange = Color(0xFFFF5722)
 private val MascotAngryRed = Color(0xFFEF4444)
 private val MascotInkText = Color(0xFF1E1B18)
@@ -244,7 +244,7 @@ fun FahimMascot3D(
                 val bubbleBorder = when (state) {
                     FahimMoodState.ANNOYED_CRYING -> Color(0xFFFCA5A5)
                     FahimMoodState.HAPPY_LAUGHING -> Color(0xFFFCD34D)
-                    FahimMoodState.FRIENDLY_IDLE -> Color(0xFFE2E8F0)
+                    FahimMoodState.FRIENDLY_IDLE -> com.example.ui.theme.HawasBorderSubtle
                 }
                 val bubbleTextColor = when (state) {
                     FahimMoodState.ANNOYED_CRYING -> Color(0xFFB91C1C)
@@ -411,7 +411,7 @@ private fun DrawScope.drawRealistic3DFahim(
     // 1. Soft Ambient Contact Shadow under Hoodie
     drawOval(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0xFF0F172A).copy(alpha = 0.22f), Color.Transparent),
+            colors = listOf(com.example.ui.theme.HawasTextDark.copy(alpha = 0.22f), Color.Transparent),
             center = Offset(cx, h * 0.94f),
             radius = w * 0.34f
         ),
@@ -455,14 +455,14 @@ private fun DrawScope.drawRealistic3DFahim(
 
     // White Hoodie Drawstrings (matching Ref Image 1)
     drawLine(
-        color = Color(0xFFE2E8F0).copy(alpha = 0.92f),
+        color = com.example.ui.theme.HawasBorderSubtle.copy(alpha = 0.92f),
         start = Offset(cx - w * 0.065f, h * 0.68f),
         end = Offset(cx - w * 0.075f, h * 0.83f),
         strokeWidth = w * 0.017f,
         cap = StrokeCap.Round
     )
     drawLine(
-        color = Color(0xFFE2E8F0).copy(alpha = 0.92f),
+        color = com.example.ui.theme.HawasBorderSubtle.copy(alpha = 0.92f),
         start = Offset(cx + w * 0.065f, h * 0.68f),
         end = Offset(cx + w * 0.075f, h * 0.83f),
         strokeWidth = w * 0.017f,

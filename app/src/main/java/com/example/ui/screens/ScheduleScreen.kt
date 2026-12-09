@@ -360,7 +360,7 @@ fun ScheduleScreen(
                                                 Text(
                                                     text = "(${subj.targetWeeklyHours}س)",
                                                     fontSize = 10.sp,
-                                                    color = Color(0xFF64748B)
+                                                    color = com.example.ui.theme.HawasTextSlate
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 IconButton(

@@ -67,7 +67,7 @@ fun WeeklyTasksAchievementChart(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(40.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(ChartSecondarySurface),
                         contentAlignment = Alignment.Center

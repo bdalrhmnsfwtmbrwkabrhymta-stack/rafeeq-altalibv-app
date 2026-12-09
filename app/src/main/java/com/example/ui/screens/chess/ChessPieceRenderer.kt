@@ -31,7 +31,7 @@ fun ChessPieceVector(
     val isWhite = piece.color == PieceColor.WHITE
     val fillColor = if (isWhite) Color(0xFFFFFFFF) else Color(0xFF262421)
     val strokeColor = if (isWhite) Color(0xFF1E293B) else Color(0xFFF1F5F9)
-    val accentColor = if (isWhite) Color(0xFFE2E8F0) else Color(0xFF475569)
+    val accentColor = if (isWhite) com.example.ui.theme.HawasBorderSubtle else Color(0xFF475569)
 
     Canvas(
         modifier = modifier

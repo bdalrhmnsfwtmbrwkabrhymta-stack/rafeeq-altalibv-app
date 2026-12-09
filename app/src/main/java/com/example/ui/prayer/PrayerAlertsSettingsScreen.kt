@@ -43,7 +43,7 @@ import com.example.domain.prayer.PrayerTimesResult
 import com.example.ui.theme.DisplayArabicFontFamily
 
 private val AlertsRoyalBlue = Color(0xFF1449A8)
-private val AlertsBgWhite = Color(0xFFF8FAFC)
+private val AlertsBgWhite = com.example.ui.theme.HawasSurfaceSoft
 
 private data class PrayerAlertRowModel(
     val id: String,
@@ -262,7 +262,7 @@ private fun PrayerAlertToggleCard(
         shadowElevation = 3.dp,
         border = BorderStroke(
             width = 1.dp,
-            color = if (item.isSunrise && !item.isChecked) Color(0xFFE2E8F0) else Color(0xFFDBEAFE)
+            color = if (item.isSunrise && !item.isChecked) com.example.ui.theme.HawasBorderSubtle else Color(0xFFDBEAFE)
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -281,7 +281,7 @@ private fun PrayerAlertToggleCard(
                 fontFamily = DisplayArabicFontFamily,
                 fontSize = if (item.isSunrise) 13.5.sp else 16.sp,
                 fontWeight = if (item.isSunrise && !item.isChecked) FontWeight.Medium else FontWeight.Bold,
-                color = if (item.isSunrise && !item.isChecked) Color(0xFF64748B) else Color(0xFF0F172A),
+                color = if (item.isSunrise && !item.isChecked) com.example.ui.theme.HawasTextSlate else com.example.ui.theme.HawasTextDark,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)

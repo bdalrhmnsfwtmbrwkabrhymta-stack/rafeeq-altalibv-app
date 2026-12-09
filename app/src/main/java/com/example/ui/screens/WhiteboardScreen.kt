@@ -142,7 +142,7 @@ fun WhiteboardScreen(
     // Active tool state
     var selectedTool by remember { mutableStateOf(WhiteboardTool.PEN) }
     var selectedShapeKind by remember { mutableStateOf(WhiteboardShapeKind.LINE) }
-    var selectedColor by remember { mutableStateOf(Color(0xFF0F172A)) }
+    var selectedColor by remember { mutableStateOf(com.example.ui.theme.HawasTextDark) }
     var strokeWidth by remember { mutableFloatStateOf(7f) }
     var canvasBackground by remember { mutableStateOf(CanvasBackground.GRID) }
     var canvasPixelSize by remember { mutableStateOf(IntSize(1080, 1600)) }
@@ -244,9 +244,9 @@ fun WhiteboardScreen(
 
     val colorsList = remember {
         listOf(
-            Color(0xFF0F172A), // فحمي / أسود
+            com.example.ui.theme.HawasTextDark, // فحمي / أسود
             Color(0xFFFFFFFF), // طباشير أبيض للسبورة السوداء
-            Color(0xFF2563EB), // أزرق ملكي
+            com.example.ui.theme.AccentRoyalBlue, // أزرق ملكي
             Color(0xFFDC2626), // أحمر
             Color(0xFF16A34A), // أخضر زمردي
             Color(0xFFD97706), // ذهبي / كهرماني
@@ -326,7 +326,7 @@ fun WhiteboardScreen(
                             Icon(
                                 Icons.Default.AutoAwesome,
                                 contentDescription = "سبورة فهيم بالذكاء الاصطناعي",
-                                tint = Color(0xFF2563EB)
+                                tint = com.example.ui.theme.AccentRoyalBlue
                             )
                         }
                     }
@@ -480,10 +480,10 @@ fun WhiteboardScreen(
                                 CanvasBackground.BLACKBOARD -> CanvasBackground.WHITE
                             }
                             canvasBackground = nextBg
-                            if (nextBg == CanvasBackground.BLACKBOARD && selectedColor == Color(0xFF0F172A)) {
+                            if (nextBg == CanvasBackground.BLACKBOARD && selectedColor == com.example.ui.theme.HawasTextDark) {
                                 selectedColor = Color.White
                             } else if (nextBg != CanvasBackground.BLACKBOARD && selectedColor == Color.White) {
-                                selectedColor = Color(0xFF0F172A)
+                                selectedColor = com.example.ui.theme.HawasTextDark
                             }
                         }
                     )
@@ -611,9 +611,9 @@ fun WhiteboardScreen(
                 .background(
                     when (canvasBackground) {
                         CanvasBackground.WHITE -> Color(0xFFFCFCFD)
-                        CanvasBackground.GRID -> Color(0xFFF8FAFC)
+                        CanvasBackground.GRID -> com.example.ui.theme.HawasSurfaceSoft
                         CanvasBackground.RULED -> Color(0xFFFDFBF7)
-                        CanvasBackground.BLACKBOARD -> Color(0xFF0F172A)
+                        CanvasBackground.BLACKBOARD -> com.example.ui.theme.HawasTextDark
                     }
                 )
                 .pointerInput(selectedTool, selectedShapeKind, selectedColor, strokeWidth, currentPageIndex) {
