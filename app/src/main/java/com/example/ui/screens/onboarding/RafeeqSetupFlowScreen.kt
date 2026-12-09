@@ -1966,7 +1966,7 @@ private fun ReadyToStartStep(
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
+                .heightIn(min = 54.dp)
                 .shadow(6.dp, RoundedCornerShape(18.dp))
         ) {
             Text("ابدأ رحلتك الآن مع متعلم 🚀", fontWeight = FontWeight.Bold, fontSize = 16.sp)

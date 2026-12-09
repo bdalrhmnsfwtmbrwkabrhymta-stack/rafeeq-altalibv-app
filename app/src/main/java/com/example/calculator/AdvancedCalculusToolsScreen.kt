@@ -845,7 +845,7 @@ private fun PrimaryCalcActionButton(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .testTag(testTag)
     ) {
         Text(

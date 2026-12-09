@@ -485,7 +485,7 @@ fun AstraOnboardingFlowScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("onboarding_next_btn")
                 ) {
                     Text(
@@ -592,7 +592,7 @@ private fun StepWelcomeGoogleAndName(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .testTag("onboarding_google_signin_btn")
                     ) {
                         if (isAuthLoading) {
@@ -1011,7 +1011,7 @@ private fun StepSubjectSelection(
                     contentColor = OnboardingPrimaryBlue
                 ),
                 modifier = Modifier
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
                     .testTag("add_custom_subject_btn")
             ) {
                 Text("إضافة", fontWeight = FontWeight.Bold)

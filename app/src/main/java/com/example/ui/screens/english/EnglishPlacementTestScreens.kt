@@ -136,7 +136,7 @@ fun PlacementTestIntroView(
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C5CE7)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .heightIn(min = 54.dp),
             shape = RoundedCornerShape(16.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
         ) {
@@ -701,7 +701,7 @@ fun PlacementTestResultView(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                     ) {
                         Icon(Icons.Default.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))

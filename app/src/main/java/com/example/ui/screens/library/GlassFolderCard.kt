@@ -575,7 +575,7 @@ fun GlassBookCard(
                             contentColor = palette.badgeContent
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.height(36.dp)
+                        modifier = Modifier.heightIn(min = 36.dp)
                     ) {
                         Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -592,7 +592,7 @@ fun GlassBookCard(
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, palette.glassBorder),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        modifier = Modifier.height(36.dp)
+                        modifier = Modifier.heightIn(min = 36.dp)
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.OpenInNew,
@@ -721,7 +721,7 @@ fun GlassEmptyStateCard(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
             ) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -741,7 +741,7 @@ fun GlassEmptyStateCard(
                 border = BorderStroke(1.dp, palette.glassBorder),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
+                    .heightIn(min = 46.dp)
             ) {
                 Icon(Icons.Default.FolderOpen, contentDescription = null, tint = palette.inkPrimary, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))

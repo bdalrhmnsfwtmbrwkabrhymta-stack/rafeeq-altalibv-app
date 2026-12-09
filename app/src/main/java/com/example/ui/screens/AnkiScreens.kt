@@ -155,7 +155,7 @@ fun AnkiReviewSessionScreen(
                             Spacer(modifier = Modifier.height(24.dp))
                             Button(
                                 onClick = onBack,
-                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
                                 Text(if (isEnglish) "Return to Decks" else "العودة إلى الحزم", fontSize = 16.sp)
@@ -362,7 +362,7 @@ fun AnkiReviewSessionScreen(
                                 onClick = { isAnswerRevealed = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp),
+                                    .heightIn(min = 52.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
@@ -756,7 +756,7 @@ fun AnkiReviewSessionScreen(
 
                     Button(
                         onClick = { viewModel.askAiTutor(currentCard, tutorQuestion) },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(18.dp))
@@ -1285,7 +1285,7 @@ fun ScannerWorkflowScreen(
 
                 Button(
                     onClick = { processContent() },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Default.AutoAwesome, null)

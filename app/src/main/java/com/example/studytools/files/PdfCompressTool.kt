@@ -203,7 +203,7 @@ internal fun CompressPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_pick_files_button")
                 ) {
                     Icon(
@@ -284,7 +284,7 @@ internal fun CompressPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_execute_action_button")
                 ) {
                     if (isCompressing) {
@@ -439,7 +439,7 @@ internal fun CompressPdfToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("compress_pdf_open_result_button")
                                             ) {
                                                 Icon(
@@ -470,7 +470,7 @@ internal fun CompressPdfToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("compress_pdf_open_folder_button")
                                             ) {
                                                 Icon(

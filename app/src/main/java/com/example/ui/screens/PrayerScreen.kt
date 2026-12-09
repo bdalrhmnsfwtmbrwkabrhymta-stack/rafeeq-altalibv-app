@@ -1834,7 +1834,7 @@ fun AzanAndMuezzinTabContent(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("preview_adhan_$targetPrayer"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 6.dp)
@@ -1853,7 +1853,7 @@ fun AzanAndMuezzinTabContent(
                     onClick = { showOnlineBankDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))

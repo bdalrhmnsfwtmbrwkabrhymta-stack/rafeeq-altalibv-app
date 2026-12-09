@@ -337,7 +337,7 @@ internal fun PdfToImagesToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_pick_files_button")
                     ) {
                         Icon(
@@ -420,7 +420,7 @@ internal fun PdfToImagesToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_execute_action_button")
                     ) {
                         if (isConverting) {
@@ -637,7 +637,7 @@ internal fun PdfToImagesToolScreen(
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .height(48.dp)
+                                                    .heightIn(min = 48.dp)
                                                     .testTag("pdf_to_images_open_first_btn")
                                             ) {
                                                 Icon(
@@ -669,7 +669,7 @@ internal fun PdfToImagesToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("pdf_to_images_open_folder_btn")
                                         ) {
                                             Icon(
@@ -811,7 +811,7 @@ internal fun PdfToImagesToolScreen(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(42.dp)
+                                            .heightIn(min = 42.dp)
                                             .testTag("pdf_to_images_cancel_btn")
                                     ) {
                                         Icon(

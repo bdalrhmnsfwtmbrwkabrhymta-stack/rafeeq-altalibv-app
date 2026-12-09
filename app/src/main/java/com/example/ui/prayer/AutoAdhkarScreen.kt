@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -804,7 +805,7 @@ private fun OrnamentalAdhkarBoardCard(
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, AdhkarRoyalBlue.copy(alpha = 0.45f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = AdhkarRoyalBlue),
-                        modifier = Modifier.height(48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -828,7 +829,7 @@ private fun OrnamentalAdhkarBoardCard(
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, AdhkarRoyalBlue.copy(alpha = 0.45f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = AdhkarRoyalBlue),
-                        modifier = Modifier.height(48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Text("التالي", fontFamily = DisplayArabicFontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.width(2.dp))
@@ -911,7 +912,7 @@ private fun AdhkarAudioControlsCard(
                     colors = ButtonDefaults.buttonColors(containerColor = AdhkarRoyalBlue),
                     modifier = Modifier
                         .weight(1.2f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("adhkar_audio_play")
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -936,7 +937,7 @@ private fun AdhkarAudioControlsCard(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("adhkar_audio_pause")
                 ) {
                     Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -950,7 +951,7 @@ private fun AdhkarAudioControlsCard(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(0.85f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("adhkar_audio_stop")
                 ) {
                     Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(16.dp))

@@ -355,7 +355,7 @@ fun OcrSummarizerScreen(
                                 onClick = { triggerCameraCapture() },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("camera_ocr_button"),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -375,7 +375,7 @@ fun OcrSummarizerScreen(
                                 onClick = { photoPickerLauncher.launch("image/*") },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("gallery_ocr_button"),
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
@@ -835,7 +835,7 @@ fun OcrSummarizerScreen(
                                         },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("save_lesson_note_button"),
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
@@ -876,7 +876,7 @@ fun OcrSummarizerScreen(
                                             },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(44.dp)
+                                                .heightIn(min = 44.dp)
                                                 .testTag("add_as_task_button"),
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
@@ -889,7 +889,7 @@ fun OcrSummarizerScreen(
                                             onClick = { shareViaWhatsApp() },
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(44.dp)
+                                                .heightIn(min = 44.dp)
                                                 .testTag("whatsapp_share_button"),
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.outlinedButtonColors(

@@ -297,7 +297,7 @@ fun StudyScannerToolScreen(
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("scanner_camera_button")
                     ) {
                         Icon(Icons.Default.PhotoCamera, contentDescription = null)
@@ -312,7 +312,7 @@ fun StudyScannerToolScreen(
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("scanner_gallery_button")
                     ) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null)
@@ -489,7 +489,7 @@ fun StudyScannerToolScreen(
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("scanner_export_pdf_button")
                                     ) {
                                         Icon(Icons.Default.PictureAsPdf, contentDescription = null)
@@ -512,7 +512,7 @@ fun StudyScannerToolScreen(
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("scanner_ocr_button")
                                     ) {
                                         Icon(Icons.Default.TextFields, contentDescription = null)
@@ -634,21 +634,8 @@ private fun decodeScaledBitmap(context: Context, uri: Uri): Bitmap? {
     }
 }
 
-private suspend fun runMlKitOcr(bitmap: Bitmap): String = suspendCancellableCoroutine { cont ->
-    try {
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val input = InputImage.fromBitmap(bitmap, 0)
-        recognizer.process(input)
-            .addOnSuccessListener { result ->
-                if (cont.isActive) cont.resume(result.text ?: "")
-            }
-            .addOnFailureListener {
-                if (cont.isActive) cont.resume("")
-            }
-    } catch (_: Throwable) {
-        if (cont.isActive) cont.resume("")
-    }
-}
+private suspend fun runMlKitOcr(bitmap: Bitmap): String =
+    com.example.domain.ai.SmartTextRecognizer.recognize(bitmap)
 
 private fun exportPagesAsPdf(context: Context, pages: List<ScannedPage>): File? {
     return try {

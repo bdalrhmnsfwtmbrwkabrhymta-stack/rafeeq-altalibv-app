@@ -6,6 +6,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.example.domain.ai.BookOcrHelper
+import com.example.domain.ai.SmartTextRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -96,7 +97,7 @@ object DocumentTextExtractor {
             pfd = context.contentResolver.openFileDescriptor(uri, "r")
             if (pfd != null) {
                 renderer = PdfRenderer(pfd)
-                val pageCount = renderer.pageCount.coerceAtMost(10) // Process up to 10 pages for speed
+                val pageCount = renderer.pageCount.coerceAtMost(8)
                 for (i in 0 until pageCount) {
                     val page = renderer.openPage(i)
                     val width = (page.width * 1.5f).toInt()
@@ -105,13 +106,9 @@ object DocumentTextExtractor {
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     page.close()
 
-                    val pageText = suspendCancellableCoroutine<String> { continuation ->
-                        BookOcrHelper.recognizeTextFromBitmap(
-                            bitmap = bitmap,
-                            onSuccess = { continuation.resume(it.fullText) },
-                            onFailure = { continuation.resume("") }
-                        )
-                    }
+                    val pageText = runCatching {
+                        SmartTextRecognizer.recognize(bitmap)
+                    }.getOrDefault("")
                     if (pageText.isNotBlank()) {
                         sb.append("--- صفحة ${i + 1} ---\n").append(pageText).append("\n\n")
                     }

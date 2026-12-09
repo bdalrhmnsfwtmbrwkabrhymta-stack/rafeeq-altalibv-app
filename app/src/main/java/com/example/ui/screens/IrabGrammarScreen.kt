@@ -453,7 +453,7 @@ fun IrabGrammarScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .shadow(
                                 elevation = 8.dp,
                                 shape = RoundedCornerShape(26.dp),
@@ -1278,7 +1278,7 @@ fun GrammarQuizSection(
                 colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .heightIn(min = 50.dp)
             ) {
                 Text(
                     text = if (currentQuestionIndex < questions.size - 1) "السؤال التالي" else "إعادة الاختبار من البداية",

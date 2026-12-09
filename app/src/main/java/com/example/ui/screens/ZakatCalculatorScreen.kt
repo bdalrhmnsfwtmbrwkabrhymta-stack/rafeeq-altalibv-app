@@ -309,7 +309,7 @@ fun ZakatCalculatorScreen(
                         onClick = { showResultDialog = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp),
+                            .heightIn(min = 54.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF00897B)

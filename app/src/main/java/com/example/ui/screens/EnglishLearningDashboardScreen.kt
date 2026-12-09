@@ -888,7 +888,7 @@ fun LevelAssessmentIntroContent(onStartQuiz: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
             Text("ابدأ الاختبار", fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -991,7 +991,7 @@ fun LevelAssessmentQuizContent(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEEF2FF)),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, Color(0xFF818CF8).copy(alpha = 0.3f))
                 ) {
@@ -1005,7 +1005,7 @@ fun LevelAssessmentQuizContent(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEEF2FF)),
                     modifier = Modifier
                         .weight(1.2f)
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, Color(0xFF818CF8).copy(alpha = 0.3f))
                 ) {
@@ -1121,7 +1121,7 @@ fun LevelAssessmentResultContent(
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("العودة إلى لوحة التحكم", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -1184,7 +1184,7 @@ fun ChallengeRoomContent() {
                         colors = ButtonDefaults.buttonColors(containerColor = Color.White),
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp),
+                            .heightIn(min = 40.dp),
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, Color(0xFFCBD5E1))
                     ) {
@@ -1198,7 +1198,7 @@ fun ChallengeRoomContent() {
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                         modifier = Modifier
                             .weight(1.2f)
-                            .height(40.dp),
+                            .heightIn(min = 40.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -1306,7 +1306,7 @@ fun ChallengeRoomContent() {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
-                .height(52.dp),
+                .heightIn(min = 52.dp),
             shape = RoundedCornerShape(14.dp)
         ) {
             Text("مستنيين حد يدخل...", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -1596,7 +1596,7 @@ fun MyPlanContent() {
                         onClick = { showSessionModal = true },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(46.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
                     ) {
                         Text("ابدأ الجلسة الآن 🚀", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
@@ -1890,7 +1890,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                         onClick = { onSelectLesson(EnglishSubScreen.LevelAssessmentIntro) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                         shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.heightIn(min = 32.dp)
                     ) {
                         Text("اختبار تحديد المستوى 📝", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
@@ -1960,7 +1960,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                         onClick = { onSelectLesson(EnglishSubScreen.LevelAssessmentIntro) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                         shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.heightIn(min = 32.dp)
                     ) {
                         Text("اختبار Level A2 📝", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
@@ -2031,7 +2031,7 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
                         onClick = { onSelectLesson(EnglishSubScreen.LevelAssessmentIntro) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6C5CE7)),
                         shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.heightIn(min = 32.dp)
                     ) {
                         Text("اختبار Level B1 📝", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
@@ -2885,7 +2885,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                                 showRecordingModal = true
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
-                            modifier = Modifier.fillMaxWidth().height(40.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -3008,7 +3008,7 @@ fun SoundItemCard(sound: SoundItemData, speak: (String) -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp),
+                    .heightIn(min = 40.dp),
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -3192,7 +3192,7 @@ fun RecommendedLessonTutorialContent(
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(
@@ -3261,7 +3261,7 @@ fun RecommendedLessonIntroContent(
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("فهمت، كمل", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -3365,7 +3365,7 @@ fun RecommendedLessonListenContent(
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("كمل", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -3452,7 +3452,7 @@ fun RecommendedLessonPronounceContent(
             colors = ButtonDefaults.buttonColors(containerColor = if (isRecording) Color.Red else Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White)
@@ -3467,7 +3467,7 @@ fun RecommendedLessonPronounceContent(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text("كمل", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -3522,7 +3522,7 @@ fun RecommendedLessonWriteContent(onSuccess: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("تحقق", fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -3551,7 +3551,7 @@ fun RecommendedLessonSuccessContent(onFinish: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text("العودة للرئيسية", fontSize = 14.sp, fontWeight = FontWeight.Bold)

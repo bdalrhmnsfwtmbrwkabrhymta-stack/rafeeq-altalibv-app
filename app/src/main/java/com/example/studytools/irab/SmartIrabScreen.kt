@@ -188,7 +188,7 @@ fun SmartIrabScreen(
                                     contentColor = Color.White
                                 ),
                                 modifier = Modifier
-                                    .height(46.dp)
+                                    .heightIn(min = 46.dp)
                                     .testTag("irab_new_sentence_button")
                             ) {
                                 Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -442,7 +442,7 @@ fun SmartIrabScreen(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(50.dp)
+                                            .heightIn(min = 50.dp)
                                             .testTag("irab_analyze_button")
                                     ) {
                                         if (isAiLoading) {

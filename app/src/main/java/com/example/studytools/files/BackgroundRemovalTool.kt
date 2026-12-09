@@ -317,7 +317,7 @@ internal fun BackgroundRemovalToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_pick_files_button")
                     ) {
                         Icon(
@@ -399,7 +399,7 @@ internal fun BackgroundRemovalToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_execute_action_button")
                     ) {
                         if (isSavingHighRes) {
@@ -552,7 +552,7 @@ internal fun BackgroundRemovalToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("remove_bg_open_file_btn")
                                         ) {
                                             Icon(
@@ -583,7 +583,7 @@ internal fun BackgroundRemovalToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("remove_bg_open_folder_btn")
                                         ) {
                                             Icon(
@@ -753,7 +753,7 @@ internal fun BackgroundRemovalToolScreen(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(42.dp)
+                                            .heightIn(min = 42.dp)
                                             .testTag("remove_bg_cancel_btn")
                                     ) {
                                         Icon(
@@ -975,7 +975,7 @@ internal fun BackgroundRemovalToolScreen(
                                             ),
                                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                             modifier = Modifier
-                                                .height(38.dp)
+                                                .heightIn(min = 38.dp)
                                                 .testTag("remove_bg_undo_btn")
                                         ) {
                                             Icon(

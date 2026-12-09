@@ -519,7 +519,7 @@ fun MandatoryUserSetupDialog(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .heightIn(min = 50.dp)
                                 .testTag("btn_proceed_whatsapp_otp")
                         ) {
                             Icon(Icons.Default.Send, contentDescription = null)
@@ -817,7 +817,7 @@ fun MandatoryUserSetupDialog(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                     ) {
                         if (isLoginLoading) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)

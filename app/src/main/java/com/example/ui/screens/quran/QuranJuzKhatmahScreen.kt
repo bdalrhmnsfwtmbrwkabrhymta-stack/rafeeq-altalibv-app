@@ -319,7 +319,7 @@ fun QuranKhatmahTabContent(
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
+                                .heightIn(min = 46.dp)
                                 .testTag("khatmah_increment_page")
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -338,7 +338,7 @@ fun QuranKhatmahTabContent(
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                             modifier = Modifier
-                                .height(46.dp)
+                                .heightIn(min = 46.dp)
                                 .testTag("khatmah_reset_pages")
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))

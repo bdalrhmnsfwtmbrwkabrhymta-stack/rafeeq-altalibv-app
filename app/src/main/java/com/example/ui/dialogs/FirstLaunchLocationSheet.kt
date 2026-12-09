@@ -137,7 +137,7 @@ fun FirstLaunchLocationSheet(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(LocationSheetCharcoal.copy(alpha = 0.72f))
+                    .background(LocationSheetCharcoal.copy(alpha = 0.88f))
                     .safeDrawingPadding()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 contentAlignment = Alignment.BottomCenter
@@ -153,7 +153,7 @@ fun FirstLaunchLocationSheet(
                         shape = RoundedCornerShape(30.dp),
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = 18.dp,
-                        border = BorderStroke(1.5.dp, LocationSheetAmberGold.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 52.dp)
@@ -270,7 +270,7 @@ fun FirstLaunchLocationSheet(
                                 border = BorderStroke(1.8.dp, LocationSheetAmberGold),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(54.dp)
+                                    .heightIn(min = 54.dp)
                                     .testTag("first_launch_detect_gps_button")
                             ) {
                                 if (isDetectingGps) {
@@ -396,7 +396,6 @@ fun FirstLaunchLocationSheet(
                                     )
                                 )
                             )
-                            .border(2.dp, LocationSheetAmberGold.copy(alpha = 0.75f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -415,7 +414,6 @@ fun FirstLaunchLocationSheet(
                                         colors = listOf(Color(0xFF2563EB), Color(0xFF1E3A8A))
                                     )
                                 )
-                                .border(2.dp, LocationSheetAmberGold, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

@@ -470,7 +470,7 @@ private fun ExamBuilderSetupView(
                             onClick = onGenerateExam,
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                            modifier = Modifier.height(40.dp)
+                            modifier = Modifier.heightIn(min = 40.dp)
                         ) {
                             Icon(
                                 Icons.Default.Refresh,
@@ -741,7 +741,7 @@ private fun ExamBuilderSetupView(
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
+                .heightIn(min = 54.dp)
                 .testTag("start_ai_exam_btn")
         ) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -897,7 +897,7 @@ private fun PdfSourcePickerCard(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
+                            .heightIn(min = 42.dp)
                     ) {
                         Text(
                             text = "تغيير ملف الـ PDF",
@@ -985,7 +985,7 @@ private fun ExamGeneratingStateView(
         OutlinedButton(
             onClick = onCancel,
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.height(44.dp)
+            modifier = Modifier.heightIn(min = 44.dp)
         ) {
             Text(
                 text = "إلغاء",

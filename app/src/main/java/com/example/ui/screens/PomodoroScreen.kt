@@ -677,7 +677,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     enabled = !isTimerActive,
                     modifier = Modifier
                         .weight(1.3f)
-                        .height(54.dp),
+                        .heightIn(min = 54.dp),
                     shape = RoundedCornerShape(27.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF00CBA7),
@@ -710,7 +710,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     enabled = isTimerActive,
                     modifier = Modifier
                         .weight(1.1f)
-                        .height(54.dp),
+                        .heightIn(min = 54.dp),
                     shape = RoundedCornerShape(27.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isStrictLockEnforcedNow) Color(0xFF64748B) else Color(0xFFF59E0B),
@@ -743,7 +743,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     },
                     modifier = Modifier
                         .weight(1.1f)
-                        .height(54.dp),
+                        .heightIn(min = 54.dp),
                     shape = RoundedCornerShape(27.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isStrictLockEnforcedNow) Color(0xFF475569) else Color(0xFFEF4444)
@@ -1266,7 +1266,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .heightIn(min = 48.dp),
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF10B981)
@@ -1287,7 +1287,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         onClick = { showDailyMotivationDialog = false },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .heightIn(min = 48.dp),
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF1E293B)

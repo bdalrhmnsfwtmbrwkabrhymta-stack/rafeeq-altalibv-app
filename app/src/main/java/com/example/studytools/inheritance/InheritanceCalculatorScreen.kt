@@ -130,7 +130,7 @@ fun InheritanceCalculatorScreen(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
+                                .heightIn(min = 52.dp)
                                 .testTag("inheritance_calculate_button")
                         ) {
                             Text(

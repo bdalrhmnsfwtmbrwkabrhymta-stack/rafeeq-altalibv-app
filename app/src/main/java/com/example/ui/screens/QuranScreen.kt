@@ -691,7 +691,7 @@ fun QuranScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = QuranPalette.RoyalBlue),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))

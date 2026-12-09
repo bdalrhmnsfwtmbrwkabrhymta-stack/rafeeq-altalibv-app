@@ -741,7 +741,7 @@ private fun OfficialExamPaperFooterCard(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .heightIn(min = 50.dp)
                     .testTag("open_mark_scheme_btn")
             ) {
                 Icon(Icons.Default.FactCheck, contentDescription = null, modifier = Modifier.size(19.dp))
@@ -759,7 +759,7 @@ private fun OfficialExamPaperFooterCard(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("new_exam_from_footer_btn")
             ) {
                 Text(
@@ -910,7 +910,7 @@ private fun ExamMarkSchemeScrollContent(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Text("العودة لورقة الأسئلة", fontFamily = AlexandriaFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
                 }
@@ -919,7 +919,7 @@ private fun ExamMarkSchemeScrollContent(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Text("امتحان جديد", fontFamily = AlexandriaFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                 }

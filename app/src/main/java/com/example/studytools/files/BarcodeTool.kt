@@ -380,7 +380,7 @@ internal fun BarcodeToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_execute_action_button")
                     ) {
                         if (isSaving) {
@@ -560,7 +560,7 @@ internal fun BarcodeToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("barcode_open_file_btn")
                                         ) {
                                             Icon(
@@ -591,7 +591,7 @@ internal fun BarcodeToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("barcode_open_folder_btn")
                                         ) {
                                             Icon(
@@ -715,7 +715,7 @@ internal fun BarcodeToolScreen(
                                                     saveErrorMessage = null
                                                 },
                                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                modifier = Modifier.height(28.dp)
+                                                modifier = Modifier.heightIn(min = 28.dp)
                                             ) {
                                                 Text(
                                                     text = "مسح النص",

@@ -366,7 +366,7 @@ fun StudyTimerToolScreen(
                                 ),
                                 modifier = Modifier
                                     .weight(1.4f)
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("timer_play_pause_button")
                             ) {
                                 Icon(
@@ -409,7 +409,7 @@ fun StudyTimerToolScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("timer_reset_finish_button")
                             ) {
                                 Icon(

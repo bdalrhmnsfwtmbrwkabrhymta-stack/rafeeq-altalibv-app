@@ -545,7 +545,7 @@ fun EnglishInteractiveLessonScreen(
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                     ) {
                         Text("تحقق", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         Spacer(modifier = Modifier.width(6.dp))
@@ -719,7 +719,7 @@ fun EnglishInteractiveLessonScreen(
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF8FAFC)),
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -752,7 +752,7 @@ fun EnglishInteractiveLessonScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp)
+                    .heightIn(min = 52.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

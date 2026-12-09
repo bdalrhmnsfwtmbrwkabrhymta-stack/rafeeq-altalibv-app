@@ -1522,7 +1522,7 @@ fun EmailVerificationPromptScreen(
                             border = BorderStroke(1.dp, AuthBlueStart.copy(alpha = 0.4f)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("btn_check_email_verified")
                         ) {
                             Icon(

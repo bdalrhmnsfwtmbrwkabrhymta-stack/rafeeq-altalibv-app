@@ -1146,7 +1146,7 @@ fun QuickReviewSetupView(
                 onClick = onStartGenerating,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .heightIn(min = 54.dp)
                     .shadow(6.dp, RoundedCornerShape(16.dp)),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -1956,7 +1956,7 @@ fun QuickReviewSummaryView(
             // Action Buttons
             Button(
                 onClick = onReviewUnmastered,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF7A00))
             ) {
@@ -1969,7 +1969,7 @@ fun QuickReviewSummaryView(
 
             OutlinedButton(
                 onClick = onSaveDeck,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Default.BookmarkAdd, null)

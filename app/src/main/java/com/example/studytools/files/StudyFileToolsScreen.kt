@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.example.download.engine.StorageHelper
+import com.example.pdfstudio.PdfStudioHubScreen
 import com.example.ui.MainViewModel
 import com.example.ui.theme.AlexandriaFontFamily
 import com.example.ui.theme.BackgroundLight
@@ -331,11 +332,17 @@ private fun rememberFileToolsPalette(): FileToolsPalette {
 
 @Composable
 fun StudyFileToolsScreen(
-    @Suppress("UNUSED_PARAMETER") viewModel: MainViewModel,
+    viewModel: MainViewModel,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     val palette = rememberFileToolsPalette()
+    var inAppPdfUri by rememberSaveable { mutableStateOf<String?>(null) }
+
+    DisposableEffect(Unit) {
+        InAppPdfOpener.open = { uri -> inAppPdfUri = uri.toString() }
+        onDispose { InAppPdfOpener.open = null }
+    }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -343,6 +350,18 @@ fun StudyFileToolsScreen(
                 PDFBoxResourceLoader.init(context.applicationContext)
             }
         }
+    }
+
+    val viewerUri = inAppPdfUri
+    if (viewerUri != null) {
+        PdfStudioHubScreen(
+            viewModel = viewModel,
+            initialPdfUri = viewerUri,
+            initialPdfTitle = Uri.parse(viewerUri).lastPathSegment?.substringAfterLast('/') ?: "ملف PDF",
+            onNavigateBack = { inAppPdfUri = null },
+            onClearIncomingPdf = { inAppPdfUri = null }
+        )
+        return
     }
 
     var activeToolId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -917,7 +936,7 @@ private fun MergePdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_pick_files_button")
                 ) {
                     Icon(
@@ -970,7 +989,7 @@ private fun MergePdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_execute_action_button")
                 ) {
                     if (isMerging) {
@@ -1075,7 +1094,7 @@ private fun MergePdfToolScreen(
                                         ),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("merge_pdf_open_result_button")
                                     ) {
                                         Icon(
@@ -1106,7 +1125,7 @@ private fun MergePdfToolScreen(
                                         ),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("merge_pdf_open_folder_button")
                                     ) {
                                         Icon(
@@ -1496,7 +1515,7 @@ private fun UnifiedFileToolTemplateScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_pick_files_button")
                     ) {
                         Icon(
@@ -1525,7 +1544,7 @@ private fun UnifiedFileToolTemplateScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_execute_action_button")
                     ) {
                         Text(
@@ -1932,7 +1951,20 @@ internal fun savePdfFileToResalaFolder(
     }
 }
 
+/**
+ * جسر داخلي: أزرار «فتح الملف» في أدوات الملفات تفتح ملف الـ PDF داخل التطبيق نفسه
+ * (قارئ/محرر PDF المدمج) بدلاً من الاعتماد على تطبيق خارجي قد لا يكون مثبتاً على الجهاز.
+ */
+internal object InAppPdfOpener {
+    var open: ((Uri) -> Unit)? = null
+}
+
 internal fun openPdfUri(context: Context, uri: Uri) {
+    val inAppOpener = InAppPdfOpener.open
+    if (inAppOpener != null) {
+        inAppOpener(uri)
+        return
+    }
     try {
         val viewIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/pdf")

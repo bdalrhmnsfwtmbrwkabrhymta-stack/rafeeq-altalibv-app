@@ -285,7 +285,7 @@ fun AthkarPopupContent(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Text("إيقاف وإغلاق", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
@@ -300,7 +300,7 @@ fun AthkarPopupContent(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Text("كتم والقراءة", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
@@ -541,7 +541,7 @@ fun AthkarPopupContent(
                     onClick = onStopAudioAndClose,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .heightIn(min = 52.dp),
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFDC2626),
@@ -569,7 +569,7 @@ fun AthkarPopupContent(
                     onClick = onDismissScreenOnly,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(24.dp),
                     border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.7f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryColor)
@@ -603,7 +603,7 @@ fun AthkarPopupContent(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp),
+                            .heightIn(min = 46.dp),
                         shape = RoundedCornerShape(23.dp),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
@@ -622,7 +622,7 @@ fun AthkarPopupContent(
                         onClick = onOpenFullPrayerScreen,
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp),
+                            .heightIn(min = 46.dp),
                         shape = RoundedCornerShape(23.dp),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)

@@ -333,7 +333,7 @@ fun FirebaseAuthFirestoreCard(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .heightIn(min = 50.dp)
                         .testTag("btn_google_signin"),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -368,7 +368,7 @@ fun FirebaseAuthFirestoreCard(
                     onClick = { viewModel.reopenSmartOnboarding() },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("btn_edit_study_plan_onboarding"),
                     shape = RoundedCornerShape(12.dp)
                 ) {

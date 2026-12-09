@@ -74,7 +74,11 @@ fun UniversalNotificationPermissionDialog(
     }
 
     fun checkOverlay(): Boolean {
-        return NotificationReliabilityManager.canUseFullScreenIntent(context)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Settings.canDrawOverlays(context)
+        } else {
+            true
+        }
     }
 
     fun checkPostNotifications(): Boolean {
@@ -150,6 +154,7 @@ fun UniversalNotificationPermissionDialog(
 
     val isAllFullyConfigured = isExactAlarmsGranted &&
             isFullScreenIntentGranted &&
+            isOverlayGranted &&
             isPostNotificationsGranted &&
             isBatteryIgnored &&
             isDndGranted
@@ -161,6 +166,9 @@ fun UniversalNotificationPermissionDialog(
             }
             !isFullScreenIntentGranted -> {
                 NotificationReliabilityManager.openFullScreenIntentSettings(context)
+            }
+            !isOverlayGranted -> {
+                NotificationReliabilityManager.openOverlaySettings(context)
             }
             !isPostNotificationsGranted -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -280,15 +288,15 @@ fun UniversalNotificationPermissionDialog(
                         }
                     }
 
-                    // Item 3: Built-in Full-Screen Lock Shield (Non-restricted replacement for SYSTEM_ALERT_WINDOW)
+                    // Item 3: Display over other apps (focus-lock shield)
                     item {
                         PermissionItemCard(
                             title = "درع قفل التركيز والشاشة الكاملة الفوري",
-                            subtitle = "يعمل تلقائياً بدون الحاجة لإذن «الظهور فوق التطبيقات» المقيد ✅",
+                            subtitle = "يفتح شاشة قفل التركيز فوراً وقت الأذان — اضغط لمنح «الظهور فوق التطبيقات»",
                             icon = Icons.Default.Layers,
                             isGranted = isOverlayGranted,
                             onClick = {
-                                NotificationReliabilityManager.openFullScreenIntentSettings(context)
+                                NotificationReliabilityManager.openOverlaySettings(context)
                             }
                         )
                     }
@@ -360,7 +368,7 @@ fun UniversalNotificationPermissionDialog(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                     ) {
                         if (isAllFullyConfigured) {
                             Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -539,18 +547,33 @@ private fun PermissionItemCard(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            // Status Badge (Green Checkmark vs Red Cross like the user's screenshot)
-            Surface(
-                shape = CircleShape,
-                color = if (isGranted) Color(0xFF10B981) else Color(0xFFEF4444),
-                modifier = Modifier.size(28.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isGranted) Icons.Default.Check else Icons.Default.Close,
-                        contentDescription = if (isGranted) "مفعل" else "غير مفعل",
-                        tint = Color.White,
-                        modifier = Modifier.size(17.dp)
+            // Status Badge: green check when granted, explicit "منح" action pill when missing
+            if (isGranted) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF10B981),
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "مفعل",
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary
+                ) {
+                    Text(
+                        text = "منح",
+                        color = Color.White,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
             }

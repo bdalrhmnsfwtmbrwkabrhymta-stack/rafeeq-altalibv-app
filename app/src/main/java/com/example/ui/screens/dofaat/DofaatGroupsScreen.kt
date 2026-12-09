@@ -352,7 +352,7 @@ fun DofaatHostScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("btn_dofaat_create_group")
                     ) {
                         Icon(
@@ -376,7 +376,7 @@ fun DofaatHostScreen(
                         border = BorderStroke(1.2.dp, colorScheme.primary.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("btn_dofaat_join_group")
                     ) {
                         Icon(

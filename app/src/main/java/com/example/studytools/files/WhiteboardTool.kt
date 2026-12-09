@@ -405,7 +405,7 @@ internal fun WhiteboardToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_pick_files_button")
                     ) {
                         Icon(
@@ -486,7 +486,7 @@ internal fun WhiteboardToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_execute_action_button")
                     ) {
                         if (isProcessingSave) {
@@ -666,7 +666,7 @@ internal fun WhiteboardToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("whiteboard_open_file_btn")
                                         ) {
                                             Icon(
@@ -697,7 +697,7 @@ internal fun WhiteboardToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("whiteboard_open_folder_btn")
                                         ) {
                                             Icon(
@@ -829,7 +829,7 @@ internal fun WhiteboardToolScreen(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(42.dp)
+                                            .heightIn(min = 42.dp)
                                             .testTag("whiteboard_cancel_btn")
                                     ) {
                                         Icon(
@@ -1154,7 +1154,7 @@ internal fun WhiteboardToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(42.dp)
+                                                .heightIn(min = 42.dp)
                                                 .testTag("whiteboard_auto_detect_btn")
                                         ) {
                                             Icon(
@@ -1185,7 +1185,7 @@ internal fun WhiteboardToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(42.dp)
+                                                .heightIn(min = 42.dp)
                                                 .testTag("whiteboard_reset_quad_btn")
                                         ) {
                                             Icon(

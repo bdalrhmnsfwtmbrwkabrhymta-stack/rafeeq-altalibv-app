@@ -3,7 +3,9 @@ package com.example.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -275,7 +277,7 @@ fun OnboardingScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .shadow(elevation = 8.dp, shape = RoundedCornerShape(24.dp), spotColor = Color(0xFF7C3AED).copy(alpha = 0.5f))
                 ) {
                     Text(
@@ -527,7 +529,7 @@ fun StudentLoginScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .shadow(elevation = 8.dp, shape = RoundedCornerShape(24.dp), spotColor = Color(0xFF7C3AED).copy(alpha = 0.5f))
                 ) {
                     Text(
@@ -899,7 +901,7 @@ fun StudentRegisterScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .shadow(elevation = 8.dp, shape = RoundedCornerShape(24.dp), spotColor = Color(0xFF7C3AED).copy(alpha = 0.5f))
                 ) {
                     Text(
@@ -1015,10 +1017,10 @@ fun StudentGatewayScreen(
     }
 }
 
+
 @Composable
 fun SplashScreen(onSplashFinished: () -> Unit) {
     var hasFinished by remember { mutableStateOf(false) }
-    var animateIn by remember { mutableStateOf(false) }
 
     val finishOnce = remember(onSplashFinished) {
         {
@@ -1030,59 +1032,51 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        animateIn = true
-        delay(1800)
+        delay(2600)
         finishOnce()
     }
 
-    val contentAlpha by animateFloatAsState(
-        targetValue = if (animateIn) 1f else 0f,
-        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
-        label = "splashAlpha"
-    )
-    val contentScale by animateFloatAsState(
-        targetValue = if (animateIn) 1f else 0.90f,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
-        label = "splashScale"
+    val sparkTransition = rememberInfiniteTransition(label = "splashSparks")
+    val progress by sparkTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "splashSparkProgress"
     )
 
-    val splashBrandTitle = remember {
-        buildAnnotatedString {
-            withStyle(
-                SpanStyle(
-                    brush = Brush.horizontalGradient(
-                        listOf(Color(0xFF1A6FE3), Color(0xFF0EA5E9))
-                    )
-                )
-            ) {
-                append("م\u064Fتعل")
-            }
-            // Pure color-only SpanStyle preserves HarfBuzz Arabic diacritic ligatures
-            withStyle(SpanStyle(color = Color(0xFF1E1B18))) {
-                append("\u0651\u0650")
-            }
-            withStyle(
-                SpanStyle(
-                    brush = Brush.horizontalGradient(
-                        listOf(Color(0xFF1A6FE3), Color(0xFF0EA5E9))
-                    )
-                )
-            ) {
-                append("م")
-            }
+    val revealAlpha by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        label = "splashCreditReveal"
+    )
+
+    val sparks = remember {
+        val rnd = java.util.Random(20260404L)
+        List(130) {
+            SplashSpark(
+                xSpread = rnd.nextFloat(),
+                speed = 0.55f + rnd.nextFloat() * 0.95f,
+                phase = rnd.nextFloat(),
+                radius = 1.4f + rnd.nextFloat() * 3.2f,
+                drift = (rnd.nextFloat() - 0.5f) * 0.32f,
+                warm = rnd.nextFloat()
+            )
         }
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        BoxWithConstraints(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFFFFFFFF),
-                            Color(0xFFF8FAFC),
-                            Color(0xFFEFF6FF)
+                            Color(0xFF07080C),
+                            Color(0xFF101218),
+                            Color(0xFF0A0B10)
                         )
                     )
                 )
@@ -1091,191 +1085,100 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                     indication = null,
                     onClick = finishOnce
                 )
-                .testTag("splash_screen_root"),
-            contentAlignment = Alignment.Center
+                .testTag("splash_screen_root")
         ) {
-            // Soft atmospheric royal-blue background glow
             Canvas(modifier = Modifier.fillMaxSize()) {
+                val emberY = size.height - 92.dp.toPx()
+                val centerX = size.width * 0.5f
+                val spreadX = size.width * 0.42f
+                val riseHeight = size.height * 0.62f
+
+                // Warm ambient glow rising off the credit line
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFFDBEAFE).copy(alpha = 0.55f),
-                            Color(0xFF3B82F6).copy(alpha = 0.08f),
-                            Color.Transparent
+                            Color(0x55FF3B30),
+                            Color(0x33F97316),
+                            Color(0x00000000)
                         ),
-                        center = Offset(size.width * 0.5f, size.height * 0.38f),
-                        radius = size.minDimension * 0.68f
-                    )
+                        center = Offset(centerX, emberY),
+                        radius = size.minDimension * 0.72f
+                    ),
+                    radius = size.minDimension * 0.72f,
+                    center = Offset(centerX, emberY)
                 )
-            }
 
-            val isLandscape = maxWidth > maxHeight
-
-            if (isLandscape) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .safeDrawingPadding()
-                        .padding(horizontal = 32.dp, vertical = 16.dp)
-                        .alpha(contentAlpha)
-                        .scale(contentScale),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)
-                ) {
-                    SplashHeroIconBadge()
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.weight(1f, fill = false)
-                    ) {
-                        SplashBrandTextsAndBadge(
-                            splashBrandTitle = splashBrandTitle,
-                            isCompactHeight = true
-                        )
+                sparks.forEach { spark ->
+                    val t = (progress * spark.speed + spark.phase) % 1f
+                    val y = emberY - riseHeight * t
+                    val sway = kotlin.math.sin(t * 3.4f + spark.phase * 6.2832f) * spreadX * spark.drift * t
+                    val x = centerX + (spark.xSpread - 0.5f) * spreadX * 2f * (0.35f + 0.65f * t) + sway
+                    val fade = when {
+                        t < 0.10f -> t / 0.10f
+                        t > 0.72f -> ((1f - t) / 0.28f).coerceIn(0f, 1f)
+                        else -> 1f
                     }
-                }
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .safeDrawingPadding()
-                        .padding(horizontal = 24.dp)
-                        .alpha(contentAlpha)
-                        .scale(contentScale)
-                ) {
-                    SplashHeroIconBadge()
-                    Spacer(modifier = Modifier.height(28.dp))
-                    SplashBrandTextsAndBadge(
-                        splashBrandTitle = splashBrandTitle,
-                        isCompactHeight = false
+                    val core = if (spark.warm > 0.62f) Color(0xFFFFC46B) else Color(0xFFFF4A3D)
+                    drawCircle(
+                        color = core.copy(alpha = 0.26f * fade),
+                        radius = spark.radius * 3.6f,
+                        center = Offset(x, y)
+                    )
+                    drawCircle(
+                        color = core.copy(alpha = 0.92f * fade),
+                        radius = spark.radius,
+                        center = Offset(x, y)
                     )
                 }
-            }
-        }
-    }
-}
 
-@Composable
-private fun SplashHeroIconBadge() {
-    Box(
-        modifier = Modifier.size(196.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        // Outer soft sky-blue halo (#DBEAFE)
-        Box(
-            modifier = Modifier
-                .size(196.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
+                // Ember line the sparks lift from
+                drawLine(
+                    brush = Brush.horizontalGradient(
                         colors = listOf(
-                            Color(0xFFDBEAFE).copy(alpha = 0.85f),
-                            Color(0xFFDBEAFE).copy(alpha = 0.20f),
-                            Color.Transparent
-                        )
-                    )
+                            Color(0x00000000),
+                            Color(0x77FF4A3D),
+                            Color(0xCCFFB86B),
+                            Color(0x77FF4A3D),
+                            Color(0x00000000)
+                        ),
+                        startX = centerX - spreadX,
+                        endX = centerX + spreadX
+                    ),
+                    start = Offset(centerX - spreadX, emberY),
+                    end = Offset(centerX + spreadX, emberY),
+                    strokeWidth = 1.4.dp.toPx()
                 )
-        )
-        // Inner luminous blue ring (#3B82F6)
-        Box(
-            modifier = Modifier
-                .size(170.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF3B82F6).copy(alpha = 0.12f))
-                .border(1.5.dp, Color(0xFF3B82F6).copy(alpha = 0.25f), CircleShape)
-        )
-        // Official 3D Launcher Artwork (148.dp, 32.dp rounded corners)
-        Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = Color.White,
-            shadowElevation = 14.dp,
-            border = BorderStroke(2.dp, Color.White),
-            modifier = Modifier
-                .size(148.dp)
-                .shadow(
-                    elevation = 18.dp,
-                    shape = RoundedCornerShape(32.dp),
-                    spotColor = Color(0xFF3B82F6).copy(alpha = 0.40f)
-                )
-                .testTag("splash_3d_icon")
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_launcher_art),
-                contentDescription = "شعار مُتعلِّم",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(32.dp))
-            )
-        }
-    }
-}
+            }
 
-@Composable
-private fun SplashBrandTextsAndBadge(
-    splashBrandTitle: androidx.compose.ui.text.AnnotatedString,
-    isCompactHeight: Boolean
-) {
-    AutoSizeText(
-        text = splashBrandTitle,
-        fontFamily = HeaderBrandAmiriFontFamily,
-        fontWeight = FontWeight.Bold,
-        maxFontSize = 34.sp,
-        minFontSize = 24.sp,
-        lineHeightRatio = 1.28f,
-        letterSpacing = 0.sp,
-        textAlign = TextAlign.Center,
-        overflowToTwoLinesAtMinSize = false,
-        modifier = Modifier.testTag("splash_brand_title")
-    )
-
-    Spacer(modifier = Modifier.height(if (isCompactHeight) 6.dp else 10.dp))
-
-    AutoSizeText(
-        text = "منظمتك الدراسية والدينية الشاملة",
-        fontFamily = ReadexProFontFamily,
-        fontWeight = FontWeight.Medium,
-        maxFontSize = 15.sp,
-        minFontSize = 12.sp,
-        color = Color(0xFF475569),
-        textAlign = TextAlign.Center,
-        overflowToTwoLinesAtMinSize = false,
-        modifier = Modifier.testTag("splash_subtitle")
-    )
-
-    Spacer(modifier = Modifier.height(if (isCompactHeight) 20.dp else 40.dp))
-
-    Surface(
-        color = Color.White,
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.2.dp, Color(0xFFBFDBFE)),
-        shadowElevation = 3.dp,
-        modifier = Modifier.testTag("splash_developer_badge")
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Code,
-                contentDescription = null,
-                tint = Color(0xFF1A6FE3),
-                modifier = Modifier.size(18.dp)
-            )
-            AutoSizeText(
-                text = "المطور: عبد الرحمن صفوت عطا",
-                fontFamily = ReadexProFontFamily,
-                fontWeight = FontWeight.Bold,
-                maxFontSize = 14.sp,
-                minFontSize = 11.5.sp,
-                color = Color(0xFF1A6FE3),
+            Text(
+                text = "من تطوير عبد الرحمن صفوت",
+                color = Color(0xFFFF3B30),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.3.sp,
                 textAlign = TextAlign.Center,
-                overflowToTwoLinesAtMinSize = false
+                style = TextStyle(
+                    shadow = Shadow(
+                        color = Color(0x99FF3B30),
+                        blurRadius = 22f
+                    )
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .safeDrawingPadding()
+                    .padding(bottom = 46.dp)
+                    .alpha(revealAlpha)
+                    .testTag("splash_credit_line")
             )
         }
     }
 }
+
+private data class SplashSpark(
+    val xSpread: Float,
+    val speed: Float,
+    val phase: Float,
+    val radius: Float,
+    val drift: Float,
+    val warm: Float
+)

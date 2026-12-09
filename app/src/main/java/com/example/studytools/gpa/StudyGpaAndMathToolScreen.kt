@@ -263,7 +263,7 @@ fun StudyGpaAndMathToolScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("gpa_add_course_button")
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)

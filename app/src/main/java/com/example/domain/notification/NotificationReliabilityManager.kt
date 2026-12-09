@@ -278,7 +278,19 @@ object NotificationReliabilityManager {
      * so users are never blocked by Android 13-16 Restricted Settings on SYSTEM_ALERT_WINDOW.
      */
     fun openOverlaySettings(context: Context): Boolean {
-        return openFullScreenIntentSettings(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                context.startActivity(intent)
+                return true
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to open overlay settings", e)
+            }
+        }
+        return openAppSettings(context)
     }
 
     /**

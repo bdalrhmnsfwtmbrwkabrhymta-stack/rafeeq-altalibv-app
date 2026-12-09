@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -336,7 +337,7 @@ fun RealisticAnimatedAdhanScreen(
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
                             modifier = Modifier
                                 .weight(1.15f)
-                                .height(52.dp)
+                                .heightIn(min = 52.dp)
                                 .testTag("adhan_stop_primary_button")
                         ) {
                             Icon(

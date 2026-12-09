@@ -469,7 +469,7 @@ internal fun BarcodeReaderToolScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
+                                    .heightIn(min = 50.dp)
                                     .testTag("barcode_reader_pick_image_button")
                             ) {
                                 if (isDecodingImage) {
@@ -736,7 +736,7 @@ private fun BarcodeResultCard(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("barcode_reader_copy_button")
                 ) {
                     Icon(
@@ -763,7 +763,7 @@ private fun BarcodeResultCard(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("barcode_reader_open_url_button")
                     ) {
                         Icon(
@@ -791,7 +791,7 @@ private fun BarcodeResultCard(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("barcode_reader_new_scan_button")
             ) {
                 Icon(
@@ -913,7 +913,7 @@ private fun ImageScanFeedbackCard(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .heightIn(min = 44.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.AddPhotoAlternate,
@@ -1122,7 +1122,7 @@ private fun CameraPermissionExplanationCard(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("barcode_reader_request_permission_button")
             ) {
                 Icon(
@@ -1149,7 +1149,7 @@ private fun CameraPermissionExplanationCard(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
+                        .heightIn(min = 46.dp)
                         .testTag("barcode_reader_open_settings_button")
                 ) {
                     Icon(
@@ -1246,7 +1246,7 @@ private fun CameraUnavailableNoticeBox(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
+                        .heightIn(min = 46.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.ImageSearch,
@@ -1272,7 +1272,7 @@ private fun CameraUnavailableNoticeBox(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(46.dp)
+                            .heightIn(min = 46.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -1595,7 +1595,7 @@ private fun CameraXBarcodeScannerBox(
                 ),
                 modifier = Modifier
                     .weight(1f)
-                    .height(46.dp)
+                    .heightIn(min = 46.dp)
                     .testTag("barcode_reader_pause_resume_button")
             ) {
                 Icon(
@@ -1638,7 +1638,7 @@ private fun CameraXBarcodeScannerBox(
                         contentColor = if (isTorchEnabled) palette.primaryBlue else palette.textPrimary
                     ),
                     modifier = Modifier
-                        .height(46.dp)
+                        .heightIn(min = 46.dp)
                         .testTag("barcode_reader_flashlight_button")
                 ) {
                     Icon(

@@ -178,7 +178,7 @@ fun AdminConsoleScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("admin_verify_button")
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null)
@@ -639,7 +639,7 @@ fun AdminLockdownScreen(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("admin_unlock_prompt_button")
             ) {
                 Icon(Icons.Default.Key, contentDescription = null)

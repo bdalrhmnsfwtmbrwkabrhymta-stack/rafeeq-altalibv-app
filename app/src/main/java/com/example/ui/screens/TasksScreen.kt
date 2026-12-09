@@ -232,7 +232,7 @@ fun TasksScreen(
                                 ),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                 modifier = Modifier
-                                    .height(42.dp)
+                                    .heightIn(min = 42.dp)
                                     .testTag("tasks_header_add_button")
                             ) {
                                 Icon(

@@ -1128,7 +1128,7 @@ fun ScheduleScreen(
                                         },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(50.dp),
+                                            .heightIn(min = 50.dp),
                                         shape = RoundedCornerShape(14.dp)
                                     ) {
                                         Icon(Icons.Default.Check, contentDescription = null)

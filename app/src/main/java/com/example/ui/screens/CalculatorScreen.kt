@@ -301,7 +301,7 @@ fun ScientificCalculatorView(
                 FilledTonalButton(
                     onClick = { solveWithAi() },
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    modifier = Modifier.height(28.dp),
+                    modifier = Modifier.heightIn(min = 28.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = Color(0xFF1E293B),
                         contentColor = Color(0xFF38BDF8)
@@ -320,7 +320,7 @@ fun ScientificCalculatorView(
                 FilledTonalButton(
                     onClick = { showModeDialog = true },
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                    modifier = Modifier.height(28.dp),
+                    modifier = Modifier.heightIn(min = 28.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = Color(0xFF28324D),
                         contentColor = Color.White

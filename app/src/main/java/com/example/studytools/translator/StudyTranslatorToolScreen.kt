@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import com.example.domain.ai.FirebaseStudyChatRepository
 import com.example.domain.dictionary.DictionaryAssetLoader
 import com.example.domain.dictionary.OfflineDictionaryBundle
 import com.example.ui.theme.DisplayArabicFontFamily
+import com.example.domain.translate.OnlineTranslator
 import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -56,7 +59,8 @@ fun StudyTranslatorToolScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var bundle by remember { mutableStateOf<OfflineDictionaryBundle?>(null) }
-    var isEnToAr by remember { mutableStateOf(true) }
+    var sourceLang by remember { mutableStateOf(OnlineTranslator.AUTO) }
+    var targetLang by remember { mutableStateOf(OnlineTranslator.LANGUAGES.first()) }
     var inputText by remember { mutableStateOf("") }
     var output by remember { mutableStateOf<TranslatorOutput?>(null) }
     var isTranslatingAi by remember { mutableStateOf(false) }
@@ -75,6 +79,50 @@ fun StudyTranslatorToolScreen(
         bundle = DictionaryAssetLoader.loadBundle(context)
     }
 
+    fun executeTranslate(@Suppress("UNUSED_PARAMETER") tryAiForSentences: Boolean = true) {
+        val text = inputText.trim()
+        if (text.isBlank()) {
+            Toast.makeText(context, "أدخل كلمة أو جملة للترجمة", Toast.LENGTH_SHORT).show()
+            return
+        }
+        coroutineScope.launch {
+            isTranslatingAi = true
+            val online = OnlineTranslator.translate(
+                text = text,
+                sourceCode = sourceLang.code,
+                targetCode = targetLang.code
+            )
+            if (online.isSuccess) {
+                val res = online.getOrThrow()
+                val fromLabel = if (sourceLang.code == OnlineTranslator.AUTO.code) {
+                    "كشف تلقائي: ${OnlineTranslator.labelOf(res.detectedSourceCode)}"
+                } else {
+                    OnlineTranslator.labelOf(sourceLang.code)
+                }
+                output = TranslatorOutput(
+                    primaryTranslation = res.translatedText,
+                    sourceBadge = "$fromLabel ← ${OnlineTranslator.labelOf(targetLang.code)}"
+                )
+            } else {
+                val offline = bundle?.let { b ->
+                    runCatching { translateOfflineFirst(b, text, targetLang.code == "ar") }.getOrNull()
+                }
+                if (offline != null) {
+                    output = offline.copy(
+                        sourceBadge = "تعذر الاتصال بالإنترنت · قاموس محلي"
+                    )
+                } else {
+                    Toast.makeText(
+                        context,
+                        "تعذرت الترجمة: تأكد من اتصال الإنترنت ثم حاول مرة أخرى",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            isTranslatingAi = false
+        }
+    }
+
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { res ->
@@ -82,43 +130,7 @@ fun StudyTranslatorToolScreen(
             val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (!spoken.isNullOrBlank()) {
                 inputText = spoken
-                bundle?.let { b ->
-                    output = translateOfflineFirst(b, spoken, isEnToAr)
-                }
-            }
-        }
-    }
-
-    fun executeTranslate(tryAiForSentences: Boolean) {
-        val text = inputText.trim()
-        if (text.isBlank()) {
-            Toast.makeText(context, "أدخل كلمة أو جملة للترجمة", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val b = bundle ?: return
-        val localResult = translateOfflineFirst(b, text, isEnToAr)
-        output = localResult
-
-        val isSinglePhrase = text.split(Regex("\\s+")).size <= 2 && localResult.wordMatches.isNotEmpty()
-        if (tryAiForSentences && !isSinglePhrase) {
-            coroutineScope.launch {
-                isTranslatingAi = true
-                val prompt = if (isEnToAr) {
-                    "ترجم النص التالي إلى لغة عربية فصحى واضحة وأكاديمية دون مقدمات أو تعليقات إضافية:\n$text"
-                } else {
-                    "Translate the following Arabic text into clear natural academic English without extra commentary:\n$text"
-                }
-                val aiRes = runCatching {
-                    FirebaseStudyChatRepository(context).askStudentAssistant(prompt)
-                }.getOrNull()?.getOrNull()?.trim()
-
-                if (!aiRes.isNullOrBlank() && !aiRes.contains("لم أتمكن") && !aiRes.contains("API")) {
-                    output = localResult.copy(
-                        primaryTranslation = aiRes,
-                        sourceBadge = "ترجمة ذكية دقيقة"
-                    )
-                }
-                isTranslatingAi = false
+                executeTranslate()
             }
         }
     }
@@ -175,44 +187,52 @@ fun StudyTranslatorToolScreen(
                     }
                 }
 
-                // Direction Switcher
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
+                // Source / Target language pickers (any language, online)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
+                    LanguagePickerField(
+                        label = "من لغة",
+                        selected = sourceLang,
+                        options = listOf(OnlineTranslator.AUTO) + OnlineTranslator.LANGUAGES,
+                        accent = MaterialTheme.colorScheme.primary,
+                        onSelect = { sourceLang = it; output = null },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    IconButton(
+                        onClick = {
+                            if (sourceLang.code == OnlineTranslator.AUTO.code) {
+                                sourceLang = targetLang
+                                targetLang = OnlineTranslator.LANGUAGES.first()
+                            } else {
+                                val previousSource = sourceLang
+                                sourceLang = targetLang
+                                targetLang = previousSource
+                            }
+                            output = null
+                        },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .minimumInteractiveComponentSize()
+                            .testTag("translator_swap_button")
                     ) {
-                        Text(
-                            text = if (isEnToAr) "الإنجليزية" else "العربية",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        IconButton(
-                            onClick = {
-                                isEnToAr = !isEnToAr
-                                output = null
-                            },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("translator_swap_button")
-                        ) {
-                            Icon(Icons.Default.SwapHoriz, contentDescription = "تبديل اللغة", tint = MaterialTheme.colorScheme.primary)
-                        }
-                        Text(
-                            text = if (isEnToAr) "العربية" else "الإنجليزية",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = Color(0xFF059669)
+                        Icon(
+                            Icons.Default.SwapHoriz,
+                            contentDescription = "تبديل اللغة",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
+
+                    LanguagePickerField(
+                        label = "إلى لغة",
+                        selected = targetLang,
+                        options = OnlineTranslator.LANGUAGES,
+                        accent = Color(0xFF059669),
+                        onSelect = { targetLang = it; output = null },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 // Input Card
@@ -230,7 +250,12 @@ fun StudyTranslatorToolScreen(
                             value = inputText,
                             onValueChange = { inputText = it },
                             label = {
-                                Text(if (isEnToAr) "اكتب كلمة أو نصاً بالإنجليزية..." else "اكتب كلمة أو جملة بالعربية...")
+                                Text(
+                                    if (sourceLang.code == OnlineTranslator.AUTO.code)
+                                        "اكتب أو الصق النص بأي لغة..."
+                                    else
+                                        "اكتب النص بـ${OnlineTranslator.labelOf(sourceLang.code)}..."
+                                )
                             },
                             minLines = 3,
                             maxLines = 6,
@@ -250,7 +275,10 @@ fun StudyTranslatorToolScreen(
                                     try {
                                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (isEnToAr) "en-US" else "ar-EG")
+                                            putExtra(
+                                                RecognizerIntent.EXTRA_LANGUAGE,
+                                                if (sourceLang.code == OnlineTranslator.AUTO.code || sourceLang.code == "ar") "ar-EG" else sourceLang.code
+                                            )
                                         }
                                         voiceLauncher.launch(intent)
                                     } catch (_: Throwable) {
@@ -275,10 +303,10 @@ fun StudyTranslatorToolScreen(
 
                             Button(
                                 onClick = { executeTranslate(tryAiForSentences = true) },
-                                enabled = !isTranslatingAi && bundle != null,
+                                enabled = !isTranslatingAi && inputText.isNotBlank(),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("translator_submit_button")
                             ) {
                                 if (isTranslatingAi) {
@@ -302,9 +330,10 @@ fun StudyTranslatorToolScreen(
                     listOf("sustainable development", "artificial intelligence", "knowledge").forEach { chip ->
                         AssistChip(
                             onClick = {
-                                isEnToAr = true
+                                sourceLang = OnlineTranslator.LANGUAGES.firstOrNull { it.code == "en" } ?: sourceLang
+                                targetLang = OnlineTranslator.LANGUAGES.first()
                                 inputText = chip
-                                executeTranslate(tryAiForSentences = false)
+                                executeTranslate()
                             },
                             label = { Text(chip, fontSize = 11.5.sp) }
                         )
@@ -343,7 +372,7 @@ fun StudyTranslatorToolScreen(
                                     )
                                 }
                                 Row {
-                                    val spokenTarget = if (isEnToAr) inputText else res.primaryTranslation
+                                    val spokenTarget = res.primaryTranslation
                                     IconButton(
                                         onClick = {
                                             audioEngine.speakSingleText(spokenTarget)
@@ -500,5 +529,66 @@ private fun translateOfflineFirst(
             sourceBadge = "بحث عربي - إنجليزي محلي",
             wordMatches = matches
         )
+    }
+}
+
+@Composable
+private fun LanguagePickerField(
+    label: String,
+    selected: OnlineTranslator.Language,
+    options: List<OnlineTranslator.Language>,
+    accent: Color,
+    onSelect: (OnlineTranslator.Language) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(
+                    text = label,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = selected.labelAr,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        tint = accent
+                    )
+                }
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            options.forEach { language ->
+                DropdownMenuItem(
+                    text = { Text(language.labelAr, fontSize = 14.sp) },
+                    onClick = {
+                        onSelect(language)
+                        expanded = false
+                    }
+                )
+            }
+        }
     }
 }

@@ -292,7 +292,7 @@ internal fun SplitPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_pick_files_button")
                 ) {
                     Icon(
@@ -352,7 +352,7 @@ internal fun SplitPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_execute_action_button")
                 ) {
                     if (isExecuting) {
@@ -462,7 +462,7 @@ internal fun SplitPdfToolScreen(
                                         ),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("split_pdf_open_folder_button")
                                     ) {
                                         Icon(
@@ -489,7 +489,7 @@ internal fun SplitPdfToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("split_pdf_open_first_file_button")
                                         ) {
                                             Icon(
@@ -785,7 +785,7 @@ internal fun SplitPdfToolScreen(
                                                     disabledContentColor = palette.disabledText
                                                 ),
                                                 modifier = Modifier
-                                                    .height(52.dp)
+                                                    .heightIn(min = 52.dp)
                                                     .testTag("split_add_range_button")
                                             ) {
                                                 Icon(
@@ -1083,7 +1083,7 @@ internal fun ExtractPagesPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_pick_files_button")
                 ) {
                     Icon(
@@ -1145,7 +1145,7 @@ internal fun ExtractPagesPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_execute_action_button")
                 ) {
                     if (isExecuting) {
@@ -1262,7 +1262,7 @@ internal fun ExtractPagesPdfToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("extract_pdf_open_file_button")
                                         ) {
                                             Icon(
@@ -1294,7 +1294,7 @@ internal fun ExtractPagesPdfToolScreen(
                                         ),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("extract_pdf_open_folder_button")
                                     ) {
                                         Icon(

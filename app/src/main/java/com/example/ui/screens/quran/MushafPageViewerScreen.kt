@@ -935,7 +935,7 @@ private fun MushafQuickIndexBottomSheet(
                             colors = ButtonDefaults.buttonColors(containerColor = QuranPalette.RoyalBlue),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Text(
                                 text = "فتح الصفحة ${formatArabicDigits(sliderPage.roundToInt())}",

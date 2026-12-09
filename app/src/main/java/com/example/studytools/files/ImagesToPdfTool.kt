@@ -223,7 +223,7 @@ internal fun ImagesToPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_pick_files_button")
                 ) {
                     Icon(
@@ -294,7 +294,7 @@ internal fun ImagesToPdfToolScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("filetool_execute_action_button")
                 ) {
                     if (isConverting) {
@@ -400,7 +400,7 @@ internal fun ImagesToPdfToolScreen(
                                         ),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("images_to_pdf_open_file_button")
                                     ) {
                                         Icon(
@@ -431,7 +431,7 @@ internal fun ImagesToPdfToolScreen(
                                         ),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("images_to_pdf_open_folder_button")
                                     ) {
                                         Icon(

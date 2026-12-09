@@ -343,7 +343,7 @@ internal fun MergeFilesToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_pick_files_button")
                     ) {
                         Icon(
@@ -431,7 +431,7 @@ internal fun MergeFilesToolScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .heightIn(min = 56.dp)
                             .testTag("filetool_execute_action_button")
                     ) {
                         if (isMerging) {
@@ -570,7 +570,7 @@ internal fun MergeFilesToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("merge_files_open_pdf_btn")
                                         ) {
                                             Icon(
@@ -601,7 +601,7 @@ internal fun MergeFilesToolScreen(
                                             ),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(48.dp)
+                                                .heightIn(min = 48.dp)
                                                 .testTag("merge_files_open_folder_btn")
                                         ) {
                                             Icon(
@@ -750,7 +750,7 @@ internal fun MergeFilesToolScreen(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(42.dp)
+                                            .heightIn(min = 42.dp)
                                             .testTag("merge_files_cancel_btn")
                                     ) {
                                         Icon(

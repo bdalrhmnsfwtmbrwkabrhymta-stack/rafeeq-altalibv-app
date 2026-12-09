@@ -377,7 +377,7 @@ fun EnglishReviewDueScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 20.dp)
-                .height(54.dp),
+                .heightIn(min = 54.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
