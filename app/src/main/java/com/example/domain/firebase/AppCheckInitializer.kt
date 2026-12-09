@@ -42,19 +42,11 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         val siteKeyResId = context.resources.getIdentifier(RECAPTCHA_SITE_KEY_RES, "string", context.packageName)
         val siteKey = if (siteKeyResId != 0) context.getString(siteKeyResId).trim() else ""
 
-        // المشروع مسجَّل في App Check بمزوّد «Fraud Defense» (reCAPTCHA Enterprise) فقط.
-        // نسخة الـ APK التجريبية كانت تُثبّت مزوّد التطوير (DebugAppCheckProviderFactory) برمز غير مسجَّل،
-        // فيرفض App Check كل الطلبات بالخطأ 403 ويمنع فهيم. لذلك نستخدم المزوّد الحقيقي المسجَّل في كل النسخ،
-        // ونبقي مزوّد التطوير كخطة احتياطية فقط عند غياب مفتاح الموقع.
-        if (siteKey.isNotBlank()) {
-            FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
-                RecaptchaAppCheckProviderFactory.getInstance()
-            )
-            Log.d(
-                TAG,
-                "Fraud Defense (reCAPTCHA Enterprise) App Check provider installed for project=${app.options.projectId}, appId=${app.options.applicationId}"
-            )
-        } else if (BuildConfig.DEBUG) {
+        // نسخ الـ APK التي يثبّتها المستخدم تُبنى بـ assembleDebug وتُوقَّع بمفتاح debug،
+        // فلا تستطيع اجتياز Play Integrity ولا ينجح معها مزوّد Fraud Defense (reCAPTCHA) في كثير من الأجهزة.
+        // لذلك نستخدم في نسخ التطوير رمز App Check تجريبي ثابت مسجَّل في Firebase Console،
+        // وهو المسار الذي وثّقته Google للنسخ التجريبية. النسخ النهائية (release) تبقى على المزوّد الحقيقي.
+        if (BuildConfig.DEBUG) {
             val intentToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)?.trim()
             val debugToken = if (!intentToken.isNullOrEmpty()) intentToken else FIXED_DEBUG_TOKEN
             val persistenceKey = app.persistenceKey
@@ -69,14 +61,44 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                 DebugAppCheckProviderFactory.getInstance()
             )
-            Log.w(
+            Log.d(
                 TAG,
-                "No recaptcha_site_key found; debug App Check provider installed with token $debugToken"
+                "Debug App Check provider installed for project=${app.options.projectId}, appId=${app.options.applicationId}, token=$debugToken"
+            )
+        } else if (siteKey.isNotBlank()) {
+            FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                RecaptchaAppCheckProviderFactory.getInstance()
+            )
+            Log.d(
+                TAG,
+                "Fraud Defense (reCAPTCHA Enterprise) App Check provider installed for project=${app.options.projectId}, appId=${app.options.applicationId}"
             )
         } else {
             Log.e(TAG, "recaptcha_site_key string resource is missing or blank; App Check provider not installed.")
         }
+
+        logAppCheckToken()
     } catch (t: Throwable) {
         Log.e(TAG, "Failed to initialize Firebase App Check", t)
+    }
+}
+
+/**
+ * Fetches an App Check token once and logs the outcome.
+ * A successful fetch means App Check exchanged the token with the backend and accepted it,
+ * which is the exact check that fails when the assistant returns HTTP 403.
+ */
+private fun logAppCheckToken() {
+    try {
+        FirebaseAppCheck.getInstance().getAppCheckToken(false)
+            .addOnSuccessListener { result ->
+                val token = result.token
+                Log.i(TAG, "App Check token acquired successfully (length=${token.length}, prefix=${token.take(12)}...)")
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "App Check token acquisition FAILED: ${e.javaClass.simpleName}: ${e.message}", e)
+            }
+    } catch (t: Throwable) {
+        Log.e(TAG, "App Check token request could not be started", t)
     }
 }
