@@ -49,13 +49,6 @@ fun SettingsScreen(
     val userSettings by viewModel.userSettings.collectAsState()
     val isEnglish = userSettings.appLanguage == "en"
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf(
-        if (isEnglish) "Profile & Account 👤" else "الملف الشخصي والحساب 👤",
-        if (isEnglish) "Theme & Colors 🎨" else "المظهر والألوان 🎨",
-        if (isEnglish) "Notifications & Protection 🛡️" else "حماية الإشعارات 🛡️",
-        if (isEnglish) "Prayer & Azkar 🕌" else "الصلاة والأذكار 🕌"
-    )
 
     // Reliability Status State
     var notificationPermissionGranted by remember { mutableStateOf(false) }
@@ -134,100 +127,64 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Tab Selector
+            // Grouped sections, reference layout: small grey heading above each group.
+            item { SettingsSectionHeading(if (isEnglish) "Study & reminders" else "المذاكرة والتنبيهات") }
             item {
-                ScrollableTabRow(
-                    selectedTabIndex = selectedTab,
-                    edgePadding = 0.dp,
-                    containerColor = Color.Transparent,
-                    divider = {}
-                ) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            text = {
-                                Text(
-                                    text = title,
-                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 13.sp
-                                )
-                            }
-                        )
-                    }
-                }
+                NotificationProtectionTabSection(
+                    context = context,
+                    isEnglish = isEnglish,
+                    exactAlarmGranted = exactAlarmGranted,
+                    fullScreenIntentGranted = fullScreenIntentGranted,
+                    overlayGranted = overlayGranted,
+                    notificationPermissionGranted = notificationPermissionGranted,
+                    batteryOptimizationIgnored = batteryOptimizationIgnored,
+                    dndGranted = dndGranted,
+                    lastScheduledTime = lastScheduledTime,
+                    lastReceivedTime = lastReceivedTime,
+                    onOpenUniversalDialog = { showUniversalDialog = true },
+                    onRefresh = { refreshDiagnostics() },
+                    onRequestNotification = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            NotificationReliabilityManager.openNotificationSettings(context)
+                        }
+                    },
+                    onNavigate = onNavigate
+                )
+            }
+            item {
+                PrayerAndAzkarTabSection(
+                    viewModel = viewModel,
+                    userSettings = userSettings,
+                    isEnglish = isEnglish
+                )
             }
 
-            when (selectedTab) {
-                0 -> {
-                    // Profile & Account Tab (Organized by User)
-                    item {
-                        UserProfileTabSection(
-                            viewModel = viewModel,
-                            userSettings = userSettings,
-                            isEnglish = isEnglish,
-                            onNavigateToLogin = { onNavigate("login") },
-                            onNavigateToOnboarding = { onNavigate("onboarding") }
-                        )
-                    }
-                }
-
-                1 -> {
-                    // Theme & Appearance Tab
-                    item {
-                        ThemeAndColorsTabSection(
-                            viewModel = viewModel,
-                            userSettings = userSettings,
-                            isEnglish = isEnglish,
-                            onNavigateToTheme = { onNavigate("app_theme") }
-                        )
-                    }
-                }
-
-                2 -> {
-                    // Notifications & Reliability Protection Tab
-                    item {
-                        NotificationProtectionTabSection(
-                            context = context,
-                            isEnglish = isEnglish,
-                            exactAlarmGranted = exactAlarmGranted,
-                            fullScreenIntentGranted = fullScreenIntentGranted,
-                            overlayGranted = overlayGranted,
-                            notificationPermissionGranted = notificationPermissionGranted,
-                            batteryOptimizationIgnored = batteryOptimizationIgnored,
-                            dndGranted = dndGranted,
-                            lastScheduledTime = lastScheduledTime,
-                            lastReceivedTime = lastReceivedTime,
-                            onOpenUniversalDialog = { showUniversalDialog = true },
-                            onRefresh = { refreshDiagnostics() },
-                            onRequestNotification = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    NotificationReliabilityManager.openNotificationSettings(context)
-                                }
-                            },
-                            onNavigate = onNavigate
-                        )
-                    }
-                }
-
-                3 -> {
-                    // Prayer & Azkar Tab
-                    item {
-                        PrayerAndAzkarTabSection(
-                            viewModel = viewModel,
-                            userSettings = userSettings,
-                            isEnglish = isEnglish
-                        )
-                    }
-                }
+            item { SettingsSectionHeading(if (isEnglish) "Look & sound" else "الشكل والصوت") }
+            item {
+                ThemeAndColorsTabSection(
+                    viewModel = viewModel,
+                    userSettings = userSettings,
+                    isEnglish = isEnglish,
+                    onNavigateToTheme = { onNavigate("app_theme") }
+                )
             }
-
             item {
                 VoiceLanguageSettingsCard(
                     viewModel = viewModel,
                     userSettings = userSettings
+                )
+            }
+
+            item { SettingsSectionHeading(if (isEnglish) "Account & app" else "الحساب والتطبيق") }
+            item {
+                UserProfileTabSection(
+                    viewModel = viewModel,
+                    userSettings = userSettings,
+                    isEnglish = isEnglish,
+                    onNavigateToLogin = { onNavigate("login") },
+                    onNavigateToOnboarding = { onNavigate("onboarding") }
                 )
             }
 
@@ -240,6 +197,26 @@ fun SettingsScreen(
                         .padding(vertical = 18.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "</>",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = com.example.ui.theme.VibrantEmerald
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isEnglish) {
+                                    "Developed by Abd El-Rahman Safwat"
+                                } else {
+                                    "تم التطوير بواسطة عبد الرحمن صفوت"
+                                },
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = if (isEnglish) "Mutallim • v1.0" else "متعلم • الإصدار 1.0",
                         style = MaterialTheme.typography.labelSmall,
@@ -261,6 +238,7 @@ fun SettingsScreen(
                             }
                         }
                     )
+                    }
                 }
             }
         }
@@ -1191,4 +1169,18 @@ fun PrayerAndAzkarTabSection(
             }
         }
     }
+}
+
+/**
+ * Small grey heading that sits above a settings group card.
+ */
+@Composable
+private fun SettingsSectionHeading(text: String) {
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+        modifier = Modifier.padding(start = 6.dp, top = 6.dp, bottom = 2.dp)
+    )
 }
