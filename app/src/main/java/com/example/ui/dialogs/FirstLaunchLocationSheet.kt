@@ -395,7 +395,7 @@ fun FirstLaunchLocationSheet(
                                         Color(0xFFDBEAFE)
                                     )
                                 )
-                            )
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -413,7 +413,7 @@ fun FirstLaunchLocationSheet(
                                     brush = Brush.verticalGradient(
                                         colors = listOf(Color(0xFF2563EB), Color(0xFF1E3A8A))
                                     )
-                                )
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
