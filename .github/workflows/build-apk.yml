@@ -76,7 +76,20 @@ jobs:
           "${JAVA_HOME}/bin/keytool" -list -v -keystore "$KEYSTORE_PATH" -storepass android 2>/dev/null | grep -E "SHA1|SHA-1" || true
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace --no-daemon
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            {
+              echo ""
+              echo "## Kotlin/Gradle build errors"
+              echo '```'
+              grep -E "^e: |^w: .*error|error:|What went wrong|Execution failed|> Task .*FAILED" /tmp/gradle-build.log | head -60 || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
 
       - name: Verify debug APK
         run: |
