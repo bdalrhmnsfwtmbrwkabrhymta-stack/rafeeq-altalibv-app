@@ -159,7 +159,14 @@ fun BestCopyScreen(viewModel: MainViewModel) {
                     .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                Text("لا توجد عناصر مسبقة في السجل", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.example.ui.components.AppEmptyState(
+                    icon = androidx.compose.material.icons.Icons.Default.ContentCopy,
+                    title = "لا توجد عناصر في السجل",
+                    message = "كل ما تنسخه من داخل التطبيق أو من غيره هيظهر هنا للرجوع إليه بسرعة.",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                )
             }
         } else {
             LazyColumn(

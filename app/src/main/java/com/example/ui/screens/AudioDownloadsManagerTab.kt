@@ -489,24 +489,11 @@ fun AudioDownloadsManagerTab(
                                 .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(
-                                Icons.Default.CloudDownload,
-                                contentDescription = null,
-                                tint = emeraldMedium,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "لا توجد أصوات محفوظة حالياً",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "يمكنك تنزيل سور القرآن الكريم بأصوات القراء، أو إضافة أي تسجيل أو ملف صوتي من هاتفك وحفظه في التطبيق.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            com.example.ui.components.AppEmptyState(
+                                icon = Icons.Default.CloudDownload,
+                                title = "لا توجد أصوات محفوظة حالياً",
+                                message = "نزّل سور القرآن بأصوات القراء، أو أضف أي تسجيل من هاتفك وحفظه في التطبيق.",
+                                modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                             Button(

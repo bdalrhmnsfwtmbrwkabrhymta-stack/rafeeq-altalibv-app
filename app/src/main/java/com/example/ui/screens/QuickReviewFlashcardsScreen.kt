@@ -541,10 +541,17 @@ fun QuickReviewFlashcardsScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         if (allDocs.isEmpty() && allNotes.isEmpty()) {
-                            Text(
-                                text = if (isEnglish) "No saved documents or notes found." else "لا توجد مستندات أو ملاحظات محفوظة في مكتبتك بعد.",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 24.dp)
+                            com.example.ui.components.AppEmptyState(
+                                icon = androidx.compose.material.icons.Icons.Default.Description,
+                                title = if (isEnglish) "Nothing in your library yet" else "مكتبتك لسه فاضية",
+                                message = if (isEnglish) {
+                                    "Add a document or a note first, then come back to build a review deck from it."
+                                } else {
+                                    "أضف مستند أو ملاحظة الأول، وارجع تاني تعمل منها حزمة مراجعة."
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp)
                             )
                         } else {
                             LazyColumn(

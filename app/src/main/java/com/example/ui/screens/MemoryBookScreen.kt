@@ -440,10 +440,11 @@ fun MemoryBookScreen(
                                 .padding(32.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "لا توجد فصول متاحة حالياً لـ \"$searchQuery\"",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                            com.example.ui.components.AppEmptyState(
+                                icon = androidx.compose.material.icons.Icons.Default.MenuBook,
+                                title = "لا توجد فصول مطابقة",
+                                message = "جرّب كلمة بحث تانية، أو ابدأ بإضافة أول فصل لكتاب الذاكرة.",
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
