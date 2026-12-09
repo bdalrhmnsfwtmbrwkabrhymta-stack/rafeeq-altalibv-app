@@ -17,7 +17,6 @@ enum class AppDestination {
     EDUCATIONAL_GAMES_HUB,
     PLANS,
     TOOLS,
-    COMMUNITY,
     ACCOUNT,
     IRAB,
     CALCULATOR,
@@ -91,7 +90,6 @@ object AppRouteRegistry {
             "educational_games_hub" -> AppDestination.EDUCATIONAL_GAMES_HUB
             "plans" -> AppDestination.PLANS
             "tools" -> AppDestination.TOOLS
-            "community" -> AppDestination.COMMUNITY
             "account" -> AppDestination.ACCOUNT
             "irab" -> AppDestination.IRAB
             "calculator" -> AppDestination.CALCULATOR
@@ -175,7 +173,6 @@ object AppRouteRegistry {
             AppDestination.PLANS,
             AppDestination.TOOLS,
             AppDestination.GAMES,
-            AppDestination.COMMUNITY,
             AppDestination.SCHEDULE,
             AppDestination.TASKS -> RafiqTab.HOME
 
@@ -213,7 +210,6 @@ object AppRouteRegistry {
         "dofaati",
         "afkar_mutallim",
         "library",
-        "community",
         "games",
         "plans",
         "tools",

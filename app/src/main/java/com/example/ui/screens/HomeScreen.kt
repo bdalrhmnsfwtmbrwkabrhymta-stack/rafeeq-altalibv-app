@@ -190,7 +190,6 @@ fun HomeScreen(
             HomeToolCardSpec("في صيغة الامتحان", "محاكاة أستاذك بالـ AI", Icons.Default.Quiz, "exam_simulator", VibrantAmber),
             // Row 3
             HomeToolCardSpec("تركيز", "جلسات مذاكرة", Icons.Default.Timer, "pomodoro", VibrantEmerald),
-            HomeToolCardSpec("بنك الأسئلة", "بنك الأسئلة اللي في مكتبتك", Icons.Default.FolderCopy, "documents", VibrantRoyalBlue),
             // Row 4
             HomeToolCardSpec("الآلة الحاسبة", "علمية متقدمة", Icons.Default.Calculate, "calculator", VibrantCoral),
             HomeToolCardSpec("دليل الإعراب", "قواعد وأمثلة", Icons.Default.MenuBook, "irab", VibrantEmerald),

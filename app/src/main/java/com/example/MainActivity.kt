@@ -810,11 +810,6 @@ fun MainAppContent(
                                     },
                                     onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
                                 )
-                                com.example.ui.navigation.AppDestination.COMMUNITY -> CommunityScreen(
-                                    viewModel = mainViewModel,
-                                    onNavigate = { currentRoute = it },
-                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
-                                )
                                 com.example.ui.navigation.AppDestination.ACCOUNT -> AccountScreen(
                                     viewModel = mainViewModel,
                                     onNavigate = { currentRoute = it },
