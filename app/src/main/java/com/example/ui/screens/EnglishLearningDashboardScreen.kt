@@ -411,7 +411,20 @@ fun EnglishLearningDashboardScreen(
                     }
                     is EnglishSubScreen.RecommendedLessonSuccess -> {
                         RecommendedLessonSuccessContent(
-                            onFinish = { currentScreen = EnglishSubScreen.Dashboard }
+                            onFinish = {
+                                // A real finished lesson: record it, then go back to the dashboard
+                                lessonsCompleted += 1
+                                exercisesDone += 4
+                                coroutineScope.launch {
+                                    progressRepository.addProgress(
+                                        lessons = 1,
+                                        exercises = 4,
+                                        correct = 4,
+                                        mastered = 1
+                                    )
+                                }
+                                currentScreen = EnglishSubScreen.Dashboard
+                            }
                         )
                     }
                 }
