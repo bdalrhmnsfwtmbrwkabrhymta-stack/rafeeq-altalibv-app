@@ -1,5 +1,7 @@
 package com.example.ui.theme
 
+import androidx.compose.ui.unit.dp
+
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -478,7 +480,8 @@ fun RafiqTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography
+        typography = Typography,
+        shapes = AppShapes
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection
@@ -503,3 +506,13 @@ fun MyApplicationTheme(
     RafiqTheme(userSettings = userSettings, darkTheme = darkTheme, dynamicColor = dynamicColor, content = content)
 }
 
+/**
+ * One shared shape scale so every card, button, chip and sheet in the app rounds the same way.
+ */
+val AppShapes = androidx.compose.material3.Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+)
