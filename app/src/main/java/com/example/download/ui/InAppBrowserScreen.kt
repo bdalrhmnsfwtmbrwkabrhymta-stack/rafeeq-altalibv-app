@@ -45,6 +45,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.ui.theme.AlexandriaFontFamily
+import com.example.ui.theme.BackgroundLight
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.RafiqDarkBackground
+import com.example.ui.theme.RafiqDarkSurface
+import com.example.ui.theme.SurfaceBorder
+import com.example.ui.theme.SurfaceWhite
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import androidx.compose.foundation.isSystemInDarkTheme
 
 /**
  * متصفح داخلي حقيقي داخل التطبيق:
@@ -62,6 +72,13 @@ fun InAppBrowserScreen(
 ) {
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val isDark = isSystemInDarkTheme()
+    val screenBg = if (isDark) RafiqDarkBackground else BackgroundLight
+    val barBg = if (isDark) RafiqDarkSurface else SurfaceWhite
+    val fieldBg = if (isDark) RafiqDarkSurface else EmeraldContainer.copy(alpha = 0.35f)
+    val lineColor = if (isDark) RafiqDarkSurface else SurfaceBorder
+    val titleColor = if (isDark) SurfaceWhite else TextPrimary
+    val mutedColor = if (isDark) TextMuted else TextMuted
 
     var webView by remember { mutableStateOf<WebView?>(null) }
     var addressText by remember { mutableStateOf(initialUrl) }
@@ -94,7 +111,7 @@ fun InAppBrowserScreen(
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = screenBg,
             contentWindowInsets = WindowInsets.safeDrawing
         ) { innerPadding ->
             Column(
@@ -104,9 +121,9 @@ fun InAppBrowserScreen(
             ) {
                 // ==== شريط العنوان ====
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp,
-                    shadowElevation = 3.dp
+                    color = barBg,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 2.dp
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -122,14 +139,14 @@ fun InAppBrowserScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "إغلاق المتصفح",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = mutedColor
                                 )
                             }
 
                             Surface(
                                 shape = RoundedCornerShape(22.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                color = fieldBg,
+                                border = BorderStroke(1.dp, lineColor),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Row(
@@ -139,14 +156,15 @@ fun InAppBrowserScreen(
                                     Icon(
                                         imageVector = Icons.Default.Lock,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = mutedColor,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     BasicAddressField(
                                         value = addressText,
                                         onValueChange = { addressText = it },
-                                        onGo = { loadAddress(addressText) }
+                                        onGo = { loadAddress(addressText) },
+                                        textColor = titleColor
                                     )
                                 }
                             }
@@ -164,7 +182,7 @@ fun InAppBrowserScreen(
                                 Icon(
                                     imageVector = if (isLoading) Icons.Default.Close else Icons.Default.Refresh,
                                     contentDescription = if (isLoading) "إيقاف" else "تحديث",
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = EmeraldPrimary
                                 )
                             }
                         }
@@ -183,8 +201,8 @@ fun InAppBrowserScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "رجوع",
-                                    tint = if (canGoBack) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                    tint = if (canGoBack) EmeraldPrimary
+                                    else mutedColor.copy(alpha = 0.35f)
                                 )
                             }
                             IconButton(
@@ -195,8 +213,8 @@ fun InAppBrowserScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = "تقدّم",
-                                    tint = if (canGoForward) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                                    tint = if (canGoForward) EmeraldPrimary
+                                    else mutedColor.copy(alpha = 0.35f)
                                 )
                             }
                             IconButton(
@@ -206,7 +224,7 @@ fun InAppBrowserScreen(
                                 Icon(
                                     imageVector = Icons.Default.Home,
                                     contentDescription = "الصفحة الرئيسية",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = mutedColor
                                 )
                             }
 
@@ -214,7 +232,7 @@ fun InAppBrowserScreen(
                                 text = pageTitle.ifBlank { currentUrl },
                                 fontFamily = AlexandriaFontFamily,
                                 fontSize = 11.5.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = mutedColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
@@ -235,7 +253,8 @@ fun InAppBrowserScreen(
                                     text = "خارجياً",
                                     fontFamily = AlexandriaFontFamily,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = EmeraldPrimary
                                 )
                             }
                         }
@@ -245,11 +264,11 @@ fun InAppBrowserScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(2.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                color = EmeraldPrimary,
+                                trackColor = lineColor
                             )
                         } else {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            HorizontalDivider(color = lineColor)
                         }
                     }
                 }
@@ -403,7 +422,8 @@ fun InAppBrowserScreen(
 private fun BasicAddressField(
     value: String,
     onValueChange: (String) -> Unit,
-    onGo: () -> Unit
+    onGo: () -> Unit,
+    textColor: Color
 ) {
     BasicTextField(
         value = value,
@@ -412,7 +432,7 @@ private fun BasicAddressField(
         textStyle = TextStyle(
             fontFamily = AlexandriaFontFamily,
             fontSize = 13.5.sp,
-            color = MaterialTheme.colorScheme.onSurface
+            color = textColor
         ),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Uri,
