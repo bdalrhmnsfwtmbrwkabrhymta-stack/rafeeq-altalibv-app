@@ -22,7 +22,13 @@ data class EnglishProfile(
     val overallPercentage: Int,
     val totalCorrect: Int,
     val totalQuestions: Int,
-    val testTimestamp: Long
+    val testTimestamp: Long,
+    val lessonsCompleted: Int = 0,
+    val exercisesDone: Int = 0,
+    val correctAnswers: Int = 0,
+    val mistakesOpen: Int = 0,
+    val reviewDue: Int = 0,
+    val masteredItems: Int = 0
 )
 
 class EnglishProgressRepository(private val context: Context) {
@@ -68,6 +74,40 @@ class EnglishProgressRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Adds to the learner's running totals. Only real completions call this, so every
+     * number the dashboard shows is a count of something the student actually did.
+     */
+    suspend fun addProgress(
+        lessons: Int = 0,
+        exercises: Int = 0,
+        correct: Int = 0,
+        mistakes: Int = 0,
+        reviewDue: Int = 0,
+        mastered: Int = 0
+    ): Boolean = withContext(Dispatchers.IO) {
+        val doc = profileDoc() ?: return@withContext false
+        if (lessons == 0 && exercises == 0 && correct == 0 && mistakes == 0 && reviewDue == 0 && mastered == 0) {
+            return@withContext true
+        }
+        try {
+            val updates = mutableMapOf<String, Any>(
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (lessons != 0) updates["lessonsCompleted"] = FieldValue.increment(lessons.toLong())
+            if (exercises != 0) updates["exercisesDone"] = FieldValue.increment(exercises.toLong())
+            if (correct != 0) updates["correctAnswers"] = FieldValue.increment(correct.toLong())
+            if (mistakes != 0) updates["mistakesOpen"] = FieldValue.increment(mistakes.toLong())
+            if (reviewDue != 0) updates["reviewDue"] = FieldValue.increment(reviewDue.toLong())
+            if (mastered != 0) updates["masteredItems"] = FieldValue.increment(mastered.toLong())
+            doc.set(updates, SetOptions.merge()).await()
+            true
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not add English progress", t)
+            false
+        }
+    }
+
     /** Reads the stored profile, or null when the student has not taken the test yet. */
     suspend fun loadProfile(): EnglishProfile? = withContext(Dispatchers.IO) {
         val doc = profileDoc() ?: return@withContext null
@@ -80,7 +120,13 @@ class EnglishProgressRepository(private val context: Context) {
                 overallPercentage = snapshot.getLong("overallPercentage")?.toInt() ?: 0,
                 totalCorrect = snapshot.getLong("totalCorrect")?.toInt() ?: 0,
                 totalQuestions = snapshot.getLong("totalQuestions")?.toInt() ?: 0,
-                testTimestamp = snapshot.getLong("testTimestamp") ?: 0L
+                testTimestamp = snapshot.getLong("testTimestamp") ?: 0L,
+                lessonsCompleted = snapshot.getLong("lessonsCompleted")?.toInt() ?: 0,
+                exercisesDone = snapshot.getLong("exercisesDone")?.toInt() ?: 0,
+                correctAnswers = snapshot.getLong("correctAnswers")?.toInt() ?: 0,
+                mistakesOpen = snapshot.getLong("mistakesOpen")?.toInt() ?: 0,
+                reviewDue = snapshot.getLong("reviewDue")?.toInt() ?: 0,
+                masteredItems = snapshot.getLong("masteredItems")?.toInt() ?: 0
             )
         } catch (t: Throwable) {
             Log.e(TAG, "Could not read English profile", t)

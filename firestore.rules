@@ -820,14 +820,17 @@ service cloud.firestore {
 
       allow create, update: if isOwner(userId) &&
         isValidId(userId) &&
-        incoming().levelCode is int &&
-        incoming().levelCode >= 0 && incoming().levelCode <= 7 &&
-        incoming().overallPercentage is int &&
-        incoming().overallPercentage >= 0 && incoming().overallPercentage <= 100 &&
         incoming().keys().hasOnly([
-          'levelCode', 'overallPercentage', 'totalCorrect',
-          'totalQuestions', 'testTimestamp', 'updatedAt'
-        ]);
+          'levelCode', 'overallPercentage', 'totalCorrect', 'totalQuestions',
+          'testTimestamp', 'updatedAt',
+          'lessonsCompleted', 'exercisesDone', 'correctAnswers',
+          'mistakesOpen', 'reviewDue', 'masteredItems'
+        ]) &&
+        (!incoming().keys().hasAny(['levelCode']) ||
+          (incoming().levelCode is int && incoming().levelCode >= 0 && incoming().levelCode <= 7)) &&
+        (!incoming().keys().hasAny(['overallPercentage']) ||
+          (incoming().overallPercentage is int &&
+           incoming().overallPercentage >= 0 && incoming().overallPercentage <= 100));
 
       allow delete: if false;
     }

@@ -100,12 +100,20 @@ fun EnglishLearningDashboardScreen(
     // Real server-side progress (Firestore) so the level survives reinstalls
     val progressRepository = remember(context) { com.example.domain.english.EnglishProgressRepository(context) }
     var profileLoadedFromServer by remember { mutableStateOf(false) }
+    var lessonsCompleted by remember { mutableIntStateOf(0) }
+    var exercisesDone by remember { mutableIntStateOf(0) }
+    var reviewDueCount by remember { mutableIntStateOf(0) }
+    var mistakesOpenCount by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         val remote = progressRepository.loadProfile()
         if (remote != null) {
             userLevelCode = remote.levelCode
             userProgressPercentage = remote.overallPercentage
+            lessonsCompleted = remote.lessonsCompleted
+            exercisesDone = remote.exercisesDone
+            reviewDueCount = remote.reviewDue
+            mistakesOpenCount = remote.mistakesOpen
             profileLoadedFromServer = true
         }
     }
@@ -233,6 +241,9 @@ fun EnglishLearningDashboardScreen(
                 when (screenState) {
                     is EnglishSubScreen.Dashboard -> {
                         DashboardContent(
+                            exercisesDone = exercisesDone,
+                            reviewDue = reviewDueCount,
+                            mistakesOpen = mistakesOpenCount,
                             userLevelCode = userLevelCode,
                             userProgressPercentage = userProgressPercentage,
                             lessonACompleted = lessonACompleted,
@@ -267,7 +278,14 @@ fun EnglishLearningDashboardScreen(
                                     userLevelCode = evaluated.determinedLevel.code
                                     userProgressPercentage = evaluated.overallPercentage
                                     EnglishPlacementTestData.savePlacementResult(context, evaluated)
-                                    coroutineScope.launch { progressRepository.savePlacementResult(evaluated) }
+                                    coroutineScope.launch {
+                                        progressRepository.savePlacementResult(evaluated)
+                                        progressRepository.addProgress(
+                                            exercises = evaluated.totalQuestions,
+                                            correct = evaluated.totalCorrect
+                                        )
+                                        exercisesDone += evaluated.totalQuestions
+                                    }
                                     currentScreen = EnglishSubScreen.LevelAssessmentResult
                                 }
                             },
@@ -410,7 +428,10 @@ fun DashboardContent(
     userLevelCode: Int,
     userProgressPercentage: Int,
     lessonACompleted: Boolean,
-    onNavigateToScreen: (EnglishSubScreen) -> Unit
+    onNavigateToScreen: (EnglishSubScreen) -> Unit,
+    exercisesDone: Int = 0,
+    reviewDue: Int = 0,
+    mistakesOpen: Int = 0
 ) {
     val levels = listOf(
         "غير محدد (ابدأ بتحديد مستواك) 🎯",
@@ -573,6 +594,7 @@ fun DashboardContent(
                         Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = Color(0xFFEF4444), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("نمط غلط مفتوح", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E1B4B))
+                        Text(if (mistakesOpen > 0) "$mistakesOpen نمط" else "مفيش غلط مفتوح", fontSize = 10.5.sp, color = Color(0xFF64748B))
                     }
                 }
 
@@ -590,6 +612,7 @@ fun DashboardContent(
                         Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFF3B82F6), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("مستحق مراجعة", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E1B4B))
+                        Text(if (reviewDue > 0) "$reviewDue عنصر" else "مفيش حاجة مستحقة", fontSize = 10.5.sp, color = Color(0xFF64748B))
                     }
                 }
 
@@ -607,6 +630,7 @@ fun DashboardContent(
                         Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("تمرين النهارده", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E1B4B))
+                        Text(if (exercisesDone > 0) "$exercisesDone تمرين اتجاوب" else "لسه مفيش تمارين", fontSize = 10.5.sp, color = Color(0xFF64748B))
                     }
                 }
             }
