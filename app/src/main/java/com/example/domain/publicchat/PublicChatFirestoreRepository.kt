@@ -121,8 +121,8 @@ class PublicChatFirestoreRepository(
                 return@withContext Result.failure(IllegalStateException(BANNED_SEND_MESSAGE))
             }
             val cleanSender = senderName.trim().take(80).ifBlank {
-                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب مُتعلِّم" }
-                    ?: "طالب مُتعلِّم"
+                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب متعلم" }
+                    ?: "طالب متعلم"
             }
             val cleanPhoto = senderPhotoUrl?.trim()?.take(500)?.takeIf { it.isNotBlank() }
 
@@ -261,7 +261,7 @@ class PublicChatFirestoreRepository(
         // Immediately hide messages soft-deleted by moderation
         if ((data["isDeleted"] as? Boolean) == true) return null
         val senderUid = (data["senderUid"] as? String).orEmpty()
-        val senderName = (data["senderName"] as? String)?.ifBlank { "طالب مُتعلِّم" } ?: "طالب مُتعلِّم"
+        val senderName = (data["senderName"] as? String)?.ifBlank { "طالب متعلم" } ?: "طالب متعلم"
         val senderPhotoUrl = (data["senderPhotoUrl"] as? String)?.takeIf { it.isNotBlank() }
         val text = (data["text"] as? String).orEmpty()
         val createdTs = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)

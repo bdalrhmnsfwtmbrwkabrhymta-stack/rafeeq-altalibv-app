@@ -47,7 +47,7 @@ enum class AppVoiceLanguage(
         labelEn = "Arabic (Egyptian)",
         defaultVoiceName = "Puck",
         femaleVoiceName = "Aoede",
-        sampleText = "أهلاً بيك في تطبيق مُتعلِّم، أنا جاهز أشرحلك أي درس باللهجة المصرية ببساطة ووضوح.",
+        sampleText = "أهلاً بيك في تطبيق متعلم، أنا جاهز أشرحلك أي درس باللهجة المصرية ببساطة ووضوح.",
         styleInstruction = "اقرأ النص حرفياً كما هو بنبرة مصرية طبيعية وواضحة دون تغيير أو إعادة صياغة أي كلمة.",
         missingDeviceVoiceMessageAr = "صوت العربية مش متاح على الجهاز",
         locale = Locale("ar", "EG")

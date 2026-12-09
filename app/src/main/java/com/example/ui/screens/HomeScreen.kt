@@ -978,7 +978,7 @@ fun HomeScreen(
                                         color = tipLabelPink
                                     )
                                     Text(
-                                        text = "من مُتعلِّم ليك",
+                                        text = "من متعلم ليك",
                                         fontFamily = DisplayArabicFontFamily,
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.ExtraBold,
@@ -1103,7 +1103,7 @@ fun HomeScreen(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "المكتبة الدراسية وكل أدوات مُتعلِّم على بُعد ضغطة واحدة",
+                        text = "المكتبة الدراسية وكل أدوات متعلم على بُعد ضغطة واحدة",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = textSub
@@ -1454,7 +1454,7 @@ fun HomeScreen(
             )
         }
 
-        // Secret Developer Panel triggered by 5 consecutive taps on "مُتعلِّم" (PIN: 2026)
+        // Secret Developer Panel triggered by 5 consecutive taps on "متعلم" (PIN: 2026)
         SecretDeveloperControlDialogs(
             showPinDialog = showDevPinDialog,
             onDismissPinDialog = { showDevPinDialog = false },

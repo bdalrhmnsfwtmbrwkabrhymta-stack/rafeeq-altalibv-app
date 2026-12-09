@@ -27,7 +27,7 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
 /**
- * محرك إنشاء أوراق الامتحانات الحقيقية لـ «مُتعلِّم»:
+ * محرك إنشاء أوراق الامتحانات الحقيقية لـ «متعلم»:
  * - يستخدم نفس مسار فهيم: Firebase AI Logic SDK (`Firebase.ai`) + App Check مع:
  *   1) النموذج الأساسي: `gemini-4-hydrogen` (`ThinkingLevel.LOW`، مهلة 25 ثانية، بث `generateContentStream()`).
  *   2) التبديل التلقائي عند الأعطال المؤقتة فقط (Timeout / 429 / 503 / 504): `gemini-3.5-flash-lite` (`ThinkingLevel.MINIMAL`، مهلة 35 ثانية).

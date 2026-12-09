@@ -113,7 +113,7 @@ enum class AuthGateMode {
     REGISTER
 }
 
-// Soft light blue-white atmospheric palette aligned with مُتعلِّم identity
+// Soft light blue-white atmospheric palette aligned with متعلم identity
 private val AuthBgTop = Color(0xFFEAF2FF)
 private val AuthBgMid = Color(0xFFF7FAFF)
 private val AuthBgBottom = Color(0xFFE8F1FF)
@@ -243,7 +243,7 @@ private fun MutaallimLogoSquare(modifier: Modifier = Modifier) {
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_launcher_art),
-                contentDescription = "شعار تطبيق مُتعلِّم",
+                contentDescription = "شعار تطبيق متعلم",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
@@ -388,7 +388,7 @@ fun GoogleAuthGateScreen(
                     Spacer(modifier = Modifier.height(18.dp))
                 }
 
-                // Large rounded white square containing مُتعلِّم logo
+                // Large rounded white square containing متعلم logo
                 MutaallimLogoSquare()
 
                 Spacer(modifier = Modifier.height(22.dp))
@@ -564,7 +564,7 @@ fun GoogleAuthGateScreen(
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "ابدأ رحلتك التعليمية مع مُتعلِّم",
+                                text = "ابدأ رحلتك التعليمية مع متعلم",
                                 style = typography.bodyMedium.copy(fontSize = 14.sp),
                                 color = AuthSubtitleColor,
                                 textAlign = TextAlign.Center
@@ -1502,7 +1502,7 @@ fun EmailVerificationPromptScreen(
                         Spacer(modifier = Modifier.height(20.dp))
 
                         AuthGradientActionButton(
-                            label = "المتابعة إلى مُتعلِّم",
+                            label = "المتابعة إلى متعلم",
                             isLoading = isAuthLoading,
                             loadingLabel = "جاري التحقق...",
                             testTagName = "btn_continue_after_verify_prompt",
@@ -1589,7 +1589,7 @@ fun GoogleProfileCompletionScreen(
     val typography = MaterialTheme.typography
 
     var fullName by rememberSaveable(profile.uid) {
-        mutableStateOf(profile.displayName?.takeIf { it.isNotBlank() && it != "طالب مُتعلِّم" }.orEmpty())
+        mutableStateOf(profile.displayName?.takeIf { it.isNotBlank() && it != "طالب متعلم" }.orEmpty())
     }
     var phoneNumber by rememberSaveable(profile.uid) { mutableStateOf("") }
     var selectedStage by remember(profile.uid) { mutableStateOf(AstraEducationStage.HIGH_SCHOOL) }

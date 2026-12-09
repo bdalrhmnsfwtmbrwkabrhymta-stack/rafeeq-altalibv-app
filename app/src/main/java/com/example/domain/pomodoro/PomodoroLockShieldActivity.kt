@@ -378,7 +378,7 @@ private fun LockShieldScreenContent(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "العودة لشاشة المؤقت في مُتعلِّم 📖",
+                        text = "العودة لشاشة المؤقت في متعلم 📖",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White

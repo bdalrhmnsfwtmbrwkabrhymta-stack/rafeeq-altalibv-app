@@ -127,7 +127,7 @@ fun AfkarMutallimScreen(
         } else {
             userSettings.userName.takeIf { it.isNotBlank() && it != "الطالب المثالي" }
                 ?: firebaseUser?.displayName?.takeIf { it.isNotBlank() }
-                ?: "طالب مُتعلِّم"
+                ?: "طالب متعلم"
         }
     }
 
@@ -750,7 +750,7 @@ private fun PublicChatMessageCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = message.senderName.ifBlank { "طالب مُتعلِّم" },
+                            text = message.senderName.ifBlank { "طالب متعلم" },
                             style = typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = colorScheme.onSurface,
                             maxLines = 1,

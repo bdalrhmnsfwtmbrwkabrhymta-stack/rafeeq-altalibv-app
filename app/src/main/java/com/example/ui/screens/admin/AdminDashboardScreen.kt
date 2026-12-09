@@ -337,7 +337,7 @@ fun AdminDashboardScreen(
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "لوحة إدارة مُتعلِّم",
+                                    text = "لوحة إدارة متعلم",
                                     style = typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = colorScheme.onSurface
                                 )

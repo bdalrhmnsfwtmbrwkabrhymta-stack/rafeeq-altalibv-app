@@ -5,7 +5,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * اللهجات المعتمدة حصراً في محرك صوت «مُتعلِّم»: مصري (ar-EG) وفصحى (ar) فقط.
+ * اللهجات المعتمدة حصراً في محرك صوت «متعلم»: مصري (ar-EG) وفصحى (ar) فقط.
  */
 enum class FahimDialect(
     val labelAr: String,

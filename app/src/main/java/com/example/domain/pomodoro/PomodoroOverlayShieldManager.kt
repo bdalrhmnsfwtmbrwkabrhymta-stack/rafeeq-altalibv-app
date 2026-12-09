@@ -23,7 +23,7 @@ import android.widget.TextView
  * شاشة الحظر الفوري الكاملة (Real Full-Screen Blocking Overlay)
  * تعمل عبر TYPE_APPLICATION_OVERLAY (مع إذن الظهور فوق التطبيقات)
  * أو عبر TYPE_ACCESSIBILITY_OVERLAY مباشرة من خدمة إمكانية الوصول (StrictFocusAccessibilityService)
- * وتغطي الشاشة بالكامل فور فتح أي تطبيق محظور مع عرض الوقت المتبقي وعبارة تحفيزية وزر واحد للعودة لشاشة المؤقت في «مُتعلِّم».
+ * وتغطي الشاشة بالكامل فور فتح أي تطبيق محظور مع عرض الوقت المتبقي وعبارة تحفيزية وزر واحد للعودة لشاشة المؤقت في «متعلم».
  */
 object PomodoroOverlayShieldManager {
 
@@ -189,7 +189,7 @@ object PomodoroOverlayShieldManager {
 
                 // Single primary CTA button to return to the Study Timer inside Mutaallim
                 val returnStudyBtn = Button(hostContext).apply {
-                    text = "📖 العودة لشاشة المؤقت في مُتعلِّم"
+                    text = "📖 العودة لشاشة المؤقت في متعلم"
                     setTextColor(Color.WHITE)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
                     setTypeface(typeface, Typeface.BOLD)

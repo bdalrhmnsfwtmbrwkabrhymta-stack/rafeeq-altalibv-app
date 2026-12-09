@@ -7,7 +7,7 @@ import android.content.Intent
 import android.widget.Toast
 
 /**
- * مسؤول الجهاز (DeviceAdminReceiver) لمنع إلغاء تثبيت تطبيق «مُتعلِّم» أثناء تفعيل الوضع الصارم للمؤقت.
+ * مسؤول الجهاز (DeviceAdminReceiver) لمنع إلغاء تثبيت تطبيق «متعلم» أثناء تفعيل الوضع الصارم للمؤقت.
  */
 class StrictFocusDeviceAdminReceiver : DeviceAdminReceiver() {
 

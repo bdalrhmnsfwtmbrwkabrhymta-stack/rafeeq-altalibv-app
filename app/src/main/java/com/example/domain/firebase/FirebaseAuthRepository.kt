@@ -562,7 +562,7 @@ class FirebaseAuthRepository(private val context: Context) {
         return FirebaseUserProfile(
             uid = uid,
             email = email,
-            displayName = displayName?.takeIf { it.isNotBlank() } ?: "طالب مُتعلِّم",
+            displayName = displayName?.takeIf { it.isNotBlank() } ?: "طالب متعلم",
             photoUrl = photoUrl?.toString(),
             isAnonymous = isAnonymous,
             emailVerified = isEmailVerified,

@@ -1297,7 +1297,7 @@ private fun exportWhiteboardPageToImage(
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"
                     putExtra(Intent.EXTRA_STREAM, shareUri)
-                    putExtra(Intent.EXTRA_TEXT, "رسمة السبورة التفاعلية من تطبيق مُتعلِّم 📐")
+                    putExtra(Intent.EXTRA_TEXT, "رسمة السبورة التفاعلية من تطبيق متعلم 📐")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 context.startActivity(

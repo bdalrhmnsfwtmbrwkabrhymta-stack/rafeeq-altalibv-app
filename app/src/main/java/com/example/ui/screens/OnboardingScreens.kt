@@ -359,7 +359,7 @@ fun StudentLoginScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.MenuBook,
-                            contentDescription = "شعار مُتعلِّم",
+                            contentDescription = "شعار متعلم",
                             tint = Color.White,
                             modifier = Modifier.size(44.dp)
                         )
@@ -368,9 +368,9 @@ fun StudentLoginScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // App Brand Name: "مُتعلِّم"
+                // App Brand Name: "متعلم"
                 Text(
-                    text = "مُتعلِّم",
+                    text = "متعلم",
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1A6FE3),
@@ -669,9 +669,9 @@ fun StudentRegisterScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Brand Title: "مُتعلِّم"
+                // Brand Title: "متعلم"
                 Text(
-                    text = "مُتعلِّم",
+                    text = "متعلم",
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1A6FE3),

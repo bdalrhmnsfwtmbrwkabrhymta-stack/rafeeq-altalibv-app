@@ -612,7 +612,7 @@ object AppFocusManager {
     }
 
     /**
-     * Open Accessibility Settings so the user can enable "درع التركيز الصارم - مُتعلِّم" (Step 3)
+     * Open Accessibility Settings so the user can enable "درع التركيز الصارم - متعلم" (Step 3)
      */
     fun openAccessibilitySettings(context: Context) {
         markSettingsPermissionSetupGrace(context)
@@ -664,7 +664,7 @@ object AppFocusManager {
                 putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent)
                 putExtra(
                     DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                    "تفعيل حماية الوضع الصارم لمنع إلغاء تثبيت تطبيق مُتعلِّم أو إيقافه أثناء جلسة المذاكرة النشطة."
+                    "تفعيل حماية الوضع الصارم لمنع إلغاء تثبيت تطبيق متعلم أو إيقافه أثناء جلسة المذاكرة النشطة."
                 )
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }

@@ -241,7 +241,7 @@ fun SettingsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (isEnglish) "Mutallim • v1.0" else "مُتعلِّم • الإصدار 1.0",
+                        text = if (isEnglish) "Mutallim • v1.0" else "متعلم • الإصدار 1.0",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.clickable(

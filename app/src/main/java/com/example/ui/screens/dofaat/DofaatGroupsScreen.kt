@@ -122,7 +122,7 @@ fun DofaatHostScreen(
         } else {
             userSettings.userName.takeIf { it.isNotBlank() && it != "الطالب المثالي" }
                 ?: firebaseUser?.displayName?.takeIf { it.isNotBlank() }
-                ?: "طالب مُتعلِّم"
+                ?: "طالب متعلم"
         }
     }
 

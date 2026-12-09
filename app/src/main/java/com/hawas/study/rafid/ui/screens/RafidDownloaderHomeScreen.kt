@@ -195,7 +195,7 @@ fun RafidDownloaderHomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = if (isEnglish) "Back to Mutaallim" else "العودة لتطبيق مُتعلِّم",
+                            contentDescription = if (isEnglish) "Back to Mutaallim" else "العودة لتطبيق متعلم",
                             tint = palette.textPrimary
                         )
                     }

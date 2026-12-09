@@ -342,7 +342,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             profile = com.example.domain.firebase.FirebaseUserProfile(
                                 uid = user.uid,
                                 email = user.email,
-                                displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "طالب مُتعلِّم",
+                                displayName = user.displayName?.takeIf { it.isNotBlank() } ?: "طالب متعلم",
                                 photoUrl = user.photoUrl?.toString(),
                                 isAnonymous = user.isAnonymous,
                                 emailVerified = user.isEmailVerified
@@ -2450,7 +2450,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 ?: profile.photoUrl.orEmpty()
             firebaseAuthRepo.registerLocalUsernameAlias(cloudProfile.displayName, cloudProfile.email ?: profile.email)
             prefsRepo.saveAstraOnboardingProfile(
-                displayName = cloudProfile.displayName.ifBlank { profile.displayName ?: "طالب مُتعلِّم" },
+                displayName = cloudProfile.displayName.ifBlank { profile.displayName ?: "طالب متعلم" },
                 email = cloudProfile.email ?: profile.email.orEmpty(),
                 userRole = cloudProfile.userRole,
                 studentAge = cloudProfile.studentAge,
@@ -2512,7 +2512,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     defaultAuthProvider = "EMAIL_PASSWORD"
                 )
                 isAuthLoading.value = false
-                val savedName = userSettings.value.userName.ifBlank { profile.displayName ?: "طالب مُتعلِّم" }
+                val savedName = userSettings.value.userName.ifBlank { profile.displayName ?: "طالب متعلم" }
                 onResult(true, "أهلاً بعودتك يا $savedName! تم تسجيل الدخول بنجاح")
             }.onFailure { err ->
                 isAuthLoading.value = false
@@ -2872,7 +2872,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     com.example.domain.firebase.FirebaseUserProfile(
                         uid = active.uid,
                         email = active.email,
-                        displayName = active.displayName?.takeIf { it.isNotBlank() } ?: "طالب مُتعلِّم",
+                        displayName = active.displayName?.takeIf { it.isNotBlank() } ?: "طالب متعلم",
                         photoUrl = active.photoUrl?.toString(),
                         isAnonymous = active.isAnonymous,
                         emailVerified = active.isEmailVerified
@@ -2909,11 +2909,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     defaultAuthProvider = "GOOGLE"
                 )
                 isAuthLoading.value = false
-                val savedName = userSettings.value.userName.ifBlank { outcome.profile.displayName ?: "طالب مُتعلِّم" }
+                val savedName = userSettings.value.userName.ifBlank { outcome.profile.displayName ?: "طالب متعلم" }
                 val welcomeMsg = if (isReturningAccount) {
                     "أهلاً بعودتك يا $savedName! تم تسجيل الدخول بنجاح"
                 } else {
-                    "أهلاً بك يا ${outcome.profile.displayName ?: "طالب مُتعلِّم"}! أكمل رقم الموبايل والبيانات الدراسية للمتابعة"
+                    "أهلاً بك يا ${outcome.profile.displayName ?: "طالب متعلم"}! أكمل رقم الموبايل والبيانات الدراسية للمتابعة"
                 }
                 onResult(true, welcomeMsg)
             }.onFailure { err ->

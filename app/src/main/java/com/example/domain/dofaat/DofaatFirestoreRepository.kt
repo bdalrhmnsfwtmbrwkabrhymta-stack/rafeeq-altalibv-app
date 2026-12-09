@@ -150,7 +150,7 @@ class DofaatFirestoreRepository(
             val cleanEmoji = emoji.trim().take(16).ifBlank { "📚" }
             val cleanColor = accentColorHex.trim().take(16).ifBlank { "#1A6FE3" }
             val cleanCreatorName = creatorName.trim().take(80).ifBlank {
-                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب مُتعلِّم" } ?: "طالب مُتعلِّم"
+                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب متعلم" } ?: "طالب متعلم"
             }
 
             // Pick a fresh 6-char invite code that is not taken yet
@@ -241,7 +241,7 @@ class DofaatFirestoreRepository(
                 return@withContext Result.failure(IllegalStateException(BANNED_SEND_MESSAGE))
             }
             val cleanMemberName = memberName.trim().take(80).ifBlank {
-                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب مُتعلِّم" } ?: "طالب مُتعلِّم"
+                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب متعلم" } ?: "طالب متعلم"
             }
 
             val inviteSnap = fs.collection("group_invites").document(normalizedCode).get().await()
@@ -323,7 +323,7 @@ class DofaatFirestoreRepository(
                 return@withContext Result.failure(IllegalStateException(BANNED_SEND_MESSAGE))
             }
             val cleanSender = senderName.trim().take(80).ifBlank {
-                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب مُتعلِّم" } ?: "طالب مُتعلِّم"
+                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب متعلم" } ?: "طالب متعلم"
             }
             val msgId = "msg_${UUID.randomUUID().toString().replace("-", "").take(16)}"
 
@@ -405,7 +405,7 @@ class DofaatFirestoreRepository(
                 return@withContext Result.failure(IllegalStateException(BANNED_SEND_MESSAGE))
             }
             val cleanSender = senderName.trim().take(80).ifBlank {
-                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب مُتعلِّم" } ?: "طالب مُتعلِّم"
+                auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { "طالب متعلم" } ?: "طالب متعلم"
             }
             val msgId = "msg_${UUID.randomUUID().toString().replace("-", "").take(16)}"
 

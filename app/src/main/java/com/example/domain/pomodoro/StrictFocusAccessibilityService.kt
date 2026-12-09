@@ -44,8 +44,8 @@ class StrictFocusAccessibilityService : AccessibilityService() {
 
         private val APP_IDENTITY_KEYWORDS = listOf(
             "متعلم",
-            "مُتعلّم",
-            "مُتعلِّم",
+            "متعلم",
+            "متعلم",
             "mutaallim",
             "rafiq"
         )
@@ -223,9 +223,9 @@ class StrictFocusAccessibilityService : AccessibilityService() {
 
             when {
                 mentionsOurApp && matchedTamperKeyword != null ->
-                    "محاولة ($matchedTamperKeyword) لتطبيق مُتعلِّم أثناء المؤقت"
+                    "محاولة ($matchedTamperKeyword) لتطبيق متعلم أثناء المؤقت"
                 mentionsOurApp && (combined.contains("معلومات التطبيق") || combined.contains("app info")) ->
-                    "صفحة معلومات تطبيق مُتعلِّم (محمية أثناء المؤقت)"
+                    "صفحة معلومات تطبيق متعلم (محمية أثناء المؤقت)"
                 combined.contains("التاريخ والوقت") || combined.contains("date & time") || combined.contains("date and time") ->
                     "تغيير الوقت والتاريخ محظور أثناء المؤقت الصارم"
                 combined.contains("مسؤول الجهاز") || combined.contains("مسؤولي الجهاز") || combined.contains("device admin") ->

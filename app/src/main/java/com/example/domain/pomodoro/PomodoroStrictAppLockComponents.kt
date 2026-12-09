@@ -485,7 +485,7 @@ fun PomodoroStrictAppLockSection(
                                 PermissionStepRow(
                                     stepNumber = "5",
                                     title = "تفعيل مسؤول الجهاز (الوضع الصارم)",
-                                    subtitle = "منع إلغاء تثبيت تطبيق مُتعلِّم أثناء عمل مؤقت المذاكرة",
+                                    subtitle = "منع إلغاء تثبيت تطبيق متعلم أثناء عمل مؤقت المذاكرة",
                                     isGranted = hasDeviceAdmin,
                                     accentColor = accentColor,
                                     onClick = { AppFocusManager.openDeviceAdminSettings(context) }
@@ -868,7 +868,7 @@ fun PomodoroAppPickerDialog(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = "🛡️ القائمة البيضاء الإجبارية: تطبيق مُتعلِّم، تطبيق الهاتف والمكالمات الطارئة، والشاشة الرئيسية مستثناة دائماً لحمايتك.",
+                        text = "🛡️ القائمة البيضاء الإجبارية: تطبيق متعلم، تطبيق الهاتف والمكالمات الطارئة، والشاشة الرئيسية مستثناة دائماً لحمايتك.",
                         fontSize = 10.5.sp,
                         color = Color(0xFF166534),
                         fontWeight = FontWeight.SemiBold,

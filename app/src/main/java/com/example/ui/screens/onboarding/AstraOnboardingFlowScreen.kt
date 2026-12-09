@@ -412,7 +412,7 @@ fun AstraOnboardingFlowScreen(
                             preferredSlot = "${selectedTimeSlot.titleAr} (${selectedTimeSlot.rangeAr})",
                             tutor = selectedTutor,
                             onFinishedBuilding = {
-                                val finalName = displayName.trim().ifBlank { "طالب مُتعلِّم" }
+                                val finalName = displayName.trim().ifBlank { "طالب متعلم" }
                                 val cohortId = AstraOnboardingCatalog.buildCohortId(
                                     countryId = selectedCountry.id,
                                     stage = selectedStage,
@@ -525,7 +525,7 @@ private fun StepWelcomeGoogleAndName(
             border = BorderStroke(1.2.dp, OnboardingPrimaryBlue.copy(alpha = 0.45f))
         ) {
             Text(
-                text = "أهلاً بك في مُتعلِّم ✨",
+                text = "أهلاً بك في متعلم ✨",
                 color = OnboardingPrimaryBlue,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -534,7 +534,7 @@ private fun StepWelcomeGoogleAndName(
         }
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = "أهلاً بك في مُتعلِّم!\nلنبنِ خطتك الدراسية معاً",
+            text = "أهلاً بك في متعلم!\nلنبنِ خطتك الدراسية معاً",
             color = OnboardingDeepText,
             fontSize = 27.sp,
             fontWeight = FontWeight.Black,
@@ -605,7 +605,7 @@ private fun StepWelcomeGoogleAndName(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "يحفظ خطتك، نتائج الامتحانات، ورسائل دفعتك تلقائياً في مُتعلِّم",
+                        text = "يحفظ خطتك، نتائج الامتحانات، ورسائل دفعتك تلقائياً في متعلم",
                         color = OnboardingSubText,
                         fontSize = 11.5.sp,
                         textAlign = TextAlign.Center
@@ -617,7 +617,7 @@ private fun StepWelcomeGoogleAndName(
         Spacer(modifier = Modifier.height(22.dp))
 
         Text(
-            text = "ما هو اسمك الذي تفضل أن نناديك به في مُتعلِّم؟",
+            text = "ما هو اسمك الذي تفضل أن نناديك به في متعلم؟",
             color = OnboardingDeepText,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
@@ -651,7 +651,7 @@ private fun StepRolePicker(
     onSelectRole: (AstraUserRole) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        StepHeader(title = "من يستخدم تطبيق مُتعلِّم؟", subtitle = "نخصص لك الواجهة والأدوات لتناسب دورك تماماً")
+        StepHeader(title = "من يستخدم تطبيق متعلم؟", subtitle = "نخصص لك الواجهة والأدوات لتناسب دورك تماماً")
         Spacer(modifier = Modifier.height(18.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AstraUserRole.entries.forEach { role ->
@@ -1317,7 +1317,7 @@ private fun StepBuildingStudyPlan(
     onFinishedBuilding: () -> Unit
 ) {
     var progressTarget by remember { mutableFloatStateOf(0.15f) }
-    var statusText by remember { mutableStateOf("نجهّز خطتك الدراسية في مُتعلِّم...") }
+    var statusText by remember { mutableStateOf("نجهّز خطتك الدراسية في متعلم...") }
     val animatedProgress by animateFloatAsState(
         targetValue = progressTarget,
         animationSpec = tween(700),
@@ -1333,7 +1333,7 @@ private fun StepBuildingStudyPlan(
         statusText = "نربط المعلم ${tutor.nameAr} واختبارات $focusSubject..."
         delay(750L)
         progressTarget = 1f
-        statusText = "خطتك جاهزة في مُتعلِّم يا $displayName! 🚀"
+        statusText = "خطتك جاهزة في متعلم يا $displayName! 🚀"
         delay(550L)
         onFinishedBuilding()
     }
@@ -1351,7 +1351,7 @@ private fun StepBuildingStudyPlan(
             border = BorderStroke(1.dp, OnboardingPrimaryBlue.copy(alpha = 0.45f))
         ) {
             Text(
-                text = "خطتك في مُتعلِّم",
+                text = "خطتك في متعلم",
                 color = OnboardingPrimaryBlue,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

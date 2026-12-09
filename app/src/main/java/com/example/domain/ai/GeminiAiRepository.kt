@@ -71,7 +71,7 @@ class GeminiAiRepository {
     private val fahimGeminiClient = FahimGeminiClient()
 
     suspend fun generateText(prompt: String, customApiKey: String = ""): String {
-        return generateAiResponse(prompt = prompt, customApiKey = customApiKey).getOrElse { "مرحباً بك، أنا مساعدك الذكي في مُتعلِّم." }
+        return generateAiResponse(prompt = prompt, customApiKey = customApiKey).getOrElse { "مرحباً بك، أنا مساعدك الذكي في متعلم." }
     }
 
     suspend fun generateStudyResponse(prompt: String, customApiKey: String = ""): String {
