@@ -739,36 +739,12 @@ internal fun ImagesToPdfToolScreen(
                 // 1 & 2. Selected Images Real Thumbnails List + Reorder Controls
                 if (selectedImages.isEmpty() && !isLoadingThumbnails) {
                     item(key = "no_images_hint") {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = palette.cardSurface,
-                            border = BorderStroke(1.dp, palette.borderSubtle),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("images_to_pdf_empty_hint")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Info,
-                                    contentDescription = null,
-                                    tint = palette.primaryBlue,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "لم يتم اختيار أي صور بعد. اختر صورة أو أكثر من المعرض لتفعيل زر التحويل إلى PDF.",
-                                    fontFamily = AlexandriaFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 19.sp,
-                                    color = palette.textSecondary
-                                )
-                            }
+                        Box(modifier = Modifier.testTag("images_to_pdf_empty_hint")) {
+                            FileToolEmptyState(
+                                palette = palette,
+                                icon = Icons.Default.Image,
+                                hintAr = "لم يتم اختيار أي صور بعد. اختر صورة أو أكثر من المعرض لتفعيل زر التحويل إلى PDF."
+                            )
                         }
                     }
                 } else if (selectedImages.isNotEmpty()) {

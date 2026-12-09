@@ -735,47 +735,89 @@ internal fun FileToolScreenTopBar(
     palette: FileToolsPalette,
     onNavigateBack: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = palette.cardSurface,
-        shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, palette.borderSubtle),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .heightIn(min = 56.dp),
+            contentAlignment = Alignment.Center
         ) {
+            Text(
+                text = titleAr,
+                fontFamily = AlexandriaFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 56.dp)
+            )
+
             IconButton(
                 onClick = onNavigateBack,
                 modifier = Modifier
+                    .align(Alignment.CenterStart)
                     .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(palette.chipSurface)
                     .testTag("filetool_screen_back_button")
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "رجوع",
-                    tint = palette.textPrimary
+                    tint = palette.textPrimary,
+                    modifier = Modifier.size(24.dp)
                 )
             }
+        }
 
-            Spacer(modifier = Modifier.width(12.dp))
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = palette.borderSubtle
+        )
+    }
+}
 
-            Text(
-                text = titleAr,
-                fontFamily = AlexandriaFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                color = palette.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+@Composable
+internal fun FileToolEmptyState(
+    palette: FileToolsPalette,
+    icon: ImageVector,
+    hintAr: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(104.dp)
+                .clip(CircleShape)
+                .background(palette.primaryBlue.copy(alpha = 0.10f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.primaryBlue,
+                modifier = Modifier.size(44.dp)
             )
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+            text = hintAr,
+            fontFamily = AlexandriaFontFamily,
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
+            color = palette.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
     }
 }
 
