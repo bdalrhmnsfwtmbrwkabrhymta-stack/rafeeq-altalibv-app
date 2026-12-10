@@ -506,7 +506,8 @@ private fun FileToolsHubContent(
 ) {
     val groupedTools = remember {
         FileToolSection.entries.map { section ->
-            section to FileToolItem.entries.filter { it.section == section }
+            // كل أداة بتتعرض لازم يكون ليها شاشة حقيقية؛ مفيش كارت بيوصل لـ«قيد الإنشاء».
+            section to FileToolItem.entries.filter { it.section == section && it.hasImplementedScreen() }
         }
     }
 
@@ -707,25 +708,6 @@ private fun FileToolHubRowCard(
                 ) {
                     Text(
                         text = "تجريبي",
-                        fontFamily = AlexandriaFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        color = palette.textSecondary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-
-            if (!tool.hasImplementedScreen()) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = palette.chipSurface,
-                    modifier = Modifier.testTag("filetool_badge_wip_${tool.id}")
-                ) {
-                    Text(
-                        text = "قيد الإنشاء",
                         fontFamily = AlexandriaFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp,
@@ -1630,17 +1612,6 @@ private fun UnifiedFileToolTemplateScreen(
                             fontSize = 15.sp
                         )
                     }
-
-                    Text(
-                        text = "هذه الأداة قيد الإنشاء، وسيكون متاحًا قريبًا",
-                        fontFamily = AlexandriaFontFamily,
-                        fontSize = 12.sp,
-                        color = palette.textSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("filetool_under_construction_caption")
-                    )
                 }
             }
         }
