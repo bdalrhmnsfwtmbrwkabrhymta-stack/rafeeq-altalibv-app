@@ -30,8 +30,15 @@ fun resolveFirestoreDatabase(context: Context): FirebaseFirestore {
     if (FirebaseApp.getApps(appContext).isEmpty()) {
         FirebaseApp.initializeApp(appContext)
     }
-    val resId = appContext.resources.getIdentifier("firestore_database_id", "string", appContext.packageName)
-    val databaseId = if (resId != 0) appContext.getString(resId).trim() else ""
+    // قراءة مباشرة بالمعرّف R.string عشان الـ shrinkResources في نسخة الـ release ما يشيلهوش،
+    // والقراءة بالاسم كاحتياطي. المورد نفسه محفوظ كمان في res/raw/keep.xml.
+    val direct = runCatching { appContext.getString(R.string.firestore_database_id).trim() }.getOrDefault("")
+    val databaseId = if (direct.isNotBlank()) {
+        direct
+    } else {
+        val resId = appContext.resources.getIdentifier("firestore_database_id", "string", appContext.packageName)
+        if (resId != 0) appContext.getString(resId).trim() else ""
+    }
     require(databaseId.isNotBlank()) { "firestore_database_id string resource must not be blank." }
     return FirebaseFirestore.getInstance(databaseId)
 }
