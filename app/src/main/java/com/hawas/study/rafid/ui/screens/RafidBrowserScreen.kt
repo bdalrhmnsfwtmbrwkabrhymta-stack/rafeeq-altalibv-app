@@ -84,6 +84,8 @@ import com.example.ui.theme.AlexandriaFontFamily
 import com.hawas.study.rafid.data.BlockCategory
 import com.hawas.study.rafid.engine.AdAndTrackerShield
 import com.hawas.study.rafid.engine.SniffedMediaCandidate
+import com.hawas.study.rafid.engine.RafidMediaStoreSaver
+import com.hawas.study.rafid.models.RafidMediaCategory
 import com.hawas.study.rafid.models.RafidBookmarkEntity
 import com.hawas.study.rafid.models.RafidConfigState
 import com.hawas.study.rafid.ui.theme.LocalRafidIsEnglish
@@ -614,6 +616,93 @@ fun RafidBrowserScreen(
                             settings.cacheMode = if (isIncognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
                             settings.setSupportMultipleWindows(false)
                             settings.javaScriptCanOpenWindowsAutomatically = false
+
+                            // أي ملف بيتداس عليه في المتصفح (PDF أو صورة أو أي ملف) بيتنزّل
+                            // ويتحفظ في مجلد رسالة، بدل ما الضغطة تروح على الأرض.
+                            setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
+                                if (url.isNullOrBlank()) return@setDownloadListener
+                                // صفحات الفيديو بتاعة يوتيوب/تيك توك/إنستجرام مش ملفات:
+                                // لو دخلت على مدير التحميل هتتحفظ صفحة HTML اسمها watch.
+                                val isMediaPage = AdAndTrackerShield.isYouTubeWatchUrl(url) ||
+                                    url.contains("tiktok.com", ignoreCase = true) ||
+                                    url.contains("instagram.com", ignoreCase = true) ||
+                                    url.contains("facebook.com", ignoreCase = true)
+                                if (isMediaPage) {
+                                    routeYouTubeWatchToDownloader(url)
+                                    return@setDownloadListener
+                                }
+                                run {
+                                    val appCtx = ctx.applicationContext
+                                    android.widget.Toast.makeText(
+                                        appCtx,
+                                        "جارٍ تنزيل الملف إلى مجلد رسالة…",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                    Thread {
+                                        var tmp: java.io.File? = null
+                                        try {
+                                            val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                                            conn.connectTimeout = 20000
+                                            conn.readTimeout = 45000
+                                            conn.instanceFollowRedirects = true
+                                            if (!userAgent.isNullOrBlank()) {
+                                                conn.setRequestProperty("User-Agent", userAgent)
+                                            }
+                                            conn.connect()
+                                            val guessed = android.webkit.URLUtil.guessFileName(
+                                                url, contentDisposition, mimetype
+                                            )
+                                            val ext = guessed.substringAfterLast('.', "bin")
+                                            val base = guessed.substringBeforeLast('.', guessed)
+                                            val mime = if (mimetype.isNullOrBlank()) {
+                                                "application/octet-stream"
+                                            } else {
+                                                mimetype
+                                            }
+                                            tmp = java.io.File.createTempFile("rafid_dl_", "." + ext, appCtx.cacheDir)
+                                            conn.inputStream.use { input ->
+                                                tmp.outputStream().use { out -> input.copyTo(out) }
+                                            }
+                                            val category = when {
+                                                mime.startsWith("image/") -> RafidMediaCategory.IMAGE
+                                                mime.startsWith("audio/") -> RafidMediaCategory.AUDIO
+                                                mime.startsWith("video/") -> RafidMediaCategory.VIDEO
+                                                else -> RafidMediaCategory.DOCUMENT
+                                            }
+                                            val saved = RafidMediaStoreSaver.saveFileToRafidDownloads(
+                                                context = appCtx,
+                                                sourceFile = tmp,
+                                                title = base,
+                                                extension = ext,
+                                                mimeType = mime,
+                                                category = category,
+                                                saveToStudyFolder = false
+                                            )
+                                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                                android.widget.Toast.makeText(
+                                                    appCtx,
+                                                    "تم الحفظ في " + saved.displayPath,
+                                                    android.widget.Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                        } catch (t: Throwable) {
+                                            android.util.Log.e("RafidBrowser", "browser download failed", t)
+                                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                                android.widget.Toast.makeText(
+                                                    appCtx,
+                                                    "تعذّر تنزيل الملف",
+                                                    android.widget.Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                        } finally {
+                                            try {
+                                                tmp?.delete()
+                                            } catch (_: Throwable) {
+                                            }
+                                        }
+                                    }.start()
+                                }
+                            }
 
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView?, newProgress: Int) {

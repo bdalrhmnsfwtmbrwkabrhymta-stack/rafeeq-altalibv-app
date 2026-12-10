@@ -605,6 +605,24 @@ def downloader(j, package, out_dir):
     else:
         j.bad("رابط حقيقي في المتصفح", "الصفحة مش ظاهرة. اللي على الشاشة: %s" % page[:140], shot)
 
+    # 3) تحميل ملف حقيقي من المتصفح ولازم يتحفظ في مجلد «رسالة» (MediaStore row)
+    pdf_url = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    tap_top_address_bar()
+    time.sleep(1.5)
+    adb("shell input text '%s'" % pdf_url, timeout=60)
+    adb("shell input keyevent KEYCODE_ENTER", timeout=60)
+    time.sleep(16)
+    shot = screenshot(out_dir, "32_pdf_download")
+    _rc, rows = sh("adb shell content query --uri content://media/external/downloads "
+                   "--projection _display_name:relative_path", timeout=90)
+    rafid_rows = [ln for ln in rows.splitlines() if "رسالة" in ln]
+    if rafid_rows:
+        j.ok("ملف حقيقي اتحفظ في مجلد رسالة",
+             "صفوف MediaStore: %s" % " || ".join(r.strip()[:120] for r in rafid_rows[:3]), shot)
+    else:
+        j.bad("ملف حقيقي اتحفظ في مجلد رسالة",
+              "مفيش أي صف في MediaStore فيه «رسالة». آخر صفوف: %s" % rows.strip()[-200:], shot)
+
 
 COURSE_UNIT = "الذكاء الاصطناعي في حياتك"
 COURSE_LESSON = "الذكاء الاصطناعي إيه هو وإيه اللي مش هو"
