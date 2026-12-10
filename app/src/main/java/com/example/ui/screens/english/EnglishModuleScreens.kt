@@ -202,13 +202,30 @@ fun EnglishQuizRunner(
                 colors = CardDefaults.cardColors(containerColor = container),
                 border = BorderStroke(1.2.dp, border)
             ) {
-                Text(
-                    text = option,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DeepInk,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = option,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DeepInk,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // كل اختيار إنجليزي بيتسمع لوحده، عشان الطالب يعرف بينطق إيه قبل ما يجاوب
+                    IconButton(
+                        onClick = { speak(option) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.VolumeUp,
+                            contentDescription = "اسمع الاختيار",
+                            tint = Purple,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
             }
         }
 
