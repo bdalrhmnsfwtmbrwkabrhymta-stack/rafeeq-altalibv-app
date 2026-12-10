@@ -71,6 +71,27 @@ def collect_texts(group="all"):
     return sorted(seen)
 
 
+PRON_SCREEN = "ui/screens/EnglishLearningDashboardScreen.kt"
+PRON_LINE = re.compile(r"(MinimalPairData\(|SoundItemData\()")
+WORD = re.compile(r'"([a-z]{2,15})"')
+
+
+def collect_pronunciation_words():
+    """كلمات شاشة النطق: أزواج الأصوات المتلخبطه والـ٤٤ صوت.
+
+    الشاشة دي بتشغّل الكلمة لوحدها عند الضغط، فلو الملف مش موجود التطبيق بيروح
+    لصوت الشبكة، والكلمة بتوصل متأخرة. عشان كده كل كلمة هنا ليها ملف جوه التطبيق.
+    """
+    path = os.path.join(SRC, PRON_SCREEN)
+    words = []
+    if not os.path.exists(path):
+        return words
+    for line in open(path, encoding="utf-8"):
+        if PRON_LINE.search(line):
+            words.extend(WORD.findall(line))
+    return words
+
+
 def asset_name(text):
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16] + ".ogg"
 
@@ -100,11 +121,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0, help="أقصى عدد ملفات في التشغيل الواحد")
     ap.add_argument("--delay", type=float, default=0.25, help="انتظار بين الطلبات")
-    ap.add_argument("--group", choices=["core", "rest", "all"], default="core")
+    ap.add_argument("--group", choices=["core", "rest", "pron", "all"], default="core")
     args = ap.parse_args()
 
     os.makedirs(OUT, exist_ok=True)
     texts = collect_texts(args.group)
+    if args.group in ("pron", "all"):
+        for word in collect_pronunciation_words():
+            if word not in texts:
+                texts.append(word)
     todo = [t for t in texts if not os.path.exists(os.path.join(OUT, asset_name(t)))]
     print(f"نصوص إنجليزية: {len(texts)} | ناقص: {len(todo)}", flush=True)
 

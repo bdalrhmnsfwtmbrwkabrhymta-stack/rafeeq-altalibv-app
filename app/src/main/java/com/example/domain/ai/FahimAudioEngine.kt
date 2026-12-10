@@ -247,7 +247,8 @@ open class FahimAudioEngine(private val context: Context) {
         dialect: FahimDialect = FahimDialect.EGYPTIAN,
         gender: FahimVoiceGender = _voiceGender.value,
         speed: Float = _speechRate.value,
-        languageOverride: AppVoiceLanguage? = null
+        languageOverride: AppVoiceLanguage? = null,
+        allowNetwork: Boolean = true
     ) {
         val literal = text.trim()
         if (literal.isBlank()) return
@@ -267,7 +268,8 @@ open class FahimAudioEngine(private val context: Context) {
                     dialect = dialect,
                     gender = gender,
                     speed = _speechRate.value,
-                    stepIndexForCallback = 0
+                    stepIndexForCallback = 0,
+                    allowNetwork = allowNetwork
                 )
             } finally {
                 _isSpeaking.value = false
@@ -288,7 +290,8 @@ open class FahimAudioEngine(private val context: Context) {
         dialect: FahimDialect,
         gender: FahimVoiceGender,
         speed: Float,
-        stepIndexForCallback: Int
+        stepIndexForCallback: Int,
+        allowNetwork: Boolean = true
     ) = coroutineScope {
         val sentenceChunks = neuralTtsClient.splitTextOnSentenceBoundaries(
             text = literalText,
@@ -300,7 +303,10 @@ open class FahimAudioEngine(private val context: Context) {
             (dialect == FahimDialect.EGYPTIAN || language != AppVoiceLanguage.ARABIC_EG)
 
         // 1) الجملة الأولى تقرر صوت الإجابة كلها.
-        val firstWav = synthesizeNeuralChunkWithRetries(
+        // كلمة قصيرة واحدة (زي كلمات شاشة النطق) مش محتاجة صوت الشبكة: محاولاتها
+        // بتاخد لحد ٢٥ ثانية قبل ما ترجع لصوت الجهاز، والكلمة بتوصل بعد ما المستخدم
+        // خلص. لو مش مسموح بالشبكة، صوت الجهاز على طول.
+        val firstWav = if (!allowNetwork) null else synthesizeNeuralChunkWithRetries(
             text = sentenceChunks.first(),
             language = language,
             gender = gender,

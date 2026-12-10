@@ -147,10 +147,14 @@ fun EnglishLearningDashboardScreen(
         val bundledSpeed = if (isSlow) 0.75f else 1.0f
         if (com.example.domain.voice.EnglishBundledVoice.play(context, text, bundledSpeed)) return
         // الاحتياطي: صوت الجهاز، زي ما كان.
+        // كلمة قصيرة (كلمة أو اتنين) بتاخد صوت الجهاز على طول: صوت الشبكة بيحاول
+        // لحد ٢٥ ثانية قبل ما يرجع لصوت الجهاز، فالكلمة بتوصل متأخرة.
+        val words = text.trim().split(" ").count { it.isNotBlank() }
         viewModel.fahimVoiceEngine.speakSingleText(
             text = text,
             speed = if (isSlow) 0.75f else 1.0f,
-            languageOverride = com.example.domain.ai.AppVoiceLanguage.ENGLISH
+            languageOverride = com.example.domain.ai.AppVoiceLanguage.ENGLISH,
+            allowNetwork = words > 3
         )
     }
 
@@ -1281,7 +1285,15 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
     var activeTestPair by remember { mutableStateOf("") }
     var activeTestWord by remember { mutableStateOf("") }
     var testHeard by remember { mutableStateOf<String?>(null) }
-    val testSpeech = rememberEnglishSpeech { spoken -> testHeard = spoken }
+    var activeTestPartner by remember { mutableStateOf("") }
+    val testHypotheses = remember { mutableStateListOf<String>() }
+    val testSpeech = rememberEnglishSpeech(
+        onResult = { spoken -> testHeard = spoken },
+        onHypotheses = { all ->
+            testHypotheses.clear()
+            testHypotheses.addAll(all)
+        }
+    )
 
     if (showRecordingModal) {
         AlertDialog(
@@ -1325,7 +1337,17 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                             Text("اسمعها", fontSize = 12.sp, color = Color(0xFF7C5CFC), fontWeight = FontWeight.Bold)
                         }
                         Button(
-                            onClick = { if (testSpeech.isListening) testSpeech.stop() else testSpeech.start() },
+                            onClick = {
+                                if (testSpeech.isListening) {
+                                    testSpeech.stop()
+                                } else {
+                                    testHeard = null
+                                    testHypotheses.clear()
+                                    testSpeech.start(
+                                        listOf(activeTestWord, activeTestPartner).filter { it.isNotBlank() }
+                                    )
+                                }
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (testSpeech.isListening) Color(0xFFDC2626) else Color(0xFF7C5CFC)
                             ),
@@ -1358,8 +1380,11 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                             textAlign = TextAlign.Center
                         )
                     }
-                    testHeard?.let { spoken ->
-                        val score = pronunciationScore(activeTestWord, spoken)
+                    testHeard?.let {
+                        val heardList = if (testHypotheses.isNotEmpty()) testHypotheses.toList() else listOf(it)
+                        val (spoken, score) = bestPronunciationMatch(activeTestWord, heardList)
+                        val heardThePartner = activeTestPartner.isNotBlank() &&
+                            score < 70 && pronunciationScore(activeTestPartner, spoken) >= 85
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "سمعنا: «$spoken»",
@@ -1375,6 +1400,14 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                             color = if (score >= 70) Color(0xFF15803D) else Color(0xFFB91C1C),
                             textAlign = TextAlign.Center
                         )
+                        if (heardThePartner) {
+                            Text(
+                                text = "ده نطق «$activeTestPartner»، الكلمة التانية في الزوج. الفرق بينهم صوت واحد.",
+                                fontSize = 12.sp,
+                                color = Color(0xFF9A3412),
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -1541,15 +1574,23 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             pair.words.forEach { wordPair ->
-                                Box(
-                                    modifier = Modifier
-                                        .background(Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            speak(wordPair.first)
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                                ) {
-                                    Text("${wordPair.first} / ${wordPair.second}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                                listOf(wordPair.first, wordPair.second).forEach { word ->
+                                    Row(
+                                        modifier = Modifier
+                                            .background(Color(0xFFF1F5F9), RoundedCornerShape(8.dp))
+                                            .clickable { speak(word) }
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Default.VolumeUp,
+                                            contentDescription = "اسمع $word",
+                                            tint = Color(0xFF7C5CFC),
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text(word, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                                    }
                                 }
                             }
                         }
@@ -1562,7 +1603,9 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                             onClick = {
                                 activeTestPair = pair.symbol
                                 activeTestWord = pair.words.firstOrNull()?.first ?: ""
+                                activeTestPartner = pair.words.firstOrNull()?.second ?: ""
                                 testHeard = null
+                                testHypotheses.clear()
                                 showRecordingModal = true
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),

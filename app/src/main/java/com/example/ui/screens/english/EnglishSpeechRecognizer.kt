@@ -3,6 +3,7 @@ package com.example.ui.screens.english
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -42,7 +43,8 @@ class EnglishSpeechHandle internal constructor(
     private val listeningState: androidx.compose.runtime.MutableState<Boolean>,
     private val transcriptState: androidx.compose.runtime.MutableState<String?>,
     private val errorState: androidx.compose.runtime.MutableState<String?>,
-    private val startAction: () -> Unit,
+    private val hypothesesState: androidx.compose.runtime.MutableState<List<String>>,
+    private val startAction: (List<String>) -> Unit,
     private val stopAction: () -> Unit,
     private val permissionAction: () -> Unit
 ) {
@@ -52,7 +54,14 @@ class EnglishSpeechHandle internal constructor(
     val transcript: String? get() = transcriptState.value
     val errorMessage: String? get() = errorState.value
 
-    fun start() = startAction()
+    /**
+     * كل اللي المحرك سمعه في آخر محاولة، الأفضل الأول.
+     * بنقارن الكلمة المطلوبة بكل الفروض وناخد أحسنها، مش الفرض الأول بس،
+     * لأن الفرض الأول ساعات بيبقى كلمة شائعة قريبة في النطق.
+     */
+    val hypotheses: List<String> get() = hypothesesState.value
+
+    fun start(biasPhrases: List<String> = emptyList()) = startAction(biasPhrases)
     fun stop() = stopAction()
     fun askForPermission() = permissionAction()
 }
@@ -63,7 +72,10 @@ class EnglishSpeechHandle internal constructor(
  * وبيترجم كل كود خطأ لرسالة عربية تقول السبب الحقيقي بدل ما تلوم نطق المستخدم.
  */
 @Composable
-fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
+fun rememberEnglishSpeech(
+    onResult: (String) -> Unit,
+    onHypotheses: ((List<String>) -> Unit)? = null
+): EnglishSpeechHandle {
     val context = LocalContext.current
     val serviceAvailable = remember(context) {
         runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false)
@@ -77,9 +89,12 @@ fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
     val listeningState = remember { mutableStateOf(false) }
     val transcriptState = remember { mutableStateOf<String?>(null) }
     val errorState = remember { mutableStateOf<String?>(null) }
+    val hypothesesState = remember { mutableStateOf<List<String>>(emptyList()) }
+    val biasState = remember { mutableStateOf<List<String>>(emptyList()) }
     val recognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
     val pendingAutoStart = remember { mutableStateOf(false) }
     val latestResult = rememberUpdatedState(onResult)
+    val latestHypotheses = rememberUpdatedState(onHypotheses)
 
     fun releaseRecognizer() {
         recognizerState.value?.let { engine ->
@@ -115,6 +130,7 @@ fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
 
         errorState.value = null
         transcriptState.value = null
+        hypothesesState.value = emptyList()
         engine.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
@@ -147,12 +163,16 @@ fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
             override fun onResults(results: Bundle?) {
                 listeningState.value = false
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val spoken = matches?.firstOrNull { it.isNotBlank() }.orEmpty()
+                    ?.filter { it.isNotBlank() }
+                    .orEmpty()
+                val spoken = matches.firstOrNull().orEmpty()
                 if (spoken.isBlank()) {
                     errorState.value = SPEECH_NO_MATCH_MESSAGE
                 } else {
+                    hypothesesState.value = matches
                     transcriptState.value = spoken
                     latestResult.value(spoken)
+                    latestHypotheses.value?.invoke(matches)
                 }
             }
 
@@ -160,6 +180,7 @@ fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
 
+        val bias = biasState.value.filter { it.isNotBlank() }
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
@@ -168,6 +189,16 @@ fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+            // كلمة واحدة قصيرة: من غير الأرقام دي المحرك بيقطع قبل ما يسمع آخر الحرف
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 600L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
+            // بنقول للمحرك الكلمة المتوقعة وجارتها في الزوج، فالفرض الصح بيبقى موجود
+            // بدل ما يرجّع كلمة شائعة قريبة في الصوت. ده مش تسهيل للتقييم: التقييم نفسه
+            // لسه بيقيس الكلمة المطلوبة بالحروف، والجار مش مقبول مكانها.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && bias.isNotEmpty()) {
+                putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(bias))
+            }
         }
         listeningState.value = true
         val started = runCatching { engine.startListening(intent) }.isSuccess
@@ -193,7 +224,8 @@ fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
         }
     }
 
-    fun startListening() {
+    fun startListening(biasPhrases: List<String> = emptyList()) {
+        biasState.value = biasPhrases
         if (listeningState.value) return
         if (!serviceAvailable) {
             errorState.value = SPEECH_NO_SERVICE_MESSAGE
@@ -226,11 +258,30 @@ fun rememberEnglishSpeech(onResult: (String) -> Unit): EnglishSpeechHandle {
             listeningState = listeningState,
             transcriptState = transcriptState,
             errorState = errorState,
-            startAction = { startListening() },
+            hypothesesState = hypothesesState,
+            startAction = { bias -> startListening(bias) },
             stopAction = { stopListening() },
             permissionAction = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
         )
     }
+}
+
+/**
+ * أحسن فرض من فروض المحرك: بنقيس كل فرض وبناخد الأعلى.
+ * الكلمة اللي اتقالت صح ساعات بتيجي في الفرض التاني أو التالت، والفرض الأول
+ * بيبقى كلمة شائعة قريبة (van اتسمعت Rand)، فالمقارنة بالأول بس بتظلم النطق الصح.
+ */
+fun bestPronunciationMatch(expected: String, hypotheses: List<String>): Pair<String, Int> {
+    var bestText = hypotheses.firstOrNull().orEmpty()
+    var bestScore = 0
+    for (hypothesis in hypotheses) {
+        val score = pronunciationScore(expected, hypothesis)
+        if (score > bestScore) {
+            bestScore = score
+            bestText = hypothesis
+        }
+    }
+    return bestText to bestScore
 }
 
 /** تنظيف النص للمقارنة: حروف صغيرة وبس، بدون علامات ولا مسافات زيادة. */
