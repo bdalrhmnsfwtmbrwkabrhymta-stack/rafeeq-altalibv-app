@@ -120,12 +120,31 @@ def dismiss_system_dialog():
     return False
 
 
+_TASHKEEL = re.compile("[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
+
+
+def _norm(text):
+    """توحيد النص العربي للمقارنة: نشيل التشكيل ونوحّد الألف والياء والتاء المربوطة.
+
+    من غيره، «فورًا» في التطبيق مش بتساوي «فوراً» في الباحث، والفرق حرف واحد
+    بيرجّع «الزرار مش موجود» وهو موجود.
+    """
+    if not text:
+        return ""
+    t = _TASHKEEL.sub("", text)
+    t = re.sub("[\u0623\u0625\u0622\u0671]", "\u0627", t)
+    t = t.replace("\u0649", "\u064A").replace("\u0626", "\u064A").replace("\u0624", "\u0648").replace("\u0629", "\u0647")
+    t = re.sub("\\s+", " ", t)
+    return t.strip()
+
+
 def find(label_part, scrolls=5):
     """بيدور على عنصر بالنص، وينزل بالشاشة لو مش ظاهر."""
     for attempt in range(scrolls + 1):
         _text, controls = parse(dump_xml())
+        needle = _norm(label_part)
         for c in controls:
-            if label_part in c["label"]:
+            if needle and needle in _norm(c["label"]):
                 return c
         if attempt < scrolls:
             swipe_up()
