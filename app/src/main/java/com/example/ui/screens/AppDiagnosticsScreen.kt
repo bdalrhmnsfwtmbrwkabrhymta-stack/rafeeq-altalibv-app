@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.voice.EnglishBundledVoice
 import com.example.ui.screens.english.bestPronunciationMatch
 import com.example.ui.screens.english.rememberEnglishSpeech
+import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.ai

@@ -73,8 +73,8 @@ class EnglishSpeechHandle internal constructor(
  */
 @Composable
 fun rememberEnglishSpeech(
-    onResult: (String) -> Unit,
-    onHypotheses: ((List<String>) -> Unit)? = null
+    onHypotheses: ((List<String>) -> Unit)? = null,
+    onResult: (String) -> Unit
 ): EnglishSpeechHandle {
     val context = LocalContext.current
     val serviceAvailable = remember(context) {
