@@ -21,7 +21,7 @@ import kotlin.random.Random
 private const val TAG = "HighSchoolCurriculum"
 
 /**
- * بنك مناهج الثانوية العامة المدمج الضخم (أوفلاين بالكامل لجميع الصفوف الـ 3 والمواد الـ 11 • أكثر من 230 سؤالاً)
+ * بنك مناهج الثانوية العامة المدمج الضخم (أوفلاين بالكامل لجميع الصفوف الـ 3 والمواد الـ 12 • أكثر من 300 سؤالاً)
  * مع إعادة ترتيب عشوائي ذكي للاختيارات (Option Shuffling) في كل جولة،
  * ومولّد أسئلة متجددة عبر Firebase AI Logic (Gemini) واستخراج أسئلة مباشرة من ملفات PDF الخاصة بالطالب.
  */
@@ -36,6 +36,7 @@ object HighSchoolCurriculumBank {
         HighSchoolSubject.PHYSICS to setOf(HighSchoolGrade.GRADE_3),
         HighSchoolSubject.CHEMISTRY to setOf(HighSchoolGrade.GRADE_3),
         HighSchoolSubject.BIOLOGY to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.GEOLOGY to setOf(HighSchoolGrade.GRADE_3),
         HighSchoolSubject.MATH to setOf(HighSchoolGrade.GRADE_3),
         HighSchoolSubject.ARABIC to setOf(HighSchoolGrade.GRADE_3),
         HighSchoolSubject.ENGLISH to setOf(HighSchoolGrade.GRADE_3),
@@ -64,6 +65,7 @@ object HighSchoolCurriculumBank {
         HighSchoolSubject.PHYSICS -> physicsQuestions + phys2025Verified
         HighSchoolSubject.CHEMISTRY -> chemistryQuestions + chem2025Verified
         HighSchoolSubject.BIOLOGY -> biologyQuestions + bio2025Verified
+        HighSchoolSubject.GEOLOGY -> geo2024Verified
         HighSchoolSubject.MATH -> mathQuestions
         HighSchoolSubject.ARABIC -> arabicQuestions
         HighSchoolSubject.ENGLISH -> englishQuestions
