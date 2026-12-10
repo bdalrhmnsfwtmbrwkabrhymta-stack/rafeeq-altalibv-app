@@ -2758,14 +2758,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 onboardingCompleted = true
             )
 
+            // السحابة مش شرط للدخول: لو الكتابة على Firestore فشلت لأي سبب، بنحفظ على الجهاز ونكمّل،
+            // وبنقول له بصراحة إن البيانات محفوظة على الموبايل وهتتزامن مع المزامنة.
             val saveRes = firestoreRepo.saveStudentOnboardingProfile(cloudProfile)
-            if (saveRes.isFailure) {
-                isAuthLoading.value = false
-                val msg = saveRes.exceptionOrNull()?.localizedMessage
-                    ?: "تعذر حفظ بيانات الحساب في السحابة. تحقق من الاتصال وحاول مرة أخرى."
-                authErrorMessage.value = msg
-                onResult(false, msg)
-                return@launch
+            val cloudSynced = saveRes.isSuccess
+            if (!cloudSynced) {
+                android.util.Log.w(
+                    "MainViewModel",
+                    "Onboarding profile kept on device only: ${saveRes.exceptionOrNull()?.message}"
+                )
             }
 
             prefsRepo.saveAstraOnboardingProfile(
@@ -2805,7 +2806,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             firebaseUser.value = firebaseAuthRepo.currentFirebaseUserOrNull()
             isAuthLoading.value = false
             authAccountFlowState.value = AuthAccountFlowState.Authenticated(updatedDomainProfile)
-            onResult(true, "أهلاً بك يا $cleanName! تم حفظ بياناتك بنجاح")
+            onResult(
+                true,
+                if (cloudSynced) {
+                    "أهلاً بك يا $cleanName! تم حفظ بياناتك بنجاح"
+                } else {
+                    "أهلاً بك يا $cleanName! بياناتك اتحفظت على جهازك، وهتتزامن مع السحابة لما تضغط «مزامنة» والنت يكون راجع."
+                }
+            )
         }
     }
 
