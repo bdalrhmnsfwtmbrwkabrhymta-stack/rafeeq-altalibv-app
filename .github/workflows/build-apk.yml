@@ -461,6 +461,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-debug-apk
     timeout-minutes: 40
+    concurrency:
+      group: splash-shots-${{ github.ref }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
@@ -540,6 +543,11 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-debug-apk
     timeout-minutes: 75
+    # مشي واحد بس في الطابور: أي مشي جديد بيلغي اللي قبله، فالطابور مبيطولش
+    # والشجرة الأحدث هي اللي بتتمشي عليها، مش كوميت من ساعتين.
+    concurrency:
+      group: ui-walk-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
       - name: Checkout repository
@@ -579,6 +587,9 @@ jobs:
             adb shell appops set com.aistudio.rafiqaltalib.app.tlzqbp POST_NOTIFICATION allow || true
             python3 tools/ui_journey.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             python3 tools/ui_walk.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            # المشي الخطّي: خطوات ثابتة وصورة بعد كل خطوة، مفيش أحكام ولا تحليل،
+            # عشان يفضل عندنا دليل مقروء حتى لو المشي الذكي وقع.
+            python3 tools/ui_linear.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
 
       - name: Upload the walk report and screenshots
         if: always()
