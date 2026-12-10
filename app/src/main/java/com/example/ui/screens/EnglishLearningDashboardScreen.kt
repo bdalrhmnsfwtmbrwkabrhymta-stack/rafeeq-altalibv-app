@@ -109,6 +109,8 @@ fun EnglishLearningDashboardScreen(
     var exercisesDone by remember { mutableIntStateOf(0) }
     var reviewDueCount by remember { mutableIntStateOf(0) }
     var mistakesOpenCount by remember { mutableIntStateOf(0) }
+    // سطر هادي لما حفظ التقدم على السحابة يفشل، عشان ميفضلش يتساءل إذا شغله اتحفظ ولا لأ
+    var progressNotice by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         val savedMistakes = EnglishCurriculumRepository.getRecordedMistakes(context).size
@@ -257,6 +259,7 @@ fun EnglishLearningDashboardScreen(
                 when (screenState) {
                     is EnglishSubScreen.Dashboard -> {
                         DashboardContent(
+                            progressNotice = progressNotice,
                             lessonsCompleted = lessonsCompleted,
                             exercisesDone = exercisesDone,
                             reviewDue = reviewDueCount,
@@ -452,7 +455,10 @@ fun EnglishLearningDashboardScreen(
                                 lessonsCompleted += 1
                                 coroutineScope.launch {
                                     // الدرس اتعمل فعلاً، فبنسجّل إتمامه من غير أي أرقام مخترعة
-                                    progressRepository.addProgress(lessonId = "letter_a", lessons = 1)
+                                    val saved = progressRepository.addProgress(lessonId = "letter_a", lessons = 1)
+                                    if (!saved) {
+                                        progressNotice = "الدرس خلص، بس مش قادر أحفظ التقدم على السحابة. لو قفلت التطبيق ممكن ما يبانش."
+                                    }
                                 }
                                 currentScreen = EnglishSubScreen.Dashboard
                             },
@@ -486,7 +492,7 @@ fun EnglishLearningDashboardScreen(
                                         lessonsCompleted += 1
                                         exercisesDone += 1
                                         coroutineScope.launch {
-                                            progressRepository.addProgress(
+                                            val saved = progressRepository.addProgress(
                                                 lessonId = lesson.id,
                                                 lessons = 1,
                                                 exercises = 1,
@@ -494,6 +500,9 @@ fun EnglishLearningDashboardScreen(
                                                 mastered = if (answeredCorrectly) 1 else 0,
                                                 reviewDue = if (answeredCorrectly) 0 else 1
                                             )
+                                            if (!saved) {
+                                                progressNotice = "الدرس خلص، بس مش قادر أحفظ التقدم على السحابة. لو قفلت التطبيق ممكن ما يبانش."
+                                            }
                                         }
                                         currentScreen = EnglishSubScreen.LearningPath
                                     }
@@ -521,7 +530,8 @@ fun DashboardContent(
     exercisesDone: Int = 0,
     reviewDue: Int = 0,
     mistakesOpen: Int = 0,
-    lessonsCompleted: Int = 0
+    lessonsCompleted: Int = 0,
+    progressNotice: String? = null
 ) {
     val levels = listOf(
         "غير محدد (ابدأ بتحديد مستواك) 🎯",
@@ -606,6 +616,16 @@ fun DashboardContent(
                         color = Color(0xFF64748B),
                         fontWeight = FontWeight.Medium
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (progressNotice != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = progressNotice.orEmpty(),
+                            fontSize = 11.5.sp,
+                            color = Color(0xFFB45309),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = {
