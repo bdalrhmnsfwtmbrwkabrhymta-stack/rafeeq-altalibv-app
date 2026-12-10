@@ -381,22 +381,40 @@ fun EnglishLearningDashboardScreen(
                         PronunciationAssessmentContent(speak = { speak(it) })
                     }
                     is EnglishSubScreen.ListeningComprehension -> {
-                        ListeningComprehensionContent(speak = { speak(it) })
+                        EnglishListeningScreen(
+                            speak = { speak(it) },
+                            onExit = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
                     }
                     is EnglishSubScreen.ConversationalSpeaking -> {
-                        ConversationalSpeakingContent(speak = { speak(it) })
+                        EnglishSpeakingScreen(
+                            speak = { speak(it) },
+                            onExit = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
                     }
                     is EnglishSubScreen.StoryReading -> {
-                        StoryReadingContent(speak = { speak(it) })
+                        EnglishReadingScreen(
+                            speak = { speak(it) },
+                            onExit = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
                     }
                     is EnglishSubScreen.WritingPrompts -> {
-                        WritingPromptsContent()
+                        EnglishWritingScreen(
+                            speak = { speak(it) },
+                            onExit = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
                     }
                     is EnglishSubScreen.DailyExercises -> {
-                        DailyExercisesContent()
+                        EnglishDailyExercisesScreen(
+                            speak = { speak(it) },
+                            onExit = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
                     }
                     is EnglishSubScreen.ReviewHub -> {
-                        ReviewHubContent()
+                        EnglishReviewHubScreen(
+                            speak = { speak(it) },
+                            onExit = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
                     }
                     is EnglishSubScreen.ChallengeRoom -> {
                         ChallengeRoomContent()
