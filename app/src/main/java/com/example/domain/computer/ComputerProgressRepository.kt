@@ -109,7 +109,9 @@ class ComputerProgressRepository(private val context: Context) {
         try {
             val snapshot = doc.get().await()
             if (!snapshot.exists()) return@withContext null
-            val levelCode = snapshot.getLong("levelCode")?.toInt() ?: return@withContext null
+            // الطالب ممكن يخلص درس قبل ما يعمل اختبار المستوى، فالسجل بيتعمل من غير
+            // levelCode. لو رجّعنا null هنا، تقدّمه المسجّل كان بيختفي من الشاشة.
+            val levelCode = snapshot.getLong("levelCode")?.toInt() ?: 0
             @Suppress("UNCHECKED_CAST")
             val completed = (snapshot.get("completedLessonIds") as? List<Any?>)
                 ?.mapNotNull { it as? String }

@@ -124,7 +124,7 @@ fun ComputerLearningScreen(onNavigateBack: () -> Unit = {}) {
             val saved = repository.addProgress(
                 lessonId = lesson.id,
                 lessons = 1,
-                exercises = 3,
+                exercises = lesson.questions.size,
                 correct = correct,
                 mistakes = wrong
             )
@@ -565,6 +565,7 @@ private fun LessonSheet(
     var revealedAnswer by remember { mutableStateOf(false) }
     var correctCount by remember { mutableStateOf(0) }
     var wrongCount by remember { mutableStateOf(0) }
+    var quizFinished by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -657,7 +658,7 @@ private fun LessonSheet(
                 }
 
                 lesson.caution?.let { caution ->
-                    BlockCard(title = "خي ببالك", icon = Icons.Default.Warning, accent = WrongRed) {
+                    BlockCard(title = "خلي بالك", icon = Icons.Default.Warning, accent = WrongRed) {
                         Text(
                             text = caution,
                             color = TextDark,
@@ -694,6 +695,7 @@ private fun LessonSheet(
                             revealedAnswer = false
                             correctCount = 0
                             wrongCount = 0
+                            quizFinished = false
                         }
                         .padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center
@@ -707,7 +709,7 @@ private fun LessonSheet(
                     )
                 }
 
-                if (quizOpen) {
+                if (quizOpen && !quizFinished) {
                     val question = lesson.questions.getOrNull(questionIndex)
                     if (question != null) {
                         Spacer(modifier = Modifier.height(14.dp))
@@ -725,8 +727,10 @@ private fun LessonSheet(
                                 if (!feedbackShown) selectedOption = index
                             },
                             onAnswer = {
+                                // فتح الإجابة من غير ما يجاوب بيتحسب غلط، عشان الدرجة تبقى حقيقية
                                 revealedAnswer = true
                                 feedbackShown = true
+                                wrongCount += 1
                             },
                             onCancel = {
                                 quizOpen = false
@@ -748,12 +752,21 @@ private fun LessonSheet(
                                     feedbackShown = false
                                     revealedAnswer = false
                                 } else {
-                                    onFinished(correctCount, wrongCount)
+                                    quizFinished = true
                                 }
                             },
                             isLast = questionIndex + 1 >= lesson.questions.size
                         )
                     }
+                }
+
+                if (quizOpen && quizFinished) {
+                    QuizResultCard(
+                        correct = correctCount,
+                        wrong = wrongCount,
+                        total = lesson.questions.size,
+                        onDone = { onFinished(correctCount, wrongCount) }
+                    )
                 }
                 Spacer(modifier = Modifier.height(20.dp))
             }
@@ -1126,6 +1139,65 @@ private fun QuizCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QuizResultCard(correct: Int, wrong: Int, total: Int, onDone: () -> Unit) {
+    val percentage = if (total == 0) 0 else correct * 100 / total
+    val accent = if (correct * 2 >= total) CorrectGreen else WrongRed
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White)
+            .border(1.dp, BlockBorder, RoundedCornerShape(18.dp))
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "نتيجة الاختبار",
+            color = accent,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = AlexandriaFontFamily
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "جاوبت $correct من $total صح ($percentage٪)",
+            color = TextDark,
+            fontSize = 17.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = AlexandriaFontFamily
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = if (wrong > 0) {
+                "فيه $wrong إجابة غلط. اقرأ الدرس تاني وارجع جرّب."
+            } else {
+                "كل الإجابات صح."
+            },
+            color = TextSlate,
+            fontSize = SmallSize,
+            lineHeight = SmallLine,
+            fontFamily = AlexandriaFontFamily
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(LibraryBluePrimary)
+                .clickable { onDone() }
+                .padding(horizontal = 22.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = "تمام، سجّل الدرس",
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = AlexandriaFontFamily
+            )
         }
     }
 }
