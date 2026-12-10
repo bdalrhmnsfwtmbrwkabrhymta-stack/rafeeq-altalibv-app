@@ -248,6 +248,43 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    /**
+     * عدد الأقواس المفتوحة اللي لسه ما اتقفلتش.
+     */
+    private fun unclosedParenCount(expression: String): Int {
+        var open = 0
+        for (c in expression) {
+            when (c) {
+                '(' -> open++
+                ')' -> if (open > 0) open--
+            }
+        }
+        return open
+    }
+
+    /** زي الآلة الحقيقية: "=" بيقفل أي قوس مفتوح قبل ما يحسب. */
+    private fun autoCloseParentheses(expression: String): String =
+        expression + ")".repeat(unclosedParenCount(expression))
+
+    /**
+     * زرار القوسين. القفل من غير فتح مالوش معنى، فمابيعملش حاجة زي الآلة الحقيقية.
+     */
+    fun appendParen(open: Boolean) {
+        _uiState.update { state ->
+            val base = if (state.isResultCommitted) {
+                state.copy(expression = "", cursorIndex = 0, isResultCommitted = false)
+            } else {
+                state
+            }
+            if (!open && unclosedParenCount(base.expression) == 0) {
+                base
+            } else {
+                insertToken(base, if (open) "(" else ")")
+                    .copy(isShiftActive = false, isAlphaActive = false)
+            }
+        }
+    }
+
     fun appendOperator(opSymbol: String) {
         _uiState.update { state ->
             val base = if (state.isResultCommitted && !state.isError) {
@@ -266,7 +303,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             val token = buildString {
                 append(baseName)
                 if (state.isHypActive) append("h")
-                if (state.isShiftActive) append("⁻¹")
+                if (state.isShiftActive) append("^-1")
                 append("(")
             }
             val base = if (state.isResultCommitted) {
@@ -475,9 +512,10 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     fun onEquals() {
         _uiState.update { state ->
             if (state.expression.isBlank()) return@update state
+            val balancedExpression = autoCloseParentheses(state.expression)
             when (
                 val outcome = PureMathEngine.evaluate(
-                    rawExpression = state.expression,
+                    rawExpression = balancedExpression,
                     angleUnit = state.angleUnit,
                     ansValue = state.ansValue,
                     memoryValue = state.memoryValue,
@@ -505,6 +543,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
                     prefs.edit().putString("ans_value", valNum.toString()).apply()
 
                     state.copy(
+                        expression = balancedExpression,
                         resultText = formatted,
                         lastNumericResult = valNum,
                         ansValue = valNum,
@@ -519,6 +558,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 is PureMathEngine.EvalOutcome.Failure -> {
                     state.copy(
+                        expression = balancedExpression,
                         resultText = outcome.messageAr,
                         isError = true,
                         isResultCommitted = true,

@@ -529,13 +529,13 @@ private fun MatrixToolContent(decimalPlaces: Int) {
             outcome = if (a == null) AdvancedCalculusEngine.ToolOutcome.Err("تحقق من قيم A")
             else formatMatrixOutcome("منقول Aᵀ", AdvancedCalculusEngine.matrixTranspose(a))
         }
-        MatrixOpButton("A⁻¹", Modifier.weight(1f)) {
+        MatrixOpButton("A^-1", Modifier.weight(1f)) {
             val a = readMatrix(matA)
             outcome = if (a == null) AdvancedCalculusEngine.ToolOutcome.Err("تحقق من قيم A")
             else {
                 val inv = AdvancedCalculusEngine.matrixInverse(a)
                 if (inv == null) AdvancedCalculusEngine.ToolOutcome.Err("المصفوفة منفردة (det(A) = 0) لا معكوس لها")
-                else formatMatrixOutcome("معكوس A⁻¹", inv)
+                else formatMatrixOutcome("معكوس A^-1", inv)
             }
         }
     }

@@ -281,19 +281,19 @@ fun ScientificCalculatorScreen(
                                 val target = if (uiState.isShiftActive) AdvancedCalcTab.DERIVATIVE else AdvancedCalcTab.INTEGRAL
                                 calcViewModel.openAdvancedTool(target)
                             }
-                            SciWhiteKey("x⁻¹", "x!", Modifier.weight(1f), testTag = "btn_inv_fact") {
-                                calcViewModel.onPowerOrFuncKey("⁻¹", "!", isPostfixContinuation = true)
+                            SciWhiteKey("x^-1", "x!", Modifier.weight(1f), testTag = "btn_inv_fact") {
+                                calcViewModel.onPowerOrFuncKey("^-1", "!", isPostfixContinuation = true)
                             }
-                            SciWhiteKey("x²", "x³", Modifier.weight(1f), testTag = "btn_sq_cube") {
+                            SciWhiteKey("x^2", "x^3", Modifier.weight(1f), testTag = "btn_sq_cube") {
                                 calcViewModel.onPowerOrFuncKey("²", "³", isPostfixContinuation = true)
                             }
-                            SciWhiteKey("xʸ", "ʸ√x", Modifier.weight(1f), testTag = "btn_pow_yroot") {
+                            SciWhiteKey("x^y", "y√x", Modifier.weight(1f), testTag = "btn_pow_yroot") {
                                 calcViewModel.onPowerOrFuncKey("^", "^(1÷", isPostfixContinuation = true)
                             }
-                            SciWhiteKey("log", "10ˣ", Modifier.weight(1f), testTag = "btn_log_10x") {
+                            SciWhiteKey("log", "10^x", Modifier.weight(1f), testTag = "btn_log_10x") {
                                 calcViewModel.onPowerOrFuncKey("log(", "10^")
                             }
-                            SciWhiteKey("ln", "eˣ", Modifier.weight(1f), testTag = "btn_ln_ex") {
+                            SciWhiteKey("ln", "e^x", Modifier.weight(1f), testTag = "btn_ln_ex") {
                                 calcViewModel.onPowerOrFuncKey("ln(", "e^")
                             }
                         }
@@ -320,13 +320,13 @@ fun ScientificCalculatorScreen(
                             ) {
                                 calcViewModel.toggleHypOrAbs()
                             }
-                            SciWhiteKey("sin", "sin⁻¹", Modifier.weight(1f), testTag = "btn_sin") {
+                            SciWhiteKey("sin", "sin^-1", Modifier.weight(1f), testTag = "btn_sin") {
                                 calcViewModel.onTrigKey("sin")
                             }
-                            SciWhiteKey("cos", "cos⁻¹", Modifier.weight(1f), testTag = "btn_cos") {
+                            SciWhiteKey("cos", "cos^-1", Modifier.weight(1f), testTag = "btn_cos") {
                                 calcViewModel.onTrigKey("cos")
                             }
-                            SciWhiteKey("tan", "tan⁻¹", Modifier.weight(1f), testTag = "btn_tan") {
+                            SciWhiteKey("tan", "tan^-1", Modifier.weight(1f), testTag = "btn_tan") {
                                 calcViewModel.onTrigKey("tan")
                             }
                         }
@@ -351,10 +351,10 @@ fun ScientificCalculatorScreen(
                                 calcViewModel.onModOrVarXKey()
                             }
                             SciWhiteKey("(", null, Modifier.weight(1f), testTag = "btn_lparen") {
-                                calcViewModel.appendDigitOrSymbol("(")
+                                calcViewModel.appendParen(true)
                             }
                             SciWhiteKey(")", null, Modifier.weight(1f), testTag = "btn_rparen") {
-                                calcViewModel.appendDigitOrSymbol(")")
+                                calcViewModel.appendParen(false)
                             }
                             SciWhiteKey("S↔D", null, Modifier.weight(1f), testTag = "btn_sd") {
                                 calcViewModel.onToggleSd()
@@ -423,7 +423,7 @@ fun ScientificCalculatorScreen(
                             NumWhiteKey("0", Modifier.weight(1f), "btn_0") { calcViewModel.appendDigitOrSymbol("0") }
                             NumWhiteKey(".", Modifier.weight(1f), "btn_dot") { calcViewModel.appendDigitOrSymbol(".") }
                             SciWhiteKey(
-                                primary = "×10ˣ",
+                                primary = "×10^x",
                                 secondary = if (uiState.isAlphaActive) "e" else "π",
                                 secondaryColor = if (uiState.isAlphaActive) CalcColors.AlphaPurple else Color(0xFFD97706),
                                 modifier = Modifier.weight(1f),
