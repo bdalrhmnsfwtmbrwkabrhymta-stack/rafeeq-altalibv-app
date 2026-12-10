@@ -1440,7 +1440,11 @@ fun ChallengeRoomContent() {
 // ==========================================
 @Composable
 fun MistakeTrackerContent(userMistakes: List<String>) {
-    if (userMistakes.isEmpty()) {
+    val context = LocalContext.current
+    var reloadKey by remember { mutableIntStateOf(0) }
+    val mistakes = remember(reloadKey) { EnglishCurriculumRepository.getRecordedMistakes(context) }
+
+    if (mistakes.isEmpty()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -1456,53 +1460,98 @@ fun MistakeTrackerContent(userMistakes: List<String>) {
             )
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "مافيش أنماط غلط لسه",
+                text = "مافيش أخطاء مسجلة لسه",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Black,
                 color = Color(0xFF1E1B4B)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "أول ما تغلط في تمرين، الغلطة بتتسجل هنا بسببها.",
+                text = "أول ما تغلط في تمرين أو في النطق، الغلطة بتتسجل هنا بالإجابة الصح وسببها.",
                 fontSize = 13.sp,
                 color = Color(0xFF64748B),
                 textAlign = TextAlign.Center
             )
         }
-    } else {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                Text(
-                    text = "سجل الأخطاء التفاعلي لتصحيح المفاهيم:",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF4F46E5)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            items(userMistakes) { mistake ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFFFECACA))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Text(
+                text = "${mistakes.size} غلطة محفوظة، الأحدث الأول",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF4F46E5)
+            )
+        }
+        items(mistakes) { mistake ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFFFECACA))
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Error, contentDescription = null, tint = Color(0xFFEF4444))
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = mistake,
-                            fontSize = 13.sp,
-                            color = Color(0xFF1E1B4B)
+                            text = mistake.frontText,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFF1E1B4B),
+                            modifier = Modifier.weight(1f)
                         )
+                        Text(
+                            text = "×${mistake.mistakeCount}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFEF4444)
+                        )
+                    }
+                    if (mistake.arabicExplanation.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = mistake.arabicExplanation,
+                            fontSize = 12.5.sp,
+                            color = Color(0xFF475569)
+                        )
+                    }
+                    if (mistake.userSpeechLog.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "اللي كتبته أو نطقته: «${mistake.userSpeechLog}»",
+                            fontSize = 12.sp,
+                            color = Color(0xFFB91C1C)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { speakWord(context, mistake.frontText) },
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("اسمع الصح", fontSize = 12.sp, color = Color(0xFF7C5CFC), fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                EnglishCurriculumRepository.removeMistake(context, mistake.id)
+                                reloadKey++
+                            },
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("اتعلمتها", fontSize = 12.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -1510,9 +1559,20 @@ fun MistakeTrackerContent(userMistakes: List<String>) {
     }
 }
 
-// ==========================================
-// 5. ADDITIONAL MODULES STUBS
-// ==========================================
+/** نطق إنجليزي مباشر لكلمة من سجل الأخطاء بدون الحاجة لتمرير لامدا من الأعلى. */
+private fun speakWord(context: android.content.Context, word: String) {
+    runCatching {
+        val engine = android.speech.tts.TextToSpeech(context.applicationContext) { status ->
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                // التهيئة تمت، والنطق بيبدأ من الكول باك نفسه
+            }
+        }
+        engine.language = java.util.Locale.US
+        engine.setSpeechRate(0.9f)
+        engine.speak(word, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "mistake_word")
+    }
+}
+
 @Composable
 fun AiTutorContent(speak: (String) -> Unit) {
     val scope = rememberCoroutineScope()
@@ -2813,6 +2873,9 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Minimal Pairs, 1: 44 Phonetic Sounds
     var showRecordingModal by remember { mutableStateOf(false) }
     var activeTestPair by remember { mutableStateOf("") }
+    var activeTestWord by remember { mutableStateOf("") }
+    var testHeard by remember { mutableStateOf<String?>(null) }
+    val testSpeech = rememberEnglishSpeech { spoken -> testHeard = spoken }
 
     if (showRecordingModal) {
         AlertDialog(
@@ -2837,35 +2900,75 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("انطق الكلمتين بصوت واضح أمام الميكروفون:", fontSize = 12.5.sp, color = Color(0xFF475569))
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .size(60.dp)
-                            .background(Color(0xFFEEF2FF), CircleShape)
-                            .padding(12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(32.dp))
+                    Text("انطق الكلمة دي بصوت واضح:", fontSize = 12.5.sp, color = Color(0xFF475569))
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = activeTestWord.ifBlank { "—" },
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFF7C5CFC)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { if (activeTestWord.isNotBlank()) speak(activeTestWord) },
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("اسمعها", fontSize = 12.sp, color = Color(0xFF7C5CFC), fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = { if (testSpeech.isListening) testSpeech.stop() else testSpeech.start() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (testSpeech.isListening) Color(0xFFDC2626) else Color(0xFF7C5CFC)
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            enabled = testSpeech.serviceAvailable
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                if (testSpeech.isListening) "جاري الاستماع" else "اتكلم",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("النتيجة الإجمالية: 92% (ممتاز!) 🌟", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF10B981))
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("• الدقة في المخارج: 95%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("• الطلاقة وسرعة النطق: 88%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("• النبر وتدفق الهواء: 93%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("💡 ملاحظة الذكاء الاصطناعي: نطقك ممتازة في P و B، استمر بنفس شدة الهواء!", fontSize = 11.5.sp, color = Color(0xFF7C5CFC), fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    if (!testSpeech.serviceAvailable) {
+                        Text(
+                            SPEECH_NO_SERVICE_MESSAGE,
+                            fontSize = 12.sp,
+                            color = Color(0xFF9A3412),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    testSpeech.errorMessage?.let { message ->
+                        Text(
+                            message,
+                            fontSize = 12.sp,
+                            color = Color(0xFF9A3412),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    testHeard?.let { spoken ->
+                        val score = pronunciationScore(activeTestWord, spoken)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "سمعنا: «$spoken»",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1E1B4B),
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = if (score >= 70) "تطابق $score٪، نطق قريب من الصح." else "تطابق $score٪. اسمعها تاني وجرب.",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (score >= 70) Color(0xFF15803D) else Color(0xFFB91C1C),
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
@@ -3052,6 +3155,8 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                         Button(
                             onClick = {
                                 activeTestPair = pair.symbol
+                                activeTestWord = pair.words.firstOrNull()?.first ?: ""
+                                testHeard = null
                                 showRecordingModal = true
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),

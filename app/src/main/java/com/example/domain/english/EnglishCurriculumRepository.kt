@@ -640,6 +640,21 @@ object EnglishCurriculumRepository {
         return list
     }
 
+    fun removeMistake(context: Context, id: String) {
+        try {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val array = JSONArray(prefs.getString(KEY_MISTAKES_JSON, "[]") ?: "[]")
+            val kept = JSONArray()
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                if (obj.optString("id") != id) kept.put(obj)
+            }
+            prefs.edit().putString(KEY_MISTAKES_JSON, kept.toString()).apply()
+        } catch (e: Exception) {
+            Log.e("MistakePipeline", "Error removing mistake: ${e.message}")
+        }
+    }
+
     fun getLessonSlidesForUnit(unitId: String): List<LessonSlideData> {
         return when {
             unitId.contains("letter_a", ignoreCase = true) || unitId.contains("حرف a", ignoreCase = true) -> LESSON_LETTER_A
