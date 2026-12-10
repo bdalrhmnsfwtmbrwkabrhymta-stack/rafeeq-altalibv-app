@@ -49,7 +49,8 @@ fun EnglishInteractiveLessonScreen(
     unitId: String = "letter_a",
     onNavigateBack: () -> Unit,
     onLessonCompleted: (Int) -> Unit,
-    speak: (String, Boolean) -> Unit // (text, isSlow)
+    speak: (String, Boolean) -> Unit, // (text, isSlow)
+    spokenRange: IntRange? = null
 ) {
     val context = LocalContext.current
     val slides = remember(unitId) { EnglishCurriculumRepository.getLessonSlidesForUnit(unitId) }
@@ -467,9 +468,11 @@ fun EnglishInteractiveLessonScreen(
                                 }
                             }
 
-                            // Center: Full Sentence
-                            Text(
+                            // Center: Full Sentence (دوس على أي كلمة تنطقها، والكلمة اللي بتتنطق بتتظلل)
+                            EnglishSpokenText(
                                 text = card.sentence,
+                                speak = { word -> speak(word, false) },
+                                spokenRange = spokenRange,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Black,
                                 color = Color(0xFF1E1B4B),

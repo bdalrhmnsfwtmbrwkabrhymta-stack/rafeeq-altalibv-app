@@ -77,6 +77,10 @@ open class FahimAudioEngine(private val context: Context) {
     private val _activeStepIndex = MutableStateFlow(-1)
     val activeStepIndex: StateFlow<Int> = _activeStepIndex.asStateFlow()
 
+    // نطاق الكلمة اللي بتتنطق دلوقتي (من onRangeStart) عشان النص يتظلل مع الصوت.
+    private val _spokenWordRange = MutableStateFlow<IntRange?>(null)
+    val spokenWordRange: StateFlow<IntRange?> = _spokenWordRange.asStateFlow()
+
     private val _selectedLanguage = MutableStateFlow(
         VoiceLanguagePreferencesStore.getSelectedLanguage(context)
     )
@@ -560,13 +564,25 @@ open class FahimAudioEngine(private val context: Context) {
         return suspendCancellableCoroutine { cont ->
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) = Unit
+
+                // بيشتغل من أندرويد 8: بيقول أول وآخر حرف للكلمة اللي بتتنطق دلوقتي.
+                override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) {
+                    if (id == utteranceId) _spokenWordRange.value = start until end
+                }
+
                 override fun onDone(id: String?) {
-                    if (id == utteranceId && cont.isActive) cont.resume(true)
+                    if (id == utteranceId) {
+                        _spokenWordRange.value = null
+                        if (cont.isActive) cont.resume(true)
+                    }
                 }
 
                 @Deprecated("Deprecated in Java")
                 override fun onError(id: String?) {
-                    if (id == utteranceId && cont.isActive) cont.resume(false)
+                    if (id == utteranceId) {
+                        _spokenWordRange.value = null
+                        if (cont.isActive) cont.resume(false)
+                    }
                 }
             })
             val params = Bundle().apply {
@@ -693,6 +709,7 @@ open class FahimAudioEngine(private val context: Context) {
         playbackJob = null
         releaseMediaPlayer()
         runCatching { tts?.stop() }
+        _spokenWordRange.value = null
         _isSpeaking.value = false
         _previewingLanguage.value = null
         _activeStepIndex.value = -1

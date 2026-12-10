@@ -449,7 +449,8 @@ fun EnglishLearningDashboardScreen(
                                 }
                                 currentScreen = EnglishSubScreen.Dashboard
                             },
-                            speak = { text, isSlow -> speak(text, isSlow) }
+                            speak = { text, isSlow -> speak(text, isSlow) },
+                            spokenRange = viewModel.fahimVoiceEngine.spokenWordRange.collectAsState().value
                         )
                     }
                     is EnglishSubScreen.A1Curriculum -> {
@@ -469,6 +470,8 @@ fun EnglishLearningDashboardScreen(
                                 lesson = lesson,
                                 slideIndex = state.slideIndex,
                                 speak = { text -> speak(text) },
+                                spokenRange = viewModel.fahimVoiceEngine.spokenWordRange.collectAsState().value,
+                                voiceWarning = viewModel.fahimVoiceEngine.lastVoiceWarningMessage.collectAsState().value,
                                 onAdvance = { answeredCorrectly ->
                                     if (state.slideIndex < lesson.slides.size - 1) {
                                         currentScreen = EnglishSubScreen.A1LessonPlayer(lesson.id, state.slideIndex + 1)
@@ -1763,7 +1766,9 @@ fun A1LessonPlayerContent(
     slideIndex: Int,
     onAdvance: (Boolean) -> Unit,
     onBack: () -> Unit,
-    speak: (String) -> Unit = {}
+    speak: (String) -> Unit = {},
+    spokenRange: IntRange? = null,
+    voiceWarning: String? = null
 ) {
     val slide = lesson.slides.getOrNull(slideIndex) ?: lesson.slides.first()
     val context = LocalContext.current
@@ -1807,6 +1812,14 @@ fun A1LessonPlayerContent(
             color = Color(0xFF7C5CFC)
         )
         Spacer(modifier = Modifier.height(12.dp))
+        if (!voiceWarning.isNullOrBlank()) {
+            com.example.ui.screens.english.MissingVoiceNotice(
+                message = voiceWarning,
+                onOpenSettings = { com.example.ui.screens.english.openAndroidTtsSettings(context) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -1814,16 +1827,36 @@ fun A1LessonPlayerContent(
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 slide.bullets.forEach { bullet ->
-                    Text(
-                        text = "• $bullet",
-                        fontSize = 13.sp,
-                        color = Color(0xFF1E1B4B),
-                        modifier = Modifier.padding(vertical = 3.dp)
-                    )
+                    // السطور اللي فيها إنجليزي بتتنطق بالدوس على الكلمة، والعربي بيفضل نص عادي.
+                    if (bullet.any { it in 'a'..'z' || it in 'A'..'Z' }) {
+                        EnglishSpokenText(
+                            text = "• $bullet",
+                            speak = speak,
+                            spokenRange = spokenRange,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = Color(0xFF1E1B4B),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                    } else {
+                        Text(
+                            text = "• $bullet",
+                            fontSize = 13.sp,
+                            color = Color(0xFF1E1B4B),
+                            modifier = Modifier.padding(vertical = 3.dp)
+                        )
+                    }
                 }
                 if (slide.exampleEnglish.isNotBlank()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = slide.exampleEnglish, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F766E))
+                    EnglishSpokenText(
+                        text = slide.exampleEnglish,
+                        speak = speak,
+                        spokenRange = spokenRange,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F766E)
+                    )
                     Text(text = slide.exampleArabic, fontSize = 12.sp, color = Color(0xFF64748B))
                 }
             }
