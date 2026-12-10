@@ -60,7 +60,7 @@ object HighSchoolCurriculumBank {
         if (!hasVerifiedContent(grade, subject)) 0 else questionsFor(subject).size
 
     private fun questionsFor(subject: HighSchoolSubject): List<GameQuestion> = when (subject) {
-        HighSchoolSubject.PHYSICS -> physicsQuestions
+        HighSchoolSubject.PHYSICS -> physicsQuestions + phys2025Verified
         HighSchoolSubject.CHEMISTRY -> chemistryQuestions + chem2025Verified
         HighSchoolSubject.BIOLOGY -> biologyQuestions
         HighSchoolSubject.MATH -> mathQuestions
