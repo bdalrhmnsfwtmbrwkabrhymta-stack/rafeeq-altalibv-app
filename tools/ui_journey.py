@@ -410,11 +410,19 @@ def games(j: Journey, out_dir="walk-output"):
             j.ok("اللعبة بدأت", "مؤشرات اللعب ظاهرة (موجة/بوابات/عملات)", shot)
         else:
             j.bad("اللعبة بدأت", "مفيش مؤشرات لعب على الشاشة: %s" % hud[:140], shot)
-        time.sleep(5)
+        jumped = press("اقفز", scrolls=0)
+        time.sleep(1)
+        slid = press("انزلق", scrolls=0)
+        time.sleep(4)
         later = screen_text()
         shot2 = screenshot(out_dir, "09c_game_later")
         j.record("اللعبة بتتحرك", "نجح" if later != hud else "فشل",
                  "الشاشة اتغيّرت بعد 5 ثواني: %s" % (later != hud), shot2)
+        j.record("أزرار القفز والانزلاق", "نجح" if (jumped and slid) else "فشل",
+                 "قفز: %s | انزلاق: %s" % (jumped, slid), shot2)
+        if press("إيقاف مؤقت", scrolls=0):
+            time.sleep(1.5)
+            j.ok("الإيقاف المؤقت", "اشتغل", screenshot(out_dir, "09d_paused"))
     else:
         j.bad("بدء السباق", "زرار «ابدأ اللعب فوراً» مش موجود في شاشة الإعداد",
               screenshot(out_dir, "09d_no_start"))
