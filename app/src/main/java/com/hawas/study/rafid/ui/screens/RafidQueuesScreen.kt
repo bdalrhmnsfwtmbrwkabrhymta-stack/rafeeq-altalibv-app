@@ -73,6 +73,7 @@ import com.hawas.study.rafid.models.RafidConfigState
 import com.hawas.study.rafid.models.RafidDownloadEntity
 import com.hawas.study.rafid.models.RafidDownloadStatus
 import com.hawas.study.rafid.models.RafidFormatUtils
+import com.hawas.study.rafid.models.resumesFromWhereItStopped
 import com.hawas.study.rafid.ui.components.RafidThemeSheet
 import com.hawas.study.rafid.ui.components.StackedHeroCardContainer
 import com.hawas.study.rafid.ui.theme.LocalRafidIsEnglish
@@ -858,7 +859,11 @@ fun RafidQueuesScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (isActive) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                        contentDescription = if (isActive) "Pause" else "Resume",
+                                        contentDescription = when {
+                                            isActive -> "Pause"
+                                            !item.resumesFromWhereItStopped && item.downloadedBytes > 0L -> "Start over from the beginning"
+                                            else -> "Resume"
+                                        },
                                         tint = palette.heroBlue
                                     )
                                 }

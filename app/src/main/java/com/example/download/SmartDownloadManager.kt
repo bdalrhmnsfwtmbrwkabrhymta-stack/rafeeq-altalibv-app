@@ -1,8 +1,6 @@
 package com.example.download
 
 import android.content.Context
-import android.os.Build
-import com.example.download.core.data.DataStoreEngineUpdateStore
 import com.example.download.core.domain.AddDownloadUseCase
 import com.example.download.core.domain.CancelDownloadUseCase
 import com.example.download.core.domain.DownloadRepository
@@ -13,7 +11,6 @@ import com.example.download.core.domain.ResolveMediaUseCase
 import com.example.download.core.domain.ResumeDownloadUseCase
 import com.example.download.core.domain.RetryDownloadUseCase
 import com.example.download.core.domain.StartDownloadUseCase
-import com.example.download.core.domain.UpdateVideoEngineUseCase
 import com.example.download.core.media.MediaMergeEngine
 import com.example.download.core.model.AudioLanguageOption
 import com.example.download.core.model.DiagnosticRedactor
@@ -23,8 +20,6 @@ import com.example.download.core.model.EngineDownloadState
 import com.example.download.core.resolver.AndroidWebViewSniffGateway
 import com.example.download.core.resolver.AndroidYtDlpGateway
 import com.example.download.core.resolver.UnifiedMediaResolver
-import com.example.download.core.updater.EngineCompatibilityProfile
-import com.example.download.core.updater.EngineUpdateManager
 import com.example.download.data.DownloadDatabase
 import com.example.download.data.DownloadEntity
 import com.example.download.data.DownloadSettings
@@ -105,16 +100,6 @@ class SmartDownloadManager private constructor(
         webViewSniffGateway = AndroidWebViewSniffGateway(appContext)
     )
 
-    val engineUpdateManager = EngineUpdateManager(
-        engineWorkDir = File(appContext.filesDir, "hawas_video_engine"),
-        stateStore = DataStoreEngineUpdateStore(appContext),
-        trustedKeys = emptyMap(), // Configured with ECDSA SPKI keyId when signed manifest channel is active
-        compatibility = EngineCompatibilityProfile(
-            androidApi = Build.VERSION.SDK_INT,
-            supportedAbis = Build.SUPPORTED_ABIS.toList()
-        )
-    )
-
     // Exposed Domain UseCases for clean architecture wiring
     val resolveMediaUseCase = ResolveMediaUseCase(mediaResolver)
     val getMediaFormatsUseCase = GetMediaFormatsUseCase(mediaResolver)
@@ -125,7 +110,6 @@ class SmartDownloadManager private constructor(
     val cancelDownloadUseCase = CancelDownloadUseCase(this)
     val retryDownloadUseCase = RetryDownloadUseCase(this)
     val getDownloadStatusUseCase = GetDownloadStatusUseCase(this)
-    val updateVideoEngineUseCase = UpdateVideoEngineUseCase(engineUpdateManager)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val schedulerMutex = Mutex()

@@ -145,6 +145,15 @@ data class RafidDownloadEntity(
     val diagnosticLog: String? = null
 )
 
+/**
+ * التحميل اللي جاي من محرك الاستخلاص (يوتيوب وتيك توك وأمثلهم) أو اللي محتاج دمج
+ * مش بيقبل الاستكمال: لو المستخدم ضغط استئناف بيرجع من الأول.
+ * البانر بيستخدم الخاصية دي عشان يقول «من الأول» بدل ما يوعد بحاجة مش هتحصل.
+ * الروابط المباشرة بس هي اللي بتكمل من مكانها، ولو السيرفر رفض المدى هيقولها صريحة.
+ */
+val RafidDownloadEntity.resumesFromWhereItStopped: Boolean
+    get() = platformName.trim().equals(RafidPlatform.DIRECT.name, ignoreCase = true)
+
 @Entity(tableName = "rafid_bookmarks")
 data class RafidBookmarkEntity(
     @PrimaryKey val id: String,

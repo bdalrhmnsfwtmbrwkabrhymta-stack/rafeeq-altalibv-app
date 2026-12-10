@@ -54,3 +54,33 @@ bash ./gradlew :app:compileDebugKotlin --no-daemon --max-workers=1 \
 - الـworkflow `.github/workflows/build-apk.yml` هو مسار البناء الوحيد الحالي.
 - الـcanary بيبعت حكمه كـrelease asset باسم `canary-<run>-<attempt>`، فغياب الـtag معناه إن الـjob ما اشتغلش.
 - آخر أثر ناجح معروف: `splash-shots-30-178-1` الساعة 11:32 UTC يوم 10 ديسمبر 2026.
+
+## When every run dies in three seconds
+
+Symptom: pushes create a run, the run ends in 2-3 seconds with every job marked failed, and the run page carries this annotation:
+
+    The job was not started because recent account payments have failed or your
+    spending limit needs to be increased.
+
+The workflow itself is fine. The account is over its included Actions minutes on a **private** repository and has no payment path behind the overage. Billing shows metered usage against GitHub Free with no payment recorded.
+
+Two ways out, and only one of them costs nothing:
+
+1. **Public window.** Actions minutes are free on a public repository, so the billing wall disappears without paying anything. Make the repository public, push the commit you need built, wait for the run to finish, then make it private again. Changing visibility needs repository settings permission, which the build token does not have, so it has to be done in a signed-in browser session; GitHub asks for sudo re-authentication (a code by email or an approval on GitHub Mobile) the first time.
+2. **Fix billing.** A payment method plus a spending limit above zero makes private builds work again. That commits the owner to money, so it is the owner's decision, not the builder's.
+
+### Reading a run without the Actions API
+
+The build token cannot read `/actions/*` (403, "Resource not accessible by personal access token"), and unauthenticated reads work only while the repository is public and only within 60 requests an hour. Every result the run produces is therefore also written where the token can read it:
+
+- `release-apk-build-<run>-<attempt>` - the signed release APK.
+- `debug-apk-build-<run>-<attempt>` - the debug APK.
+- `canary-<run>-<attempt>` - `canary-report.txt`, whose first line is the verdict. `EXTRACTION_OK` means YouTube answered; `BOT_CHECK_FROM_RUNNER_IP` means YouTube blocked the runner's IP and the job still goes green, because that is not a defect in the app; `EXTRACTION_BROKEN` fails the job.
+- A failed compile commits `BUILD_ERROR.md` back to `main` with the Kotlin errors.
+
+Read versionCode and the signing certificate out of the downloaded APK, never from the run number arithmetic:
+
+    ~/android-sdk/build-tools/36.0.0/aapt2 dump badging app.apk | head -1
+    JAVA_HOME=/tmp/jdk ~/android-sdk/build-tools/36.0.0/apksigner verify --print-certs app.apk
+
+The certificate SHA-256 must stay `9ad1f7dd9115620d75af0bb1bc8535700218ac47042bf24070640bab92fe79bc`; anything else will not install over the app already on the phone.

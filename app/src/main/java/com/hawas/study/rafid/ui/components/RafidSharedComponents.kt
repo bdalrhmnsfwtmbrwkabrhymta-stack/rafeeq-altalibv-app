@@ -91,6 +91,7 @@ import com.example.ui.theme.AlexandriaFontFamily
 import com.hawas.study.rafid.engine.AdAndTrackerShield
 import com.hawas.study.rafid.models.RafidDownloadEntity
 import com.hawas.study.rafid.models.RafidDownloadStatus
+import com.hawas.study.rafid.models.resumesFromWhereItStopped
 import com.hawas.study.rafid.models.RafidFormatUtils
 import com.hawas.study.rafid.models.RafidLanguageMode
 import com.hawas.study.rafid.models.RafidScreenTab
@@ -945,23 +946,43 @@ fun DownloadItemInfoDialog(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = if (isDownloadingOrMuxing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                        contentDescription = if (isDownloadingOrMuxing) "إيقاف مؤقت" else "استئناف",
+                                        contentDescription = when {
+                                            isDownloadingOrMuxing -> "إيقاف مؤقت"
+                                            !item.resumesFromWhereItStopped && item.downloadedBytes > 0L ->
+                                                if (isEnglish) "Start over from the beginning" else "البدء من الأول"
+                                            else -> if (isEnglish) "Resume" else "استئناف"
+                                        },
                                         tint = Color.White,
                                         modifier = Modifier.size(26.dp)
                                     )
                                 }
                             }
                             Text(
-                                text = if (isDownloadingOrMuxing) {
-                                    if (isEnglish) "Pause" else "إيقاف"
-                                } else {
-                                    if (isEnglish) "Resume" else "استئناف"
+                                text = when {
+                                    isDownloadingOrMuxing -> if (isEnglish) "Pause" else "إيقاف"
+                                    !item.resumesFromWhereItStopped && item.downloadedBytes > 0L ->
+                                        if (isEnglish) "Start over" else "من الأول"
+                                    else -> if (isEnglish) "Resume" else "استئناف"
                                 },
                                 fontFamily = AlexandriaFontFamily,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = palette.textPrimary
                             )
+                            if (!isDownloadingOrMuxing && !item.resumesFromWhereItStopped && item.downloadedBytes > 0L) {
+                                Text(
+                                    text = if (isEnglish) {
+                                        "This kind of download cannot continue from where it stopped, so it starts again from the beginning."
+                                    } else {
+                                        "النوع ده من التحميل مش بيقبل الاستكمال، فهيبدأ من الأول."
+                                    },
+                                    fontFamily = AlexandriaFontFamily,
+                                    fontSize = 10.5.sp,
+                                    color = palette.textSecondary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.width(120.dp)
+                                )
+                            }
                         }
                     }
 

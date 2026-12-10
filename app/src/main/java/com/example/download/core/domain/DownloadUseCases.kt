@@ -6,8 +6,6 @@ import com.example.download.core.model.ResolveRequest
 import com.example.download.core.model.ResolvedMediaFormat
 import com.example.download.core.model.ResolvedMediaResult
 import com.example.download.core.resolver.UnifiedMediaResolver
-import com.example.download.core.updater.EngineUpdateManager
-import com.example.download.core.updater.EngineUpdateResult
 import com.example.download.data.DownloadEntity
 import com.example.download.data.ExtractionResult
 import com.example.download.data.MediaQualityOption
@@ -145,18 +143,6 @@ class GetDownloadStatusUseCase(
 
     suspend fun getState(downloadId: String): EngineDownloadState? =
         repository.getById(downloadId)?.let(::parseEntityState)
-}
-
-class UpdateVideoEngineUseCase(
-    private val updateManager: EngineUpdateManager
-) {
-    suspend operator fun invoke(
-        manifestUrl: String,
-        forceCheck: Boolean = false
-    ): EngineUpdateResult = updateManager.checkAndApplyUpdate(
-        manifestUrl = manifestUrl,
-        forceCheck = forceCheck
-    )
 }
 
 internal fun parseEntityState(entity: DownloadEntity): EngineDownloadState {
