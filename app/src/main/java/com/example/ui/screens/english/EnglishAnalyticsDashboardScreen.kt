@@ -1,51 +1,104 @@
 package com.example.ui.screens.english
 
-import android.widget.Toast
-import androidx.compose.animation.*
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.domain.english.EnglishPlacementTestData
+import com.example.domain.english.EnglishA1Curriculum
+import com.example.domain.english.EnglishLevelCategory
+import com.example.domain.english.EnglishProfile
+import com.example.domain.english.EnglishProgressRepository
 
 /**
- * Analytics & Tracking Dashboard matching Screenshot 9
+ * لوحة المتابعة: كل رقم هنا مقروء من تقدم الطالب المحفوظ على السيرفر أو من
+ * خريطة القواعد المحفوظة على الجهاز. مفيش رسم بياني مزوّق ولا شارة بتتفتح لوحدها.
  */
+
+private val Ink = Color(0xFF1E1B4B)
+private val Muted = Color(0xFF64748B)
+private val Accent = Color(0xFF7C5CFC)
+private val AccentSoft = Color(0xFFEDE9FE)
+private val Good = Color(0xFF0F7A54)
+
+private const val GRAMMAR_PREFS = "english_grammar_progress"
+private const val GRAMMAR_KEY = "mastered_topics"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EnglishAnalyticsDashboardScreen(
     userLevelCode: Int,
     onNavigateBack: () -> Unit,
-    onStartPlacementTest: () -> Unit
+    onStartPlacementTest: () -> Unit,
+    onOpenLesson: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
-    var isKnowledgeMapExpanded by remember { mutableStateOf(false) }
+    val repository = remember(context) { EnglishProgressRepository(context) }
+    var profile by remember { mutableStateOf<EnglishProfile?>(null) }
+    var masteredGrammar by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        profile = repository.loadProfile()
+        masteredGrammar = context
+            .getSharedPreferences(GRAMMAR_PREFS, Context.MODE_PRIVATE)
+            .getStringSet(GRAMMAR_KEY, emptySet())
+            ?.size ?: 0
+        loading = false
+    }
 
     val purpleGradient = Brush.verticalGradient(
         colors = listOf(Color(0xFFF9F7FF), Color(0xFFF4F0FF), Color(0xFFFFFFFF))
     )
+
+    val levelCode = profile?.levelCode ?: userLevelCode
+    val level = EnglishLevelCategory.values().firstOrNull { it.code == levelCode }
+    val completedIds = profile?.completedLessonIds?.toSet() ?: emptySet()
+    val nextLesson = EnglishA1Curriculum.UNITS
+        .flatMap { it.lessons }
+        .firstOrNull { it.id !in completedIds }
 
     Scaffold(
         topBar = {
@@ -56,7 +109,7 @@ fun EnglishAnalyticsDashboardScreen(
                             text = "لوحة المتابعة",
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color(0xFF1E1B4B),
+                            color = Ink,
                             modifier = Modifier.padding(end = 40.dp)
                         )
                     }
@@ -66,7 +119,7 @@ fun EnglishAnalyticsDashboardScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "رجوع",
-                            tint = Color(0xFF1E1B4B)
+                            tint = Ink
                         )
                     }
                 },
@@ -79,482 +132,229 @@ fun EnglishAnalyticsDashboardScreen(
                 .fillMaxSize()
                 .background(purpleGradient)
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 32.dp)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)
         ) {
-            // ==========================================
-            // CARD 1: آخر ١٤ يوم (Matching Screenshot 9)
-            // ==========================================
             item {
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                 ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Streak Pill Badge: "سلسلة ١ يوم"
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = Color(0xFFDCFCE7)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = Color(0xFF10B981),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "سلسلة 0 يوم",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF10B981)
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = "آخر 14 يوم",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF1E1B4B)
-                            )
-                        }
-
-                        // Bar Chart: 14 bars (empty until user completes exercises)
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "مستواك",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Accent
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (loading) "بجيب بياناتك..." else (level?.nameAr ?: "لسه محددتش مستواك"),
+                            fontSize = 19.sp,
+                            lineHeight = 30.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Ink
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = when {
+                                loading -> ""
+                                profile == null -> "اعمل اختبار تحديد المستوى عشان نعرف نبدأ منين."
+                                else -> "نتيجة الاختبار ${profile?.overallPercentage ?: 0}٪ • ${profile?.totalCorrect ?: 0} صح من ${profile?.totalQuestions ?: 0} سؤال"
+                            },
+                            fontSize = 13.5.sp,
+                            lineHeight = 24.sp,
+                            color = Muted
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(90.dp),
-                            contentAlignment = Alignment.BottomCenter
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                repeat(14) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(16.dp)
-                                            .height(4.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(Color(0xFFE2E8F0))
-                                    )
-                                }
-                            }
-                        }
-
-                        // Stats Summary (clean empty state)
-                        Text(
-                            text = "لسه مفيش تمارين مسجلة — ابدأ أول درس لتسجيل نشاطك",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF64748B)
-                        )
-
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFEDE9FE),
-                            modifier = Modifier.align(Alignment.End)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Accent)
+                                .clickable { onStartPlacementTest() }
+                                .padding(horizontal = 22.dp, vertical = 10.dp)
                         ) {
                             Text(
-                                text = "بتتعلمه 0",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF7C5CFC),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                text = if (profile == null) "ابدأ اختبار تحديد المستوى" else "أعد اختبار تحديد المستوى",
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
                 }
             }
 
-            // ==========================================
-            // CARD 2: المهارات (Matching Screenshot 9)
-            // ==========================================
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                Text(
+                    text = "أرقامك",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                )
+            }
+
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard(
+                        title = "دروس خلصتها",
+                        value = "${profile?.lessonsCompleted ?: 0}",
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatCard(
+                        title = "تمارين اتجاوبت",
+                        value = "${profile?.exercisesDone ?: 0}",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard(
+                        title = "إجابات صح",
+                        value = "${profile?.correctAnswers ?: 0}",
+                        valueColor = Good,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatCard(
+                        title = "أخطاء لسه بتتذاكر",
+                        value = "${profile?.mistakesOpen ?: 0}",
+                        valueColor = Color(0xFFB91C1C),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard(
+                        title = "جمل مستحقة للمراجعة",
+                        value = "${profile?.reviewDue ?: 0}",
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatCard(
+                        title = "قواعد متقنة",
+                        value = "$masteredGrammar من ${englishGrammarTopics.size}",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            if (nextLesson != null) {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenLesson(nextLesson.id) },
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Accent)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (userLevelCode == 0) "Level 0 مبتدئ تماماً" else "Level $userLevelCode",
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF7C5CFC)
-                            )
-                            Text(
-                                text = "المهارات",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFF1E1B4B)
-                            )
-                        }
-
-                        val skills = listOf(
-                            "مفردات", "قواعد", "استماع", "تحدث", "قراءة", "كتابة", "نطق"
-                        )
-
-                        skills.forEach { skillName ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = if (userLevelCode == 0) "Level 0" else "Level $userLevelCode",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1E1B4B)
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    tint = Accent
                                 )
-
-                                LinearProgressIndicator(
-                                    progress = { 0f },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(horizontal = 14.dp)
-                                        .height(6.dp)
-                                        .clip(CircleShape),
-                                    color = Color(0xFFC7D2FE),
-                                    trackColor = Color(0xFFF1F5F9)
-                                )
-
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = skillName,
+                                    text = "الدرس اللي بعده",
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF1E1B4B),
-                                    modifier = Modifier.width(60.dp),
-                                    textAlign = TextAlign.End
+                                    fontWeight = FontWeight.Bold,
+                                    color = Accent
                                 )
                             }
-                        }
-
-                        Divider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(vertical = 4.dp))
-
-                        Text(
-                            text = "لسه مفيش تقييم للمهارات — ابدأ اختبار المستوى أو أول درس",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF64748B),
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-
-            // ==========================================
-            // CARD 3: المستويات (Matching Screenshot 9)
-            // ==========================================
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "المستويات",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color(0xFF1E1B4B)
-                        )
-                        Text(
-                            text = "العدي: كل الأساسيات + إنجاز ٨٠٪ + إتقان ٨٠ + ثقة ٦٥",
-                            fontSize = 11.5.sp,
-                            color = Color(0xFF64748B)
-                        )
-
-                        // صف واحد بمستواه الحقيقي، مش جدول أصفار لكل المستويات
-                        val levelItems = listOf(
-                            Triple(
-                                if (userLevelCode == 0) "مبتدئ تماماً" else "Level $userLevelCode",
-                                if (userLevelCode == 0)
-                                    "لسه معملتش اختبار تحديد المستوى"
-                                else
-                                    "ده مستواك الحالي حسب آخر اختبار",
-                                if (userLevelCode == 0) 0f else 1f
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = nextLesson.title,
+                                fontSize = 17.sp,
+                                lineHeight = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Ink
                             )
-                        )
-
-                        levelItems.forEach { (name, stats, cov) ->
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "تحديد المستوى",
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF7C5CFC),
-                                        modifier = Modifier.clickable { onStartPlacementTest() }
-                                    )
-                                    Text(
-                                        text = name,
-                                        fontSize = 14.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF1E1B4B)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = stats,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF64748B),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = TextAlign.End
-                                )
-
-                                Spacer(modifier = Modifier.height(6.dp))
-                                LinearProgressIndicator(
-                                    progress = { cov },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(5.dp)
-                                        .clip(CircleShape),
-                                    color = Color(0xFFFDE68A),
-                                    trackColor = Color(0xFFFEF3C7).copy(alpha = 0.4f)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
+                            Text(
+                                text = "${nextLesson.minutes} دقايق • ${nextLesson.slides.size} خطوات",
+                                fontSize = 13.sp,
+                                lineHeight = 22.sp,
+                                color = Muted
+                            )
                         }
                     }
                 }
-            }
-
-            // ==========================================
-            // CARD 4: إنجازات الأكاديمية (Matching Screenshot 9)
-            // ==========================================
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+            } else {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                     ) {
-                        Text(
-                            text = "إنجازات الأكاديمية ٠/١٠",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color(0xFF1E1B4B)
-                        )
-                        Text(
-                            text = "بتتفتح من الحقيقة وبتدي نقاط في تقدمك العام والمتصدرين.",
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B)
-                        )
-
-                        // Achievements Badges
-                        val badges = listOf(
-                            "🔤 أول خطوة", "✅ أول إتقان", "📚 عشر كلمات ثابتة",
-                            "📖 خمسين كلمة", "💯 مية تمرين", "🔥 أسبوع متواصل",
-                            "🛠️ صلحت غلطاتك", "🏁 عديت المستوى صفر", "🎯 ما قبل A1", "🏆 A1"
-                        )
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            badges.chunked(3).forEach { rowBadges ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    rowBadges.forEach { badge ->
-                                        Surface(
-                                            shape = RoundedCornerShape(20.dp),
-                                            color = Color(0xFFF8FAFC),
-                                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Text(
-                                                text = badge,
-                                                fontSize = 10.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF64748B),
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ==========================================
-            // CARD 5: خريطة المعرفة (Matching Screenshot 9)
-            // ==========================================
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(20.dp))
-                        .clickable { isKnowledgeMapExpanded = !isKnowledgeMapExpanded },
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (isKnowledgeMapExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF1E1B4B)
+                                tint = Good
                             )
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "خريطة المعرفة",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = Color(0xFF1E1B4B)
-                                )
-                                Text(
-                                    text = "٢٥٩ مفهوم — كل واحد ومتطلباته وحالته",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF64748B)
-                                )
-                            }
-                        }
-
-                        AnimatedVisibility(visible = isKnowledgeMapExpanded) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Divider(color = Color(0xFFF1F5F9))
-                                Text("• المفاهيم الصوتية (Phonics): ٤٤ صوتاً ورموز IPA", fontSize = 12.sp, color = Color(0xFF334155))
-                                Text("• المفردات الأساسية (Oxford): ٥٧٦ كلمة مبوبة", fontSize = 12.sp, color = Color(0xFF334155))
-                                Text("• القواعد والتراكيب (Grammar Tree): ٨٨ قاعدة موزعة بين A1 و B2", fontSize = 12.sp, color = Color(0xFF334155))
-                                Text("• مهارات الربط والتحدث: اتجاهات، حوارات ومطاعم", fontSize = 12.sp, color = Color(0xFF334155))
-                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "خلصت كل دروس A1 المتاحة. راجع من مسار التعلم.",
+                                fontSize = 14.sp,
+                                lineHeight = 24.sp,
+                                color = Ink
+                            )
                         }
                     }
                 }
             }
 
-            // ==========================================
-            // CARD 6: نسخة احتياطية (Matching Screenshot 9)
-            // ==========================================
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(1.5.dp, RoundedCornerShape(20.dp)),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE9D8FD).copy(alpha = 0.7f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "نسخة احتياطية",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Black,
-                            color = Color(0xFF1E1B4B),
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.End
-                        )
-                        Text(
-                            text = "بياناتك على جهازك بس. صدرها ملف JSON وارجعها على أي جهاز — الدمج ماييضاعفش حاجة.",
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B),
-                            lineHeight = 18.sp,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.End
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    Toast.makeText(context, "تم التحقق من بياناتك المحلية وتحديثها بنجاح 🔄", Toast.LENGTH_SHORT).show()
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) {
-                                Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("استرجع نسخة", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            }
-
-                            Button(
-                                onClick = {
-                                    val backupJson = """{"level": $userLevelCode, "timestamp": ${System.currentTimeMillis()}, "curriculum": "CEFR_2026"}"""
-                                    clipboardManager.setText(AnnotatedString(backupJson))
-                                    Toast.makeText(context, "تم تصدير النسخة الاحتياطية بنجاح إلى الحافظة 📋", Toast.LENGTH_SHORT).show()
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) {
-                                Icon(Icons.Default.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("صدر نسخة", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = "المستويات من A2 وطالع لسه مش موجودة في التطبيق. لما تخلص A1 هنقولك أول ما تفتح.",
+                    fontSize = 12.5.sp,
+                    lineHeight = 22.sp,
+                    color = Muted,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = Ink
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = value,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                color = valueColor
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = title,
+                fontSize = 12.5.sp,
+                lineHeight = 20.sp,
+                color = Muted
+            )
         }
     }
 }

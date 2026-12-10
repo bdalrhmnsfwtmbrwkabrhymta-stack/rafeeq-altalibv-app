@@ -358,7 +358,10 @@ fun EnglishLearningDashboardScreen(
                         EnglishAnalyticsDashboardScreen(
                             userLevelCode = userLevelCode,
                             onNavigateBack = { currentScreen = EnglishSubScreen.Dashboard },
-                            onStartPlacementTest = { currentScreen = EnglishSubScreen.LevelAssessmentIntro }
+                            onStartPlacementTest = { currentScreen = EnglishSubScreen.LevelAssessmentIntro },
+                            onOpenLesson = { lessonId ->
+                                currentScreen = EnglishSubScreen.A1LessonPlayer(lessonId, 0)
+                            }
                         )
                     }
                     is EnglishSubScreen.LearningPath -> {
@@ -422,7 +425,7 @@ fun EnglishLearningDashboardScreen(
                         )
                     }
                     is EnglishSubScreen.MistakeTrackerScreen -> {
-                        MistakeTrackerContent(userMistakes = userMistakes)
+                        MistakeTrackerContent(onSpeak = { text -> speak(text) })
                     }
                     
                     // Recommended Lesson Flow: Interactive Lesson matching Screenshots 2-6
@@ -743,7 +746,7 @@ fun DashboardContent(
                 // Feature 3
                 DashboardListItem(
                     title = "لوحة المتابعة",
-                    subtitle = "المهارات والمستويات و١٤ يوم نشاط وخريطة المعرفة",
+                    subtitle = "مستواك وأرقامك الحقيقية والدرس اللي بعده",
                     icon = Icons.Default.QueryStats,
                     iconBg = Color(0xFFFFF7ED),
                     iconColor = Color(0xFFEA580C),
@@ -952,7 +955,7 @@ fun DashboardListItem(
 // 4. MISTAKE TRACKER (Matches Screen 7)
 // ==========================================
 @Composable
-fun MistakeTrackerContent(userMistakes: List<String>) {
+fun MistakeTrackerContent(onSpeak: (String) -> Unit) {
     val context = LocalContext.current
     var reloadKey by remember { mutableIntStateOf(0) }
     val mistakes = remember(reloadKey) { EnglishCurriculumRepository.getRecordedMistakes(context) }
@@ -1047,7 +1050,7 @@ fun MistakeTrackerContent(userMistakes: List<String>) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
-                            onClick = { speakWord(context, mistake.frontText) },
+                            onClick = { onSpeak(mistake.frontText) },
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(16.dp))
@@ -1069,20 +1072,6 @@ fun MistakeTrackerContent(userMistakes: List<String>) {
                 }
             }
         }
-    }
-}
-
-/** نطق إنجليزي مباشر لكلمة من سجل الأخطاء بدون الحاجة لتمرير لامدا من الأعلى. */
-private fun speakWord(context: android.content.Context, word: String) {
-    runCatching {
-        val engine = android.speech.tts.TextToSpeech(context.applicationContext) { status ->
-            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                // التهيئة تمت، والنطق بيبدأ من الكول باك نفسه
-            }
-        }
-        engine.language = java.util.Locale.US
-        engine.setSpeechRate(0.9f)
-        engine.speak(word, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "mistake_word")
     }
 }
 
