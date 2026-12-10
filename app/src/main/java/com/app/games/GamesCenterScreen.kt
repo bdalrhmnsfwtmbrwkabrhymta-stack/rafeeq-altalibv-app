@@ -101,6 +101,13 @@ private enum class GamesHubTab(val titleAr: String, val icon: ImageVector) {
     STORE("المتجر", Icons.Default.Storefront)
 }
 
+/** صف عنده أي محتوى موثق في أي مادة؟ */
+private fun gradeHasAnyContent(grade: HighSchoolGrade): Boolean =
+    HighSchoolSubject.entries.any { HighSchoolCurriculumBank.hasVerifiedContent(grade, it) }
+
+private fun gradeLabel(grade: HighSchoolGrade): String =
+    if (gradeHasAnyContent(grade)) grade.titleAr else "${grade.titleAr} • مش متاح"
+
 @Composable
 fun GamesCenterScreen(
     viewModel: GamesHubViewModel,
@@ -591,7 +598,7 @@ private fun GamesHomeTabContent(
                     items(HighSchoolGrade.entries) { grade ->
                         val selected = !uiState.isUsingCustomPdf && uiState.selectedGrade == grade
                         CurriculumFilterPill(
-                            label = grade.titleAr,
+                            label = gradeLabel(grade),
                             selected = selected,
                             selectedBg = RoyalBlue,
                             unselectedBg = SkySoftBg,
@@ -1604,7 +1611,7 @@ private fun PreGameCurriculumAiSetupDialog(
                             border = BorderStroke(1.dp, if (selected) RoyalBlue else Color(0xFFE2E8F0))
                         ) {
                             Text(
-                                text = grade.titleAr,
+                                text = gradeLabel(grade),
                                 color = if (selected) Color.White else Color(0xFF334155),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
