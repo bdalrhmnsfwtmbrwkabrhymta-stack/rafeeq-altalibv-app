@@ -500,7 +500,7 @@ fun ChessScreen(
                         ) {
                             Text(currentPuzzle!!.titleAr, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             TextButton(onClick = { showLevelBrowserDialog = true }) {
-                                Text("اختر لغزاً (1..1000) 📋", fontSize = 11.5.sp)
+                                Text("اختر لغزًا (1..1000) 📋", fontSize = 11.5.sp)
                             }
                         }
 
@@ -512,14 +512,14 @@ fun ChessScreen(
 
                         if (puzzleSolved) {
                             Text(
-                                "🎉 ممتاز جداً! حل صحيح تماماً! ${currentPuzzle!!.explanationAr}",
+                                "🎉 ممتاز جدًا! حل صحيح تمامًا! ${currentPuzzle!!.explanationAr}",
                                 color = Color(0xFF2E7D32),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
                         } else if (puzzleFailed) {
                             Text(
-                                "❌ نقلة غير موفقة! حاول مجدداً أو استعن بالتلميح الذكي.",
+                                "❌ نقلة غير موفقة! حاول مجددًا أو استعن بالتلميح الذكي.",
                                 color = MaterialTheme.colorScheme.error,
                                 fontSize = 12.sp
                             )

@@ -258,7 +258,7 @@ class AzanNotificationHelper(private val context: Context) {
         // بناء المسار المباشر للملف الصوتي من مجلد res/raw
         val soundUri = Uri.parse("android.resource://" + context.packageName + "/" + rawAudioResId)
 
-        // بناء الإشعار بالقناة المحددة ديناميكياً
+        // بناء الإشعار بالقناة المحددة ديناميكيًا
         val notificationBuilder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)

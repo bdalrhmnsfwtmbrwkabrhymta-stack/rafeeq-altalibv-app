@@ -23,7 +23,7 @@ sealed class DownloadError(
         override val technicalDetail: String = "Unsupported platform: $host"
     ) : DownloadError(
         code = "UNSUPPORTED_PLATFORM",
-        userMessageAr = "هذه المنصة أو نوع الرابط غير مدعوم حالياً ($host).",
+        userMessageAr = "هذه المنصة أو نوع الرابط غير مدعوم حاليًا ($host).",
         userMessageEn = "This platform or link format is not supported ($host).",
         technicalDetail = technicalDetail,
         isRetryable = false,
@@ -179,7 +179,7 @@ sealed class DownloadError(
         override val technicalDetail: String = "Download interrupted by pause, network drop, or cancellation"
     ) : DownloadError(
         code = "DOWNLOAD_INTERRUPTED",
-        userMessageAr = "توقف التحميل مؤقتاً ويمكن استكماله من نقطة التوقف.",
+        userMessageAr = "توقف التحميل مؤقتًا ويمكن استكماله من نقطة التوقف.",
         userMessageEn = "Download was interrupted and can be resumed.",
         technicalDetail = technicalDetail,
         isRetryable = true

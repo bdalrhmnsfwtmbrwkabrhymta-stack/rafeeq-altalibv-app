@@ -7,7 +7,7 @@ import android.util.Log
 
 /**
  * مستقبل إقلاع الجهاز (StrictLockBootReceiver)
- * يعيد تفعيل جلسة قفل التطبيقات الصارم ومؤقت المذاكرة فوراً بعد إعادة تشغيل الهاتف
+ * يعيد تفعيل جلسة قفل التطبيقات الصارم ومؤقت المذاكرة فورًا بعد إعادة تشغيل الهاتف
  * إذا كان وقت انتهاء المؤقت المحفوظ (endTimeMillis) لم ينتهِ بعد.
  */
 class StrictLockBootReceiver : BroadcastReceiver() {

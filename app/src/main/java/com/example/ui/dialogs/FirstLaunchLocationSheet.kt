@@ -96,7 +96,7 @@ fun FirstLaunchLocationSheet(
                 onLocationConfigured("${loc.cityName}، ${loc.countryName}")
             } else {
                 errorMessage = res.exceptionOrNull()?.localizedMessage
-                    ?: "تعذر التقاط الموقع تلقائياً. اختر مدينتك من القائمة بالأسفل."
+                    ?: "تعذر التقاط الموقع تلقائيًا. اختر مدينتك من القائمة بالأسفل."
                 showManualCities = true
             }
         }
@@ -110,7 +110,7 @@ fun FirstLaunchLocationSheet(
         if (fineGranted || coarseGranted) {
             triggerGpsCapture()
         } else {
-            errorMessage = "تم رفض إذن GPS. يمكنك اختيار مدينتك يدوياً في ضغطة واحدة أدناه:"
+            errorMessage = "تم رفض إذن GPS. يمكنك اختيار مدينتك يدويًا في ضغطة واحدة أدناه:"
             showManualCities = true
         }
     }
@@ -205,7 +205,7 @@ fun FirstLaunchLocationSheet(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = "تثبيت الموقع تلقائياً دائماً",
+                                        text = "تثبيت الموقع تلقائيًا دائمًا",
                                         fontFamily = DisplayArabicFontFamily,
                                         fontSize = 14.5.sp,
                                         fontWeight = FontWeight.Bold,
@@ -317,7 +317,7 @@ fun FirstLaunchLocationSheet(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (showManualCities) "إخفاء قائمة المدن" else "أو اختر مدينتك / محافظتك يدوياً",
+                                    text = if (showManualCities) "إخفاء قائمة المدن" else "أو اختر مدينتك / محافظتك يدويًا",
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp,
                                     color = LocationSheetRoyalBlue

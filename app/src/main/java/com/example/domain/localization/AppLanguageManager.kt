@@ -130,7 +130,7 @@ object AppLanguageManager {
                 "ar" -> "إعداد متعلم"; "fr" -> "Configuration"; "zh" -> "学生伴侣设置"; "de" -> "Einrichtung"; "es" -> "Configuración"; "tr" -> "Kurulum"; "id" -> "Pengaturan"; "ru" -> "Настройка"; else -> "Setup Flow"
             }
             "welcome_greeting" -> when (lang) {
-                "ar" -> "مرحباً بك"; "fr" -> "Bienvenue"; "zh" -> "欢迎"; "de" -> "Willkommen"; "es" -> "Bienvenido"; "tr" -> "Hoş Geldiniz"; "id" -> "Selamat Datang"; "ru" -> "Добро пожаловать"; else -> "Welcome"
+                "ar" -> "مرحبًا بك"; "fr" -> "Bienvenue"; "zh" -> "欢迎"; "de" -> "Willkommen"; "es" -> "Bienvenido"; "tr" -> "Hoş Geldiniz"; "id" -> "Selamat Datang"; "ru" -> "Добро пожаловать"; else -> "Welcome"
             }
             "academic_journey" -> when (lang) {
                 "ar" -> "رحلتك نحو التفوق والتميز الدراسي 🚀"; "fr" -> "Votre parcours vers l'excellence académique 🚀"; "zh" -> "通往学术卓越的旅程 🚀"; "de" -> "Ihr Weg zu akademischer Exzellenz 🚀"; "es" -> "Tu camino hacia la excelencia académica 🚀"; else -> "Your journey to academic excellence 🚀"
@@ -156,7 +156,7 @@ object AppLanguageManager {
         "step_language_title" to "اختر لغتك المفضلة",
         "step_language_subtitle" to "يدعم متعلم جميع اللغات بالكامل لتجربة دراسية سلسة",
         "step_location_title" to "مواقيت الصلاة والقبلة بدقة",
-        "step_location_subtitle" to "تحديد موقعك تلقائياً لضبط مواقيت الأذان والصلوات الخمس بدقة متناهية",
+        "step_location_subtitle" to "تحديد موقعك تلقائيًا لضبط مواقيت الأذان والصلوات الخمس بدقة متناهية",
         "step_account_title" to "تسجيل الدخول وملف الطالب",
         "step_account_subtitle" to "احفظ تقدمك الدراسي، ونافس زملاءك في لوحة الشرف العالمية",
         "btn_next" to "الخطوة التالية ➡️",
@@ -164,9 +164,9 @@ object AppLanguageManager {
         "btn_apply_next" to "تطبيق اللغة والمتابعة ➡️",
         "btn_finish_setup" to "إنهاء الإعداد وبدء الاستخدام 🚀",
         "btn_skip" to "تخطي",
-        "btn_detect_gps" to "تحديد الموقع تلقائياً عبر GPS 📍",
+        "btn_detect_gps" to "تحديد الموقع تلقائيًا عبر GPS 📍",
         "btn_detecting_gps" to "جاري تحديد موقعك بدقة...",
-        "btn_change_city_manually" to "موقعك غير صحيح؟ اختر المدينة يدوياً 🗺️",
+        "btn_change_city_manually" to "موقعك غير صحيح؟ اختر المدينة يدويًا 🗺️",
         "current_location_label" to "الموقع الحالي المعتمد:",
         "student_name_label" to "اسم الطالب / الطالبة",
         "student_name_hint" to "أدخل اسمك الكريم هنا...",
@@ -194,14 +194,14 @@ object AppLanguageManager {
         "quests_normal" to "عادية 🎯",
         "quests_completed" to "مكتملة ✅",
         "quests_streak_shield_title" to "دروع الحماية 🛡️",
-        "quests_shield_desc" to "تحميك الدروع تلقائياً من كسر الـ Streak عند تفويت موعد اليوم",
+        "quests_shield_desc" to "تحميك الدروع تلقائيًا من كسر الـ Streak عند تفويت موعد اليوم",
         "quests_streak_risk_warning" to "⚠️ تحذير: الـ Streak في خطر! أكمل المهام الأساسية قبل انتهاء اليوم",
         "quests_wake_up_time" to "وقت الاستيقاظ",
         "quests_daily_deadline" to "الموعد النهائي اليومي",
         "quests_level_up_congrats" to "🎉 مبارك! لقد ارتقيت إلى مستوى جديد!",
         "quests_rank_up_congrats" to "👑 ترقية شرفية! لقد وصلت إلى رتبة جديدة!",
         "quests_streak_recovery" to "استعادة الـ Streak 🔄",
-        "quests_streak_recovery_desc" to "أكمل تحدياً سريعاً لاستعادة تتابعك المفقود وحماية تقدمك",
+        "quests_streak_recovery_desc" to "أكمل تحديًا سريعًا لاستعادة تتابعك المفقود وحماية تقدمك",
         "quests_collection_title" to "خزانة المقتنيات والألقاب 👑",
         "quests_sound_fx_label" to "المؤثرات الصوتية للألعاب 🔊",
         "quests_stats_tab" to "الإحصائيات والتحليلات 📊",

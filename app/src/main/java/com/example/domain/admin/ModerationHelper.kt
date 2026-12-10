@@ -99,10 +99,10 @@ object ModerationHelper {
                     }
                 }
             } else {
-                Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر إرسال البلاغ حالياً."))
+                Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر إرسال البلاغ حاليًا."))
             }
         } catch (e: Exception) {
-            Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر إرسال البلاغ حالياً."))
+            Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر إرسال البلاغ حاليًا."))
         }
     }
 }

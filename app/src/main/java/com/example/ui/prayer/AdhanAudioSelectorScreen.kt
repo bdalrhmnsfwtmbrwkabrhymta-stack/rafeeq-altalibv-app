@@ -211,7 +211,7 @@ fun AdhanAudioSelectorScreen(
                     }
                 }
 
-                // Bottom Royal Blue Toggle Pill: تحميل وتحديث أعلى جودة صوت تلقائياً
+                // Bottom Royal Blue Toggle Pill: تحميل وتحديث أعلى جودة صوت تلقائيًا
                 Surface(
                     shape = RoundedCornerShape(50.dp),
                     color = RoyalBlueDeep,
@@ -228,7 +228,7 @@ fun AdhanAudioSelectorScreen(
                                 }
                                 Toast.makeText(
                                     context,
-                                    "تم تفعيل تحديث الأصوات فائقة الجودة 320 kbps تلقائياً",
+                                    "تم تفعيل تحديث الأصوات فائقة الجودة 320 kbps تلقائيًا",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -242,7 +242,7 @@ fun AdhanAudioSelectorScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "تحميل وتحديث أعلى جودة صوت تلقائياً",
+                            text = "تحميل وتحديث أعلى جودة صوت تلقائيًا",
                             fontFamily = DisplayArabicFontFamily,
                             fontSize = 15.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -264,7 +264,7 @@ fun AdhanAudioSelectorScreen(
                                     }
                                     Toast.makeText(
                                         context,
-                                        "تم تفعيل تحديث الأصوات فائقة الجودة 320 kbps تلقائياً",
+                                        "تم تفعيل تحديث الأصوات فائقة الجودة 320 kbps تلقائيًا",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }

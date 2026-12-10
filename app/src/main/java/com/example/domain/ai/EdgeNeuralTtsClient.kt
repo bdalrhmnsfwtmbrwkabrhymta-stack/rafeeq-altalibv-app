@@ -48,8 +48,8 @@ enum class AppVoiceLanguage(
         labelEn = "Arabic (Egyptian)",
         defaultVoiceName = "Puck",
         femaleVoiceName = "Aoede",
-        sampleText = "أهلاً بيك في تطبيق متعلم، أنا جاهز أشرحلك أي درس باللهجة المصرية ببساطة ووضوح.",
-        styleInstruction = "اقرأ النص حرفياً كما هو بنبرة مصرية طبيعية وواضحة دون تغيير أو إعادة صياغة أي كلمة.",
+        sampleText = "أهلًا بيك في تطبيق متعلم، أنا جاهز أشرحلك أي درس باللهجة المصرية ببساطة ووضوح.",
+        styleInstruction = "اقرأ النص حرفيًا كما هو بنبرة مصرية طبيعية وواضحة دون تغيير أو إعادة صياغة أي كلمة.",
         missingDeviceVoiceMessageAr = "صوت العربية مش متاح على الجهاز",
         locale = Locale("ar", "EG")
     ),
@@ -98,7 +98,7 @@ enum class AppVoiceLanguage(
 }
 
 /**
- * مخزن سريع ومباشر لاختيار لغة الصوت بحيث يكون متاحاً فوراً في جميع الشاشات والمحركات الصوتية.
+ * مخزن سريع ومباشر لاختيار لغة الصوت بحيث يكون متاحًا فورًا في جميع الشاشات والمحركات الصوتية.
  */
 object VoiceLanguagePreferencesStore {
     private const val PREFS_NAME = "mutallim_voice_tts_prefs"
@@ -128,9 +128,9 @@ object VoiceLanguagePreferencesStore {
  * محرك الأصوات الحقيقية عبر Firebase AI Logic (`Firebase.ai.generativeModel`)
  * مع موديل الصوت `gemini-3.8-flash-lite-tts` بدون أي مفتاح API أو BuildConfig أو .env:
  * - يستقبل مخرج WAV كامل (24kHz mono 16-bit بـ RIFF header: base64 -> bytes -> ملف .wav) بدون أي تحويل كونتينر.
- * - يرسل النص حرفياً كما هو مع style instruction اختياري للنبرة المصرية.
+ * - يرسل النص حرفيًا كما هو مع style instruction اختياري للنبرة المصرية.
  * - يقسم النصوص الطويلة على حدود الجمل بحد أقصى لطول الطلب.
- * - يحفظ ملفات الـ WAV على الديسك بمفتاح SHA-256(text + language + voice) ويشغلها من الكاش فوراً عند توفرها.
+ * - يحفظ ملفات الـ WAV على الديسك بمفتاح SHA-256(text + language + voice) ويشغلها من الكاش فورًا عند توفرها.
  */
 class EdgeNeuralTtsClient(
     private val context: Context,
@@ -171,7 +171,7 @@ class EdgeNeuralTtsClient(
     }
 
     /**
-     * تقسيم النص الطويل على حدود الجمل بحد أقصى لطول الطلب مع الحفاظ على النص حرفياً كما هو.
+     * تقسيم النص الطويل على حدود الجمل بحد أقصى لطول الطلب مع الحفاظ على النص حرفيًا كما هو.
      */
     fun splitTextOnSentenceBoundaries(
         text: String,

@@ -237,7 +237,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     ) {
         val cleanName = batchName.trim()
         if (cleanName.isEmpty()) {
-            _statusBannerMessage.value = "اكتب اسم الدفعة أولاً"
+            _statusBannerMessage.value = "اكتب اسم الدفعة أولًا"
             return
         }
         val cleanSubjects = subjectNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -390,7 +390,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         val batch = currentActiveBatch() ?: run {
-            _statusBannerMessage.value = "أنشئ دفعة أولاً لإرسال الرسائل"
+            _statusBannerMessage.value = "أنشئ دفعة أولًا لإرسال الرسائل"
             return
         }
         val sender = _currentUserName.value.ifBlank { "أنت" }
@@ -893,7 +893,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 withContext(Dispatchers.IO) {
                     localStore.appendQuestions(questions)
                 }
-                _statusBannerMessage.value = "تم توليد ${questions.size} سؤالاً حقيقياً وحفظها في البنك"
+                _statusBannerMessage.value = "تم توليد ${questions.size} سؤالًا حقيقيًا وحفظها في البنك"
                 onReady(questions)
             }.onFailure { err ->
                 _statusBannerMessage.value = err.message ?: "تعذر تحويل التفريغ إلى أسئلة"
@@ -906,7 +906,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         val cleanCenter = centerTitle.trim()
         val cleanBranches = branchTitles.map { it.trim() }.filter { it.isNotEmpty() }.take(4)
         if (cleanCenter.isEmpty() || cleanBranches.isEmpty()) {
-            _statusBannerMessage.value = "أدخل العنوان المركزي وفرعاً واحداً على الأقل"
+            _statusBannerMessage.value = "أدخل العنوان المركزي وفرعًا واحدًا على الأقل"
             return
         }
         val colors = listOf(0xFF10B981L, 0xFFEA580CL, 0xFFF59E0BL, 0xFF8B5CF6L)
@@ -969,7 +969,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     fun saveFlashcard(card: DofaatiFlashcard) {
         if (card.frontTitle.isBlank()) {
-            _statusBannerMessage.value = "اكتب السؤال أو المفهوم أولاً"
+            _statusBannerMessage.value = "اكتب السؤال أو المفهوم أولًا"
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -1048,7 +1048,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             }
             result.onSuccess { imported ->
                 withContext(Dispatchers.IO) { localStore.appendQuestions(imported) }
-                _statusBannerMessage.value = "تم استيراد ${imported.size} سؤالاً حقيقياً إلى البنك"
+                _statusBannerMessage.value = "تم استيراد ${imported.size} سؤالًا حقيقيًا إلى البنك"
             }.onFailure { err ->
                 _statusBannerMessage.value = err.message ?: "لم يتم استخراج أسئلة من الملف"
             }
@@ -1084,7 +1084,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     fun publishBulkExamToBatch(examTitle: String) {
         val questionsToPublish = _adminParsedQuestions.value
         if (questionsToPublish.isEmpty()) {
-            _statusBannerMessage.value = "الصق أسئلة صالحة بخيارات وإجابات صحيحة أولاً قبل النشر"
+            _statusBannerMessage.value = "الصق أسئلة صالحة بخيارات وإجابات صحيحة أولًا قبل النشر"
             return
         }
         val cleanTitle = examTitle.trim().ifBlank { "تحدي الدفعة المباشر" }
@@ -1122,7 +1122,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     fun startQuizFromQuestionBank() {
         val bank = questionBankItems.value
         if (bank.isEmpty()) {
-            _statusBannerMessage.value = "بنك الأسئلة فارغ — أضف أو استورد أسئلة أولاً"
+            _statusBannerMessage.value = "بنك الأسئلة فارغ — أضف أو استورد أسئلة أولًا"
             return
         }
         val quizSet = bank.filter { it.questionType != QuestionType.ESSAY && it.options.size >= 2 }.take(20)
@@ -1259,7 +1259,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         val targetMs = System.currentTimeMillis() + (hoursFromNow.coerceAtLeast(1) * 3_600_000L)
         val event = DofaatiScheduleEvent(
             id = "ev_${System.currentTimeMillis()}",
-            dayAndTime = dayAndTimeLabel.trim().ifBlank { "قريباً" },
+            dayAndTime = dayAndTimeLabel.trim().ifBlank { "قريبًا" },
             subjectName = subjectName.trim().ifBlank { "عام" },
             title = cleanTitle,
             isExam = isExam,

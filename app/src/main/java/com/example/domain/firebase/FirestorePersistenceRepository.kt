@@ -65,7 +65,7 @@ class FirestorePersistenceRepository(
 
     private fun requireAuthenticatedUid(): String {
         return auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("يرجى تسجيل الدخول بحساب Google أولاً قبل الوصول إلى سحابة Firestore.")
+            ?: throw IllegalStateException("يرجى تسجيل الدخول بحساب Google أولًا قبل الوصول إلى سحابة Firestore.")
     }
 
     /**
@@ -74,7 +74,7 @@ class FirestorePersistenceRepository(
     suspend fun saveStudentOnboardingProfile(profile: StudentCloudProfile): Result<Unit> =
         withContext(Dispatchers.IO) {
             val fs = firestore ?: return@withContext Result.failure(
-                IllegalStateException("خدمة Firestore غير مهيأة حالياً.")
+                IllegalStateException("خدمة Firestore غير مهيأة حاليًا.")
             )
             var docPath = "users/unauthenticated"
             try {

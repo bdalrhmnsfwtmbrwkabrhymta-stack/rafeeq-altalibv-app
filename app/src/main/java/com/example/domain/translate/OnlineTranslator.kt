@@ -9,9 +9,9 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * مترجم حقيقي يعمل عبر الإنترنت بين أي لغتين (مع كشف اللغة تلقائياً عند الحاجة).
+ * مترجم حقيقي يعمل عبر الإنترنت بين أي لغتين (مع كشف اللغة تلقائيًا عند الحاجة).
  * يستخدم نقطة الترجمة العامة في Google Translate (لا تحتاج مفتاح API)،
- * ويعيد فشلاً واضحاً عند انقطاع الشبكة حتى تعرض الواجهة رسالة مفهومة بدل نتيجة وهمية.
+ * ويعيد فشلًا واضحًا عند انقطاع الشبكة حتى تعرض الواجهة رسالة مفهومة بدل نتيجة وهمية.
  */
 object OnlineTranslator {
 
@@ -27,7 +27,7 @@ object OnlineTranslator {
         val detectedSourceCode: String
     )
 
-    val AUTO = Language("auto", "كشف اللغة تلقائياً")
+    val AUTO = Language("auto", "كشف اللغة تلقائيًا")
 
     val LANGUAGES: List<Language> = listOf(
         Language("ar", "العربية"),

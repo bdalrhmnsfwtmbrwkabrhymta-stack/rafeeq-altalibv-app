@@ -55,7 +55,7 @@ private data class PrayerAlertRowModel(
 /**
  * Prayer & Sunrise Alerts Settings Screen:
  * - All 5 obligatory prayers (Fajr, Dhuhr, Asr, Maghrib, Isha) enabled by default.
- * - Sunrise alert ("الشروق 06:18 ص — مغلق افتراضياً (فعّله يدوياً)") strictly OFF by default until manually enabled.
+ * - Sunrise alert ("الشروق 06:18 ص — مغلق افتراضيًا (فعّله يدويًا)") strictly OFF by default until manually enabled.
  */
 @Composable
 fun PrayerAlertsSettingsScreen(
@@ -83,7 +83,7 @@ fun PrayerAlertsSettingsScreen(
         ),
         PrayerAlertRowModel(
             id = "sunrise",
-            label = "الشروق $sunriseTime — مغلق افتراضياً (فعّله يدوياً)",
+            label = "الشروق $sunriseTime — مغلق افتراضيًا (فعّله يدويًا)",
             isSunrise = true,
             isChecked = isSunriseAlertEnabled
         ),

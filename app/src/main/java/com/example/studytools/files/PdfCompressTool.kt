@@ -1010,7 +1010,7 @@ private fun pruneUnusedXObjectsOnPage(
         val xObjectNames = resources.xObjectNames?.toList().orEmpty()
         if (xObjectNames.isEmpty()) return
 
-        // اجمع النص الخام لمجرى محتوى الصفحة لمعرفة أسماء الموارد المشار إليها فعلياً
+        // اجمع النص الخام لمجرى محتوى الصفحة لمعرفة أسماء الموارد المشار إليها فعليًا
         val contentBuilder = StringBuilder()
         var readSucceeded = false
         val streams = page.contentStreams
@@ -1117,7 +1117,7 @@ private fun reencodeImagesInResources(
                         val jpegObj = JPEGFactory.createFromImage(doc, flatRgb, level.jpegQuality)
                         val newStreamLen = jpegObj.cosObject.length
 
-                        // استبدل الصورة فقط إذا كانت النسخة المعاد ترميزها أصغر فعلياً
+                        // استبدل الصورة فقط إذا كانت النسخة المعاد ترميزها أصغر فعليًا
                         if (newStreamLen in 1 until originalImageStreamLen || originalImageStreamLen <= 0L) {
                             resources.put(name, jpegObj)
                             processedCosObjects.add(jpegObj.cosObject)

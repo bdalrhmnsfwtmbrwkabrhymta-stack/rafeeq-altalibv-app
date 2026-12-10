@@ -105,7 +105,7 @@ fun DeveloperCreditCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (isEnglish) "Verified" else "موثّق رسمياً",
+                            text = if (isEnglish) "Verified" else "موثّق رسميًا",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF10B981)

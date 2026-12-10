@@ -80,8 +80,8 @@ data class WhiteboardAnimatedScene(
 object WhiteboardSceneScriptBuilder {
 
     /**
-     * المثال الحي الافتراضي (دورة الماء في الطبيعة — 6 مشاهد كاملة مطابقة تماماً للفيديو المرجعي!)
-     * يعمل تلقائياً داخل كارت السبورة ليرى الطالب اليد والقلم وهي تكتب وترسم قبل حتى اختيار درسه.
+     * المثال الحي الافتراضي (دورة الماء في الطبيعة — 6 مشاهد كاملة مطابقة تمامًا للفيديو المرجعي!)
+     * يعمل تلقائيًا داخل كارت السبورة ليرى الطالب اليد والقلم وهي تكتب وترسم قبل حتى اختيار درسه.
      */
     fun buildWaterCycleDemoScenes(): List<WhiteboardAnimatedScene> = listOf(
         WhiteboardAnimatedScene(
@@ -89,7 +89,7 @@ object WhiteboardSceneScriptBuilder {
             headerTitle = "دورة الماء في الطبيعة",
             subtitle = "رحلة لا تتوقف بين الأرض والسماء",
             primaryIcon = WhiteboardVectorIcon.WATER_DROP,
-            speechLine = "أهلاً بك! اليوم سنشاهد معاً رحلة دورة الماء في الطبيعة، وهي رحلة مستمرة لا تتوقف بين الأرض والسماء.",
+            speechLine = "أهلًا بك! اليوم سنشاهد معًا رحلة دورة الماء في الطبيعة، وهي رحلة مستمرة لا تتوقف بين الأرض والسماء.",
             accentHex = 0xFF2563EBL
         ),
         WhiteboardAnimatedScene(
@@ -219,8 +219,8 @@ object WhiteboardSceneScriptBuilder {
     }
 
     /**
-     * يحوّل أي جلسة سبورة (OpenMaicBoardSession) تلقائياً إلى فيلم مشاهد سبورة مرسومة باليد (4 مشاهد للسريع أو 6 للكامل)
-     * بحيث تشتغل السبورة الحركية دائماً 100% لأي درس أو PDF حتى لو لم يُرجع الـ AI مشاهد منفصلة.
+     * يحوّل أي جلسة سبورة (OpenMaicBoardSession) تلقائيًا إلى فيلم مشاهد سبورة مرسومة باليد (4 مشاهد للسريع أو 6 للكامل)
+     * بحيث تشتغل السبورة الحركية دائمًا 100% لأي درس أو PDF حتى لو لم يُرجع الـ AI مشاهد منفصلة.
      */
     fun buildScenesFromSession(
         topicTitle: String,
@@ -238,8 +238,8 @@ object WhiteboardSceneScriptBuilder {
             headerTitle = topicTitle.take(42),
             subtitle = agentSummary.take(66).ifBlank { "شرح تفاعلي مبسط خطوة بخطوة على السبورة" },
             primaryIcon = iconForTopic,
-            speechLine = lesson.steps.firstOrNull()?.speechLine?.ifBlank { "أهلاً بك في شرح درس $topicTitle." }
-                ?: "أهلاً بك في شرح درس $topicTitle.",
+            speechLine = lesson.steps.firstOrNull()?.speechLine?.ifBlank { "أهلًا بك في شرح درس $topicTitle." }
+                ?: "أهلًا بك في شرح درس $topicTitle.",
             accentHex = 0xFF2563EBL
         )
 

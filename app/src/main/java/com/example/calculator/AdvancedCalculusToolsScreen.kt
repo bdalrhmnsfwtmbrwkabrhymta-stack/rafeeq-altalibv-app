@@ -611,7 +611,7 @@ private fun StatToolContent(decimalPlaces: Int) {
     PrimaryCalcActionButton("احسب المؤشرات الإحصائية", "stat_compute_btn") {
         val summary = AdvancedCalculusEngine.computeStats(rawData)
         outcome = if (summary == null) {
-            AdvancedCalculusEngine.ToolOutcome.Err("أدخل قيماً رقمية صحيحة مفصولة بفاصلة أو مسافة")
+            AdvancedCalculusEngine.ToolOutcome.Err("أدخل قيمًا رقمية صحيحة مفصولة بفاصلة أو مسافة")
         } else {
             val details = buildList {
                 add("العدد (n)" to "${summary.count}")
@@ -692,17 +692,17 @@ private fun ComplexToolContent(angleUnit: AngleUnit, decimalPlaces: Int) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MatrixOpButton("z₁ + z₂", Modifier.weight(1f)) {
             val z1 = readZ1(); val z2 = readZ2()
-            outcome = if (z1 == null || z2 == null) AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقاماً صالحة")
+            outcome = if (z1 == null || z2 == null) AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقامًا صالحة")
             else showComplexOutcome("z₁ + z₂", AdvancedCalculusEngine.addComplex(z1, z2))
         }
         MatrixOpButton("z₁ − z₂", Modifier.weight(1f)) {
             val z1 = readZ1(); val z2 = readZ2()
-            outcome = if (z1 == null || z2 == null) AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقاماً صالحة")
+            outcome = if (z1 == null || z2 == null) AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقامًا صالحة")
             else showComplexOutcome("z₁ − z₂", AdvancedCalculusEngine.subComplex(z1, z2))
         }
         MatrixOpButton("z₁ × z₂", Modifier.weight(1f)) {
             val z1 = readZ1(); val z2 = readZ2()
-            outcome = if (z1 == null || z2 == null) AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقاماً صالحة")
+            outcome = if (z1 == null || z2 == null) AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقامًا صالحة")
             else showComplexOutcome("z₁ × z₂", AdvancedCalculusEngine.mulComplex(z1, z2))
         }
     }
@@ -711,7 +711,7 @@ private fun ComplexToolContent(angleUnit: AngleUnit, decimalPlaces: Int) {
         MatrixOpButton("z₁ ÷ z₂", Modifier.weight(1f)) {
             val z1 = readZ1(); val z2 = readZ2()
             outcome = if (z1 == null || z2 == null) {
-                AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقاماً صالحة")
+                AdvancedCalculusEngine.ToolOutcome.Err("أدخل أرقامًا صالحة")
             } else {
                 val res = AdvancedCalculusEngine.divComplex(z1, z2)
                 if (res == null) AdvancedCalculusEngine.ToolOutcome.Err("قسمة على صفر مركب")

@@ -5,7 +5,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * اللهجات المعتمدة حصراً في محرك صوت «متعلم»: مصري (ar-EG) وفصحى (ar) فقط.
+ * اللهجات المعتمدة حصرًا في محرك صوت «متعلم»: مصري (ar-EG) وفصحى (ar) فقط.
  */
 enum class FahimDialect(
     val labelAr: String,
@@ -35,7 +35,7 @@ enum class WhiteboardGeometryScene {
 /**
  * خطوة شرح مفصولة الاتجاه:
  * - [arabicTitle]: الشرح أو العنوان العربي الصافي (يُعرض بـ RTL).
- * - [ltrFormula]: المعادلة الرياضية أو الفيزيائية الصافية (تُعرض بـ LTR منفصل تماماً لمنع التداخل).
+ * - [ltrFormula]: المعادلة الرياضية أو الفيزيائية الصافية (تُعرض بـ LTR منفصل تمامًا لمنع التداخل).
  */
 data class WhiteboardStep(
     val index: Int,
@@ -127,7 +127,7 @@ class FahimBoardDrawingEngine(
             }
             val firebaseJson = FirebaseAiLogicClient.generateText(
                 prompt = cleanPrompt,
-                systemInstruction = "أنت محرك سبورة فهيم الذكية (OpenMAIC + Excalidraw) بـ $dialectHint. أرجع JSON صالحاً يحتوي title, sceneType, finalSummaryText, steps (arabicTitle, ltrFormula, speechLine, isFinalResult), و excalidrawElements (6 إلى 10 عناصر رسم مخصصة للسؤال).",
+                systemInstruction = "أنت محرك سبورة فهيم الذكية (OpenMAIC + Excalidraw) بـ $dialectHint. أرجع JSON صالحًا يحتوي title, sceneType, finalSummaryText, steps (arabicTitle, ltrFormula, speechLine, isFinalResult), و excalidrawElements (6 إلى 10 عناصر رسم مخصصة للسؤال).",
                 temperature = 0.3f,
                 responseMimeType = "application/json"
             ).getOrNull()
@@ -152,7 +152,7 @@ class FahimBoardDrawingEngine(
 
         val systemInstruction = """
             أنت محرك «سبورة فهيم الذكية» (OpenMAIC + Excalidraw). حوّل سؤال الطالب إلى خطة رسم هندسي/فيزيائي ومعادلات مفصولة الاتجاه خطوة بخطوة بـ $dialectHint.
-            افصل دائماً الشرح العربي في "arabicTitle" عن المعادلة الصافية في "ltrFormula".
+            افصل دائمًا الشرح العربي في "arabicTitle" عن المعادلة الصافية في "ltrFormula".
             أرجع JSON فقط دون أي نص خارجه بالصيغة التالية:
             {
               "title": "عنوان الدرس",
@@ -294,7 +294,7 @@ class FahimBoardDrawingEngine(
         }
         val s3 = when (dialect) {
             FahimDialect.EGYPTIAN -> "وبعدين نطبق قانون أوم المباشر: شدة التيار بتساوي فرق الجهد مقسوم على المقاومة المكافئة، وتطلع النتيجة النهائية بدقة!"
-            FahimDialect.FUSHA -> "أخيراً، نطبق قانون أوم لحساب شدة التيار الكلي بقسمة فرق الجهد على المقاومة المكافئة."
+            FahimDialect.FUSHA -> "أخيرًا، نطبق قانون أوم لحساب شدة التيار الكلي بقسمة فرق الجهد على المقاومة المكافئة."
         }
 
         val table = StructuredTableData(
@@ -352,7 +352,7 @@ class FahimBoardDrawingEngine(
     private fun buildShadedAreaLesson(dialect: FahimDialect): FahimWhiteboardLesson {
         val speech1 = when (dialect) {
             FahimDialect.EGYPTIAN -> "بص يا بطل! الأول بنرسم المستطيل وجواه الدوائر المتماسة، ولاحظ إن القطر d بيساوي 4 يعني نصف القطر r بيساوي 2."
-            FahimDialect.FUSHA -> "أهلاً بك! نرسم أولاً المستطيل وبداخله الدوائر المتماسة، نلاحظ أن القطر يساوي ٤، إذن نصف القطر r يساوي ٢."
+            FahimDialect.FUSHA -> "أهلًا بك! نرسم أولًا المستطيل وبداخله الدوائر المتماسة، نلاحظ أن القطر يساوي ٤، إذن نصف القطر r يساوي ٢."
         }
         val speech2 = when (dialect) {
             FahimDialect.EGYPTIAN -> "تاني خطوة: نحسب مساحة المستطيل الكبير: الطول في العرض، يعني 4 في 4 بيساوي 16."
@@ -363,8 +363,8 @@ class FahimBoardDrawingEngine(
             FahimDialect.FUSHA -> "الخطوة الثالثة: نحسب مساحة الدائرة الواحدة بالقانون π × r تربيع، فتساوي ٤ ضرب π."
         }
         val speech4 = when (dialect) {
-            FahimDialect.EGYPTIAN -> "والنتيجة النهائية للجزء المظلل يا بطل: بنطرح مساحة الدائرة من مساحة المستطيل: 16 ناقص 4π، وتطلع تقريباً 3.44!"
-            FahimDialect.FUSHA -> "وأخيراً، لإيجاد مساحة الجزء المظلل نطرح مساحة الدائرة من مساحة المستطيل فتكون النتيجة النهائية تقريباً ٣٫٤٤."
+            FahimDialect.EGYPTIAN -> "والنتيجة النهائية للجزء المظلل يا بطل: بنطرح مساحة الدائرة من مساحة المستطيل: 16 ناقص 4π، وتطلع تقريبًا 3.44!"
+            FahimDialect.FUSHA -> "وأخيرًا، لإيجاد مساحة الجزء المظلل نطرح مساحة الدائرة من مساحة المستطيل فتكون النتيجة النهائية تقريبًا ٣٫٤٤."
         }
 
         val table = StructuredTableData(
@@ -496,7 +496,7 @@ class FahimBoardDrawingEngine(
     private fun buildCircleLesson(dialect: FahimDialect): FahimWhiteboardLesson {
         val s1 = when (dialect) {
             FahimDialect.EGYPTIAN -> "عشان نحسب محيط ومساحة الدائرة، أهم حاجة نحدد نصف القطر r = 7 سم."
-            FahimDialect.FUSHA -> "لحساب محيط الدائرة ومساحتها، نحدد أولاً نصف القطر r = ٧ سم."
+            FahimDialect.FUSHA -> "لحساب محيط الدائرة ومساحتها، نحدد أولًا نصف القطر r = ٧ سم."
         }
         val s2 = when (dialect) {
             FahimDialect.EGYPTIAN -> "المحيط بيساوي 2 ط نق، يعني 2 × (22/7) × 7 = 44 سم، والمساحة بتساوي ط نق تربيع = 154 سم مربع."
@@ -608,11 +608,11 @@ class FahimBoardDrawingEngine(
     private fun buildGraphLesson(dialect: FahimDialect): FahimWhiteboardLesson {
         val s1 = when (dialect) {
             FahimDialect.EGYPTIAN -> "هنا بنمثل الدالة التربيعية y = x² على الشبكة الإحداثية، ورأس المنحنى عند نقطة الأصل (0, 0)."
-            FahimDialect.FUSHA -> "نمثل الدالة التربيعية y = x² بيانياً حيث يكون رأس القطع المكافئ عند نقطة الأصل."
+            FahimDialect.FUSHA -> "نمثل الدالة التربيعية y = x² بيانيًا حيث يكون رأس القطع المكافئ عند نقطة الأصل."
         }
         val s2 = when (dialect) {
             FahimDialect.EGYPTIAN -> "لما x = 2 بتكون y = 4، والمنحنى متماثل حوالين محور الصادات y."
-            FahimDialect.FUSHA -> "عند x = ٢ فإن y = ٤، والمنحنى متماثل تماماً حول محور الصادات."
+            FahimDialect.FUSHA -> "عند x = ٢ فإن y = ٤، والمنحنى متماثل تمامًا حول محور الصادات."
         }
 
         val table = StructuredTableData(

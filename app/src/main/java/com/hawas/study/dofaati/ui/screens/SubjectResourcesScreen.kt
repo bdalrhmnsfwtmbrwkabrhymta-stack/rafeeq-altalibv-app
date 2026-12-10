@@ -96,7 +96,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "اختر مادة دراسية من الدفعة أولاً",
+                            text = "اختر مادة دراسية من الدفعة أولًا",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
@@ -276,7 +276,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                         item {
                             EmptyResourceStateCard(
                                 title = "لا توجد ملفات PDF",
-                                subtitle = "ارفع ملزمة أو ملفاً نصياً لاستخراج الأسئلة والبطاقات."
+                                subtitle = "ارفع ملزمة أو ملفًا نصيًا لاستخراج الأسئلة والبطاقات."
                             )
                         }
                     } else {

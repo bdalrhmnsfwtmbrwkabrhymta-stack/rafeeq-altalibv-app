@@ -38,7 +38,7 @@ object PomodoroOverlayShieldManager {
 
     private val MOTIVATIONAL_QUOTES = listOf(
         "«كل دقيقة تركيز الآن تصنع تفوقك يوم النتيجة — لا تستسلم للمشتتات! 💪»",
-        "«حلمك يستحق أن تصبر عن الهاتف قليلاً.. ركّز الآن وستفخر بنفسك لاحقاً 🌟»",
+        "«حلمك يستحق أن تصبر عن الهاتف قليلًا.. ركّز الآن وستفخر بنفسك لاحقًا 🌟»",
         "«الناجحون يلتزمون بوقت مذاكرتهم حتى النهاية — أنت قدّها! 🚀»",
         "«لن يخذلك الله وأنت تجتهد وتقاوم الكسل والمشتتات من أجل مستقبلك 📖»"
     )
@@ -284,7 +284,7 @@ object PomodoroOverlayShieldManager {
             subtitleTextView?.text = "الوضع الصارم مفعل! لا يمكن إلغاء التثبيت أو فرض الإيقاف أو تعطيل الحماية حتى ينتهي وقت مؤقت المذاكرة."
         } else {
             titleTextView?.text = "🚫 تطبيق «${decision.appDisplayName}» محظور الآن!"
-            subtitleTextView?.text = "هذا التطبيق مغلق تماماً أثناء جلسة المذاكرة الجارية ولا يمكن استخدامه حتى ينتهي المؤقت."
+            subtitleTextView?.text = "هذا التطبيق مغلق تمامًا أثناء جلسة المذاكرة الجارية ولا يمكن استخدامه حتى ينتهي المؤقت."
         }
         val quote = MOTIVATIONAL_QUOTES[(System.currentTimeMillis() / 1000L).toInt().let { kotlin.math.abs(it) } % MOTIVATIONAL_QUOTES.size]
         quoteTextView?.text = quote

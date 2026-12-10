@@ -50,7 +50,7 @@ class PublicChatLocalGuestRepository private constructor() : PublicChatRepositor
         }
         if (cleanText.length > PUBLIC_CHAT_MAX_CHARS) {
             return Result.failure(
-                IllegalArgumentException("الرسالة طويلة جداً (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
+                IllegalArgumentException("الرسالة طويلة جدًا (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
             )
         }
         val cleanSender = senderName.trim().take(80).ifBlank { GUEST_DISPLAY_NAME }
@@ -73,7 +73,7 @@ class PublicChatLocalGuestRepository private constructor() : PublicChatRepositor
         }
         if (cleanText.length > PUBLIC_CHAT_MAX_CHARS) {
             return Result.failure(
-                IllegalArgumentException("الرسالة طويلة جداً (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
+                IllegalArgumentException("الرسالة طويلة جدًا (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
             )
         }
         val existing = messagesFlow.value.firstOrNull { it.id == messageId }

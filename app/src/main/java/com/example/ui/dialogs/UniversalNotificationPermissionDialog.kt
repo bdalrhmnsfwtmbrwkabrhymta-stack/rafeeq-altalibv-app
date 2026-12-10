@@ -278,7 +278,7 @@ fun UniversalNotificationPermissionDialog(
                         item {
                             PermissionItemCard(
                                 title = "عرض شاشة الأذان على شاشة القفل (Full-Screen)",
-                                subtitle = "يسمح بفتح شاشة الأذان الكاملة تلقائياً دون الحاجة لإذن الظهور المقيد",
+                                subtitle = "يسمح بفتح شاشة الأذان الكاملة تلقائيًا دون الحاجة لإذن الظهور المقيد",
                                 icon = Icons.Default.Fullscreen,
                                 isGranted = isFullScreenIntentGranted,
                                 onClick = {
@@ -292,7 +292,7 @@ fun UniversalNotificationPermissionDialog(
                     item {
                         PermissionItemCard(
                             title = "درع قفل التركيز والشاشة الكاملة الفوري",
-                            subtitle = "يفتح شاشة قفل التركيز فوراً وقت الأذان — اضغط لمنح «الظهور فوق التطبيقات»",
+                            subtitle = "يفتح شاشة قفل التركيز فورًا وقت الأذان — اضغط لمنح «الظهور فوق التطبيقات»",
                             icon = Icons.Default.Layers,
                             isGranted = isOverlayGranted,
                             onClick = {
@@ -445,7 +445,7 @@ fun RestrictedOverlayGuideDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "يُقيد أندرويد 13+ هذا الإذن مؤقتاً للتطبيقات المثبتة خارج المتجر (APK). ملحوظة: شاشة الأذان تعمل بدونه عبر إذن الشاشة الكاملة.",
+                    text = "يُقيد أندرويد 13+ هذا الإذن مؤقتًا للتطبيقات المثبتة خارج المتجر (APK). ملحوظة: شاشة الأذان تعمل بدونه عبر إذن الشاشة الكاملة.",
                     fontSize = 12.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 18.sp

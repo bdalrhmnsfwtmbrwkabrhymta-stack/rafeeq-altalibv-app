@@ -370,7 +370,7 @@ private fun SignedInCloudCohortChatContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("👋 أهلاً بك في شات دفعتك السحابي!", fontWeight = FontWeight.Black, fontSize = 16.sp)
+                    Text("👋 أهلًا بك في شات دفعتك السحابي!", fontWeight = FontWeight.Black, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "ابدأ بأول رسالة، أو شارك صورة ملخص أو رابط امتحان مع زملاء صفك.",
@@ -621,7 +621,7 @@ private fun SignedInCloudCohortChatContent(
                             pendingFileUrl = url
                             showAttachLinkDialog = false
                         } else {
-                            Toast.makeText(context, "أدخل رابطاً يبدأ بـ https://", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "أدخل رابطًا يبدأ بـ https://", Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) { Text("إرفاق") }

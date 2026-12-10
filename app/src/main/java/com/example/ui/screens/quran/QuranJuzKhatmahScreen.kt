@@ -91,7 +91,7 @@ fun QuranJuzTabContent(
                             text = if (isEnglish)
                                 "Goal: $dailyGoal pages daily"
                             else
-                                "الهدف: ${formatArabicDigits(dailyGoal)} صفحات يومياً",
+                                "الهدف: ${formatArabicDigits(dailyGoal)} صفحات يوميًا",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
@@ -508,7 +508,7 @@ fun QuranKhatmahTabContent(
                         color = QuranPalette.RoyalBlueDark
                     )
                     Text(
-                        text = "• ختمة في شهر: ٢٠ صفحة يومياً (٤ صفحات بعد كل صلاة مكتوبة).\n• ختمة في شهرين: ١٠ صفحات يومياً.\n• الورد الخفيف الثابت: ٤ صفحات يومياً تحفظ قلبك متصلًا بالقرآن.",
+                        text = "• ختمة في شهر: ٢٠ صفحة يوميًا (٤ صفحات بعد كل صلاة مكتوبة).\n• ختمة في شهرين: ١٠ صفحات يوميًا.\n• الورد الخفيف الثابت: ٤ صفحات يوميًا تحفظ قلبك متصلًا بالقرآن.",
                         fontFamily = ReadexProFontFamily,
                         fontSize = 12.5.sp,
                         lineHeight = 20.sp,

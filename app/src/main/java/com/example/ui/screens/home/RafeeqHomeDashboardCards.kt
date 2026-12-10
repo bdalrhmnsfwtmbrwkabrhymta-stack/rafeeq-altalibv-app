@@ -108,7 +108,7 @@ fun RafeeqTopHeaderBar(
 
                 Column {
                     Text(
-                        text = "مرحباً بك 👋",
+                        text = "مرحبًا بك 👋",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -523,7 +523,7 @@ fun InteractiveAnnouncementsCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "مرحباً بكم في منصة متعلم... نسعى لتقريب المسافات وتوفير كافة أدوات التفوق الأكاديمي والالتزام الديني في تطبيق واحد.",
+                        text = "مرحبًا بكم في منصة متعلم... نسعى لتقريب المسافات وتوفير كافة أدوات التفوق الأكاديمي والالتزام الديني في تطبيق واحد.",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 17.sp
@@ -569,7 +569,7 @@ fun InteractiveAnnouncementsCard(
                                 color = Color.White
                             )
                             Text(
-                                text = "احصل على جميع ميزات الذكاء الاصطناعي والمزامنة السحابية مجاناً!",
+                                text = "احصل على جميع ميزات الذكاء الاصطناعي والمزامنة السحابية مجانًا!",
                                 fontSize = 11.sp,
                                 color = Color.White.copy(alpha = 0.85f)
                             )
@@ -613,7 +613,7 @@ private fun calculateNextPrayerInfo(nowMs: Long, result: PrayerTimesResult): Nex
         Pair("العشاء", result.isha.timestampMillis)
     )
 
-    val next = prayers.firstOrNull { it.second > nowMs } ?: Pair("الفجر (غداً)", result.fajr.timestampMillis + 86400000L)
+    val next = prayers.firstOrNull { it.second > nowMs } ?: Pair("الفجر (غدًا)", result.fajr.timestampMillis + 86400000L)
     val diffMs = (next.second - nowMs).coerceAtLeast(0L)
 
     val hours = diffMs / (1000 * 60 * 60)

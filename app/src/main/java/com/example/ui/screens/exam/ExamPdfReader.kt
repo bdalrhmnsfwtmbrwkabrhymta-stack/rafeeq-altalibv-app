@@ -18,10 +18,10 @@ import java.io.ByteArrayOutputStream
 
 /**
  * قارئ ملفات PDF محلي مجاني يعمل بالكامل على الجهاز (بدون صلاحيات تخزين واسعة عبر SAF):
- * 1) يستخرج النص صفحة بصفحة باستخدام PDFBox-Android (الأسرع والأدق والأقل استهلاكاً للحصة المجانية).
- * 2) إذا كان الملف مصوّراً (سكان) أو لم يحتوِ على نص قابل للاستخراج، يجهز بايتات PDF لإرسالها مباشرة عبر
+ * 1) يستخرج النص صفحة بصفحة باستخدام PDFBox-Android (الأسرع والأدق والأقل استهلاكًا للحصة المجانية).
+ * 2) إذا كان الملف مصوّرًا (سكان) أو لم يحتوِ على نص قابل للاستخراج، يجهز بايتات PDF لإرسالها مباشرة عبر
  *    Firebase AI Logic (`inlineData("application/pdf")`) حتى 15 م.ب، أو يحوّل الصفحات الأولى إلى صور
- *    عبر Android `PdfRenderer` للملفات الأكبر حجماً.
+ *    عبر Android `PdfRenderer` للملفات الأكبر حجمًا.
  */
 object ExamPdfReader {
 
@@ -49,7 +49,7 @@ object ExamPdfReader {
 
             if (rawBytes.size.toLong() > MAX_FILE_SIZE_BYTES) {
                 return@withContext Result.failure(
-                    IllegalStateException("حجم ملف الـ PDF كبير جداً (الحد الأقصى 24 ميجابايت). اختر ملفاً أصغر أو فصلاً محدداً.")
+                    IllegalStateException("حجم ملف الـ PDF كبير جدًا (الحد الأقصى 24 ميجابايت). اختر ملفًا أصغر أو فصلًا محددًا.")
                 )
             }
 
@@ -97,7 +97,7 @@ object ExamPdfReader {
             } catch (e: Exception) {
                 Log.e(TAG, "PDFBox failed to parse PDF", e)
                 return@withContext Result.failure(
-                    IllegalStateException("الملف المختار تالف أو ليس ملف PDF صالحاً: ${e.localizedMessage.orEmpty().take(100)}")
+                    IllegalStateException("الملف المختار تالف أو ليس ملف PDF صالحًا: ${e.localizedMessage.orEmpty().take(100)}")
                 )
             }
 

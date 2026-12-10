@@ -4,7 +4,7 @@ import androidx.annotation.Keep
 
 const val ADMIN_DENIED_MESSAGE = "هذا الحساب لا يملك صلاحية الإدارة"
 const val BANNED_SEND_MESSAGE = "تم حظر حسابك من الإرسال"
-const val DUPLICATE_REPORT_MESSAGE = "تم الإبلاغ عن هذه الرسالة مسبقاً"
+const val DUPLICATE_REPORT_MESSAGE = "تم الإبلاغ عن هذه الرسالة مسبقًا"
 
 val MODERATION_REPORT_REASONS: List<String> = listOf(
     "إساءة",

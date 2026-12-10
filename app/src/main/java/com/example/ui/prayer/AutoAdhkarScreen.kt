@@ -110,7 +110,7 @@ private val MORNING_ADHKAR_LIST = listOf(
     ),
     OrnamentalDhikrItem(
         text = "رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيًّا",
-        referenceNote = "من قالها حين يصبح وحين يمسي كان حقاً على الله أن يرضيه",
+        referenceNote = "من قالها حين يصبح وحين يمسي كان حقًا على الله أن يرضيه",
         targetCount = 3
     ),
     OrnamentalDhikrItem(

@@ -138,7 +138,7 @@ fun AdminDashboardScreen(
     var banReasonInput by remember { mutableStateOf("") }
 
     fun handleAdminError(message: String?) {
-        val clean = message?.takeIf { it.isNotBlank() } ?: "تعذر تنفيذ العملية حالياً."
+        val clean = message?.takeIf { it.isNotBlank() } ?: "تعذر تنفيذ العملية حاليًا."
         dashboardError = clean
         if (clean == ADMIN_DENIED_MESSAGE) {
             onSessionRevoked()
@@ -665,7 +665,7 @@ private fun AdminChatsTabContent(
                     icon = Icons.Default.Forum,
                     title = if (chats.isEmpty()) "لا توجد محادثات بعد" else "لا توجد نتائج مطابقة للبحث",
                     subtitle = if (chats.isEmpty()) {
-                        "ستظهر هنا جميع جروبات «دفعات» ومحادثة «أفكار متعلم» تلقائياً بمجرد إنشائها."
+                        "ستظهر هنا جميع جروبات «دفعات» ومحادثة «أفكار متعلم» تلقائيًا بمجرد إنشائها."
                     } else {
                         "جرّب البحث بكلمة أخرى."
                     }
@@ -792,7 +792,7 @@ private fun AdminReportsTabContent(
         if (visibleReports.isEmpty()) {
             AdminEmptyPlaceholder(
                 icon = Icons.Default.CheckCircle,
-                title = if (showOnlyOpen) "لا توجد بلاغات مفتوحة حالياً" else "لا توجد بلاغات مسجلة بعد",
+                title = if (showOnlyOpen) "لا توجد بلاغات مفتوحة حاليًا" else "لا توجد بلاغات مسجلة بعد",
                 subtitle = "عند قيام أي مستخدم بالإبلاغ عن رسالة في «دفعات» أو «أفكار متعلم»، ستظهر هنا فورًا للمراجعة."
             )
         } else {
@@ -979,7 +979,7 @@ private fun AdminBansAndUsersTabContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "لا يوجد أي مستخدم محظور حالياً.",
+                        text = "لا يوجد أي مستخدم محظور حاليًا.",
                         style = typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),

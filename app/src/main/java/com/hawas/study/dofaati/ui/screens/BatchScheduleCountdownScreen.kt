@@ -102,7 +102,7 @@ fun BatchScheduleCountdownScreen(viewModel: DofaatiViewModel) {
                         item {
                             DofaatiCard {
                                 Text(
-                                    text = "الجدول فارغ حالياً. أضف موعد محاضرة أو امتحان يدوياً أو امسح صورة جدولك.",
+                                    text = "الجدول فارغ حاليًا. أضف موعد محاضرة أو امتحان يدويًا أو امسح صورة جدولك.",
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 13.sp,
                                     color = DofaatiColors.SlateMuted,
@@ -220,7 +220,7 @@ private fun HeroExamCountdownCard(
                     Icon(Icons.Default.AccessTime, contentDescription = null, tint = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "لا توجد مواعيد أو امتحانات قادمة حالياً",
+                        text = "لا توجد مواعيد أو امتحانات قادمة حاليًا",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
@@ -299,7 +299,7 @@ private fun ScheduleActionButtonsRow(
             Icon(Icons.Default.DocumentScanner, contentDescription = null, tint = DofaatiColors.RoyalBlue)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "استخراج الموعد تلقائياً من صورة الجدول",
+                text = "استخراج الموعد تلقائيًا من صورة الجدول",
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp,

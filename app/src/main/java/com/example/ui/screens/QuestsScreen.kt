@@ -210,7 +210,7 @@ fun QuestsScreen(
                                 SoundEffectsManager.playSound(context, SoundEffectsManager.SoundType.SHIELD_USED, userSettings.isSoundEffectsEnabled)
                                 Toast.makeText(context, if (isEnglish) "Shield deployed! Streak safe 🛡️" else "تم نشر الدرع لحماية التتابع! 🛡️", Toast.LENGTH_SHORT).show()
                             } else {
-                                Toast.makeText(context, if (isEnglish) "No shields! Complete your core quests now ⚡" else "لا تملك دروعاً! سارع بإكمال مهامك الأساسية الآن ⚡", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, if (isEnglish) "No shields! Complete your core quests now ⚡" else "لا تملك دروعًا! سارع بإكمال مهامك الأساسية الآن ⚡", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -634,7 +634,7 @@ fun StreakRiskWarningBanner(
                     text = if (isEnglish) {
                         "Remaining: ~${streakInfo.hoursRemainingToDeadline}h to deadline. Complete core quests or use a shield."
                     } else {
-                        "متبقي ~${streakInfo.hoursRemainingToDeadline} ساعة حتى الموعد النهائي. أكمل المهام الأساسية أو استخدم درعاً."
+                        "متبقي ~${streakInfo.hoursRemainingToDeadline} ساعة حتى الموعد النهائي. أكمل المهام الأساسية أو استخدم درعًا."
                     },
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
@@ -747,7 +747,7 @@ fun QuestsListTab(
                 ) {
                     com.example.ui.components.AppEmptyState(
                         icon = androidx.compose.material.icons.Icons.Default.EmojiEvents,
-                        title = if (isEnglish) "No quests in this category" else "لا توجد مهام في هذا التصنيف حالياً",
+                        title = if (isEnglish) "No quests in this category" else "لا توجد مهام في هذا التصنيف حاليًا",
                         message = if (isEnglish) {
                             "Tap '+ New Quest' to create your first mission."
                         } else {
@@ -1161,7 +1161,7 @@ fun ShieldsAndRecoveryTab(
                         text = if (isEnglish) {
                             "Shields automatically protect your consecutive daily streak from breaking if you fail to complete your Core Quests before the daily deadline (${String.format(Locale.getDefault(), "%02d:%02d", userSettings.dailyDeadlineHour, userSettings.dailyDeadlineMinute)})."
                         } else {
-                            "تحميك الدروع تلقائياً من انكسار تتابعك اليومي المتتالي إذا لم تتمكن من إكمال مهامك الأساسية قبل الموعد النهائي المحدد (${String.format(Locale.getDefault(), "%02d:%02d", userSettings.dailyDeadlineHour, userSettings.dailyDeadlineMinute)})."
+                            "تحميك الدروع تلقائيًا من انكسار تتابعك اليومي المتتالي إذا لم تتمكن من إكمال مهامك الأساسية قبل الموعد النهائي المحدد (${String.format(Locale.getDefault(), "%02d:%02d", userSettings.dailyDeadlineHour, userSettings.dailyDeadlineMinute)})."
                         },
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1178,7 +1178,7 @@ fun ShieldsAndRecoveryTab(
                         Icon(Icons.Default.Shield, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isEnglish) "Activate Protection Shield Now 🛡️" else "تفعيل درع الحماية يدوياً 🛡️",
+                            text = if (isEnglish) "Activate Protection Shield Now 🛡️" else "تفعيل درع الحماية يدويًا 🛡️",
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.5.sp
                         )

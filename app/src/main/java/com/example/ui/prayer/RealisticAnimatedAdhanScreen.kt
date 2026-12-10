@@ -290,7 +290,7 @@ fun RealisticAnimatedAdhanScreen(
                                 isAudioMuted = true
                                 com.example.domain.prayer.AdhanPlaybackService.muteImmediately(context)
                                 onMuteAdhan()
-                                Toast.makeText(context, "تم كتم الصوت فوراً 🔇", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "تم كتم الصوت فورًا 🔇", Toast.LENGTH_SHORT).show()
                             },
                             shape = RoundedCornerShape(50),
                             color = if (isAudioMuted) Color(0xFFEF4444).copy(alpha = 0.28f) else AdhanDarkGlassSurface,

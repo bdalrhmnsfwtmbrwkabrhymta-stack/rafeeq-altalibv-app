@@ -129,7 +129,7 @@ private val BoardEmerald = Color(0xFF10B981)
 
 /**
  * سبورة فهيم الذكية (OpenMAIC + Excalidraw):
- * - تبدأ دائماً بحالة [WhiteboardState.Empty] نظيفة (كراسة مربعات بيضاء + مجسم فهيم 3D + زرا رفع PDF وخريطة ذهنية).
+ * - تبدأ دائمًا بحالة [WhiteboardState.Empty] نظيفة (كراسة مربعات بيضاء + مجسم فهيم 3D + زرا رفع PDF وخريطة ذهنية).
  * - في الحالة النشطة [WhiteboardState.Active]: شريط صوتي نظيف بدون اقتطاع (مصري/فصحى فقط + استماع للشرح بموجة حية)،
  *   رسم Excalidraw تدريجي حي، جدول موحد، خطوات معادلات مفصولة الاتجاه (RTL عربي / LTR معادلة)، وتبويبات OpenMAIC.
  */
@@ -362,7 +362,7 @@ fun FahimSmartWhiteboardScreen(
                     onClick = {
                         val topic = mindMapTopicInput.trim()
                         if (topic.isBlank()) {
-                            Toast.makeText(context, "اكتب اسم الدرس أولاً", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "اكتب اسم الدرس أولًا", Toast.LENGTH_SHORT).show()
                             return@TextButton
                         }
                         showMindMapPromptDialog = false
@@ -758,7 +758,7 @@ fun FahimSmartWhiteboardScreen(
                             viewModel.saveOpenMaicScheduleToTasks { count ->
                                 Toast.makeText(
                                     context,
-                                    "تمت إضافة $count حصص تلقائياً لقسم مهامي ✓",
+                                    "تمت إضافة $count حصص تلقائيًا لقسم مهامي ✓",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }

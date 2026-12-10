@@ -359,7 +359,7 @@ fun QuranMiniAudioPlayer(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = if (isLoading) "جاري تحميل التلاوة..." else if (isPlaying) "تعمل الآن" else "متوقف مؤقتاً",
+                        text = if (isLoading) "جاري تحميل التلاوة..." else if (isPlaying) "تعمل الآن" else "متوقف مؤقتًا",
                         fontFamily = ReadexProFontFamily,
                         fontSize = 11.5.sp,
                         color = QuranPalette.RoyalBlue

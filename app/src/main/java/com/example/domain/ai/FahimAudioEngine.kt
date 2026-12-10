@@ -50,7 +50,7 @@ enum class FahimVoiceGender(val labelAr: String, val pitch: Float) {
  * محرك الصوت الحقيقي على Firebase AI Logic (`gemini-3.8-flash-lite-tts`):
  * - يدعم 3 لغات: العربية (المصرية) افتراضي، الإنجليزية، والفرنسية.
  * - يستقبل ملفات WAV كاملة (24kHz mono 16-bit بـ RIFF header) ويشغلها من الكاش على الديسك بمفتاح SHA-256(text + language + voice).
- * - يرسل النص حرفياً كما هو، ويقسم النصوص الطويلة على حدود الجمل ويشغلها بالتتابع.
+ * - يرسل النص حرفيًا كما هو، ويقسم النصوص الطويلة على حدود الجمل ويشغلها بالتتابع.
  * - عند انقطاع الإنترنت أو فشل النداء، يرجع إلى Android TextToSpeech المحلي بنفس اللغة المختارة، ويعرض رسالة واضحة إذا كانت اللغة غير متاحة على الجهاز.
  */
 open class FahimAudioEngine(private val context: Context) {
@@ -278,7 +278,7 @@ open class FahimAudioEngine(private val context: Context) {
     }
 
     /**
-     * يشغّل النص كاملاً بصوت واحد من أوله لآخره (لا تبديل للصوت داخل نفس الإجابة):
+     * يشغّل النص كاملًا بصوت واحد من أوله لآخره (لا تبديل للصوت داخل نفس الإجابة):
      * 1. تُولَّد الجملة الأولى — مع إعادة المحاولة على المسار الجيد — قبل بدء أي تشغيل، وهي التي تحدد صوت الإجابة كلها.
      * 2. إن فشلت الجملة الأولى بعد كل المحاولات، تتحول الإجابة كلها إلى صوت الجهاز قبل أن يبدأ الصوت، ويُسجَّل السبب.
      * 3. أثناء تشغيل كل جملة تُجهَّز الجملة التالية في الخلفية، فإعادة المحاولة تختبئ خلف الصوت الجاري.
@@ -362,7 +362,7 @@ open class FahimAudioEngine(private val context: Context) {
                 _activeEngineLabel.value = wav.second
                 val played = playAudioFileAndAwait(wav.first, speed)
                 if (!played) {
-                    // ملف تالف أو مشغّل فشل: احذفه من الكاش حتى يُعاد توليده لاحقاً، ولا نغيّر الصوت داخل الإجابة.
+                    // ملف تالف أو مشغّل فشل: احذفه من الكاش حتى يُعاد توليده لاحقًا، ولا نغيّر الصوت داخل الإجابة.
                     runCatching { wav.first.delete() }
                     Log.w(
                         VOICE_TAG,
@@ -400,7 +400,7 @@ open class FahimAudioEngine(private val context: Context) {
 
     /**
      * محاولات متعددة على المسار الجيد قبل أي تفكير في البديل، مع تسجيل سبب كل فشل.
-     * كاش الديسك يُرجع الملف فوراً عند وجوده، فالمحاولة الثانية بعد الفشل لا تكرر طلباً ناجحاً.
+     * كاش الديسك يُرجع الملف فورًا عند وجوده، فالمحاولة الثانية بعد الفشل لا تكرر طلبًا ناجحًا.
      */
     private suspend fun synthesizeNeuralChunkWithRetries(
         text: String,
@@ -528,7 +528,7 @@ open class FahimAudioEngine(private val context: Context) {
 
     /**
      * البديل المحلي عبر Android TextToSpeech بنفس اللغة المختارة.
-     * إذا كانت اللغة غير متاحة على الجهاز، يعرض رسالة واضحة للمستخدم بدلاً من الصمت أو الكراش.
+     * إذا كانت اللغة غير متاحة على الجهاز، يعرض رسالة واضحة للمستخدم بدلًا من الصمت أو الكراش.
      */
     private suspend fun speakViaAndroidTtsAndAwait(
         text: String,
@@ -690,7 +690,7 @@ open class FahimAudioEngine(private val context: Context) {
             .replace("×", " ضرب ")
             .replace("÷", " على ")
             .replace("=", " يساوي ")
-            .replace("≈", " يساوي تقريباً ")
+            .replace("≈", " يساوي تقريبًا ")
             .replace("√", " الجذر التربيعي لـ ")
             .replace("²", " تربيع ")
             .replace("Ω", " أوم ")
@@ -731,12 +731,12 @@ open class FahimAudioEngine(private val context: Context) {
         private const val VOICE_TAG = "FahimVoice"
 
         /**
-         * انتظار متزايد بين محاولات الصوت العصبي: ~13.5 ثانية إجمالاً على المسار الجيد
-         * قبل أن يُعدّ الطلب فاشلاً فعلاً.
+         * انتظار متزايد بين محاولات الصوت العصبي: ~13.5 ثانية إجمالًا على المسار الجيد
+         * قبل أن يُعدّ الطلب فاشلًا فعلًا.
          */
         private val NEURAL_RETRY_DELAYS_MS = longArrayOf(0L, 700L, 1_800L, 4_000L, 7_000L)
 
-        /** سقف زمني لكل جملة حتى لا يطول الصمت إذا كان الاتصال معلقاً. */
+        /** سقف زمني لكل جملة حتى لا يطول الصمت إذا كان الاتصال معلقًا. */
         private const val NEURAL_RETRY_TOTAL_BUDGET_MS = 25_000L
 
         @Volatile

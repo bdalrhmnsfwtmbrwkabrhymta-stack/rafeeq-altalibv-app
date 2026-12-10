@@ -453,7 +453,7 @@ class DownloadForegroundService : Service() {
                 hasActive = false,
                 extraCount = (smartWaiting.size - 1).coerceAtLeast(0),
                 thumbnailUrl = firstWaiting.thumbnailUrl,
-                statusOverrideText = "في انتظار عودة الإنترنت (${smartWaiting.size}) — سيتم الاستكمال تلقائياً"
+                statusOverrideText = "في انتظار عودة الإنترنت (${smartWaiting.size}) — سيتم الاستكمال تلقائيًا"
             )
         }
 

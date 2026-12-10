@@ -37,7 +37,7 @@ data class CalculatedPrayerTimes(
 
 /**
  * حاسبة مواقيت الصلاة الدقيقة بالثانية والدقيقة لمصر وكافة المحافظات والعواصم
- * تدعم التوقيت الصيفي والتوقيت الشتوي المصري تلقائياً ومعادلات الهيئة المصرية العامة للمساحة
+ * تدعم التوقيت الصيفي والتوقيت الشتوي المصري تلقائيًا ومعادلات الهيئة المصرية العامة للمساحة
  */
 object PrayerTimeCalculator {
 
@@ -114,7 +114,7 @@ object PrayerTimeCalculator {
     )
 
     /**
-     * فحص سريان التوقيت الصيفي المصري تلقائياً (من الجمعة الأخيرة من أبريل حتى الخميس الأخير من أكتوبر)
+     * فحص سريان التوقيت الصيفي المصري تلقائيًا (من الجمعة الأخيرة من أبريل حتى الخميس الأخير من أكتوبر)
      */
     fun isEgyptDaylightSavingTime(date: Date = Date()): Boolean {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("Africa/Cairo"))
@@ -379,7 +379,7 @@ object PrayerTimeCalculator {
 
         if (!foundNext) {
             nextId = "fajr"
-            nextName = if (isEnglish) "Fajr (Tomorrow)" else "الفجر (غداً)"
+            nextName = if (isEnglish) "Fajr (Tomorrow)" else "الفجر (غدًا)"
             val tomorrowCal = Calendar.getInstance(targetTimeZone).apply {
                 time = calendar.time
                 add(Calendar.DAY_OF_MONTH, 1)

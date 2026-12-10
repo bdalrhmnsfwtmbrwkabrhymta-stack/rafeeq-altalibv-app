@@ -68,7 +68,7 @@ class PublicChatFirestoreRepository(
 
     private fun requireUid(): String {
         return currentUidOrNull()
-            ?: throw IllegalStateException("يرجى تسجيل الدخول أولاً للمشاركة في «أفكار متعلم».")
+            ?: throw IllegalStateException("يرجى تسجيل الدخول أولًا للمشاركة في «أفكار متعلم».")
     }
 
     /**
@@ -102,14 +102,14 @@ class PublicChatFirestoreRepository(
         text: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
         val cleanText = text.trim()
         if (cleanText.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("اكتب فكرتك أو رسالتك قبل الإرسال."))
         }
         if (cleanText.length > PUBLIC_CHAT_MAX_CHARS) {
             return@withContext Result.failure(
-                IllegalArgumentException("الرسالة طويلة جداً (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
+                IllegalArgumentException("الرسالة طويلة جدًا (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
             )
         }
 
@@ -153,7 +153,7 @@ class PublicChatFirestoreRepository(
             ) {
                 return@withContext Result.failure(IllegalStateException(BANNED_SEND_MESSAGE))
             }
-            Result.failure(IllegalStateException(translateFirestoreMessage(e, "تعذر إرسال الرسالة حالياً.")))
+            Result.failure(IllegalStateException(translateFirestoreMessage(e, "تعذر إرسال الرسالة حاليًا.")))
         }
     }
 
@@ -165,14 +165,14 @@ class PublicChatFirestoreRepository(
         newText: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
         val cleanText = newText.trim()
         if (cleanText.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("لا يمكن حفظ رسالة فارغة."))
         }
         if (cleanText.length > PUBLIC_CHAT_MAX_CHARS) {
             return@withContext Result.failure(
-                IllegalArgumentException("الرسالة طويلة جداً (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
+                IllegalArgumentException("الرسالة طويلة جدًا (الحد الأقصى $PUBLIC_CHAT_MAX_CHARS حرف).")
             )
         }
 
@@ -208,7 +208,7 @@ class PublicChatFirestoreRepository(
      */
     override suspend fun deleteMessage(messageId: String): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
         val path = "$PUBLIC_CHAT_COLLECTION/$messageId"
         try {
             requireUid()
@@ -233,7 +233,7 @@ class PublicChatFirestoreRepository(
         reason: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
         val uid = try {
             requireUid()
         } catch (e: Exception) {

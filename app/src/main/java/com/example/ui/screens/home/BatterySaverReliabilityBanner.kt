@@ -66,7 +66,7 @@ fun BatterySaverReliabilityBanner(
         )
         val descText = AppLanguageManager.getText(
             lang = lang,
-            ar = "وضع توفير الطاقة بهاتفك قد يوقف الأذان والتنبيهات عند إغلاق التطبيق. يرجى استثناء التطبيق لضمان وصول التنبيهات دائماً دون تأخير.",
+            ar = "وضع توفير الطاقة بهاتفك قد يوقف الأذان والتنبيهات عند إغلاق التطبيق. يرجى استثناء التطبيق لضمان وصول التنبيهات دائمًا دون تأخير.",
             en = "Battery saver mode may suppress prayer alarms when the app is closed. Please grant exemption to guarantee alerts always ring on time.",
             fr = "Le mode économiseur peut bloquer les alarmes quand l'app est fermée. Exemptez l'application pour garantir les alertes à temps.",
             de = "Der Energiesparmodus kann Alarme verzögern. Bitte Ausnahme erlauben für zuverlässige Benachrichtigungen.",

@@ -491,7 +491,7 @@ fun AudioDownloadsManagerTab(
                         ) {
                             com.example.ui.components.AppEmptyState(
                                 icon = Icons.Default.CloudDownload,
-                                title = "لا توجد أصوات محفوظة حالياً",
+                                title = "لا توجد أصوات محفوظة حاليًا",
                                 message = "نزّل سور القرآن بأصوات القراء، أو أضف أي تسجيل من هاتفك وحفظه في التطبيق.",
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -527,7 +527,7 @@ fun AudioDownloadsManagerTab(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "اختر اسماً للملف الصوتي لحفظه في التطبيق وتشغيله أوفلاين في أي وقت:",
+                        text = "اختر اسمًا للملف الصوتي لحفظه في التطبيق وتشغيله أوفلاين في أي وقت:",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -351,7 +351,7 @@ fun StudyTimerToolScreen(
                                         if (appLockEnabled && !com.example.domain.pomodoro.AppFocusManager.hasUsageStatsPermission(context)) {
                                             Toast.makeText(
                                                 context,
-                                                "يرجى تفعيل إذن رصد التطبيقات أولاً لقفل التطبيقات المحددة 🔒",
+                                                "يرجى تفعيل إذن رصد التطبيقات أولًا لقفل التطبيقات المحددة 🔒",
                                                 Toast.LENGTH_LONG
                                             ).show()
                                             com.example.domain.pomodoro.AppFocusManager.openUsageStatsSettings(context)

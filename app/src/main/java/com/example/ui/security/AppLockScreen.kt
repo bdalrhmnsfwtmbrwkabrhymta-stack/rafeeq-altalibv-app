@@ -117,7 +117,7 @@ fun AppLockScreen(
             errorMessage = null
             Toast.makeText(
                 context,
-                if (isEnglish) "Unlocked successfully! Welcome back 🎓" else "تم فتح القفل بنجاح، أهلاً بك مجدداً 🎓",
+                if (isEnglish) "Unlocked successfully! Welcome back 🎓" else "تم فتح القفل بنجاح، أهلًا بك مجددًا 🎓",
                 Toast.LENGTH_SHORT
             ).show()
             onUnlocked()
@@ -180,7 +180,7 @@ fun AppLockScreen(
                 )
 
                 Text(
-                    text = if (isEnglish) "Welcome back, ${userSettings.userName}" else "مرحباً بك يا ${userSettings.userName} 🎓",
+                    text = if (isEnglish) "Welcome back, ${userSettings.userName}" else "مرحبًا بك يا ${userSettings.userName} 🎓",
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,

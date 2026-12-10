@@ -69,7 +69,7 @@ class DofaatiCohortFirestoreRepository(
 
     private fun requireUid(): String {
         return auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("سجّل الدخول بحساب Google أولاً للمشاركة في شات دفعتك.")
+            ?: throw IllegalStateException("سجّل الدخول بحساب Google أولًا للمشاركة في شات دفعتك.")
     }
 
     fun sanitizeCohortId(raw: String): String {
@@ -91,7 +91,7 @@ class DofaatiCohortFirestoreRepository(
         displayName: String
     ): Result<String> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Firestore غير متاحة حالياً.")
+            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
         )
         val cohortId = sanitizeCohortId(rawCohortId)
         var activePath = "cohorts/$cohortId"
@@ -106,7 +106,7 @@ class DofaatiCohortFirestoreRepository(
                     "educationalStage" to FirestorePersistenceRepository.normalizeStage(educationalStage),
                     "gradeYear" to gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" },
                     "creatorUid" to uid,
-                    "pinnedNotice" to "أهلاً بكم في شات دفعة $gradeYear — شاركوا الأسئلة والملخصات باحترام.",
+                    "pinnedNotice" to "أهلًا بكم في شات دفعة $gradeYear — شاركوا الأسئلة والملخصات باحترام.",
                     "visibility" to "PUBLIC_COHORT",
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()

@@ -63,7 +63,7 @@ object DocumentTextExtractor {
                             }
                         }
                     } catch (_: Exception) {}
-                    Result.failure(Exception("نوع الملف غير مدعوم حالياً. يرجى اختيار ملف PDF، DOCX، TXT، أو صورة."))
+                    Result.failure(Exception("نوع الملف غير مدعوم حاليًا. يرجى اختيار ملف PDF، DOCX، TXT، أو صورة."))
                 }
             }
         } catch (e: Exception) {

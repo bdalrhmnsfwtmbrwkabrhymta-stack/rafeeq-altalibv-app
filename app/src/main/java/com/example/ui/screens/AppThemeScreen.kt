@@ -292,7 +292,7 @@ fun AppThemeScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (isEnglish) "Pick a quick color or enter Hex code:" else "اختر لوناً سريعاً أو أدخل كود Hex:")
+                    Text(if (isEnglish) "Pick a quick color or enter Hex code:" else "اختر لونًا سريعًا أو أدخل كود Hex:")
                     colorPresets.chunked(6).forEach { rowColors ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),

@@ -11,7 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 
 /**
  * خدمة إمكانية الوصول الصارمة (StrictFocusAccessibilityService):
- * 1. ترصد فوراً (0ms) فتح أي تطبيق في قائمة الحظر وتنفذ GLOBAL_ACTION_HOME مع عرض شاشة الحظر الكاملة (TYPE_APPLICATION_OVERLAY / TYPE_ACCESSIBILITY_OVERLAY).
+ * 1. ترصد فورًا (0ms) فتح أي تطبيق في قائمة الحظر وتنفذ GLOBAL_ACTION_HOME مع عرض شاشة الحظر الكاملة (TYPE_APPLICATION_OVERLAY / TYPE_ACCESSIBILITY_OVERLAY).
  * 2. تحمي المؤقت الصارم من أي محاولة لفتح "معلومات التطبيق" أو "إلغاء التثبيت" أو "فرض الإيقاف" أو "تعطيل مسؤول الجهاز" أو "تغيير الوقت والتاريخ" في إعدادات الهاتف.
  */
 class StrictFocusAccessibilityService : AccessibilityService() {

@@ -690,8 +690,8 @@ object NotificationReliabilityManager {
         }
 
         val msg = when {
-            alarmVol == 0 -> "صوت المنبه (STREAM_ALARM) مكتوم حالياً (0%). لن تتمكن من سماع الأذان!"
-            alarmPercent < 30 -> "صوت المنبه منخفض جداً ($alarmPercent%). يوصى بزيادته لسماع الأذان بوضوح."
+            alarmVol == 0 -> "صوت المنبه (STREAM_ALARM) مكتوم حاليًا (0%). لن تتمكن من سماع الأذان!"
+            alarmPercent < 30 -> "صوت المنبه منخفض جدًا ($alarmPercent%). يوصى بزيادته لسماع الأذان بوضوح."
             else -> "مستوى صوت المنبه ممتاز ($alarmPercent%) والإشعارات ($notifPercent%)."
         }
 

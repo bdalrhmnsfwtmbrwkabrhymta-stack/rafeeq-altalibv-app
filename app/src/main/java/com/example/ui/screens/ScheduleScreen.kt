@@ -540,7 +540,7 @@ fun ScheduleScreen(
                                         }
                                         Spacer(modifier = Modifier.height(14.dp))
                                         Text(
-                                            text = if (subjects.isEmpty()) "الجدول والمواد فارغة تماماً 📅" else "الجدول فارغ لهذا اليوم 📅",
+                                            text = if (subjects.isEmpty()) "الجدول والمواد فارغة تمامًا 📅" else "الجدول فارغ لهذا اليوم 📅",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 17.sp,
                                             textAlign = TextAlign.Center
@@ -548,9 +548,9 @@ fun ScheduleScreen(
                                         Spacer(modifier = Modifier.height(6.dp))
                                         Text(
                                             text = if (subjects.isEmpty())
-                                                "لم تقم بإضافة أي مادة دراسية حتى الآن. اضغط على الزر أدناه لإضافة أول مادة دراسية يدوياً والبدء في تنظيم جدولك!"
+                                                "لم تقم بإضافة أي مادة دراسية حتى الآن. اضغط على الزر أدناه لإضافة أول مادة دراسية يدويًا والبدء في تنظيم جدولك!"
                                             else
-                                                "لا توجد دروس مضافة لهذا اليوم. أضف دروسك يدوياً أو استخدم مولد الخطط الذكي بالذكاء الاصطناعي.",
+                                                "لا توجد دروس مضافة لهذا اليوم. أضف دروسك يدويًا أو استخدم مولد الخطط الذكي بالذكاء الاصطناعي.",
                                             fontSize = 13.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             textAlign = TextAlign.Center,
@@ -731,9 +731,9 @@ fun ScheduleScreen(
                                                 )
                                                 Text(
                                                     text = if (userSettings.isLectureNotificationEnabled)
-                                                        "مجدولة بالخلفية بدقة ومستمرة أسبوعياً ⚡"
+                                                        "مجدولة بالخلفية بدقة ومستمرة أسبوعيًا ⚡"
                                                     else
-                                                        "التنبيهات متوقفة حالياً",
+                                                        "التنبيهات متوقفة حاليًا",
                                                     fontSize = 10.5.sp,
                                                     color = if (userSettings.isLectureNotificationEnabled)
                                                         MaterialTheme.colorScheme.primary
@@ -828,7 +828,7 @@ fun ScheduleScreen(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "تجربة وفحص التنبيه فوراً 🧪",
+                                                text = "تجربة وفحص التنبيه فورًا 🧪",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -880,7 +880,7 @@ fun ScheduleScreen(
                                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        if (subjects.isEmpty()) "إضافة مادة أولاً ➕" else "إضافة حصة ➕",
+                                        if (subjects.isEmpty()) "إضافة مادة أولًا ➕" else "إضافة حصة ➕",
                                         fontSize = 12.sp
                                     )
                                 }
@@ -916,7 +916,7 @@ fun ScheduleScreen(
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = if (subjects.isEmpty())
-                                                "أضف موادك الدراسية أولاً ثم قم بجدولة الحصص الأسبوعية."
+                                                "أضف موادك الدراسية أولًا ثم قم بجدولة الحصص الأسبوعية."
                                             else
                                                 "اضغط على زر «إضافة حصة ➕» لإدراج حصص ومواعيد هذا اليوم.",
                                             fontSize = 12.sp,
@@ -1041,7 +1041,7 @@ fun ScheduleScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "حدد عدد المواد ومدة الخطة وسيقوم التطبيق بتنظيم دروسك تلقائياً",
+                                        text = "حدد عدد المواد ومدة الخطة وسيقوم التطبيق بتنظيم دروسك تلقائيًا",
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1243,7 +1243,7 @@ fun ScheduleScreen(
         )
     }
 
-    // Dialog: Add Subject (إضافة مادة دراسية يدوياً)
+    // Dialog: Add Subject (إضافة مادة دراسية يدويًا)
     if (showAddSubjectDialog) {
         AlertDialog(
             onDismissRequest = { showAddSubjectDialog = false },
@@ -1385,7 +1385,7 @@ fun ScheduleScreen(
                             showAddSubjectDialog = false
                             Toast.makeText(context, "تمت إضافة مادة $cleanName بنجاح ✨", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "يرجى كتابة اسم المادة أولاً", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "يرجى كتابة اسم المادة أولًا", Toast.LENGTH_SHORT).show()
                         }
                     },
                     shape = RoundedCornerShape(8.dp)
@@ -1490,7 +1490,7 @@ fun ScheduleScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (subjects.isEmpty()) {
-                        Text("يرجى إضافة مواد أولاً من قسم المواد", color = MaterialTheme.colorScheme.error)
+                        Text("يرجى إضافة مواد أولًا من قسم المواد", color = MaterialTheme.colorScheme.error)
                         Button(
                             onClick = {
                                 showAddSessionDialog = false
@@ -1568,10 +1568,10 @@ fun ScheduleScreen(
                             Text(
                                 text = if (userSettings.isLectureNotificationEnabled) {
                                     val off = userSettings.lectureReminderMinutesBefore
-                                    val offText = if (off == 0) "في الموعد تماماً" else "قبل $off دقيقة"
-                                    "🔔 سيتم تنبيهك تلقائياً $offText عبر WorkManager"
+                                    val offText = if (off == 0) "في الموعد تمامًا" else "قبل $off دقيقة"
+                                    "🔔 سيتم تنبيهك تلقائيًا $offText عبر WorkManager"
                                 } else {
-                                    "🔕 التنبيهات معطلة حالياً من إعدادات الجدول"
+                                    "🔕 التنبيهات معطلة حاليًا من إعدادات الجدول"
                                 },
                                 fontSize = 11.sp,
                                 color = if (userSettings.isLectureNotificationEnabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant

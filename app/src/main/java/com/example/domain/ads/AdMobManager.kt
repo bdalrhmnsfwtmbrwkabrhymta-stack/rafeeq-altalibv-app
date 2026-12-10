@@ -23,7 +23,7 @@ object AdMobManager {
     // حالة تهيئة الـ SDK
     private var isInitialized = false
 
-    // علم لتحديد ما إذا تم عرض إعلان الفتح مسبقاً في هذه الجلسة لمنع الإزعاج
+    // علم لتحديد ما إذا تم عرض إعلان الفتح مسبقًا في هذه الجلسة لمنع الإزعاج
     private var hasShownLaunchAd = false
 
     // الإعلان البيني لفتحة التطبيق
@@ -100,7 +100,7 @@ object AdMobManager {
      * يضمن عدم تكرار العرض أثناء التنقل أو الخروج المؤقت لمنع الإزعاج والامتثال لسياسات جوجل.
      */
     fun showAdOnFirstLaunchOnly(activity: Activity, onAdDismissedOrSkipped: () -> Unit) {
-        // إذا كانت الإعلانات معطلة أو تم عرض الإعلان مسبقاً في هذه الجلسة
+        // إذا كانت الإعلانات معطلة أو تم عرض الإعلان مسبقًا في هذه الجلسة
         if (!AdMobConfig.IS_ADS_ENABLED || hasShownLaunchAd) {
             onAdDismissedOrSkipped()
             return
@@ -130,7 +130,7 @@ object AdMobManager {
             }
             ad.show(activity)
         } else {
-            // إذا لم يكن الإعلان محملاً بعد، نتابع فوراً دون تعطيل تجربة المستخدم
+            // إذا لم يكن الإعلان محملًا بعد، نتابع فورًا دون تعطيل تجربة المستخدم
             onAdDismissedOrSkipped()
         }
     }
@@ -167,7 +167,7 @@ object AdMobManager {
      * 4. منطق دمج الإعلانات بمكافأة (Rewarded Ads Logic)
      * يتم استدعاؤه عند زر معين (مثل فتح إجابات، تفريغ ملف، توليد أسئلة إضافية).
      * @param activity النشاط الحالي لعرض الإعلان
-     * @param onRewardEarned يتم استدعاؤها حصراً عند إكمال المستخدم لمشاهدة الإعلان وحصوله على المكافأة
+     * @param onRewardEarned يتم استدعاؤها حصرًا عند إكمال المستخدم لمشاهدة الإعلان وحصوله على المكافأة
      * @param onAdClosedOrUnavailable يتم استدعاؤها في حال إغلاق الإعلان أو عدم توفره
      */
     fun showRewardedAd(
@@ -176,7 +176,7 @@ object AdMobManager {
         onAdClosedOrUnavailable: () -> Unit = {}
     ) {
         if (!AdMobConfig.IS_ADS_ENABLED) {
-            // إذا كانت الإعلانات معطلة، يتم فتح الميزة مباشرة تشجيعاً للمستخدم أثناء التطوير
+            // إذا كانت الإعلانات معطلة، يتم فتح الميزة مباشرة تشجيعًا للمستخدم أثناء التطوير
             onRewardEarned(1, "free_access")
             return
         }
@@ -221,7 +221,7 @@ object AdMobManager {
         } else {
             Log.d(TAG, "Rewarded ad is not ready yet, loading for next time")
             preloadRewardedAd(activity.applicationContext)
-            // إذا لم يكن الإعلان جاهزاً، يمكنك إما تنبيه المستخدم أو إتاحة الميزة له مجاناً
+            // إذا لم يكن الإعلان جاهزًا، يمكنك إما تنبيه المستخدم أو إتاحة الميزة له مجانًا
             onAdClosedOrUnavailable()
         }
     }

@@ -113,7 +113,7 @@ import kotlin.math.roundToInt
 
 /**
  * مدير حزم اللغات لـ Tesseract4Android:
- * يحفظ ملفات .traineddata محلياً داخل filesDir/tessdata ويعرض التقدم الفعلي بالبايتات.
+ * يحفظ ملفات .traineddata محليًا داخل filesDir/tessdata ويعرض التقدم الفعلي بالبايتات.
  */
 object TessdataManager {
     private val httpClient = OkHttpClient.Builder()
@@ -700,7 +700,7 @@ private fun PdfToImagesPanel() {
                         endPageText = count.coerceAtMost(10).coerceAtLeast(1).toString()
                         exportedImages = emptyList()
                     } else {
-                        Toast.makeText(context, "الملف قد يكون محمياً بكلمة مرور أو تالفاً", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "الملف قد يكون محميًا بكلمة مرور أو تالفًا", Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     Toast.makeText(context, "تعذر الوصول للملف المختار", Toast.LENGTH_SHORT).show()
@@ -876,7 +876,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                         pageEndText = count.coerceAtMost(3).coerceAtLeast(1).toString()
                         extractedText = ""
                     } else {
-                        Toast.makeText(context, "الملف قد يكون محمياً بكلمة مرور أو تالفاً", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "الملف قد يكون محميًا بكلمة مرور أو تالفًا", Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     Toast.makeText(context, "تعذر الوصول للملف المختار", Toast.LENGTH_SHORT).show()
@@ -1046,7 +1046,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                         val needAra = selectedOcrLang.contains("ara") && !araReady
                         val needEng = selectedOcrLang.contains("eng") && !engReady
                         if (needAra || needEng) {
-                            Toast.makeText(context, "يرجى تحميل حزمة اللغة المطلوبة أعلاه أولاً", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "يرجى تحميل حزمة اللغة المطلوبة أعلاه أولًا", Toast.LENGTH_LONG).show()
                             return@Button
                         }
                     }
@@ -1324,7 +1324,7 @@ private fun SecurityWatermarkMetadataPanel(onOpenInReader: (String, String) -> U
                     OutlinedTextField(
                         value = unlockPassword,
                         onValueChange = { unlockPassword = it },
-                        label = { Text("أو أدخل كلمة السر لفك التشفير نهائياً", style = PdfTypography.uiLabel()) },
+                        label = { Text("أو أدخل كلمة السر لفك التشفير نهائيًا", style = PdfTypography.uiLabel()) },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()

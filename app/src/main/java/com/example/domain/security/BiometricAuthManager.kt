@@ -55,7 +55,7 @@ object BiometricAuthManager {
             }
             BiometricAvailabilityStatus.HW_UNAVAILABLE -> {
                 if (isEnglish) "Biometric sensor is currently busy or unavailable ⏳"
-                else "مستشعر البصمة مشغول أو غير متاح حالياً ⏳"
+                else "مستشعر البصمة مشغول أو غير متاح حاليًا ⏳"
             }
             BiometricAvailabilityStatus.SECURITY_UPDATE_REQUIRED -> {
                 if (isEnglish) "Security update required for biometric hardware 🔒"

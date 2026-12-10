@@ -527,7 +527,7 @@ private fun BatchPermissionsSection(
                         color = DofaatiColors.NavyInk
                     )
                     Text(
-                        text = "أي عضو يطلب الانضمام وتوافق عليه أولاً",
+                        text = "أي عضو يطلب الانضمام وتوافق عليه أولًا",
                         fontFamily = ReadexProFontFamily,
                         fontSize = 12.sp,
                         color = DofaatiColors.SlateMuted

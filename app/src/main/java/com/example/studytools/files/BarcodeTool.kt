@@ -1440,7 +1440,7 @@ internal fun validateBarcodeInputForFormat(
                         BarcodeValidationResult(
                             isValid = false,
                             normalizedPayload = "",
-                            errorMessageAr = "خانة التحقق الأخيرة في EAN-13 غير صحيحة: الرقم الـ 13 يجب أن يكون $expectedCheck بدلاً من $actualCheck."
+                            errorMessageAr = "خانة التحقق الأخيرة في EAN-13 غير صحيحة: الرقم الـ 13 يجب أن يكون $expectedCheck بدلًا من $actualCheck."
                         )
                     } else {
                         BarcodeValidationResult(

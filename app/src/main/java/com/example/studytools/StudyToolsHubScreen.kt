@@ -101,7 +101,7 @@ enum class StudyToolKey(
     IRAB(
         routeKey = "irab",
         titleAr = "الإعراب الذكي",
-        subtitleAr = "إعراب الجمل العربية ملوناً (فعل/اسم/حرف) مع السبب والعلامة + تدريب تفاعلي",
+        subtitleAr = "إعراب الجمل العربية ملونًا (فعل/اسم/حرف) مع السبب والعلامة + تدريب تفاعلي",
         badgeAr = "إعراب + تدريب",
         category = StudyToolCategory.LANGUAGE_SHARIA,
         accentColor = AccentRoyalBlue,
@@ -454,7 +454,7 @@ private fun StudyToolsHubDashboard(
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (timerSnapshot.isRunning) "جلسة مذاكرة جارية الآن" else "جلسة مذاكرة متوقفة مؤقتاً",
+                                        text = if (timerSnapshot.isRunning) "جلسة مذاكرة جارية الآن" else "جلسة مذاكرة متوقفة مؤقتًا",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.5.sp,
                                         color = if (isDark) Color.White else Color(0xFF064E3B)

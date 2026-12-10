@@ -856,7 +856,7 @@ fun RafidProtectionScreen(
 
                     if (excludedDomains.isEmpty()) {
                         Text(
-                            text = if (isEnglish) "No excluded sites added yet." else "لا توجد مواقع مستثناة حالياً.",
+                            text = if (isEnglish) "No excluded sites added yet." else "لا توجد مواقع مستثناة حاليًا.",
                             fontFamily = AlexandriaFontFamily,
                             fontSize = 12.5.sp,
                             color = palette.textSecondary

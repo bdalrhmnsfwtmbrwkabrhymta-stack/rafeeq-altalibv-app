@@ -67,7 +67,7 @@ data class FirebaseAiTextOutput(
  * - النموذج الأساسي: `gemini-4-hydrogen` مع `ThinkingLevel.LOW` ومهلة 25 ثانية.
  * - النموذج الاحتياطي التلقائي (عند انقطاع مؤقت / 429 / 503 / timeout فقط): `gemini-3.5-flash-lite` مع `ThinkingLevel.MINIMAL` ومهلة 35 ثانية.
  * - يدعم البث الحي `generateContentStream()` والـ Structured Output (`responseSchema`) والصور (Multimodal).
- * - لا يعيد أي إجابات وهمية أو بديلة عند الفشل؛ يرفع الخطأ الحقيقي مترجماً بوضوح بالعربية.
+ * - لا يعيد أي إجابات وهمية أو بديلة عند الفشل؛ يرفع الخطأ الحقيقي مترجمًا بوضوح بالعربية.
  */
 object FirebaseAiLogicClient {
 
@@ -332,7 +332,7 @@ object FirebaseAiLogicClient {
 
     fun formatArabicError(error: Throwable?): String {
         if (error == null) {
-            return "تعذر الحصول على رد من نموذج Gemini حالياً. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."
+            return "تعذر الحصول على رد من نموذج Gemini حاليًا. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."
         }
         val raw = (error.message ?: error.localizedMessage).orEmpty()
         val lower = raw.lowercase()
@@ -341,15 +341,15 @@ object FirebaseAiLogicClient {
                 "timeout" in lower || "deadline exceeded" in lower ->
                 "انتهت مهلة انتظار الرد من نموذج Gemini. تأكد من استقرار الإنترنت وحاول مرة أخرى."
             error is UnknownHostException || error is IOException && ("unable to resolve host" in lower || "failed to connect" in lower || "network" in lower) ->
-                "لا يوجد اتصال بالإنترنت حالياً. وصّل الجهاز بالإنترنت ثم أعد المحاولة."
+                "لا يوجد اتصال بالإنترنت حاليًا. وصّل الجهاز بالإنترنت ثم أعد المحاولة."
             "app check" in lower || "403" in lower ->
                 "تعذر التحقق من صلاحية الاتصال بـ Firebase AI Logic (خطأ 403 / App Check). تأكد من تفعيل Firebase AI Logic وإعدادات App Check للمشروع."
             "api key" in lower || "401" in lower || "permission_denied" in lower ->
                 "مفتاح Gemini API غير صالح أو غير مفعّل. تحقق من إعداد GEMINI_API_KEY في Secrets أو تفعيل Firebase AI Logic."
             error is QuotaExceededException || "429" in lower || "quota" in lower || "resource_exhausted" in lower ->
-                "تم الوصول للحد المؤقت لطلبات نموذج Gemini (خطأ 429). انتظر قليلاً ثم أعد المحاولة."
+                "تم الوصول للحد المؤقت لطلبات نموذج Gemini (خطأ 429). انتظر قليلًا ثم أعد المحاولة."
             "503" in lower || "overloaded" in lower || "unavailable" in lower ->
-                "خدمة Gemini مزدحمة مؤقتاً (خطأ 503). أعد المحاولة بعد لحظات."
+                "خدمة Gemini مزدحمة مؤقتًا (خطأ 503). أعد المحاولة بعد لحظات."
             "400" in lower ->
                 "رفض الخادم صيغة الطلب (خطأ 400): ${raw.take(140)}"
             raw.isNotBlank() ->

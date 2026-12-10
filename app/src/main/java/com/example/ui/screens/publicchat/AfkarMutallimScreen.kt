@@ -167,7 +167,7 @@ fun AfkarMutallimScreen(
             .catch { err ->
                 isLoading = false
                 errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "تعذر تحميل رسائل «أفكار متعلم» حالياً."
+                    ?: "تعذر تحميل رسائل «أفكار متعلم» حاليًا."
             }
             .collect { latest ->
                 messages = latest
@@ -199,15 +199,15 @@ fun AfkarMutallimScreen(
                     res.onSuccess {
                         reportingMessage = null
                         val feedback = if (isDebugGuest) {
-                            "تم تسجيل البلاغ محلياً في وضع الضيف ($selectedReason)"
+                            "تم تسجيل البلاغ محليًا في وضع الضيف ($selectedReason)"
                         } else {
-                            "تم إرسال البلاغ بنجاح ($selectedReason). شكراً لمساهمتك في أمان المجتمع."
+                            "تم إرسال البلاغ بنجاح ($selectedReason). شكرًا لمساهمتك في أمان المجتمع."
                         }
                         Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
                     }.onFailure { err ->
                         Toast.makeText(
                             context,
-                            err.localizedMessage ?: "تعذر إرسال البلاغ حالياً.",
+                            err.localizedMessage ?: "تعذر إرسال البلاغ حاليًا.",
                             Toast.LENGTH_LONG
                         ).show()
                     }

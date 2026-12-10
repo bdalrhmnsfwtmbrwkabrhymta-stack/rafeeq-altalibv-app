@@ -78,7 +78,7 @@ fun LiveQuizChallengeScreen(viewModel: DofaatiViewModel) {
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "ابدأ اختباراً من بنك الأسئلة أو مولّد الأسئلة أو منشئ الامتحانات.",
+                        text = "ابدأ اختبارًا من بنك الأسئلة أو مولّد الأسئلة أو منشئ الامتحانات.",
                         fontFamily = ReadexProFontFamily,
                         fontSize = 13.sp,
                         color = DofaatiColors.SlateMuted,

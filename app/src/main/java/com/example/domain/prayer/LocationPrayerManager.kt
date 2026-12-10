@@ -123,7 +123,7 @@ object LocationPrayerManager {
             val result = withTimeoutOrNull(12_000L) {
                 UserLocationProvider.getCurrentLocation(context)
             } ?: return@withContext Result.failure(
-                Exception("تعذر التقاط إشارة GPS سريعاً. يمكنك اختيار محافظتك أو مدينتك يدوياً بالأسفل.")
+                Exception("تعذر التقاط إشارة GPS سريعًا. يمكنك اختيار محافظتك أو مدينتك يدويًا بالأسفل.")
             )
 
             if (result.isFailure) {

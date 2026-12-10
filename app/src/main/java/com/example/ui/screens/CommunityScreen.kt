@@ -85,7 +85,7 @@ fun CommunityScreen(
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "شارك سؤالاً أو نصيحة لزملائك الطلاب",
+                                text = "شارك سؤالًا أو نصيحة لزملائك الطلاب",
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary

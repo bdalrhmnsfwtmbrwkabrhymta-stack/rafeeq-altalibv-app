@@ -363,7 +363,7 @@ internal fun MergeFilesToolScreen(
                     Button(
                         onClick = {
                             if (selectedItems.isEmpty()) {
-                                errorMessage = "القائمة فارغة. يرجى اختيار صور أو ملفات PDF أولاً."
+                                errorMessage = "القائمة فارغة. يرجى اختيار صور أو ملفات PDF أولًا."
                                 return@Button
                             }
                             if (isMerging) return@Button
@@ -1524,14 +1524,14 @@ private fun inspectPdfItemForMixedMerge(
     } catch (sec: SecurityException) {
         Result.failure(
             MixedMergeException(
-                "ملف PDF ($displayName) محمي بكلمة سر. يرجى فك حمايته أولاً قبل الدمج.",
+                "ملف PDF ($displayName) محمي بكلمة سر. يرجى فك حمايته أولًا قبل الدمج.",
                 sec
             )
         )
     } catch (t: Throwable) {
         val msg = t.message.orEmpty()
         val arabicError = if (msg.contains("password", ignoreCase = true) || msg.contains("encrypted", ignoreCase = true)) {
-            "ملف PDF ($displayName) محمي بكلمة سر. يرجى فك حمايته أولاً قبل الدمج."
+            "ملف PDF ($displayName) محمي بكلمة سر. يرجى فك حمايته أولًا قبل الدمج."
         } else {
             "ملف PDF ($displayName) تالف أو غير قابل للقراءة."
         }
@@ -1668,7 +1668,7 @@ private suspend fun mergeMixedFilesWithPdfBoxToResala(
     onFileProgress: (fileIndex: Int, totalFiles: Int, fileName: String) -> Unit
 ): Result<MixedMergeOutcome> {
     if (items.isEmpty()) {
-        return Result.failure(MixedMergeException("القائمة فارغة. يرجى اختيار صور أو ملفات PDF أولاً."))
+        return Result.failure(MixedMergeException("القائمة فارغة. يرجى اختيار صور أو ملفات PDF أولًا."))
     }
 
     val tempDir = File(context.cacheDir, "pdf_tools_temp").apply { mkdirs() }
@@ -1818,14 +1818,14 @@ private suspend fun mergeMixedFilesWithPdfBoxToResala(
                             PDDocument.load(tempSrcPdf)
                         } catch (pwdEx: InvalidPasswordException) {
                             throw MixedMergeException(
-                                "ملف PDF (${item.displayName}) محمي بكلمة سر. يرجى إزالة كلمة السر أولاً.",
+                                "ملف PDF (${item.displayName}) محمي بكلمة سر. يرجى إزالة كلمة السر أولًا.",
                                 pwdEx
                             )
                         } catch (e: Throwable) {
                             val m = e.message.orEmpty()
                             if (m.contains("password", ignoreCase = true) || m.contains("encrypted", ignoreCase = true)) {
                                 throw MixedMergeException(
-                                    "ملف PDF (${item.displayName}) محمي بكلمة سر. يرجى إزالة كلمة السر أولاً.",
+                                    "ملف PDF (${item.displayName}) محمي بكلمة سر. يرجى إزالة كلمة السر أولًا.",
                                     e
                                 )
                             }
@@ -1836,7 +1836,7 @@ private suspend fun mergeMixedFilesWithPdfBoxToResala(
 
                         if (srcDoc.isEncrypted) {
                             throw MixedMergeException(
-                                "ملف PDF (${item.displayName}) محمي بكلمة سر. يرجى إزالة كلمة السر أولاً."
+                                "ملف PDF (${item.displayName}) محمي بكلمة سر. يرجى إزالة كلمة السر أولًا."
                             )
                         }
 
@@ -1899,7 +1899,7 @@ private suspend fun mergeMixedFilesWithPdfBoxToResala(
                 "مساحة التخزين غير كافية لإتمام حفظ الملف المدمج."
             msg.contains("password", ignoreCase = true) || msg.contains("encrypted", ignoreCase = true) ||
                 msg.contains("كلمة سر") ->
-                "أحد ملفات PDF المختارة محمي بكلمة سر. يرجى فك حمايته أولاً."
+                "أحد ملفات PDF المختارة محمي بكلمة سر. يرجى فك حمايته أولًا."
             else ->
                 msg.ifBlank { "حدث خطأ أثناء دمج الصور وملفات PDF. تأكد من سلامة جميع الملفات المختارة." }
         }

@@ -1524,7 +1524,7 @@ fun PdfReaderScreen(
                             )
                             SheetActionRow(
                                 icon = Icons.Default.Layers,
-                                label = "تسطيح ودمج الشروحات نهائياً (Flatten)",
+                                label = "تسطيح ودمج الشروحات نهائيًا (Flatten)",
                                 onClick = {
                                     showBookmarksSheet = false
                                     runExport(flatten = true, shareAfter = false)

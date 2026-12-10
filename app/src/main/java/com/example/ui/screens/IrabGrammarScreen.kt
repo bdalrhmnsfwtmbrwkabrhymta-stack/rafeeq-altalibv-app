@@ -115,14 +115,14 @@ fun IrabGrammarScreen(
             }
             speechLauncher.launch(intent)
         } catch (e: Exception) {
-            Toast.makeText(context, "التعرف الصوتي غير مدعوم على جهازك حالياً", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "التعرف الصوتي غير مدعوم على جهازك حاليًا", Toast.LENGTH_SHORT).show()
         }
     }
 
     fun runIrabAnalysis(sentence: String) {
         val clean = sentence.trim()
         if (clean.isBlank()) {
-            Toast.makeText(context, "يرجى كتابة أو نطق الجملة أولاً", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "يرجى كتابة أو نطق الجملة أولًا", Toast.LENGTH_SHORT).show()
             return
         }
         isAnalyzing = true
@@ -500,7 +500,7 @@ fun IrabGrammarScreen(
                         "العلم نور",
                         "يذاكر الطلاب بجد",
                         "إن المجتهدين فائزون",
-                        "كان الجو معتدلاً",
+                        "كان الجو معتدلًا",
                         "الصبر مفتاح الفرج"
                     )
 
@@ -749,7 +749,7 @@ fun IrabGrammarScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "لم تقم بإعراب أي جمل بعد. اكتب أي جملة لتضاف هنا تلقائياً!",
+                            text = "لم تقم بإعراب أي جمل بعد. اكتب أي جملة لتضاف هنا تلقائيًا!",
                             fontSize = 13.5.sp,
                             color = Color(0xFF94A3B8),
                             textAlign = TextAlign.Center

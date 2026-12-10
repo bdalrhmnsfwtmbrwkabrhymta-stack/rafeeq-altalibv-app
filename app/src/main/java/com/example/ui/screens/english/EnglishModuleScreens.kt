@@ -49,7 +49,7 @@ data class EnglishQuizItem(
 
 /**
  * محرك تمارين حقيقي: سؤال واحد في المرة، تصحيح فوري، شرح عربي بعد كل إجابة،
- * ونتيجة آخر الجلسة. كل الشاشات بتستخدمه، فمفيش زرار بيعمل حاجة واحدة بس شكلاً.
+ * ونتيجة آخر الجلسة. كل الشاشات بتستخدمه، فمفيش زرار بيعمل حاجة واحدة بس شكلًا.
  */
 @Composable
 fun EnglishQuizRunner(
@@ -650,7 +650,7 @@ fun EnglishSpeakingScreen(speak: (String) -> Unit, onExit: () -> Unit) {
                     Text("سمعنا: «$spoken»", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DeepInk)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if ((score ?: 0) >= 70) "تطابق ${score ?: 0}٪، كويس جداً." else "تطابق ${score ?: 0}٪. اسمعها تاني وجرب.",
+                        text = if ((score ?: 0) >= 70) "تطابق ${score ?: 0}٪، كويس جدًا." else "تطابق ${score ?: 0}٪. اسمعها تاني وجرب.",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = if ((score ?: 0) >= 70) GreenOk else RedNo
@@ -1050,7 +1050,7 @@ fun EnglishReviewHubScreen(speak: (String) -> Unit, onExit: () -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        if (isRight) "صح تماماً." else "الجملة الصح: ${item.englishSentence}",
+                        if (isRight) "صح تمامًا." else "الجملة الصح: ${item.englishSentence}",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isRight) GreenOk else RedNo

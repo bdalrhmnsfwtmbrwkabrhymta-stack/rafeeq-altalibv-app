@@ -330,7 +330,7 @@ fun RafidBrowserScreen(
                     ),
                     placeholder = {
                         Text(
-                            text = if (isEnglish) "Type a URL or search" else "اكتب عنواناً أو ابحث",
+                            text = if (isEnglish) "Type a URL or search" else "اكتب عنوانًا أو ابحث",
                             fontFamily = AlexandriaFontFamily,
                             color = palette.textSecondary,
                             fontSize = 14.sp
@@ -855,7 +855,7 @@ fun RafidBrowserScreen(
                                     }
                                 }
                                 Text(
-                                    text = if (isEnglish) "Page took too long to load" else "استغرق تحميل الصفحة وقتاً طويلاً",
+                                    text = if (isEnglish) "Page took too long to load" else "استغرق تحميل الصفحة وقتًا طويلًا",
                                     fontFamily = AlexandriaFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 17.sp,

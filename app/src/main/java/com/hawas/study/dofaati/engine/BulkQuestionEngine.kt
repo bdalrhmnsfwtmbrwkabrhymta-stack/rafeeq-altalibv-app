@@ -235,7 +235,7 @@ class ChunkedBatchGenerationEngine(private val context: Context) {
                     latestBatchQuestions = emptyList(),
                     accumulatedQuestions = emptyList(),
                     isCompleted = true,
-                    statusText = "يرجى إدخال موضوع أو نص المنهج أولاً",
+                    statusText = "يرجى إدخال موضوع أو نص المنهج أولًا",
                     errorMessage = "يرجى إدخال موضوع أو نص المنهج المطلوب توليد الأسئلة منه."
                 )
             )
@@ -260,7 +260,7 @@ class ChunkedBatchGenerationEngine(private val context: Context) {
             val targetBatchCount = remaining.coerceAtMost(chunkSize)
 
             val prompt = buildString {
-                append("ولّد بالضبط $targetBatchCount سؤالاً تعليمياً دقيقاً ومختلفاً في مادة ($subjectName) بناءً على المحتوى التالي.\n")
+                append("ولّد بالضبط $targetBatchCount سؤالًا تعليميًا دقيقًا ومختلفًا في مادة ($subjectName) بناءً على المحتوى التالي.\n")
                 append("مستويات الصعوبة المطلوبة: ${activeDifficulties.joinToString { it.labelAr }}.\n")
                 append("أنماط الأسئلة المطلوبة: ${activeTypes.joinToString { it.name }}.\n")
                 append("المحتوى / الموضوع:\n${cleanTopic.take(3500)}\n")
@@ -347,7 +347,7 @@ class ChunkedBatchGenerationEngine(private val context: Context) {
                     latestBatchQuestions = uniqueBatch,
                     accumulatedQuestions = accumulated.toList(),
                     isCompleted = isDone,
-                    statusText = if (isDone) "تم توليد ${accumulated.size} سؤالاً بنجاح" else "جاري توليد الأسئلة: ${accumulated.size}/$safeTotal"
+                    statusText = if (isDone) "تم توليد ${accumulated.size} سؤالًا بنجاح" else "جاري توليد الأسئلة: ${accumulated.size}/$safeTotal"
                 )
             )
         }
@@ -433,7 +433,7 @@ class TranscriptToQuestionsConverter(private val context: Context) {
 
         if (mergedContent.length < 15) {
             return@withContext Result.failure(
-                IllegalStateException("النص المفرغ قصير جداً أو فارغ؛ فرّغ التسجيل أو اكتب نص الدرس أولاً.")
+                IllegalStateException("النص المفرغ قصير جدًا أو فارغ؛ فرّغ التسجيل أو اكتب نص الدرس أولًا.")
             )
         }
 
@@ -446,7 +446,7 @@ class TranscriptToQuestionsConverter(private val context: Context) {
         while (remaining > 0) {
             val askCount = remaining.coerceAtMost(batchSize)
             val prompt = buildString {
-                append("حوّل المحتوى التالي في مادة ($subjectName) إلى $askCount سؤالاً اختبارياً دقيقاً ومتنوعاً.\n")
+                append("حوّل المحتوى التالي في مادة ($subjectName) إلى $askCount سؤالًا اختباريًا دقيقًا ومتنوعًا.\n")
                 append(mergedContent.take(4000))
                 if (usedStems.isNotEmpty()) {
                     append("\nتجنب تكرار:\n${usedStems.take(25).joinToString("\n")}")
@@ -708,7 +708,7 @@ class SmartBulkPasteParser(private val context: Context) {
     private suspend fun tryStructureViaAi(rawText: String, subjectName: String): List<DofaatiQuestionItem> {
         val prompt = buildString {
             append("استخرج الأسئلة الموجودة في النص التالي في مادة ($subjectName) وحوّلها لـ JSON Array بدقة.\n")
-            append("إذا كان النص شرحاً وليس به أسئلة صريحة، كوّن أسئلة اختبارية دقيقة ومباشرة من النص نفسه مع تحديد الإجابة الصحيحة والتفسير.\n")
+            append("إذا كان النص شرحًا وليس به أسئلة صريحة، كوّن أسئلة اختبارية دقيقة ومباشرة من النص نفسه مع تحديد الإجابة الصحيحة والتفسير.\n")
             append(rawText.take(4500))
             append("\nالحقول: questionText, questionType (MCQ|TRUE_FALSE), difficulty (EASY|MEDIUM|HIGHER_ORDER), options (4 choices أو صح/خطأ), correctOptionIndex, detailedExplanation.")
         }
@@ -792,7 +792,7 @@ class HighCapacityPdfExtractor(private val context: Context) {
 
         if (rawText.isBlank()) {
             return@withContext Result.failure(
-                IllegalStateException("الملف لا يحتوي على نص قابل للاستخراج (قد يكون ممسوحاً ضوئياً كصور).")
+                IllegalStateException("الملف لا يحتوي على نص قابل للاستخراج (قد يكون ممسوحًا ضوئيًا كصور).")
             )
         }
 
@@ -854,7 +854,7 @@ class MindMapAndFlashcardAiGenerator(private val context: Context) {
     suspend fun generateMindMap(topicOrNotes: String, sourceTitle: String): Result<DofaatiMindMap> =
         withContext(Dispatchers.IO) {
             if (topicOrNotes.trim().length < 4) {
-                return@withContext Result.failure(IllegalStateException("اكتب موضوعاً أو ملخصاً واضحاً لتوليد الخريطة."))
+                return@withContext Result.failure(IllegalStateException("اكتب موضوعًا أو ملخصًا واضحًا لتوليد الخريطة."))
             }
             val prompt = """
                 أنشئ خريطة ذهنية دقيقة ومختصرة عن:
@@ -896,7 +896,7 @@ class MindMapAndFlashcardAiGenerator(private val context: Context) {
                         iconKey = icons[i % icons.size]
                     )
                 }
-                if (branches.isEmpty()) throw IllegalStateException("لم يُنتج الذكاء الاصطناعي فروعاً صالحة.")
+                if (branches.isEmpty()) throw IllegalStateException("لم يُنتج الذكاء الاصطناعي فروعًا صالحة.")
                 DofaatiMindMap(
                     id = "mm_${System.currentTimeMillis()}",
                     centerTitle = center,
@@ -964,7 +964,7 @@ class ScheduleImageExtractor(private val context: Context) {
                       "subjectName": "اسم المادة",
                       "title": "عنوان الحصة أو الامتحان",
                       "isExam": true أو false,
-                      "hoursFromNow": عدد الساعات المتوقعة من الآن (عدد صحيح موجب، مثلاً 48)
+                      "hoursFromNow": عدد الساعات المتوقعة من الآن (عدد صحيح موجب، مثلًا 48)
                     }
                     إذا لم تحتوي الصورة على أي موعد واضح أعد {"error": "no_schedule"}.
                 """.trimIndent(),

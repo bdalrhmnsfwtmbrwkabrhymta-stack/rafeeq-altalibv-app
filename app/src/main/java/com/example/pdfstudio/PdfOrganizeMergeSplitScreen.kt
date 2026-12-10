@@ -250,7 +250,7 @@ object PdfOrganizeMergeSplitEngine {
 
     fun parseCustomRanges(expr: String, maxPages: Int): Result<List<IntRange>> {
         val cleaned = expr.trim()
-        if (cleaned.isEmpty()) return Result.failure(IllegalArgumentException("أدخل نطاقاً مثل: 1-5, 8, 10-12"))
+        if (cleaned.isEmpty()) return Result.failure(IllegalArgumentException("أدخل نطاقًا مثل: 1-5, 8, 10-12"))
         val ranges = mutableListOf<IntRange>()
         val parts = cleaned.split(',', '،')
         for (raw in parts) {
@@ -388,7 +388,7 @@ private fun OrganizePagesPanel(onOpenInReader: (String, String) -> Unit) {
                         selectedUids = emptySet()
                         exportedFile = null
                     } else {
-                        Toast.makeText(context, "الملف قد يكون محمياً أو تالفاً", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "الملف قد يكون محميًا أو تالفًا", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -417,7 +417,7 @@ private fun OrganizePagesPanel(onOpenInReader: (String, String) -> Unit) {
                     Text("تنظيم صفحات PDF", style = PdfTypography.uiTitle(17.sp))
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        "اختر ملفاً لإعادة ترتيب صفحاته، تدويرها، حذف غير المهم، أو إضافة ورق مسطّر للملاحظات وقص الهوامش.",
+                        "اختر ملفًا لإعادة ترتيب صفحاته، تدويرها، حذف غير المهم، أو إضافة ورق مسطّر للملاحظات وقص الهوامش.",
                         style = PdfTypography.uiBody(13.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -806,7 +806,7 @@ private fun MergePdfsPanel(onOpenInReader: (String, String) -> Unit) {
             modifier = Modifier.clickable { addBookmarks = !addBookmarks }
         ) {
             Checkbox(checked = addBookmarks, onCheckedChange = { addBookmarks = it })
-            Text("إنشاء فهرس عناوين (Bookmarks) تلقائياً لكل ملف", style = PdfTypography.uiBody(13.sp))
+            Text("إنشاء فهرس عناوين (Bookmarks) تلقائيًا لكل ملف", style = PdfTypography.uiBody(13.sp))
         }
 
         if (mergeList.isEmpty()) {
@@ -1052,7 +1052,7 @@ private fun SplitPdfPanel(onOpenInReader: (String, String) -> Unit) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = useCustomRange, onClick = { useCustomRange = true })
-                        Text("استخراج نطاقات مخصصة (مثلاً: 1-5, 8, 12-15)", style = PdfTypography.uiTitle(14.sp))
+                        Text("استخراج نطاقات مخصصة (مثلًا: 1-5, 8, 12-15)", style = PdfTypography.uiTitle(14.sp))
                     }
                     if (useCustomRange) {
                         OutlinedTextField(

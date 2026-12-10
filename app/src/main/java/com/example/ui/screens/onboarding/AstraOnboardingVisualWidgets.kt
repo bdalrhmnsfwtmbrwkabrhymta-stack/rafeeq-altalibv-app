@@ -233,7 +233,7 @@ fun AstraCurvedRulerAgePicker(
                 Text("-", fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
             Text(
-                text = "اسحب المسطرة يميناً أو يساراً",
+                text = "اسحب المسطرة يمينًا أو يسارًا",
                 color = Color(0xFF64748B),
                 fontSize = 12.sp
             )
@@ -485,7 +485,7 @@ fun AstraSwipeToCommitControl(
                 )
 
                 Text(
-                    text = "اسحب للالتزام بـ $dailyMinutes دقيقة يومياً ←",
+                    text = "اسحب للالتزام بـ $dailyMinutes دقيقة يوميًا ←",
                     color = Color(0xFF0F172A),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,

@@ -706,17 +706,17 @@ object ChessPuzzleRepository {
         // 1. Mate in 1 (Queen strike)
         listOf("6k1", "5ppp", "8", "8", "8", "5Q2", "8", "8") to (listOf(Position(5, 5) to Position(1, 5)) to "وجه الوزير لمربع f7 لإنهاء المعركة مباشرة!"),
         // 2. Knight fork
-        listOf("r3k3", "8", "8", "4N3", "8", "8", "8", "4K3") to (listOf(Position(3, 4) to Position(1, 2)) to "انقل الحصان إلى c7 للهجوم على الملك والقلعة معاً."),
+        listOf("r3k3", "8", "8", "4N3", "8", "8", "8", "4K3") to (listOf(Position(3, 4) to Position(1, 2)) to "انقل الحصان إلى c7 للهجوم على الملك والقلعة معًا."),
         // 3. Smothered mate
         listOf("6kr", "5Npp", "8", "8", "8", "8", "8", "4K3") to (listOf(Position(1, 5) to Position(0, 7)) to "كش مات خنقي بحصان في الزاوية!"),
         // 4. Back rank
-        listOf("3r2k1", "5ppp", "8", "8", "8", "8", "8", "3R2K1") to (listOf(Position(7, 3) to Position(0, 3)) to "اهجم بالقلعة على d8 مستغلاً حبسة الملك خلف بيادقه."),
+        listOf("3r2k1", "5ppp", "8", "8", "8", "8", "8", "3R2K1") to (listOf(Position(7, 3) to Position(0, 3)) to "اهجم بالقلعة على d8 مستغلًا حبسة الملك خلف بيادقه."),
         // 5. Bishop skewer
         listOf("8", "4k3", "8", "8", "1q6", "8", "8", "B3K3") to (listOf(Position(7, 0) to Position(3, 4)) to "وجه الفيل إلى الوتر المائل e5 لربط الملك والوزير."),
         // 6. Rook lift & mate
-        listOf("1r4k1", "5ppp", "8", "6R1", "8", "8", "8", "4K3") to (listOf(Position(3, 6) to Position(0, 6)) to "القلعة في g8 تحسم المباراة فوراً."),
+        listOf("1r4k1", "5ppp", "8", "6R1", "8", "8", "8", "4K3") to (listOf(Position(3, 6) to Position(0, 6)) to "القلعة في g8 تحسم المباراة فورًا."),
         // 7. Double check
-        listOf("r1b2rk1", "pppp1ppp", "8", "3N4", "8", "5Q2", "PPP2PPP", "R1B1K2R") to (listOf(Position(5, 5) to Position(1, 5)) to "ضربة الوزير في f7 تكشف هجوماً كاسحاً."),
+        listOf("r1b2rk1", "pppp1ppp", "8", "3N4", "8", "5Q2", "PPP2PPP", "R1B1K2R") to (listOf(Position(5, 5) to Position(1, 5)) to "ضربة الوزير في f7 تكشف هجومًا كاسحًا."),
         // 8. Queen sacrifice for mate
         listOf("5rk1", "5ppp", "8", "7Q", "8", "8", "8", "4R1K1") to (listOf(Position(3, 7) to Position(1, 7)) to "تضحية الوزير في h7 تقود لمات سريع لا مفر منه."),
         // 9. Pawn promotion breakthrough
@@ -740,12 +740,12 @@ object ChessPuzzleRepository {
             titleAr = "اللغز #$safeLevel : $theme",
             theme = theme,
             ratingElo = elo,
-            story = "تقييم التكتيك ($elo ELO) - ابحث عن النقلة التكتيكية الأكثر دقة وحسماً في هذا الموقف!",
+            story = "تقييم التكتيك ($elo ELO) - ابحث عن النقلة التكتيكية الأكثر دقة وحسمًا في هذا الموقف!",
             rows = rows,
             playerColor = PieceColor.WHITE,
             solutionMoves = moves,
             hintAr = hintText,
-            explanationAr = "أحسنت! هذه النقلة تمنحك تفوقاً حاسماً وتقود إلى كسب مادي أو كش مات 🏆",
+            explanationAr = "أحسنت! هذه النقلة تمنحك تفوقًا حاسمًا وتقود إلى كسب مادي أو كش مات 🏆",
             xpReward = 50 + (safeLevel / 5)
         )
     }

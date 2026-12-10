@@ -86,7 +86,7 @@ class DofaatLocalGuestRepository private constructor() : DofaatRepository {
         }
         val target = groupsState.value.firstOrNull { it.inviteCode.equals(code, ignoreCase = true) }
             ?: return Result.failure(
-                IllegalArgumentException("كود الدعوة غير موجود محلياً. أنشئ جروباً أولاً أو أدخل كود دعوة صحيح.")
+                IllegalArgumentException("كود الدعوة غير موجود محليًا. أنشئ جروبًا أولًا أو أدخل كود دعوة صحيح.")
             )
         if (GUEST_UID in target.memberUids) {
             return Result.success(target)
@@ -111,7 +111,7 @@ class DofaatLocalGuestRepository private constructor() : DofaatRepository {
             return Result.failure(IllegalArgumentException("لا يمكن إرسال رسالة فارغة."))
         }
         if (cleanText.length > DOFAAT_MAX_TEXT_CHARS) {
-            return Result.failure(IllegalArgumentException("الرسالة طويلة جداً (الحد الأقصى $DOFAAT_MAX_TEXT_CHARS حرف)."))
+            return Result.failure(IllegalArgumentException("الرسالة طويلة جدًا (الحد الأقصى $DOFAAT_MAX_TEXT_CHARS حرف)."))
         }
         val now = System.currentTimeMillis()
         val msg = DofaatMessage(

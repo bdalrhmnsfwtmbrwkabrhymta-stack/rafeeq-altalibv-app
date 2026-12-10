@@ -813,7 +813,7 @@ fun HabitConfigurationSheetContent(
                 )
 
                 Text(
-                    text = if (selectedDays.size == 7) "كل الأيام" else "${selectedDays.size} أيام أسبوعياً",
+                    text = if (selectedDays.size == 7) "كل الأيام" else "${selectedDays.size} أيام أسبوعيًا",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF7C3AED)
@@ -1072,7 +1072,7 @@ fun HabitConfigurationSheetContent(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "يتم إرسال الإشعار وتشغيل الرنة بدقة عالية فور حلول الوقت المحدد حتى لو كان التطبيق مغلقاً تماماً أو في وضع السكون.",
+                        text = "يتم إرسال الإشعار وتشغيل الرنة بدقة عالية فور حلول الوقت المحدد حتى لو كان التطبيق مغلقًا تمامًا أو في وضع السكون.",
                         fontSize = 11.5.sp,
                         color = Color(0xFF5B21B6),
                         lineHeight = 15.sp
@@ -1552,7 +1552,7 @@ fun ActiveHabitsView(
                                 color = Color(0xFF7C3AED)
                             )
                             Text(
-                                text = "عاداتك متصلة تلقائياً بمهام «يومي» 🔥",
+                                text = "عاداتك متصلة تلقائيًا بمهام «يومي» 🔥",
                                 fontSize = 11.5.sp,
                                 color = Color(0xFF9333EA)
                             )

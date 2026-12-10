@@ -50,7 +50,7 @@ fun BestCopyScreen(viewModel: MainViewModel) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكياً",
+                    text = "تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -75,7 +75,7 @@ fun BestCopyScreen(viewModel: MainViewModel) {
                         cleanedResultText = BestCopyManager.cleanTextForCopy(it)
                     },
                     label = { Text("أدخل أو الصق النص المقتبس من PDF أو صورة") },
-                    placeholder = { Text("سيتم تنظيف السطور المقطوعة والمسافات الزائدة أوتوماتيكياً...") },
+                    placeholder = { Text("سيتم تنظيف السطور المقطوعة والمسافات الزائدة أوتوماتيكيًا...") },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
                     maxLines = 6
@@ -146,7 +146,7 @@ fun BestCopyScreen(viewModel: MainViewModel) {
 
         // Clipboard History List Header
         Text(
-            text = "سجل النصوص المنسوخة مؤخراً",
+            text = "سجل النصوص المنسوخة مؤخرًا",
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 8.dp)
@@ -207,7 +207,7 @@ fun BestCopyScreen(viewModel: MainViewModel) {
                                     viewModel.copyTextToClipboard(item.sourceTitle, item.content)
                                 }
                             ) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "نسخ مجدداً", tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.ContentCopy, contentDescription = "نسخ مجددًا", tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

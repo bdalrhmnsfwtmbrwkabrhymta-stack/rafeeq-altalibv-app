@@ -308,7 +308,7 @@ private fun levenshtein(a: String, b: String): Int {
 }
 
 /**
- * نسبة تطابق النطق بين الكلمة المطلوبة واللي اتسمع فعلاً.
+ * نسبة تطابق النطق بين الكلمة المطلوبة واللي اتسمع فعلًا.
  * الكلمة لو جوه الكلام المتسمع بالكامل تبقى 100، وإلا بنقيس مسافة الحروف.
  */
 fun pronunciationScore(expected: String, spoken: String): Int {

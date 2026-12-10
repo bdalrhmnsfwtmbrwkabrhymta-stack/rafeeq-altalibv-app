@@ -412,7 +412,7 @@ fun PlacementTestQuestionView(
             }
 
             Text(
-                text = "اختر إجابة للمتابعة تلقائياً ⚡",
+                text = "اختر إجابة للمتابعة تلقائيًا ⚡",
                 fontSize = 11.5.sp,
                 color = Color(0xFF94A3B8),
                 fontWeight = FontWeight.Medium
@@ -737,7 +737,7 @@ fun PlacementTestResultView(
                         Icon(Icons.Default.RocketLaunch, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "تطبيق مستواي والبدء بالتعلم فوراً 🚀",
+                            text = "تطبيق مستواي والبدء بالتعلم فورًا 🚀",
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.Bold
                         )

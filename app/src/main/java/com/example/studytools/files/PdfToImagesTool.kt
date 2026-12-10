@@ -1395,7 +1395,7 @@ private fun validateCustomPageRange(
     totalPages: Int
 ): Pair<IntRange?, String?> {
     if (totalPages <= 0) {
-        return null to "يرجى اختيار ملف PDF صالح أولاً."
+        return null to "يرجى اختيار ملف PDF صالح أولًا."
     }
     val cleanFrom = normalizeArabicDigitsToWestern(rawFrom)
     val cleanTo = normalizeArabicDigitsToWestern(rawTo)
@@ -1483,7 +1483,7 @@ private fun inspectPdfForImageConversion(
     } catch (sec: SecurityException) {
         Result.failure(
             PdfInspectionException(
-                "هذا الملف محمي بكلمة سر. يرجى إزالة كلمة السر أولاً قبل تحويله إلى صور.",
+                "هذا الملف محمي بكلمة سر. يرجى إزالة كلمة السر أولًا قبل تحويله إلى صور.",
                 sec
             )
         )
@@ -1498,7 +1498,7 @@ private fun inspectPdfForImageConversion(
         val msg = t.message.orEmpty()
         val arabicMsg = when {
             msg.contains("password", ignoreCase = true) || msg.contains("encrypted", ignoreCase = true) ->
-                "هذا الملف محمي بكلمة سر. يرجى إزالة كلمة السر أولاً قبل تحويله إلى صور."
+                "هذا الملف محمي بكلمة سر. يرجى إزالة كلمة السر أولًا قبل تحويله إلى صور."
             msg.contains("ENOSPC", ignoreCase = true) || msg.contains("No space", ignoreCase = true) ->
                 "مساحة التخزين غير كافية لقراءة الملف."
             else ->
@@ -1677,7 +1677,7 @@ private suspend fun convertPdfPagesToImagesInResala(
         throw ce
     } catch (sec: SecurityException) {
         Result.failure(
-            IOException("ملف PDF محمي بكلمة سر. يرجى إزالة كلمة السر أولاً قبل تحويله إلى صور.", sec)
+            IOException("ملف PDF محمي بكلمة سر. يرجى إزالة كلمة السر أولًا قبل تحويله إلى صور.", sec)
         )
     } catch (oom: OutOfMemoryError) {
         Result.failure(
@@ -1691,7 +1691,7 @@ private suspend fun convertPdfPagesToImagesInResala(
                 "مساحة التخزين غير كافية لإتمام حفظ الصور في مجلد رسالة."
             msg.contains("password", ignoreCase = true) || msg.contains("encrypted", ignoreCase = true) ||
                 msg.contains("كلمة سر") ->
-                "ملف PDF محمي بكلمة سر. يرجى إزالة كلمة السر أولاً."
+                "ملف PDF محمي بكلمة سر. يرجى إزالة كلمة السر أولًا."
             msg.contains("نطاق") ->
                 msg
             msg.contains("تالف") || msg.contains("صالح") ->

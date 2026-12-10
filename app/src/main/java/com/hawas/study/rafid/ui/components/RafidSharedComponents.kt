@@ -632,7 +632,7 @@ fun NewDownloadLinkSheet(
                             .heightIn(min = 50.dp)
                     ) {
                         Text(
-                            text = if (isEnglish) "Later" else "لاحقاً",
+                            text = if (isEnglish) "Later" else "لاحقًا",
                             color = palette.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,

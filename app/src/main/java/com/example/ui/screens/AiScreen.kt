@@ -275,7 +275,7 @@ fun AiScreen(
                 speechRecognizerLauncher.launch(intent)
             }.onFailure {
                 isListeningVoice = false
-                Toast.makeText(context, "الإملاء الصوتي غير متاح حالياً على هذا الجهاز", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "الإملاء الصوتي غير متاح حاليًا على هذا الجهاز", Toast.LENGTH_SHORT).show()
             }
         } else {
             Toast.makeText(context, "مطلوب إذن الميكروفون للتحدث مع فهيم", Toast.LENGTH_SHORT).show()
@@ -296,7 +296,7 @@ fun AiScreen(
             onTableAutoAdded = { count ->
                 Toast.makeText(
                     context,
-                    "تمت إضافة $count حصص تلقائياً لقسم مهامي وجدولك ✓",
+                    "تمت إضافة $count حصص تلقائيًا لقسم مهامي وجدولك ✓",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -375,7 +375,7 @@ fun AiScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "اكتب المفهومين المراد المقارنة بينهما ليصمم فهيم جدول مقارنة ملوناً ومنظماً:",
+                        text = "اكتب المفهومين المراد المقارنة بينهما ليصمم فهيم جدول مقارنة ملونًا ومنظمًا:",
                         fontFamily = ReadexProFontFamily,
                         fontSize = 14.sp,
                         color = DaylightMuted
@@ -395,7 +395,7 @@ fun AiScreen(
                     onClick = {
                         val topic = comparisonTopicInput.trim()
                         if (topic.isBlank()) {
-                            Toast.makeText(context, "اكتب المفهومين أولاً", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "اكتب المفهومين أولًا", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
                         showComparisonTopicDialog = false
@@ -437,7 +437,7 @@ fun AiScreen(
             text = { Text(status, fontFamily = ReadexProFontFamily) },
             confirmButton = {
                 Button(onClick = { pdfExportStatus = null }) {
-                    Text("حسناً", fontFamily = ReadexProFontFamily)
+                    Text("حسنًا", fontFamily = ReadexProFontFamily)
                 }
             }
         )
@@ -614,7 +614,7 @@ fun AiScreen(
                                 Icon(Icons.Default.Bookmarks, null, tint = DaylightMuted, modifier = Modifier.size(36.dp))
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "ملزمتك فارغة حالياً.\nاضغط (⋮) تحت أي رد واختر «أضف لملزمتي» لحفظه هنا.",
+                                    text = "ملزمتك فارغة حاليًا.\nاضغط (⋮) تحت أي رد واختر «أضف لملزمتي» لحفظه هنا.",
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 13.5.sp,
                                     color = DaylightMuted,
@@ -1092,7 +1092,7 @@ fun AiScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "أهلاً بك مع $tutorName!",
+                            text = "أهلًا بك مع $tutorName!",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -1465,7 +1465,7 @@ fun AiScreen(
                                     speechRecognizerLauncher.launch(intent)
                                 }.onFailure {
                                     isListeningVoice = false
-                                    Toast.makeText(context, "الإملاء الصوتي غير متاح حالياً", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "الإملاء الصوتي غير متاح حاليًا", Toast.LENGTH_SHORT).show()
                                 }
                             } else {
                                 recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)

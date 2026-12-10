@@ -93,7 +93,7 @@ fun ComplexTopicClarifierDialog(
                     FilterChip(
                         selected = detailLevel == "SIMPLIFIED",
                         onClick = { detailLevel = "SIMPLIFIED" },
-                        label = { Text(if (isEnglish) "ELI5 (Simplified)" else "مبسط جداً", fontSize = 11.sp) }
+                        label = { Text(if (isEnglish) "ELI5 (Simplified)" else "مبسط جدًا", fontSize = 11.sp) }
                     )
                     FilterChip(
                         selected = detailLevel == "ANALOGY",
@@ -118,7 +118,7 @@ fun ComplexTopicClarifierDialog(
                     }
                     if (topicInput.isNotBlank()) {
                         val prompt = when (detailLevel) {
-                            "SIMPLIFIED" -> "اشرح لي المفهوم التالي بطريقة سهلة ومبسطة جداً لطالب: $topicInput"
+                            "SIMPLIFIED" -> "اشرح لي المفهوم التالي بطريقة سهلة ومبسطة جدًا لطالب: $topicInput"
                             "ANALOGY" -> "اشرح لي المفهوم التالي باستخدام أمثلة وتشبيهات من الحياة اليومية لترسيخ الفكرة: $topicInput"
                             "STEP_BY_STEP" -> "فصل واشرح المفهوم التالي خطوة بخطوة مع القوانين والأمثلة التوضيحية: $topicInput"
                             else -> "اشرح لي بالتفصيل المفهوم الأكاديمي التالي: $topicInput"

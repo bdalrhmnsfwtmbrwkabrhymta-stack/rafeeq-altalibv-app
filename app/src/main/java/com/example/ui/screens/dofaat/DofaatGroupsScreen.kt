@@ -157,7 +157,7 @@ fun DofaatHostScreen(
             .catch { err ->
                 isLoadingGroups = false
                 groupsError = err.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "تعذر تحميل جروباتك من Firebase حالياً."
+                    ?: "تعذر تحميل جروباتك من Firebase حاليًا."
             }
             .collect { latest ->
                 groups = latest
@@ -217,7 +217,7 @@ fun DofaatHostScreen(
                         ).show()
                         activeGroupId = created.id
                     }.onFailure { err ->
-                        dialogError = err.localizedMessage ?: "تعذر إنشاء الجروب حالياً."
+                        dialogError = err.localizedMessage ?: "تعذر إنشاء الجروب حاليًا."
                     }
                 }
             }
@@ -844,7 +844,7 @@ private fun JoinDofaatGroupDialog(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "أدخل كود الدعوة المكوّن من 6 حروف أو أرقام للانضمام فوراً إلى الجروب.",
+                        text = "أدخل كود الدعوة المكوّن من 6 حروف أو أرقام للانضمام فورًا إلى الجروب.",
                         style = typography.bodySmall.copy(lineHeight = 20.sp),
                         color = colorScheme.onSurfaceVariant
                     )

@@ -228,7 +228,7 @@ object AdvancedCalculusEngine {
                 if (abs(m[r][col]) > abs(m[pivotRow][col])) pivotRow = r
             }
             if (abs(m[pivotRow][col]) < 1e-12) {
-                return ToolOutcome.Err("لا يوجد حل وحيد (المحدد يساوي صفراً)")
+                return ToolOutcome.Err("لا يوجد حل وحيد (المحدد يساوي صفرًا)")
             }
             val tmp = m[col]
             m[col] = m[pivotRow]
@@ -297,7 +297,7 @@ object AdvancedCalculusEngine {
             }
             x = nextX
         }
-        return ToolOutcome.Err("لم تتقارب الطريقة — جرّب تخميناً ابتدائياً أقرب للجذر")
+        return ToolOutcome.Err("لم تتقارب الطريقة — جرّب تخمينًا ابتدائيًا أقرب للجذر")
     }
 
     // ----------------------------------------------------------

@@ -50,7 +50,7 @@ object SalawatAudioData {
             id = 2,
             title = "صَلِّ عَلَى النَّبِي ﷺ (الصوت العذب المشهور)",
             sheikhName = "صوت نداء متجر بلاي الشهير",
-            subtitle = "نغمة التذكير النبوية الأكثر انتشاراً في المتجر: «صَلِّ عَلَى النَّبِي ﷺ»",
+            subtitle = "نغمة التذكير النبوية الأكثر انتشارًا في المتجر: «صَلِّ عَلَى النَّبِي ﷺ»",
             fullText = "صَلِّ عَلَى النَّبِي",
             rawResId = R.raw.salawat_reminder,
             isBuiltIn = true,
@@ -98,7 +98,7 @@ object SalawatAudioData {
         )
     )
 
-    // أصوات إضافية من تطبيقات المتجر يمكن تنزيلها سحابياً لتوفير المساحة
+    // أصوات إضافية من تطبيقات المتجر يمكن تنزيلها سحابيًا لتوفير المساحة
     val onlineDownloadableVoices: List<SalawatVoiceItem> = listOf(
         SalawatVoiceItem(
             id = 101,
@@ -126,7 +126,7 @@ object SalawatAudioData {
             id = 103,
             title = "صَلِّ عَلَى مُحَمَّد (تنبيه متجر بلاي السريع)",
             sheikhName = "نغمة تنبيه المتجر",
-            subtitle = "نغمة تنبيه صوتية قصيرة جداً ومباشرة (2 ثانية)",
+            subtitle = "نغمة تنبيه صوتية قصيرة جدًا ومباشرة (2 ثانية)",
             fullText = "صَلِّ عَلَى مُحَمَّد",
             rawResId = 0,
             audioUrl = "https://archive.org/download/6_20260613/1.mp3",

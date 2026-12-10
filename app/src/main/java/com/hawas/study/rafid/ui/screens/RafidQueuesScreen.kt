@@ -807,7 +807,7 @@ fun RafidQueuesScreen(
                             text = if (isEnglish) {
                                 "No pending items in the queue right now."
                             } else {
-                                "لا توجد تحميلات معلّقة في الطابور حالياً."
+                                "لا توجد تحميلات معلّقة في الطابور حاليًا."
                             },
                             fontSize = 13.sp,
                             color = palette.textSecondary,

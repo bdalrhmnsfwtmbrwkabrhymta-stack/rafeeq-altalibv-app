@@ -31,7 +31,7 @@ object PdfCompressionEngine {
                 "${sourceFile.nameWithoutExtension}_compressed_${System.currentTimeMillis()}.pdf"
             )
 
-            // إذا قام المستخدم بتنظيم/تدوير/حذف صفحات قبل الضغط، نجهز المستند المعدل أولاً
+            // إذا قام المستخدم بتنظيم/تدوير/حذف صفحات قبل الضغط، نجهز المستند المعدل أولًا
             val workingInputFile: File = if (!organizedPages.isNullOrEmpty()) {
                 val staged = File(
                     PdfEngineHelper.getStudioCacheDir(context),

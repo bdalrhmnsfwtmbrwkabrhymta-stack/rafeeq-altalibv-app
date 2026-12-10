@@ -256,7 +256,7 @@ fun QuickTasksBottomSheet(
                 if (tasks.isEmpty()) {
                     item {
                         Text(
-                            text = "لا توجد مهام حالياً. أضف مهام يومك لتنجز أكثر! 🚀",
+                            text = "لا توجد مهام حاليًا. أضف مهام يومك لتنجز أكثر! 🚀",
                             fontSize = 13.sp,
                             color = TextMuted,
                             modifier = Modifier.padding(vertical = 20.dp)
@@ -343,10 +343,10 @@ fun SmartAssistantBottomSheet(
             Spacer(modifier = Modifier.height(18.dp))
 
             val suggestions = listOf(
-                "📝 لخص لي درساً أو نصاً طويلاً",
+                "📝 لخص لي درسًا أو نصًا طويلًا",
                 "🔍 اشرح لي قاعدة نحوية أو مسألة رياضية",
                 "📅 صمم لي جدول مذاكرة لأسبوع الامتحانات",
-                "💡 اقترح لي أفكاراً لمشروع أو موضوع تعبير"
+                "💡 اقترح لي أفكارًا لمشروع أو موضوع تعبير"
             )
 
             suggestions.forEach { suggestion ->

@@ -97,7 +97,7 @@ fun SmartIrabScreen(
     fun runParsing(deepAi: Boolean) {
         val clean = inputSentence.trim()
         if (clean.isBlank()) {
-            Toast.makeText(context, "اكتب جملة عربية أولاً", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "اكتب جملة عربية أولًا", Toast.LENGTH_SHORT).show()
             return
         }
         val instant = SmartIrabEngine.analyzeOffline(clean)

@@ -26,7 +26,7 @@ data class UserSettings(
     val isBiometricEnabled: Boolean = false,
     val isPinLockEnabled: Boolean = false,
     val isAppLockedByAdmin: Boolean = false,
-    val adminLockMessage: String = "التطبيق مقفل مؤقتاً بواسطة المشرف.",
+    val adminLockMessage: String = "التطبيق مقفل مؤقتًا بواسطة المشرف.",
     val isOnboardingCompleted: Boolean = false,
     val isSetupCompleted: Boolean = false,
     val educationalStage: String = "ثانوي",
@@ -290,7 +290,7 @@ class UserPreferencesRepository(private val context: Context) {
                 isBiometricEnabled = prefs[KEY_IS_BIOMETRIC_ENABLED] ?: false,
                 isPinLockEnabled = prefs[KEY_IS_PIN_LOCK_ENABLED] ?: false,
                 isAppLockedByAdmin = prefs[KEY_IS_APP_LOCKED_ADMIN] ?: false,
-                adminLockMessage = prefs[KEY_ADMIN_LOCK_MESSAGE] ?: "التطبيق مقفل مؤقتاً بواسطة المشرف.",
+                adminLockMessage = prefs[KEY_ADMIN_LOCK_MESSAGE] ?: "التطبيق مقفل مؤقتًا بواسطة المشرف.",
                 isOnboardingCompleted = prefs[KEY_IS_ONBOARDING_COMPLETED] ?: false,
                 isSetupCompleted = prefs[KEY_IS_SETUP_COMPLETED] ?: false,
                 educationalStage = prefs[KEY_EDUCATIONAL_STAGE] ?: "ثانوي",
@@ -816,7 +816,7 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setAppLockedByAdmin(locked: Boolean, message: String = "التطبيق مقفل مؤقتاً بواسطة المشرف.") {
+    suspend fun setAppLockedByAdmin(locked: Boolean, message: String = "التطبيق مقفل مؤقتًا بواسطة المشرف.") {
         context.dataStore.edit { prefs ->
             prefs[KEY_IS_APP_LOCKED_BY_ADMIN] = locked
             prefs[KEY_ADMIN_LOCK_MESSAGE] = message
@@ -909,7 +909,7 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[KEY_EXAM_STRESS_LEVEL] = examStressLevel.coerceIn(0, 100)
             prefs[KEY_EXAM_CONCERN] = examConcern
             prefs[KEY_DAILY_STUDY_MINUTES] = dailyMinutes.coerceIn(15, 300)
-            prefs[KEY_DAILY_GOAL] = "مذاكرة $dailyMinutes دقيقة يومياً • $focusSubject ($selectedCurriculumScope)"
+            prefs[KEY_DAILY_GOAL] = "مذاكرة $dailyMinutes دقيقة يوميًا • $focusSubject ($selectedCurriculumScope)"
             prefs[KEY_PREFERRED_STUDY_SLOT] = preferredStudySlot
             prefs[KEY_TUTOR_PERSONA] = tutorPersona
             prefs[KEY_THEME_PREFERENCE] = themePreference

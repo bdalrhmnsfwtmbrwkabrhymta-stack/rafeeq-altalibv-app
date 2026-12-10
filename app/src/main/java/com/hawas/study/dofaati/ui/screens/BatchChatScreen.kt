@@ -222,7 +222,7 @@ fun BatchChatScreen(
                             color = DofaatiColors.NavyInk
                         )
                         Text(
-                            text = "أنشئ دفعة أو انضم بكود من الشاشة الرئيسية أولاً.",
+                            text = "أنشئ دفعة أو انضم بكود من الشاشة الرئيسية أولًا.",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 13.sp,
                             color = DofaatiColors.SlateMuted,
@@ -286,7 +286,7 @@ fun BatchChatScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "لا توجد رسائل بعد — ابدأ المحادثة أو أرسل تسجيلاً صوتياً حقيقياً لزملائك.",
+                    text = "لا توجد رسائل بعد — ابدأ المحادثة أو أرسل تسجيلًا صوتيًا حقيقيًا لزملائك.",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 13.5.sp,
                     color = DofaatiColors.SlateMuted,
@@ -423,7 +423,7 @@ fun BatchChatScreen(
                 OutlinedTextField(
                     value = noticeInput,
                     onValueChange = { noticeInput = it },
-                    placeholder = { Text("اتركه فارغاً لإزالة التنبيه...", fontFamily = ReadexProFontFamily) },
+                    placeholder = { Text("اتركه فارغًا لإزالة التنبيه...", fontFamily = ReadexProFontFamily) },
                     modifier = Modifier.fillMaxWidth()
                 )
             },

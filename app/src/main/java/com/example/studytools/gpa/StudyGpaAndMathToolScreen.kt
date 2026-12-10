@@ -354,7 +354,7 @@ fun StudyGpaAndMathToolScreen(
                                     text = if (convertedValue != null) {
                                         "النتيجة: ${String.format(Locale.US, "%.6g", convertedValue)} ${unitCategory.units[toUnitIndex]}"
                                     } else {
-                                        "أدخل رقماً صحيحاً للتحويل"
+                                        "أدخل رقمًا صحيحًا للتحويل"
                                     },
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -417,7 +417,7 @@ private fun scoreToGpa4(pct: Double): Double = when {
 
 private fun gradeLetterAr(pct: Double): String = when {
     pct >= 90.0 -> "امتياز"
-    pct >= 80.0 -> "جيد جداً"
+    pct >= 80.0 -> "جيد جدًا"
     pct >= 70.0 -> "جيد"
     pct >= 60.0 -> "مقبول"
     else -> "ضعيف"

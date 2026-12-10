@@ -50,7 +50,7 @@ data class OpenMaicBoardSession(
  * ينسق بين ثلاثة وكلاء متعاونين (Multi-Agent Classroom):
  * 1. وكيل استخلاص PDF عبر Android PdfRenderer + PDFBox + ML Kit OCR.
  * 2. وكيل الشرح والرسم الهندسي/الفيزيائي على لوحة المربعات (بالأزرق الملكي والذهبي والأخضر).
- * 3. وكيل التلخيص والخرائط الذهنية وجدول المراجعة المرتبط تلقائياً بقسم «مهامي».
+ * 3. وكيل التلخيص والخرائط الذهنية وجدول المراجعة المرتبط تلقائيًا بقسم «مهامي».
  */
 class OpenMaicPdfBoardEngine(
     private val geminiClient: FahimGeminiClient = FahimGeminiClient(),
@@ -154,7 +154,7 @@ class OpenMaicPdfBoardEngine(
                         append("\n\nنص صفحة الكتاب:\n").append(pageContextText)
                     }
                 },
-                systemInstruction = "أنت نظام OpenMAIC + Excalidraw. أرجع JSON صالحاً بالخطوات وعناصر الرسم excalidrawElements.",
+                systemInstruction = "أنت نظام OpenMAIC + Excalidraw. أرجع JSON صالحًا بالخطوات وعناصر الرسم excalidrawElements.",
                 imageBytesBase64 = pageImageBase64,
                 temperature = 0.3f,
                 responseMimeType = "application/json"
@@ -188,7 +188,7 @@ class OpenMaicPdfBoardEngine(
         val systemInstruction = """
             أنت نظام الفصول التفاعلية متعدد الوكلاء (OpenMAIC Multi-Agent Engine) داخل تطبيق «متعلم».
             انسق مخرجات 3 وكلاء (وكيل الشرح والرسم الهندسي/الفيزيائي، وكيل الخريطة الذهنية، ووكيل جدول المراجعة) بالـ $dialectPrompt.
-            أرجع JSON صالحاً فقط بدون أي نص خارجي أو علامات ```json بالصيغة:
+            أرجع JSON صالحًا فقط بدون أي نص خارجي أو علامات ```json بالصيغة:
             {
               "topicTitle": "عنوان الدرس المختصر",
               "sceneType": "SHADED_CIRCLES_RECT | RIGHT_TRIANGLE_PYTHAGORAS | CIRCLE_PROPERTIES | COORDINATE_GRAPH | PHYSICS_FORCE_MOTION",
@@ -308,8 +308,8 @@ class OpenMaicPdfBoardEngine(
                 ?.take(72)
                 ?: "مفاهيم صفحة $pageNum من ${pdfDoc.displayName}"
             val introSpeech = when (dialect) {
-                FahimDialect.EGYPTIAN -> "أهلاً بك يا بطل في صفحة $pageNum من ملف ${pdfDoc.displayName}. خلينا نبسط الفكرة الأساسية على السبورة خطوة بخطوة: $snippet"
-                FahimDialect.FUSHA -> "مرحباً بك في الصفحة رقم $pageNum من ملف ${pdfDoc.displayName}. سنقوم الآن بشرح المفاهيم الأساسية ورسمها على السبورة: $snippet"
+                FahimDialect.EGYPTIAN -> "أهلًا بك يا بطل في صفحة $pageNum من ملف ${pdfDoc.displayName}. خلينا نبسط الفكرة الأساسية على السبورة خطوة بخطوة: $snippet"
+                FahimDialect.FUSHA -> "مرحبًا بك في الصفحة رقم $pageNum من ملف ${pdfDoc.displayName}. سنقوم الآن بشرح المفاهيم الأساسية ورسمها على السبورة: $snippet"
             }
             val pageStep = WhiteboardStep(
                 index = 0,

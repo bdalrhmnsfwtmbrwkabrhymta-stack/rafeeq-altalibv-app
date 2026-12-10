@@ -220,7 +220,7 @@ fun DofaatiHubScreen(
                                     fontSize = 14.sp
                                 )
                                 Text(
-                                    text = "تواصل فورياً مع زملاء صفّك وتبادلوا الصور والملخصات والأسئلة",
+                                    text = "تواصل فوريًا مع زملاء صفّك وتبادلوا الصور والملخصات والأسئلة",
                                     color = Color(0xFFE0E7FF),
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 11.sp
@@ -1013,7 +1013,7 @@ private fun HubSchedulePreviewCard(
 ) {
     val upcomingSummary = remember(events) {
         if (events.isEmpty()) {
-            "لا توجد مواعيد أو امتحانات مجدولة بعد. أضف موعدك يدوياً أو صوّر الجدول."
+            "لا توجد مواعيد أو امتحانات مجدولة بعد. أضف موعدك يدويًا أو صوّر الجدول."
         } else {
             events.take(3).joinToString(" • ") { "${it.title} (${it.dayAndTime})" }
         }
@@ -1067,7 +1067,7 @@ private fun HubUpdatesAndAdminCard(
         if (batch == null) {
             HubEmptySectionCard(
                 title = "لا توجد مستجدات",
-                subtitle = "أنشئ دفعة أولاً لإرسال الإعلانات المثبتة وإدارة طلبات الانضمام."
+                subtitle = "أنشئ دفعة أولًا لإرسال الإعلانات المثبتة وإدارة طلبات الانضمام."
             )
             return@Column
         }
@@ -1141,7 +1141,7 @@ private fun HubExamsSuiteCard(
         )
         ExamActionSuiteRow(
             title = "بنك الأسئلة ($totalBankCount سؤال)",
-            subtitle = "إضافة أسئلة يدوياً أو استيرادها من PDF مع التفسير",
+            subtitle = "إضافة أسئلة يدويًا أو استيرادها من PDF مع التفسير",
             icon = Icons.Default.Storage,
             accent = DofaatiColors.RoyalBlueDark,
             testTag = "btn_open_question_bank",

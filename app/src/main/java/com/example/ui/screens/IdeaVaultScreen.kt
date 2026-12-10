@@ -259,9 +259,9 @@ fun IdeaVaultScreen(
                         title = if (searchQuery.isNotBlank() || selectedCategoryFilter != "الكل" || onlyFavorites) {
                             "لا توجد أفكار مطابقة للتصفية"
                         } else {
-                            "مخزن الأفكار فارغ حالياً"
+                            "مخزن الأفكار فارغ حاليًا"
                         },
-                        message = "سجل أي فكرة مشروع أو بحث أو فكرة دراسية تطرأ على ذهنك فوراً.",
+                        message = "سجل أي فكرة مشروع أو بحث أو فكرة دراسية تطرأ على ذهنك فورًا.",
                         actionLabel = "أضف أول فكرة الآن",
                         onAction = { showAddDialog = true },
                         accent = Color(0xFFB45309),
@@ -767,7 +767,7 @@ fun IdeaEditDialog(
                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
-                            putExtra(RecognizerIntent.EXTRA_PROMPT, "تحدث لتسجيل فكرتك صوتياً...")
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, "تحدث لتسجيل فكرتك صوتيًا...")
                         }
                         try {
                             speechLauncher.launch(intent)

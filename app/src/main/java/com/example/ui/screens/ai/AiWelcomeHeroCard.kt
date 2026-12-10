@@ -147,7 +147,7 @@ fun AiWelcomeHeroCard(
                     ) {
                         Icon(Icons.Default.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (isEnglish) "Clarify a Difficult Concept 💡✨" else "اشرح لي مفهوماً أو مسألة صعبة الآن 💡✨", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(if (isEnglish) "Clarify a Difficult Concept 💡✨" else "اشرح لي مفهومًا أو مسألة صعبة الآن 💡✨", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 else -> {

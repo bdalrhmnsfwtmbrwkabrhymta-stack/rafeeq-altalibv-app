@@ -125,7 +125,7 @@ fun OnlineMuezzinBankDialog(
                         text = if (isEnglish)
                             "Download high-clarity adhan recitals directly to your device. Plays reliably offline at prayer times!"
                         else
-                            "نزّل أصوات أذان الحرم المكي، والمدني، والأقصى، والمقيمين بجودة كريستالية نقية لتشغيلها تلقائياً بدون إنترنت عند كل صلاة.",
+                            "نزّل أصوات أذان الحرم المكي، والمدني، والأقصى، والمقيمين بجودة كريستالية نقية لتشغيلها تلقائيًا بدون إنترنت عند كل صلاة.",
                         fontSize = 11.5.sp,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(10.dp)

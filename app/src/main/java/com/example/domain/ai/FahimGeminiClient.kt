@@ -19,7 +19,7 @@ data class GeminiConnectionTestResult(
 
 /**
  * عميل Gemini API الموحد والمصحح لـ «متعلم»:
- * - ينظف المفتاح تلقائياً عبر .trim() وإزالة الأسطر والمسافات الزائدة.
+ * - ينظف المفتاح تلقائيًا عبر .trim() وإزالة الأسطر والمسافات الزائدة.
  * - يستخدم المسار القياسي v1beta مع نموذج gemini-2.5-flash وتبديل تلقائي (Fallback) إلى gemini-2.0-flash عند خطأ 404 أو 429.
  * - مهلة اتصال 60 ثانية لضمان عدم انقطاع الردود الدراسية الطويلة أو تحليل صور PDF.
  * - ينظف ردود JSON من علامات الماركداون (```json و ```) قبل التحليل.
@@ -92,7 +92,7 @@ class FahimGeminiClient(
             return@withContext GeminiConnectionTestResult(
                 isSuccess = false,
                 modelUsed = FahimConfig.PRIMARY_MODEL,
-                messageAr = "أدخل مفتاح Gemini API أولاً ثم اضغط اختبار الاتصال."
+                messageAr = "أدخل مفتاح Gemini API أولًا ثم اضغط اختبار الاتصال."
             )
         }
 

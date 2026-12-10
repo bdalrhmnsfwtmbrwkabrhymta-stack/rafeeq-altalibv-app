@@ -496,12 +496,12 @@ fun QuranScreen(
             QuranTab.SURAHS -> listOf(
                 if (isEnglish) "Holy" else "ٱلْقُرْآنُ",
                 if (isEnglish) "Quran" else "ٱلْكَرِيمُ",
-                if (isEnglish) "30 Blessed Ajza • 114 Surahs" else "٣٠ جزءاً مباركاً • ١١٤ سورة"
+                if (isEnglish) "30 Blessed Ajza • 114 Surahs" else "٣٠ جزءًا مباركًا • ١١٤ سورة"
             )
             QuranTab.JUZ -> listOf(
                 if (isEnglish) "Quran" else "أَجْزَاءُ",
                 if (isEnglish) "Ajza (30)" else "ٱلْقُرْآنِ",
-                if (isEnglish) "30 Sequential Ajza • 604 Mushaf Pages" else "٣٠ جزءاً مرتبة بالتسلسل • ٦٠٤ صفحات"
+                if (isEnglish) "30 Sequential Ajza • 604 Mushaf Pages" else "٣٠ جزءًا مرتبة بالتسلسل • ٦٠٤ صفحات"
             )
             QuranTab.AUDIO -> listOf(
                 if (isEnglish) "Audio" else "التِّلَاوَاتُ",

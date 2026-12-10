@@ -374,7 +374,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return enteredPin == currentPin
     }
 
-    fun setAppLockedByAdmin(locked: Boolean, message: String = "التطبيق مقفل مؤقتاً بواسطة المشرف.") {
+    fun setAppLockedByAdmin(locked: Boolean, message: String = "التطبيق مقفل مؤقتًا بواسطة المشرف.") {
         viewModelScope.launch {
             prefsRepo.setAppLockedByAdmin(locked, message)
         }
@@ -802,7 +802,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             totalEstimatedStudyHours = prefs.dailyAvailableHours * 7,
             days = daysList,
             subjectAllocations = allocations,
-            highYieldTips = listOf("ابدأ بالمادة الأكثر صعوبة بعد الفجر", "حل أسئلة الامتحانات السابقة أولاً بأول", "استخدم بطاقات التكرار المتباعد للمفاهيم الأساسية"),
+            highYieldTips = listOf("ابدأ بالمادة الأكثر صعوبة بعد الفجر", "حل أسئلة الامتحانات السابقة أولًا بأول", "استخدم بطاقات التكرار المتباعد للمفاهيم الأساسية"),
             rawResponseText = ""
         )
     }
@@ -1462,7 +1462,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 aiChatMessages.value = current
                 soundManager.playSuccess()
             } catch (e: Exception) {
-                current.add(Pair(false, "عذراً، حدث خطأ أثناء الاتصال بنموذج الذكاء الاصطناعي: ${e.localizedMessage ?: "تحقق من اتصالك بالإنترنت"}"))
+                current.add(Pair(false, "عذرًا، حدث خطأ أثناء الاتصال بنموذج الذكاء الاصطناعي: ${e.localizedMessage ?: "تحقق من اتصالك بالإنترنت"}"))
                 aiChatMessages.value = current
                 soundManager.playError()
             } finally {
@@ -1522,7 +1522,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     soundManager.playError()
                 }
             } catch (e: Exception) {
-                current.add(Pair(false, "عذراً، حدث خطأ: ${e.localizedMessage ?: "تحقق من الاتصال بالإنترنت"}"))
+                current.add(Pair(false, "عذرًا، حدث خطأ: ${e.localizedMessage ?: "تحقق من الاتصال بالإنترنت"}"))
                 aiChatMessages.value = current
                 soundManager.playError()
             } finally {
@@ -1764,7 +1764,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             db.taskDao().insertTask(
                 TaskEntity(
                     title = if (rawLabel.contains(row.durationOrDetail)) rawLabel else "$rawLabel (${row.timeOrDay})",
-                    description = "مضاف تلقائياً من ${table.title} • المدة: ${row.durationOrDetail}",
+                    description = "مضاف تلقائيًا من ${table.title} • المدة: ${row.durationOrDetail}",
                     subjectId = subjectId,
                     dueDateMillis = tomorrowDueMillis,
                     priority = "HIGH",
@@ -1990,7 +1990,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             if (isGuestMode.value) {
-                onResult(true, "أنت حالياً في وضع التجربة المحلي.")
+                onResult(true, "أنت حاليًا في وضع التجربة المحلي.")
                 return@launch
             }
             val cloudProfile = firestoreRepo.fetchStudentOnboardingProfile().getOrNull()
@@ -2019,7 +2019,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 soundManager.playSuccess()
                 onResult(true, "تم استرجاع حسابك السحابي بنجاح يا ${cloudProfile.displayName} 👋")
             } else {
-                onResult(false, "سجّل الدخول بحساب Google أولاً لاسترجاع بياناتك السحابية.")
+                onResult(false, "سجّل الدخول بحساب Google أولًا لاسترجاع بياناتك السحابية.")
             }
         }
     }
@@ -2197,7 +2197,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 syncDailyPrayerTimes(forceReschedule = true)
                 onResult(true, "${loc.cityName}، ${loc.countryName}")
             } else {
-                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "فشل تحديد الموقع تلقائياً")
+                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "فشل تحديد الموقع تلقائيًا")
             }
         }
     }
@@ -2516,7 +2516,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
                 isAuthLoading.value = false
                 val savedName = userSettings.value.userName.ifBlank { profile.displayName ?: "طالب متعلم" }
-                onResult(true, "أهلاً بعودتك يا $savedName! تم تسجيل الدخول بنجاح")
+                onResult(true, "أهلًا بعودتك يا $savedName! تم تسجيل الدخول بنجاح")
             }.onFailure { err ->
                 isAuthLoading.value = false
                 val msg = err.localizedMessage?.takeIf { it.isNotBlank() }
@@ -2809,9 +2809,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             onResult(
                 true,
                 if (cloudSynced) {
-                    "أهلاً بك يا $cleanName! تم حفظ بياناتك بنجاح"
+                    "أهلًا بك يا $cleanName! تم حفظ بياناتك بنجاح"
                 } else {
-                    "أهلاً بك يا $cleanName! بياناتك اتحفظت على جهازك، وهتتزامن مع السحابة لما تضغط «مزامنة» والنت يكون راجع."
+                    "أهلًا بك يا $cleanName! بياناتك اتحفظت على جهازك، وهتتزامن مع السحابة لما تضغط «مزامنة» والنت يكون راجع."
                 }
             )
         }
@@ -2844,7 +2844,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             res.onSuccess {
                 onResult(true, "تم إعادة إرسال رابط التحقق إلى بريدك الإلكتروني بنجاح")
             }.onFailure { err ->
-                onResult(false, err.localizedMessage ?: "تعذر إعادة إرسال رابط التحقق حالياً.")
+                onResult(false, err.localizedMessage ?: "تعذر إعادة إرسال رابط التحقق حاليًا.")
             }
         }
     }
@@ -2867,7 +2867,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     onResult(false, "لم يتم تفعيل الرابط بعد. افتح رسالة Firebase في بريدك واضغط على الرابط ثم أعد المحاولة.")
                 }
             }.onFailure { err ->
-                onResult(false, err.localizedMessage ?: "تعذر التحقق من حالة البريد حالياً.")
+                onResult(false, err.localizedMessage ?: "تعذر التحقق من حالة البريد حاليًا.")
             }
         }
     }
@@ -2922,9 +2922,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 isAuthLoading.value = false
                 val savedName = userSettings.value.userName.ifBlank { outcome.profile.displayName ?: "طالب متعلم" }
                 val welcomeMsg = if (isReturningAccount) {
-                    "أهلاً بعودتك يا $savedName! تم تسجيل الدخول بنجاح"
+                    "أهلًا بعودتك يا $savedName! تم تسجيل الدخول بنجاح"
                 } else {
-                    "أهلاً بك يا ${outcome.profile.displayName ?: "طالب متعلم"}! أكمل رقم الموبايل والبيانات الدراسية للمتابعة"
+                    "أهلًا بك يا ${outcome.profile.displayName ?: "طالب متعلم"}! أكمل رقم الموبايل والبيانات الدراسية للمتابعة"
                 }
                 onResult(true, welcomeMsg)
             }.onFailure { err ->
@@ -3078,7 +3078,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val uid = firebaseAuthRepo.currentUidOrNull()
             if (uid.isNullOrBlank()) {
-                onResult(false, "يرجى تسجيل الدخول بحساب Google أولاً للمزامنة السحابية.")
+                onResult(false, "يرجى تسجيل الدخول بحساب Google أولًا للمزامنة السحابية.")
                 return@launch
             }
             firestoreSyncState.value = firestoreSyncState.value.copy(isSyncing = true, error = null)
@@ -3111,7 +3111,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val uid = firebaseAuthRepo.currentUidOrNull()
             if (uid.isNullOrBlank()) {
-                onResult(false, "يرجى تسجيل الدخول بحساب Google أولاً لاسترجاع البيانات.")
+                onResult(false, "يرجى تسجيل الدخول بحساب Google أولًا لاسترجاع البيانات.")
                 return@launch
             }
             firestoreSyncState.value = firestoreSyncState.value.copy(isSyncing = true, error = null)
@@ -3236,7 +3236,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         hoursPerDay: Int,
         focusStyle: String = "متوازن"
     ) {
-        val prompt = "ضع خطة دراسية مركزة لمادة $subject لمدة $daysAvailable أيام بمعدل $hoursPerDay ساعات يومياً بأسلوب $focusStyle."
+        val prompt = "ضع خطة دراسية مركزة لمادة $subject لمدة $daysAvailable أيام بمعدل $hoursPerDay ساعات يوميًا بأسلوب $focusStyle."
         sendMessageToAi(prompt)
     }
 

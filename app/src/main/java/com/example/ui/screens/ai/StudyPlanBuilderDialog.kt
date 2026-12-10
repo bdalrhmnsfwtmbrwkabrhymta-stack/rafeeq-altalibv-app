@@ -129,7 +129,7 @@ fun StudyPlanBuilderDialog(
                         placeholder = {
                             Text(
                                 if (isEnglish) "Or enter another subject/course..."
-                                else "أو اكتب اسماً آخر للمادة أو المنهج..."
+                                else "أو اكتب اسمًا آخر للمادة أو المنهج..."
                             )
                         },
                         modifier = Modifier
@@ -183,7 +183,7 @@ fun StudyPlanBuilderDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (isEnglish) "Daily Study Hours:" else "ساعات المذاكرة المتاحة يومياً:",
+                            text = if (isEnglish) "Daily Study Hours:" else "ساعات المذاكرة المتاحة يوميًا:",
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )

@@ -337,7 +337,7 @@ fun PdfCompressionOrganizeScreen(
                 }
             }
 
-            // 2. بطاقات مستويات الضغط الثلاث (رأسياً بمسافة 12.dp عبر LazyVerticalGrid verticalArrangement)
+            // 2. بطاقات مستويات الضغط الثلاث (رأسيًا بمسافة 12.dp عبر LazyVerticalGrid verticalArrangement)
             CompressionLevel.entries.forEach { level ->
                 item(span = { GridItemSpan(3) }) {
                     val isSelected = level == selectedLevel

@@ -423,7 +423,7 @@ fun PdfStudioHubScreen(
                 }
             }
 
-            // 4. قسم «الملفات المفتوحة مؤخراً» في الأسفل مطابق للصورة (1)
+            // 4. قسم «الملفات المفتوحة مؤخرًا» في الأسفل مطابق للصورة (1)
             item {
                 Row(
                     modifier = Modifier
@@ -444,7 +444,7 @@ fun PdfStudioHubScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "الملفات المفتوحة مؤخراً",
+                        text = "الملفات المفتوحة مؤخرًا",
                         style = PdfTypography.uiTitle(18.sp, FontWeight.Bold),
                         color = PdfStudioColors.titleText()
                     )
@@ -465,13 +465,13 @@ fun PdfStudioHubScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "لا توجد ملفات مفتوحة مؤخراً بعد",
+                                text = "لا توجد ملفات مفتوحة مؤخرًا بعد",
                                 style = PdfTypography.uiTitle(14.sp),
                                 color = PdfStudioColors.titleText()
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "اضغط على «استيراد ملف من الجهاز» لبدء المذاكرة وحفظ صفحتك تلقائياً",
+                                text = "اضغط على «استيراد ملف من الجهاز» لبدء المذاكرة وحفظ صفحتك تلقائيًا",
                                 style = PdfTypography.uiBody(12.sp),
                                 color = PdfStudioColors.subtitleText()
                             )

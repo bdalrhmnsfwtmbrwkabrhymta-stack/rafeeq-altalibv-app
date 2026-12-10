@@ -93,7 +93,7 @@ fun EnglishInteractiveLessonScreen(
             EnglishCurriculumRepository.recordMistake(
                 context = context,
                 frontText = currentSlide.expectedAnswer,
-                arabicExplanation = "خطأ في النطق: نطقت «$spoken» بدلاً من «${currentSlide.expectedAnswer}»",
+                arabicExplanation = "خطأ في النطق: نطقت «$spoken» بدلًا من «${currentSlide.expectedAnswer}»",
                 userSpeechLog = spoken
             )
         }

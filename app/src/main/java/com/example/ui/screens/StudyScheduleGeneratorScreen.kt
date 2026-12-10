@@ -127,7 +127,7 @@ fun StudyScheduleGeneratorScreen(
                                         }
                                         append("\n")
                                     }
-                                    append("💡 *نصيحة للتفوق:* الالتزام والاستمرارية سر النجاح والدرجات العلا دائماً! 🤲\n\n")
+                                    append("💡 *نصيحة للتفوق:* الالتزام والاستمرارية سر النجاح والدرجات العلا دائمًا! 🤲\n\n")
                                     append("📲 صادر من تطبيق *متعلم* 🎓")
                                 }.toString()
 
@@ -785,7 +785,7 @@ fun PreferencesTab(
                     ) {
                         Text(if (isEnglish) "2 hrs (Light)" else "2 س (خفيف)", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(if (isEnglish) "6 hrs (Balanced)" else "6 س (متوازن)", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (isEnglish) "12 hrs (Full-time)" else "12 س (مكثف جداً)", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (isEnglish) "12 hrs (Full-time)" else "12 س (مكثف جدًا)", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

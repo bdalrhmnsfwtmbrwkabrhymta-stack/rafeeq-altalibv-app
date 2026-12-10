@@ -176,7 +176,7 @@ fun PomodoroStrictAppLockSection(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "🚫 تم صد محاولة فتح «${lastBlockedApp ?: ""}» وإغلاقه فوراً لأن وقت المؤقت لم ينتهِ بعد!",
+                        text = "🚫 تم صد محاولة فتح «${lastBlockedApp ?: ""}» وإغلاقه فورًا لأن وقت المؤقت لم ينتهِ بعد!",
                         color = Color(0xFF991B1B),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -276,7 +276,7 @@ fun PomodoroStrictAppLockSection(
                                 text = if (isStrictEnforcedNow) {
                                     "🔒 القفل نشط الآن — ممنوع فتح التطبيقات أو إيقاف المؤقت حتى ينتهي الوقت!"
                                 } else {
-                                    "حدد التطبيقات التي تُغلق فوراً ولا تفتح بأي طريقة حتى ينتهي المؤقت"
+                                    "حدد التطبيقات التي تُغلق فورًا ولا تفتح بأي طريقة حتى ينتهي المؤقت"
                                 },
                                 fontSize = 12.sp,
                                 color = if (isStrictEnforcedNow) Color(0xFFB91C1C) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -458,7 +458,7 @@ fun PomodoroStrictAppLockSection(
                                 PermissionStepRow(
                                     stepNumber = "2",
                                     title = "إذن الظهور فوق التطبيقات الأخرى",
-                                    subtitle = "عرض شاشة الحظر الكاملة فوراً فوق التطبيق المحظور",
+                                    subtitle = "عرض شاشة الحظر الكاملة فورًا فوق التطبيق المحظور",
                                     isGranted = hasOverlayPermission,
                                     accentColor = accentColor,
                                     onClick = { AppFocusManager.openOverlaySettings(context) }
@@ -506,7 +506,7 @@ fun PomodoroStrictAppLockSection(
                                 text = {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(
-                                            text = "في أنظمة Android 13 وما فوق، يقيد النظام تفعيل إمكانية الوصول أو بيانات الاستخدام للتطبيقات المثبتة خارج المتجر حتى تسمح بها يدوياً لمرة واحدة فقط:",
+                                            text = "في أنظمة Android 13 وما فوق، يقيد النظام تفعيل إمكانية الوصول أو بيانات الاستخدام للتطبيقات المثبتة خارج المتجر حتى تسمح بها يدويًا لمرة واحدة فقط:",
                                             fontSize = 13.sp,
                                             color = Color(0xFF1E293B),
                                             fontWeight = FontWeight.SemiBold
@@ -646,7 +646,7 @@ fun PomodoroStrictAppLockSection(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "يمنع الدخول إلى إعدادات الهاتف لإيقاف التطبيق إجبارياً أثناء جلسة التركيز",
+                                        text = "يمنع الدخول إلى إعدادات الهاتف لإيقاف التطبيق إجباريًا أثناء جلسة التركيز",
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -755,7 +755,7 @@ fun PomodoroAppPickerDialog(
                             text = if (isStrictEnforcedNow) {
                                 "المؤقت يعمل الآن: يمكنك إضافة تطبيقات جديدة للقفل، ولا يمكن فك قفل أي تطبيق حتى ينتهي الوقت"
                             } else {
-                                "التطبيقات المحددة لن تفتح أبداً طوال فترة تشغيل مؤقت البومودورو"
+                                "التطبيقات المحددة لن تفتح أبدًا طوال فترة تشغيل مؤقت البومودورو"
                             },
                             fontSize = 12.sp,
                             color = if (isStrictEnforcedNow) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -868,7 +868,7 @@ fun PomodoroAppPickerDialog(
                     shape = RoundedCornerShape(8.dp)
                 ) {
                     Text(
-                        text = "🛡️ القائمة البيضاء الإجبارية: تطبيق متعلم، تطبيق الهاتف والمكالمات الطارئة، والشاشة الرئيسية مستثناة دائماً لحمايتك.",
+                        text = "🛡️ القائمة البيضاء الإجبارية: تطبيق متعلم، تطبيق الهاتف والمكالمات الطارئة، والشاشة الرئيسية مستثناة دائمًا لحمايتك.",
                         fontSize = 10.5.sp,
                         color = Color(0xFF166534),
                         fontWeight = FontWeight.SemiBold,
@@ -1134,7 +1134,7 @@ fun StrictLockBlockedActionDialog(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("حسناً، سأواصل المذاكرة حتى ينتهي الوقت 💪", fontWeight = FontWeight.Bold)
+                Text("حسنًا، سأواصل المذاكرة حتى ينتهي الوقت 💪", fontWeight = FontWeight.Bold)
             }
         }
     )

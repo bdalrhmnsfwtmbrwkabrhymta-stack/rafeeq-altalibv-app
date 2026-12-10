@@ -254,7 +254,7 @@ fun NotificationReliabilityCheckScreen(
                 val isWarning = volumeResult.healthStatus == HealthStatus.RESTRICTED
                 ChecklistItemCard(
                     title = "فحص مستوى صوت المنبه (STREAM_ALARM)",
-                    description = "فحص هل صوت المنبه مكتوم أو منخفض — السبب الأكثر شيوعاً لشكوى «الأذان مابيسمعش» رغم تفعيل الإشعارات.",
+                    description = "فحص هل صوت المنبه مكتوم أو منخفض — السبب الأكثر شيوعًا لشكوى «الأذان مابيسمعش» رغم تفعيل الإشعارات.",
                     statusMessage = volumeResult.descriptionMessage,
                     isPass = isOk,
                     isWarning = isWarning,

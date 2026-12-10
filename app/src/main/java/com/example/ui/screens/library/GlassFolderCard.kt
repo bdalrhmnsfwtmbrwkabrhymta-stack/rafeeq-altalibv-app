@@ -701,7 +701,7 @@ fun GlassEmptyStateCard(
                     color = if (palette.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
                 ) {
                     Text(
-                        text = "المصدر المعتمد: وزارة التربية والتعليم المصرية — جميع الروابط تُضاف بعد توثيقها رسمياً.",
+                        text = "المصدر المعتمد: وزارة التربية والتعليم المصرية — جميع الروابط تُضاف بعد توثيقها رسميًا.",
                         fontFamily = StudyLibraryTypography.BodyFont,
                         fontSize = 11.sp,
                         color = palette.inkSecondary,

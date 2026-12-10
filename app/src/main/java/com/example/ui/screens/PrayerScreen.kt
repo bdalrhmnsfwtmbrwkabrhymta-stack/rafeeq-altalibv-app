@@ -501,7 +501,7 @@ fun PrayerScreen(
                                         .size(19.dp)
                                 )
                                 Text(
-                                    text = "كل أدوات الصلاة والحفظ هنا في مكان واحد، وإذا احتجت شرحاً إضافياً اضغط علامة المعلومات بالأعلى.",
+                                    text = "كل أدوات الصلاة والحفظ هنا في مكان واحد، وإذا احتجت شرحًا إضافيًا اضغط علامة المعلومات بالأعلى.",
                                     fontFamily = CairoFontFamily,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Medium,
@@ -1708,7 +1708,7 @@ fun AzanAndMuezzinTabContent(
                             fontSize = 13.sp
                         )
                         Text(
-                            text = if (userSettings.isAdhanFullAudio) (if (isEnglish) "Full Adhan recital plays" else "يتم تشغيل التكبير والأذان كاملاً")
+                            text = if (userSettings.isAdhanFullAudio) (if (isEnglish) "Full Adhan recital plays" else "يتم تشغيل التكبير والأذان كاملًا")
                             else (if (isEnglish) "Short notification chime" else "نغمة تنبيه هادئة ومختصرة"),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1730,13 +1730,13 @@ fun AzanAndMuezzinTabContent(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isEnglish) "Auto-Mute Device on Adhan Time 🔇" else "كتم الصوت تلقائياً عند دخول وقت الأذان 🔇",
+                            text = if (isEnglish) "Auto-Mute Device on Adhan Time 🔇" else "كتم الصوت تلقائيًا عند دخول وقت الأذان 🔇",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
                         Text(
-                            text = if (userSettings.isAutoMuteDuringAdhan) (if (isEnglish) "Automatically mutes media & Adhan audio at prayer time" else "يكتم الصوت تلقائياً فور دخول وقت الصلاة أو الضغط على زر الكتم")
-                            else (if (isEnglish) "Manual mute via screen button or volume keys" else "يمكنك أيضاً كتم الصوت فوراً بزر الكتم أو أزرار الصوت الجانبية"),
+                            text = if (userSettings.isAutoMuteDuringAdhan) (if (isEnglish) "Automatically mutes media & Adhan audio at prayer time" else "يكتم الصوت تلقائيًا فور دخول وقت الصلاة أو الضغط على زر الكتم")
+                            else (if (isEnglish) "Manual mute via screen button or volume keys" else "يمكنك أيضًا كتم الصوت فورًا بزر الكتم أو أزرار الصوت الجانبية"),
                             fontSize = 11.5.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1761,7 +1761,7 @@ fun AzanAndMuezzinTabContent(
                         com.example.domain.prayer.AdhanPlaybackService.stop(context)
                         azanAudioPlayer.stopAudio()
                         onPreviewVoiceChange(null)
-                        Toast.makeText(context, "تم كتم صوت الأذان والتنبيهات فوراً 🔇", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "تم كتم صوت الأذان والتنبيهات فورًا 🔇", Toast.LENGTH_SHORT).show()
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier

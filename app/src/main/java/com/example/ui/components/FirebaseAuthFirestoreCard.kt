@@ -91,7 +91,7 @@ fun FirebaseAuthFirestoreCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = if (firebaseUser != null) "الحساب متصل بالسحابة ويتم حفظ البيانات تلقائياً"
+                        text = if (firebaseUser != null) "الحساب متصل بالسحابة ويتم حفظ البيانات تلقائيًا"
                         else "سجّل الدخول بحساب Google لحفظ ومزامنة بياناتك",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -314,7 +314,7 @@ fun FirebaseAuthFirestoreCard(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "قم بتسجيل الدخول لتأمين كافة مهامك، ملخصات المواد، وجداول الحصص تلقائياً واستعادتها في أي وقت.",
+                            text = "قم بتسجيل الدخول لتأمين كافة مهامك، ملخصات المواد، وجداول الحصص تلقائيًا واستعادتها في أي وقت.",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 16.sp

@@ -352,7 +352,7 @@ fun AdminChatInspectorScreen(
 
                                             if (msg.isDeleted) {
                                                 Text(
-                                                    text = "تم حذف هذه الرسالة إدارياً (مخفية عن المستخدمين)",
+                                                    text = "تم حذف هذه الرسالة إداريًا (مخفية عن المستخدمين)",
                                                     style = typography.bodySmall.copy(fontStyle = FontStyle.Italic),
                                                     color = colorScheme.error
                                                 )

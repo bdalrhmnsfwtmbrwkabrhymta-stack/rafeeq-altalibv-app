@@ -1128,7 +1128,7 @@ object AppFocusManager {
                             "درع قفل التطبيقات الفوري 🔒",
                             NotificationManager.IMPORTANCE_HIGH
                         ).apply {
-                            description = "يظهر شاشة القفل الصارم فوراً عند محاولة فتح تطبيق محظور أثناء المذاكرة"
+                            description = "يظهر شاشة القفل الصارم فورًا عند محاولة فتح تطبيق محظور أثناء المذاكرة"
                             setSound(null, null)
                             enableVibration(true)
                             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC

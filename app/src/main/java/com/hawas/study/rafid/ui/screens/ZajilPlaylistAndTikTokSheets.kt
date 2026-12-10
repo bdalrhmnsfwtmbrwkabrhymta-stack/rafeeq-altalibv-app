@@ -92,7 +92,7 @@ internal enum class ZajilPlaylistQuality(
     Q480("pl_480", 480, false, "mp4", "الأفضل حتى 480p", "Best up to 480p"),
     Q360("pl_360", 360, false, "mp4", "الأفضل حتى 360p", "Best up to 360p"),
     Q240("pl_240", 240, false, "mp4", "240p (توفير البيانات)", "240p (Data Saver)"),
-    Q144("pl_144", 144, false, "mp4", "144p (أقل استهلاكاً للبيانات)", "144p (Lowest Data)"),
+    Q144("pl_144", 144, false, "mp4", "144p (أقل استهلاكًا للبيانات)", "144p (Lowest Data)"),
     AUDIO("pl_audio", null, true, "m4a", "صوت فقط • M4A", "Audio only (M4A)"),
     AUDIO_MP3("pl_audio_mp3", null, true, "mp3", "صوت فقط • MP3", "Audio only (MP3)")
 }
@@ -153,7 +153,7 @@ private fun prepareTikTokDisplayFormats(
             index == 2 || h in 480..699 -> "480p"
             index == 3 || h in 300..479 -> if (isEnglish) "360p (Data Saver)" else "360p (توفير البيانات)"
             h in 200..299 || index == 4 -> "240p"
-            else -> if (isEnglish) "144p (Lowest Data)" else "144p (أقل استهلاكاً للبيانات)"
+            else -> if (isEnglish) "144p (Lowest Data)" else "144p (أقل استهلاكًا للبيانات)"
         }
         opt.copy(
             label = standardLabel,

@@ -167,7 +167,7 @@ object DownloadNotificationManager {
         val speedMb = formatSpeedMbNumber(speedBytesPerSec)
 
         val headerTitle = when {
-            isPaused -> "⏸ تم إيقاف التحميل مؤقتاً ($progress%)"
+            isPaused -> "⏸ تم إيقاف التحميل مؤقتًا ($progress%)"
             statusOverrideText != null && progress >= 100 -> "⚙ جاري الدمج والحفظ... 100%"
             else -> "⬇ جاري التحميل... $progress%"
         }

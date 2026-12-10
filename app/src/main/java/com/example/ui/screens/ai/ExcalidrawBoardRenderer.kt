@@ -300,7 +300,7 @@ fun InteractiveExcalidrawToolbar(
 /**
  * عارض الرسومات المتجهية بأسلوب Excalidraw RoughJS اليدوي على كراسة المربعات:
  * - يرسم كل ضلع ومنحنى وسهم بأسلوب الخط اليدوي المزدوج (RoughJS Organic Hand-Drawn Strokes).
- * - يعرض قلماً ذكياً متوهجاً يتحرك حياً على رأس كل خط أثناء الرسم عبر `PathMeasure.getPosTan`.
+ * - يعرض قلمًا ذكيًا متوهجًا يتحرك حيًا على رأس كل خط أثناء الرسم عبر `PathMeasure.getPosTan`.
  * - يدعم الرسم اليدوي المباشر للطالب (قلم حر، سهم، مربع، دائرة، ممحاة) فوق المخطط.
  */
 @Composable
@@ -463,7 +463,7 @@ private fun DrawScope.drawStudentInkElement(el: StudentInkElement) {
 }
 
 /**
- * مؤشر القلم الذكي الحي المتوهج الذي يتحرك فعلياً على مسار الرسم لحظة بلحظة.
+ * مؤشر القلم الذكي الحي المتوهج الذي يتحرك فعليًا على مسار الرسم لحظة بلحظة.
  */
 private fun DrawScope.drawLiveSmartStylusCursor(tip: Offset, inkColor: Color) {
     val glowR = 14.dp.toPx()
@@ -1171,7 +1171,7 @@ private fun DrawScope.drawCornerHatching(
 }
 
 /**
- * يرسم المسار تدريجياً حسب [fraction] (0f..1f) ويُرجع موضع سن القلم الحي [PathMeasure.getPosTan].
+ * يرسم المسار تدريجيًا حسب [fraction] (0f..1f) ويُرجع موضع سن القلم الحي [PathMeasure.getPosTan].
  */
 private fun DrawScope.drawMeasuredPath(
     fullPath: Path,
@@ -1229,7 +1229,7 @@ private fun DrawScope.drawMeasuredPath(
 }
 
 /**
- * بطاقة خطوة شرح مفصولة الاتجاه تماماً مع كتابة حيّة بالقلم حرفاً بحرف (`revealFraction`):
+ * بطاقة خطوة شرح مفصولة الاتجاه تمامًا مع كتابة حيّة بالقلم حرفًا بحرف (`revealFraction`):
  * - السطر العلوي: عنوان وشرح عربي فقط داخل LayoutDirection.Rtl بخط 16.sp Bold.
  * - السطر السفلي: بطاقة معادلة رياضية/فيزيائية صافية داخل LayoutDirection.Ltr بخط 16.sp Medium.
  */

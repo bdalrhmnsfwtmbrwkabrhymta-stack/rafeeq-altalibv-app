@@ -291,7 +291,7 @@ object AdhanPrayerService {
             val tomorrowFajrTimeStr = timeFormat.format(tomorrowFajrDate)
             nextPrayerResult = PrayerTimeItem(
                 id = "fajr",
-                nameArabic = if (isEnglish) "Fajr (Tomorrow)" else "الفجر (غداً)",
+                nameArabic = if (isEnglish) "Fajr (Tomorrow)" else "الفجر (غدًا)",
                 nameEnglish = "Fajr (Tomorrow)",
                 timeFormatted = tomorrowFajrTimeStr,
                 time12h = tomorrowFajrTimeStr,

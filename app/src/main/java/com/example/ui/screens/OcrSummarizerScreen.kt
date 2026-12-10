@@ -203,7 +203,7 @@ fun OcrSummarizerScreen(
         viewModel.setOcrExtractedText(formatted)
         Toast.makeText(
             context,
-            if (isEnglish) "Paragraphs formatted automatically ✨" else "تم تنسيق الفقرات تلقائياً ✨",
+            if (isEnglish) "Paragraphs formatted automatically ✨" else "تم تنسيق الفقرات تلقائيًا ✨",
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -815,7 +815,7 @@ fun OcrSummarizerScreen(
                                             if (editableLessonText.isBlank()) {
                                                 Toast.makeText(
                                                     context,
-                                                    if (isEnglish) "Please enter or extract text first" else "يرجى كتابة أو استخراج نص الملخص أولاً",
+                                                    if (isEnglish) "Please enter or extract text first" else "يرجى كتابة أو استخراج نص الملخص أولًا",
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                                 return@Button
@@ -1216,7 +1216,7 @@ fun OcrSummarizerScreen(
                                 text = if (isEnglish) {
                                     "1. 📸 Capture your textbook, notebook, or blackboard using the camera.\n2. ⚡ Google ML Kit recognizes Arabic and English text instantly on your device.\n3. ✏️ Edit words, reformat paragraphs, and fix notes inside the app.\n4. 💾 Save to your Notes, schedule study tasks, or share via WhatsApp!"
                                 } else {
-                                    "1. 📸 التقط صورة صفحة الكشكول، الملزمة، أو السبورة بالكاميرا.\n2. ⚡ يتعرف محرك Google ML Kit الذكي على النصوص فورياً وبشكل محلي على جهازك.\n3. ✏️ عدّل الكلمات، نظّم الفقرات، وأضف ملاحظاتك من داخل محرر التطبيق.\n4. 💾 احفظ الملخص في مذكراتك، جدول مهمة لمذاكرته، أو شاركه عبر واتساب بنقرة واحدة!"
+                                    "1. 📸 التقط صورة صفحة الكشكول، الملزمة، أو السبورة بالكاميرا.\n2. ⚡ يتعرف محرك Google ML Kit الذكي على النصوص فوريًا وبشكل محلي على جهازك.\n3. ✏️ عدّل الكلمات، نظّم الفقرات، وأضف ملاحظاتك من داخل محرر التطبيق.\n4. 💾 احفظ الملخص في مذكراتك، جدول مهمة لمذاكرته، أو شاركه عبر واتساب بنقرة واحدة!"
                                 },
                                 fontSize = 13.sp,
                                 lineHeight = 22.sp,

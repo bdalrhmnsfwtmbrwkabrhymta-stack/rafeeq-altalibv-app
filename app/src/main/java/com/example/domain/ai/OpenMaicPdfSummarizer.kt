@@ -12,7 +12,7 @@ import org.json.JSONObject
 private const val WHITEBOARD_TAG = "OpenMaicPdfSummarizer"
 
 /**
- * حالة سبورة فهيم الذكية — تبدأ دائماً بحالة [Empty] نظيفة بدون أي بيانات وهمية مسبقة.
+ * حالة سبورة فهيم الذكية — تبدأ دائمًا بحالة [Empty] نظيفة بدون أي بيانات وهمية مسبقة.
  */
 sealed class WhiteboardState {
     data object Empty : WhiteboardState()
@@ -72,7 +72,7 @@ data class StructuredTableData(
  * - يستخرج نصوص صفحات PDF عبر Android PdfRenderer + PDFBox + ML Kit OCR.
  * - يستخدم Firebase AI Logic (`gemini-4-hydrogen` مع تبديل تلقائي إلى `gemini-3.5-flash-lite`) كمحرك أساسي،
  *   ومفتاح `GEMINI_API_KEY` (إن وُجد في Secrets) كمسار احتياطي حقيقي فقط.
- * - لا يعيد أبداً شروحات وهمية أو قوالب جاهزة عند الفشل؛ يرفع خطأ عربي واضح للمستخدم.
+ * - لا يعيد أبدًا شروحات وهمية أو قوالب جاهزة عند الفشل؛ يرفع خطأ عربي واضح للمستخدم.
  */
 class OpenMaicPdfSummarizer(
     private val geminiClient: FahimGeminiClient = FahimGeminiClient(),
@@ -99,7 +99,7 @@ class OpenMaicPdfSummarizer(
         }
         if (cleanPrompt.isBlank()) {
             return@withContext Result.failure(
-                IllegalArgumentException("اكتب السؤال أو الموضوع المطلوب شرحه على السبورة أولاً.")
+                IllegalArgumentException("اكتب السؤال أو الموضوع المطلوب شرحه على السبورة أولًا.")
             )
         }
 
@@ -356,7 +356,7 @@ class OpenMaicPdfSummarizer(
         isFullExplanation: Boolean = true
     ): String {
         val dialectRule = when (dialect) {
-            FahimDialect.EGYPTIAN -> "اللهجة المصرية الواضحة والدقيقة علمياً مثل مدرس خصوصي متمكن"
+            FahimDialect.EGYPTIAN -> "اللهجة المصرية الواضحة والدقيقة علميًا مثل مدرس خصوصي متمكن"
             FahimDialect.FUSHA -> "اللغة العربية الفصحى العلمية الواضحة والدقيقة"
         }
         val sceneCountRule = if (isFullExplanation) {
@@ -368,16 +368,16 @@ class OpenMaicPdfSummarizer(
         return """
             أنت «فهيم» — محرك السبورة التفاعلية العلمية داخل تطبيق «متعلم».
             الدقة الأكاديمية إلزامية 100% في كل مادة (الكيمياء، الفيزياء، الرياضيات، اللغة العربية، الأحياء، التاريخ...). ممنوع الكلام العام أو الإجابات الغامضة.
-            اكتب الشرح بـ $dialectRule كأن مدرساً يكتب على السبورة خطوة بخطوة:
+            اكتب الشرح بـ $dialectRule كأن مدرسًا يكتب على السبورة خطوة بخطوة:
             - حدد المادة الدراسية في "subject".
-            - إذا كان السؤال غامضاً أو ناقص المعطيات، وضّح الافتراض في "assumption"، وإلا اتركه فارغاً "".
+            - إذا كان السؤال غامضًا أو ناقص المعطيات، وضّح الافتراض في "assumption"، وإلا اتركه فارغًا "".
             - اكتب القاعدة أو القانون المستخدم في "formula" مع شرح الرموز في "formulaNote".
             - أضف أهم المصطلحات في "keyTerms" (2 إلى 5 مصطلحات).
-            - اكتب الخطوات المرقمة المتسلسلة في "chalkboardSteps" وأيضاً في "steps" (فصل الشرح العربي في arabicTitle عن المعادلة في ltrFormula).
+            - اكتب الخطوات المرقمة المتسلسلة في "chalkboardSteps" وأيضًا في "steps" (فصل الشرح العربي في arabicTitle عن المعادلة في ltrFormula).
             - اكتب النتيجة النهائية القاطعة في "finalResult" و "finalSummaryText".
             - اكتب أشهر غلطة شائعة في "commonMistake".
             - $sceneCountRule وأضف عناصر رسم متجهي في "excalidrawElements" (5 إلى 8 عناصر بإحداثيات 0.08..0.92).
-            أرجع كائن JSON صالحاً فقط بدون أي نص خارجي بالصيغة:
+            أرجع كائن JSON صالحًا فقط بدون أي نص خارجي بالصيغة:
             {
               "subject": "اسم المادة الدراسية",
               "topicTitle": "عنوان دقيق لسؤال الطالب",
@@ -429,7 +429,7 @@ class OpenMaicPdfSummarizer(
     ): String = buildString {
         append("سؤال الطالب / المطلوب شرحه على السبورة خطوة بخطوة: ").append(prompt)
         if (preferMindMap) {
-            append("\nركز أيضاً على إنتاج خريطة ذهنية غنية ومنظمة.")
+            append("\nركز أيضًا على إنتاج خريطة ذهنية غنية ومنظمة.")
         }
         if (pdfDoc != null) {
             append("\nالمصدر PDF: ").append(pdfDoc.displayName)

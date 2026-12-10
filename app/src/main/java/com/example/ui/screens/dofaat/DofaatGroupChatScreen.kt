@@ -160,7 +160,7 @@ fun DofaatGroupChatScreen(
             .catch { err ->
                 isLoadingMessages = false
                 chatError = err.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "تعذر تحميل رسائل الجروب حالياً."
+                    ?: "تعذر تحميل رسائل الجروب حاليًا."
             }
             .collect { latest ->
                 messages = latest
@@ -299,7 +299,7 @@ fun DofaatGroupChatScreen(
                     }.onFailure { err ->
                         Toast.makeText(
                             context,
-                            err.localizedMessage ?: "تعذر إرسال البلاغ حالياً.",
+                            err.localizedMessage ?: "تعذر إرسال البلاغ حاليًا.",
                             Toast.LENGTH_LONG
                         ).show()
                     }

@@ -45,7 +45,7 @@ class AdminRepository(private val context: Context) {
      */
     suspend fun fetchDashboardStats(): Result<AdminDashboardStats> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         try {
             val usersSnap = db.collection("users").get().await()
             val groupsSnap = db.collection("groups").get().await()
@@ -80,7 +80,7 @@ class AdminRepository(private val context: Context) {
      */
     suspend fun fetchAllChats(): Result<List<AdminChatSummary>> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         try {
             val summaries = mutableListOf<AdminChatSummary>()
 
@@ -235,7 +235,7 @@ class AdminRepository(private val context: Context) {
         senderName: String = "المشرف"
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         val clean = text.trim()
         if (clean.isEmpty()) {
             return@withContext Result.failure(IllegalArgumentException("لا يمكن إرسال رسالة فارغة."))
@@ -245,7 +245,7 @@ class AdminRepository(private val context: Context) {
         }
         try {
             val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                ?: return@withContext Result.failure(IllegalStateException("يجب تسجيل الدخول أولاً."))
+                ?: return@withContext Result.failure(IllegalStateException("يجب تسجيل الدخول أولًا."))
             val payload = hashMapOf<String, Any>(
                 "senderUid" to uid,
                 "senderName" to senderName.ifBlank { "المشرف" }.take(80),
@@ -318,7 +318,7 @@ class AdminRepository(private val context: Context) {
         adminUid: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         val docRef = when (kind) {
             AdminChatKind.PUBLIC_CHAT -> db.collection("publicChat").document(messageId)
             AdminChatKind.DOFAAT_GROUP -> db.collection("groups").document(chatId).collection("messages").document(messageId)
@@ -365,7 +365,7 @@ class AdminRepository(private val context: Context) {
 
     suspend fun dismissReport(reportId: String, adminUid: String): Result<Unit> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         try {
             db.collection("reports").document(reportId).update(
                 mapOf(
@@ -388,7 +388,7 @@ class AdminRepository(private val context: Context) {
         adminUid: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         val kind = when (report.messageCollection) {
             "publicChat" -> AdminChatKind.PUBLIC_CHAT
             "chats" -> AdminChatKind.GENERAL_CHAT
@@ -429,7 +429,7 @@ class AdminRepository(private val context: Context) {
         adminUid: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         val banRes = banUser(
             targetUid = report.reportedUid,
             displayName = report.reportedName,
@@ -479,7 +479,7 @@ class AdminRepository(private val context: Context) {
      */
     suspend fun fetchRegisteredUsersWithBanState(): Result<List<AdminUserSummary>> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         try {
             val usersSnap = db.collection("users").get().await()
             val bansSnap = db.collection("bans").get().await()
@@ -511,7 +511,7 @@ class AdminRepository(private val context: Context) {
         adminUid: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         val cleanUid = targetUid.trim()
         if (cleanUid.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("معرّف المستخدم غير صالح."))
@@ -541,7 +541,7 @@ class AdminRepository(private val context: Context) {
 
     suspend fun unbanUser(targetUid: String): Result<Unit> = withContext(Dispatchers.IO) {
         val db = firestore
-            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("قاعدة البيانات غير مهيأة حاليًا."))
         val cleanUid = targetUid.trim()
         if (cleanUid.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("معرّف المستخدم غير صالح."))

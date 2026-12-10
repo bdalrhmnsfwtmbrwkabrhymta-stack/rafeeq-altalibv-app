@@ -17,10 +17,10 @@ private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_S
 
 /**
  * لا يوجد رمز App Check مكتوب داخل الكود بعد الآن.
- * أي رمز مكتوب في المصدر أو داخل الـ APK يعتبر مكشوفاً: أي حد يقدر يستخرجه ويستخدمه.
+ * أي رمز مكتوب في المصدر أو داخل الـ APK يعتبر مكشوفًا: أي حد يقدر يستخرجه ويستخدمه.
  * لذلك نسخ التطوير تاخد الرمز من الـ intent عند التشغيل:
  *   adb shell am start -n <package>/<activity> --es FIREBASE_APPCHECK_DEBUG_TOKEN <token>
- * ولو مفيش رمز، الـ SDK بيولّد رمزاً خاصاً بكل جهاز ويطبعه في اللوج لتسجيله في Firebase Console.
+ * ولو مفيش رمز، الـ SDK بيولّد رمزًا خاصًا بكل جهاز ويطبعه في اللوج لتسجيله في Firebase Console.
  */
 
 /**

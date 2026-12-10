@@ -56,7 +56,7 @@ fun EnglishReviewDueScreen(
     var showHintDialog by remember { mutableStateOf(false) }
     var isSuccessByVoice by remember { mutableStateOf(false) }
 
-    // مايك حقيقي: بيتأكد من الخدمة والإذن، وبيقيّم اللي اتسمع فعلاً
+    // مايك حقيقي: بيتأكد من الخدمة والإذن، وبيقيّم اللي اتسمع فعلًا
     val speech = rememberEnglishSpeech { spoken ->
         val score = pronunciationScore(currentItem.englishSentence, spoken)
         if (score >= 70) {

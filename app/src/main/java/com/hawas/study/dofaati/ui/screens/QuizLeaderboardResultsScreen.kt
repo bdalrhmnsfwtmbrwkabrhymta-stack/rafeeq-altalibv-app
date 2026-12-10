@@ -276,7 +276,7 @@ private fun ThreeRankPodiumCard(
 
             if (topThree.isEmpty()) {
                 Text(
-                    text = "لم تُسجل أي محاولات اختبار بعد. أكمل اختباراً واحداً لتظهر نتيجتك الحقيقية هنا.",
+                    text = "لم تُسجل أي محاولات اختبار بعد. أكمل اختبارًا واحدًا لتظهر نتيجتك الحقيقية هنا.",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 13.sp,
                     color = DofaatiColors.SlateMuted,

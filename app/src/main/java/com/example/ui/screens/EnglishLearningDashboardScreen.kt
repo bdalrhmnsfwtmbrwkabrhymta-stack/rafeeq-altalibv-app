@@ -458,7 +458,7 @@ fun EnglishLearningDashboardScreen(
                                 lessonACompleted = true
                                 lessonsCompleted += 1
                                 coroutineScope.launch {
-                                    // الدرس اتعمل فعلاً، فبنسجّل إتمامه من غير أي أرقام مخترعة
+                                    // الدرس اتعمل فعلًا، فبنسجّل إتمامه من غير أي أرقام مخترعة
                                     val saved = progressRepository.addProgress(lessonId = "letter_a", lessons = 1)
                                     if (!saved) {
                                         progressNotice = "الدرس خلص، بس مش قادر أحفظ التقدم على السحابة. لو قفلت التطبيق ممكن ما يبانش."
@@ -553,7 +553,7 @@ fun DashboardContent(
     val totalA1Lessons = com.example.domain.english.EnglishA1Curriculum.UNITS.sumOf { it.lessons.size }
     val doneLessons = if (totalA1Lessons > 0) lessonsCompleted.coerceIn(0, totalA1Lessons) else 0
     val progressLabel = if (userLevelCode == 0) {
-        "اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 عبر 40 سؤالاً"
+        "اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 عبر 40 سؤالًا"
     } else {
         "خلصت $doneLessons من $totalA1Lessons درس في مسار A1 • نتيجة اختبار تحديد المستوى: $userProgressPercentage%"
     }
@@ -1128,7 +1128,7 @@ fun AiTutorContent(speak: (String) -> Unit) {
     val chatMessages = remember {
         mutableStateListOf(
             Pair(
-                "أهلاً بيك. أنا معلم الإنجليزي بتاعك. اسألني أي حاجة في القواعد أو الكلمات وأنا أشرحها بالعربي المصري البسيط.",
+                "أهلًا بيك. أنا معلم الإنجليزي بتاعك. اسألني أي حاجة في القواعد أو الكلمات وأنا أشرحها بالعربي المصري البسيط.",
                 false
             )
         )

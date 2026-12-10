@@ -525,7 +525,7 @@ private fun StepWelcomeGoogleAndName(
             border = BorderStroke(1.2.dp, OnboardingPrimaryBlue.copy(alpha = 0.45f))
         ) {
             Text(
-                text = "أهلاً بك في متعلم ✨",
+                text = "أهلًا بك في متعلم ✨",
                 color = OnboardingPrimaryBlue,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -534,7 +534,7 @@ private fun StepWelcomeGoogleAndName(
         }
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = "أهلاً بك في متعلم!\nلنبنِ خطتك الدراسية معاً",
+            text = "أهلًا بك في متعلم!\nلنبنِ خطتك الدراسية معًا",
             color = OnboardingDeepText,
             fontSize = 27.sp,
             fontWeight = FontWeight.Black,
@@ -543,7 +543,7 @@ private fun StepWelcomeGoogleAndName(
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "سجّل الدخول بحساب Google لمزامنة خطتك وامتحاناتك ودردشة دفعتك على السحابة مجاناً.",
+            text = "سجّل الدخول بحساب Google لمزامنة خطتك وامتحاناتك ودردشة دفعتك على السحابة مجانًا.",
             color = OnboardingSubText,
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center
@@ -605,7 +605,7 @@ private fun StepWelcomeGoogleAndName(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "يحفظ خطتك، نتائج الامتحانات، ورسائل دفعتك تلقائياً في متعلم",
+                        text = "يحفظ خطتك، نتائج الامتحانات، ورسائل دفعتك تلقائيًا في متعلم",
                         color = OnboardingSubText,
                         fontSize = 11.5.sp,
                         textAlign = TextAlign.Center
@@ -651,7 +651,7 @@ private fun StepRolePicker(
     onSelectRole: (AstraUserRole) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        StepHeader(title = "من يستخدم تطبيق متعلم؟", subtitle = "نخصص لك الواجهة والأدوات لتناسب دورك تماماً")
+        StepHeader(title = "من يستخدم تطبيق متعلم؟", subtitle = "نخصص لك الواجهة والأدوات لتناسب دورك تمامًا")
         Spacer(modifier = Modifier.height(18.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AstraUserRole.entries.forEach { role ->
@@ -734,7 +734,7 @@ private fun StepStageGradeTrack(
     ) {
         StepHeader(
             title = "حدد مرحلتك وصفّك وشعبتك",
-            subtitle = "ستظهر لك الكتب، الألعاب، الامتحانات، ودفعتك مطابقة لصفّك وشعبتك وفصلك تلقائياً"
+            subtitle = "ستظهر لك الكتب، الألعاب، الامتحانات، ودفعتك مطابقة لصفّك وشعبتك وفصلك تلقائيًا"
         )
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -1060,7 +1060,7 @@ private fun StepStressAndConcern(
                 .testTag("exam_stress_slider")
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("هادئ نوعاً ما", color = OnboardingSubText, fontSize = 11.sp)
+            Text("هادئ نوعًا ما", color = OnboardingSubText, fontSize = 11.sp)
             Text("أنا في حالة ذعر", color = OnboardingSubText, fontSize = 11.sp)
         }
 
@@ -1112,7 +1112,7 @@ private fun StepDailyCommitment(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         StepHeader(
-            title = "كم دقيقة تلتزم بها يومياً؟",
+            title = "كم دقيقة تلتزم بها يوميًا؟",
             subtitle = "الاستمرارية اليومية أهم من الساعات الطويلة المتقطعة"
         )
         Spacer(modifier = Modifier.height(18.dp))
@@ -1180,7 +1180,7 @@ private fun StepStudyTimeAndTutor(
     ) {
         StepHeader(
             title = "اختر أسلوب معلّمك ووقتك",
-            subtitle = "يمكنك تغيير صوت معلّمك لاحقاً من الإعدادات"
+            subtitle = "يمكنك تغيير صوت معلّمك لاحقًا من الإعدادات"
         )
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -1399,7 +1399,7 @@ private fun StepBuildingStudyPlan(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("📌 $gradeYear • $track", color = OnboardingDeepText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("🎯 التركيز: $focusSubject • $dailyMinutes دقيقة يومياً", color = OnboardingPrimaryBlue, fontSize = 12.sp)
+                Text("🎯 التركيز: $focusSubject • $dailyMinutes دقيقة يوميًا", color = OnboardingPrimaryBlue, fontSize = 12.sp)
                 Text("🧑‍🚀 المعلم: ${tutor.nameAr} • $preferredSlot", color = OnboardingSubText, fontSize = 12.sp)
             }
         }

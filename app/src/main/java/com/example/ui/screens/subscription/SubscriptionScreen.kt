@@ -99,7 +99,7 @@ fun SubscriptionScreen(onNavigateBack: () -> Unit) {
                 features = PAID_FEATURES,
                 accent = ToolsOrangePrimary,
                 container = ToolsOrangeContainer,
-                badge = "قريباً"
+                badge = "قريبًا"
             )
 
             Text(

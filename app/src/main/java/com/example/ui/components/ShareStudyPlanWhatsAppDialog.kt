@@ -48,7 +48,7 @@ fun ShareStudyPlanWhatsAppDialog(
             append("المرحلة: ${userSettings.educationalStage} - ${userSettings.studentGradeYear}\n\n")
             append("📚 *المواد الدراسية:*\n")
             subjects.forEach { sub ->
-                append("• ${sub.name} (${sub.targetWeeklyHours} س أسبوعياً)\n")
+                append("• ${sub.name} (${sub.targetWeeklyHours} س أسبوعيًا)\n")
             }
             if (sessions.isNotEmpty()) {
                 append("\n⏰ *الحصص والجلسات المجدولة:*\n")

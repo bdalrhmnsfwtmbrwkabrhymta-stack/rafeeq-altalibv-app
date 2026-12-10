@@ -209,8 +209,8 @@ enum class FileToolItem(
         id = "merge_images_and_pdf",
         section = FileToolSection.CONVERT_MERGE,
         titleAr = "دمج صور وPDF في ملف واحد",
-        subtitleAr = "دمج الصور وملفات PDF معاً في مستند واحد",
-        descriptionAr = "اختر ملفات PDF وصوراً من جهازك لدمجها معاً في ملف PDF موحد.",
+        subtitleAr = "دمج الصور وملفات PDF معًا في مستند واحد",
+        descriptionAr = "اختر ملفات PDF وصورًا من جهازك لدمجها معًا في ملف PDF موحد.",
         pickButtonLabelAr = "اختيار صور وملفات PDF",
         actionButtonLabelAr = "دمج في ملف واحد",
         icon = Icons.Default.MergeType,
@@ -259,7 +259,7 @@ enum class FileToolItem(
         section = FileToolSection.BARCODE,
         titleAr = "منشئ الباركود",
         subtitleAr = "إنشاء رمز QR أو باركود للروابط والنصوص والملفات",
-        descriptionAr = "اختر ملفاً أو محتوى لإنشاء رمز باركود أو QR جاهز للمشاركة.",
+        descriptionAr = "اختر ملفًا أو محتوى لإنشاء رمز باركود أو QR جاهز للمشاركة.",
         pickButtonLabelAr = "اختيار ملف",
         actionButtonLabelAr = "إنشاء الباركود",
         icon = Icons.Default.QrCode2,
@@ -1773,7 +1773,7 @@ private fun mergeAndSavePdfToResalaDownloads(
     uris: List<Uri>
 ): Result<SavedMergedPdfOutcome> {
     if (uris.isEmpty()) {
-        return Result.failure(IllegalArgumentException("اختر ملف PDF واحداً على الأقل للدمج."))
+        return Result.failure(IllegalArgumentException("اختر ملف PDF واحدًا على الأقل للدمج."))
     }
 
     val tempDir = File(context.cacheDir, "pdf_tools_temp").apply { mkdirs() }
@@ -2029,7 +2029,7 @@ internal fun savePdfFileToResalaFolder(
 
 /**
  * جسر داخلي: أزرار «فتح الملف» في أدوات الملفات تفتح ملف الـ PDF داخل التطبيق نفسه
- * (قارئ/محرر PDF المدمج) بدلاً من الاعتماد على تطبيق خارجي قد لا يكون مثبتاً على الجهاز.
+ * (قارئ/محرر PDF المدمج) بدلًا من الاعتماد على تطبيق خارجي قد لا يكون مثبتًا على الجهاز.
  */
 internal object InAppPdfOpener {
     var open: ((Uri) -> Unit)? = null

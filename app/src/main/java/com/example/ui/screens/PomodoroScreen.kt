@@ -618,7 +618,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = when {
-                            isStrictLockEnforcedNow -> "🔒 القفل الصارم يعمل الآن: جميع التطبيقات المحددة مقفلة تماماً ولا يمكن إيقاف المؤقت حتى لو أغلقت الهاتف وفتحته!"
+                            isStrictLockEnforcedNow -> "🔒 القفل الصارم يعمل الآن: جميع التطبيقات المحددة مقفلة تمامًا ولا يمكن إيقاف المؤقت حتى لو أغلقت الهاتف وفتحته!"
                             isTimerActive -> "المؤقت يعمل في الخلفية بأمان حتى لو أغلقت التطبيق أو الشاشة 🔔"
                             else -> "ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله"
                         },
@@ -652,7 +652,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         if (appLockEnabled && currentMode == "FOCUS" && !com.example.domain.pomodoro.AppFocusManager.hasUsageStatsPermission(context)) {
                             Toast.makeText(
                                 context,
-                                "يرجى تفعيل إذن رصد التطبيقات أولاً ليتمكن المؤقت من قفل التطبيقات المحددة 🔒",
+                                "يرجى تفعيل إذن رصد التطبيقات أولًا ليتمكن المؤقت من قفل التطبيقات المحددة 🔒",
                                 Toast.LENGTH_LONG
                             ).show()
                             com.example.domain.pomodoro.AppFocusManager.openUsageStatsSettings(context)

@@ -44,7 +44,7 @@ fun OpenSourceScreen() {
         OpenSourceResource(
             title = "Batoulapps Adhan-Kotlin",
             category = "مواقيت الصلاة واتجاه القبلة",
-            description = "مكتبة دقيقة لحساب أوقات الصلاة واتجاه القبلة الجغرافي رياضياً على مستوى العالم.",
+            description = "مكتبة دقيقة لحساب أوقات الصلاة واتجاه القبلة الجغرافي رياضيًا على مستوى العالم.",
             url = "https://github.com/batoulapps/adhan-kotlin",
             license = "MIT"
         ),

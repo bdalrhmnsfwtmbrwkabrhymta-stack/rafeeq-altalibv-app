@@ -509,7 +509,7 @@ private fun translateOfflineFirst(
         } else if (matches.isNotEmpty()) {
             matches.first().second
         } else {
-            "لم يطابق هذا التعبير كلمة مفردة في القاموس المحلي — عند الاتصال بالإنترنت يتم استخدام المترجم الذكي تلقائياً."
+            "لم يطابق هذا التعبير كلمة مفردة في القاموس المحلي — عند الاتصال بالإنترنت يتم استخدام المترجم الذكي تلقائيًا."
         }
         return TranslatorOutput(
             primaryTranslation = combined,

@@ -78,7 +78,7 @@ fun AudioTranscriptSummaryScreen(viewModel: DofaatiViewModel) {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "سجّل أو ارفع مقطعاً صوتياً من صفحة المادة أولاً لتفريغه وتلخيصه.",
+                            text = "سجّل أو ارفع مقطعًا صوتيًا من صفحة المادة أولًا لتفريغه وتلخيصه.",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.5.sp,
@@ -624,7 +624,7 @@ private fun ConvertTranscriptToQuestionsButton(
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "جاري توليد $selectedCount سؤالاً حقيقياً...",
+                text = "جاري توليد $selectedCount سؤالًا حقيقيًا...",
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp

@@ -1637,11 +1637,11 @@ internal fun validateSingleRangeInput(
 ): Pair<PageRangeChip?, String?> {
     val clean = normalizeDigitsAndSeparators(rawInput).replace(" ", "")
     if (clean.isEmpty()) return null to null
-    if (totalPages <= 0) return null to "يرجى اختيار ملف PDF صالح أولاً."
+    if (totalPages <= 0) return null to "يرجى اختيار ملف PDF صالح أولًا."
 
     val parts = clean.split('-')
     if (parts.size > 2 || parts.any { it.isEmpty() || !it.all(Char::isDigit) }) {
-        return null to "صيغة النطاق غير صحيحة. اكتب نطاقاً مثل 1-3 أو رقم صفحة."
+        return null to "صيغة النطاق غير صحيحة. اكتب نطاقًا مثل 1-3 أو رقم صفحة."
     }
 
     val start = parts[0].toIntOrNull()
@@ -1675,7 +1675,7 @@ internal fun validateEqualPartsInput(
 ): Pair<Int?, String?> {
     val clean = normalizeDigitsAndSeparators(rawInput).replace(" ", "")
     if (clean.isEmpty()) return null to "أدخل عدد الأجزاء المطلوب."
-    if (!clean.all(Char::isDigit)) return null to "أدخل رقماً صحيحاً لعدد الأجزاء."
+    if (!clean.all(Char::isDigit)) return null to "أدخل رقمًا صحيحًا لعدد الأجزاء."
     val count = clean.toIntOrNull() ?: return null to "رقم غير صالح."
     if (count < 2) return null to "عدد الأجزاء يجب أن يكون 2 على الأقل."
     if (totalPages > 0 && count > totalPages) {
@@ -1690,7 +1690,7 @@ internal fun parseAndValidatePageSelectionExpression(
 ): Pair<List<Int>, String?> {
     val clean = normalizeDigitsAndSeparators(rawInput).replace(" ", "")
     if (clean.isEmpty()) return emptyList<Int>() to null
-    if (totalPages <= 0) return emptyList<Int>() to "يرجى اختيار ملف PDF صالح أولاً."
+    if (totalPages <= 0) return emptyList<Int>() to "يرجى اختيار ملف PDF صالح أولًا."
 
     if (clean.startsWith(",") || clean.endsWith(",") || clean.contains(",,")) {
         return emptyList<Int>() to "صيغة غير صحيحة: تأكد من كتابة أرقام الصفحات بين الفواصل بشكل سليم (مثل 1,3,5-7)."
@@ -1729,7 +1729,7 @@ internal fun parseAndValidatePageSelectionExpression(
             }
         } else {
             if (!token.all(Char::isDigit)) {
-                return emptyList<Int>() to "القيمة «$token» غير صالحة. استخدم أرقاماً مثل 1,3,5-7."
+                return emptyList<Int>() to "القيمة «$token» غير صالحة. استخدم أرقامًا مثل 1,3,5-7."
             }
             val page = token.toIntOrNull()
                 ?: return emptyList<Int>() to "رقم الصفحة «$token» غير صالح."

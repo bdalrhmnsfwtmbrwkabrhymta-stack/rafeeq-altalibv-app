@@ -247,7 +247,7 @@ class SalawatPlaybackService : Service() {
                 "الصلاة على النبي ﷺ 📿",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "تشغيل صوت الصلاة على النبي تلقائياً كل ساعة بدون لاج أو إزعاج"
+                description = "تشغيل صوت الصلاة على النبي تلقائيًا كل ساعة بدون لاج أو إزعاج"
                 setSound(null, null)
                 enableVibration(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC

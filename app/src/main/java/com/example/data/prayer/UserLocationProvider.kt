@@ -46,7 +46,7 @@ object UserLocationProvider {
             ) == PackageManager.PERMISSION_GRANTED
 
             if (!hasFine && !hasCoarse) {
-                return@withContext Result.failure(Exception("يرجى السماح بإذن الموقع الجغرافي لتحديد موقعك تلقائياً."))
+                return@withContext Result.failure(Exception("يرجى السماح بإذن الموقع الجغرافي لتحديد موقعك تلقائيًا."))
             }
 
             val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager

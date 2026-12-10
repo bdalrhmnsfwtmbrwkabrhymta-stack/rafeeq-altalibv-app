@@ -833,7 +833,7 @@ fun WhiteboardScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالاً هندسية، أو استخدم الممحاة والتراجع.",
+                        text = "ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو استخدم الممحاة والتراجع.",
                         fontSize = 12.sp,
                         color = hintColor,
                         textAlign = TextAlign.Center

@@ -43,21 +43,21 @@ import kotlinx.coroutines.launch
 fun validateEgyptianPhone(phone: String): Pair<Boolean, String> {
     val clean = phone.trim().replace(" ", "").replace("-", "")
     if (clean.isBlank()) {
-        return Pair(false, "يرجى كتابة رقم الهاتف (11 رقماً)")
+        return Pair(false, "يرجى كتابة رقم الهاتف (11 رقمًا)")
     }
     if (!clean.all { it.isDigit() }) {
         return Pair(false, "❌ خطأ: رقم الهاتف يجب أن يتكون من أرقام فقط بدون أحرف أو رموز.")
     }
     if (clean.length < 11) {
-        return Pair(false, "❌ خطأ: رقم الهاتف غير مكتمل (أنت أدخلت ${clean.length} أرقام فقط). يجب أن يتكون من 11 رقماً ويبدأ بـ 01 (مثال: 01012345678).")
+        return Pair(false, "❌ خطأ: رقم الهاتف غير مكتمل (أنت أدخلت ${clean.length} أرقام فقط). يجب أن يتكون من 11 رقمًا ويبدأ بـ 01 (مثال: 01012345678).")
     }
     if (clean.length > 11) {
-        return Pair(false, "❌ خطأ: رقم الهاتف تجاوز 11 رقماً (${clean.length} رقماً). يرجى كتابة الرقم الصحيح.")
+        return Pair(false, "❌ خطأ: رقم الهاتف تجاوز 11 رقمًا (${clean.length} رقمًا). يرجى كتابة الرقم الصحيح.")
     }
     if (!clean.startsWith("01")) {
         return Pair(false, "❌ خطأ: يجب أن يبدأ رقم الهاتف بـ 01 (مثل: 010 أو 011 أو 012 أو 015).")
     }
-    return Pair(true, "✓ رقم هاتف صحيح ومكتمل (11 رقماً)")
+    return Pair(true, "✓ رقم هاتف صحيح ومكتمل (11 رقمًا)")
 }
 
 /**
@@ -721,7 +721,7 @@ fun MandatoryUserSetupDialog(
                                 loginPhone = input.replace(" ", "").replace("-", "")
                             }
                         },
-                        label = { Text("رقم الهاتف المسجل (11 رقماً) *") },
+                        label = { Text("رقم الهاتف المسجل (11 رقمًا) *") },
                         placeholder = { Text("01007730570") },
                         leadingIcon = {
                             Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -866,7 +866,7 @@ fun MandatoryUserSetupDialog(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "يمكنك تجربة جميع مميزات التطبيق وحفظ جداولك محلياً، مع إمكانية إنشاء حسابك ومزامنته مع سحابة Firebase لاحقاً من شاشة الإعدادات في أي وقت.",
+                            text = "يمكنك تجربة جميع مميزات التطبيق وحفظ جداولك محليًا، مع إمكانية إنشاء حسابك ومزامنته مع سحابة Firebase لاحقًا من شاشة الإعدادات في أي وقت.",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -877,7 +877,7 @@ fun MandatoryUserSetupDialog(
                             onClick = {
                                 viewModel.skipStudentAsGuest()
                                 onConfirm?.invoke("ضيف", "", "", false)
-                                Toast.makeText(context, "تم الدخول كزائر بنجاح 🚶‍♂️! أهلاً بك في متعلم", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "تم الدخول كزائر بنجاح 🚶‍♂️! أهلًا بك في متعلم", Toast.LENGTH_SHORT).show()
                             },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()

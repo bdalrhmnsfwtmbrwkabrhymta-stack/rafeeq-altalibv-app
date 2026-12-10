@@ -110,7 +110,7 @@ object NumberToWordsConverter {
                 1 -> "ألف"
                 2 -> "ألفان"
                 in 3..10 -> "${unitsArabic[thousands]} آلاف"
-                else -> "${convertArabicLessThanThousand(thousands)} ألفاً"
+                else -> "${convertArabicLessThanThousand(thousands)} ألفًا"
             }
             parts.add(thStr)
             current %= 1000

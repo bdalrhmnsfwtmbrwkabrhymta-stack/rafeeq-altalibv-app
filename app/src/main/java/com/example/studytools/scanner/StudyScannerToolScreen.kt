@@ -348,7 +348,7 @@ fun StudyScannerToolScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "التقط صورة بالكاميرا أو اختر صوراً من المعرض لتحسين الحبر وتجميعها في ملف PDF واحد أو استخراج النص منها.",
+                                text = "التقط صورة بالكاميرا أو اختر صورًا من المعرض لتحسين الحبر وتجميعها في ملف PDF واحد أو استخراج النص منها.",
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

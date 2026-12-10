@@ -358,14 +358,14 @@ fun ZakatCalculatorScreen(
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = "1️⃣ **بلوغ النصاب**:\nالنصاب الشرعي للمال والذهب هو ما يعادل 85 جراماً من الذهب الخالص عيار 24.",
+                        text = "1️⃣ **بلوغ النصاب**:\nالنصاب الشرعي للمال والذهب هو ما يعادل 85 جرامًا من الذهب الخالص عيار 24.",
                         fontSize = 13.sp,
                         lineHeight = 20.sp,
                         color = Color(0xFF334155)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "2️⃣ **حولان الحول**:\nمرور عام هجري كامل (354 يوماً) على بقاء المال بالغاً النصاب في حوزتك زائداً عن حوائجك الأصلية.",
+                        text = "2️⃣ **حولان الحول**:\nمرور عام هجري كامل (354 يومًا) على بقاء المال بالغًا النصاب في حوزتك زائدًا عن حوائجك الأصلية.",
                         fontSize = 13.sp,
                         lineHeight = 20.sp,
                         color = Color(0xFF334155)
@@ -479,7 +479,7 @@ fun ZakatCalculatorScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00897B))
                     ) {
-                        Text("تم، حسناً", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("تم، حسنًا", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

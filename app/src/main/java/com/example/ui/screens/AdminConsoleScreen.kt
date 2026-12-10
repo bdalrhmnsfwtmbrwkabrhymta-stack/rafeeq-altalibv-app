@@ -268,7 +268,7 @@ fun AdminConsoleScreen(
                                             fontSize = 14.sp
                                         )
                                         Text(
-                                            if (userSettings.isAppLockedByAdmin) "⚠️ التطبيق مغلق حالياً على جميع المستخدمين"
+                                            if (userSettings.isAppLockedByAdmin) "⚠️ التطبيق مغلق حاليًا على جميع المستخدمين"
                                             else "التطبيق مفتوح ومتاح للجميع",
                                             fontSize = 11.sp,
                                             color = if (userSettings.isAppLockedByAdmin) MaterialTheme.colorScheme.error
@@ -606,7 +606,7 @@ fun AdminLockdownScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                "التطبيق مغلق حالياً ⚠️",
+                "التطبيق مغلق حاليًا ⚠️",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.error
@@ -622,7 +622,7 @@ fun AdminLockdownScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = lockMessage.ifBlank { "⚠️ التطبيق مغلق حالياً من قِبل إدارة التطبيق لأعمال الصيانة والتحديثات الدورية." },
+                    text = lockMessage.ifBlank { "⚠️ التطبيق مغلق حاليًا من قِبل إدارة التطبيق لأعمال الصيانة والتحديثات الدورية." },
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -655,7 +655,7 @@ fun AdminLockdownScreen(
             title = { Text("فك قفل المدير", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
-                    Text("أدخل الرمز السري الإداري لإلغاء وضع القفل فوراً:")
+                    Text("أدخل الرمز السري الإداري لإلغاء وضع القفل فورًا:")
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = enteredPin,

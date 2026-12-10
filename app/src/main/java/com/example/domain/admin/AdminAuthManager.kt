@@ -97,9 +97,9 @@ class AdminAuthManager(private val context: Context) {
         }
 
         val auth = getAuth()
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Auth غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Auth غير مهيأة حاليًا."))
         val db = getFirestore()
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
 
         try {
             val authResult = auth.signInWithEmailAndPassword(cleanEmail, password).await()
@@ -117,7 +117,7 @@ class AdminAuthManager(private val context: Context) {
                 val message = when ((firestoreErr as? FirebaseFirestoreException)?.code) {
                     FirebaseFirestoreException.Code.PERMISSION_DENIED -> ADMIN_DENIED_MESSAGE
                     FirebaseFirestoreException.Code.UNAVAILABLE ->
-                        "تعذر الاتصال بقاعدة البيانات للتحقق من الصلاحية. تحقق من الإنترنت وحاول مجدداً."
+                        "تعذر الاتصال بقاعدة البيانات للتحقق من الصلاحية. تحقق من الإنترنت وحاول مجددًا."
                     else -> "تعذر التحقق من صلاحية الإدارة: ${firestoreErr.localizedMessage ?: "خطأ غير متوقع"}"
                 }
                 return@withContext Result.failure(SecurityException(message))
@@ -150,14 +150,14 @@ class AdminAuthManager(private val context: Context) {
                 "ERROR_OPERATION_NOT_ALLOWED" ->
                     "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في إعدادات Firebase Auth."
                 "ERROR_TOO_MANY_REQUESTS" ->
-                    "تم تجاوز عدد المحاولات المسموح بها مؤقتاً. انتظر قليلاً ثم حاول مجدداً."
+                    "تم تجاوز عدد المحاولات المسموح بها مؤقتًا. انتظر قليلًا ثم حاول مجددًا."
                 "ERROR_USER_DISABLED" ->
                     "تم تعطيل هذا الحساب."
                 else -> "فشل تسجيل الدخول (${e.errorCode}): ${e.localizedMessage ?: "تحقق من البيانات."}"
             }
             Result.failure(IllegalStateException(msg))
         } catch (e: Exception) {
-            Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر تسجيل الدخول حالياً."))
+            Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر تسجيل الدخول حاليًا."))
         }
     }
 

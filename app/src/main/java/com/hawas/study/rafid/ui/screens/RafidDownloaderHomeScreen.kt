@@ -266,7 +266,7 @@ fun RafidDownloaderHomeScreen(
                     text = if (isEnglish) {
                         "Welcome, what enters your phone stays with you"
                     } else {
-                        "أَهلاً بك، ما يدخل هاتفك يبقى معك"
+                        "أَهلًا بك، ما يدخل هاتفك يبقى معك"
                     },
                     fontFamily = AlexandriaFontFamily,
                     fontSize = 25.sp,
@@ -563,7 +563,7 @@ private fun StackedHeroDownloadCard(
                     color = Color.White
                 )
                 Text(
-                    text = if (isEnglish) "Paste a link, or open a site in the browser." else "الصق رابطاً، أو افتح موقعاً في المتصفح.",
+                    text = if (isEnglish) "Paste a link, or open a site in the browser." else "الصق رابطًا، أو افتح موقعًا في المتصفح.",
                     fontSize = 15.5.sp,
                     lineHeight = 22.sp,
                     color = Color.White.copy(alpha = 0.90f)
@@ -1021,7 +1021,7 @@ private fun DownloadActivityCard(
         RafidDownloadStatus.QUEUED -> if (isEnglish) "Queued" else "في الانتظار"
         RafidDownloadStatus.DOWNLOADING -> if (isEnglish) "Active" else "نشط"
         RafidDownloadStatus.MUXING -> if (isEnglish) "Muxing..." else "جاري الدمج..."
-        RafidDownloadStatus.PAUSED -> if (isEnglish) "Paused" else "متوقف مؤقتاً"
+        RafidDownloadStatus.PAUSED -> if (isEnglish) "Paused" else "متوقف مؤقتًا"
         RafidDownloadStatus.COMPLETED -> if (isEnglish) "Completed" else "مكتمل"
         RafidDownloadStatus.FAILED -> item.errorMessage ?: if (isEnglish) "Failed" else "فاشل"
         RafidDownloadStatus.CANCELLED -> if (isEnglish) "Cancelled" else "ملغى"

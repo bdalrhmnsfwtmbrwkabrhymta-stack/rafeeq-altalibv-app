@@ -404,7 +404,7 @@ fun GoogleAuthGateScreen(
                     ) {
                         if (mode == AuthGateMode.LOGIN) {
                             Text(
-                                text = "أهلاً بعودتك",
+                                text = "أهلًا بعودتك",
                                 style = typography.headlineMedium.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 28.sp
@@ -1345,7 +1345,7 @@ private fun ForgotPasswordDialog(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "أدخل بريدك الإلكتروني وسنرسل لك رابطاً فورياً من Firebase لإعادة تعيين كلمة المرور.",
+                        text = "أدخل بريدك الإلكتروني وسنرسل لك رابطًا فوريًا من Firebase لإعادة تعيين كلمة المرور.",
                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                         color = AuthSubtitleColor
                     )

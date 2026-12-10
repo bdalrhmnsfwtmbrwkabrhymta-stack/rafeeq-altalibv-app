@@ -1156,7 +1156,7 @@ fun PrayerAndAzkarTabSection(
             ) {
                 Column {
                     Text("تشغيل الأذان الصوتي الكامل", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-                    Text("سماع صوت الأذان كاملاً عند دخول الوقت", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("سماع صوت الأذان كاملًا عند دخول الوقت", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(
                     checked = userSettings.isAdhanFullAudio,

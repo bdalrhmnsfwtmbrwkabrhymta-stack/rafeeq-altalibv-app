@@ -219,7 +219,7 @@ fun QuickReviewFlashcardsScreen(
     // Generate Flashcards Function
     fun triggerGeneration() {
         if (selectedSourceType == "TEXT" && customPastedText.isBlank()) {
-            Toast.makeText(context, if (isEnglish) "Please paste or type study text" else "يرجى لصق أو كتابة النص الدراسي أولاً", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (isEnglish) "Please paste or type study text" else "يرجى لصق أو كتابة النص الدراسي أولًا", Toast.LENGTH_SHORT).show()
             return
         }
         if (selectedSourceType == "CAMERA" && capturedBitmaps.isEmpty()) {
@@ -627,7 +627,7 @@ fun QuickReviewFlashcardsScreen(
                     title = { Text(if (isEnglish) "Save to Flashcard Decks" else "حفظ الحزمة في مكتبة البطاقات الدائمة 💾") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(if (isEnglish) "This deck will be saved permanently for daily Spaced Repetition (Anki SM-2)." else "سيتم حفظ هذه الحزمة في قاعدة بيانات التطبيق لتتمكن من مراجعتها بنظام التكرار المتباعد الذكي يومياً.")
+                            Text(if (isEnglish) "This deck will be saved permanently for daily Spaced Repetition (Anki SM-2)." else "سيتم حفظ هذه الحزمة في قاعدة بيانات التطبيق لتتمكن من مراجعتها بنظام التكرار المتباعد الذكي يوميًا.")
                             OutlinedTextField(
                                 value = saveTitle,
                                 onValueChange = { saveTitle = it },
@@ -899,7 +899,7 @@ fun QuickReviewSetupView(
                             count = 25,
                             label = if (isEnglish) "25 (Standard)" else "25 كارت",
                             subtitle = if (isEnglish) "Balanced" else "شامل ومتوازن",
-                            badge = if (isEnglish) "POPULAR" else "الأكثر طلباً",
+                            badge = if (isEnglish) "POPULAR" else "الأكثر طلبًا",
                             isSelected = selectedCardCount == 25,
                             modifier = Modifier.weight(1f),
                             onClick = { onCardCountSelected(25) }
@@ -1944,7 +1944,7 @@ fun QuickReviewSummaryView(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        SummaryStatItem("متقنة تماماً (Easy)", "$easyCount", Color(0xFF10B981))
+                        SummaryStatItem("متقنة تمامًا (Easy)", "$easyCount", Color(0xFF10B981))
                         SummaryStatItem("جيدة (Good)", "$goodCount", Color(0xFF3B82F6))
                     }
                     Spacer(modifier = Modifier.height(10.dp))

@@ -1245,7 +1245,7 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
         h == 1440 -> "2K فائق"
         h == 1080 -> "Full HD"
         h == 720 -> "HD"
-        h in 1..144 -> "أقل استهلاكاً للبيانات"
+        h in 1..144 -> "أقل استهلاكًا للبيانات"
         else -> null
     }
 

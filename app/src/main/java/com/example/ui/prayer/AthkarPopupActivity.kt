@@ -499,7 +499,7 @@ fun AthkarPopupContent(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "الصوت يعمل تلقائياً الآن بصوت الشيخ 🎧",
+                                text = "الصوت يعمل تلقائيًا الآن بصوت الشيخ 🎧",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFFD1FAE5)

@@ -176,7 +176,7 @@ fun HomeScreen(
     // Study Tips (clean without dense tashkeel)
     val dailyTips = remember {
         listOf(
-            "حل امتحاناً قديماً قبل الامتحان بأسبوع — ده أفضل تدريب",
+            "حل امتحانًا قديمًا قبل الامتحان بأسبوع — ده أفضل تدريب",
             "ذاكر 25 دقيقة بتركيز تام وافصل 5 دقائق راحة لتضاعف استيعابك",
             "اشرح الدرس بصوت عالٍ كأنك تدرسه لغيرك — لو قدرت تشرحه يبقى فهمته",
             "ابدأ بأصعب مادة في بداية يومك لما طاقتك الذهنية تكون في قمتها"
@@ -1022,7 +1022,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "أضف عداً تنازلياً لامتحاناتك",
+                                    text = "أضف عدًا تنازليًا لامتحاناتك",
                                     fontFamily = DisplayArabicFontFamily,
                                     fontSize = 15.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -1208,7 +1208,7 @@ fun HomeScreen(
                                         color = textMain
                                     )
                                     Text(
-                                        text = if (studentTelegram.isNotBlank()) studentTelegram else "إرسال التنبيهات والتقارير اليومية آلياً",
+                                        text = if (studentTelegram.isNotBlank()) studentTelegram else "إرسال التنبيهات والتقارير اليومية آليًا",
                                         fontSize = 11.sp,
                                         color = textSub
                                     )
@@ -1496,7 +1496,7 @@ fun HomeScreen(
                 containerColor = cardSurface,
                 title = {
                     Text(
-                        text = "اسأل فهيم أو افتح أي أداة فوراً",
+                        text = "اسأل فهيم أو افتح أي أداة فورًا",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
@@ -1657,7 +1657,7 @@ private fun ZajilStackedHeroCard(
 
                         Column(modifier = Modifier.weight(1f)) {
                             AutoSizeText(
-                                text = "مرحباً بك يا $studentGreetingName",
+                                text = "مرحبًا بك يا $studentGreetingName",
                                 fontFamily = com.example.ui.theme.BrandTitleFontFamily,
                                 maxFontSize = 17.sp,
                                 minFontSize = 13.sp,
@@ -2248,7 +2248,7 @@ private fun ExamCountdownManagerDialog(
                         examTitle = ""
                         examLocation = ""
                     } else {
-                        Toast.makeText(context, "اكتب اسم الامتحان أولاً", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "اكتب اسم الامتحان أولًا", Toast.LENGTH_SHORT).show()
                     }
                 }
             ) {

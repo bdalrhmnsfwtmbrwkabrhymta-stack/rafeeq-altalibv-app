@@ -82,7 +82,7 @@ fun UpcomingTasksPreview(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (isEnglish) "No tasks currently" else "لا توجد مهام حالياً",
+                        text = if (isEnglish) "No tasks currently" else "لا توجد مهام حاليًا",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

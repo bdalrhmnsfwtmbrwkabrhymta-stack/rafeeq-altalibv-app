@@ -3,7 +3,7 @@ package com.example.domain.ai
 import com.example.BuildConfig
 
 /**
- * إعدادات مفاتيح الـ API المركزية المخفية تماماً عن المستخدمين.
+ * إعدادات مفاتيح الـ API المركزية المخفية تمامًا عن المستخدمين.
  * تتكامل مع Secrets Panel / BuildConfig ولوحة المطور السرية (PIN: 2026).
  */
 object FahimAiConfig {

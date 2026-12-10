@@ -62,7 +62,7 @@ private val TELEGRAM_USERNAME_REGEX = Regex("^@[A-Za-z][A-Za-z0-9_]{4,31}$")
 fun validatePhoneOrTelegramContact(value: String): Pair<Boolean, String> {
     val trimmed = value.trim()
     if (trimmed.isBlank()) {
-        return Pair(false, "يرجى كتابة رقم الهاتف (11 رقماً) أو معرف تليجرام يبدأ بـ @")
+        return Pair(false, "يرجى كتابة رقم الهاتف (11 رقمًا) أو معرف تليجرام يبدأ بـ @")
     }
     return if (trimmed.startsWith("@")) {
         if (TELEGRAM_USERNAME_REGEX.matches(trimmed)) {
@@ -617,7 +617,7 @@ private fun LegacyRafeeqSetupFlowScreen(
         AlertDialog(
             onDismissRequest = { showManualCitySearchDialog = false },
             title = {
-                Text("اختر مدينتك يدوياً", fontWeight = FontWeight.Bold)
+                Text("اختر مدينتك يدويًا", fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(
@@ -929,7 +929,7 @@ private fun GpsLocationStep(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "الموقع المكتشف حالياً:",
+                        text = "الموقع المكتشف حاليًا:",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1074,7 +1074,7 @@ private fun StudentAccountGamificationStep(
                 Text("🏆 ملف الطالب والتكامل مع التليجرام ✈️", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "أدخل بياناتك الإجبارية (الاسم ورقم/معرف التليجرام) لاستقبال الأذكار والمذكرات وجدول المذاكرة يومياً عبر البوت الرسمي!",
+                    text = "أدخل بياناتك الإجبارية (الاسم ورقم/معرف التليجرام) لاستقبال الأذكار والمذكرات وجدول المذاكرة يوميًا عبر البوت الرسمي!",
                     fontSize = 12.5.sp,
                     color = Color.White.copy(alpha = 0.95f),
                     textAlign = TextAlign.Center,
@@ -1126,7 +1126,7 @@ private fun StudentAccountGamificationStep(
             value = telegram,
             onValueChange = onTelegramChange,
             label = { Text("رقم أو معرف التليجرام (إجباري) 🔴 *") },
-            placeholder = { Text("أدخل رقم الموبايل (11 رقماً) أو معرف @username") },
+            placeholder = { Text("أدخل رقم الموبايل (11 رقمًا) أو معرف @username") },
             leadingIcon = { Icon(Icons.Default.Send, contentDescription = null, tint = if (isTelegramValid) Color(0xFF0284C7) else MaterialTheme.colorScheme.error) },
             isError = telegram.isNotBlank() && !isTelegramValid,
             supportingText = {
@@ -1240,7 +1240,7 @@ private fun StudentAccountGamificationStep(
                                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                 }
                             } else {
-                                Toast.makeText(context, "يرجى كتابة رقم الهاتف أو معرف تليجرام أولاً", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "يرجى كتابة رقم الهاتف أو معرف تليجرام أولًا", Toast.LENGTH_SHORT).show()
                             }
                         },
                         enabled = telegramLinkState !is TelegramLinkState.Checking
@@ -1884,7 +1884,7 @@ private fun ReadyToStartStep(
         }
 
         Text(
-            text = "أهلاً بك يا ${if (studentName.isNotBlank()) studentName else "بطل"}!",
+            text = "أهلًا بك يا ${if (studentName.isNotBlank()) studentName else "بطل"}!",
             fontSize = 24.sp,
             fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onSurface,

@@ -70,7 +70,7 @@ fun PlansScreen(
         ),
         PlanFeatureItem(
             title = "خطة المذاكرة مع فهيم 📅",
-            description = "توليد جدول مخصص تلقائياً حسب عدد المواد وأيام الامتحانات",
+            description = "توليد جدول مخصص تلقائيًا حسب عدد المواد وأيام الامتحانات",
             icon = Icons.Default.TipsAndUpdates,
             route = "study_schedule_ai",
             badge = "منظم",

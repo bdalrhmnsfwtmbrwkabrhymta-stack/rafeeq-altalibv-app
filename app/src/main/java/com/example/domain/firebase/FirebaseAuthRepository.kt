@@ -92,7 +92,7 @@ fun validateAndNormalizePhoneNumber(rawInput: String): Result<String> {
     val phoneRegex = Regex("^\\+?[0-9]{10,15}$")
     if (!phoneRegex.matches(normalized)) {
         return Result.failure(
-            IllegalArgumentException("صيغة رقم الموبايل غير صحيحة (أرقام فقط مع احتمال + في البداية، من 10 إلى 15 رقماً).")
+            IllegalArgumentException("صيغة رقم الموبايل غير صحيحة (أرقام فقط مع احتمال + في البداية، من 10 إلى 15 رقمًا).")
         )
     }
     return Result.success(normalized)
@@ -216,7 +216,7 @@ class FirebaseAuthRepository(private val context: Context) {
         rememberMe: Boolean
     ): Result<FirebaseUserProfile> = withContext(Dispatchers.IO) {
         val fbAuth = auth
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
         val trimmedIdentifier = identifier.trim()
         if (trimmedIdentifier.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("يرجى إدخال اسم المستخدم أو البريد الإلكتروني."))
@@ -229,7 +229,7 @@ class FirebaseAuthRepository(private val context: Context) {
         if (resolvedEmail.isNullOrBlank()) {
             return@withContext Result.failure(
                 IllegalArgumentException(
-                    "لم يتم العثور على اسم المستخدم على هذا الجهاز. يرجى الدخول بالبريد الإلكتروني أولاً ثم يمكنك الدخول باسم المستخدم لاحقاً."
+                    "لم يتم العثور على اسم المستخدم على هذا الجهاز. يرجى الدخول بالبريد الإلكتروني أولًا ثم يمكنك الدخول باسم المستخدم لاحقًا."
                 )
             )
         }
@@ -261,7 +261,7 @@ class FirebaseAuthRepository(private val context: Context) {
         rememberMe: Boolean = true
     ): Result<EmailRegistrationOutcome> = withContext(Dispatchers.IO) {
         val fbAuth = auth
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
         val cleanName = displayName.trim()
         val cleanEmail = email.trim().lowercase()
 
@@ -317,7 +317,7 @@ class FirebaseAuthRepository(private val context: Context) {
 
     suspend fun sendPasswordResetEmail(identifierOrEmail: String): Result<String> = withContext(Dispatchers.IO) {
         val fbAuth = auth
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
         val resolvedEmail = resolveEmailForIdentifier(identifierOrEmail.trim())
         if (resolvedEmail.isNullOrBlank() || !Patterns.EMAIL_ADDRESS.matcher(resolvedEmail).matches()) {
             return@withContext Result.failure(
@@ -337,7 +337,7 @@ class FirebaseAuthRepository(private val context: Context) {
 
     suspend fun sendVerificationEmail(): Result<Unit> = withContext(Dispatchers.IO) {
         val user = auth?.currentUser
-            ?: return@withContext Result.failure(IllegalStateException("لا يوجد مستخدم مسجّل حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("لا يوجد مستخدم مسجّل حاليًا."))
         try {
             user.sendEmailVerification().await()
             Result.success(Unit)
@@ -410,7 +410,7 @@ class FirebaseAuthRepository(private val context: Context) {
         serverClientIdOverride: String = ""
     ): Result<GoogleSignInOutcome> {
         val fbAuth = auth
-            ?: return Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حالياً."))
+            ?: return Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
         val resolvedClientId = resolveDefaultWebClientId().ifBlank { serverClientIdOverride.trim() }
         if (resolvedClientId.isBlank()) {
             return Result.failure(
@@ -475,7 +475,7 @@ class FirebaseAuthRepository(private val context: Context) {
 
     suspend fun reloadCurrentUser(): Result<FirebaseUserProfile> = withContext(Dispatchers.IO) {
         val user = auth?.currentUser
-            ?: return@withContext Result.failure(IllegalStateException("لا يوجد حساب مسجّل حالياً."))
+            ?: return@withContext Result.failure(IllegalStateException("لا يوجد حساب مسجّل حاليًا."))
         try {
             user.reload().await()
             val refreshed = auth?.currentUser?.toDomainModel()
@@ -553,7 +553,7 @@ class FirebaseAuthRepository(private val context: Context) {
                 rawMsg.contains("CONFIGURATION_NOT_FOUND", ignoreCase = true) ||
                 rawMsg.contains("OPERATION_NOT_ALLOWED", ignoreCase = true) ->
                 "طريقة الدخول بالبريد وكلمة المرور غير مفعّلة بعد في Firebase Console. يرجى تفعيل (Email/Password) من Authentication -> Sign-in method، أو تسجيل الدخول بحساب Google الآن."
-            errorCode == "ERROR_TOO_MANY_REQUESTS" -> "تمت محاولات كثيرة متتالية. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى."
+            errorCode == "ERROR_TOO_MANY_REQUESTS" -> "تمت محاولات كثيرة متتالية. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى."
             else -> rawMsg.ifBlank { "حدث خطأ أثناء المصادقة عبر Firebase. حاول مرة أخرى." }
         }
     }

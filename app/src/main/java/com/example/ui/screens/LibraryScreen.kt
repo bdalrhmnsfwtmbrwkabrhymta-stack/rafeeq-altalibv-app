@@ -55,7 +55,7 @@ fun LibraryScreen(
             LibraryCategory(
                 id = "book_trainer",
                 title = "درب على كتابك",
-                desc = "ارفع الكتاب مرة واحدة أو اختر من الكتب المدمجة أوفلاين وقسمه دروساً للمذاكرة",
+                desc = "ارفع الكتاب مرة واحدة أو اختر من الكتب المدمجة أوفلاين وقسمه دروسًا للمذاكرة",
                 icon = Icons.Default.AutoStories,
                 route = "book_trainer",
                 bgPastel = PastelMint,
@@ -135,7 +135,7 @@ fun LibraryScreen(
             LibraryCategory(
                 id = "ocr",
                 title = "الماسح الضوئي الذكي (OCR)",
-                desc = "تصوير الصفحات واستخراج النصوص وتلخيصها فورياً",
+                desc = "تصوير الصفحات واستخراج النصوص وتلخيصها فوريًا",
                 icon = Icons.Default.DocumentScanner,
                 route = "image_ocr_summary",
                 bgPastel = PastelCyan,

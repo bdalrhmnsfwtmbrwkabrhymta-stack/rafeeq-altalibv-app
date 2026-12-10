@@ -185,7 +185,7 @@ object InheritanceCalculatorEngine {
                         Rational(1, 6),
                         false,
                         "فرض (1/6)",
-                        "السدس فرضاً عند عدم وجود الأم"
+                        "السدس فرضًا عند عدم وجود الأم"
                     )
                 )
             }
@@ -206,7 +206,7 @@ object InheritanceCalculatorEngine {
                             Rational(1, 6),
                             false,
                             "فرض (1/6)",
-                            "السدس فرضاً فقط لوجود الفرع الوارث الذكر"
+                            "السدس فرضًا فقط لوجود الفرع الوارث الذكر"
                         )
                     )
                 }
@@ -220,7 +220,7 @@ object InheritanceCalculatorEngine {
                             Rational(1, 6),
                             false,
                             "فرض (1/6) + تعصيب",
-                            "السدس فرضاً مع الباقي تعصيباً لوجود البنت دون ابن"
+                            "السدس فرضًا مع الباقي تعصيبًا لوجود البنت دون ابن"
                         )
                     )
                 }
@@ -234,7 +234,7 @@ object InheritanceCalculatorEngine {
                             Rational.ZERO,
                             false,
                             "تعصيب",
-                            "يرث الباقي تعصيباً لعدم وجود الفرع الوارث"
+                            "يرث الباقي تعصيبًا لعدم وجود الفرع الوارث"
                         )
                     )
                 }
@@ -281,7 +281,7 @@ object InheritanceCalculatorEngine {
                                 Rational(1, 6),
                                 false,
                                 "فرض (1/6) + تعصيب",
-                                "السدس فرضاً + الباقي تعصيباً لعدم وجود الأب والابن"
+                                "السدس فرضًا + الباقي تعصيبًا لعدم وجود الأب والابن"
                             )
                         )
                     }
@@ -295,7 +295,7 @@ object InheritanceCalculatorEngine {
                                 Rational.ZERO,
                                 false,
                                 "تعصيب",
-                                "يرث تعصيباً عند غياب الأب والفرع الوارث"
+                                "يرث تعصيبًا عند غياب الأب والفرع الوارث"
                             )
                         )
                     }
@@ -420,7 +420,7 @@ object InheritanceCalculatorEngine {
                             sonsFrac,
                             false,
                             "تعصيب",
-                            if (daughters > 0) "يرث الباقي مع البنات (للذكر مثل حظ الأنثيين)" else "يرث الباقي تعصيباً بالنفس"
+                            if (daughters > 0) "يرث الباقي مع البنات (للذكر مثل حظ الأنثيين)" else "يرث الباقي تعصيبًا بالنفس"
                         )
                     )
                     if (daughters > 0) {
@@ -473,7 +473,7 @@ object InheritanceCalculatorEngine {
                             brosFrac,
                             false,
                             "تعصيب",
-                            if (fullSisters > 0) "يرث الباقي في الكلالة (للذكر مثل حظ الأنثيين)" else "يرث الباقي تعصيباً بالنفس"
+                            if (fullSisters > 0) "يرث الباقي في الكلالة (للذكر مثل حظ الأنثيين)" else "يرث الباقي تعصيبًا بالنفس"
                         )
                     )
                     if (fullSisters > 0) {

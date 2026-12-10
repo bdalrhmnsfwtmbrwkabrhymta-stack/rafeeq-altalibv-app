@@ -44,7 +44,7 @@ fun AdBannerWidget(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = "مساحة إعلان بانر AdMob (معطل حالياً)",
+                        text = "مساحة إعلان بانر AdMob (معطل حاليًا)",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

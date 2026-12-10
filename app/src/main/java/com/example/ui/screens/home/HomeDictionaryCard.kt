@@ -62,7 +62,7 @@ fun HomeDictionaryCard(
             ),
             DictionaryWordEntity(
                 wordEnglish = "Accomplish",
-                wordArabic = "يُنجز / يُحقق هدفاً بنجاح",
+                wordArabic = "يُنجز / يُحقق هدفًا بنجاح",
                 phonetic = "/əˈkʌm.plɪʃ/",
                 partOfSpeech = "verb",
                 exampleSentence = "You can accomplish great goals with daily effort.",

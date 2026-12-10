@@ -1483,7 +1483,7 @@ fun CardBrowserScreen(
 
             AlertDialog(
                 onDismissRequest = { showAddDialog = false },
-                title = { Text(if (isEnglish) "Create Card" else "إضافة بطاقة يدوياً") },
+                title = { Text(if (isEnglish) "Create Card" else "إضافة بطاقة يدويًا") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(

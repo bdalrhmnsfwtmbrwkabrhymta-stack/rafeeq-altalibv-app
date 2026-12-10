@@ -622,7 +622,7 @@ private fun BulkGenerateCtaButton(
             Icon(Icons.Default.AutoAwesome, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "توليد الأسئلة فوراً ($questionCount سؤال)",
+                text = "توليد الأسئلة فورًا ($questionCount سؤال)",
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp

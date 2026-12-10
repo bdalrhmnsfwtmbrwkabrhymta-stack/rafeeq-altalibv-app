@@ -93,7 +93,7 @@ fun JoinRequestsAdminScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "أنشئ دفعة أولاً لعرض كود الانضمام والأعضاء.",
+                    text = "أنشئ دفعة أولًا لعرض كود الانضمام والأعضاء.",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 14.sp,
                     color = DofaatiColors.SlateMuted,
@@ -183,7 +183,7 @@ fun JoinRequestsAdminScreen(
                 item {
                     DofaatiCard {
                         Text(
-                            text = "لا توجد طلبات انضمام معلقة حالياً.",
+                            text = "لا توجد طلبات انضمام معلقة حاليًا.",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 13.sp,
                             color = DofaatiColors.SlateMuted,
@@ -272,7 +272,7 @@ fun JoinRequestsAdminScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(member.name, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DofaatiColors.NavyInk)
                             Text(
-                                text = if (member.isMuted) "${member.roleLabel} • مكتوم مؤقتاً" else member.roleLabel,
+                                text = if (member.isMuted) "${member.roleLabel} • مكتوم مؤقتًا" else member.roleLabel,
                                 fontFamily = ReadexProFontFamily,
                                 fontSize = 12.sp,
                                 color = if (member.isMuted) DofaatiColors.RedAlert else DofaatiColors.SlateMuted
@@ -319,7 +319,7 @@ fun JoinRequestsAdminScreen(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = Color.White,
             title = { Text("تأكيد حذف الدفعة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold) },
-            text = { Text("هل تريد حذف دفعة «${batch.name}» وموادها نهائياً؟", fontFamily = ReadexProFontFamily) },
+            text = { Text("هل تريد حذف دفعة «${batch.name}» وموادها نهائيًا؟", fontFamily = ReadexProFontFamily) },
             confirmButton = {
                 Button(
                     onClick = {

@@ -379,7 +379,7 @@ private fun MindMapCanvasSection(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "أنشئ خريطة يدوياً أو اكتب موضوعاً لتوليد خريطة وبطاقات مراجعة بالذكاء الاصطناعي.",
+                            text = "أنشئ خريطة يدويًا أو اكتب موضوعًا لتوليد خريطة وبطاقات مراجعة بالذكاء الاصطناعي.",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 12.sp,
                             color = DofaatiColors.SlateMuted,

@@ -94,7 +94,7 @@ enum class AnnotationTool(val labelAr: String) {
 }
 
 enum class StudyStampType(val textAr: String, val badgeColor: Long) {
-    IMPORTANT("مهم جداً", 0xFFDC2626),
+    IMPORTANT("مهم جدًا", 0xFFDC2626),
     REVIEWED("تمت المراجعة", 0xFF059669),
     SUMMARY("ملخص", 0xFF1A6FE3)
 }

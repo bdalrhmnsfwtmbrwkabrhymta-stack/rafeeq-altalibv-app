@@ -910,7 +910,7 @@ fun TasbeehInteractiveScreen(onBack: () -> Unit) {
                             color = Color.White
                         )
                         Text(
-                            text = "تتحول تلقائياً كل ١١ تسبيحة أو اختر خامة مفضلة",
+                            text = "تتحول تلقائيًا كل ١١ تسبيحة أو اختر خامة مفضلة",
                             fontSize = 12.sp,
                             color = Color(0xFF94A3B8)
                         )

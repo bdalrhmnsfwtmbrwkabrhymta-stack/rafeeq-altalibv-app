@@ -88,10 +88,10 @@ object SmartIrabEngine {
     val sampleSentences: List<String> = listOf(
         "يُذَاكِرُ الطَّالِبُ فِي الْمَكْتَبَةِ",
         "الطَّالِبُ الْمُجْتَهِدُ نَاجِحٌ",
-        "كَتَبَ التِّلْمِيذُ الدَّرْسَ بِاتْقَانٍ",
+        "كَتَبَ التِّلْمِيذُ الدَّرْسَ بِإِتْقَانٍ",
         "لَنْ يَتَكاسَلَ الْمُتَفَوِّقُ",
         "إِنَّ الْعِلْمَ نُورٌ فِي الْحَيَاةِ",
-        "كَانَ الْاِمْتِحَانُ سَهْلاً",
+        "كَانَ الِامْتِحَانُ سَهْلًا",
         "لَمْ يَقْصُرْ الطَّالِبُ فِي وَاجِبِهِ"
     )
 
@@ -103,7 +103,7 @@ object SmartIrabEngine {
             questionText = "ما إعراب كلمة (الطَّالِبُ) في الجملة السابقة؟",
             options = listOf("فاعل مرفوع بالضمة", "مبتدأ مرفوع بالضمة", "مفعول به منصوب بالفتحة", "اسم مجرور بالكسرة"),
             correctIndex = 0,
-            explanation = "الطالب هو من قام بفعل المذاكرة، لذا يُعرب فاعلاً مرفوعاً وعلامة رفعه الضمة الظاهرة."
+            explanation = "الطالب هو من قام بفعل المذاكرة، لذا يُعرب فاعلًا مرفوعًا وعلامة رفعه الضمة الظاهرة."
         ),
         IrabTrainingQuestion(
             id = 2,
@@ -118,19 +118,19 @@ object SmartIrabEngine {
             id = 3,
             sentence = "لَنْ يَنْجَحَ الْكَسُولُ",
             targetWord = "يَنْجَحَ",
-            questionText = "لماذا جاء الفعل (يَنْجَحَ) منصوباً؟",
+            questionText = "لماذا جاء الفعل (يَنْجَحَ) منصوبًا؟",
             options = listOf("لأنه فعل ماضٍ", "لسبقه بأداة النصب (لن)", "لأنه فاعل", "لسبقه بأداة جزم"),
             correctIndex = 1,
             explanation = "(لن) من أدوات نصب الفعل المضارع، فتكون علامة نصبه الفتحة الظاهرة."
         ),
         IrabTrainingQuestion(
             id = 4,
-            sentence = "كَانَ الطَّقْسُ جَمِيلاً",
-            targetWord = "جَمِيلاً",
-            questionText = "ما إعراب كلمة (جَمِيلاً)؟",
+            sentence = "كَانَ الطَّقْسُ جَمِيلًا",
+            targetWord = "جَمِيلًا",
+            questionText = "ما إعراب كلمة (جَمِيلًا)؟",
             options = listOf("خبر كان منصوب بالفتحة", "اسم كان مرفوع", "حال منصوب", "نعت مرفوع"),
             correctIndex = 0,
-            explanation = "(كان) فعل ناسخ يرفع الاسم (الطقسُ) وينصب الخبر (جميلاً)."
+            explanation = "(كان) فعل ناسخ يرفع الاسم (الطقسُ) وينصب الخبر (جميلًا)."
         ),
         IrabTrainingQuestion(
             id = 5,
@@ -161,12 +161,12 @@ object SmartIrabEngine {
         ),
         IrabTrainingQuestion(
             id = 8,
-            sentence = "الْعِلْمُ يَرْفَعُ بُيُوتاً لَا عِمَادَ لَهَا",
+            sentence = "الْعِلْمُ يَرْفَعُ بُيُوتًا لَا عِمَادَ لَهَا",
             targetWord = "الْعِلْمُ",
             questionText = "ما إعراب كلمة (الْعِلْمُ)؟",
             options = listOf("فاعل مرفوع", "مبتدأ مرفوع وعلامة رفعه الضمة", "خبر مرفوع", "مفعول به"),
             correctIndex = 1,
-            explanation = "اسم معرفة بدأَت به الجملة الاسمية فهو مبتدأ مرفوع بالضمة الظاهرة."
+            explanation = "اسم معرفة بدأت به الجملة الاسمية فهو مبتدأ مرفوع بالضمة الظاهرة."
         )
     )
 
@@ -219,7 +219,7 @@ object SmartIrabEngine {
                         category = ArabicPosCategory.PARTICLE,
                         irabStatement = "حرف جر مبني لا محل له من الإعراب",
                         sign = "السكون",
-                        reason = "حروف الجر مبنية دائماً وتجر الاسم الذي بعدها"
+                        reason = "حروف الجر مبنية دائمًا وتجر الاسم الذي بعدها"
                     )
                 )
                 expectPrepObject = true
@@ -262,7 +262,7 @@ object SmartIrabEngine {
                         category = ArabicPosCategory.PARTICLE,
                         irabStatement = "حرف توكيد ونصب ناسخ مبني على الفتح لا محل له من الإعراب",
                         sign = "الفتح",
-                        reason = "ينصب المبتدأ اسماً له ويرفع الخبر خبراً له"
+                        reason = "ينصب المبتدأ اسمًا له ويرفع الخبر خبرًا له"
                     )
                 )
                 expectInnaNoun = true
@@ -277,7 +277,7 @@ object SmartIrabEngine {
                         category = ArabicPosCategory.PARTICLE,
                         irabStatement = stmt,
                         sign = "البناء",
-                        reason = "الحروف في العربية مبنية دائماً ولا محل لها من الإعراب"
+                        reason = "الحروف في العربية مبنية دائمًا ولا محل لها من الإعراب"
                     )
                 )
                 continue
@@ -357,7 +357,7 @@ object SmartIrabEngine {
                         category = ArabicPosCategory.VERB,
                         irabStatement = "فعل ماضٍ مبني على الفتح الظاهر لا محل له من الإعراب",
                         sign = "الفتح الظاهر",
-                        reason = "الفعل الماضي مبني دائماً، وهنا لم يتصل بآخره ضمير رفع"
+                        reason = "الفعل الماضي مبني دائمًا، وهنا لم يتصل بآخره ضمير رفع"
                     )
                 )
                 prevWasNominalNoun = false
@@ -583,7 +583,7 @@ object SmartIrabEngine {
     ): IrabAnalysisResult = withContext(Dispatchers.IO) {
         val offlineFallback = analyzeOffline(sentence)
         val prompt = """
-            أعرب كل كلمة من الجملة العربية التالية إعراباً نحوياً دقيقاً بصيغة JSON Array فقط بدون أي نص خارجي.
+            أعرب كل كلمة من الجملة العربية التالية إعرابًا نحويًا دقيقًا بصيغة JSON Array فقط بدون أي نص خارجي.
             كل عنصر في المصفوفة يجب أن يحتوي على:
             - "word": الكلمة كما هي بالتشكيل
             - "pos": "فعل" أو "اسم" أو "حرف"

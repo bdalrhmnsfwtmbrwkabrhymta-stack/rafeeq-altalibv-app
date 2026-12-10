@@ -681,7 +681,7 @@ fun StudentRegisterScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "اعمل حسابك في ثواني — ومجاناً",
+                    text = "اعمل حسابك في ثواني — ومجانًا",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF64748B)

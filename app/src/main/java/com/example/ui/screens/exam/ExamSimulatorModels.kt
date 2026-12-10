@@ -6,7 +6,7 @@ import android.net.Uri
 enum class ExamSourceMode(val labelAr: String, val subtitleAr: String) {
     PDF_SOURCE(
         labelAr = "من ملف PDF",
-        subtitleAr = "الامتحان يُبنى حصرياً من محتوى الملف المرفوع بدون أي معلومة من خارجه"
+        subtitleAr = "الامتحان يُبنى حصريًا من محتوى الملف المرفوع بدون أي معلومة من خارجه"
     ),
     TOPICS_INPUT(
         labelAr = "بكتابة المواضيع",
@@ -43,7 +43,7 @@ enum class ExamEducationStage(
             "التربية الدينية",
             "تكنولوجيا المعلومات"
         ),
-        pedagogyGuidanceAr = "مستوى المرحلة الابتدائية: لغة عربية بسيطة وواضحة ومناسبة لعمر الطفل، أسئلة مباشرة وتطبيقات قريبة من حياته، أرقام صغيرة وخطوات قصيرة، وممنوع تماماً استخدام مصطلحات جامعية أو تعقيدات المرحلة الثانوية."
+        pedagogyGuidanceAr = "مستوى المرحلة الابتدائية: لغة عربية بسيطة وواضحة ومناسبة لعمر الطفل، أسئلة مباشرة وتطبيقات قريبة من حياته، أرقام صغيرة وخطوات قصيرة، وممنوع تمامًا استخدام مصطلحات جامعية أو تعقيدات المرحلة الثانوية."
     ),
     PREPARATORY(
         id = "preparatory",
@@ -182,7 +182,7 @@ data class ExamPdfAttachment(
     val extractionSummaryAr: String
         get() = when (extractionMode) {
             PdfExtractionMode.ON_DEVICE_TEXT ->
-                "تم استخراج النص محلياً • $pageCount صفحة • ${extractedText.length} حرف"
+                "تم استخراج النص محليًا • $pageCount صفحة • ${extractedText.length} حرف"
             PdfExtractionMode.INLINE_PDF_MULTIMODAL ->
                 "ملف مصوّر (سكان) — سيُقرأ مباشرة عبر Gemini • $pageCount صفحة ($sizeLabelAr)"
             PdfExtractionMode.RENDERED_PAGE_IMAGES ->

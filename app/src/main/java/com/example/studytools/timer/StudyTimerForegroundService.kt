@@ -358,7 +358,7 @@ class StudyTimerForegroundService : Service() {
         val statusTitle = if (state.isRunning) {
             "${state.phase.labelAr} • $timeText"
         } else {
-            "متوقف مؤقتاً (${state.phase.labelAr}) • $timeText"
+            "متوقف مؤقتًا (${state.phase.labelAr}) • $timeText"
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)

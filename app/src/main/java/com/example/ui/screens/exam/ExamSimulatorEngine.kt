@@ -34,7 +34,7 @@ import org.json.JSONObject
  *   2) التبديل التلقائي عند الأعطال المؤقتة فقط (Timeout / 429 / 503 / 504): `gemini-3.5-flash-lite` (`ThinkingLevel.MINIMAL`، مهلة 35 ثانية).
  *   3) مسار احتياطي ثانوي فقط إذا تعذّر Firebase AI Logic وتوفّر `GEMINI_API_KEY` في Secrets عبر `FahimGeminiClient`.
  * - يلتزم بمخطط JSON صارم (`Schema.obj`) لإنتاج ورقة امتحان حقيقية مقسّمة بالنوع مع نموذج إجابة ومخطط درجات (Mark Scheme).
- * - ممنوع أي ردود وهمية أو امتحانات جاهزة عند الفشل؛ يرفع الخطأ الحقيقي مترجماً بوضوح بالعربية.
+ * - ممنوع أي ردود وهمية أو امتحانات جاهزة عند الفشل؛ يرفع الخطأ الحقيقي مترجمًا بوضوح بالعربية.
  */
 class ExamSimulatorEngine {
 
@@ -63,7 +63,7 @@ class ExamSimulatorEngine {
         Schema.obj(
             properties = mapOf(
                 "examTitle" to Schema.string("عنوان ورقة الامتحان الرسمي بالعربية"),
-                "durationMinutes" to Schema.integer("الزمن المسموح للامتحان بالدقائق (مثلاً 25 أو 45 أو 60)"),
+                "durationMinutes" to Schema.integer("الزمن المسموح للامتحان بالدقائق (مثلًا 25 أو 45 أو 60)"),
                 "generalInstructions" to Schema.string("تعليمات عامة قصيرة في أعلى ورقة الامتحان"),
                 "sections" to Schema.array(
                     items = Schema.obj(
@@ -169,10 +169,10 @@ class ExamSimulatorEngine {
         val activeTypes = selectedQuestionTypes.ifEmpty { ExamQuestionType.entries.toList() }
 
         if (cleanSubject.isBlank()) {
-            return@withContext Result.failure(IllegalArgumentException("يرجى اختيار المادة الدراسية أولاً."))
+            return@withContext Result.failure(IllegalArgumentException("يرجى اختيار المادة الدراسية أولًا."))
         }
         if (sourceMode == ExamSourceMode.PDF_SOURCE && pdfAttachment == null) {
-            return@withContext Result.failure(IllegalArgumentException("يرجى رفع ملف PDF أولاً لبناء الامتحان منه."))
+            return@withContext Result.failure(IllegalArgumentException("يرجى رفع ملف PDF أولًا لبناء الامتحان منه."))
         }
         if (sourceMode == ExamSourceMode.TOPICS_INPUT && cleanTopics.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("يرجى كتابة المواضيع أو الدروس التي تريد الامتحان فيها."))
@@ -362,14 +362,14 @@ class ExamSimulatorEngine {
         appendLine("1) الدقة العلمية أهم من الكمية: تحقّق من كل سؤال وكل رقم وكل إجابة نموذجية قبل إخراجها. ممنوع أي معلومة مخترعة أو خيار غامض أو إجابتين صحيحتين في الاختيار من متعدد.")
         appendLine("2) ${stage.pedagogyGuidanceAr}")
         if (sourceMode == ExamSourceMode.PDF_SOURCE) {
-            appendLine("3) قاعدة الأمانة المطلقة للمادة المصدرية (PDF): ابنِ جميع الأسئلة والإجابات حصرياً من محتوى ملف الـ PDF المرفق فقط. ممنوع منعاً باتاً إضافة أي معلومة أو قانون أو حقيقة أو مثال من خارج الملف المرفق. إذا كان الملف قصيراً، قلّل عدد الأسئلة لتبقى كلها من داخل النص بنسبة 100%، واذكر في sourceReference رقم الصفحة أو الفقرة من الملف.")
+            appendLine("3) قاعدة الأمانة المطلقة للمادة المصدرية (PDF): ابنِ جميع الأسئلة والإجابات حصريًا من محتوى ملف الـ PDF المرفق فقط. ممنوع منعًا باتًا إضافة أي معلومة أو قانون أو حقيقة أو مثال من خارج الملف المرفق. إذا كان الملف قصيرًا، قلّل عدد الأسئلة لتبقى كلها من داخل النص بنسبة 100%، واذكر في sourceReference رقم الصفحة أو الفقرة من الملف.")
         } else {
-            appendLine("3) التزم التزاماً تاماً بالمادة والمواضيع المحددة وبالمنهج المناسب للمرحلة والصف الدراسي.")
+            appendLine("3) التزم التزامًا تامًا بالمادة والمواضيع المحددة وبالمنهج المناسب للمرحلة والصف الدراسي.")
         }
-        appendLine("4) قسّم ورقة الامتحان إلى أقسام واضحة حسب نوع السؤال، مع تحديد درجة منطقية لكل سؤال (مثلاً: 1 أو 2 لأسئلة الاختيار والصح والخطأ، 2 أو 3 للإجابة القصيرة، 3 إلى 5 للمقالي والمسائل)، واجعل مجموع درجات معايير markScheme لكل سؤال يساوي بالضبط درجة السؤال marks.")
+        appendLine("4) قسّم ورقة الامتحان إلى أقسام واضحة حسب نوع السؤال، مع تحديد درجة منطقية لكل سؤال (مثلًا: 1 أو 2 لأسئلة الاختيار والصح والخطأ، 2 أو 3 للإجابة القصيرة، 3 إلى 5 للمقالي والمسائل)، واجعل مجموع درجات معايير markScheme لكل سؤال يساوي بالضبط درجة السؤال marks.")
         appendLine("5) في أسئلة MCQ: اكتب 4 اختيارات متميزة بالضبط دون ترقيم يدوي داخل الاختيار، وحدّد correctOptionIndex من 0 إلى 3 بدقة تامة.")
         appendLine("6) في أسئلة TRUE_FALSE: اضبط correctBoolean بدقة، واذكر التصويب الواضح في modelAnswer إذا كانت العبارة خطأ.")
-        appendLine("7) أعد النتيجة كـ JSON خام مطابق تماماً للـ Schema المطلوب فقط.")
+        appendLine("7) أعد النتيجة كـ JSON خام مطابق تمامًا للـ Schema المطلوب فقط.")
     }
 
     private fun buildUserPrompt(
@@ -392,14 +392,14 @@ class ExamSimulatorEngine {
 
         if (sourceMode == ExamSourceMode.PDF_SOURCE && pdfAttachment != null) {
             appendLine("المصدر الحصري للامتحان: ملف PDF باسم «${pdfAttachment.fileName}» (${pdfAttachment.pageCount} صفحة).")
-            appendLine("تنبيه صارم: لا تخرج عن محتوى هذا الملف أبداً في أي سؤال أو إجابة.")
+            appendLine("تنبيه صارم: لا تخرج عن محتوى هذا الملف أبدًا في أي سؤال أو إجابة.")
             if (pdfAttachment.extractionMode == PdfExtractionMode.ON_DEVICE_TEXT) {
                 appendLine()
                 appendLine("=== بداية نص المادة المصدرية المستخرج من ملف الـ PDF ===")
                 appendLine(pdfAttachment.extractedText)
                 appendLine("=== نهاية نص المادة المصدرية ===")
             } else {
-                appendLine("الملف المرفق مصوّر ومضمّن مع هذا الطلب مباشرة؛ اقرأه بدقة وضع الأسئلة حصرياً من محتواه المقروء.")
+                appendLine("الملف المرفق مصوّر ومضمّن مع هذا الطلب مباشرة؛ اقرأه بدقة وضع الأسئلة حصريًا من محتواه المقروء.")
             }
         } else {
             appendLine("المواضيع / الدروس المطلوب الامتحان فيها:")

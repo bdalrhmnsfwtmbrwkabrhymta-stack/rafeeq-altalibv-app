@@ -1285,7 +1285,7 @@ fun PdfPageByPageReaderSection(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "جميع الـ 43 صفحة محفوظة حرفياً وبدون أي نقصان",
+                            text = "جميع الـ 43 صفحة محفوظة حرفيًا وبدون أي نقصان",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

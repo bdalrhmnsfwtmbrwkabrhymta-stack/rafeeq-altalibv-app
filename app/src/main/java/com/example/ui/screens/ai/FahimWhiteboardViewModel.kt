@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 /**
  * ViewModel مستقل لسبورة فهيم الذكية (FahimWhiteboardViewModel):
- * - يبدأ دائماً بحالة [WhiteboardState.Empty] النظيفة بدون أي مسائل أو جداول وهمية مسبقة.
+ * - يبدأ دائمًا بحالة [WhiteboardState.Empty] النظيفة بدون أي مسائل أو جداول وهمية مسبقة.
  * - يدير رفع ملفات PDF واختيار الصفحة عبر [OpenMaicPdfSummarizer] مع الشرح الصوتي الثنائي (مصري/فصحى).
  */
 class FahimWhiteboardViewModel(
@@ -60,7 +60,7 @@ class FahimWhiteboardViewModel(
         if (clean.isBlank() && _pdfDocument.value == null && !preferMindMap) return
 
         viewModelScope.launch {
-            _whiteboardState.value = WhiteboardState.Loading("فهيم يحلل السؤال ويرسم المخطط حياً على السبورة...")
+            _whiteboardState.value = WhiteboardState.Loading("فهيم يحلل السؤال ويرسم المخطط حيًا على السبورة...")
             val result = summarizer.summarizeAndBuildSessionResult(
                 topicOrQuestion = clean,
                 dialect = dialect,

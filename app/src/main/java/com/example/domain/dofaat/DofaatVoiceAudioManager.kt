@@ -98,7 +98,7 @@ class DofaatVoiceAudioManager(
         recordingStartMillis = 0L
 
         if (activeRecorder == null || outFile == null) {
-            return@withContext Result.failure(IllegalStateException("لا يوجد تسجيل نشط حالياً."))
+            return@withContext Result.failure(IllegalStateException("لا يوجد تسجيل نشط حاليًا."))
         }
 
         try {
@@ -108,12 +108,12 @@ class DofaatVoiceAudioManager(
 
             if (!outFile.exists() || outFile.length() == 0L) {
                 runCatching { outFile.delete() }
-                return@withContext Result.failure(IllegalStateException("التسجيل قصير جداً أو فارغ، حاول مرة أخرى."))
+                return@withContext Result.failure(IllegalStateException("التسجيل قصير جدًا أو فارغ، حاول مرة أخرى."))
             }
 
             if (elapsedMs < 350L) {
                 runCatching { outFile.delete() }
-                return@withContext Result.failure(IllegalStateException("التسجيل قصير جداً، سجّل ثانية واحدة على الأقل."))
+                return@withContext Result.failure(IllegalStateException("التسجيل قصير جدًا، سجّل ثانية واحدة على الأقل."))
             }
 
             val rawBytes = outFile.readBytes()

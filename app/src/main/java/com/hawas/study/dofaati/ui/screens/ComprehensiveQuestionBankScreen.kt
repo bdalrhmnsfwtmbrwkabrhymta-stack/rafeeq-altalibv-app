@@ -322,7 +322,7 @@ private fun EmptyQuestionBankCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = if (hasSearch) "لا توجد أسئلة مطابقة للبحث" else "بنك الأسئلة فارغ حالياً",
+                text = if (hasSearch) "لا توجد أسئلة مطابقة للبحث" else "بنك الأسئلة فارغ حاليًا",
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.5.sp,
@@ -333,7 +333,7 @@ private fun EmptyQuestionBankCard(
                 text = if (hasSearch) {
                     "جرّب مسح الفلتر أو البحث بكلمات أخرى."
                 } else {
-                    "أضف أسئلتك يدوياً أو استورد ملف PDF أو ولّد أسئلة بالذكاء الاصطناعي."
+                    "أضف أسئلتك يدويًا أو استورد ملف PDF أو ولّد أسئلة بالذكاء الاصطناعي."
                 },
                 fontFamily = ReadexProFontFamily,
                 fontSize = 12.5.sp,
@@ -736,7 +736,7 @@ private fun ManualQuestionCreatorDialog(
                             detailedExplanation = explanation.trim().ifBlank {
                                 "الإجابة الصحيحة هي: ${options[safeIdx]}"
                             },
-                            sourceTag = "مضاف يدوياً"
+                            sourceTag = "مضاف يدويًا"
                         )
                     )
                 },
@@ -869,7 +869,7 @@ private fun AddManualQuestionButton(
         Icon(Icons.Default.Add, contentDescription = null)
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = "+ إضافة سؤال يدوياً",
+            text = "+ إضافة سؤال يدويًا",
             fontFamily = ReadexProFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 14.5.sp

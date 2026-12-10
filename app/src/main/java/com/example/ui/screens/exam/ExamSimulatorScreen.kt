@@ -122,11 +122,11 @@ fun ExamSimulatorScreen(
     fun startExamGeneration() {
         errorMessage = null
         if (effectiveSubject.isBlank()) {
-            errorMessage = "اختر المادة الدراسية أو اكتب اسمها أولاً."
+            errorMessage = "اختر المادة الدراسية أو اكتب اسمها أولًا."
             return
         }
         if (sourceMode == ExamSourceMode.PDF_SOURCE && pdfAttachment == null) {
-            errorMessage = "ارفع ملف PDF للمادة أو الفصل أولاً لبناء الامتحان منه."
+            errorMessage = "ارفع ملف PDF للمادة أو الفصل أولًا لبناء الامتحان منه."
             return
         }
         if (sourceMode == ExamSourceMode.TOPICS_INPUT && topicsInput.trim().isBlank()) {
@@ -785,7 +785,7 @@ private fun PdfSourcePickerCard(
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.6.dp)
                     Text(
-                        text = "جارٍ قراءة ملف الـ PDF واستخراج محتواه محلياً...",
+                        text = "جارٍ قراءة ملف الـ PDF واستخراج محتواه محليًا...",
                         fontFamily = AlexandriaFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp,
@@ -827,7 +827,7 @@ private fun PdfSourcePickerCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "يستخرج التطبيق النص محلياً على جهازك، وإذا كان الملف مصوّراً يقرؤه عبر Gemini مباشرة — بدون أي معلومة من خارج الملف.",
+                        text = "يستخرج التطبيق النص محليًا على جهازك، وإذا كان الملف مصوّرًا يقرؤه عبر Gemini مباشرة — بدون أي معلومة من خارج الملف.",
                         fontFamily = AlexandriaFontFamily,
                         fontSize = 11.5.sp,
                         lineHeight = 18.sp,

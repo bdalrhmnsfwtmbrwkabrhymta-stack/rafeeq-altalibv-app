@@ -869,7 +869,7 @@ class PomodoroService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val statusText = if (isRunningNow) "يعمل الآن" else "موقوف مؤقتاً"
+        val statusText = if (isRunningNow) "يعمل الآن" else "موقوف مؤقتًا"
         val subtitleText = if (isStrictLocked) {
             "🔒 القفل الصارم نشط ($subject) — لا يمكن الإلغاء حتى ينتهي الوقت"
         } else {

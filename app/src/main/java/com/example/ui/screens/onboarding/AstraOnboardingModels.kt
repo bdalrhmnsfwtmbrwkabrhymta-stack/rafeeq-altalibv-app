@@ -121,7 +121,7 @@ enum class AstraTutorPersona(
         id = "SALLY",
         nameAr = "سالي",
         taglineAr = "هادئة وصبورة، تشرح خطوة بخطوة",
-        sampleSpeechAr = "أهلاً بك يا بطل! أنا سالي، سأكون معك خطوة بخطوة بهدوء حتى تفهم كل فكرة بسهولة.",
+        sampleSpeechAr = "أهلًا بك يا بطل! أنا سالي، سأكون معك خطوة بخطوة بهدوء حتى تفهم كل فكرة بسهولة.",
         accentColor = Color(0xFF38BDF8),
         suitGlowColor = Color(0xFF0EA5E9),
         ttsPitch = 1.15f,
@@ -131,7 +131,7 @@ enum class AstraTutorPersona(
         id = "NEIL",
         nameAr = "نيل",
         taglineAr = "واضح ومختصر، بلا حشو",
-        sampleSpeechAr = "مرحباً! أنا نيل. سنصل معاً للخلاصة بأسرع طريقة واضحة ومباشرة لتتفوق في امتحانك.",
+        sampleSpeechAr = "مرحبًا! أنا نيل. سنصل معًا للخلاصة بأسرع طريقة واضحة ومباشرة لتتفوق في امتحانك.",
         accentColor = Color(0xFF6366F1),
         suitGlowColor = Color(0xFF4F46E5),
         ttsPitch = 0.96f,
@@ -140,7 +140,7 @@ enum class AstraTutorPersona(
     BUZZ(
         id = "BUZZ",
         nameAr = "باز",
-        taglineAr = "مرح ونشيط، يحفّزك دائماً",
+        taglineAr = "مرح ونشيط، يحفّزك دائمًا",
         sampleSpeechAr = "يلا بينا يا بطل! أنا باز، هنخلي المذاكرة ممتعة وسريعة وهنقفل الامتحان سوا بإذن الله!",
         accentColor = Color(0xFFF59E0B),
         suitGlowColor = Color(0xFFD97706),
@@ -158,7 +158,7 @@ enum class AstraTutorPersona(
 enum class AstraThemeMode(val id: String, val titleAr: String, val subtitleAr: String, val emoji: String) {
     DARK("DARK", "داكن", "مريح للعين أثناء المذاكرة الليلية", "🌙"),
     LIGHT("LIGHT", "فاتح", "مشرق وواضح للمذاكرة النهارية", "☀️"),
-    SYSTEM("SYSTEM", "مطابقة جهازي", "يتغير تلقائياً مع إعدادات هاتفك", "📱")
+    SYSTEM("SYSTEM", "مطابقة جهازي", "يتغير تلقائيًا مع إعدادات هاتفك", "📱")
 }
 
 object AstraOnboardingCatalog {
@@ -199,7 +199,7 @@ object AstraOnboardingCatalog {
     val studyGoals = listOf(
         AstraStudyGoalOption("UPCOMING_EXAM", "عندي امتحان قريب", "أحتاج خطة مراجعة مركزة ومضمونة", "⏰"),
         AstraStudyGoalOption("BETTER_GRADES", "أريد درجات أفضل", "أهدف لرفع مستواي والوصول للتفوق 95%+", "🏆"),
-        AstraStudyGoalOption("OFFICIAL_TEST", "سأخوض اختباراً رسمياً", "ثانوية عامة، بكالوريا، قدرات، أو شهادة", "🎓"),
+        AstraStudyGoalOption("OFFICIAL_TEST", "سأخوض اختبارًا رسميًا", "ثانوية عامة، بكالوريا، قدرات، أو شهادة", "🎓"),
         AstraStudyGoalOption("DAILY_HABIT", "أبني عادة مذاكرة يومية", "بدون تسويف ومع متابعة مستمرة", "🔥")
     )
 
@@ -244,8 +244,8 @@ object AstraOnboardingCatalog {
     )
 
     fun stressLabel(level: Int): String = when {
-        level < 25 -> "هادئ نوعاً ما 😌"
-        level < 55 -> "متوتر قليلاً 🙂"
+        level < 25 -> "هادئ نوعًا ما 😌"
+        level < 55 -> "متوتر قليلًا 🙂"
         level < 80 -> "قلق بشأن الامتحان 😟"
         else -> "أنا في حالة ذعر! 😰"
     }
@@ -286,6 +286,6 @@ object AstraOnboardingCatalog {
     ): String {
         val cleanName = name.ifBlank { "يا بطل" }
         val trackSuffix = if (track.isNotBlank() && track != "عام") " ($track)" else ""
-        return "خطة $cleanName لـ $gradeYear$trackSuffix: تركيز على $focusSubject بمعدل $dailyMinutes دقيقة يومياً ($preferredSlot) بإشراف المعلم ${tutor.nameAr}."
+        return "خطة $cleanName لـ $gradeYear$trackSuffix: تركيز على $focusSubject بمعدل $dailyMinutes دقيقة يوميًا ($preferredSlot) بإشراف المعلم ${tutor.nameAr}."
     }
 }
