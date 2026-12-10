@@ -381,24 +381,43 @@ def calculator(j: Journey, package):
         j.bad("حساب (2+3)×4", "النتيجة 20 مش ظاهرة. اللي على الشاشة: %s" % text[:160], shot)
 
 
-def games(j: Journey):
+def games(j: Journey, out_dir="walk-output"):
+    """الألعاب: نفتح، نختار مرحلة، نبدأ من بنك المنهج، ونتأكد من مؤشرات اللعب."""
     back()
     if not press("الألعاب"):
-        j.bad("فتح الألعاب", "مفيش عنصر فيه «الألعاب»", screenshot(j.out, "07_no_games"))
+        j.bad("فتح الألعاب", "مفيش عنصر فيه «الألعاب»", screenshot(out_dir, "07_no_games"))
         return
-    time.sleep(2.5)
-    shot = screenshot(j.out, "08_games_hub")
-    j.ok("فتح الألعاب", "اتفتحت", shot)
-    if press("ابدأ") or press("العب"):
-        time.sleep(3)
-        shot = screenshot(j.out, "09_game_started")
-        text = screen_text()
-        has_level = "مرحلة" in text or "المرحلة" in text
-        has_lives = "❤" in text or "قلوب" in text or "المحاولات" in text
-        j.record("لعبة بدأت", "نجح" if has_level or has_lives else "فشل",
-                 "مؤشر مرحلة: %s | مؤشر محاولات: %s" % (has_level, has_lives), shot)
+    time.sleep(3)
+    j.ok("فتح الألعاب", "اتفتحت", screenshot(out_dir, "08_games_hub"))
+
+    started = press("المرحلة 1", scrolls=3) or press("ابدأ", scrolls=3)
+    if not started:
+        j.bad("اختيار مرحلة", "مفيش زرار «المرحلة 1» ولا «ابدأ»", screenshot(out_dir, "09_no_stage"))
+        return
+    time.sleep(3)
+    dialog = screen_text()
+    shot = screenshot(out_dir, "09a_pregame_dialog")
+    grade_ok = "الصف" in dialog or "الشعبة" in dialog
+    j.record("شاشة إعداد السباق", "نجح" if grade_ok else "فشل",
+             "فيها اختيار الصف/الشعبة: %s" % grade_ok, shot)
+
+    if press("ابدأ اللعب فوراً", scrolls=3):
+        time.sleep(6)
+        hud = screen_text()
+        shot = screenshot(out_dir, "09b_game_running")
+        has_hud = ("موجة" in hud) or ("البوابات" in hud) or ("🪙" in hud)
+        if has_hud:
+            j.ok("اللعبة بدأت", "مؤشرات اللعب ظاهرة (موجة/بوابات/عملات)", shot)
+        else:
+            j.bad("اللعبة بدأت", "مفيش مؤشرات لعب على الشاشة: %s" % hud[:140], shot)
+        time.sleep(5)
+        later = screen_text()
+        shot2 = screenshot(out_dir, "09c_game_later")
+        j.record("اللعبة بتتحرك", "نجح" if later != hud else "فشل",
+                 "الشاشة اتغيّرت بعد 5 ثواني: %s" % (later != hud), shot2)
     else:
-        j.bad("بدء لعبة", "مفيش زرار بدء ظاهر", shot)
+        j.bad("بدء السباق", "زرار «ابدأ اللعب فوراً» مش موجود في شاشة الإعداد",
+              screenshot(out_dir, "09d_no_start"))
 
 
 def pronunciation(j: Journey):
@@ -488,7 +507,7 @@ def main():
     push_test_files(args.out)
     steps = {
         "calculator": lambda: calculator(j, args.package),
-        "games": lambda: games(j),
+        "games": lambda: games(j, args.out),
         "pronunciation": lambda: pronunciation(j),
         "files": lambda: file_tools(j, args.package, args.out),
         "downloader": lambda: downloader(j, args.package, args.out),
