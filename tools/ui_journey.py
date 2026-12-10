@@ -381,6 +381,48 @@ def calculator(j: Journey, package):
         j.bad("حساب (2+3)×4", "النتيجة 20 مش ظاهرة. اللي على الشاشة: %s" % text[:160], shot)
 
 
+
+def _clickable_texts():
+    """كل النصوص القابلة للضغط على الشاشة دلوقتي (نص، حدود)."""
+    xml_text = dump_xml()
+    try:
+        root = ET.fromstring(xml_text)
+    except Exception:
+        return []
+    out = []
+    for node in root.iter("node"):
+        text = (node.get("text") or "").strip()
+        if not text:
+            continue
+        clickable = node.get("clickable") == "true" or (node.get("class") or "").endswith("Button")
+        if clickable:
+            out.append((text, _bounds(node)))
+    return out
+
+
+def wait_for_gate_question(timeout=30):
+    """مستني سؤال البوابة يظهر على الشاشة: نص فيه «؟» ومعه اختيارات قابلة للضغط."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        texts = _clickable_texts()
+        options = [t for t, _b in texts if len(t) <= 60 and t not in ("اقفز", "انزلق", "إيقاف مؤقت")]
+        question = ""
+        xml_text = dump_xml()
+        try:
+            root = ET.fromstring(xml_text)
+            for node in root.iter("node"):
+                text = (node.get("text") or "").strip()
+                if "؟" in text and len(text) > 12:
+                    question = text
+                    break
+        except Exception:
+            pass
+        if question and len(options) >= 2:
+            return question, options
+        time.sleep(1.5)
+    return "", []
+
+
 def games(j: Journey, out_dir="walk-output"):
     """الألعاب: نفتح، نختار مرحلة، نبدأ من بنك المنهج، ونتأكد من مؤشرات اللعب."""
     back()
@@ -410,6 +452,14 @@ def games(j: Journey, out_dir="walk-output"):
             j.ok("اللعبة بدأت", "مؤشرات اللعب ظاهرة (موجة/بوابات/عملات)", shot)
         else:
             j.bad("اللعبة بدأت", "مفيش مؤشرات لعب على الشاشة: %s" % hud[:140], shot)
+        # هل السؤال نفسه ظهر؟ ده اللي صاحب التطبيق قال إنه «مش شغال خالص».
+        question, options = wait_for_gate_question()
+        q_shot = screenshot(out_dir, "09e_gate_question")
+        if question:
+            j.ok("سؤال البوابة ظهر", "السؤال: %s | الاختيارات: %s" % (question[:90], " / ".join(options[:4])), q_shot)
+        else:
+            j.bad("سؤال البوابة ظهر", "مفيش سؤال ظهر على الشاشة في 30 ثانية", q_shot)
+
         jumped = press("اقفز", scrolls=0)
         time.sleep(1)
         slid = press("انزلق", scrolls=0)
