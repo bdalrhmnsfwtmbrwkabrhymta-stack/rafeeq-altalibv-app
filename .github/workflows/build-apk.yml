@@ -526,10 +526,11 @@ jobs:
 
   splash-shots:
     # شاشة الإقلاع: صورة من إيموليتر API 30 (نسبة pixel_6) وصورة من API 33 (شاشة نظام أندرويد 12+).
+    # مابيتبناش مع كل build release: الأربعين دقيقة دي كانت بتتصرف على صور مش محتاجينها
+    # في نفس الليلة اللي فيها البناء. الصور بتتطلب بـ[walk] أو بالتشغيل اليدوي.
     if: |
       github.event_name == 'workflow_dispatch' ||
-      contains(github.event.head_commit.message, '[walk]') ||
-      contains(github.event.head_commit.message, '[release]')
+      contains(github.event.head_commit.message, '[walk]')
     runs-on: ubuntu-latest
     needs: build-debug-apk
     timeout-minutes: 40
@@ -610,10 +611,11 @@ jobs:
     # The walk costs an emulator boot plus a 25-minute walk. It runs at milestones, not on
     # every commit: mark a commit [walk] only when it makes the games renderable or fixes a
     # crash, otherwise let the milestone runs (evening, morning, frozen tree) carry it.
+    # A [release] commit no longer drags the walk along: the walk belongs to the milestone
+    # runs, and a release night has no time to spend on it.
     if: |
       github.event_name == 'workflow_dispatch' ||
-      contains(github.event.head_commit.message, '[walk]') ||
-      contains(github.event.head_commit.message, '[release]')
+      contains(github.event.head_commit.message, '[walk]')
     runs-on: ubuntu-latest
     needs: build-debug-apk
     timeout-minutes: 75
