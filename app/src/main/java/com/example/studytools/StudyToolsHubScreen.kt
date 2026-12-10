@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.calculator.ScientificCalculatorScreen
 import com.example.domain.dictionary.DictionaryAssetLoader
 import com.example.studytools.dictionary.StudyDictionaryToolScreen
 import com.example.studytools.files.StudyFileToolsScreen
@@ -64,7 +65,7 @@ import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import java.util.Locale
 
 enum class StudyToolCategory(val labelAr: String) {
-    ALL("الكل (٨)"),
+    ALL("الكل (٩)"),
     FOCUS("تركيز وإنتاجية"),
     LANGUAGE_SHARIA("لغة وشرع"),
     DOCUMENTS("ملفات وماسح"),
@@ -143,6 +144,15 @@ enum class StudyToolKey(
         accentColor = PlansTealPrimary,
         icon = Icons.Default.Translate
     ),
+    CALCULATOR(
+        routeKey = "calculator",
+        titleAr = "الآلة الحاسبة العلمية",
+        subtitleAr = "حاسبة علمية كاملة: دوال مثلثية ولوغاريتمات وأقواس متداخلة وطبقة SHIFT، وتعمل بدون إنترنت",
+        badgeAr = "علمية كاملة",
+        category = StudyToolCategory.SCIENCE_MATH,
+        accentColor = LibraryBluePrimary,
+        icon = Icons.Default.Functions
+    ),
     GPA_UNITS(
         routeKey = "gpa",
         titleAr = "حاسبة المعدل والوحدات",
@@ -220,6 +230,9 @@ fun StudyToolsHubScreen(
                     onNavigateBack = handleToolBack
                 )
                 StudyToolKey.TRANSLATOR -> StudyTranslatorToolScreen(
+                    onNavigateBack = handleToolBack
+                )
+                StudyToolKey.CALCULATOR -> ScientificCalculatorScreen(
                     onNavigateBack = handleToolBack
                 )
                 StudyToolKey.GPA_UNITS -> StudyGpaAndMathToolScreen(
@@ -331,7 +344,7 @@ private fun StudyToolsHubDashboard(
                                     color = Color.White.copy(alpha = 0.12f)
                                 ) {
                                     Text(
-                                        text = if (dictionaryTotalCount > 0) "أوفلاين • +$dictionaryTotalCount مادة لغوية" else "٨ أدوات متكاملة بدون إنترنت",
+                                        text = if (dictionaryTotalCount > 0) "أوفلاين • +$dictionaryTotalCount مادة لغوية" else "٩ أدوات متكاملة بدون إنترنت",
                                         color = Color(0xFFE2E8F0),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -353,7 +366,7 @@ private fun StudyToolsHubDashboard(
                             Spacer(modifier = Modifier.height(4.dp))
 
                             Text(
-                                text = "٨ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت",
+                                text = "٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت",
                                 fontFamily = DisplayArabicFontFamily,
                                 fontSize = 13.5.sp,
                                 color = Color(0xFFCBD5E1)
