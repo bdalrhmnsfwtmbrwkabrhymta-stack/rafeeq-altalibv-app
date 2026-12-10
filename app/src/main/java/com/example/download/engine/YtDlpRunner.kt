@@ -54,7 +54,6 @@ class YtDlpRunner(
                 addOption("--continue")
                 addOption("--newline")
                 addOption("--no-mtime")
-                addOption("--concurrent-fragments", "16")
                 addOption("--http-chunk-size", "10M")
                 addOption("--retries", "10")
                 addOption("--fragment-retries", "10")
@@ -72,10 +71,18 @@ class YtDlpRunner(
                     entity.originalUrl.contains("youtu.be", true)
                 if (isYouTube) {
                     addOption("--downloader", "native")
-                    addOption("--concurrent-fragments", "4")
+                    // الرقم ده متقاس، مش مزاج: على نفس البث، السقف الحقيقي كان
+                    // 4.93 م.ب/ث لاتصال واحد، 11.73 لأربعة، 16.43 لتمانية، 23.34 لستاشر
+                    // (مقاس بالساعة الحقيقية مش بسرعة yt-dlp المعلنة).
+                    // يوتيوب نفسه مش قادر أقيسه من هنا (بيرد بفحص بوت)، فبياخد خطوة
+                    // تحت السقف المتقاس لحد ما المشي يطبع سرعة حقيقية على الجهاز.
+                    addOption("--concurrent-fragments", "8")
                 } else {
                     addOption("--downloader", "aria2c")
                     addOption("--downloader-args", "aria2c:-x8 -s8 -k1M --file-allocation=none --console-log-level=warn")
+                    // المقاطع (HLS/DASH) بتتنزّل بالتوازي من غير ما الرابط الواحد يتحمّل
+                    // كله على اتصال واحد: ده اللي بيستفيد من الأجزاء.
+                    addOption("--concurrent-fragments", "16")
                 }
                 addOption("--downloader", "dash,m3u8:native")
                 MediaMergeEngine.jsRuntimeOption(context)?.let { addOption("--js-runtimes", it) }
@@ -159,6 +166,13 @@ class YtDlpRunner(
         val lastActivityAt = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis())
         val stallDetected = AtomicBoolean(false)
         var lastPercentSeen = -1f
+        // السرعة اللي بنعرضها بتتحسب من البايتات اللي وصلت فعلاً على الزمن،
+        // مش من رقم المحرك. المحرك بيبالغ في سرعة التحميل المجزّأ (قِسنا 101
+        // و174 م.ب/ث لتحميل حقيقي معدّله 16.4 و23.3)، فالرقم بتاعه بيكدب على
+        // المستخدم والشريط بيخلص بدري ويقف عند 100%.
+        var lastSpeedSampleMs = 0L
+        var lastSpeedSampleBytes = 0L
+        var measuredSpeedBps = 0.0
         val watchdog = launch {
             while (true) {
                 delay(5_000)
@@ -203,13 +217,25 @@ class YtDlpRunner(
                         (clampedPercent * 1024f).toLong()
                     }
 
+                    if (lastSpeedSampleMs == 0L) {
+                        lastSpeedSampleMs = now
+                        lastSpeedSampleBytes = estDownloaded
+                    } else if (now - lastSpeedSampleMs >= 1_000L) {
+                        val dtSeconds = (now - lastSpeedSampleMs) / 1000.0
+                        val deltaBytes = (estDownloaded - lastSpeedSampleBytes).coerceAtLeast(0L)
+                        val instantBps = if (dtSeconds > 0.0) deltaBytes / dtSeconds else 0.0
+                        measuredSpeedBps = if (measuredSpeedBps <= 0.0) instantBps else measuredSpeedBps * 0.6 + instantBps * 0.4
+                        lastSpeedSampleMs = now
+                        lastSpeedSampleBytes = estDownloaded
+                    }
+
                     if (now - lastUiEmitMs >= 450L) {
                         lastUiEmitMs = now
                         onProgress(
                             estDownloaded,
                             knownTotal,
                             LiveProgressSnapshot(
-                                speedBytesPerSec = parsedSpeed,
+                                speedBytesPerSec = measuredSpeedBps.toLong(),
                                 etaSeconds = etaInSeconds.coerceAtLeast(-1L),
                                 activeThreads = if (triggeredMerge.get()) 1 else 8
                             )

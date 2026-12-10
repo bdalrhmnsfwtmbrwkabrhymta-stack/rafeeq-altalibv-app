@@ -44,10 +44,41 @@ object StorageHelper {
         return "$base.$cleanExt"
     }
 
+    /**
+     * مكان الأجزاء المؤقتة: filesDir مش cacheDir.
+     *
+     * cacheDir النظام ممكن يمسحه في أي وقت (ضغط تخزين، أو المستخدم بيمسح الكاش)،
+     * وساعتها تقدّم التحميل يضيع من غير ما حد يعرف. filesDir بيتشال بس لما
+     * المستخدم يمسح بيانات التطبيق أو يشيله، فالتقدّم بيفضل موجود والاستئناف بيكمّل.
+     */
     fun getTempPartDir(context: Context): File {
-        val dir = File(context.cacheDir, TEMP_DIR_NAME)
+        val appCtx = context.applicationContext
+        val dir = File(appCtx.filesDir, TEMP_DIR_NAME)
         if (!dir.exists()) dir.mkdirs()
+        runCatching { migrateLegacyCacheParts(appCtx, dir) }
         return dir
+    }
+
+    /** ينقل أي أجزاء قديمة كانت في cacheDir للمكان الجديد بدل ما تتوه. */
+    private fun migrateLegacyCacheParts(context: Context, target: File) {
+        val legacy = File(context.cacheDir, TEMP_DIR_NAME)
+        if (!legacy.isDirectory) return
+        if (legacy.absolutePath == target.absolutePath) return
+        legacy.listFiles()?.forEach { old ->
+            val dest = File(target, old.name)
+            if (dest.exists()) {
+                old.delete()
+                return@forEach
+            }
+            val moved = runCatching { old.renameTo(dest) }.getOrDefault(false)
+            if (!moved) {
+                runCatching {
+                    old.copyTo(dest, overwrite = true)
+                    old.delete()
+                }
+            }
+        }
+        runCatching { legacy.delete() }
     }
 
     fun prepareTempPartFile(context: Context, downloadId: String, fileName: String): File {
