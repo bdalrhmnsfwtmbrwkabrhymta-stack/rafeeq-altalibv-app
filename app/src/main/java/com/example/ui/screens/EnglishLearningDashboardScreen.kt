@@ -1515,9 +1515,47 @@ fun MistakeTrackerContent(userMistakes: List<String>) {
 // ==========================================
 @Composable
 fun AiTutorContent(speak: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
     var queryText by remember { mutableStateOf("") }
-    val chatMessages = remember { mutableStateListOf(Pair("أهلاً بك! أنا معلم الإنجليزية الخاص بك. اسألني أي سؤال عن القواعد أو المفردات لتوضيحه بطريقة مبسطة.", false)) }
+    var isThinking by remember { mutableStateOf(false) }
+    var lastError by remember { mutableStateOf<String?>(null) }
+    val chatMessages = remember {
+        mutableStateListOf(
+            Pair(
+                "أهلاً بيك. أنا معلم الإنجليزي بتاعك. اسألني أي حاجة في القواعد أو الكلمات وأنا أشرحها بالعربي المصري البسيط.",
+                false
+            )
+        )
+    }
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    fun sendQuestion() {
+        val question = queryText.trim()
+        if (question.isEmpty() || isThinking) return
+        chatMessages.add(Pair(question, true))
+        queryText = ""
+        lastError = null
+        keyboardController?.hide()
+        isThinking = true
+        val history = chatMessages.dropLast(1).takeLast(10)
+        scope.launch {
+            val result = com.example.domain.ai.FirebaseAiLogicClient.generateText(
+                prompt = question,
+                systemInstruction = ENGLISH_TUTOR_SYSTEM_PROMPT,
+                chatHistory = history
+            )
+            isThinking = false
+            result.onSuccess { reply ->
+                if (reply.isBlank()) {
+                    lastError = "مفيش رد رجع من الخدمة. جرب تبعت السؤال تاني."
+                } else {
+                    chatMessages.add(Pair(reply.trim(), false))
+                }
+            }.onFailure { error ->
+                lastError = com.example.domain.ai.FirebaseAiLogicClient.formatArabicError(error)
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -1550,8 +1588,35 @@ fun AiTutorContent(speak: (String) -> Unit) {
                     }
                 }
             }
+            if (isThinking) {
+                item {
+                    Text(
+                        text = "بيفكر...",
+                        fontSize = 12.sp,
+                        color = Color(0xFF64748B),
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
         }
-        
+
+        lastError?.let { message ->
+            Surface(
+                color = Color(0xFFFFF7ED),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp)
+            ) {
+                Text(
+                    text = message,
+                    fontSize = 12.5.sp,
+                    color = Color(0xFF9A3412),
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1566,43 +1631,27 @@ fun AiTutorContent(speak: (String) -> Unit) {
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = {
-                    if (queryText.isNotBlank()) {
-                        chatMessages.add(Pair(queryText, true))
-                        val q = queryText
-                        queryText = ""
-                        keyboardController?.hide()
-                        
-                        // Smart mock AI response explanation helper
-                        val reply = when {
-                            q.contains("be") || q.contains("am") || q.contains("is") -> 
-                                "فعل Be بيمثل الكينونة. مع الضمير You بنستخدم are عشان جمع (You are). ومع I بنستخدم am (I am)."
-                            q.contains("bag") -> 
-                                "كلمة bag تعني شنطة أو حقيبة باللغة العربية ونطقها 'باج'."
-                            else -> "شرح ممتاز! لتوضيح القاعدة دي: بنعتمد على ترتيب الجملة السليم باللغة الإنجليزية ومراعاة الأزمنة والفاعل."
-                        }
-                        chatMessages.add(Pair(reply, false))
-                        speak(reply)
-                    }
-                })
+                keyboardActions = KeyboardActions(onSend = { sendQuestion() })
             )
             IconButton(
-                onClick = {
-                    if (queryText.isNotBlank()) {
-                        chatMessages.add(Pair(queryText, true))
-                        queryText = ""
-                        keyboardController?.hide()
-                    }
-                },
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(Color(0xFF7C5CFC), shape = CircleShape)
+                onClick = { sendQuestion() },
+                enabled = queryText.isNotBlank() && !isThinking
             ) {
-                Icon(Icons.Default.Send, contentDescription = null, tint = Color.White)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    contentDescription = "ابعت",
+                    tint = if (queryText.isNotBlank() && !isThinking) Color(0xFF7C5CFC) else Color(0xFFCBD5E1)
+                )
             }
         }
     }
 }
+
+private const val ENGLISH_TUTOR_SYSTEM_PROMPT =
+    "أنت معلم لغة إنجليزية لمتعلم مصري مبتدئ. اشرح بالعربي المصري البسيط، واكتب الكلمات والجمل الإنجليزية " +
+        "بالإنجليزية. خلي الإجابة قصيرة وواضحة من 3 إلى 6 سطور، وبعد الشرح مثال إنجليزي ومعناه بالعربي. " +
+        "لو السؤال مش عن تعلم الإنجليزية، رجّع السؤال بلطف لتعلم الإنجليزية. " +
+        "ممنوع تذكر أي اسم موديل أو مزود أو تفاصيل تقنية عن نفسك أو عن طريقة عملك."
 
 @Composable
 fun MyPlanContent() {
