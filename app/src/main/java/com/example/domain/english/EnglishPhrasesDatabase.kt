@@ -168,7 +168,7 @@ object EnglishPhrasesDatabase {
         add("I'd like you to meet my friend Adnan.", "آيد لايك يو تو ميت ماي فريند عدنان", "أود أن تعرف بصديقي عدنان.", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
         add("I'd like you to meet Adnan.", "آيد لايك يو تو ميت عدنان", "أود أن تعرف بعدنان.", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
         add("This is my friend Mounir.", "ذيس إز ماي فريند منير", "هذا صديقي منير.", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
-        add("Mona, this is Rania, Salwa and Mona.", "منى، ذيس إز رانيا، سلوى أند منى", "منى، أعرفك برانيا وسلوى ومنى.", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
+        add("Mona, this is Rania and Salwa.", "منى، ذيس إز رانيا أند سلوى", "منى، أعرفك برانيا وسلوى.", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
         add("Malty, have you met Adnan?", "مالكي، هاف يو ميت عدنان؟", "مالكي، هل قابلت عدنان؟", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
         add("Asmaa, shake hands with Mariam.", "أسماء، شيك هاندز وذ مريم", "أسماء، صافحي مريم.", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
         add("Do you two know each other?", "دو يو تو نو إيتش أذر؟", "هل تعرفان بعضكما؟", sec5, "Introducing Someone to Someone Else / تقديم شخص لآخر")
