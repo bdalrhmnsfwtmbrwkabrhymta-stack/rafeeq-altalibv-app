@@ -55,26 +55,32 @@ object HighSchoolCurriculumBank {
     fun hasVerifiedContent(grade: HighSchoolGrade, subject: HighSchoolSubject): Boolean =
         grade in verifiedGradesFor(subject)
 
+    /** عدد الأسئلة الموثقة المتاحة لصف ومادة، من غير أي خلط. */
+    fun countFor(grade: HighSchoolGrade, subject: HighSchoolSubject): Int =
+        if (!hasVerifiedContent(grade, subject)) 0 else questionsFor(subject).size
+
+    private fun questionsFor(subject: HighSchoolSubject): List<GameQuestion> = when (subject) {
+        HighSchoolSubject.PHYSICS -> physicsQuestions
+        HighSchoolSubject.CHEMISTRY -> chemistryQuestions
+        HighSchoolSubject.BIOLOGY -> biologyQuestions
+        HighSchoolSubject.MATH -> mathQuestions
+        HighSchoolSubject.ARABIC -> arabicQuestions
+        HighSchoolSubject.ENGLISH -> englishQuestions
+        HighSchoolSubject.FRENCH -> frenchQuestions
+        HighSchoolSubject.HISTORY -> historyQuestions
+        HighSchoolSubject.GEOGRAPHY -> geographyQuestions
+        HighSchoolSubject.PHILOSOPHY -> philosophyQuestions
+        HighSchoolSubject.PSYCHOLOGY -> psychologyQuestions
+        HighSchoolSubject.SCIENCE -> scienceQuestions
+    }
+
     fun getOfflineQuestions(
         grade: HighSchoolGrade,
         subject: HighSchoolSubject,
         chapter: String
     ): List<GameQuestion> {
         if (!hasVerifiedContent(grade, subject)) return emptyList()
-        val base = when (subject) {
-            HighSchoolSubject.PHYSICS -> physicsQuestions
-            HighSchoolSubject.CHEMISTRY -> chemistryQuestions
-            HighSchoolSubject.BIOLOGY -> biologyQuestions
-            HighSchoolSubject.MATH -> mathQuestions
-            HighSchoolSubject.ARABIC -> arabicQuestions
-            HighSchoolSubject.ENGLISH -> englishQuestions
-            HighSchoolSubject.FRENCH -> frenchQuestions
-            HighSchoolSubject.HISTORY -> historyQuestions
-            HighSchoolSubject.GEOGRAPHY -> geographyQuestions
-            HighSchoolSubject.PHILOSOPHY -> philosophyQuestions
-            HighSchoolSubject.PSYCHOLOGY -> psychologyQuestions
-            HighSchoolSubject.SCIENCE -> scienceQuestions
-        }
+        val base = questionsFor(subject)
         return base.shuffled().mapIndexed { idx, q ->
             val shuffledQuestion = shuffleQuestionOptions(q)
             shuffledQuestion.copy(

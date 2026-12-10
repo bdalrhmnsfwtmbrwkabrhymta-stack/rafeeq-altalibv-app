@@ -2004,7 +2004,8 @@ private fun StageResultOverlayCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         SummaryStatRow("المسافة المقطوعة • الحواجز المجتازة", "${distanceMeters}م • $obstaclesDodged حاجز")
-                        SummaryStatRow("الإجابات الصحيحة / أعلى Combo", "${summary.correctAnswers} صحيحة • x${summary.maxCombo}")
+                        SummaryStatRow("الإجابات الصحيحة / الخاطئة", "${summary.correctAnswers} صحيحة • ${summary.wrongAnswers} خاطئة")
+                        SummaryStatRow("أعلى Combo", "x${summary.maxCombo}")
                         SummaryStatRow("عملات المسار والبوابات", "+${summary.coinsEarnedFromTrack} عملة")
                         if (summary.victory) {
                             SummaryStatRow("مكافأة ${summary.chestNameAr}", "+${summary.bossChestBonus} عملة 🎁")

@@ -552,7 +552,7 @@ private fun GamesHomeTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "اختر المرحلة ($TOTAL_GAME_STAGES مرحلة) ومنهج الأسئلة (٢٢٠+ سؤال)",
+                        text = "اختر المرحلة ($TOTAL_GAME_STAGES مرحلة) والمادة اللي عندنا لها أسئلة موثقة لصفك",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF0F172A)
@@ -1667,6 +1667,17 @@ private fun PreGameCurriculumAiSetupDialog(
                     }
                 }
 
+                val availableCount = HighSchoolCurriculumBank.countFor(uiState.selectedGrade, uiState.selectedSubject)
+                Text(
+                    text = if (availableCount > 0) {
+                        "$availableCount سؤال موثّق متاح لصفك في «${uiState.selectedSubject.titleAr}»"
+                    } else {
+                        "مفيش أسئلة موثقة لصفك في «${uiState.selectedSubject.titleAr}»"
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (availableCount > 0) Color(0xFF047857) else Color(0xFFB91C1C)
+                )
                 if (!HighSchoolCurriculumBank.hasVerifiedContent(uiState.selectedGrade, uiState.selectedSubject)) {
                     Text(
                         text = "مفيش أسئلة موثقة لصفك في المادة دي. اختار مادة تانية فيها محتوى حقيقي.",
