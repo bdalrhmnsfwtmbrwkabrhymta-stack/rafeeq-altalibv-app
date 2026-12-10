@@ -105,6 +105,23 @@ private enum class GamesHubTab(val titleAr: String, val icon: ImageVector) {
 private fun gradeHasAnyContent(grade: HighSchoolGrade): Boolean =
     HighSchoolSubject.entries.any { HighSchoolCurriculumBank.countFor(grade, it) > 0 }
 
+/**
+ * الصفوف اللي عندنا لها أسئلة فعلًا، مكتوبة من البنك نفسه عشان ميقولش حاجة مش حقيقية.
+ * الغرض إن الطالب يشوف الصفوف اللي لسه من غير أسئلة قبل ما يدوس، مش بعد ما اللعبة ترفض.
+ */
+private fun gradesWithBanksSummary(): String {
+    val parts = HighSchoolGrade.entries.mapNotNull { grade ->
+        val count = HighSchoolSubject.entries.count {
+            HighSchoolCurriculumBank.hasVerifiedContent(grade, it)
+        }
+        if (count == 0) null else "${grade.titleAr} ($count مادة)"
+    }
+    return if (parts.isEmpty()) "" else "أسئلة متاحة لـ: " + parts.joinToString("، ")
+}
+
+private fun gradeHasBank(grade: HighSchoolGrade): Boolean =
+    HighSchoolSubject.entries.any { HighSchoolCurriculumBank.hasVerifiedContent(grade, it) }
+
 private fun gradeLabel(grade: HighSchoolGrade): String =
     if (gradeHasAnyContent(grade)) grade.titleAr else "${grade.titleAr} • مش متاح"
 
@@ -597,13 +614,14 @@ private fun GamesHomeTabContent(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(HighSchoolGrade.entries) { grade ->
                         val selected = !uiState.isUsingCustomPdf && uiState.selectedGrade == grade
+                        val hasBank = gradeHasBank(grade)
                         CurriculumFilterPill(
                             label = gradeLabel(grade),
                             selected = selected,
                             selectedBg = RoyalBlue,
-                            unselectedBg = SkySoftBg,
+                            unselectedBg = if (hasBank) SkySoftBg else Color(0xFFF1F5F9),
                             selectedText = Color.White,
-                            unselectedText = Color(0xFF1E3A8A),
+                            unselectedText = if (hasBank) Color(0xFF1E3A8A) else Color(0xFF94A3B8),
                             onClick = { onSelectGrade(grade) }
                         )
                     }
@@ -620,6 +638,13 @@ private fun GamesHomeTabContent(
                         )
                     }
                 }
+                // الصفوف الباهتة دي لسه من غير أسئلة، وبنقولها هنا قبل ما الطالب يدوس.
+                Text(
+                    text = gradesWithBanksSummary() + " • الصفوف الباهتة لسه من غير أسئلة.",
+                    fontSize = 10.5.sp,
+                    color = Color(0xFF64748B),
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
 
                 // 11 High School Subjects Row
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1604,15 +1629,31 @@ private fun PreGameCurriculumAiSetupDialog(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(HighSchoolGrade.entries) { grade ->
                         val selected = uiState.selectedGrade == grade
+                        val hasBank = gradeHasBank(grade)
                         Surface(
                             onClick = { onSelectGrade(grade) },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (selected) RoyalBlue else Color(0xFFF1F5F9),
-                            border = BorderStroke(1.dp, if (selected) RoyalBlue else Color(0xFFE2E8F0))
+                            color = when {
+                                selected -> RoyalBlue
+                                hasBank -> Color(0xFFF1F5F9)
+                                else -> Color(0xFFF8FAFC)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                when {
+                                    selected -> RoyalBlue
+                                    hasBank -> Color(0xFFE2E8F0)
+                                    else -> Color(0xFFEDF2F7)
+                                }
+                            )
                         ) {
                             Text(
                                 text = gradeLabel(grade),
-                                color = if (selected) Color.White else Color(0xFF334155),
+                                color = when {
+                                    selected -> Color.White
+                                    hasBank -> Color(0xFF334155)
+                                    else -> Color(0xFF94A3B8)
+                                },
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
