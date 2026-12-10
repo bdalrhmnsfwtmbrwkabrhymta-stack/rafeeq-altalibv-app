@@ -141,8 +141,9 @@ fun EnglishLearningDashboardScreen(
 
     fun speak(text: String, isSlow: Boolean = false) {
         // الأول: ملف صوت شايله التطبيق جواه، فالجملة بتتنطق حتى لو الجهاز مفيهوش صوت إنجليزي.
-        // السرعة البطيئة مالهاش ملف، فبتروح لصوت الجهاز على طول.
-        if (!isSlow && com.example.domain.voice.EnglishBundledVoice.play(context, text)) return
+        // البطيء هو نفس الملف بسرعة 0.75، مش ملف تاني.
+        val bundledSpeed = if (isSlow) 0.75f else 1.0f
+        if (com.example.domain.voice.EnglishBundledVoice.play(context, text, bundledSpeed)) return
         // الاحتياطي: صوت الجهاز، زي ما كان.
         viewModel.fahimVoiceEngine.speakSingleText(
             text = text,

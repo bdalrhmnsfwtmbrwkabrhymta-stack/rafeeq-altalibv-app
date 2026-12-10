@@ -29,8 +29,11 @@ object EnglishBundledVoice {
         return "$ASSET_DIR/${hex.substring(0, 16)}.ogg"
     }
 
-    /** يشغّل الملف لو موجود. true يعني الصوت بيتنطق من الملف، false يعني مفيش ملف. */
-    fun play(context: Context, text: String): Boolean {
+    /**
+     * يشغّل الملف لو موجود. true يعني الصوت بيتنطق من الملف، false يعني مفيش ملف.
+     * [speed] أقل من 1 بيبطّأ نفس الملف بدل ما نولّد نسخة تانية منه.
+     */
+    fun play(context: Context, text: String, speed: Float = 1.0f): Boolean {
         val key = text.trim()
         if (key.isEmpty()) return false
         stop()
@@ -43,6 +46,10 @@ object EnglishBundledVoice {
         return try {
             mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             mp.prepare()
+            if (speed != 1.0f) {
+                // ببطّأ الملف من غير ما أغيّر نبرة الصوت، ومن غير نسخة تانية على القرص
+                runCatching { mp.playbackParams = mp.playbackParams.setSpeed(speed) }
+            }
             mp.setOnCompletionListener { stop() }
             mp.start()
             player = mp
