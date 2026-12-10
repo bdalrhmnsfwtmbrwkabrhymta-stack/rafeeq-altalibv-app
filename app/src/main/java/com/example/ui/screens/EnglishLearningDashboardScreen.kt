@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import com.example.domain.english.EnglishCurriculumRepository
 import com.example.domain.english.EnglishLevelCategory
 import com.example.domain.english.EnglishPlacementTestData
 import com.example.domain.english.PlacementTestResult
@@ -1116,7 +1117,7 @@ fun AiTutorContent(speak: (String) -> Unit) {
         lastError = null
         keyboardController?.hide()
         isThinking = true
-        val history = chatMessages.dropLast(1).takeLast(10)
+        val history = chatMessages.dropLast(1).takeLast(10).map { (text, isUser) -> isUser to text }
         scope.launch {
             val result = com.example.domain.ai.FirebaseAiLogicClient.generateText(
                 prompt = question,
@@ -1217,7 +1218,7 @@ fun AiTutorContent(speak: (String) -> Unit) {
                 enabled = queryText.isNotBlank() && !isThinking
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    imageVector = Icons.Default.Send,
                     contentDescription = "ابعت",
                     tint = if (queryText.isNotBlank() && !isThinking) Color(0xFF7C5CFC) else Color(0xFFCBD5E1)
                 )

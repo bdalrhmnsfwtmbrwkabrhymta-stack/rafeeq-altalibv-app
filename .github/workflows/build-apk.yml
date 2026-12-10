@@ -109,6 +109,7 @@ jobs:
             git config user.name "rafeeq ci"
             git add BUILD_ERROR.md
             git commit -m "ci: build error report [skip ci]" || true
+            git pull --rebase --autostash || true
             git push || true
           fi
 
