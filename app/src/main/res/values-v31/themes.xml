@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- أندرويد 12+ بيرسم شاشة نظام قبل شاشتنا: نفس لون الخلفية + شرارة التطبيق بدل أيقونة قديمة -->
+    <!-- أندرويد 12+ بيرسم شاشة نظام قبل شاشتنا: لون الخلفية بس، والأيقونة شفافة، فالشرارة بتيجي مع الصورة -->
     <style name="Theme.RafiqAlTalib.Launch" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/splash_edge</item>
         <item name="android:statusBarColor">@color/splash_edge</item>

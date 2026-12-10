@@ -110,6 +110,9 @@ class MainActivity : FragmentActivity() {
         // شاشة الإقلاع ليها ثيم غامق (عشان ما يبانش فلاش أبيض)، وبعد ما بتخلص بنرجع ثيم التطبيق.
         try {
             setTheme(R.style.Theme_RafiqAlTalib)
+            // نافذة النشاط تفضل بنفس لون حرف صورة الإقلاع لحد أول فريم من Compose،
+            // فما يبانش أي فريم أبيض بين شاشة النظام والصورة.
+            window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF0D0D14.toInt()))
         } catch (t: Throwable) {
             android.util.Log.w("MainActivity", "setTheme skipped: ${t.message}")
         }
