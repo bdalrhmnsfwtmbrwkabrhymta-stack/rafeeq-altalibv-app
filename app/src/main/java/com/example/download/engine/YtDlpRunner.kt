@@ -1,5 +1,6 @@
 package com.example.download.engine
 
+import com.example.download.core.resolver.AndroidYtDlpGateway
 import android.content.Context
 import com.example.download.core.media.MediaMergeEngine
 import com.example.download.core.model.DownloadEngineException
@@ -36,8 +37,12 @@ class YtDlpRunner(
         onProgress: (downloadedBytes: Long, totalBytes: Long, snapshot: LiveProgressSnapshot) -> Unit
     ): File = withContext(Dispatchers.IO) {
         if (!LinkExtractor.ensureInitialized(context)) {
+            val updateDetail = AndroidYtDlpGateway.getLastFailureDetail(context)
             throw DownloadEngineException(
-                DownloadError.EngineUpdateFailed("yt-dlp/FFmpeg engine unavailable")
+                DownloadError.EngineUpdateFailed(
+                    "yt-dlp/FFmpeg engine unavailable" +
+                        if (updateDetail.isBlank()) "" else " - last update failure: $updateDetail"
+                )
             )
         }
 
@@ -187,6 +192,11 @@ class YtDlpRunner(
         var executedSuccessfully = false
         for (req in requestsToTry) {
             lastException = null
+            // الحارس بيشتغل لكل محاولة لوحدها: لو محاولة وقفت وطلعنا اللي بعدها
+            // نجحت، النجاح هو اللي بيتحسب. قبل كده كان وقفة في أول محاولة بترمي
+            // DownloadStalled بعد ما المحاولة التانية تكون نزّلت الملف كله.
+            stallDetected.set(false)
+            lastActivityAt.set(System.currentTimeMillis())
             try {
                 YoutubeDL.getInstance().execute(req, processId) { progress, etaInSeconds, line ->
                     val now = System.currentTimeMillis()
@@ -250,7 +260,7 @@ class YtDlpRunner(
         }
 
         watchdog.cancel()
-        if (stallDetected.get()) {
+        if (!executedSuccessfully && stallDetected.get()) {
             throw DownloadEngineException(
                 DownloadError.DownloadStalled(
                     "no progress for ${STALL_TIMEOUT_MS / 1000}s at ${lastPercentSeen.coerceAtLeast(0f).toInt()}%"

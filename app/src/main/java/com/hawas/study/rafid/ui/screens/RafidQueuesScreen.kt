@@ -724,6 +724,15 @@ fun RafidQueuesScreen(
                                                     fontSize = 11.sp,
                                                     color = Color(0xFFD32F2F)
                                                 )
+                                                if (engineStatus.lastFailureDetail.isNotBlank()) {
+                                                    Text(
+                                                        text = engineStatus.lastFailureDetail,
+                                                        fontFamily = AlexandriaFontFamily,
+                                                        fontSize = 9.5.sp,
+                                                        color = palette.textSecondary,
+                                                        maxLines = 3
+                                                    )
+                                                }
                                             }
                                         }
                                         else -> {

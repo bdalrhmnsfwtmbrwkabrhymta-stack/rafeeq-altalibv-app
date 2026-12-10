@@ -777,7 +777,13 @@ object RafidDownloadExecutor {
         dao: RafidDao
     ): File {
         if (!ytDlpGateway.ensureInitialized()) {
-            throw DownloadEngineException(DownloadError.EngineUpdateFailed("yt-dlp/FFmpeg unavailable for HLS/DASH"))
+            val updateDetail = AndroidYtDlpGateway.getLastFailureDetail(appContext)
+            throw DownloadEngineException(
+                DownloadError.EngineUpdateFailed(
+                    "yt-dlp/FFmpeg unavailable for HLS/DASH" +
+                        if (updateDetail.isBlank()) "" else " - last update failure: $updateDetail"
+                )
+            )
         }
         val runtimePaths = MediaMergeEngine.ensureRuntimeReady(appContext)
         val outBase = File(outDir, "hls_out")

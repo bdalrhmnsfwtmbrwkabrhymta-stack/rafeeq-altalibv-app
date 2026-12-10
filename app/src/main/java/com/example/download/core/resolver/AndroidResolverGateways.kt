@@ -1,6 +1,7 @@
 package com.example.download.core.resolver
 
 import android.content.Context
+import android.util.Log
 import com.example.download.core.media.MediaMergeEngine
 import com.example.download.core.model.AudioLanguageOption
 import com.example.download.core.model.ResolvedCollectionEntry
@@ -34,7 +35,11 @@ data class YtDlpUpdateStatusSnapshot(
     val installedVersion: String,
     val lastSuccessCheckMs: Long,
     val lastAttemptMs: Long,
-    val lastCheckFailed: Boolean
+    val lastCheckFailed: Boolean,
+    // السبب الحقيقي لآخر فشل (كود HTTP أو اسم الاستثناء ورسالته).
+    // الرسالة العربية اللي بتظهر للمستخدم بتقول «مشكلة في الشبكة أو السيرفر»،
+    // وده مش تشخيص: من غيره إحنا بنخمّن كل مرة. السطر ده هو اللي بيقول الحقيقة.
+    val lastFailureDetail: String = ""
 ) {
     val hasPreviousSuccessfulCheck: Boolean
         get() = lastSuccessCheckMs > 0L && lastKnownVersion.isNotBlank()
@@ -129,6 +134,7 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             }
 
             if (binaryReady) {
+                clearUpdateFailure()
                 val successTime = System.currentTimeMillis()
                 prefs.edit()
                     .putString(KEY_LAST_KNOWN_VERSION, latestTag)
@@ -153,6 +159,28 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
         }
     }
 
+    private fun noteUpdateFailure(reason: String) {
+        val text = reason.trim().ifBlank { "unknown failure" }.take(400)
+        runCatching {
+            appContext.getSharedPreferences(PREFS_UPDATER, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_LAST_FAILURE_DETAIL, text)
+                .putLong(KEY_LAST_FAILURE_AT_MS, System.currentTimeMillis())
+                .apply()
+        }
+        runCatching { Log.w(UPDATER_LOG_TAG, "engine update failed: $text") }
+    }
+
+    private fun clearUpdateFailure() {
+        runCatching {
+            appContext.getSharedPreferences(PREFS_UPDATER, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_LAST_FAILURE_DETAIL)
+                .remove(KEY_LAST_FAILURE_AT_MS)
+                .apply()
+        }
+    }
+
     private fun fetchLatestReleaseTagFromRedirect(): String? {
         val headReq = Request.Builder()
             .url(GITHUB_LATEST_RELEASE_URL)
@@ -160,11 +188,16 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             .header("User-Agent", UPDATER_USER_AGENT)
             .header("Accept", "text/html,application/xhtml+xml")
             .build()
+        var headProblem = ""
         val tagFromHead = runCatching {
             updaterHttpClient.newCall(headReq).execute().use { resp ->
+                if (!resp.isSuccessful) headProblem = "HEAD HTTP ${resp.code}"
                 extractTagFromRedirectedUrl(resp.request.url.toString())
             }
-        }.getOrNull()
+        }.getOrElse { t ->
+            headProblem = "HEAD ${t.javaClass.simpleName}: ${t.message}"
+            null
+        }
         if (!tagFromHead.isNullOrBlank()) return tagFromHead
 
         val getReq = Request.Builder()
@@ -173,11 +206,24 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             .header("User-Agent", UPDATER_USER_AGENT)
             .header("Accept", "text/html,application/xhtml+xml")
             .build()
-        return runCatching {
+        var getProblem = ""
+        val tagFromGet = runCatching {
             updaterHttpClient.newCall(getReq).execute().use { resp ->
+                if (!resp.isSuccessful) getProblem = "GET HTTP ${resp.code}"
                 extractTagFromRedirectedUrl(resp.request.url.toString())
             }
-        }.getOrNull()
+        }.getOrElse { t ->
+            getProblem = "GET ${t.javaClass.simpleName}: ${t.message}"
+            null
+        }
+        if (tagFromGet.isNullOrBlank()) {
+            noteUpdateFailure(
+                "release lookup failed - " +
+                    headProblem.ifBlank { "HEAD returned no tag" } + " / " +
+                    getProblem.ifBlank { "GET returned no tag" }
+            )
+        }
+        return tagFromGet
     }
 
     /**
@@ -195,7 +241,10 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
         return runCatching {
             // 1) البصمة المنشورة. من غيرها إحنا بنحطّ ملف من النت على تليفونه وخلاص.
             val expectedSha = fetchExpectedSha256(sumsUrl)
-            if (expectedSha.isNullOrBlank()) return@runCatching false
+            if (expectedSha.isNullOrBlank()) {
+                noteUpdateFailure("checksum list for $tag could not be read or parsed ($sumsUrl)")
+                return@runCatching false
+            }
 
             val req = Request.Builder()
                 .url(assetUrl)
@@ -203,8 +252,15 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
                 .header("User-Agent", UPDATER_USER_AGENT)
                 .build()
             updaterHttpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@runCatching false
-                val body = resp.body ?: return@runCatching false
+                if (!resp.isSuccessful) {
+                    noteUpdateFailure("asset download HTTP ${resp.code} for $tag")
+                    return@runCatching false
+                }
+                val body = resp.body
+                if (body == null) {
+                    noteUpdateFailure("asset download returned an empty body for $tag")
+                    return@runCatching false
+                }
                 val expectedBytes = body.contentLength()
                 body.byteStream().use { input ->
                     FileOutputStream(stagedFile).use { output ->
@@ -213,6 +269,9 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
                     }
                 }
                 if (expectedBytes > 0L && stagedFile.length() != expectedBytes) {
+                    noteUpdateFailure(
+                        "asset download incomplete for $tag: expected $expectedBytes bytes, got ${stagedFile.length()}"
+                    )
                     stagedFile.delete()
                     return@runCatching false
                 }
@@ -221,16 +280,22 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             // 2) الملف لازم يطابق البصمة، ولازم يطلع zipapp سليم قبل ما يقرب من مكانه.
             val actualSha = sha256Hex(stagedFile)
             if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                noteUpdateFailure("checksum mismatch for $tag: expected $expectedSha, got $actualSha")
                 stagedFile.delete()
                 return@runCatching false
             }
             if (!AndroidEngineRuntimeInspector.validateStagedYtDlpArtifact(stagedFile)) {
+                noteUpdateFailure("downloaded asset for $tag is not a runnable yt-dlp zipapp")
                 stagedFile.delete()
                 return@runCatching false
             }
 
             // 3) تبديل ذرّي: القديم بيتنقل جنبه كاحتياطي، والجديد بياخد مكانه.
-            val parent = targetBinaryFile.parentFile ?: return@runCatching false
+            val parent = targetBinaryFile.parentFile
+            if (parent == null) {
+                noteUpdateFailure("engine target path has no parent directory: ${targetBinaryFile.absolutePath}")
+                return@runCatching false
+            }
             parent.mkdirs()
             val previous = File(parent, targetBinaryFile.name + ".prev")
             if (targetBinaryFile.exists()) {
@@ -249,13 +314,15 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
 
             // 4) لو الجديد مش سليم بعد التبديل، القديم بيرجع فوراً.
             if (!AndroidEngineRuntimeInspector.validateStagedYtDlpArtifact(targetBinaryFile)) {
+                noteUpdateFailure("engine failed validation after the swap for $tag; previous copy restored")
                 if (previous.exists()) {
                     runCatching { previous.copyTo(targetBinaryFile, overwrite = true) }
                 }
                 return@runCatching false
             }
             true
-        }.getOrElse {
+        }.getOrElse { t ->
+            noteUpdateFailure("engine download threw ${t.javaClass.simpleName}: ${t.message}")
             runCatching { stagedFile.delete() }
             false
         }
@@ -1347,10 +1414,13 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
 
     companion object {
         const val PREFS_UPDATER = "rafid_engine_updater"
+        private const val UPDATER_LOG_TAG = "RafidEngineUpdater"
         const val KEY_LAST_AUTO_UPDATE_MS = "last_ytdlp_auto_update_ms"
         const val KEY_LAST_ATTEMPT_MS = "last_ytdlp_attempt_ms"
         const val KEY_LAST_KNOWN_VERSION = "last_ytdlp_known_version"
         const val KEY_LAST_CHECK_FAILED = "last_ytdlp_check_failed"
+        const val KEY_LAST_FAILURE_DETAIL = "last_ytdlp_failure_detail"
+        const val KEY_LAST_FAILURE_AT_MS = "last_ytdlp_failure_at_ms"
         const val AUTO_UPDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L // مرة كل يوم
         const val GITHUB_LATEST_RELEASE_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest"
         private const val UPDATER_USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
@@ -1390,6 +1460,12 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             return runCatching { YoutubeDL.getInstance().version(appCtx) }.getOrNull().orEmpty().trim()
         }
 
+        fun getLastFailureDetail(context: Context): String {
+            val appCtx = context.applicationContext
+            return appCtx.getSharedPreferences(PREFS_UPDATER, Context.MODE_PRIVATE)
+                .getString(KEY_LAST_FAILURE_DETAIL, null).orEmpty().trim()
+        }
+
         fun getLastKnownVersion(context: Context): String {
             val appCtx = context.applicationContext
             val prefs = appCtx.getSharedPreferences(PREFS_UPDATER, Context.MODE_PRIVATE)
@@ -1410,7 +1486,8 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
                 installedVersion = installed,
                 lastSuccessCheckMs = lastSuccessMs,
                 lastAttemptMs = lastAttemptMs,
-                lastCheckFailed = lastFailed
+                lastCheckFailed = lastFailed,
+                lastFailureDetail = prefs.getString(KEY_LAST_FAILURE_DETAIL, null).orEmpty().trim()
             )
         }
 
