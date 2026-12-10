@@ -137,9 +137,11 @@ fun EnglishLearningDashboardScreen(
     }
 
     fun speak(text: String, isSlow: Boolean = false) {
+        // قسم الإنجليزية بينطق إنجليزي دايماً، مهما كانت لغة الصوت المختارة في الإعدادات.
         viewModel.fahimVoiceEngine.speakSingleText(
             text = text,
-            speed = if (isSlow) 0.75f else 1.0f
+            speed = if (isSlow) 0.75f else 1.0f,
+            languageOverride = com.example.domain.ai.AppVoiceLanguage.ENGLISH
         )
     }
 
@@ -3477,9 +3479,16 @@ fun RecommendedLessonPronounceContent(
     speak: (String) -> Unit,
     onNext: () -> Unit
 ) {
-    var isRecording by remember { mutableStateOf(false) }
-    var successSpoken by remember { mutableStateOf(false) }
-    
+    val expectedWord = "apple"
+    var attemptScore by remember { mutableStateOf<Int?>(null) }
+    var heardText by remember { mutableStateOf<String?>(null) }
+    val speech = rememberEnglishSpeech { spoken ->
+        heardText = spoken
+        attemptScore = pronunciationScore(expectedWord, spoken)
+    }
+    val score = attemptScore
+    val passed = score != null && score >= 70
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -3490,7 +3499,7 @@ fun RecommendedLessonPronounceContent(
         Spacer(modifier = Modifier.height(12.dp))
         Text("قولها بصوتك", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("قول الكلمة اللي فيها صوت a", fontSize = 12.sp, color = Color(0xFF64748B))
-        
+
         Spacer(modifier = Modifier.height(24.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -3502,64 +3511,108 @@ fun RecommendedLessonPronounceContent(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("apple", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color(0xFF7C5CFC))
+                Text(expectedWord, fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color(0xFF7C5CFC))
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = { speak("apple") }) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF7C5CFC))
+                    IconButton(onClick = { speak(expectedWord) }) {
+                        Icon(
+                            Icons.Default.VolumeUp,
+                            contentDescription = "اسمع الكلمة",
+                            tint = Color(0xFF7C5CFC)
+                        )
                     }
                 }
             }
         }
-        
+
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "اضغط الميكروفون وقولها. الجهاز بيحول كلامك لكلمات — لو فهم كلمة تانية، ده دليل إن الصوت طلع مختلف.",
+            text = if (speech.serviceAvailable)
+                "اضغط الميكروفون وقولها. هنسمعك ونقولك نسبة التطابق الحقيقية."
+            else
+                "الجهاز مش فيه خدمة تعرف على الكلام، فمش هينفع نسمع نطقك. اسمع الكلمة من الزر فوق وكررها بصوت عالي.",
             fontSize = 11.sp,
             color = Color(0xFF64748B),
             textAlign = TextAlign.Center
         )
-        
+
         Spacer(modifier = Modifier.weight(1f))
-        
-        if (successSpoken) {
+
+        heardText?.let { heard ->
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFECFDF5)),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (passed) Color(0xFFECFDF5) else Color(0xFFFEF2F2)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "سمعنا: «$heard»",
+                        color = Color(0xFF1E1B4B),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (passed)
+                            "نطقك قريب جداً من الكلمة، تطابق ${score ?: 0}٪ 🎉"
+                        else
+                            "تطابق ${score ?: 0}٪ بس. اسمع الكلمة تاني وجرب تنطقها أوضح.",
+                        color = if (passed) Color(0xFF047857) else Color(0xFFB91C1C),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        speech.errorMessage?.let { message ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF7ED)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
             ) {
                 Text(
-                    "نطقت بنجاح! نطقك طابق الكلمة بنسبة ٩٦٪ 🎉",
-                    color = Color(0xFF047857),
-                    fontWeight = FontWeight.Bold,
+                    text = message,
+                    color = Color(0xFF9A3412),
+                    fontSize = 12.5.sp,
                     modifier = Modifier.padding(12.dp),
                     textAlign = TextAlign.Center
                 )
             }
         }
-        
-        Button(
-            onClick = {
-                if (!isRecording) {
-                    isRecording = true
-                } else {
-                    isRecording = false
-                    successSpoken = true
-                }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = if (isRecording) Color.Red else Color(0xFF7C5CFC)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White)
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(if (isRecording) "جاري الاستماع... اضغط للتأكيد" else "اتكلم", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+
+        if (speech.serviceAvailable) {
+            Button(
+                onClick = {
+                    if (speech.isListening) speech.stop() else speech.start()
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (speech.isListening) Color(0xFFDC2626) else Color(0xFF7C5CFC)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    if (speech.isListening) "جاري الاستماع... اضغط للإيقاف" else "اتكلم",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
-        
-        if (successSpoken) {
+
+        if (score != null || !speech.serviceAvailable) {
             Spacer(modifier = Modifier.height(10.dp))
             Button(
                 onClick = onNext,

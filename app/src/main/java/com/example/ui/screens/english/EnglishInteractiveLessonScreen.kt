@@ -12,6 +12,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,9 +65,22 @@ fun EnglishInteractiveLessonScreen(
     var showNotUnderstoodDialog by remember { mutableStateOf(false) }
 
     // Speech-To-Text State
-    var isListening by remember { mutableStateOf(false) }
     var recognizedSpokenText by remember { mutableStateOf("") }
     var speechEvaluationResult by remember { mutableStateOf<Boolean?>(null) }
+    // ميكروفون حقيقي: إذن وقت الاستخدام + التأكد من وجود خدمة تعرف على الكلام + رسائل خطأ بالسبب
+    val speech = rememberEnglishSpeech { spoken ->
+        recognizedSpokenText = spoken
+        val isMatch = pronunciationScore(currentSlide.expectedAnswer, spoken) >= 70
+        speechEvaluationResult = isMatch
+        if (!isMatch) {
+            EnglishCurriculumRepository.recordMistake(
+                context = context,
+                frontText = currentSlide.expectedAnswer,
+                arabicExplanation = "خطأ في النطق: نطقت «$spoken» بدلاً من «${currentSlide.expectedAnswer}»",
+                userSpeechLog = spoken
+            )
+        }
+    }
 
     val purpleGradient = Brush.verticalGradient(
         colors = listOf(Color(0xFFF9F7FF), Color(0xFFF4F0FF), Color(0xFFFFFFFF))
@@ -71,10 +88,33 @@ fun EnglishInteractiveLessonScreen(
 
     val progress = (currentSlideIndex + 1) / slides.size.toFloat()
 
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    // فحص التمرين من الزرار أو من زرار "تم" في الكيبورد، بنفس المنطق بالظبط.
+    fun checkExercise() {
+        keyboardController?.hide()
+        val isCorrect = userInputText.trim().equals(currentSlide.expectedAnswer.trim(), ignoreCase = true)
+        exerciseStatus = isCorrect
+        if (!isCorrect) {
+            EnglishCurriculumRepository.recordMistake(
+                context = context,
+                frontText = currentSlide.expectedAnswer,
+                arabicExplanation = currentSlide.explanationOnWrong.ifBlank {
+                    "إجابة خاطئة في تمرين: ${currentSlide.exercisePrompt}"
+                },
+                userSpeechLog = userInputText
+            )
+            Toast.makeText(context, "إجابة غير صحيحة، تم تسجيلها في أخطائي للمراجعة ❌", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(context, "إجابة صحيحة وممتازة! 🎉", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(purpleGradient)
+            .imePadding()
     ) {
         // ==========================================
         // Top Navigation Bar (Matches Screenshots 2, 4, 5, 6)
@@ -511,6 +551,8 @@ fun EnglishInteractiveLessonScreen(
                             exerciseStatus = null
                         },
                         placeholder = { Text("Type here", color = Color(0xFF94A3B8), fontSize = 16.sp) },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { checkExercise() }),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(60.dp),
@@ -526,21 +568,7 @@ fun EnglishInteractiveLessonScreen(
 
                     // Check Button ("تحقق ✓")
                     Button(
-                        onClick = {
-                            val isCorrect = userInputText.trim().equals(currentSlide.expectedAnswer.trim(), ignoreCase = true)
-                            exerciseStatus = isCorrect
-                            if (!isCorrect) {
-                                EnglishCurriculumRepository.recordMistake(
-                                    context = context,
-                                    frontText = currentSlide.expectedAnswer,
-                                    arabicExplanation = currentSlide.explanationOnWrong.ifBlank { "إجابة خاطئة في تمرين: ${currentSlide.exercisePrompt}" },
-                                    userSpeechLog = userInputText
-                                )
-                                Toast.makeText(context, "إجابة غير صحيحة، تم تسجيلها في أخطائي للمراجعة ❌", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "إجابة صحيحة وممتازة! 🎉", Toast.LENGTH_SHORT).show()
-                            }
-                        },
+                        onClick = { checkExercise() },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
@@ -609,58 +637,24 @@ fun EnglishInteractiveLessonScreen(
                             color = Color(0xFF1E1B4B)
                         )
 
-                        // Big Mic Action Button
+                        // Mic: real recogniser with permission + availability handling
+                        val micEnabled = speech.serviceAvailable
                         FilledIconButton(
                             onClick = {
-                                try {
-                                    val speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context)
-                                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
-                                    }
-                                    isListening = true
-                                    speechRecognizer.setRecognitionListener(object : RecognitionListener {
-                                        override fun onReadyForSpeech(params: Bundle?) {}
-                                        override fun onBeginningOfSpeech() {}
-                                        override fun onRmsChanged(rmsdB: Float) {}
-                                        override fun onBufferReceived(buffer: ByteArray?) {}
-                                        override fun onEndOfSpeech() { isListening = false }
-                                        override fun onError(error: Int) {
-                                            isListening = false
-                                            Toast.makeText(context, "جرب النطق مرة أخرى بالقرب من المايك", Toast.LENGTH_SHORT).show()
-                                        }
-                                        override fun onResults(results: Bundle?) {
-                                            isListening = false
-                                            val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                            val spoken = matches?.firstOrNull() ?: ""
-                                            recognizedSpokenText = spoken
-                                            val isMatch = spoken.contains(currentSlide.expectedAnswer, ignoreCase = true)
-                                            speechEvaluationResult = isMatch
-                                            if (!isMatch) {
-                                                EnglishCurriculumRepository.recordMistake(
-                                                    context = context,
-                                                    frontText = currentSlide.expectedAnswer,
-                                                    arabicExplanation = "خطأ في النطق: نطقت «$spoken» بدلاً من «${currentSlide.expectedAnswer}»",
-                                                    userSpeechLog = spoken
-                                                )
-                                            }
-                                        }
-                                        override fun onPartialResults(partialResults: Bundle?) {}
-                                        override fun onEvent(eventType: Int, params: Bundle?) {}
-                                    })
-                                    speechRecognizer.startListening(intent)
-                                } catch (e: Exception) {
-                                    isListening = false
-                                    Toast.makeText(context, "المايك غير متاح في الوقت الحالي", Toast.LENGTH_SHORT).show()
-                                }
+                                if (speech.isListening) speech.stop() else speech.start()
                             },
+                            enabled = micEnabled,
                             modifier = Modifier.size(64.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = if (isListening) Color(0xFFEF4444) else Color(0xFF7C5CFC)
+                                containerColor = when {
+                                    !micEnabled -> Color(0xFFCBD5E1)
+                                    speech.isListening -> Color(0xFFEF4444)
+                                    else -> Color(0xFF7C5CFC)
+                                }
                             )
                         ) {
                             Icon(
-                                imageVector = if (isListening) Icons.Default.GraphicEq else Icons.Default.Mic,
+                                imageVector = if (speech.isListening) Icons.Default.GraphicEq else Icons.Default.Mic,
                                 contentDescription = "تحدث",
                                 tint = Color.White,
                                 modifier = Modifier.size(32.dp)
@@ -668,10 +662,31 @@ fun EnglishInteractiveLessonScreen(
                         }
 
                         Text(
-                            text = if (isListening) "جاري الاستماع لنطقك... تحدث الآن 🔴" else "اضغط على المايك وانطق الكلمة بوضوح",
+                            text = when {
+                                !micEnabled -> "جهازك مش بيدعم التعرف على الكلام. اسمع الكلمة من زر الصوت فوق وكررها بصوت عالي."
+                                speech.isListening -> "جاري الاستماع لنطقك... تحدث الآن 🔴"
+                                else -> "اضغط على المايك وانطق الكلمة بوضوح"
+                            },
                             fontSize = 12.sp,
-                            color = Color(0xFF64748B)
+                            color = Color(0xFF64748B),
+                            textAlign = TextAlign.Center
                         )
+
+                        speech.errorMessage?.let { message ->
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFFFF7ED),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = message,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF9A3412),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
 
                         if (recognizedSpokenText.isNotBlank()) {
                             Text(
@@ -707,6 +722,7 @@ fun EnglishInteractiveLessonScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.White)
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
