@@ -33,7 +33,6 @@ internal val phys2025Verified: List<GameQuestion> = listOf(
         "الصح: المقاومة تتناسب عكسيًا مع مساحة المقطع، فتقليل مساحة المقطع يزيد المقاومة.",
         sourceLabel = "فيزياء • ثالثة ثانوي • امتحان 2025 دور أول",
         grade = HighSchoolGrade.GRADE_3
-    )
     ),
     GameQuestion(
         "phys2025s_q1",
