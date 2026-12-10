@@ -107,6 +107,12 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // شاشة الإقلاع ليها ثيم غامق (عشان ما يبانش فلاش أبيض)، وبعد ما بتخلص بنرجع ثيم التطبيق.
+        try {
+            setTheme(R.style.Theme_RafiqAlTalib)
+        } catch (t: Throwable) {
+            android.util.Log.w("MainActivity", "setTheme skipped: ${t.message}")
+        }
         super.onCreate(savedInstanceState)
         try {
             com.example.domain.firebase.configureAppCheck(this, intent)

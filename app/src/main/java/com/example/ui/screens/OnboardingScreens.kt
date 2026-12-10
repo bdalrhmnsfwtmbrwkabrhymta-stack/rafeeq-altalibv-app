@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -1024,7 +1025,6 @@ fun StudentGatewayScreen(
 @Composable
 fun SplashScreen(onSplashFinished: () -> Unit) {
     var hasFinished by remember { mutableStateOf(false) }
-
     val finishOnce = remember(onSplashFinished) {
         {
             if (!hasFinished) {
@@ -1034,334 +1034,43 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
         }
     }
 
+    // صورة الإقلاع الجاهزة بتتقص من النص (center-crop) فما بتتمطش على أي نسبة شاشة،
+    // ولون الخلفية نفس لون حرف الصورة عشان ما يبانش أي فلاش أبيض قبلها.
+    val fadeIn = remember { Animatable(0f) }
+    val zoom = remember { Animatable(1f) }
+
     LaunchedEffect(Unit) {
-        delay(2600)
+        launch { fadeIn.animateTo(1f, tween(durationMillis = 240, easing = LinearEasing)) }
+        launch { zoom.animateTo(1.035f, tween(durationMillis = 1500, easing = LinearEasing)) }
+        delay(1150)
+        fadeIn.animateTo(0f, tween(durationMillis = 240, easing = LinearEasing))
         finishOnce()
     }
 
-    // One clock drives the embers and the travelling spark, so everything moves in step.
-    val clock = rememberInfiniteTransition(label = "splashClock")
-    val progress by clock.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "splashClockProgress"
-    )
-    val shimmer by clock.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2300, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "splashWordmarkShimmer"
-    )
-    val markFloat by clock.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "splashMarkFloat"
-    )
-
-    // Staged entrance: mark, then the wordmark, then the credit line.
-    val markAnim = remember { Animatable(0f) }
-    val wordAnim = remember { Animatable(0f) }
-    val creditAnim = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        launch { markAnim.animateTo(1f, tween(durationMillis = 720, easing = FastOutSlowInEasing)) }
-        launch {
-            delay(200)
-            wordAnim.animateTo(1f, tween(durationMillis = 780, easing = FastOutSlowInEasing))
-        }
-        launch {
-            delay(560)
-            creditAnim.animateTo(1f, tween(durationMillis = 820, easing = FastOutSlowInEasing))
-        }
-    }
-
-    // Embers with real motion: each one is launched upward with a velocity, pulled back by
-    // gravity, drifts sideways and fades out before it can reach the wordmark.
-    val embers = remember {
-        val rnd = java.util.Random(20260404L)
-        List(70) {
-            SplashSpark(
-                x0 = (rnd.nextFloat() - 0.5f) * 0.58f,
-                vx = (rnd.nextFloat() - 0.5f) * 46f,
-                vy = 150f + rnd.nextFloat() * 90f,
-                gravity = 300f + rnd.nextFloat() * 80f,
-                life = 1.5f + rnd.nextFloat() * 0.9f,
-                phase = rnd.nextFloat(),
-                radius = 0.9f + rnd.nextFloat() * 1.6f,
-                warm = rnd.nextFloat()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0D0D14))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = finishOnce
             )
-        }
-    }
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Box(
+            .testTag("splash_screen_root")
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.splash_mutaalim),
+            contentDescription = "شاشة البداية",
+            contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF07080C),
-                            Color(0xFF101218),
-                            Color(0xFF0A0B10)
-                        )
-                    )
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = finishOnce
-                )
-                .testTag("splash_screen_root")
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val centerX = size.width * 0.5f
-                val emberY = size.height * 0.78f
-                val markCenterY = size.height * 0.40f
-                val seconds = progress * 2.4f
-
-                // Quiet emerald halo behind the logo mark
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x4422C08A),
-                            Color(0x1A105B43),
-                            Color(0x00000000)
-                        ),
-                        center = Offset(centerX, markCenterY),
-                        radius = size.minDimension * 0.42f
-                    ),
-                    radius = size.minDimension * 0.42f,
-                    center = Offset(centerX, markCenterY)
-                )
-
-                // Warm ambient glow the embers lift out of
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x33FF3B30),
-                            Color(0x1FF97316),
-                            Color(0x00000000)
-                        ),
-                        center = Offset(centerX, emberY),
-                        radius = size.minDimension * 0.60f
-                    ),
-                    radius = size.minDimension * 0.60f,
-                    center = Offset(centerX, emberY)
-                )
-
-                embers.forEach { ember ->
-                    val age = (seconds + ember.phase * ember.life) % ember.life
-                    val t = age / ember.life
-                    val dx = ember.x0 * size.width + ember.vx.dp.toPx() * age
-                    val rise = ember.vy.dp.toPx() * age - 0.5f * ember.gravity.dp.toPx() * age * age
-                    val x = centerX + dx
-                    val y = emberY - rise
-                    if (y > size.height || y < 0f) return@forEach
-                    val fade = when {
-                        t < 0.10f -> t / 0.10f
-                        t > 0.70f -> ((1f - t) / 0.30f).coerceIn(0f, 1f)
-                        else -> 1f
-                    }
-                    if (fade <= 0.01f) return@forEach
-                    val core = if (ember.warm > 0.62f) Color(0xFFFFC46B) else Color(0xFFFF4A3D)
-                    val radius = ember.radius.dp.toPx() * (0.55f + 0.45f * (1f - t))
-                    drawCircle(
-                        color = core.copy(alpha = 0.24f * fade),
-                        radius = radius * 3.4f,
-                        center = Offset(x, y)
-                    )
-                    drawCircle(
-                        color = core.copy(alpha = 0.92f * fade),
-                        radius = radius,
-                        center = Offset(x, y)
-                    )
+                .graphicsLayer {
+                    scaleX = zoom.value
+                    scaleY = zoom.value
+                    alpha = fadeIn.value
                 }
-
-                // The one travelling spark: a single ember on an arc, with a fading trail.
-                val travel = ((seconds - 0.25f) / 1.55f).coerceIn(0f, 1f)
-                val travelFade = when {
-                    travel <= 0f || travel >= 1f -> 0f
-                    travel < 0.12f -> travel / 0.12f
-                    travel > 0.86f -> ((1f - travel) / 0.14f).coerceIn(0f, 1f)
-                    else -> 1f
-                }
-                if (travelFade > 0.01f) {
-                    val arc = 42.dp.toPx()
-                    fun sparkPoint(u: Float): Offset {
-                        val sx = size.width * (0.04f + 0.92f * u)
-                        val sy = size.height * (0.255f - 0.11f * u) -
-                            arc * kotlin.math.sin(kotlin.math.PI.toFloat() * u)
-                        return Offset(sx, sy)
-                    }
-                    val head = sparkPoint(travel)
-                    for (i in 1..40) {
-                        val u = travel - i * 0.007f
-                        if (u < 0f) continue
-                        val p = sparkPoint(u)
-                        val trailFade = (1f - i / 41f) * travelFade
-                        drawCircle(
-                            color = Color(0xFFFFC46B).copy(alpha = 0.30f * trailFade),
-                            radius = 2.2.dp.toPx() * (1f - i / 44f),
-                            center = p
-                        )
-                    }
-                    drawCircle(
-                        color = Color(0xFFFF8A4C).copy(alpha = 0.35f * travelFade),
-                        radius = 11.dp.toPx(),
-                        center = head
-                    )
-                    drawCircle(
-                        color = Color(0xFFFFD9A0).copy(alpha = 0.95f * travelFade),
-                        radius = 3.4.dp.toPx(),
-                        center = head
-                    )
-                }
-
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .offset(y = (-44).dp)
-                    .fillMaxWidth()
-                    .testTag("splash_brand_block")
-            ) {
-                // App mark: the real launcher artwork, floated on a soft glow
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.offset(y = ((markFloat * 8f) - 4f).dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(184.dp)
-                            .background(
-                                Brush.radialGradient(
-                                    colors = listOf(Color(0x55FFFFFF), Color(0x14FFFFFF), Color(0x00000000))
-                                ),
-                                CircleShape
-                            )
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(104.dp)
-                            .scale(0.84f + 0.16f * markAnim.value)
-                            .alpha(markAnim.value)
-                            .shadow(22.dp, RoundedCornerShape(28.dp))
-                            .clip(RoundedCornerShape(28.dp))
-                            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(28.dp))
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_launcher_art),
-                            contentDescription = "شعار متعلم",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // The app's own lettering from the icon, flanked by the green angle brackets
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .offset(y = ((1f - wordAnim.value) * 20f).dp)
-                            .alpha(wordAnim.value)
-                            .testTag("splash_wordmark")
-                    ) {
-                        Text(
-                            text = "<",
-                            color = VibrantEmerald,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
-                            style = TextStyle(
-                                shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
-                            )
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "متعلم",
-                            style = TextStyle(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFF8FAFC),
-                                        Color(0xFFCDEEDF),
-                                        Color(0xFFFFFFFF),
-                                        Color(0xFFB9F5DC),
-                                        Color(0xFFF8FAFC)
-                                    ),
-                                    start = Offset(-190f + 380f * shimmer, 0f),
-                                    end = Offset(190f + 380f * shimmer, 0f)
-                                ),
-                                fontSize = 54.sp,
-                                lineHeight = 68.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = AlexandriaFontFamily,
-                                letterSpacing = 1.sp,
-                                textAlign = TextAlign.Center,
-                                shadow = Shadow(color = Color(0x990B3B2C), blurRadius = 28f)
-                            )
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = ">",
-                            color = VibrantEmerald,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
-                            style = TextStyle(
-                                shadow = Shadow(color = Color(0x8834D399), blurRadius = 18f)
-                            )
-                        )
-                    }
-                }
-
-            }
-
-            Text(
-                text = "من تطوير عبد الرحمن صفوت",
-                color = Color(0xFFFF3B30),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.3.sp,
-                textAlign = TextAlign.Center,
-                style = TextStyle(
-                    shadow = Shadow(
-                        color = Color(0x99FF3B30),
-                        blurRadius = 22f
-                    )
-                ),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .safeDrawingPadding()
-                    .padding(bottom = 74.dp)
-                    .alpha(creditAnim.value)
-                    .testTag("splash_credit_line")
-            )
-        }
+        )
     }
 }
 
 
-private data class SplashSpark(
-    val x0: Float,
-    val vx: Float,
-    val vy: Float,
-    val gravity: Float,
-    val life: Float,
-    val phase: Float,
-    val radius: Float,
-    val warm: Float
-)
