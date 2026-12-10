@@ -917,6 +917,20 @@ fun NotificationProtectionTabSection(
                 )
 
                 OutlinedButton(
+                    onClick = { onNavigate("app_diagnostics") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.FactCheck, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isEnglish) "App health check 🔎" else "فحص التطبيق 🔎",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                OutlinedButton(
                     onClick = { onNavigate("notification_reliability_check") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp)

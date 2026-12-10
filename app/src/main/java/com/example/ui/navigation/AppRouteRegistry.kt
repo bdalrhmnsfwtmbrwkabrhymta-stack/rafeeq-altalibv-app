@@ -67,6 +67,7 @@ enum class AppDestination {
     IMAGE_OCR_SUMMARY,
     ADDONS,
     NOTIFICATION_RELIABILITY_CHECK,
+    APP_DIAGNOSTICS,
     SETTINGS,
     APP_THEME,
     ONBOARDING,
@@ -144,6 +145,7 @@ object AppRouteRegistry {
             "image_ocr_summary" -> AppDestination.IMAGE_OCR_SUMMARY
             "addons" -> AppDestination.ADDONS
             "notification_reliability_check" -> AppDestination.NOTIFICATION_RELIABILITY_CHECK
+            "app_diagnostics" -> AppDestination.APP_DIAGNOSTICS
             "settings" -> AppDestination.SETTINGS
             "app_theme", "theme" -> AppDestination.APP_THEME
             "onboarding" -> AppDestination.ONBOARDING
