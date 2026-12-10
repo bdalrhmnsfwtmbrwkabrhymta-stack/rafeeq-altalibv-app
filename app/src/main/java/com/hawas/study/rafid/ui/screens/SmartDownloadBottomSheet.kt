@@ -690,7 +690,7 @@ fun SmartDownloadSuccessContent(
                 ""
             }
             Text(
-                text = if (isEnglish) "Start Fast Download$sizeLabel" else "بدء التحميل السريع$sizeLabel",
+                text = if (isEnglish) "Start Download$sizeLabel" else "بدء التحميل$sizeLabel",
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
