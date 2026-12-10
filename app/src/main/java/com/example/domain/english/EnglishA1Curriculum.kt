@@ -177,7 +177,7 @@ object EnglishA1Curriculum {
                 A1Lesson(
                     id = "a1-u2-l1",
                     title = "المضارع البسيط مع I / you / we / they",
-                    goalArabic = "تحكي عن habits يومية من غير إضافة s.",
+                    goalArabic = "تحكي عن عادات يومية من غير إضافة s.",
                     minutes = 7,
                     slides = listOf(
                         A1Slide(
@@ -279,7 +279,7 @@ object EnglishA1Curriculum {
                             bullets = listOf(
                                 "مع I / You / We / They الفعل بيفضل زي ما هو: I work in a shop.",
                                 "مع He / She / It بنزوّد s على الفعل: He works in a bank.",
-                                "لو الفعل خالص بـ o / sh / ch / ss بنزوّد es: He goes, she watches."
+                                "لو الفعل آخره o / sh / ch / ss بنزوّد es: He goes, she watches."
                             ),
                             exampleEnglish = "She works in a hospital.",
                             exampleArabic = "هي بتشتغل في مستشفى.",
