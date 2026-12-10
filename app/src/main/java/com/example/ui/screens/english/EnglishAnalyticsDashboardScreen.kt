@@ -302,15 +302,16 @@ fun EnglishAnalyticsDashboardScreen(
                             color = Color(0xFF64748B)
                         )
 
+                        // صف واحد بمستواه الحقيقي، مش جدول أصفار لكل المستويات
                         val levelItems = listOf(
-                            Triple("مبتدئ تماماً", "تغطية 0% • إنجاز 0% • أساسيات 0/5", 0f),
-                            Triple("ما قبل A1", "تغطية 0% • إنجاز 0% • أساسيات 0/5", 0f),
-                            Triple("A1", "تغطية 0% • إنجاز 0% • أساسيات 0/16", 0f),
-                            Triple("A2", "تغطية 0% • إنجاز 0% • أساسيات 0/12", 0f),
-                            Triple("B1", "تغطية 0% • إنجاز 0% • أساسيات 0/14", 0f),
-                            Triple("B2", "تغطية 0% • إنجاز 0% • أساسيات 0/14", 0f),
-                            Triple("C1", "تغطية 0% • إنجاز 0% • أساسيات 0/14", 0f),
-                            Triple("C2", "تغطية 0% • إنجاز 0% • أساسيات 0/14", 0f)
+                            Triple(
+                                if (userLevelCode == 0) "مبتدئ تماماً" else "Level $userLevelCode",
+                                if (userLevelCode == 0)
+                                    "لسه معملتش اختبار تحديد المستوى"
+                                else
+                                    "ده مستواك الحالي حسب آخر اختبار",
+                                if (userLevelCode == 0) 0f else 1f
+                            )
                         )
 
                         levelItems.forEach { (name, stats, cov) ->
@@ -321,7 +322,7 @@ fun EnglishAnalyticsDashboardScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "اختبار المستوى",
+                                        text = "تحديد المستوى",
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF7C5CFC),
