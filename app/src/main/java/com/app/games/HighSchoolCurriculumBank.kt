@@ -62,7 +62,7 @@ object HighSchoolCurriculumBank {
     private fun questionsFor(subject: HighSchoolSubject): List<GameQuestion> = when (subject) {
         HighSchoolSubject.PHYSICS -> physicsQuestions + phys2025Verified
         HighSchoolSubject.CHEMISTRY -> chemistryQuestions + chem2025Verified
-        HighSchoolSubject.BIOLOGY -> biologyQuestions
+        HighSchoolSubject.BIOLOGY -> biologyQuestions + bio2025Verified
         HighSchoolSubject.MATH -> mathQuestions
         HighSchoolSubject.ARABIC -> arabicQuestions
         HighSchoolSubject.ENGLISH -> englishQuestions
