@@ -16,6 +16,13 @@ permissions:
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
+    # بناء واحد لكل دفعة على الفرع: أي دفعة جديدة بتلغي اللي قبلها،
+    # واللي بعده (المشي) بيلغي معاه لأنه محتاج البناء ده. كده الطابور
+    # مبيتراكمش بأبنية لكوميتات مش هتتشحن. المجموعة مفصولة بالحدث عشان
+    # تشغيل الـ schedule ميقصّش بناء شغّال لمشي.
+    concurrency:
+      group: build-${{ github.ref }}-${{ github.event_name }}
+      cancel-in-progress: true
 
     steps:
       - name: Checkout repository
