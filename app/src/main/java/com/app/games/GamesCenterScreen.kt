@@ -101,7 +101,7 @@ private enum class GamesHubTab(val titleAr: String, val icon: ImageVector) {
     STORE("المتجر", Icons.Default.Storefront)
 }
 
-/** صف عنده أي محتوى موثق في أي مادة؟ */
+/** صف عنده أي محتوى في أي مادة؟ */
 private fun gradeHasAnyContent(grade: HighSchoolGrade): Boolean =
     HighSchoolSubject.entries.any { HighSchoolCurriculumBank.hasVerifiedContent(grade, it) }
 
@@ -559,7 +559,7 @@ private fun GamesHomeTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "اختر المرحلة ($TOTAL_GAME_STAGES مرحلة) والمادة اللي عندنا لها أسئلة موثقة لصفك",
+                        text = "اختر المرحلة ($TOTAL_GAME_STAGES مرحلة) والمادة اللي عندنا لها أسئلة لصفك",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF0F172A)
@@ -1677,9 +1677,9 @@ private fun PreGameCurriculumAiSetupDialog(
                 val availableCount = HighSchoolCurriculumBank.countFor(uiState.selectedGrade, uiState.selectedSubject)
                 Text(
                     text = if (availableCount > 0) {
-                        "$availableCount سؤال موثّق متاح لصفك في «${uiState.selectedSubject.titleAr}»"
+                        "$availableCount سؤال متاح لصفك في «${uiState.selectedSubject.titleAr}»"
                     } else {
-                        "مفيش أسئلة موثقة لصفك في «${uiState.selectedSubject.titleAr}»"
+                        "مفيش أسئلة لصفك في «${uiState.selectedSubject.titleAr}»"
                     },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -1687,7 +1687,7 @@ private fun PreGameCurriculumAiSetupDialog(
                 )
                 if (!HighSchoolCurriculumBank.hasVerifiedContent(uiState.selectedGrade, uiState.selectedSubject)) {
                     Text(
-                        text = "مفيش أسئلة موثقة لصفك في المادة دي. اختار مادة تانية فيها محتوى حقيقي.",
+                        text = "مفيش أسئلة لصفك في المادة دي. اختار مادة تانية.",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFB91C1C)

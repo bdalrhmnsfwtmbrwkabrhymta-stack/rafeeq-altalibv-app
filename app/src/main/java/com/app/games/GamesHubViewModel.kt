@@ -280,7 +280,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                     it.copy(
                         isGeneratingQuestions = false,
                         showPreGameSetupDialog = false,
-                        statusBannerMessage = "مفيش أسئلة موثقة كفاية لصفك في «${state.selectedSubject.titleAr}». اختار مادة تانية فيها محتوى حقيقي."
+                        statusBannerMessage = "مفيش أسئلة كفاية لصفك في «${state.selectedSubject.titleAr}». اختار مادة تانية."
                     )
                 }
                 return@launch
@@ -324,7 +324,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             _uiState.update {
                 it.copy(
                     showPreGameSetupDialog = false,
-                    statusBannerMessage = "مفيش أسئلة موثقة كفاية لصفك في «${state.selectedSubject.titleAr}». اختار مادة تانية فيها محتوى حقيقي."
+                    statusBannerMessage = "مفيش أسئلة كفاية لصفك في «${state.selectedSubject.titleAr}». اختار مادة تانية."
                 )
             }
             return
