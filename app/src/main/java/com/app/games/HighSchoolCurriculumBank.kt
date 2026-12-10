@@ -57,7 +57,8 @@ object HighSchoolCurriculumBank {
 
     /** عدد الأسئلة الموثقة المتاحة لصف ومادة، من غير أي خلط. */
     fun countFor(grade: HighSchoolGrade, subject: HighSchoolSubject): Int =
-        if (!hasVerifiedContent(grade, subject)) 0 else questionsFor(subject).size
+        if (!hasVerifiedContent(grade, subject)) 0
+        else questionsFor(subject).count { it.grade == null || it.grade == grade }
 
     private fun questionsFor(subject: HighSchoolSubject): List<GameQuestion> = when (subject) {
         HighSchoolSubject.PHYSICS -> physicsQuestions + phys2025Verified

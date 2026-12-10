@@ -103,7 +103,7 @@ private enum class GamesHubTab(val titleAr: String, val icon: ImageVector) {
 
 /** صف عنده أي محتوى في أي مادة؟ */
 private fun gradeHasAnyContent(grade: HighSchoolGrade): Boolean =
-    HighSchoolSubject.entries.any { HighSchoolCurriculumBank.hasVerifiedContent(grade, it) }
+    HighSchoolSubject.entries.any { HighSchoolCurriculumBank.countFor(grade, it) > 0 }
 
 private fun gradeLabel(grade: HighSchoolGrade): String =
     if (gradeHasAnyContent(grade)) grade.titleAr else "${grade.titleAr} • مش متاح"
@@ -1697,7 +1697,7 @@ private fun PreGameCurriculumAiSetupDialog(
                 OutlinedButton(
                     onClick = onStartInstant,
                     enabled = !uiState.isGeneratingQuestions &&
-                        HighSchoolCurriculumBank.hasVerifiedContent(uiState.selectedGrade, uiState.selectedSubject),
+                        HighSchoolCurriculumBank.countFor(uiState.selectedGrade, uiState.selectedSubject) > 0,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.5.dp, RoyalBlue),
                     modifier = Modifier
