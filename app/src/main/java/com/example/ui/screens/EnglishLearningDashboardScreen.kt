@@ -341,7 +341,10 @@ fun EnglishLearningDashboardScreen(
                     is EnglishSubScreen.MyPlan -> {
                         EnglishMyPlanScreen(
                             onNavigateBack = { currentScreen = EnglishSubScreen.Dashboard },
-                            onOpenReviewDue = { currentScreen = EnglishSubScreen.ReviewDue(0) }
+                            onOpenReviewDue = { currentScreen = EnglishSubScreen.ReviewDue(0) },
+                            onOpenLesson = { lessonId ->
+                                currentScreen = EnglishSubScreen.A1LessonPlayer(lessonId, 0)
+                            }
                         )
                     }
                     is EnglishSubScreen.ReviewDue -> {
