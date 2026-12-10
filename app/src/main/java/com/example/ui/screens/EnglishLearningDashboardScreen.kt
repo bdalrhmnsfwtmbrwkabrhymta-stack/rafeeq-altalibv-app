@@ -71,7 +71,6 @@ sealed class EnglishSubScreen {
     object WritingPrompts : EnglishSubScreen()
     object DailyExercises : EnglishSubScreen()
     object ReviewHub : EnglishSubScreen()
-    object ChallengeRoom : EnglishSubScreen()
     object MistakeTrackerScreen : EnglishSubScreen()
     
     // Recommended Lesson (حرف A) sub-flows matching the screenshots
@@ -112,6 +111,9 @@ fun EnglishLearningDashboardScreen(
     var mistakesOpenCount by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
+        val savedMistakes = EnglishCurriculumRepository.getRecordedMistakes(context).size
+        mistakesOpenCount = savedMistakes
+        reviewDueCount = savedMistakes
         val remote = progressRepository.loadProfile()
         if (remote != null) {
             userLevelCode = remote.levelCode
@@ -198,7 +200,6 @@ fun EnglishLearningDashboardScreen(
                                 is EnglishSubScreen.WritingPrompts -> "الكتابة"
                                 is EnglishSubScreen.DailyExercises -> "تمارين مجمعة"
                                 is EnglishSubScreen.ReviewHub -> "مركز المراجعة"
-                                is EnglishSubScreen.ChallengeRoom -> "غرفة التحدي"
                                 is EnglishSubScreen.MistakeTrackerScreen -> "أخطائي"
                                 is EnglishSubScreen.RecommendedLessonTutorial,
                                 is EnglishSubScreen.RecommendedLessonIntro,
@@ -419,9 +420,6 @@ fun EnglishLearningDashboardScreen(
                             speak = { speak(it) },
                             onExit = { currentScreen = EnglishSubScreen.Dashboard }
                         )
-                    }
-                    is EnglishSubScreen.ChallengeRoom -> {
-                        ChallengeRoomContent()
                     }
                     is EnglishSubScreen.MistakeTrackerScreen -> {
                         MistakeTrackerContent(userMistakes = userMistakes)
@@ -850,27 +848,17 @@ fun DashboardContent(
                 // Feature 13
                 DashboardListItem(
                     title = "مركز المراجعة",
-                    subtitle = "مافيش حاجة مستحقة دلوقتي",
+                    subtitle = if (reviewDue > 0) "$reviewDue جملة مستحقة للمراجعة" else "جلسة مراجعة من بنك الجمل",
                     icon = Icons.Default.PublishedWithChanges,
                     iconBg = Color(0xFFF8FAFC),
                     iconColor = Color(0xFF475569),
                     isLocked = false,
                     onClick = { onNavigateToScreen(EnglishSubScreen.ReviewHub) }
                 )
-                // Feature 14
-                DashboardListItem(
-                    title = "تحدي إنجليزي",
-                    subtitle = "مباراة في «تحديات» من تمارينك المفتوحة",
-                    icon = Icons.Default.Group,
-                    iconBg = Color(0xFFEEF2FF),
-                    iconColor = Color(0xFF4F46E5),
-                    isLocked = false,
-                    onClick = { onNavigateToScreen(EnglishSubScreen.ChallengeRoom) }
-                )
                 // Feature 15
                 DashboardListItem(
                     title = "أخطائي",
-                    subtitle = "مافيش أنماط غلط لسه",
+                    subtitle = if (mistakesOpen > 0) "$mistakesOpen غلطة محفوظة" else "لسه مافيش أخطاء مسجلة",
                     icon = Icons.Default.MoodBad,
                     iconBg = Color(0xFFFFF1F2),
                     iconColor = Color(0xFFE11D48),
@@ -1021,159 +1009,6 @@ fun LevelAssessmentIntroContent(onStartQuiz: () -> Unit) {
 }
 
 @Composable
-fun LevelAssessmentQuizContent(
-    questionIndex: Int,
-    onAnswerSelected: (Int, String) -> Unit
-) {
-    val progressSteps = listOf("4 / 11", "4 / 10", "4 / 9", "4 / 5", "4 / 4")
-    
-    val questionTitles = listOf(
-        "أحمد وعلي هنا. اختار الضمير:",
-        "أنهي جملة صح؟",
-        "كمل: You ___ here.",
-        "يعني إيه bag؟",
-        "اسمع الصوت واختار الحرف"
-    )
-    
-    val questionSubs = listOf(
-        "___ are here",
-        "",
-        "You ___ here.",
-        "bag",
-        ""
-    )
-    
-    val options = listOf(
-        listOf("They", "He", "It"),
-        listOf("You are a student.", "You am a student.", "Are you a student.", "You are student."),
-        listOf("are", "am", "is"),
-        listOf("شنطة", "قطة", "تاكسي"),
-        listOf("b", "a", "c")
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Step Counter
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = progressSteps[questionIndex],
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF64748B)
-            )
-            
-            // Miniature linear indicator matching screenshots
-            LinearProgressIndicator(
-                progress = { (questionIndex + 1) / 5f },
-                modifier = Modifier
-                    .width(100.dp)
-                    .height(6.dp)
-                    .clip(CircleShape),
-                color = Color(0xFF7C5CFC),
-                trackColor = Color(0xFFCBD5E1).copy(alpha = 0.3f)
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Text(
-            text = questionTitles[questionIndex],
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Black,
-            color = Color(0xFF1E1B4B),
-            textAlign = TextAlign.Center
-        )
-        
-        if (questionSubs[questionIndex].isNotBlank()) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = questionSubs[questionIndex],
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF4F46E5),
-                textAlign = TextAlign.Center
-            )
-        }
-        
-        // Custom Audio Buttons only on Question 5
-        if (questionIndex == 4) {
-            Spacer(modifier = Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = {},
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEEF2FF)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFF818CF8).copy(alpha = 0.3f))
-                ) {
-                    Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF4F46E5))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("اسمع", color = Color(0xFF4F46E5), fontWeight = FontWeight.Bold)
-                }
-                
-                Button(
-                    onClick = {},
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEEF2FF)),
-                    modifier = Modifier
-                        .weight(1.2f)
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFF818CF8).copy(alpha = 0.3f))
-                ) {
-                    Icon(Icons.Default.DirectionsRun, contentDescription = null, tint = Color(0xFF4F46E5))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("اسمعها ببطء", color = Color(0xFF4F46E5), fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        // Exact Options Card List
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            options[questionIndex].forEach { opt ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onAnswerSelected(questionIndex, opt) }
-                        .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp)),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.2.dp, Color(0xFFCBD5E1).copy(alpha = 0.6f))
-                ) {
-                    Text(
-                        text = opt,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E1B4B),
-                        modifier = Modifier
-                            .padding(18.dp)
-                            .fillMaxWidth(),
-                        textAlign = TextAlign.Start
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun LevelAssessmentResultContent(
     userLevelCode: Int,
     userProgressPercentage: Int,
@@ -1256,188 +1091,6 @@ fun LevelAssessmentResultContent(
 // ==========================================
 // 3. MULTIPLAYER CHALLENGE ROOM (Matches Screen 8)
 // ==========================================
-@Composable
-fun ChallengeRoomContent() {
-    val context = LocalContext.current
-    
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Room Code Card
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF5FF)),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.2.dp, Color(0xFFE9D5FF))
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "كود الغرفة",
-                    fontSize = 12.sp,
-                    color = Color(0xFF7C3AED),
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "3 1 4 9 9 2",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Color(0xFF1E1B4B)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("RoomCode", "314992"))
-                            Toast.makeText(context, "تم نسخ كود الغرفة 📋", Toast.LENGTH_SHORT).show()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 40.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                    ) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color(0xFF475569), modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("انسخ", color = Color(0xFF475569), fontSize = 12.sp)
-                    }
-                    
-                    Button(
-                        onClick = {},
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
-                        modifier = Modifier
-                            .weight(1.2f)
-                            .heightIn(min = 40.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("ابعت لاصحابك", color = Color.White, fontSize = 12.sp)
-                    }
-                }
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(10.dp))
-        
-        // Badges config
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SuggestionChip(
-                onClick = {},
-                label = { Text("3 أسئلة") },
-                icon = { Icon(Icons.Default.Help, contentDescription = null, modifier = Modifier.size(14.dp)) }
-            )
-            SuggestionChip(
-                onClick = {},
-                label = { Text("15 ثانية للسؤال") },
-                icon = { Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(14.dp)) }
-            )
-            SuggestionChip(
-                onClick = {},
-                label = { Text("تحدي إنجليزي") }
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(20.dp))
-        
-        // Player Slots
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "اللاعبين (1/1 جاهزين)",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E1B4B)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Host slot with Crown
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .background(Color(0xFF7C5CFC), shape = CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("ع", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Icon(
-                                Icons.Default.WorkspacePremium,
-                                contentDescription = null,
-                                tint = Color(0xFFF59E0B),
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .align(Alignment.TopEnd)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("عبد", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    
-                    // Empty waiting slots
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .background(Color(0xFFF1F5F9), shape = CircleShape)
-                                .border(1.2.dp, Color(0xFF94A3B8), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("+", color = Color(0xFF94A3B8), fontSize = 20.sp)
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("مستنيين...", fontSize = 12.sp, color = Color(0xFF94A3B8))
-                    }
-                }
-            }
-        }
-        
-        Spacer(modifier = Modifier.weight(1f))
-        
-        Button(
-            onClick = {},
-            enabled = false,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC).copy(alpha = 0.5f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp)
-                .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("مستنيين حد يدخل...", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
 // ==========================================
 // 4. MISTAKE TRACKER (Matches Screen 7)
 // ==========================================
@@ -2321,173 +1974,6 @@ fun LearningPathContent(userLevelCode: Int, onSelectLesson: (EnglishSubScreen) -
 }
 
 @Composable
-fun GrammarMapContent(userLevelCode: Int) {
-    val levelPreA1 = listOf(
-        "1. الضمائر الشخصية (I, You, He, She, It, We, They)" to "متقن ✅",
-        "2. فعل الكينونة في المضارع (am, is, are)" to "متقن ✅",
-        "3. أسماء الإشارة للقريب والبعيد (This, That, These, Those)" to "مفتوح 🔓",
-        "4. الجمع والمفرد وإضافة s المنتظمة" to "مفتوح 🔓",
-        "5. أدوات النكرة والتحديد (a, an, the)" to "مفتوح 🔓",
-        "6. الملكية وإضافة 's الملكية (John's car)" to "مفتوح 🔓",
-        "7. صفات الملكية (my, your, his, her, its, our, their)" to "مفتوح 🔓",
-        "8. ضمائر المفعول به (me, you, him, her, it, us, them)" to "مفتوح 🔓",
-        "9. السؤال عن الهوية والشيء (Who, What, Where)" to "مفتوح 🔓",
-        "10. الأعداد الأصلية من 1 إلى 100" to "متقن ✅",
-        "11. أرقام الترتيب (First, Second, Third)" to "مفتوح 🔓",
-        "12. أيام الأسبوع وشهور السنة" to "متقن ✅",
-        "13. التعبير عن وجود الأشياء (There is / There are)" to "مفتوح 🔓",
-        "14. صيغة الأمر والنهي (Imperatives: Come here / Don't go)" to "مفتوح 🔓",
-        "15. النفي باستخدام Not (I am not / She is not)" to "متقن ✅",
-        "16. الأسئلة بهل والإجابات القصيرة (Is he...? Yes, he is)" to "مفتوح 🔓",
-        "17. حرف الجر In مع الأماكن والأوقات" to "مفتوح 🔓",
-        "18. حرف الجر On مع الأيام والأسطح" to "مفتوح 🔓",
-        "19. حرف الجر At مع الساعات والأماكن المحددة" to "مفتوح 🔓",
-        "20. الاستئذان البسيط مع Can (Can I help you?)" to "مفتوح 🔓"
-    )
-
-    val levelA1 = listOf(
-        "21. زمن المضارع البسيط للحقائق والعادات (Present Simple)" to "مفتوح 🔓",
-        "22. إضافة s, es, ies مع ضمائر الغائب (He, She, It)" to "مفتوح 🔓",
-        "23. النفي في المضارع البسيط (don't / doesn't)" to "مقفول 🔒",
-        "24. تكوين السؤال في المضارع البسيط (Do / Does)" to "مقفول 🔒",
-        "25. أفعال الشعور والرغبة (Like, Want, Need + to/noun)" to "مفتوح 🔓",
-        "26. ظرف التكرار (Always, Usually, Sometimes, Never)" to "مقفول 🔒",
-        "27. زمن المضارع المستمر للأفعال الحالية (Present Continuous)" to "مقفول 🔒",
-        "28. إضافة ing وقواعد الإملاء (running, making, sitting)" to "مقفول 🔒",
-        "29. النفي والسؤال في المضارع المستمر (Am/Is/Are + ing)" to "مقفول 🔒",
-        "30. الفرق بين المضارع البسيط والمضارع المستمر" to "مقفول 🔒",
-        "31. أفعال القدرة والتمكن (Can / Can't + Infinitive)" to "مقفول 🔒",
-        "32. الأفعال الناقصة للاقتراح والطلب (Could I...? Shall we...?)" to "مقفول 🔒",
-        "33. الجمع غير المنتظم (man->men, child->children, foot->feet)" to "مقفول 🔒",
-        "34. الأسماء التي تعد والتي لا تعد (Countable vs Uncountable)" to "مقفول 🔒",
-        "35. استخدام Some في الإثبات و Any في النفي والسؤال" to "مقفول 🔒",
-        "36. التعبير عن الكميات (Much, Many, A lot of)" to "مقفول 🔒",
-        "37. التعبير عن القلة (A few, A little)" to "مقفول 🔒",
-        "38. صفات الوصف والموقع перед الاسم (a red car, happy boys)" to "مفتح 🔓",
-        "39. مقارنة الصفات القصيرة والطويلة (taller than, more expensive)" to "مقفول 🔒",
-        "40. تفضيل الصفات (the tallest, the most popular)" to "مقفول 🔒",
-        "41. ضمائر الملكية (mine, yours, his, hers, ours, theirs)" to "مقفول 🔒",
-        "42. الضمائر المنعكسة (myself, yourself, himself, herself)" to "مقفول 🔒",
-        "43. أدوات الاستفهام المركبة (How much, How many, How long)" to "مقفول 🔒",
-        "44. أوقات اليوم والساعات (quarter past, half past)" to "مفتح 🔓",
-        "45. حروف الجر للحركة (to, into, out of, through, across)" to "مقفول 🔒"
-    )
-
-    val levelA2 = listOf(
-        "46. فعل الكينونة في الماضي (was / were)" to "مقفول 🔒",
-        "47. زمن الماضي البسيط للأفعال المنتظمة (Regular Past -ed)" to "مقفول 🔒",
-        "48. الأفعال غير المنتظمة في الماضي (Irregular Verbs: went, saw)" to "مقفول 🔒",
-        "49. النفي في الماضي البسيط باستعمال didn't" to "مقفول 🔒",
-        "50. تكوين السؤال في الماضي البسيط باستعمال Did" to "مقفول 🔒",
-        "51. زمن الماضي المستمر (Past Continuous: was/were + ing)" to "مقفول 🔒",
-        "52. الربط بين الماضي البسيط والمستمر باستعمال When و While" to "مقفول 🔒",
-        "53. التعبير عن المستقبل باستخدام Going to (النية والخطط)" to "مقفول 🔒",
-        "54. التعبير عن المستقبل باستعمال Will (القرارات السريعة)" to "مقفول 🔒",
-        "55. الفرق بين Will و Going to في التنبؤات والخطط" to "مقفول 🔒",
-        "56. زمن المضارع التام للتجارب بدون وقت محدد (Present Perfect)" to "مقفول 🔒",
-        "57. التصريف الثالث للأفعال (Past Participle - V3)" to "مقفول 🔒",
-        "58. استخدام Ever و Never مع المضارع التام" to "مقفول 🔒",
-        "59. استخدام Already و Yet في النفي والسؤال" to "مقفول 🔒",
-        "60. استخدام Just للتعبير عن الأحداث المنتهية للتو" to "مقفول 🔒",
-        "61. الفرق بين For و Since للتعبير عن المدة والبداية" to "مقفول 🔒",
-        "62. الفرق بين الماضي البسيط والمضارع التام" to "مقفول 🔒",
-        "63. أفعال الإلزام والنصيحة (Must, Have to, Should)" to "مقفول 🔒",
-        "64. النهي وعدم الضرورة (Mustn't vs Don't have to)" to "مقفول 🔒",
-        "65. الحالة الشرطية الصفرية للحقائق العلمية (Zero Conditional)" to "مقفول 🔒",
-        "66. الحالة الشرطية الأولى للاحتمالات (First Conditional: If + Present, Will)" to "مقفول 🔒",
-        "67. أسلوب التفضيل والمساواة (as... as / not as... as)" to "مقفول 🔒",
-        "68. أسلوب الاقتراح (How about...? Why don't we...? Let's...)" to "مقفول 🔒",
-        "69. أسلوب العرض والطلب المؤدب (Would you like...? Could you...?)" to "مقفول 🔒",
-        "70. ربط الجمل باستعمال (And, But, So, Because, Although)" to "مقفول 🔒",
-        "71. ضمائر الوصل العائدة على الأشخاص والأشياء (Who, Which, That)" to "مقفول 🔒",
-        "72. ضمائر الوصل المكانية والزمانية (Where, When)" to "مقفول 🔒",
-        "73. الأسماء المركبة وتكثيف الكلمات (toothbrush, bus stop)" to "مقفول 🔒",
-        "74. الظروف وكيفية اشتقاقها من الصفات (quick -> quickly)" to "مقفول 🔒",
-        "75. موقع الظرف في الجملة (موقف، طريقة، زمان)" to "مقفول 🔒",
-        "76. الأفعال المتبوعة بالمصدر Bares (make, let)" to "مقفول 🔒",
-        "77. الأفعال المتبوعة بـ to + المصدر (hope, decide, plan)" to "مقفول 🔒",
-        "78. الأفعال المتبوعة بـ ing (enjoy, avoid, finish)" to "مقفول 🔒",
-        "79. المبني للمجهول في المضارع البسيط (am/is/are + V3)" to "مقفول 🔒",
-        "80. المبني للمجهول في الماضي البسيط (was/were + V3)" to "مقفول 🔒",
-        "81. الكلام المنقول والأزمنة الرجعية (Reported Speech Basics)" to "مقفول 🔒",
-        "82. الأسئلة المذيلة لتأكيد الكلام (Question Tags)" to "مقفول 🔒",
-        "83. التعبير عن الاعتياد في الماضي (Used to + Infinitive)" to "مقفول 🔒",
-        "84. الحالة الشرطية الثانية للتخيل (Second Conditional: If + Past, Would)" to "مقفول 🔒",
-        "85. التعبير عن الأمل والأمنيات (I wish + Past Simple)" to "مقفول 🔒",
-        "86. الأفعال المركبة الشائعة (Phrasal Verbs: get up, look for, turn off)" to "مقفول 🔒",
-        "87. صيغة التفضيل المطلقة والتحذير الشديد" to "مقفول 🔒",
-        "88. المراجعة الكلية الشاملة وتطبيقات الـ 88 قاعدة" to "مقفول 🔒"
-    )
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF2FF)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("خريطة الـ ٨٨ قاعدة الكاملة (CEFR Framework):", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1E1B4B))
-                    Text("من الصفر والمبتدئ حتى المتقدم - كل قاعدة مشروحة بالعربي المصري ومجربة مع الأمثلة.", fontSize = 12.sp, color = Color(0xFF475569))
-                }
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-        }
-
-        item {
-            Text("المستوى Pre-A1 (الأساسيات الأولى - 20 قاعدة):", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7C5CFC))
-        }
-        items(levelPreA1) { rule ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(rule.first, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color(0xFF1E1B4B), modifier = Modifier.weight(1f))
-                    Text(rule.second, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text("المستوى A1 (المبتدئ - 25 قاعدة):", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF10B981))
-        }
-        items(levelA1) { rule ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(rule.first, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color(0xFF1E1B4B), modifier = Modifier.weight(1f))
-                    Text(rule.second, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text("المستوى A2 & B1 (المبتدئ المتقدم إلى المتوسط - 43 قاعدة):", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF59E0B))
-        }
-        items(levelA2) { rule ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(rule.first, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color(0xFF1E1B4B), modifier = Modifier.weight(1f))
-                    Text(rule.second, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun WordsDictionaryContent(speak: (String) -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedLevelTab by remember { mutableIntStateOf(0) } // 0: All, 1: Level 1, 2: Level 2, 3: Level 3, 4: Level 4
@@ -3294,122 +2780,6 @@ fun SoundItemCard(sound: SoundItemData, speak: (String) -> Unit) {
                 Text("جرب: ${sound.tryWord}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-@Composable
-fun ListeningComprehensionContent(speak: (String) -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.Headset, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(54.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("الاستماع والفهم السمعي 🎧", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text("استمع لقصص قصيرة وجمل يومية وجاوب على أسئلة لقياس مستوى الفهم وتثبيت الكلمات في ذاكرتك.", fontSize = 13.sp, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-fun ConversationalSpeakingContent(speak: (String) -> Unit) {
-    val scenarios = listOf("في القهوة", "عرف نفسك", "اسأل عن مكان", "عند الدكتور")
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(scenarios) { scene ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(scene, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF10B981))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun StoryReadingContent(speak: (String) -> Unit) {
-    val stories = listOf(
-        "عيلتي" to "قصة قصيرة من 81 كلمة لتثبيت الملكية وعلاقات الناس.",
-        "يوم في حياة سارة" to "قصة ممتعة لتوضيح تصريف الأفعال اليومية البسيطة.",
-        "في السوق" to "قصة تفاعلية ممتازة لتثبيت الكلمات والجمع والمشتريات."
-    )
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(stories) { story ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(story.first, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF1E1B4B))
-                    Text(story.second, fontSize = 12.sp, color = Color(0xFF64748B))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun WritingPromptsContent() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.HistoryEdu, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(54.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("شاشة الكتابة والتدقيق النحوي 📝", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text("اكتب مواضيع صغيرة ومذكرات بالإنجليزية وسيقوم المدقق بمراجعتها وتعديل الأخطاء اللغوية وتوضيحها بالعربي المصري.", fontSize = 13.sp, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-fun DailyExercisesContent() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.Task, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(54.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("تمارين يومية مجمعة 🎯", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-fun ReviewHubContent() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.PublishedWithChanges, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(54.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("مركز المراجعة 🔄", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(6.dp))
-        Text("مافيش حاجة مستحقة للمراجعة دلوقتي. واصل التعلم وهتظهر لك المراجعات هنا حسب جدول التكرار المتباعد.", fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 }
 
