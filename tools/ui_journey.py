@@ -194,6 +194,148 @@ class Journey:
         return path
 
 
+
+# ---------- ملفات اختبار حقيقية للرحلة ----------
+def _make_test_pdf(pages=2):
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>"]
+    kids = " ".join("%d 0 R" % (3 + i * 2) for i in range(pages))
+    objs.append(("<< /Type /Pages /Count %d /Kids [%s] >>" % (pages, kids)).encode())
+    for i in range(pages):
+        content = ("BT /F1 24 Tf 72 700 Td (Rafeeq Test Page %d) Tj ET" % (i + 1)).encode()
+        objs.append(("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+                     "/Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>"
+                     % (3 + pages * 2, 4 + i * 2)).encode())
+        objs.append(b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream")
+    objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for idx, body in enumerate(objs, start=1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % idx + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n" % (len(objs) + 1) + b"0000000000 65535 f \n"
+    for off in offsets:
+        out += b"%010d 00000 n \n" % off
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    return out
+
+
+TEST_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d494844520000000100000001080600000"
+    "01f15c4890000000d49444154789c63f8cfc0f01f00050001ffabce3689"
+    "0000000049454e44ae426082")
+
+
+def push_test_files(out_dir):
+    """بينزّل ملف PDF حقيقي وصورة على جهاز المحاكي عشان الأدوات تفتح حاجة حقيقية."""
+    d = os.path.join(out_dir, "journey-fixtures")
+    os.makedirs(d, exist_ok=True)
+    pdf_path = os.path.join(d, "journey_test.pdf")
+    png_path = os.path.join(d, "journey_test.png")
+    with open(pdf_path, "wb") as f:
+        f.write(_make_test_pdf(2))
+    with open(png_path, "wb") as f:
+        f.write(TEST_PNG)
+    adb("shell mkdir -p /sdcard/Download", timeout=60)
+    adb("push %s /sdcard/Download/journey_test.pdf" % pdf_path, timeout=90)
+    adb("push %s /sdcard/Download/journey_test.png" % png_path, timeout=90)
+    adb("shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE "
+        "-d file:///sdcard/Download/journey_test.pdf", timeout=60)
+    return pdf_path, png_path
+
+
+PICKER_ROOTS = ("Show roots", "إظهار الجذور", "الجذور")
+PICKER_DOWNLOADS = ("Downloads", "التنزيلات", "تنزيلات")
+
+
+def pick_file(target_name, tries=8):
+    """بيتعامل مع منتقي ملفات أندرويد: يوصل لمجلد التنزيلات ويختار الملف."""
+    for _ in range(tries):
+        _text, controls = parse(dump_xml())
+        for c in controls:
+            if target_name in c["label"]:
+                tap(c["cx"], c["cy"])
+                time.sleep(2.5)
+                return True
+        for label in PICKER_DOWNLOADS:
+            hit = next((c for c in controls if label == c["label"] or label in c["label"]), None)
+            if hit:
+                tap(hit["cx"], hit["cy"])
+                time.sleep(2)
+                break
+        else:
+            for label in PICKER_ROOTS:
+                hit = next((c for c in controls if label in c["label"]), None)
+                if hit:
+                    tap(hit["cx"], hit["cy"])
+                    time.sleep(2)
+                    break
+            else:
+                time.sleep(1.5)
+    return False
+
+
+FILE_TOOLS = (
+    "دمج عدة ملفات PDF", "تقسيم PDF", "استخراج صفحات معينة", "ضغط PDF",
+    "إضافة علامة مائية", "تحويل الصور إلى PDF", "تحويل PDF إلى صور",
+    "دمج صور وPDF في ملف واحد", "تحويل صورة السبورة لملف واضح",
+    "إزالة الخلفية", "قارئ الباركود", "منشئ الباركود",
+)
+
+
+def file_tools(j, package, out_dir):
+    """كل أداة من الـ12: تتفتح، تاخد صورة، وتستورد ملف حقيقي."""
+    for _ in range(4):
+        back()
+    launch(package)
+    time.sleep(6)
+    if not press("أدوات المذاكرة"):
+        j.bad("فتح أدوات المذاكرة (ملفات)", "مش لاقيين «أدوات المذاكرة»")
+        return
+    time.sleep(2)
+    if not press("أدوات الملفات"):
+        j.bad("فتح أدوات الملفات", "مش لاقيين «أدوات الملفات وPDF»")
+        return
+    time.sleep(2.5)
+    j.ok("فتح أدوات الملفات", "اتفتحت", screenshot(out_dir, "20_files_hub"))
+    opened = 0
+    imported = 0
+    for idx, title in enumerate(FILE_TOOLS, start=1):
+        if not press(title):
+            j.bad("أداة: %s" % title, "مش لاقيين الأداة في القائمة")
+            continue
+        time.sleep(2.5)
+        shot = screenshot(out_dir, "21_tool_%02d" % idx)
+        text = screen_text()
+        opened += 1
+        if "قيد الإنشاء" in text:
+            j.bad("أداة: %s" % title, "مكتوب عليها قيد الإنشاء", shot)
+        else:
+            j.ok("أداة: %s" % title, "اتفتحت شاشة حقيقية", shot)
+        pick = find("اختيار", scrolls=2) or find("التقاط", scrolls=2) or find("مسح", scrolls=2)
+        if pick is None:
+            j.bad("استيراد: %s" % title, "مفيش زرار اختيار/التقاط", shot)
+        else:
+            tap(pick["cx"], pick["cy"])
+            time.sleep(3)
+            target = "journey_test.pdf"
+            _t, ctrls = parse(dump_xml())
+            if not any(target in c["label"] for c in ctrls) and not any(
+                    "journey_test.png" in c["label"] for c in ctrls):
+                pick_file("journey_test")
+            time.sleep(2.5)
+            after = screen_text()
+            shot2 = screenshot(out_dir, "22_tool_%02d_imported" % idx)
+            if "journey_test" in after:
+                imported += 1
+                j.ok("استيراد: %s" % title, "الملف ظهر جوه الأداة", shot2)
+            else:
+                j.bad("استيراد: %s" % title, "الملف مش ظاهر بعد الاستيراد", shot2)
+        back()
+        time.sleep(2)
+    j.record("حصيلة الملفات", "نجح" if imported >= 12 else "فشل",
+             "اتفتح %d/12 | اتستورد ملف في %d/12" % (opened, imported))
+
 def calculator(j: Journey, package):
     """الآلة الحاسبة: SHIFT، الأقواس، ومعادلة كاملة تتقرأ من الشاشة."""
     if not press("أدوات المذاكرة"):
@@ -273,10 +415,66 @@ def pronunciation(j: Journey):
         j.bad("فتح شاشة النطق", "مفيش عنصر فيه «النطق»", screenshot(j.out, "11_no_pronunciation"))
 
 
+
+def tap_top_address_bar():
+    """بيدوس على خانة العنوان في المتصفح الداخلي (أعلى الشاشة)."""
+    w, h = screen_size()
+    xml_text = dump_xml()
+    try:
+        root = ET.fromstring(xml_text)
+    except Exception:
+        return False
+    for node in root.iter("node"):
+        b = _bounds(node)
+        if not b:
+            continue
+        if b[3] < int(h * 0.28) and node.get("class", "").endswith("EditText"):
+            tap((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+            return True
+    tap(w // 2, int(h * 0.12))
+    return True
+
+
+def downloader(j, package, out_dir):
+    """مركز التحميل: المربع اتشال، والمتصفح الداخلي بيفتح رابط حقيقي."""
+    for _ in range(4):
+        back()
+    launch(package)
+    time.sleep(6)
+    if not press("تحميل الفيديوهات"):
+        j.bad("فتح مركز التحميل", "مش لاقيين «تحميل الفيديوهات»")
+        return
+    time.sleep(3)
+    text = screen_text()
+    shot = screenshot(out_dir, "30_download_center")
+    j.ok("فتح مركز التحميل", "اتفتح", shot)
+    if "استخراج الجودات" in text or "ألصق رابط" in text:
+        j.bad("شيل مربع التحميل السرية", "المربع لسه ظاهر على الشاشة", shot)
+    else:
+        j.ok("شيل مربع التحميل السرية", "مفيش مربع لصق رابط في الشاشة", shot)
+
+    if not press("المتصفح الداخلي"):
+        j.bad("فتح المتصفح الداخلي", "مش لاقيين زرار المتصفح", shot)
+        return
+    time.sleep(5)
+    tap_top_address_bar()
+    time.sleep(1.5)
+    adb("shell input text 'example.com'", timeout=60)
+    adb("shell input keyevent KEYCODE_ENTER", timeout=60)
+    time.sleep(9)
+    shot = screenshot(out_dir, "31_browser_page")
+    page = screen_text()
+    if "Example Domain" in page or "example" in page.lower():
+        j.ok("رابط حقيقي في المتصفح", "الصفحة فتحت وظهر عنوانها", shot)
+    else:
+        j.bad("رابط حقيقي في المتصفح", "الصفحة مش ظاهرة. اللي على الشاشة: %s" % page[:140], shot)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", required=True)
     ap.add_argument("--out", default="walk-output")
+    ap.add_argument("--only", default="all",
+                    help="all | calculator | games | pronunciation | files | downloader")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     j = Journey(args.out)
@@ -287,7 +485,16 @@ def main():
         return 1
     j.ok("الدخول للتطبيق", "وضع الضيف", screenshot(args.out, "00_home"))
 
-    for step in (lambda: calculator(j, args.package), lambda: games(j), lambda: pronunciation(j)):
+    push_test_files(args.out)
+    steps = {
+        "calculator": lambda: calculator(j, args.package),
+        "games": lambda: games(j),
+        "pronunciation": lambda: pronunciation(j),
+        "files": lambda: file_tools(j, args.package, args.out),
+        "downloader": lambda: downloader(j, args.package, args.out),
+    }
+    chosen = list(steps.values()) if args.only == "all" else [steps[args.only]]
+    for step in chosen:
         try:
             step()
         except Exception as exc:  # noqa: BLE001

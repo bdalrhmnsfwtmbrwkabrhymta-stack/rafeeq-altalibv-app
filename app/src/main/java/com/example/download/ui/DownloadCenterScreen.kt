@@ -385,59 +385,6 @@ fun DownloadCenterScreen(
                         }
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = urlInput,
-                            onValueChange = { vm.setUrlInput(it) },
-                            textStyle = TextStyle(
-                                fontFamily = AlexandriaFontFamily,
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("smart_download_url_input"),
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                            placeholder = { Text("ألصق رابط يوتيوب، تيك توك، بنترست، فيسبوك، إنستغرام أو رابط مباشر...", fontFamily = AlexandriaFontFamily) },
-                            trailingIcon = {
-                                IconButton(onClick = {
-                                    val pasted = clipboard.getText()?.text
-                                    if (!pasted.isNullOrBlank()) {
-                                        vm.setUrlInput(pasted)
-                                    }
-                                }) {
-                                    Icon(Icons.Default.ContentPaste, contentDescription = "لصق")
-                                }
-                            }
-                        )
-                        Button(
-                            onClick = {
-                                ensureRuntimePermissions()
-                                vm.startExtraction()
-                            },
-                            enabled = extractionState !is UiExtractionState.Extracting,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("smart_download_extract_btn"),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            if (extractionState is UiExtractionState.Extracting) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Text("جارٍ التحليل الصامت واستخراج الجودات...")
-                            } else {
-                                Icon(Icons.Default.Download, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("استخراج الجودات والتحميل السريع")
-                            }
-                        }
-                    }
 
                     TabRow(selectedTabIndex = selectedTab) {
                         Tab(
