@@ -370,7 +370,10 @@ fun EnglishLearningDashboardScreen(
                         )
                     }
                     is EnglishSubScreen.GrammarMap -> {
-                        GrammarMapContent(userLevelCode = userLevelCode)
+                        EnglishGrammarMapScreen(
+                            speak = { speak(it) },
+                            onExit = { currentScreen = EnglishSubScreen.Dashboard }
+                        )
                     }
                     is EnglishSubScreen.WordsDictionary -> {
                         EnglishVocabularyHomeScreen(
@@ -3987,6 +3990,7 @@ fun A1LessonPlayerContent(
     onBack: () -> Unit
 ) {
     val slide = lesson.slides.getOrNull(slideIndex) ?: lesson.slides.first()
+    val context = LocalContext.current
     var typedAnswer by remember(slideIndex) { mutableStateOf("") }
     var feedback by remember(slideIndex) { mutableStateOf<String?>(null) }
 
@@ -4084,6 +4088,13 @@ fun A1LessonPlayerContent(
                         feedback = "صح 👏"
                         onAdvance(true)
                     } else {
+                        // الغلطة بتتسجل في سجل الأخطاء عشان تظهر له في "أخطائي"
+                        EnglishCurriculumRepository.recordMistake(
+                            context = context,
+                            frontText = slide.expectedAnswer,
+                            arabicExplanation = slide.explanationOnWrong.ifBlank { slide.exercisePrompt },
+                            userSpeechLog = typedAnswer
+                        )
                         feedback = "مش مظبوط: ${slide.explanationOnWrong}"
                     }
                 },
