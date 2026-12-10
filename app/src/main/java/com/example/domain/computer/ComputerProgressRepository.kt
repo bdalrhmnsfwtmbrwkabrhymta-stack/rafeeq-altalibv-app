@@ -51,28 +51,6 @@ class ComputerProgressRepository(private val context: Context) {
         return db.collection("users").document(userId).collection("computer").document("profile")
     }
 
-    /** Saves the placement result. Returns true only when the server accepted it. */
-    suspend fun savePlacementResult(result: ComputerPlacementResult): Boolean = withContext(Dispatchers.IO) {
-        val doc = profileDoc() ?: return@withContext false
-        try {
-            doc.set(
-                mapOf(
-                    "levelCode" to result.determinedLevel,
-                    "placementPercentage" to result.percentage,
-                    "totalCorrect" to result.totalCorrect,
-                    "totalQuestions" to result.totalQuestions,
-                    "testTimestamp" to result.timestamp,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ),
-                SetOptions.merge()
-            ).await()
-            true
-        } catch (t: Throwable) {
-            Log.e(TAG, "Could not save computer placement result", t)
-            false
-        }
-    }
-
     /**
      * Adds to the learner's running totals after a real lesson or exercise.
      * lessonId is stored in an array so the path can show what was finished.
