@@ -1648,31 +1648,14 @@ private fun PreGameCurriculumAiSetupDialog(
                     }
                 }
 
-                // 3. Chapter selection
+                // مفيش تحديد وحدة: البنك بيخدم أسئلة المادة كلها للصف المختار،
+                // فبنقولها صريحة بدل ما نحط شريحة وحدة مش بتغيّر أي حاجة.
                 Text(
-                    text = "3. اختر الوحدة أو الفصل الدراسي:",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1E293B)
+                    text = "الأسئلة بتتجاب من بنك المادة كلها لصفك، مش من وحدة واحدة.",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF64748B)
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(uiState.selectedSubject.chapters.first())) { chapter ->
-                        val selected = uiState.selectedChapter == chapter
-                        Surface(
-                            onClick = { onSelectChapter(chapter) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selected) Color(0xFF0F172A) else Color(0xFFF1F5F9)
-                        ) {
-                            Text(
-                                text = chapter,
-                                color = if (selected) Color.White else Color(0xFF334155),
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                            )
-                        }
-                    }
-                }
 
                 val availableCount = HighSchoolCurriculumBank.countFor(uiState.selectedGrade, uiState.selectedSubject)
                 Text(
