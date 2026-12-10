@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,6 +61,8 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.computer.ComputerCurriculum
 import com.example.domain.computer.ComputerLesson
 import com.example.domain.computer.ComputerProfile
+import com.example.domain.computer.ComputerPlacementResult
+import com.example.domain.computer.ComputerPlacementTestData
 import com.example.domain.computer.ComputerProgressRepository
 import com.example.domain.computer.ComputerUnit
 import com.example.ui.theme.AlexandriaFontFamily
@@ -102,6 +105,7 @@ fun ComputerLearningScreen(onNavigateBack: () -> Unit = {}) {
     var openUnitId by remember { mutableStateOf<String?>(null) }
     var openLesson by remember { mutableStateOf<ComputerLesson?>(null) }
     var finishedBanner by remember { mutableStateOf<String?>(null) }
+    var placementOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         profile = repository.loadProfile()
@@ -166,7 +170,15 @@ fun ComputerLearningScreen(onNavigateBack: () -> Unit = {}) {
                     item {
                         ResumeCard(
                             completedIds = completedIds,
+                            placementLevel = profile?.levelCode ?: 0,
                             onStart = { lesson -> openLessonSheet(lesson) }
+                        )
+                    }
+                    item {
+                        PlacementCard(
+                            levelCode = profile?.levelCode ?: 0,
+                            percentage = profile?.placementPercentage ?: 0,
+                            onStart = { placementOpen = true }
                         )
                     }
                     finishedBanner?.let { message ->
@@ -196,6 +208,18 @@ fun ComputerLearningScreen(onNavigateBack: () -> Unit = {}) {
                         )
                     }
                 }
+            }
+
+            if (placementOpen) {
+                PlacementFlow(
+                    onClose = { placementOpen = false },
+                    onFinished = { result ->
+                        scope.launch {
+                            repository.savePlacementResult(result)
+                            profile = repository.loadProfile()
+                        }
+                    }
+                )
             }
 
             openLesson?.let { lesson ->
@@ -308,8 +332,18 @@ private fun CourseHeaderCard(completedCount: Int, totalLessons: Int, onBack: () 
 }
 
 @Composable
-private fun ResumeCard(completedIds: Set<String>, onStart: (ComputerLesson) -> Unit) {
-    val next = ComputerCurriculum.nextLesson(completedIds)
+private fun ResumeCard(
+    completedIds: Set<String>,
+    placementLevel: Int,
+    onStart: (ComputerLesson) -> Unit
+) {
+    // لو لسه مابدأش ومحدد مستوى، نبدأه من أول درس في الوحدة المناسبة لمستواه
+    val placementStartUnitId = if (completedIds.isEmpty()) startUnitIdForLevel(placementLevel) else null
+    val placementFirstLesson = placementStartUnitId
+        ?.let { ComputerCurriculum.unitById(it) }
+        ?.lessons
+        ?.firstOrNull()
+    val next = placementFirstLesson ?: ComputerCurriculum.nextLesson(completedIds)
     val unit = ComputerCurriculum.unitOf(next.id)
     val allDone = completedIds.size >= ComputerCurriculum.totalLessons()
     Column(
@@ -1130,5 +1164,256 @@ private fun QuizButton(
             fontWeight = FontWeight.Bold,
             fontFamily = AlexandriaFontFamily
         )
+    }
+}
+
+/** أي وحدة يبدأ منها الطالب حسب مستوى تحديد المستوى (1..5). */
+internal fun startUnitIdForLevel(levelCode: Int): String? {
+    val index = when (levelCode) {
+        1 -> 0
+        2 -> 4
+        3 -> 7
+        4 -> 8
+        5 -> 9
+        else -> return null
+    }
+    return ComputerCurriculum.UNITS.getOrNull(index)?.id
+}
+
+@Composable
+private fun PlacementCard(levelCode: Int, percentage: Int, onStart: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = if (levelCode > 0) "مستواك: ${ComputerPlacementTestData.levelTitle(levelCode)}" else "حدد مستواك الأول",
+            color = TextDark,
+            fontSize = 17.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = AlexandriaFontFamily
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = if (levelCode > 0)
+                "نتيجة اختبارك $percentage٪. تقدر تعيده في أي وقت، والنتيجة الجديدة بتحدد بداية المسار."
+            else
+                "اختبار قصير من 15 سؤال على مستويات الكورس، ونتيجته بتحدد الوحدة اللي تبدأ منها.",
+            color = TextSlate,
+            fontSize = SmallSize,
+            lineHeight = SmallLine,
+            fontFamily = AlexandriaFontFamily
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF0F766E))
+                .clickable { onStart() }
+                .padding(horizontal = 22.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = if (levelCode > 0) "أعد الاختبار" else "ابدأ الاختبار",
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = AlexandriaFontFamily
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlacementFlow(onClose: () -> Unit, onFinished: (ComputerPlacementResult) -> Unit) {
+    val questions = remember { ComputerPlacementTestData.QUESTIONS }
+    val answers = remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var index by remember { mutableIntStateOf(0) }
+    var chosen by remember { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf<ComputerPlacementResult?>(null) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CourseNavy.copy(alpha = 0.97f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "تحديد المستوى",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = AlexandriaFontFamily
+                )
+                IconButton(onClick = onClose) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "إغلاق",
+                        tint = Color.White
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val finished = result
+            if (finished != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color.White)
+                        .padding(18.dp)
+                ) {
+                    Text(
+                        text = ComputerPlacementTestData.levelTitle(finished.determinedLevel),
+                        color = TextDark,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = AlexandriaFontFamily
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "جاوبت ${finished.totalCorrect} من ${finished.totalQuestions} صح (${finished.percentage}٪).",
+                        color = TextSlate,
+                        fontSize = SmallSize,
+                        lineHeight = SmallLine,
+                        fontFamily = AlexandriaFontFamily
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "من هنا ورايح، زر «ابدأ من هنا» هيفتح لك أول درس في الوحدة المناسبة لمستواك.",
+                        color = TextSlate,
+                        fontSize = SmallSize,
+                        lineHeight = SmallLine,
+                        fontFamily = AlexandriaFontFamily
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LibraryBluePrimary)
+                            .clickable { onClose() }
+                            .padding(horizontal = 22.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = "تمام",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = AlexandriaFontFamily
+                        )
+                    }
+                }
+                return@Column
+            }
+
+            val question = questions.getOrNull(index)
+            if (question == null) {
+                onClose()
+                return@Column
+            }
+
+            Text(
+                text = "سؤال ${index + 1} من ${questions.size}",
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = SmallSize,
+                fontFamily = AlexandriaFontFamily
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White)
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = question.prompt,
+                    color = TextDark,
+                    fontSize = 17.sp,
+                    lineHeight = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = AlexandriaFontFamily
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                question.choices.forEach { choice ->
+                    val answered = chosen != null
+                    val isCorrect = choice == question.expectedAnswer
+                    val container = when {
+                        !answered -> Color(0xFFF8FAFC)
+                        isCorrect -> Color(0xFFDCFCE7)
+                        choice == chosen -> Color(0xFFFEE2E2)
+                        else -> Color(0xFFF8FAFC)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(container)
+                            .clickable(enabled = !answered) { chosen = choice }
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = choice,
+                            color = TextDark,
+                            fontSize = 15.sp,
+                            lineHeight = 24.sp,
+                            fontFamily = AlexandriaFontFamily
+                        )
+                    }
+                }
+                if (chosen != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = question.explanation,
+                        color = if (chosen == question.expectedAnswer) Color(0xFF15803D) else Color(0xFF9A3412),
+                        fontSize = SmallSize,
+                        lineHeight = SmallLine,
+                        fontFamily = AlexandriaFontFamily
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LibraryBluePrimary)
+                            .clickable {
+                                val updated = answers.value + (question.id to (chosen ?: ""))
+                                answers.value = updated
+                                chosen = null
+                                if (index + 1 < questions.size) {
+                                    index += 1
+                                } else {
+                                    val evaluated = ComputerPlacementTestData.evaluate(updated)
+                                    result = evaluated
+                                    onFinished(evaluated)
+                                }
+                            }
+                            .padding(horizontal = 22.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = if (index + 1 < questions.size) "السؤال اللي بعده" else "شوف نتيجتي",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = AlexandriaFontFamily
+                        )
+                    }
+                }
+            }
+        }
     }
 }
