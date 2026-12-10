@@ -12,6 +12,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.GenerativeBackend
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -188,7 +189,7 @@ class DofaatiAiClient(private val context: Context) {
     ): Result<String> = withContext(Dispatchers.IO) {
         if (FirebaseApp.getApps(context).isNotEmpty()) {
             return@withContext runCatching {
-                val model = Firebase.ai.generativeModel(
+                val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                     modelName = "gemini-3.8-flash",
                     generationConfig = generationConfig {
                         this.temperature = temperature

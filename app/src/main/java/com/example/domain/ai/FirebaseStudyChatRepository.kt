@@ -7,6 +7,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -33,7 +34,7 @@ class FirebaseStudyChatRepository(private val context: Context) {
                 temperature = 0.4f
                 topP = 0.95f
             }
-            Firebase.ai.generativeModel(
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = modelName,
                 generationConfig = config,
                 systemInstruction = content {

@@ -12,6 +12,7 @@ import com.google.firebase.ai.type.SpeechConfig
 import com.google.firebase.ai.type.Voice
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -302,7 +303,7 @@ class EdgeNeuralTtsClient(
             return@withContext null
         }
 
-        // 3. Call Firebase.ai.generativeModel("gemini-3.8-flash-lite-tts") without any API key
+        // 3. Call Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel("gemini-3.8-flash-lite-tts") without any API key
         lastFailureReason = null
         val wavBytes = synthesizeViaFirebaseAiLogic(
             literalText = textAsIs,
@@ -371,7 +372,7 @@ class EdgeNeuralTtsClient(
                 } else {
                     null
                 }
-                val model = Firebase.ai.generativeModel(
+                val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                     modelName = TTS_MODEL_NAME,
                     generationConfig = config,
                     systemInstruction = sysInstruction
