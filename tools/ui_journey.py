@@ -711,29 +711,40 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     j = Journey(args.out)
 
-    if not enter_guest(args.package):
-        j.bad("الدخول للتطبيق", "مقدرناش ندخل وضع الضيف")
-        j.write()
-        return 1
-    j.ok("الدخول للتطبيق", "وضع الضيف", screenshot(args.out, "00_home"))
+    try:
+        if not enter_guest(args.package):
+            j.bad("الدخول للتطبيق", "مقدرناش ندخل وضع الضيف")
+            return 1
+        j.ok("الدخول للتطبيق", "وضع الضيف", screenshot(args.out, "00_home"))
 
-    push_test_files(args.out)
-    steps = {
-        "calculator": lambda: calculator(j, args.package),
-        "games": lambda: games(j, args.out),
-        "pronunciation": lambda: pronunciation(j),
-        "files": lambda: file_tools(j, args.package, args.out),
-        "downloader": lambda: downloader(j, args.package, args.out),
-        "courses": lambda: courses(j, args.package, args.out),
-    }
-    chosen = list(steps.values()) if args.only == "all" else [steps[args.only]]
-    for step in chosen:
         try:
-            step()
+            push_test_files(args.out)
         except Exception as exc:  # noqa: BLE001
-            j.bad("خطوة اتكسرت", "%s: %s" % (type(exc).__name__, exc))
-    path = j.write()
-    print("wrote", path)
+            # مهم: لو نقل الملفات وقع، الرحلة تكمل والتقرير يتكتب بالسبب.
+            j.bad("تجهيز ملفات الاختبار", "%s: %s" % (type(exc).__name__, exc))
+
+        steps = {
+            "calculator": lambda: calculator(j, args.package),
+            "games": lambda: games(j, args.out),
+            "pronunciation": lambda: pronunciation(j),
+            "files": lambda: file_tools(j, args.package, args.out),
+            "downloader": lambda: downloader(j, args.package, args.out),
+            "courses": lambda: courses(j, args.package, args.out),
+        }
+        chosen = list(steps.values()) if args.only == "all" else [steps[args.only]]
+        for step in chosen:
+            try:
+                step()
+            except Exception as exc:  # noqa: BLE001
+                j.bad("خطوة اتكسرت", "%s: %s" % (type(exc).__name__, exc))
+    except Exception as exc:  # noqa: BLE001
+        import traceback
+        j.bad("الرحلة اتكسرت قبل ما تخلص", "%s: %s" % (type(exc).__name__, exc))
+        print(traceback.format_exc())
+    finally:
+        # التقرير بيتكتب مهما حصل. تقرير فاضي أهون من مفيش تقرير خالص.
+        path = j.write()
+        print("wrote", path)
     return 0
 
 
