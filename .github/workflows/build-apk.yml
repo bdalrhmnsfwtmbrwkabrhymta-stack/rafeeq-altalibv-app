@@ -491,19 +491,38 @@ jobs:
       - name: Extraction against a fixed public video
         run: |
           set +e
-          OUT=$(timeout 150 python3 app/src/main/assets/ytdlp/yt-dlp --no-warnings --simulate                  --print "%(id)s %(title)s formats=%(formats.:.format_id)j"                  "https://www.youtube.com/watch?v=jNQXAC9IVRw" 2>&1)
+          OUT=$(timeout 150 python3 app/src/main/assets/ytdlp/yt-dlp --no-warnings --simulate \
+                 --print "%(id)s %(title)s" \
+                 "https://www.youtube.com/watch?v=jNQXAC9IVRw" 2>&1)
           RC=$?
           echo "$OUT" | tail -20
           if [ $RC -eq 0 ]; then
-            echo "::notice::extraction ok"
-            exit 0
+            VERDICT="EXTRACTION_OK"
+          elif echo "$OUT" | grep -qi "Sign in to confirm"; then
+            VERDICT="BOT_CHECK_FROM_RUNNER_IP"
+          elif echo "$OUT" | grep -qi "not a bot"; then
+            VERDICT="BOT_CHECK_FROM_RUNNER_IP"
+          else
+            VERDICT="EXTRACTION_BROKEN"
           fi
-          if echo "$OUT" | grep -qi "Sign in to confirm\|not a bot"; then
-            echo "::notice::YouTube answered with a bot check from this runner IP. Labelled, not a failure - this says nothing about the app."
-            exit 0
+          echo "verdict=$VERDICT" > canary-report.txt
+          echo "$OUT" | tail -12 >> canary-report.txt
+          echo "verdict: $VERDICT"
+          if [ "$VERDICT" = "EXTRACTION_BROKEN" ]; then
+            echo "::error::Extraction failed for a reason that is not a bot check. The bundled extractor or its flags are broken."
+            exit 1
           fi
-          echo "::error::Extraction failed for a reason that is not a bot check. The bundled extractor or its flags are broken."
-          exit 1
+
+      - name: Publish the canary verdict so it can be read without the actions API
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -f canary-report.txt ] || echo "no verdict written" > canary-report.txt
+          TAG="canary-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" canary-report.txt --title "Extractor canary #${GITHUB_RUN_NUMBER}" --notes-file canary-report.txt || gh release upload "$TAG" canary-report.txt --clobber
+
 
   splash-shots:
     # شاشة الإقلاع: صورة من إيموليتر API 30 (نسبة pixel_6) وصورة من API 33 (شاشة نظام أندرويد 12+).
