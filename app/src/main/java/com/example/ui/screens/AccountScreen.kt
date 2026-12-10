@@ -451,6 +451,7 @@ private fun AccountSwitchRow(
 }
 
 @Composable
+// صف معلومة ثابتة (مش زرار ومش وعد): لغة التطبيق عربي، ومفيش مبدّل لغة.
 private fun AccountDisabledRow(
     title: String,
     value: String
@@ -478,18 +479,6 @@ private fun AccountDisabledRow(
                 Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextMuted)
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(text = value, fontSize = 11.5.sp, color = TextMuted)
-            }
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = SurfaceBorder
-            ) {
-                Text(
-                    text = "قريبًا",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextSecondary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
             }
         }
     }
