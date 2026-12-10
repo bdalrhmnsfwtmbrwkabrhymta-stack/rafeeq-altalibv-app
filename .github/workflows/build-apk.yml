@@ -91,6 +91,27 @@ jobs:
             exit "$status"
           fi
 
+      - name: Publish build errors into the repository
+        if: failure()
+        run: |
+          set +e
+          if [ -f /tmp/gradle-build.log ]; then
+            {
+              echo "# Build failure report"
+              echo ""
+              echo "Commit: ${GITHUB_SHA}"
+              echo ""
+              echo '```'
+              grep -E "^e: |error:|What went wrong|Execution failed|> Task .*FAILED|Caused by:" /tmp/gradle-build.log | head -80
+              echo '```'
+            } > BUILD_ERROR.md
+            git config user.email "ci@rafeeq.local"
+            git config user.name "rafeeq ci"
+            git add BUILD_ERROR.md
+            git commit -m "ci: build error report [skip ci]" || true
+            git push || true
+          fi
+
       - name: Verify debug APK
         run: |
           set -euo pipefail
