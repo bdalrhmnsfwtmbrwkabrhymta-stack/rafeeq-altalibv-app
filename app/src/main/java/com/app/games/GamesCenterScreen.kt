@@ -632,7 +632,7 @@ private fun GamesHomeTabContent(
 
                 // Chapters Row
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(uiState.selectedSubject.chapters) { chapter ->
+                    items(listOf(uiState.selectedSubject.chapters.first())) { chapter ->
                         val selected = !uiState.isUsingCustomPdf && uiState.selectedChapter == chapter
                         CurriculumFilterPill(
                             label = chapter,
@@ -1649,7 +1649,7 @@ private fun PreGameCurriculumAiSetupDialog(
                     color = Color(0xFF1E293B)
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(uiState.selectedSubject.chapters) { chapter ->
+                    items(listOf(uiState.selectedSubject.chapters.first())) { chapter ->
                         val selected = uiState.selectedChapter == chapter
                         Surface(
                             onClick = { onSelectChapter(chapter) },
@@ -1667,85 +1667,19 @@ private fun PreGameCurriculumAiSetupDialog(
                     }
                 }
 
-                // 4. Built-in AI or DeepSeek API Key toggle
-                Surface(
-                    onClick = { showDeepSeekInput = !showDeepSeekInput },
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = if (localDeepSeekKey.isNotBlank()) {
-                                "🤖 مولّد الأسئلة: مفتاح DeepSeek مفعّل ✅"
-                            } else {
-                                "🤖 مولّد الأسئلة: الذكاء الاصطناعي المدمج (أو أضف مفتاح DeepSeek)"
-                            },
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1E293B)
-                        )
-                        Text(
-                            text = if (showDeepSeekInput) "إخفاء" else "تعديل",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = RoyalBlue
-                        )
-                    }
-                }
-
-                AnimatedVisibility(visible = showDeepSeekInput) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedTextField(
-                            value = localDeepSeekKey,
-                            onValueChange = {
-                                localDeepSeekKey = it
-                                onSaveDeepSeekKey(it)
-                            },
-                            label = { Text("مفتاح DeepSeek API (اختياري • sk-...)", fontSize = 12.sp) },
-                            placeholder = { Text("اتركه فارغاً لاستخدام الذكاء الاصطناعي المدمج مجاناً", fontSize = 11.sp) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                // 5. Launch Buttons
-                Button(
-                    onClick = {
-                        onSaveDeepSeekKey(localDeepSeekKey)
-                        onStartWithAiGeneration()
-                    },
-                    enabled = !uiState.isGeneratingQuestions,
-                    colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("start_game_with_ai_button")
-                ) {
-                    if (uiState.isGeneratingQuestions) {
-                        CircularProgressIndicator(
-                            color = Color.White,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("جارٍ توليد أسئلة المنهج بالذكاء الاصطناعي...", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                    } else {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFFACC15))
-                        Spacer(Modifier.width(8.dp))
-                        Text("توليد أسئلة بالذكاء الاصطناعي وبدء اللعب ⚡", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                    }
+                if (!HighSchoolCurriculumBank.hasVerifiedContent(uiState.selectedGrade, uiState.selectedSubject)) {
+                    Text(
+                        text = "مفيش أسئلة موثقة لصفك في المادة دي. اختار مادة تانية فيها محتوى حقيقي.",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFB91C1C)
+                    )
                 }
 
                 OutlinedButton(
                     onClick = onStartInstant,
-                    enabled = !uiState.isGeneratingQuestions,
+                    enabled = !uiState.isGeneratingQuestions &&
+                        HighSchoolCurriculumBank.hasVerifiedContent(uiState.selectedGrade, uiState.selectedSubject),
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.5.dp, RoyalBlue),
                     modifier = Modifier

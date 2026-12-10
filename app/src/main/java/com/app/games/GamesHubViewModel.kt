@@ -268,34 +268,25 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         }
 
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isGeneratingQuestions = true,
-                    statusBannerMessage = "جارٍ توليد أسئلة «${state.selectedSubject.titleAr}» (${state.selectedGrade.titleAr}) بالذكاء الاصطناعي..."
-                )
-            }
             val stageSpec = StageThemeEngine.stageFor(safeStage)
-            val offlineFallback = HighSchoolCurriculumBank.getOfflineQuestions(
+            // البنك الموثّق بس: مفيش أسئلة مولّدة بتمر على الطالب.
+            val pool = HighSchoolCurriculumBank.getOfflineQuestions(
                 grade = state.selectedGrade,
                 subject = state.selectedSubject,
                 chapter = state.selectedChapter
             )
-            val aiQuestions = HighSchoolCurriculumBank.generateFreshQuestionsWithAi(
-                grade = state.selectedGrade,
-                subject = state.selectedSubject,
-                chapter = state.selectedChapter,
-                stageSpec = stageSpec,
-                excludePrompts = askedPromptHistory.toSet(),
-                deepSeekApiKey = state.deepSeekApiKey
-            )
-            val combinedPool = if (aiQuestions.isNotEmpty()) {
-                aiQuestions + offlineFallback
-            } else {
-                offlineFallback
+            if (pool.size < stageSpec.standardGatesCount + 1) {
+                _uiState.update {
+                    it.copy(
+                        isGeneratingQuestions = false,
+                        showPreGameSetupDialog = false,
+                        statusBannerMessage = "مفيش أسئلة موثقة كفاية لصفك في «${state.selectedSubject.titleAr}». اختار مادة تانية فيها محتوى حقيقي."
+                    )
+                }
+                return@launch
             }
-            val orderedPool = buildRunQuestionDeck(combinedPool, stageSpec.standardGatesCount)
+            val orderedPool = buildRunQuestionDeck(pool, stageSpec.standardGatesCount)
             val newSessionId = _uiState.value.activeRunSessionId + 1L
-
             _uiState.update {
                 it.copy(
                     isGeneratingQuestions = false,
@@ -329,6 +320,15 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         }
 
         val stageSpec = StageThemeEngine.stageFor(safeStage)
+        if (initialPool.size < stageSpec.standardGatesCount + 1) {
+            _uiState.update {
+                it.copy(
+                    showPreGameSetupDialog = false,
+                    statusBannerMessage = "مفيش أسئلة موثقة كفاية لصفك في «${state.selectedSubject.titleAr}». اختار مادة تانية فيها محتوى حقيقي."
+                )
+            }
+            return
+        }
         val orderedPool = buildRunQuestionDeck(initialPool, stageSpec.standardGatesCount)
         val newSessionId = state.activeRunSessionId + 1L
 
@@ -342,31 +342,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             )
         }
 
-        // Background AI refresh: ONLY append fresh questions for UPCOMING gates —
-        // NEVER overwrite early indices that the player may already be reading or approaching!
-        if (!state.isUsingCustomPdf) {
-            viewModelScope.launch {
-                val aiQuestions = HighSchoolCurriculumBank.generateFreshQuestionsWithAi(
-                    grade = state.selectedGrade,
-                    subject = state.selectedSubject,
-                    chapter = state.selectedChapter,
-                    stageSpec = stageSpec,
-                    excludePrompts = askedPromptHistory.toSet(),
-                    deepSeekApiKey = state.deepSeekApiKey
-                )
-                if (aiQuestions.isNotEmpty()) {
-                    _uiState.update { current ->
-                        if (current.activeRunStageNumber == safeStage && current.activeRunSessionId == newSessionId) {
-                            val preservedPrefix = current.activeRunQuestions.take(2)
-                            val refreshedTail = buildRunQuestionDeck(aiQuestions + initialPool, stageSpec.standardGatesCount)
-                            current.copy(activeRunQuestions = preservedPrefix + refreshedTail)
-                        } else {
-                            current
-                        }
-                    }
-                }
-            }
-        }
+
     }
 
     fun exitActiveRun() {

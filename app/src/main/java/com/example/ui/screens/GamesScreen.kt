@@ -55,10 +55,10 @@ fun GamesScreen(
             ),
             GameCardItem(
                 title = "مركز الألعاب التعليمية • ركض المتفوقين 🏆",
-                description = "لعبة جري ثلاثية المسارات بـ 12 مرحلة متدرجة وزعماء وصناديق كنز مناسبة لـ $gradeLabel",
+                description = "لعبة جري ثلاثية المسارات بـ ${com.app.games.TOTAL_GAME_STAGES} مرحلة متدرجة وزعماء وصناديق كنز مناسبة لـ $gradeLabel",
                 icon = Icons.Default.SportsEsports,
                 route = "educational_games_hub",
-                badge = "12 مرحلة",
+                badge = "${com.app.games.TOTAL_GAME_STAGES} مرحلة",
                 pastelColor = PastelBlue
             ),
             GameCardItem(

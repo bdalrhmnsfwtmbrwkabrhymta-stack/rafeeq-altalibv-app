@@ -113,6 +113,15 @@ private fun selectQuestionAt(questions: List<GameQuestion>, index: Int): GameQue
     )
 }
 
+// Fixed simulation step: the physics/gameplay loop always advances in 1/60 s slices so
+// movement speed is identical on a slow phone and a fast one (no slow-motion, no tunnelling).
+private const val FIXED_DT = 1f / 60f
+private const val MAX_CATCH_UP_STEPS = 5
+
+// World speed for stage 1. Stage speed = this × StageSpec.speedMultiplier, so the
+// multiplier shown on the hub is the number the runner actually uses.
+private const val STAGE_BASE_WORLD_SPEED = 0.44f
+
 @Composable
 fun StudyRunnerGameScreen(
     stageNumber: Int,
@@ -140,6 +149,10 @@ fun StudyRunnerGameScreen(
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val stageSpec = remember(stageNumber) { StageThemeEngine.stageFor(stageNumber) }
+    // One computed speed per stage, constant for the whole run.
+    val stageRunSpeed = remember(stageSpec) {
+        (STAGE_BASE_WORLD_SPEED * stageSpec.speedMultiplier).coerceIn(0.40f, 1.15f)
+    }
     val character = shopState.equippedCharacter
     val scope = rememberCoroutineScope()
     val gatesPerStage = stageSpec.standardGatesCount
@@ -446,6 +459,7 @@ fun StudyRunnerGameScreen(
     // ========================================================================
     LaunchedEffect(stageNumber, runSessionId, isPaused, runSummary != null) {
         var lastFrameNs = 0L
+        var frameAccumulator = 0f
         while (runSummary == null) {
             withFrameNanos { nowNs ->
                 if (lastFrameNs == 0L) {
@@ -454,16 +468,19 @@ fun StudyRunnerGameScreen(
                 }
                 val rawDt = (nowNs - lastFrameNs) / 1_000_000_000f
                 lastFrameNs = nowNs
-                val dt = rawDt.coerceIn(0f, 0.05f)
 
                 if (isPaused) return@withFrameNanos
 
+                // Fixed-timestep accumulator with a bounded number of catch-up steps.
+                frameAccumulator = frameAccumulator + rawDt.coerceAtMost(0.25f)
+                var catchUpSteps = 0
+                while (frameAccumulator >= FIXED_DT && catchUpSteps < MAX_CATCH_UP_STEPS) {
+                    frameAccumulator -= FIXED_DT
+                    catchUpSteps++
+                    val dt = FIXED_DT
                 runTimeSec += dt
-                // Calm, comfortable world speed so the player can read questions and control the character smoothly
-                val calmBaseSpeed = 0.50f + (stageNumber - 1) * 0.022f
-                val progressionBoost = (gatesCleared * 0.020f).coerceAtMost(0.18f)
-                val endlessBoost = if (stageSpec.isEndlessStage) (gatesCleared * 0.015f).coerceAtMost(0.28f) else 0f
-                val worldSpeed = (calmBaseSpeed + progressionBoost + endlessBoost).coerceIn(0.48f, 1.05f)
+                // Constant for the whole stage (no in-run drift). Difficulty comes from the stage itself.
+                val worldSpeed = stageRunSpeed
 
                 // Smooth forward track scroll while the character moves actively
                 scrollPhase = (scrollPhase + dt * worldSpeed * 0.62f) % 1f
@@ -913,6 +930,7 @@ fun StudyRunnerGameScreen(
                     RunPhase.BOSS_CELEBRATION -> Unit
                 }
             }
+        }
         }
     }
 

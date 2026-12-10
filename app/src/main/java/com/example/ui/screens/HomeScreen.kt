@@ -216,7 +216,7 @@ fun HomeScreen(
         listOf(
             HomeToolCardSpec("دفعات", "شات جروبات • رسائل نصية وصوتية", Icons.Default.Groups, "dofaat", VibrantRoyalBlue),
             HomeToolCardSpec("أفكار متعلم", "شات عام للأفكار • نص فقط", Icons.Default.Forum, "afkar_mutallim", VibrantPurple),
-            HomeToolCardSpec("مركز الألعاب التعليمية", "ركض المتفوقين • 12 مرحلة ومتجر", Icons.Default.SportsEsports, "educational_games_hub", VibrantRoyalBlue),
+            HomeToolCardSpec("مركز الألعاب التعليمية", "ركض المتفوقين • ${com.app.games.TOTAL_GAME_STAGES} مرحلة ومتجر", Icons.Default.SportsEsports, "educational_games_hub", VibrantRoyalBlue),
             HomeToolCardSpec("الرسالة • تحميل الفيديوهات والمحاضرات", "يوتيوب سريع، تيك توك، فيسبوك، بينتيريست وPDF", Icons.Default.CloudDownload, "rafid", VibrantRoyalBlue),
             HomeToolCardSpec("القرآن الكريم", "المصحف والتلاوة", Icons.Default.AutoStories, "quran", VibrantEmerald),
             HomeToolCardSpec("الإسلاميات", "صلاتك ووردك في مكان واحد", Icons.Default.Mosque, "prayer", VibrantRoyalBlue),
@@ -876,7 +876,7 @@ fun HomeScreen(
                                         color = Color.White
                                     )
                                     Text(
-                                        text = "ركض المتفوقين • 12 مرحلة ومتجر الشخصيات",
+                                        text = "ركض المتفوقين • ${com.app.games.TOTAL_GAME_STAGES} مرحلة ومتجر الشخصيات",
                                         fontFamily = DisplayArabicFontFamily,
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Medium,

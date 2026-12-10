@@ -180,7 +180,9 @@ data class GameQuestion(
     val correctIndex: Int,
     val explanation: String = "",
     val isBossQuestion: Boolean = false,
-    val sourceLabel: String = "بنك المنهج"
+    val sourceLabel: String = "بنك المنهج",
+    // الصف الدراسي اللي السؤال ده من منهجه فعلاً. null يعني السؤال مش مربوط بصف.
+    val grade: HighSchoolGrade? = null
 )
 
 enum class GatePortalStyle {

@@ -27,11 +27,40 @@ private const val TAG = "HighSchoolCurriculum"
  */
 object HighSchoolCurriculumBank {
 
+    /**
+     * الصفوف اللي عندنا محتوى موثّق فعلاً لكل مادة.
+     * المحتوى المدمج مكتوب على منهج الصفوف دي بس، فأي صف مش موجود هنا بيرجع فاضي
+     * بدل ما نخدمه أسئلة صف تاني.
+     */
+    private val verifiedGradesBySubject: Map<HighSchoolSubject, Set<HighSchoolGrade>> = mapOf(
+        HighSchoolSubject.PHYSICS to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.CHEMISTRY to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.BIOLOGY to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.MATH to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.ARABIC to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.ENGLISH to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.HISTORY to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.GEOGRAPHY to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.PHILOSOPHY to setOf(HighSchoolGrade.GRADE_3),
+        HighSchoolSubject.PSYCHOLOGY to setOf(HighSchoolGrade.GRADE_3),
+        // الفرنساوي المدمج أساسيات أولى ثانوي (être / avoir / أدوات / ألوان).
+        HighSchoolSubject.FRENCH to setOf(HighSchoolGrade.GRADE_1),
+        // العلوم العامة مكتوبة على مستوى الثالث الإعدادي.
+        HighSchoolSubject.SCIENCE to setOf(HighSchoolGrade.PREP_3)
+    )
+
+    fun verifiedGradesFor(subject: HighSchoolSubject): Set<HighSchoolGrade> =
+        verifiedGradesBySubject[subject].orEmpty()
+
+    fun hasVerifiedContent(grade: HighSchoolGrade, subject: HighSchoolSubject): Boolean =
+        grade in verifiedGradesFor(subject)
+
     fun getOfflineQuestions(
         grade: HighSchoolGrade,
         subject: HighSchoolSubject,
         chapter: String
     ): List<GameQuestion> {
+        if (!hasVerifiedContent(grade, subject)) return emptyList()
         val base = when (subject) {
             HighSchoolSubject.PHYSICS -> physicsQuestions
             HighSchoolSubject.CHEMISTRY -> chemistryQuestions
@@ -50,7 +79,8 @@ object HighSchoolCurriculumBank {
             val shuffledQuestion = shuffleQuestionOptions(q)
             shuffledQuestion.copy(
                 id = "${grade.name}_${subject.name}_${chapter.hashCode()}_$idx",
-                sourceLabel = "${subject.titleAr} • ${grade.titleAr}"
+                sourceLabel = "${subject.titleAr} • ${grade.titleAr}",
+                grade = grade
             )
         }
     }
