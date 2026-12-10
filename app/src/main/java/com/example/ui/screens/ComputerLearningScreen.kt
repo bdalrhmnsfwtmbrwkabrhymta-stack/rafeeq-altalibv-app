@@ -712,11 +712,21 @@ private fun LessonSheet(
                 if (quizOpen && !quizFinished) {
                     val question = lesson.questions.getOrNull(questionIndex)
                     if (question != null) {
+                        // ترتيب الاختيارات بيتغيّر لكل سؤال، عشان الإجابة الصح ما تبقاش في مكان ثابت
+                        val optionCount = question.options.size
+                        val rotation = remember(questionIndex, question.prompt) {
+                            if (optionCount <= 1) 0 else ((question.prompt.hashCode() % optionCount) + optionCount) % optionCount
+                        }
+                        val shownOptions = remember(questionIndex, question.prompt) {
+                            if (rotation == 0) question.options
+                            else question.options.drop(rotation) + question.options.take(rotation)
+                        }
+                        val shownCorrect = if (optionCount == 0) 0 else ((question.correctIndex - rotation) % optionCount + optionCount) % optionCount
                         Spacer(modifier = Modifier.height(14.dp))
                         QuizCard(
                             questionText = question.prompt,
-                            options = question.options,
-                            correctIndex = question.correctIndex,
+                            options = shownOptions,
+                            correctIndex = shownCorrect,
                             selectedOption = selectedOption,
                             feedbackShown = feedbackShown,
                             revealedAnswer = revealedAnswer,
@@ -741,7 +751,7 @@ private fun LessonSheet(
                             onConfirm = {
                                 val chosen = selectedOption
                                 if (chosen != null) {
-                                    if (chosen == question.correctIndex) correctCount += 1 else wrongCount += 1
+                                    if (chosen == shownCorrect) correctCount += 1 else wrongCount += 1
                                     feedbackShown = true
                                 }
                             },
