@@ -22,7 +22,6 @@ private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_S
  *   adb shell am start -n <package>/<activity> --es FIREBASE_APPCHECK_DEBUG_TOKEN <token>
  * ولو مفيش رمز، الـ SDK بيولّد رمزاً خاصاً بكل جهاز ويطبعه في اللوج لتسجيله في Firebase Console.
  */
-private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
 /**
  * Configures Firebase App Check before any Compose UI, ViewModel, or Firebase AI call runs.
@@ -39,8 +38,14 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         }
 
         val app = FirebaseApp.getInstance()
-        val siteKeyResId = context.resources.getIdentifier(RECAPTCHA_SITE_KEY_RES, "string", context.packageName)
-        val siteKey = if (siteKeyResId != 0) context.getString(siteKeyResId).trim() else ""
+        // قراءة مباشرة للمورد (مش بالاسم في وقت التشغيل): القراءة بالاسم بتخلي تصغير الموارد
+        // في نسخة الـ release يشيل recaptcha_site_key، فيبقى المفتاح فاضي ومايتثبتش مزوّد App Check.
+        val siteKey = try {
+            context.getString(com.example.R.string.recaptcha_site_key).trim()
+        } catch (t: Throwable) {
+            Log.e(TAG, "recaptcha_site_key string resource is unavailable", t)
+            ""
+        }
 
         // نسخ الـ APK التي يثبّتها المستخدم تُبنى بـ assembleDebug وتُوقَّع بمفتاح debug،
         // فلا تستطيع اجتياز Play Integrity ولا ينجح معها مزوّد Fraud Defense (reCAPTCHA) في كثير من الأجهزة.
