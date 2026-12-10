@@ -54,11 +54,11 @@ object EnglishPhrasesDatabase {
 
         // Simple Greeting / تحية بسيطة
         add("Hi!", "هاي", "هاي.", sec1, "Simple Greeting / تحية بسيطة")
-        add("Hello!", "هالو", "مرحباً.", sec1, "Simple Greeting / تحية بسيطة")
-        add("Hello there!", "هالو ذير", "أهلاً بك.", sec1, "Simple Greeting / تحية بسيطة")
-        add("Howdy!", "هاودي", "أهلاً.", sec1, "Simple Greeting / تحية بسيطة")
+        add("Hello!", "هالو", "مرحبًا.", sec1, "Simple Greeting / تحية بسيطة")
+        add("Hello there!", "هالو ذير", "أهلًا بك.", sec1, "Simple Greeting / تحية بسيطة")
+        add("Howdy!", "هاودي", "أهلًا.", sec1, "Simple Greeting / تحية بسيطة")
         add("Hey!", "هاي", "هاي.", sec1, "Simple Greeting / تحية بسيطة")
-        add("Yo!", "يو", "أهلاً.", sec1, "Simple Greeting / تحية بسيطة")
+        add("Yo!", "يو", "أهلًا.", sec1, "Simple Greeting / تحية بسيطة")
 
         // General Greetings & Responses / تحية عامة والردود عليها
         add("How are you?", "هاو آر يو؟", "كيف حالك؟", sec1, "General Greetings & Responses / تحية عامة والردود عليها")
@@ -73,8 +73,8 @@ object EnglishPhrasesDatabase {
         add("What's up?", "واتس أب؟", "ما الجديد؟ (غير رسمي)", sec1, "General Greetings & Responses / تحية عامة والردود عليها", "غير رسمي")
         add("What's happening?", "واتس هابنينج؟", "ماذا يحدث؟ (عامية)", sec1, "General Greetings & Responses / تحية عامة والردود عليها", "عامية")
         add("What's going on?", "واتس جوينج أون؟", "ماذا يجري؟ (عامية)", sec1, "General Greetings & Responses / تحية عامة والردود عليها", "عامية")
-        add("Nothing much", "ناثينج ماتش", "لا جديد / ليس كثيراً (رد على What's up)", sec1, "General Greetings & Responses / تحية عامة والردود عليها", "رد على What's up")
-        add("Not a lot", "نوت أ لوت", "ليس كثيراً (رد على What's up)", sec1, "General Greetings & Responses / تحية عامة والردود عليها", "رد على What's up")
+        add("Nothing much", "ناثينج ماتش", "لا جديد / ليس كثيرًا (رد على What's up)", sec1, "General Greetings & Responses / تحية عامة والردود عليها", "رد على What's up")
+        add("Not a lot", "نوت أ لوت", "ليس كثيرًا (رد على What's up)", sec1, "General Greetings & Responses / تحية عامة والردود عليها", "رد على What's up")
 
         // Greeting at certain times / تحيات في أوقات محددة
         add("Good morning.", "جود مورنينج", "صباح الخير (تحية الصباح).", sec1, "Greeting at certain times / تحيات في أوقات محددة")
@@ -85,14 +85,14 @@ object EnglishPhrasesDatabase {
         add("How are you this bright morning?", "هاو آر يو ذيس برايت مورنينج؟", "كيف حالك في هذا الصباح المشرق؟", sec1, "Greeting at certain times / تحيات في أوقات محددة")
 
         // ==========================================
-        // 2. قسم: Exhaustion & Busyness / التعبير عن التعب والإنشغال
+        // 2. قسم: Exhaustion & Busyness / التعبير عن التعب والانشغال
         // ==========================================
-        val sec2 = "2. Exhaustion & Busyness / التعبير عن التعب والإنشغال"
+        val sec2 = "2. Exhaustion & Busyness / التعبير عن التعب والانشغال"
 
         // Ways to Say You're Tired / طرق للتعبير عن الإرهاق
         add("I'm exhausted.", "آيم إجزاوستد", "أنا مرهق.", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق")
-        add("I'm dead tired.", "آيم ديد تايرد", "أنا منهك جداً.", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق")
-        add("I'm pooped.", "آيم بوبد", "أنا تعبان جداً (عامية).", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق", "عامية")
+        add("I'm dead tired.", "آيم ديد تايرد", "أنا منهك جدًا.", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق")
+        add("I'm pooped.", "آيم بوبد", "أنا تعبان جدًا (عامية).", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق", "عامية")
         add("I'm spent.", "آيم سبينت", "أنا مستهلك / تعبان.", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق")
         add("I'm beat.", "آيم بيت", "أنا مرهق للغاية.", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق")
         add("I'm running on fumes.", "آيم رانينج أون فيومز", "أنا طالعة روحي / أعمل بأقل طاقة.", sec2, "Ways to Say You're Tired / طرق للتعبير عن الإرهاق")
@@ -144,7 +144,7 @@ object EnglishPhrasesDatabase {
         add("I work as an English teacher.", "آي وورك أز أن إنجليش تيتشر", "أنا أعمل كمعلم لغة إنجليزية.", sec4, "Introducing Yourself / تقديم نفسك")
         add("Actually, I'm single now.", "أكتشوالي، آيم سينجل ناو", "في الواقع، أنا أعزب الآن.", sec4, "Introducing Yourself / تقديم نفسك")
         add("I'm married and I have 3 kids.", "آيم ماريد أند آي هاف ثري كيدز", "أنا متزوج ولدي 3 أطفال.", sec4, "Introducing Yourself / تقديم نفسك")
-        add("I am 19 years old.", "آي أم ناينتين ييرز أولد", "عمري 19 عاماً.", sec4, "Introducing Yourself / تقديم نفسك")
+        add("I am 19 years old.", "آي أم ناينتين ييرز أولد", "عمري 19 عامًا.", sec4, "Introducing Yourself / تقديم نفسك")
         add("I am a salesman.", "آي أم أ سيلزمان", "أنا رجل مبيعات.", sec4, "Introducing Yourself / تقديم نفسك")
         add("I am an accountant.", "آي أم أن أكاونتانت", "أنا محاسب.", sec4, "Introducing Yourself / تقديم نفسك")
         add("I am a lawyer.", "آي أم أ لوير", "أنا أعمل كمحامٍ.", sec4, "Introducing Yourself / تقديم نفسك")
@@ -183,7 +183,7 @@ object EnglishPhrasesDatabase {
         add("Good to meet you.", "جود تو ميت يو", "جميل أن أقابلك.", sec5, "Responses When Introduced / الردود عند التعارف")
         add("Nice to meet you.", "نايس تو ميت يو", "لطيف أن أقابلك.", sec5, "Responses When Introduced / الردود عند التعارف")
         add("How nice to meet you.", "هاو نايس تو ميت يو", "كم لطيف أن أقابلك.", sec5, "Responses When Introduced / الردود عند التعارف")
-        add("How (very) nice to meet you.", "هاو فيري نايس تو ميت يو", "كم لطيف (جداً) أن أقابلك.", sec5, "Responses When Introduced / الردود عند التعارف")
+        add("How (very) nice to meet you.", "هاو فيري نايس تو ميت يو", "كم لطيف (جدًا) أن أقابلك.", sec5, "Responses When Introduced / الردود عند التعارف")
         add("What a pleasure to meet you.", "وات أ بليجر تو ميت يو", "يالها من سعادة أن أقابلك.", sec5, "Responses When Introduced / الردود عند التعارف")
         add("It's pleasure to have finally met you.", "إتس بليجر تو هاف فاينالي ميت يو", "يالها من سعادة أن أقابلك أخيرًا.", sec5, "Responses When Introduced / الردود عند التعارف")
         add("I'm pleased to make your acquaintance.", "آيم بليزد تو ميك يور أكواينتانس", "سعيد بمعرفتك.", sec5, "Responses When Introduced / الردود عند التعارف")
@@ -218,7 +218,7 @@ object EnglishPhrasesDatabase {
         add("Excuse me.", "إكسكيوز مي", "اسمح لي.", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
         add("Hey!", "هاي", "هاي!", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
         add("Hey, you!", "هاي يو", "هاي أنت!", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
-        add("Yo!", "يو", "أهلاً!", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
+        add("Yo!", "يو", "أهلًا!", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
         add("Look, here!", "لوك هير", "انظر هنا.", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
         add("Listen up!", "ليسن أب", "اسمع.", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
         add("Listen here!", "ليسن هير", "اسمع لي.", sec6, "Getting Someone's Attention / لجذب انتباه شخص")
@@ -238,8 +238,8 @@ object EnglishPhrasesDatabase {
         add("I'm not over the hill yet!", "آيم نوت أوفير ذا هيل ييت!", "لم أصل لسن الشيخوخة بعد.", sec7, "تعبيرات عن العمر")
         add("He's no spring chicken.", "هيز نو سبرينج تشيكن", "إنه ليس شابًا.", sec7, "تعبيرات عن العمر")
         add("She's wise beyond her years.", "شيز وايز بيوند هير ييرز", "إنها شابة ولكنها تتمتع بحكمة شخص أكبر سنًا.", sec7, "تعبيرات عن العمر")
-        add("I'm having a senior moment.", "آيم هافينج أ سينير مومينت", "أعاني من لحظات الشيخوخة (أنسى كثيراً).", sec7, "تعبيرات عن العمر")
-        add("He lived to a ripe old age.", "هي ليفد تو أ رايب أولد إيج", "لقد عاش عمرًا طويلاً.", sec7, "تعبيرات عن العمر")
+        add("I'm having a senior moment.", "آيم هافينج أ سينير مومينت", "أعاني من لحظات الشيخوخة (أنسى كثيرًا).", sec7, "تعبيرات عن العمر")
+        add("He lived to a ripe old age.", "هي ليفد تو أ رايب أولد إيج", "لقد عاش عمرًا طويلًا.", sec7, "تعبيرات عن العمر")
 
         // ==========================================
         // 8. قسم: Business Email / البريد الإلكتروني للأعمال
@@ -253,9 +253,9 @@ object EnglishPhrasesDatabase {
         add("I am writing in reference to...", "آي أم رايتينج إن ريفرينس تو", "أنا أكتب بالإشارة إلى...", sec8, "جسم البريد الإلكتروني")
         add("Could you please look into this...", "كود يو بليز لوك إنتو ذيس", "أرجو أن تنظر في هذا...", sec8, "جسم البريد الإلكتروني")
         add("At your earliest convenience...", "أت يور إيرليست كونفينينس", "في أقرب فرصة ملائمة لك...", sec8, "جسم البريد الإلكتروني")
-        add("Many thanks in advance for your help", "ماني ثانكس إن أدفانس فور يور هيلب", "وشكراً جزيلاً مقدماً لمساعدتكم.", sec8, "خاتمة البريد الإلكتروني")
-        add("Thank you for your help", "ثانك يو فور يور هيلب", "شكراً لكم على مساعدتكم.", sec8, "خاتمة البريد الإلكتروني")
-        add("Thank you for your consideration", "ثانك يو فور يور كونسايدريشن", "شكراً لعنايتكم / لاهتمامكم.", sec8, "خاتمة البريد الإلكتروني")
+        add("Many thanks in advance for your help", "ماني ثانكس إن أدفانس فور يور هيلب", "وشكرًا جزيلًا مقدمًا لمساعدتكم.", sec8, "خاتمة البريد الإلكتروني")
+        add("Thank you for your help", "ثانك يو فور يور هيلب", "شكرًا لكم على مساعدتكم.", sec8, "خاتمة البريد الإلكتروني")
+        add("Thank you for your consideration", "ثانك يو فور يور كونسايدريشن", "شكرًا لعنايتكم / لاهتمامكم.", sec8, "خاتمة البريد الإلكتروني")
 
         // ==========================================
         // 9. قسم: Answering the Telephone / الرد على الهاتف
@@ -270,17 +270,17 @@ object EnglishPhrasesDatabase {
         add("I'll just be a minute.", "آيل جاست بي أ مينيت", "سيستغرق الأمر دقيقة فقط.", sec9, "Mobile Communications / الاتصالات المحمولة")
         add("Sorry, do you mind if I take this?", "سوري، دو يو مايند إف آي تيك ذيس؟", "معذرة، هل تمانع أن أستقبل هذه المكالمة؟", sec9, "Mobile Communications / الاتصالات المحمولة")
         add("I need to take this call.", "آي نيد تو تيك ذيس كول", "يجب أن أستقبل هذه المكالمة.", sec9, "Mobile Communications / الاتصالات المحمولة")
-        add("I just need to send a reply.", "آي جاست نيد تو سيند أ ريبلاي", "يجب أن أرسل رداً فقط.", sec9, "Mobile Communications / الاتصالات المحمولة")
-        add("I need to text her back.", "آي نيد تو تكست هير باك", "يجب أن أرسل لها رداً.", sec9, "Mobile Communications / الاتصالات المحمولة")
+        add("I just need to send a reply.", "آي جاست نيد تو سيند أ ريبلاي", "يجب أن أرسل ردًا فقط.", sec9, "Mobile Communications / الاتصالات المحمولة")
+        add("I need to text her back.", "آي نيد تو تكست هير باك", "يجب أن أرسل لها ردًا.", sec9, "Mobile Communications / الاتصالات المحمولة")
 
         // Residential / هاتف المنزلي
-        add("Hello.", "هالو", "مرحباً.", sec9, "Residential / هاتف المنزلي")
+        add("Hello.", "هالو", "مرحبًا.", sec9, "Residential / هاتف المنزلي")
         add("Adnan residence.", "عدنان ريزيدنس", "منزل عدنان.", sec9, "Residential / هاتف المنزلي")
-        add("Hello, Adnan residence.", "هالو، عدنان ريزيدنس", "مرحباً، منزل عدنان.", sec9, "Residential / هاتف المنزلي")
+        add("Hello, Adnan residence.", "هالو، عدنان ريزيدنس", "مرحبًا، منزل عدنان.", sec9, "Residential / هاتف المنزلي")
         add("Yo (informal).", "يو", "نعم.", sec9, "Residential / هاتف المنزلي")
         add("Yeah (informal).", "ياه", "نعم.", sec9, "Residential / هاتف المنزلي")
         add("Yes.", "يس", "نعم.", sec9, "Residential / هاتف المنزلي")
-        add("Hello, this is Adnan Anter (Speaking).", "هالو، ذيس إز عدنان عنتر سبيكينج", "مرحباً، هذا عدنان عنتر (يتحدث).", sec9, "Residential / هاتف المنزلي")
+        add("Hello, this is Adnan Anter (Speaking).", "هالو، ذيس إز عدنان عنتر سبيكينج", "مرحبًا، هذا عدنان عنتر (يتحدث).", sec9, "Residential / هاتف المنزلي")
         add("Adnan Anter, May I help you?", "عدنان عنتر، ماي آي هيلب يو؟", "هذا عدنان عنتر، هل يمكنني مساعدتك؟", sec9, "Residential / هاتف المنزلي")
         add("Adnan.", "عدنان", "هذا عدنان.", sec9, "Residential / هاتف المنزلي")
 
@@ -299,41 +299,41 @@ object EnglishPhrasesDatabase {
         add("I want to make a withdrawal.", "آي وونت تو ميك أ وذدروال", "أريد أن أسحب بعض النقود.", sec10, "Banking Transactions / المعاملات المصرفية")
         add("How would you like the money?", "هاو وود يو لايك ذا ماني؟", "كيف تود النقود؟", sec10, "Banking Transactions / المعاملات المصرفية")
         add("In tens, please (ten dollar notes).", "إن تينز بليز", "عشرات من فضلك (من فئة العشرة دولار).", sec10, "Banking Transactions / المعاملات المصرفية")
-        add("Could you give me some smaller notes?", "كود يو جيف مي سام سمولر نوتس؟", "هلا أعطيتني أوراقاً نقدية من فئات أصغر؟", sec10, "Banking Transactions / المعاملات المصرفية")
+        add("Could you give me some smaller notes?", "كود يو جيف مي سام سمولر نوتس؟", "هلا أعطيتني أوراقًا نقدية من فئات أصغر؟", sec10, "Banking Transactions / المعاملات المصرفية")
         add("I'd like to pay this in, please.", "آيد لايك تو باي ذيس إن بليز", "أود أن أضع هذه (على حسابي) من فضلك.", sec10, "Banking Transactions / المعاملات المصرفية")
         add("I'd like to pay this cheque in, please.", "آيد لايك تو باي ذيس تشيك إن بليز", "أود أن أدفع هذا الشيك (إلى حسابي) من فضلك.", sec10, "Banking Transactions / المعاملات المصرفية")
-        add("How many days will it take for the cheque to clear?", "هاو ماني دايز ويل إت تيك فور ذا تشيك تو كلير؟", "كم يوماً سيستغرق هذا الشيك لصرفه؟", sec10, "Banking Transactions / المعاملات المصرفية")
+        add("How many days will it take for the cheque to clear?", "هاو ماني دايز ويل إت تيك فور ذا تشيك تو كلير؟", "كم يومًا سيستغرق هذا الشيك لصرفه؟", sec10, "Banking Transactions / المعاملات المصرفية")
         add("Have you got any...? Identification / ID", "هاف يو جوت إني آيدينتيفيكيشن / آي دي؟", "هل لديك أية وثيقة لإثبات الهوية / بطاقة هوية؟", sec10, "Banking Transactions / المعاملات المصرفية")
         add("I've got my... passport / driving licence / ID card.", "آيف جوت ماي باسبورت / درايفينج لايسنس / آي دي كارد", "معي جواز سفري / رخصة السيارة / بطاقة هويتي.", sec10, "Banking Transactions / المعاملات المصرفية")
-        add("Your account's overdrawn.", "يور أكاونتس أوفيردرون", "حسابك فوق حد السحب (سحبت نقوداً أكثر من رصيدك).", sec10, "Banking Transactions / المعاملات المصرفية")
+        add("Your account's overdrawn.", "يور أكاونتس أوفيردرون", "حسابك فوق حد السحب (سحبت نقودًا أكثر من رصيدك).", sec10, "Banking Transactions / المعاملات المصرفية")
         add("I'd like to transfer some money to this account.", "آيد لايك تو ترانسفير سام ماني تو ذيس أكاونت", "أود تحويل بعض النقود إلى هذا الحساب.", sec10, "Banking Transactions / المعاملات المصرفية")
         add("Could you transfer £1000 from my current account to my deposit account?", "كود يو ترانسفير ١٠٠٠ باوند فروم ماي كارنت أكاونت تو ماي ديبوزيت أكاونت؟", "هلا حولت 1000 جنيه من حسابي الحالي إلى حساب الضمان الخاص بي؟", sec10, "Banking Transactions / المعاملات المصرفية")
 
         // Other Services / خدمات أخرى
-        add("I'd like to open an account.", "آيد لايك تو أوبن أن أكاونت", "أود أن أفتح حساباً.", sec10, "Other Services / خدمات أخرى")
-        add("I'd like to open a personal account.", "آيد لايك تو أوبن أ بيرسونال أكاونت", "أود أن أفتح حساباً شخصياً.", sec10, "Other Services / خدمات أخرى")
+        add("I'd like to open an account.", "آيد لايك تو أوبن أن أكاونت", "أود أن أفتح حسابًا.", sec10, "Other Services / خدمات أخرى")
+        add("I'd like to open a personal account.", "آيد لايك تو أوبن أ بيرسونال أكاونت", "أود أن أفتح حسابًا شخصيًا.", sec10, "Other Services / خدمات أخرى")
         add("I'd like to open a business account.", "آيد لايك تو أوبن أ بيزنس أكاونت", "أود أن أفتح حساب عمل.", sec10, "Other Services / خدمات أخرى")
-        add("Could you tell me my balance, please?", "كود يو تيل مي ماي بالانس بليز؟", "هل تستطيع أن تخبرني ما ميزانيتي من فضلك؟", sec10, "Other Services / خدمات أخرى")
+        add("Could you tell me my balance, please?", "كود يو تيل مي ماي بالانس بليز؟", "هل تستطيع أن تخبرني ما رصيدي من فضلك؟", sec10, "Other Services / خدمات أخرى")
 
         // ==========================================
         // 11. قسم: Talking to the Boss / التحدث إلى المدير
         // ==========================================
         val sec11 = "11. Talking to the Boss / التحدث إلى المدير"
 
-        // Talking to the Boss / التحدث إلى الرئيس
-        add("Do you want to review my project?", "دو يو وونت تو ريفيو ماي بروجيكت؟", "هل تريد مراجعة مشروعي؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("I completed the assignment.", "آي كومبليتد ذا أساينمنت", "لقد أكملت المهمة للتو.", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("Do you want to review it?", "دو يو وونت تو ريفيو إت؟", "هل أردت مراجعتها؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("This is my first project and I was wondering if you could review it real quick.", "ذيس إز ماي فيرست بروجيكت أند آي واز واندرينج إف يو كود ريفيو إت ريل كويك", "هذا مشروعي الأول وكنت أتساءل إن كان بإمكانك مراجعته بسرعة؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("I think I covered all the bases, but could you do a quick check?", "آي ثينك آي كافرد أول ذا بيسز، بت كود يو دو أ كويك تشيك؟", "أعتقد أنني غطيت كل القواعد / الأساسيات، ولكن هل يمكنك أن تقوم بمراجعة سريعة؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("Adnan, can we set up a time to discuss my progress so far?", "عدنان، كان وي سيت أب أ تايم تو ديسكاس ماي بروجريس سو فار؟", "مرحباً يا عدنان، هل يمكننا تحديد وقت لمناقشة التقدم الذي أحرزته حتى الآن؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("I was wondering if we can meet to discuss how I am doing.", "آي واز واندرينج إف وي كان ميت تو ديسكاس هاو آي أم دوينج", "كنت أتساءل إذا كان بإمكاننا أن نلتقي لمناقشة أدائي بالعمل.", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("Can I get some feedback on my performance?", "كان آي جيت سام فيدباك أون ماي بيرفورمانس؟", "هل يمكنني الحصول على بعض التقييم على أدائي؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("Where do you think I need to improve?", "وير دو يو ثينك آي نيد تو إمبروف؟", "في أي جانب تعتقد أنني بحاجة إلى التحسن؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
-        add("What areas do you think I should work on?", "وات إيرياز دو يو ثينك آي شود وورك أون؟", "ما هي المناطق التي يجب أن أعمل عليها؟", sec11, "Talking to the Boss / التحدث إلى الرئيس")
+        // Talking to the Boss / التحدث إلى المدير
+        add("Do you want to review my project?", "دو يو وونت تو ريفيو ماي بروجيكت؟", "هل تريد مراجعة مشروعي؟", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("I completed the assignment.", "آي كومبليتد ذا أساينمنت", "لقد أكملت المهمة للتو.", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("Do you want to review it?", "دو يو وونت تو ريفيو إت؟", "هل أردت مراجعتها؟", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("This is my first project and I was wondering if you could review it real quick.", "ذيس إز ماي فيرست بروجيكت أند آي واز واندرينج إف يو كود ريفيو إت ريل كويك", "هذا مشروعي الأول وكنت أتساءل إن كان بإمكانك مراجعته بسرعة؟", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("I think I covered all the bases, but could you do a quick check?", "آي ثينك آي كافرد أول ذا بيسز، بت كود يو دو أ كويك تشيك؟", "أعتقد أنني غطيت كل القواعد / الأساسيات، ولكن هل يمكنك أن تقوم بمراجعة سريعة؟", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("Adnan, can we set up a time to discuss my progress so far?", "عدنان، كان وي سيت أب أ تايم تو ديسكاس ماي بروجريس سو فار؟", "مرحبًا يا عدنان، هل يمكننا تحديد وقت لمناقشة التقدم الذي أحرزته حتى الآن؟", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("I was wondering if we can meet to discuss how I am doing.", "آي واز واندرينج إف وي كان ميت تو ديسكاس هاو آي أم دوينج", "كنت أتساءل إذا كان بإمكاننا أن نلتقي لمناقشة أدائي بالعمل.", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("Can I get some feedback on my performance?", "كان آي جيت سام فيدباك أون ماي بيرفورمانس؟", "هل يمكنني الحصول على بعض التقييم على أدائي؟", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("Where do you think I need to improve?", "وير دو يو ثينك آي نيد تو إمبروف؟", "في أي جانب تعتقد أنني بحاجة إلى التحسن؟", sec11, "Talking to the Boss / التحدث إلى المدير")
+        add("What areas do you think I should work on?", "وات إيرياز دو يو ثينك آي شود وورك أون؟", "ما هي المناطق التي يجب أن أعمل عليها؟", sec11, "Talking to the Boss / التحدث إلى المدير")
 
         // Asking for More Work / طلب المزيد من العمل
-        add("Mark, I finished all my weekly duties already. Do you have more work I can do?", "مارك، آي فينيشد أول ماي ويكلي ديوتيز أولريدي. دو يو هاف مور وورك آي كان دو؟", "مرحباً مارك، أنهيت جميع واجباتي الأسبوعية بالفعل. هل لديك المزيد من العمل يمكنني القيام به؟", sec11, "Asking for More Work / طلب المزيد من العمل")
+        add("Mark, I finished all my weekly duties already. Do you have more work I can do?", "مارك، آي فينيشد أول ماي ويكلي ديوتيز أولريدي. دو يو هاف مور وورك آي كان دو؟", "مرحبًا مارك، أنهيت جميع واجباتي الأسبوعية بالفعل. هل لديك المزيد من العمل يمكنني القيام به؟", sec11, "Asking for More Work / طلب المزيد من العمل")
         add("I've been completing my work early on a regular basis. Can I have more responsibilities?", "آيف بين كومبليتينج ماي وورك إيرلي أون أ ريجولار بيسز. كان آي هاف مور ريسبونسبيليتيز؟", "لقد كنت أكمل عملي في وقت مبكر على أساس منتظم. هل يمكنني الحصول على المزيد من المسؤوليات؟", sec11, "Asking for More Work / طلب المزيد من العمل")
 
         return list

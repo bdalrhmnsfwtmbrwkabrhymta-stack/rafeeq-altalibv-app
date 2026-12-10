@@ -457,7 +457,7 @@ fun BookTrainerScreen(
                                         onValueChange = { bookNameInput = it },
                                         placeholder = {
                                             Text(
-                                                text = "مثلاً: كتاب العلوم — تانية إعدادي",
+                                                text = "مثلًا: كتاب العلوم — تانية إعدادي",
                                                 fontFamily = DisplayArabicFontFamily,
                                                 fontSize = 15.sp
                                             )
@@ -533,7 +533,7 @@ fun BookTrainerScreen(
                                         textAlign = TextAlign.Center
                                     )
                                     Text(
-                                        text = "ارفع كتاب PDF أو صوّر صفحاته، أو اختر كتاباً من المكتبة المدمجة بالأسفل.",
+                                        text = "ارفع كتاب PDF أو صوّر صفحاته، أو اختر كتابًا من المكتبة المدمجة بالأسفل.",
                                         fontFamily = DisplayArabicFontFamily,
                                         fontSize = 12.5.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -738,7 +738,7 @@ fun BookTrainerScreen(
                 onDismissRequest = { showOfflineLibraryPickerDialog = false },
                 title = {
                     Text(
-                        text = "📚 اختر كتاباً من مكتبتك الأوفلاين",
+                        text = "📚 اختر كتابًا من مكتبتك الأوفلاين",
                         fontFamily = DisplayArabicFontFamily,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -1731,7 +1731,7 @@ private fun TrainedBookLessonsStudyWorkspace(
                                             )
                                             Toast.makeText(
                                                 context,
-                                                "تم حفظ الملزمة تلقائياً في «اللي عملته في التطبيق» داخل شنطتي 🎒✅",
+                                                "تم حفظ الملزمة تلقائيًا في «اللي عملته في التطبيق» داخل شنطتي 🎒✅",
                                                 Toast.LENGTH_LONG
                                             ).show()
                                             onNavigateToShantaty()

@@ -18,7 +18,7 @@ enum class EnglishLevelCategory(
         nameAr = "الحروف والأصوات التأسيسية",
         nameEn = "Alphabet & Phonics",
         badgeIcon = "🔤",
-        descriptionAr = "المستوى التأسيسي من الصفر تماماً: يركز على إتقان أشكال الحروف الإنجليزية الكبيرة والصغيرة (A-Z)، والأصوات الساكنة والمتحركة (Vowels)، وقراءة الكلمات المكونة من 3 حروف.",
+        descriptionAr = "المستوى التأسيسي من الصفر تمامًا: يركز على إتقان أشكال الحروف الإنجليزية الكبيرة والصغيرة (A-Z)، والأصوات الساكنة والمتحركة (Vowels)، وقراءة الكلمات المكونة من 3 حروف.",
         startingPointAr = "البدء من الصفر بتعلم الحروف وكتابتها (درس حرف A والأبجدية)"
     ),
     A1(
@@ -240,7 +240,7 @@ object EnglishPlacementTestData {
             levelCategory = EnglishLevelCategory.A1,
             questionTitle = "ما معنى التحية اليومية: Good morning؟",
             questionSub = "Good morning!",
-            options = listOf("صباح الخير", "مساء الخير", "تصبح على خير", "أهلاً بك"),
+            options = listOf("صباح الخير", "مساء الخير", "تصبح على خير", "أهلًا بك"),
             correctAnswer = "صباح الخير",
             explanationArabic = "Good morning هي التحية الصباحية وتعني صباح الخير."
         ),
@@ -273,7 +273,7 @@ object EnglishPlacementTestData {
             questionSub = "The train arrives ___ 5 o'clock.",
             options = listOf("at", "on", "in", "to"),
             correctAnswer = "at",
-            explanationArabic = "حرف الجر at يستخدم دائماً مع الساعات والأوقات الدقيقة."
+            explanationArabic = "حرف الجر at يستخدم دائمًا مع الساعات والأوقات الدقيقة."
         ),
         PlacementQuestion(
             id = 20,
@@ -298,7 +298,7 @@ object EnglishPlacementTestData {
             levelCategory = EnglishLevelCategory.A2,
             questionTitle = "ما معنى جملة الطلب بأدب:",
             questionSub = "Can you help me please?",
-            options = listOf("هل يمكنك مساعدتي من فضلك؟", "هل تريد مساعدة؟", "أنا أساعدك الآن", "شكراً على المساعدة"),
+            options = listOf("هل يمكنك مساعدتي من فضلك؟", "هل تريد مساعدة؟", "أنا أساعدك الآن", "شكرًا على المساعدة"),
             correctAnswer = "هل يمكنك مساعدتي من فضلك؟",
             explanationArabic = "Can you help me please هي صيغة مهذبة لطلب المساعدة."
         ),
@@ -314,11 +314,11 @@ object EnglishPlacementTestData {
         PlacementQuestion(
             id = 24,
             levelCategory = EnglishLevelCategory.A2,
-            questionTitle = "اختر الكلمة التي تعني: دائماً (Adverb of frequency):",
+            questionTitle = "اختر الكلمة التي تعني: دائمًا (Adverb of frequency):",
             questionSub = "",
             options = listOf("Always", "Never", "Sometimes", "Rarely"),
             correctAnswer = "Always",
-            explanationArabic = "كلمة Always تعني دائماً (نسبة 100%)."
+            explanationArabic = "كلمة Always تعني دائمًا (نسبة 100%)."
         ),
 
         // =========================================================================
@@ -376,7 +376,7 @@ object EnglishPlacementTestData {
             questionSub = "She avoided ___ with him.",
             options = listOf("arguing", "to argue", "argue", "argued"),
             correctAnswer = "arguing",
-            explanationArabic = "الفعل avoid يتبعه دائماً اسم الفعل بصيغة Gerund (verb + ing)."
+            explanationArabic = "الفعل avoid يتبعه دائمًا اسم الفعل بصيغة Gerund (verb + ing)."
         ),
         PlacementQuestion(
             id = 31,
@@ -399,7 +399,7 @@ object EnglishPlacementTestData {
             questionSub = "That test was a piece of cake!",
             options = listOf("أمر سهل للغاية", "قطعة كعك شهية", "موقف صعب ومعقد", "وقت الاستراحة"),
             correctAnswer = "أمر سهل للغاية",
-            explanationArabic = "تعبير Piece of cake هو Idiom إنجليزي شهير يعني أن الأمر سهل جداً وبسيط."
+            explanationArabic = "تعبير Piece of cake هو Idiom إنجليزي شهير يعني أن الأمر سهل جدًا وبسيط."
         ),
 
         // =========================================================================
@@ -448,7 +448,7 @@ object EnglishPlacementTestData {
             questionSub = "She hardly ever complains, ___?",
             options = listOf("does she?", "doesn't she?", "is she?", "isn't she?"),
             correctAnswer = "does she?",
-            explanationArabic = "كلمة Hardly تعطي معنى النفي للجملة، ولذلك يكون السؤال المذيل مثبتاً (does she?)."
+            explanationArabic = "كلمة Hardly تعطي معنى النفي للجملة، ولذلك يكون السؤال المذيل مثبتًا (does she?)."
         ),
         PlacementQuestion(
             id = 38,
@@ -466,7 +466,7 @@ object EnglishPlacementTestData {
             questionSub = "He was reluctant to share his secret.",
             options = listOf("متردد أو غير راغب", "متحمس وشغوف", "واثق من قدراته", "سريع الغضب"),
             correctAnswer = "متردد أو غير راغب",
-            explanationArabic = "كلمة Reluctant تعني متردداً أو كاره وغير راغب في فعل شيء (Unwilling)."
+            explanationArabic = "كلمة Reluctant تعني مترددًا أو كاره وغير راغب في فعل شيء (Unwilling)."
         ),
         PlacementQuestion(
             id = 40,
@@ -564,7 +564,7 @@ object EnglishPlacementTestData {
             EnglishLevelCategory.LETTERS -> "بناءً على نتيجتك، يوصى بالبدء مباشرة من مرحلة الحروف والأصوات الأبجدية (حرف A والأصوات الأساسية) لتثبيت مخارج الحروف وأشكالها."
             EnglishLevelCategory.A1 -> "أحسنت! أتقنت الحروف بنجاح. ستبدأ الآن من مرحلة A1 لبناء المفردات وتكوين أولى جملك المفيدة."
             EnglishLevelCategory.A2 -> "ممتاز! تم تجاوز مرحلتي الحروف وA1 وفتح المستوى A2 لك لتبدأ المحادثات والروتين اليومي وأزمنة الماضي."
-            EnglishLevelCategory.B1 -> "مستوى رائع جداً! تم فتح المستويات التأسيسية بالكامل، ومستواك المعتمد هو B1 المتوسط لبناء الجمل المعقدة والطلاقة."
+            EnglishLevelCategory.B1 -> "مستوى رائع جدًا! تم فتح المستويات التأسيسية بالكامل، ومستواك المعتمد هو B1 المتوسط لبناء الجمل المعقدة والطلاقة."
             EnglishLevelCategory.B2 -> "ما شاء الله! مستواك متقدم (B2)، تم فتح جميع المراحل والوحدات المتقدمة لتطوير المحادثة والطلاقة الشاملة."
         }
 

@@ -91,7 +91,7 @@ object EnglishA1Curriculum {
                             exercisePrompt = "I ___ from Egypt. I ___ a student.",
                             exerciseHint = "الاتنين مع I",
                             expectedAnswer = "am am",
-                            explanationOnWrong = "مع I بنستخدم am دايماً، مفيش استثناء."
+                            explanationOnWrong = "مع I بنستخدم am دايمًا، مفيش استثناء."
                         )
                     )
                 ),
