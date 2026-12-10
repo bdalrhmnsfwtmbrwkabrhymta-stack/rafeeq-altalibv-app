@@ -257,6 +257,7 @@ fun EnglishLearningDashboardScreen(
                 when (screenState) {
                     is EnglishSubScreen.Dashboard -> {
                         DashboardContent(
+                            lessonsCompleted = lessonsCompleted,
                             exercisesDone = exercisesDone,
                             reviewDue = reviewDueCount,
                             mistakesOpen = mistakesOpenCount,
@@ -519,7 +520,8 @@ fun DashboardContent(
     onOpenA1Lesson: (String) -> Unit,
     exercisesDone: Int = 0,
     reviewDue: Int = 0,
-    mistakesOpen: Int = 0
+    mistakesOpen: Int = 0,
+    lessonsCompleted: Int = 0
 ) {
     val levels = listOf(
         "غير محدد (ابدأ بتحديد مستواك) 🎯",
@@ -533,10 +535,13 @@ fun DashboardContent(
     // أول درس حقيقي في منهج A1، الأرقام اللي بتظهر في الكارت جاية من الدرس نفسه
     val firstA1Lesson = com.example.domain.english.EnglishA1Curriculum.UNITS
         .firstOrNull()?.lessons?.firstOrNull()
+    // التقدم الحقيقي: عدد الدروس اللي خلصها من دروس مسار A1 نفسه
+    val totalA1Lessons = com.example.domain.english.EnglishA1Curriculum.UNITS.sumOf { it.lessons.size }
+    val doneLessons = if (totalA1Lessons > 0) lessonsCompleted.coerceIn(0, totalA1Lessons) else 0
     val progressLabel = if (userLevelCode == 0) {
         "اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 عبر 40 سؤالاً"
     } else {
-        "نسبة النجاح: $userProgressPercentage% • المراحل والوحدات مفتوحة وفق مستواك"
+        "خلصت $doneLessons من $totalA1Lessons درس في مسار A1 • نتيجة اختبار تحديد المستوى: $userProgressPercentage%"
     }
 
     LazyColumn(
@@ -603,7 +608,10 @@ fun DashboardContent(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
-                        progress = { if (userLevelCode == 0) 0.05f else userProgressPercentage / 100f },
+                        progress = {
+                            if (userLevelCode == 0 || totalA1Lessons == 0) 0f
+                            else doneLessons.toFloat() / totalA1Lessons.toFloat()
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
