@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+  # نسخة release كل ساعتين من غير ما نعمل كوميت [release]،
+  # عشان يبقى عندنا أرتيفاكت جاهز من الشجرة الحالية في أي وقت.
+  schedule:
+    - cron: "0 */2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -316,7 +320,10 @@ jobs:
   build-release-apk:
     # The shrunk release build costs ~30 minutes of runner time. It now runs only when
     # the commit asks for it, so ordinary pushes during the night do not queue behind it.
-    if: contains(github.event.head_commit.message, '[release]')
+    # release بيتبني كل ساعتين بالـ schedule، أو لما كوميت يطلب [release].
+    if: |
+      github.event_name == 'schedule' ||
+      contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     env:
       KEYSTORE_PATH: ./debug.keystore
@@ -523,8 +530,9 @@ jobs:
           gh release create "$TAG" splash-shots-${{ matrix.api-level }}.zip --title "Splash shots API ${{ matrix.api-level }} #${GITHUB_RUN_NUMBER}" --notes "Launch moment screenshots: system splash frame, first app frame, late frame." || gh release upload "$TAG" splash-shots-${{ matrix.api-level }}.zip --clobber
 
   ui-walk:
-    # The walk costs an emulator boot plus a 25-minute walk, so it runs when a commit
-    # asks for it ([walk] or [release]) or when someone starts the workflow by hand.
+    # The walk costs an emulator boot plus a 25-minute walk. It runs at milestones, not on
+    # every commit: mark a commit [walk] only when it makes the games renderable or fixes a
+    # crash, otherwise let the milestone runs (evening, morning, frozen tree) carry it.
     if: |
       github.event_name == 'workflow_dispatch' ||
       contains(github.event.head_commit.message, '[walk]') ||
