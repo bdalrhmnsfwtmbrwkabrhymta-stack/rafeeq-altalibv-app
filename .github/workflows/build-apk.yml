@@ -445,3 +445,14 @@ jobs:
         if: always()
         run: |
           if [ -f walk-output/report.md ]; then cat walk-output/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Publish the walk report as a release asset
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          if [ ! -d walk-output ]; then echo "no walk output to publish"; exit 0; fi
+          zip -r ui-walk.zip walk-output > /dev/null
+          TAG="ui-walk-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" ui-walk.zip --title "UI walk #${GITHUB_RUN_NUMBER}" --notes "Automated button walk: report.md plus one screenshot per screen and per press." ||             gh release upload "$TAG" ui-walk.zip --clobber
