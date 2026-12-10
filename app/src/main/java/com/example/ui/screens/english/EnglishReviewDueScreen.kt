@@ -52,10 +52,22 @@ fun EnglishReviewDueScreen(
     val totalItems = EnglishReviewDueData.ITEMS_80.size
     val currentItem = EnglishReviewDueData.ITEMS_80.getOrElse(currentIndex) { EnglishReviewDueData.ITEMS_80[0] }
 
-    var isListening by remember { mutableStateOf(false) }
     var recognitionFeedback by remember { mutableStateOf<String?>(null) }
     var showHintDialog by remember { mutableStateOf(false) }
     var isSuccessByVoice by remember { mutableStateOf(false) }
+
+    // مايك حقيقي: بيتأكد من الخدمة والإذن، وبيقيّم اللي اتسمع فعلاً
+    val speech = rememberEnglishSpeech { spoken ->
+        val score = pronunciationScore(currentItem.englishSentence, spoken)
+        if (score >= 70) {
+            isSuccessByVoice = true
+            recognitionFeedback = "سمعناك: «$spoken» — تطابق $score٪. اضغط «فهمت» وهات اللي بعده."
+        } else {
+            isSuccessByVoice = false
+            recognitionFeedback = "سمعناك: «$spoken» — تطابق $score٪. اسمع الجملة تاني وجرب."
+            onRecordMistake("نطق: ${currentItem.englishSentence}")
+        }
+    }
 
     val progress = (currentIndex + 1) / totalItems.toFloat()
 
@@ -343,37 +355,13 @@ fun EnglishReviewDueScreen(
         // Bottom Big Purple Button "اتكلم 🎙" matching Screenshot 3
         Button(
             onClick = {
-                if (!isListening) {
-                    isListening = true
-                    recognitionFeedback = "🎙 جاري الاستماع لنطقك بالإنجليزية..."
-                    coroutineScope.launch {
-                        delay(2200) // Simulate voice capture & evaluation
-                        val recognizedText = currentItem.englishSentence
-                        val similarity = EnglishReviewDueData.calculateSpeechSimilarity(recognizedText, currentItem.englishSentence)
-                        isListening = false
-                        if (similarity >= 0.75f) {
-                            isSuccessByVoice = true
-                            recognitionFeedback = "نطق ممتاز بنسبة ${(similarity * 100).toInt()}%! 🎉"
-                            Toast.makeText(context, "أحسنت! نطق صحيح ومطابق 👏", Toast.LENGTH_SHORT).show()
-                            delay(1000)
-                            if (currentIndex < totalItems - 1) {
-                                onNextItem(currentIndex + 1)
-                            } else {
-                                Toast.makeText(context, "اكتملت كافة مراجعات الـ 80 جملة بنجاح! 🏆", Toast.LENGTH_LONG).show()
-                                onNavigateBack()
-                            }
-                        } else {
-                            isSuccessByVoice = false
-                            recognitionFeedback = "النطق كان مختلفاً، تمت إضافة الجملة إلى أخطائك وبطاقات المراجعة."
-                            onRecordMistake("خطأ في نطق '${currentItem.englishSentence}'")
-                        }
-                    }
-                }
+                if (speech.isListening) speech.stop() else speech.start()
             },
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isListening) Color(0xFF10B981) else Color(0xFF6C5CE7)
+                containerColor = if (speech.isListening) Color(0xFF10B981) else Color(0xFF6C5CE7)
             ),
             shape = RoundedCornerShape(16.dp),
+            enabled = speech.serviceAvailable,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 20.dp)
@@ -382,7 +370,7 @@ fun EnglishReviewDueScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (isListening) "جاري الاستماع... 🎧" else "اتكلم",
+                    text = if (speech.isListening) "جاري الاستماع... 🎧" else "اتكلم",
                     fontSize = 16.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -395,6 +383,31 @@ fun EnglishReviewDueScreen(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+
+        if (!speech.serviceAvailable) {
+            Text(
+                text = SPEECH_NO_SERVICE_MESSAGE,
+                fontSize = 12.5.sp,
+                lineHeight = 22.sp,
+                color = Color(0xFF9A3412),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+            )
+        }
+        speech.errorMessage?.let { message ->
+            Text(
+                text = message,
+                fontSize = 12.5.sp,
+                lineHeight = 22.sp,
+                color = Color(0xFF9A3412),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+            )
         }
     }
 }
