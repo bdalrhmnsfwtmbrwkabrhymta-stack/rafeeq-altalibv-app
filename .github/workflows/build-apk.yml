@@ -340,7 +340,55 @@ jobs:
           gradle-version: "9.3.1"
 
       - name: Build release APK signed with the repository keystore
-        run: gradle :app:assembleRelease --stacktrace --no-daemon
+        run: |
+          set +e
+          gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-release.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            {
+              echo ""
+              echo "## Release build errors"
+              echo '```'
+              grep -E "^e: |error:|What went wrong|Execution failed|> Task .*FAILED|Caused by:|R8|Missing class" /tmp/gradle-release.log | head -80 || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
+          fi
+
+      - name: Keep the release log for the failure report
+        if: always()
+        run: |
+          cp /tmp/gradle-release.log /tmp/release-log-kept.log 2>/dev/null || true
+
+      - name: Publish release build errors into the repository
+        if: failure()
+        run: |
+          set +e
+          if [ -f /tmp/gradle-release.log ]; then
+            {
+              echo "# Release build failure report"
+              echo ""
+              echo "Commit: ${GITHUB_SHA}"
+              echo ""
+              echo '```'
+              grep -E "^e: |error:|What went wrong|Execution failed|> Task .*FAILED|Caused by:|R8|Missing class" /tmp/gradle-release.log | head -100
+              echo '```'
+            } > BUILD_ERROR.md
+            git config user.email "ci@rafeeq.local"
+            git config user.name "rafeeq ci"
+            git add BUILD_ERROR.md
+            git commit -m "ci: release build error report [skip ci]" || true
+            git pull --rebase --autostash || true
+            git push || true
+          fi
+
+      - name: Upload the release build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-log
+          path: /tmp/gradle-release.log
+          if-no-files-found: warn
 
       - name: Prepare release asset
         id: prepare_asset
@@ -369,6 +417,7 @@ jobs:
           echo "asset_path=${ASSET_PATH}" >> "$GITHUB_OUTPUT"
           echo "asset_name=${ASSET_FILENAME}" >> "$GITHUB_OUTPUT"
           echo "Release APK bytes: $(stat -c%s "$ASSET_PATH")"
+          echo "Release APK sha256: $(sha256sum "$ASSET_PATH" | cut -d' ' -f1)"
 
       - name: Publish release APK to GitHub Releases
         continue-on-error: true
@@ -396,6 +445,12 @@ jobs:
           echo "Published $ASSET_NAME as $RELEASE_TAG"
 
   ui-walk:
+    # The walk costs an emulator boot plus a 25-minute walk, so it runs when a commit
+    # asks for it ([walk] or [release]) or when someone starts the workflow by hand.
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '[walk]') ||
+      contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     needs: build-debug-apk
     timeout-minutes: 75
