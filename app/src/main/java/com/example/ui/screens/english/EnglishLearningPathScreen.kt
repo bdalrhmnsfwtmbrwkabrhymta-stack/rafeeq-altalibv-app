@@ -3,227 +3,97 @@ package com.example.ui.screens.english
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-data class LearningPathUnitItem(
-    val id: String,
-    val title: String,
-    val isUnlocked: Boolean,
-    val statusText: String, // e.g. "الأنسب دلوقتي", "بدأت فيه", "مقفول"
-    val progressPercentage: Int, // e.g. 80, 94, 100, 0
-    val prerequisiteText: String = "",
-    val isRecommendedNow: Boolean = false
-)
-
-data class LearningPathSection(
-    val sectionTitle: String,
-    val badgeLabel: String,
-    val badgeColor: Color,
-    val hasPlacementTest: Boolean = true,
-    val units: List<LearningPathUnitItem>
-)
+import com.example.domain.english.A1Lesson
+import com.example.domain.english.A1Unit
+import com.example.domain.english.EnglishA1Curriculum
+import com.example.domain.english.EnglishProgressRepository
 
 /**
- * Full Hierarchical Learning Path Screen matching Screenshot 7
+ * مسار التعلم في قسم الإنجليزية.
+ *
+ * كل وحدة وكل درس في الشاشة دي موجودين فعلاً في منهج A1 (EnglishA1Curriculum)،
+ * والضغط على درس بيفتح الدرس نفسه. الأرقام كلها محسوبة من الدروس المخلّصة
+ * المحفوظة على السيرفر، مفيش نسبة مزينة ولا وحدة ملهاش محتوى.
  */
+
+private val Ink = Color(0xFF1E1B4B)
+private val Muted = Color(0xFF64748B)
+private val Accent = Color(0xFF7C5CFC)
+private val AccentSoft = Color(0xFFEDE9FE)
+private val DoneGreen = Color(0xFF0F7A54)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EnglishLearningPathScreen(
-    userLevelCode: Int,
     onNavigateBack: () -> Unit,
-    onSelectUnit: (String) -> Unit,
+    onOpenLesson: (String) -> Unit,
     onStartPlacementTest: () -> Unit
 ) {
+    val context = LocalContext.current
+    val repository = remember(context) { EnglishProgressRepository(context) }
+    var completedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var loading by remember { mutableStateOf(true) }
+    var expandedUnitId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        val profile = repository.loadProfile()
+        completedIds = profile?.completedLessonIds?.toSet() ?: emptySet()
+        loading = false
+    }
+
+    val units = EnglishA1Curriculum.UNITS
+    val totalLessons = units.sumOf { it.lessons.size }
+    val doneLessons = units.sumOf { unit -> unit.lessons.count { it.id in completedIds } }
+    val nextLesson = units.flatMap { it.lessons }.firstOrNull { it.id !in completedIds }
+
     val purpleGradient = Brush.verticalGradient(
         colors = listOf(Color(0xFFF9F7FF), Color(0xFFF4F0FF), Color(0xFFFFFFFF))
     )
-
-    // Build the exact sections from Screenshot 7
-    val sections = remember(userLevelCode) {
-        listOf(
-            // 1. أول خطوة (مبتدئ تماماً)
-            LearningPathSection(
-                sectionTitle = "أول خطوة",
-                badgeLabel = "مبتدئ تماماً",
-                badgeColor = Color(0xFFC084FC),
-                units = listOf(
-                    LearningPathUnitItem("letter_a", "حرف A", true, "الأنسب دلوقتي", 0, isRecommendedNow = true),
-                    LearningPathUnitItem("letter_b", "حرف B", true, "مفتوح", 0),
-                    LearningPathUnitItem("letter_c", "حرف C", true, "مفتوح", 0),
-                    LearningPathUnitItem("letter_sounds", "أصوات الحروف", true, "مفتوح", 0),
-                    LearningPathUnitItem("first_words", "أول تلات كلمات", true, "مفتوح", 0)
-                )
-            ),
-            // 2. أنا وإنت (ما قبل A1)
-            LearningPathSection(
-                sectionTitle = "أنا وإنت",
-                badgeLabel = "ما قبل A1",
-                badgeColor = Color(0xFF818CF8),
-                units = listOf(
-                    LearningPathUnitItem("pronoun_i", "الضمير I", true, "مفتوح", 0),
-                    LearningPathUnitItem("pronoun_you", "الضمير You", true, "مفتوح", 0),
-                    LearningPathUnitItem("am_with_i", "am مع I", true, "مفتوح", 0),
-                    LearningPathUnitItem("are_with_you", "are مع You", true, "مفتوح", 0),
-                    LearningPathUnitItem("first_sentence", "أول جملة", true, "مفتوح", 0)
-                )
-            ),
-            // 3. قواعد A1 (A1)
-            LearningPathSection(
-                sectionTitle = "قواعد A1",
-                badgeLabel = "A1",
-                badgeColor = Color(0xFF34D399),
-                units = listOf(
-                    LearningPathUnitItem("subject_pronouns", "ضمائر الفاعل", true, "مفتوح", 0),
-                    LearningPathUnitItem("is_with_he_she", "is مع هو وهي", true, "مفتوح", 0),
-                    LearningPathUnitItem("negation_be", "النفي مع be", true, "مفتوح", 0),
-                    LearningPathUnitItem("question_be", "السؤال مع be", true, "مفتوح", 0),
-                    LearningPathUnitItem("a_and_an", "a و an", true, "مفتوح", 0),
-                    LearningPathUnitItem("plurals", "الجمع", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: a و an"),
-                    LearningPathUnitItem("that_and_this", "that و this", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: is مع هو وهي، الجمع"),
-                    LearningPathUnitItem("has_and_have", "has و have", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: ضمائر الفاعل"),
-                    LearningPathUnitItem("present_simple", "المضارع البسيط", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: ضمائر الفاعل"),
-                    LearningPathUnitItem("s_he_she", "الـ s مع هو وهي", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: المضارع البسيط، is مع هو وهي"),
-                    LearningPathUnitItem("negation_dont_doesnt", "النفي: don't / doesn't", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: الـ s مع هو وهي"),
-                    LearningPathUnitItem("question_do_does", "السؤال: Do / Does", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: النفي: don't / doesn't"),
-                    LearningPathUnitItem("possessives", "الملكية: my, his, her", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: ضمائر الفاعل"),
-                    LearningPathUnitItem("there_is_are", "there is / there are", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: is مع هو وهي، الجمع"),
-                    LearningPathUnitItem("modal_can", "can: أقدر", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: المضارع البسيط"),
-                    LearningPathUnitItem("prepositions_place", "حروف الجر للمكان", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: there is / there are"),
-                    LearningPathUnitItem("translate_a1_sentences", "ترجم جمل A1", true, "مفتوح", 0)
-                )
-            ),
-            // 4. نطق A1
-            LearningPathSection(
-                sectionTitle = "نطق A1",
-                badgeLabel = "A1",
-                badgeColor = Color(0xFFF472B6),
-                units = listOf(
-                    LearningPathUnitItem("pronounce_b_p", "b و p", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_v_f", "v و f", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_th_s", "(th) ث و s", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_th_d", "(th) ذ و d", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_sheep_ship", "sheep و ship", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_bed_bad", "bed و bad", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_ch_sh", "ch و sh", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_ng", "ng في الآخر", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف"),
-                    LearningPathUnitItem("pronounce_r_l", "r و l", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أصوات الحروف")
-                )
-            ),
-            // 5. استماع A1
-            LearningPathSection(
-                sectionTitle = "استماع A1",
-                badgeLabel = "A1",
-                badgeColor = Color(0xFF38BDF8),
-                units = listOf(
-                    LearningPathUnitItem("listening_numbers_time", "أرقام ووقت بالسمع", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أول جملة"),
-                    LearningPathUnitItem("listening_dictation", "إملاء جمل قصيرة", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: أول جملة"),
-                    LearningPathUnitItem("listening_short_dialogue", "حوار قصير", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: إملاء جمل قصيرة"),
-                    LearningPathUnitItem("listening_directions", "اتجاهات", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: حوار قصير، حروف الجر للمكان"),
-                    LearningPathUnitItem("listening_normal_speed", "سرعة عادية", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: حوار قصير")
-                )
-            ),
-            // 6. تحدث A1
-            LearningPathSection(
-                sectionTitle = "تحدث A1",
-                badgeLabel = "A1",
-                badgeColor = Color(0xFFA78BFA),
-                units = listOf(
-                    LearningPathUnitItem("speaking_cafe", "في الكافيه", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: السؤال مع be، الأكل والشرب"),
-                    LearningPathUnitItem("speaking_introduce_self", "عرف نفسك", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: السؤال مع be، have و has"),
-                    LearningPathUnitItem("speaking_ask_place", "اسأل عن مكان", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: حروف الجر للمكان، اتجاهات"),
-                    LearningPathUnitItem("speaking_doctor", "عند الدكتور", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: النفي: don't / doesn't، have و has")
-                )
-            ),
-            // 7. قراءة A1
-            LearningPathSection(
-                sectionTitle = "قراءة A1",
-                badgeLabel = "A1",
-                badgeColor = Color(0xFFFBBF24),
-                units = listOf(
-                    LearningPathUnitItem("reading_family", "عيلتي", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: have و has، العيلة والناس"),
-                    LearningPathUnitItem("reading_day_in_life", "يوم في حياة سارة", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: الـ s مع هو وهي، أفعال كل يوم"),
-                    LearningPathUnitItem("reading_market", "في السوق", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: الجمع، الأكل والشرب"),
-                    LearningPathUnitItem("reading_my_room", "أوضتي", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: there is / there are، البيت")
-                )
-            ),
-            // 8. كتابة A1
-            LearningPathSection(
-                sectionTitle = "كتابة A1",
-                badgeLabel = "A1",
-                badgeColor = Color(0xFF4ADE80),
-                units = listOf(
-                    LearningPathUnitItem("writing_self", "اكتب عن نفسك", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: have و has، النفي مع be"),
-                    LearningPathUnitItem("writing_family", "اكتب عن عيلتك", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: الملكية my, his, her"),
-                    LearningPathUnitItem("writing_day", "اكتب عن يومك", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: الأيام والوقت"),
-                    LearningPathUnitItem("writing_room", "اكتب عن أوضتك", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0, "محتاج الأول: حروف الجر للمكان")
-                )
-            ),
-            // 9. قواعد A2
-            LearningPathSection(
-                sectionTitle = "قواعد A2",
-                badgeLabel = "A2",
-                badgeColor = Color(0xFFFB923C),
-                units = listOf(
-                    LearningPathUnitItem("past_was_were", "الماضي: was / were", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("past_simple_ed", "الماضي البسيط: ed-", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("past_irregular", "أفعال الماضي الشاذة", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("past_did_didnt", "الماضي: didn't / Did", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("present_continuous", "المضارع المستمر", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("future_going_to", "المستقبل: going to", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0, "محتاج الأول: المضارع المستمر"),
-                    LearningPathUnitItem("future_will", "المستقبل: will", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0, "محتاج الأول: المستقبل: going to"),
-                    LearningPathUnitItem("comparatives", "المقارنة: more / er-", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0, "محتاج الأول: الجمع"),
-                    LearningPathUnitItem("superlatives", "التفضيل: the most / -est", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0, "محتاج الأول: المقارنة: more / er-"),
-                    LearningPathUnitItem("quantifiers", "some / any / much / many", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0, "محتاج الأول: a و an، الجمع"),
-                    LearningPathUnitItem("object_pronouns", "ضمائر المفعول: me, him, her", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0, "محتاج الأول: الملكية: my, his, her"),
-                    LearningPathUnitItem("prepositions_time", "حروف الجر للوقت: at / on / in", userLevelCode >= 3, if (userLevelCode >= 3) "مفتوح" else "مقفول", 0, "محتاج الأول: الأيام والوقت")
-                )
-            ),
-            // 10. أول كلمات (ما قبل A1)
-            LearningPathSection(
-                sectionTitle = "أول كلمات",
-                badgeLabel = "ما قبل A1",
-                badgeColor = Color(0xFF818CF8),
-                units = listOf(
-                    LearningPathUnitItem("words_greetings", "التحيات", true, "مفتوح", 0),
-                    LearningPathUnitItem("words_numbers_1_10", "الأرقام من ١ لـ ١٠", true, "مفتوح", 0),
-                    LearningPathUnitItem("words_family", "العيلة والناس", true, "مفتوح", 0),
-                    LearningPathUnitItem("words_colors", "الألوان", true, "مفتوح", 0)
-                )
-            ),
-            // 11. كلمات الحياة اليومية (A1)
-            LearningPathSection(
-                sectionTitle = "كلمات الحياة اليومية",
-                badgeLabel = "A1",
-                badgeColor = Color(0xFF34D399),
-                units = listOf(
-                    LearningPathUnitItem("words_food_drink", "الأكل والشرب", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("words_days_time", "الأيام والوقت", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("words_daily_verbs", "أفعال كل يوم", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("words_home", "البيت", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("words_restaurant", "في المطعم", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("words_taxi_travel", "تاكسي وسفر", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0),
-                    LearningPathUnitItem("words_shopping_health", "تسوق وصحة", userLevelCode >= 2, if (userLevelCode >= 2) "مفتوح" else "مقفول", 0)
-                )
-            )
-        )
-    }
 
     Scaffold(
         topBar = {
@@ -234,7 +104,7 @@ fun EnglishLearningPathScreen(
                             text = "مسار التعلم",
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color(0xFF1E1B4B),
+                            color = Ink,
                             modifier = Modifier.padding(end = 40.dp)
                         )
                     }
@@ -244,7 +114,7 @@ fun EnglishLearningPathScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "رجوع",
-                            tint = Color(0xFF1E1B4B)
+                            tint = Ink
                         )
                     }
                 },
@@ -257,151 +127,246 @@ fun EnglishLearningPathScreen(
                 .fillMaxSize()
                 .background(purpleGradient)
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 32.dp)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)
         ) {
-            sections.forEach { section ->
-                // Section Header matching Screenshot 7
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = section.badgeColor.copy(alpha = 0.15f)
-                            ) {
-                                Text(
-                                    text = section.badgeLabel,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = section.badgeColor,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "اختبار",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF7C5CFC),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { onStartPlacementTest() }
-                                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                            )
-                        }
-
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = section.sectionTitle,
-                            fontSize = 18.sp,
+                            text = "مستوى A1",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Accent
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (loading) "بجيب تقدمك..." else "خلصت $doneLessons من $totalLessons درس",
+                            fontSize = 19.sp,
+                            lineHeight = 30.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color(0xFF1E1B4B)
+                            color = Ink
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { if (totalLessons == 0) 0f else doneLessons.toFloat() / totalLessons },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = Accent,
+                            trackColor = AccentSoft
                         )
                     }
                 }
+            }
 
-                // Section Unit Cards
-                items(section.units.size) { uIndex ->
-                    val unit = section.units[uIndex]
-                    val isUnlocked = unit.isUnlocked
-
+            if (nextLesson != null) {
+                item {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = isUnlocked) { onSelectUnit(unit.id) },
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isUnlocked) Color.White else Color(0xFFF8FAFC)
-                        ),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            if (unit.isRecommendedNow) Color(0xFF7C5CFC) else if (isUnlocked) Color(0xFFE2E8F0) else Color(0xFFF1F5F9)
-                        )
+                            .clickable { onOpenLesson(nextLesson.id) },
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Accent)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                // Left Status Badge & Progress
-                                Column(horizontalAlignment = Alignment.Start) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = if (unit.isRecommendedNow) Icons.Default.Star
-                                            else if (isUnlocked) Icons.Default.PlayCircleOutline
-                                            else Icons.Default.Lock,
-                                            contentDescription = null,
-                                            tint = if (unit.isRecommendedNow) Color(0xFF7C5CFC)
-                                            else if (isUnlocked) Color(0xFFF59E0B)
-                                            else Color(0xFF94A3B8),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = unit.statusText,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (unit.isRecommendedNow) Color(0xFF7C5CFC)
-                                            else if (isUnlocked) Color(0xFFD97706)
-                                            else Color(0xFF94A3B8)
-                                        )
-                                    }
-
-                                    if (unit.progressPercentage > 0) {
-                                        Text(
-                                            text = "• %${unit.progressPercentage} بتتعلمه",
-                                            fontSize = 10.5.sp,
-                                            color = Color(0xFF64748B),
-                                            fontWeight = FontWeight.Medium,
-                                            modifier = Modifier.padding(top = 2.dp)
-                                        )
-                                    }
-                                }
-
-                                // Right Unit Title
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = unit.title,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = if (isUnlocked) Color(0xFF1E1B4B) else Color(0xFF64748B)
-                                    )
-
-                                    if (!isUnlocked && unit.prerequisiteText.isNotBlank()) {
-                                        Text(
-                                            text = unit.prerequisiteText,
-                                            fontSize = 11.sp,
-                                            color = Color(0xFF94A3B8),
-                                            modifier = Modifier.padding(top = 2.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Progress Bar for unlocked in-progress units
-                            if (isUnlocked && unit.progressPercentage > 0) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                LinearProgressIndicator(
-                                    progress = { unit.progressPercentage / 100f },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(4.dp)
-                                        .clip(CircleShape),
-                                    color = if (unit.isRecommendedNow) Color(0xFF7C5CFC) else Color(0xFF818CF8),
-                                    trackColor = Color(0xFFF1F5F9)
-                                )
-                            }
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "كمّل من هنا",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Accent
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = nextLesson.title,
+                                fontSize = 18.sp,
+                                lineHeight = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Ink
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "${nextLesson.minutes} دقايق • ${nextLesson.slides.size} خطوات",
+                                fontSize = 13.sp,
+                                lineHeight = 22.sp,
+                                color = Muted
+                            )
                         }
                     }
                 }
             }
+
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF0F766E))
+                        .clickable { onStartPlacementTest() }
+                        .padding(vertical = 13.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "اختبار تحديد المستوى",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            item {
+                Text(
+                    text = "الوحدات",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Ink,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                )
+            }
+
+            items(units.size) { index ->
+                val unit = units[index]
+                UnitCard(
+                    unit = unit,
+                    completedIds = completedIds,
+                    expanded = expandedUnitId == unit.id,
+                    onToggle = {
+                        expandedUnitId = if (expandedUnitId == unit.id) null else unit.id
+                    },
+                    onOpenLesson = onOpenLesson
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnitCard(
+    unit: A1Unit,
+    completedIds: Set<String>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenLesson: (String) -> Unit
+) {
+    val done = unit.lessons.count { it.id in completedIds }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onToggle() },
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = unit.title,
+                        fontSize = 17.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ink
+                    )
+                    Text(
+                        text = unit.summaryArabic,
+                        fontSize = 13.sp,
+                        lineHeight = 22.sp,
+                        color = Muted
+                    )
+                    Text(
+                        text = "$done من ${unit.lessons.size} درس",
+                        fontSize = 12.5.sp,
+                        lineHeight = 20.sp,
+                        color = if (done == unit.lessons.size) DoneGreen else Muted,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = Muted
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { if (unit.lessons.isEmpty()) 0f else done.toFloat() / unit.lessons.size },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = DoneGreen,
+                trackColor = AccentSoft
+            )
+            if (expanded) {
+                Spacer(modifier = Modifier.height(10.dp))
+                unit.lessons.forEach { lesson ->
+                    LessonRow(
+                        lesson = lesson,
+                        isDone = lesson.id in completedIds,
+                        onClick = { onOpenLesson(lesson.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonRow(lesson: A1Lesson, isDone: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+            .padding(vertical = 9.dp, horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(if (isDone) DoneGreen else AccentSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isDone) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    tint = Accent,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = lesson.title,
+                fontSize = 15.5.sp,
+                lineHeight = 26.sp,
+                color = Ink
+            )
+            Text(
+                text = "${lesson.minutes} دقايق • ${lesson.slides.size} خطوات",
+                fontSize = 12.sp,
+                lineHeight = 20.sp,
+                color = Muted
+            )
         }
     }
 }

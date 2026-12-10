@@ -80,7 +80,6 @@ sealed class EnglishSubScreen {
     class RecommendedLessonListen(val progressIndex: Int = 0) : EnglishSubScreen()
     object RecommendedLessonPronounce : EnglishSubScreen()
     object RecommendedLessonWrite : EnglishSubScreen()
-    object RecommendedLessonSuccess : EnglishSubScreen()
 
     // Real authored A1 curriculum
     object A1Curriculum : EnglishSubScreen()
@@ -174,7 +173,6 @@ fun EnglishLearningDashboardScreen(
                     currentScreen is EnglishSubScreen.RecommendedLessonListen ||
                     currentScreen is EnglishSubScreen.RecommendedLessonPronounce ||
                     currentScreen is EnglishSubScreen.RecommendedLessonWrite ||
-                    currentScreen is EnglishSubScreen.RecommendedLessonSuccess ||
                     currentScreen is EnglishSubScreen.A1Curriculum ||
                     currentScreen is EnglishSubScreen.A1LessonPlayer
             if (!hideTopBar) {
@@ -206,8 +204,7 @@ fun EnglishLearningDashboardScreen(
                                 is EnglishSubScreen.RecommendedLessonIntro,
                                 is EnglishSubScreen.RecommendedLessonListen,
                                 is EnglishSubScreen.RecommendedLessonPronounce,
-                                is EnglishSubScreen.RecommendedLessonWrite,
-                                is EnglishSubScreen.RecommendedLessonSuccess -> "حرف A"
+                                is EnglishSubScreen.RecommendedLessonWrite -> "حرف A"
                                 is EnglishSubScreen.A1Curriculum -> "مسار المستوى A1"
                                 is EnglishSubScreen.A1LessonPlayer -> "درس من مسار A1"
                             },
@@ -261,7 +258,10 @@ fun EnglishLearningDashboardScreen(
                             userLevelCode = userLevelCode,
                             userProgressPercentage = userProgressPercentage,
                             lessonACompleted = lessonACompleted,
-                            onNavigateToScreen = { currentScreen = it }
+                            onNavigateToScreen = { currentScreen = it },
+                            onOpenA1Lesson = { lessonId ->
+                                currentScreen = EnglishSubScreen.A1LessonPlayer(lessonId, 0)
+                            }
                         )
                     }
                     is EnglishSubScreen.LevelAssessmentIntro -> {
@@ -363,10 +363,9 @@ fun EnglishLearningDashboardScreen(
                     }
                     is EnglishSubScreen.LearningPath -> {
                         EnglishLearningPathScreen(
-                            userLevelCode = userLevelCode,
                             onNavigateBack = { currentScreen = EnglishSubScreen.Dashboard },
-                            onSelectUnit = { unitId ->
-                                currentScreen = EnglishSubScreen.RecommendedLessonTutorial(0)
+                            onOpenLesson = { lessonId ->
+                                currentScreen = EnglishSubScreen.A1LessonPlayer(lessonId, 0)
                             },
                             onStartPlacementTest = { currentScreen = EnglishSubScreen.LevelAssessmentIntro }
                         )
@@ -435,8 +434,13 @@ fun EnglishLearningDashboardScreen(
                         EnglishInteractiveLessonScreen(
                             unitId = "letter_a",
                             onNavigateBack = { currentScreen = EnglishSubScreen.Dashboard },
-                            onLessonCompleted = { xpEarned ->
+                            onLessonCompleted = { _ ->
                                 lessonACompleted = true
+                                lessonsCompleted += 1
+                                coroutineScope.launch {
+                                    // الدرس اتعمل فعلاً، فبنسجّل إتمامه من غير أي أرقام مخترعة
+                                    progressRepository.addProgress(lessonId = "letter_a", lessons = 1)
+                                }
                                 currentScreen = EnglishSubScreen.Dashboard
                             },
                             speak = { text, isSlow -> speak(text, isSlow) }
@@ -453,7 +457,7 @@ fun EnglishLearningDashboardScreen(
                             ?: EnglishSubScreen.A1LessonPlayer("", 0)
                         val lesson = com.example.domain.english.EnglishA1Curriculum.lessonById(state.lessonId)
                         if (lesson == null) {
-                            currentScreen = EnglishSubScreen.A1Curriculum
+                            currentScreen = EnglishSubScreen.LearningPath
                         } else {
                             A1LessonPlayerContent(
                                 lesson = lesson,
@@ -467,6 +471,7 @@ fun EnglishLearningDashboardScreen(
                                         exercisesDone += 1
                                         coroutineScope.launch {
                                             progressRepository.addProgress(
+                                                lessonId = lesson.id,
                                                 lessons = 1,
                                                 exercises = 1,
                                                 correct = if (answeredCorrectly) 1 else 0,
@@ -474,30 +479,12 @@ fun EnglishLearningDashboardScreen(
                                                 reviewDue = if (answeredCorrectly) 0 else 1
                                             )
                                         }
-                                        currentScreen = EnglishSubScreen.A1Curriculum
+                                        currentScreen = EnglishSubScreen.LearningPath
                                     }
                                 },
-                                onBack = { currentScreen = EnglishSubScreen.A1Curriculum }
+                                onBack = { currentScreen = EnglishSubScreen.LearningPath }
                             )
                         }
-                    }
-                    is EnglishSubScreen.RecommendedLessonSuccess -> {
-                        RecommendedLessonSuccessContent(
-                            onFinish = {
-                                // A real finished lesson: record it, then go back to the dashboard
-                                lessonsCompleted += 1
-                                exercisesDone += 4
-                                coroutineScope.launch {
-                                    progressRepository.addProgress(
-                                        lessons = 1,
-                                        exercises = 4,
-                                        correct = 4,
-                                        mastered = 1
-                                    )
-                                }
-                                currentScreen = EnglishSubScreen.Dashboard
-                            }
-                        )
                     }
                 }
             }
@@ -514,6 +501,7 @@ fun DashboardContent(
     userProgressPercentage: Int,
     lessonACompleted: Boolean,
     onNavigateToScreen: (EnglishSubScreen) -> Unit,
+    onOpenA1Lesson: (String) -> Unit,
     exercisesDone: Int = 0,
     reviewDue: Int = 0,
     mistakesOpen: Int = 0
@@ -527,6 +515,9 @@ fun DashboardContent(
         "🟣 فوق المتوسط (Level B2)"
     )
     val currentLevelTitle = levels.getOrElse(userLevelCode) { "مستوى معتمد (${userLevelCode})" }
+    // أول درس حقيقي في منهج A1، الأرقام اللي بتظهر في الكارت جاية من الدرس نفسه
+    val firstA1Lesson = com.example.domain.english.EnglishA1Curriculum.UNITS
+        .firstOrNull()?.lessons?.firstOrNull()
     val progressLabel = if (userLevelCode == 0) {
         "اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 عبر 40 سؤالاً"
     } else {
@@ -609,7 +600,8 @@ fun DashboardContent(
             }
         }
 
-        // Recommended Lesson (مرشح ليك)
+        // Recommended Lesson (ابدأ من هنا) — أول درس حقيقي في منهج A1
+        firstA1Lesson?.let { lesson ->
         item {
             Card(
                 modifier = Modifier
@@ -636,19 +628,19 @@ fun DashboardContent(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
-                            Text("مرشح ليك", fontSize = 11.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
+                            Text("ابدأ من هنا", fontSize = 11.sp, color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
                             Text(
-                                text = "حرف A",
+                                text = lesson.title,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF1E1B4B)
                             )
-                            Text("حرف A • 4 دقائق • 4 تمارين", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                            Text("${lesson.minutes} دقايق • ${lesson.slides.size} خطوات", fontSize = 11.5.sp, color = Color(0xFF64748B))
                         }
                     }
                     
                     IconButton(
-                        onClick = { onNavigateToScreen(EnglishSubScreen.RecommendedLessonTutorial(0)) },
+                        onClick = { onOpenA1Lesson(lesson.id) },
                         modifier = Modifier
                             .size(40.dp)
                             .background(Color(0xFF7C5CFC), shape = CircleShape)
@@ -657,6 +649,7 @@ fun DashboardContent(
                     }
                 }
             }
+        }
         }
 
         // Quick Practice Grid
@@ -760,12 +753,12 @@ fun DashboardContent(
                 // Feature 4
                 DashboardListItem(
                     title = "مسار التعلم",
-                    subtitle = "مسار كامل من الحروف لحد B2 — بيتفتح معاك",
+                    subtitle = "وحدات ودروس A1 بالترتيب، وتقدمك محفوظ",
                     icon = Icons.Default.Timeline,
                     iconBg = Color(0xFFFAF5FF),
                     iconColor = Color(0xFF9333EA),
                     isLocked = false,
-                    onClick = { onNavigateToScreen(EnglishSubScreen.A1Curriculum) }
+                    onClick = { onNavigateToScreen(EnglishSubScreen.LearningPath) }
                 )
                 // Feature 5
                 DashboardListItem(
@@ -1674,38 +1667,6 @@ fun SoundItemCard(sound: SoundItemData, speak: (String) -> Unit) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("جرب: ${sound.tryWord}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
-        }
-    }
-}
-
-// ==========================================
-// 6. RECOMMENDED LESSON DETAILS (حرف A)
-// ==========================================
-@Composable
-fun RecommendedLessonSuccessContent(onFinish: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(72.dp))
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("درس ممتاز! مكتمل بالكامل 🎓", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF1E1B4B))
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("لقد أتقنت حرف A بنجاح وحصلت على ١٥ نقطة إضافية!", fontSize = 13.5.sp, color = Color(0xFF475569), textAlign = TextAlign.Center)
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(
-            onClick = onFinish,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("العودة للرئيسية", fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

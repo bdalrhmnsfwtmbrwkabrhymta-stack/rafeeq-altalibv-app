@@ -28,7 +28,8 @@ data class EnglishProfile(
     val correctAnswers: Int = 0,
     val mistakesOpen: Int = 0,
     val reviewDue: Int = 0,
-    val masteredItems: Int = 0
+    val masteredItems: Int = 0,
+    val completedLessonIds: List<String> = emptyList()
 )
 
 class EnglishProgressRepository(private val context: Context) {
@@ -79,6 +80,7 @@ class EnglishProgressRepository(private val context: Context) {
      * number the dashboard shows is a count of something the student actually did.
      */
     suspend fun addProgress(
+        lessonId: String? = null,
         lessons: Int = 0,
         exercises: Int = 0,
         correct: Int = 0,
@@ -87,7 +89,7 @@ class EnglishProgressRepository(private val context: Context) {
         mastered: Int = 0
     ): Boolean = withContext(Dispatchers.IO) {
         val doc = profileDoc() ?: return@withContext false
-        if (lessons == 0 && exercises == 0 && correct == 0 && mistakes == 0 && reviewDue == 0 && mastered == 0) {
+        if (lessonId.isNullOrBlank() && lessons == 0 && exercises == 0 && correct == 0 && mistakes == 0 && reviewDue == 0 && mastered == 0) {
             return@withContext true
         }
         try {
@@ -100,6 +102,7 @@ class EnglishProgressRepository(private val context: Context) {
             if (mistakes != 0) updates["mistakesOpen"] = FieldValue.increment(mistakes.toLong())
             if (reviewDue != 0) updates["reviewDue"] = FieldValue.increment(reviewDue.toLong())
             if (mastered != 0) updates["masteredItems"] = FieldValue.increment(mastered.toLong())
+            if (!lessonId.isNullOrBlank()) updates["completedLessonIds"] = FieldValue.arrayUnion(lessonId)
             doc.set(updates, SetOptions.merge()).await()
             true
         } catch (t: Throwable) {
@@ -114,7 +117,12 @@ class EnglishProgressRepository(private val context: Context) {
         try {
             val snapshot = doc.get().await()
             if (!snapshot.exists()) return@withContext null
-            val levelCode = snapshot.getLong("levelCode")?.toInt() ?: return@withContext null
+            // الطالب ممكن يخلص درس قبل ما يعمل اختبار المستوى، فالسجل بيتعمل من غير levelCode
+            val levelCode = snapshot.getLong("levelCode")?.toInt() ?: 0
+            @Suppress("UNCHECKED_CAST")
+            val completed = (snapshot.get("completedLessonIds") as? List<Any?>)
+                ?.mapNotNull { it as? String }
+                ?: emptyList()
             EnglishProfile(
                 levelCode = levelCode,
                 overallPercentage = snapshot.getLong("overallPercentage")?.toInt() ?: 0,
@@ -126,7 +134,8 @@ class EnglishProgressRepository(private val context: Context) {
                 correctAnswers = snapshot.getLong("correctAnswers")?.toInt() ?: 0,
                 mistakesOpen = snapshot.getLong("mistakesOpen")?.toInt() ?: 0,
                 reviewDue = snapshot.getLong("reviewDue")?.toInt() ?: 0,
-                masteredItems = snapshot.getLong("masteredItems")?.toInt() ?: 0
+                masteredItems = snapshot.getLong("masteredItems")?.toInt() ?: 0,
+                completedLessonIds = completed
             )
         } catch (t: Throwable) {
             Log.e(TAG, "Could not read English profile", t)
