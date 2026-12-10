@@ -461,8 +461,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-debug-apk
     timeout-minutes: 40
+    # مجموعة لكل مستوى API على حدة: لو الاتنين في نفس المجموعة بيلغوا بعض،
+    # وده اللي كان بيمنع صورة API 33 من إنها تتنشر أصلًا.
     concurrency:
-      group: splash-shots-${{ github.ref }}
+      group: splash-shots-${{ github.ref }}-${{ matrix.api-level }}
       cancel-in-progress: true
     strategy:
       fail-fast: false
