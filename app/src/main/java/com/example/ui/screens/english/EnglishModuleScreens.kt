@@ -27,7 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.english.EnglishCurriculumRepository
+import com.example.domain.english.EnglishProgressRepository
 import com.example.domain.english.EnglishReviewDueData
+import kotlinx.coroutines.launch
 
 private val Purple = Color(0xFF7C5CFC)
 private val DeepInk = Color(0xFF1E1B4B)
@@ -247,55 +249,73 @@ private val listeningItems = listOf(
         id = "listen_1",
         promptAr = "اسمع الجملة: إيه اللي الراجل طلبه؟",
         audioText = "Can I have a cup of tea, please?",
-        options = listOf("كوباية شاي", "كوباية قهوة", "كوباية مياه"),
-        correctIndex = 0,
+        options = listOf("كوباية قهوة", "كوباية شاي", "كوباية مياه"),
+        correctIndex = 1,
         explanationAr = "a cup of tea يعني كوباية شاي."
     ),
     EnglishQuizItem(
         id = "listen_2",
         promptAr = "اسمع الجملة: هو رايح فين؟",
         audioText = "I am going to the school now.",
-        options = listOf("المدرسة", "المستشفى", "السوق"),
-        correctIndex = 0,
+        options = listOf("المستشفى", "المدرسة", "السوق"),
+        correctIndex = 1,
         explanationAr = "school يعني مدرسة، و going to يعني رايح."
     ),
     EnglishQuizItem(
         id = "listen_3",
         promptAr = "اسمع الجملة: الساعة كام؟",
         audioText = "The meeting starts at eight o'clock.",
-        options = listOf("الثامنة", "الثانية", "العاشرة"),
-        correctIndex = 0,
+        options = listOf("الثانية", "العاشرة", "الثامنة"),
+        correctIndex = 2,
         explanationAr = "eight يعني ثمانية، و o'clock للساعة المضبوطة."
     ),
     EnglishQuizItem(
         id = "listen_4",
         promptAr = "اسمع الجملة: الجو عامل إيه؟",
         audioText = "It is very cold outside today.",
-        options = listOf("برد", "حر", "مطر"),
-        correctIndex = 0,
+        options = listOf("حر", "برد", "مطر"),
+        correctIndex = 1,
         explanationAr = "cold يعني برد، و outside يعني بره."
     ),
     EnglishQuizItem(
         id = "listen_5",
         promptAr = "اسمع الجملة: الكلمة دي بتعني إيه؟",
         audioText = "My brother works in a big company.",
-        options = listOf("شركة", "مدرسة", "مطعم"),
-        correctIndex = 0,
+        options = listOf("مدرسة", "مطعم", "شركة"),
+        correctIndex = 2,
         explanationAr = "company يعني شركة."
     ),
     EnglishQuizItem(
         id = "listen_6",
         promptAr = "اسمع الجملة: هو بيصحى الساعة كام؟",
         audioText = "He wakes up at six every morning.",
-        options = listOf("ستة", "سبعة", "خمسة"),
-        correctIndex = 0,
+        options = listOf("سبعة", "ستة", "خمسة"),
+        correctIndex = 1,
         explanationAr = "six يعني ستة، و wakes up يعني بيصحى."
     )
 )
 
 @Composable
 fun EnglishListeningScreen(speak: (String) -> Unit, onExit: () -> Unit) {
-    EnglishQuizRunner(items = listeningItems, speak = speak, onFinished = { _, _ -> }, onExit = onExit)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember(context) { EnglishProgressRepository(context) }
+    EnglishQuizRunner(
+        items = listeningItems,
+        speak = speak,
+        onFinished = { correct, total ->
+            scope.launch {
+                repository.addProgress(
+                    exercises = total,
+                    correct = correct,
+                    mistakes = total - correct,
+                    reviewDue = total - correct
+                )
+            }
+            onExit()
+        },
+        onExit = onExit
+    )
 }
 
 // ==========================================================
@@ -316,8 +336,8 @@ private val stories = listOf(
         textEn = "My name is Omar. I live in a small flat with my father, my mother and my sister. " +
             "My father is a driver and my mother is a teacher. My sister is ten years old and she likes cats.",
         questionAr = "أخته عندها كام سنة؟",
-        options = listOf("عشر سنين", "ست سنين", "خمسطاش سنة"),
-        correctIndex = 0,
+        options = listOf("ست سنين", "عشر سنين", "خمستاشر سنة"),
+        correctIndex = 1,
         explanationAr = "ten years old يعني عندها عشر سنين."
     ),
     EnglishStory(
@@ -325,8 +345,8 @@ private val stories = listOf(
         textEn = "Sara gets up at seven. She eats bread and milk for breakfast, then she goes to work by bus. " +
             "She works in a library. In the evening she reads a book and goes to bed at ten.",
         questionAr = "سارة بتروح الشغل بإيه؟",
-        options = listOf("بالأتوبيس", "بالعربية", "ماشي"),
-        correctIndex = 0,
+        options = listOf("بالعربية", "بالأتوبيس", "ماشي"),
+        correctIndex = 1,
         explanationAr = "by bus يعني بالأتوبيس."
     ),
     EnglishStory(
@@ -334,8 +354,8 @@ private val stories = listOf(
         textEn = "We go to the market on Friday. My mother buys apples and tomatoes. I buy two kilos of oranges. " +
             "The market is near our house and it is not expensive.",
         questionAr = "اشترى كام كيلو برتقان؟",
-        options = listOf("اتنين كيلو", "تلاتة كيلو", "كيلو واحد"),
-        correctIndex = 0,
+        options = listOf("تلاتة كيلو", "كيلو واحد", "اتنين كيلو"),
+        correctIndex = 2,
         explanationAr = "two kilos يعني اتنين كيلو."
     )
 )
@@ -804,41 +824,59 @@ fun EnglishWritingScreen(speak: (String) -> Unit, onExit: () -> Unit) {
 private val dailyExerciseItems = listOf(
     EnglishQuizItem(
         "daily_1", "اختار الضمير الصح: ___ am a student.",
-        listOf("I", "You", "He"), 0, "مع am بنستخدم I."
+        listOf("You", "I", "He"), 1, "مع am بنستخدم I."
     ),
     EnglishQuizItem(
         "daily_2", "كمل: She ___ a doctor.",
-        listOf("is", "are", "am"), 0, "She مفرد غائب فبتاخد is."
+        listOf("are", "am", "is"), 2, "She مفرد غائب فبتاخد is."
     ),
     EnglishQuizItem(
         "daily_3", "يعني إيه book؟",
-        listOf("كتاب", "قلم", "شنطة"), 0, "book يعني كتاب."
+        listOf("قلم", "كتاب", "شنطة"), 1, "book يعني كتاب."
     ),
     EnglishQuizItem(
         "daily_4", "كمل: They ___ at school.",
-        listOf("are", "is", "am"), 0, "They جمع فبتاخد are."
+        listOf("is", "are", "am"), 1, "They جمع فبتاخد are."
     ),
     EnglishQuizItem(
         "daily_5", "انهي جملة صح؟",
-        listOf("I have a cat.", "I has a cat.", "I having a cat."), 0, "مع I بنستخدم have."
+        listOf("I has a cat.", "I having a cat.", "I have a cat."), 2, "مع I بنستخدم have."
     ),
     EnglishQuizItem(
         "daily_6", "كمل: He ___ English every day.",
-        listOf("speaks", "speak", "speaking"), 0, "المفرد الغائب بياخد s مع الفعل."
+        listOf("speak", "speaks", "speaking"), 1, "المفرد الغائب بياخد s مع الفعل."
     ),
     EnglishQuizItem(
         "daily_7", "اختار أداة التعريف الصح: I ate ___ apple.",
-        listOf("an", "a", "the"), 0, "قبل حرف متحرك بنستخدم an."
+        listOf("a", "the", "an"), 2, "قبل حرف متحرك بنستخدم an."
     ),
     EnglishQuizItem(
         "daily_8", "يعني إيه I am hungry؟",
-        listOf("أنا جعان", "أنا عطشان", "أنا تعبان"), 0, "hungry يعني جعان."
+        listOf("أنا عطشان", "أنا جعان", "أنا تعبان"), 1, "hungry يعني جعان."
     )
 )
 
 @Composable
 fun EnglishDailyExercisesScreen(speak: (String) -> Unit, onExit: () -> Unit) {
-    EnglishQuizRunner(items = dailyExerciseItems, speak = speak, onFinished = { _, _ -> }, onExit = onExit)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember(context) { EnglishProgressRepository(context) }
+    EnglishQuizRunner(
+        items = dailyExerciseItems,
+        speak = speak,
+        onFinished = { correct, total ->
+            scope.launch {
+                repository.addProgress(
+                    exercises = total,
+                    correct = correct,
+                    mistakes = total - correct,
+                    reviewDue = total - correct
+                )
+            }
+            onExit()
+        },
+        onExit = onExit
+    )
 }
 
 // ==========================================================
@@ -855,6 +893,18 @@ fun EnglishReviewHubScreen(speak: (String) -> Unit, onExit: () -> Unit) {
     var showHint by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val reviewRepository = remember(context) { EnglishProgressRepository(context) }
+
+    LaunchedEffect(finished) {
+        if (finished) {
+            reviewRepository.addProgress(
+                exercises = items.size,
+                correct = correctCount,
+                mistakes = items.size - correctCount,
+                reviewDue = items.size - correctCount
+            )
+        }
+    }
 
     if (finished) {
         Column(
