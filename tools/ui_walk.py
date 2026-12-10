@@ -39,8 +39,22 @@ def dump_xml():
     return ""
 
 
+def _bounds(node):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+    if not m:
+        return None
+    x1, y1, x2, y2 = map(int, m.groups())
+    if x2 <= x1 or y2 <= y1:
+        return None
+    return x1, y1, x2, y2
+
+
 def parse(xml_text):
-    """(نص الشاشة كامل، العناصر القابلة للضغط، عنوان الشاشة)"""
+    """(نص الشاشة، العناصر اللي تتضغط، عنوان الشاشة)
+
+    كومبوز بتحط النص على عنصر جوه الزرار والضغط على الأب، فبنمشي الشجرة وبناخد
+    أقرب أب قابل للضغط لأي نص، وإلا الزرار بيضيع من القايمة.
+    """
     if not xml_text:
         return "", [], ""
     try:
@@ -50,26 +64,29 @@ def parse(xml_text):
     controls = []
     texts = []
     title_candidates = []
-    for n in root.iter("node"):
-        t = (n.get("text") or "").strip()
-        d = (n.get("content-desc") or "").strip()
-        bounds = n.get("bounds") or ""
-        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+
+    def walk(node, clickable_ancestor):
+        b = _bounds(node)
+        if node.get("clickable") == "true" and b:
+            clickable_ancestor = b
+        t = (node.get("text") or "").strip()
+        d = (node.get("content-desc") or "").strip()
         if t:
             texts.append(t)
-            if m and len(t) <= 45:
-                title_candidates.append((int(m.group(2)), t))
-        if n.get("clickable") != "true" or not m:
-            continue
+            if b and len(t) <= 45:
+                title_candidates.append((b[1], t))
         label = t or d
-        if not label:
-            continue
-        x1, y1, x2, y2 = map(int, m.groups())
-        controls.append({
-            "label": label,
-            "cx": (x1 + x2) // 2,
-            "cy": (y1 + y2) // 2,
-        })
+        if label and clickable_ancestor:
+            x1, y1, x2, y2 = clickable_ancestor
+            controls.append({
+                "label": label,
+                "cx": (x1 + x2) // 2,
+                "cy": (y1 + y2) // 2,
+            })
+        for child in list(node):
+            walk(child, clickable_ancestor)
+
+    walk(root, None)
     title = ""
     for y, t in sorted(title_candidates):
         if y < 700 and not t.isdigit():
@@ -104,22 +121,49 @@ def back():
     adb("shell input keyevent KEYCODE_BACK", timeout=60)
 
 
+def screen_size():
+    _c, out = adb("shell wm size", timeout=60)
+    m = re.search(r"(\d+)x(\d+)", out)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    return 1080, 1920
+
+
+def swipe_up():
+    w, h = screen_size()
+    adb("shell input swipe %d %d %d %d 300" % (w // 2, int(h * 0.72), w // 2, int(h * 0.28)), timeout=60)
+    time.sleep(1.2)
+
+
 def launch(package):
     adb("shell monkey -p %s -c android.intent.category.LAUNCHER 1" % package, timeout=180)
     time.sleep(9)
 
 
+def find_control(substrings, scrolls=6):
+    """بيدور على زرار بالنص، وبينزل بالشاشة لحد ما يلاقيه (الزرار ساعات تحت الشاشة)."""
+    for attempt in range(scrolls + 1):
+        _sig, controls, _title = parse(dump_xml())
+        for c in controls:
+            if any(sub in c["label"] for sub in substrings):
+                return c
+        if attempt < scrolls:
+            swipe_up()
+    return None
+
+
 def ensure_guest(package):
     """بيدخل وضع الضيف اللي في نسخة الديبج بس. بيرجع True لو دخل."""
     launch(package)
-    for _ in range(4):
-        _sig, controls, _title = parse(dump_xml())
-        for c in controls:
-            if "تخطي" in c["label"]:
-                tap(c["cx"], c["cy"])
-                time.sleep(5)
+    for _ in range(3):
+        control = find_control(["تخطي", "تخطى"])
+        if control is not None:
+            tap(control["cx"], control["cy"])
+            time.sleep(5)
+            _sig, controls, title = parse(dump_xml())
+            if title and "أهلاً بعودتك" not in title:
                 return True
-        time.sleep(3)
+        launch(package)
     return False
 
 
@@ -154,6 +198,14 @@ def main():
         title = title or ("شاشة %d" % screen_index)
         shot = os.path.join(args.out, "screens", "screen_%02d.png" % screen_index)
         screenshot(shot)
+
+        # نلم كل الزراير اللي في الشاشة، وبعدين ننزل ونلم اللي تحت
+        for _ in range(2):
+            swipe_up()
+            _s2, more_controls, _t2 = parse(dump_xml())
+            for c in more_controls:
+                if c["label"] not in {x["label"] for x in controls}:
+                    controls.append(c)
 
         pressed = 0
         seen = set()
