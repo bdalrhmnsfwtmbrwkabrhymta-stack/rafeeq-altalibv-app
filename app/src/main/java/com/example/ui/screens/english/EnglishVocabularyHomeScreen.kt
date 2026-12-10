@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,7 +51,10 @@ fun EnglishVocabularyHomeScreen(
     speak: (text: String) -> Unit
 ) {
     val context = LocalContext.current
-    var categories by remember { mutableStateOf(EnglishVocabularyRepository.getAllCategories(context)) }
+    var reloadKey by remember { mutableIntStateOf(0) }
+    val categories = remember(reloadKey) { EnglishVocabularyRepository.getAllCategories(context) }
+    var sessionWords by remember { mutableStateOf<List<VocabularyWordModel>?>(null) }
+    var sessionNote by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf(VocabFilterTab.ALL) }
     var searchQuery by remember { mutableStateOf("") }
     val expandedCategoryIds = remember { mutableStateMapOf<String, Boolean>() }
@@ -99,12 +104,84 @@ fun EnglishVocabularyHomeScreen(
         colors = listOf(Color(0xFFF9F7FF), Color(0xFFF4F0FF), Color(0xFFFFFFFF))
     )
 
+    // جلسة كلمات حقيقية: 10 كلمات من اللي لسه مبدئتهاش، وكل كلمة ليها «ثبتها»
+    sessionWords?.let { words ->
+        AlertDialog(
+            onDismissRequest = { sessionWords = null },
+            confirmButton = {
+                TextButton(onClick = { sessionWords = null }) {
+                    Text("خلصت", fontWeight = FontWeight.Bold, color = Color(0xFF7C5CFC))
+                }
+            },
+            title = {
+                Text(
+                    text = "حصة النهارده: ${words.size} كلمة",
+                    fontWeight = FontWeight.Black,
+                    color = Color(0xFF1E1B4B)
+                )
+            },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    words.forEach { w ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = w.english,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = Color(0xFF1E1B4B)
+                                )
+                                Text(text = w.arabic, fontSize = 12.5.sp, color = Color(0xFF64748B))
+                                if (w.phonetic.isNotBlank()) {
+                                    Text(text = w.phonetic, fontSize = 11.5.sp, color = Color(0xFF94A3B8))
+                                }
+                            }
+                            IconButton(onClick = { speak(w.english) }) {
+                                Icon(
+                                    imageVector = Icons.Default.VolumeUp,
+                                    contentDescription = "اسمع الكلمة",
+                                    tint = Color(0xFF7C5CFC)
+                                )
+                            }
+                            TextButton(onClick = {
+                                EnglishVocabularyRepository.updateWordStatus(
+                                    context = context,
+                                    wordId = w.id,
+                                    newStatus = WordStatus.MASTERED
+                                )
+                                reloadKey++
+                            }) {
+                                Text(
+                                    text = "ثبتها",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F7A54)
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color(0xFFF1F5F9))
+                        )
+                    }
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = "قاموس الـ 1000 كلمة 📚",
+                        text = "قاموس الكلمات 📚",
                         fontWeight = FontWeight.Black,
                         fontSize = 20.sp,
                         color = Color(0xFF1E1B4B),
@@ -118,17 +195,6 @@ fun EnglishVocabularyHomeScreen(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = Color(0xFF1E1B4B)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        Toast.makeText(context, "القاموس متاح بدون إنترنت ويتم المزامنة تلقائياً ⚡", Toast.LENGTH_SHORT).show()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = "Synced",
-                            tint = Color(0xFF059669)
                         )
                     }
                 },
@@ -214,7 +280,7 @@ fun EnglishVocabularyHomeScreen(
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "حصة الجديد 10 كلمة في اليوم — ابدأ منها",
+                                text = "حصة النهارده: أول 10 كلمات لسه مبدئتهاش",
                                 fontSize = 14.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF1E1B4B)
@@ -225,11 +291,29 @@ fun EnglishVocabularyHomeScreen(
                                 fontSize = 11.5.sp,
                                 color = Color(0xFF64748B)
                             )
+                            sessionNote?.let { note ->
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = note,
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 20.sp,
+                                    color = Color(0xFF9A3412)
+                                )
+                            }
                         }
 
                         Button(
                             onClick = {
-                                Toast.makeText(context, "بدأت جلسة حصة الكلمات اليومية (10 كلمات جديدة) 🚀", Toast.LENGTH_SHORT).show()
+                                val newWords = categories
+                                    .flatMap { it.words }
+                                    .filter { it.status == WordStatus.NEW }
+                                    .take(10)
+                                if (newWords.isEmpty()) {
+                                    sessionNote = "مفيش كلمات جديدة دلوقتي. راجع اللي بدأته من تاب «بدأتها»."
+                                } else {
+                                    sessionNote = null
+                                    sessionWords = newWords
+                                }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C5CFC)),
                             shape = RoundedCornerShape(12.dp),
@@ -437,8 +521,8 @@ fun EnglishVocabularyHomeScreen(
                                             word = word,
                                             onToggleStatus = {
                                                 val next = EnglishVocabularyRepository.cycleWordStatus(context, word.id)
-                                                // Trigger state refresh
-                                                categories = EnglishVocabularyRepository.getAllCategories(context).toList()
+                                                // تحديث الشاشة بعد تغيير حالة الكلمة
+                                                reloadKey++
                                             },
                                             onSpeak = {
                                                 speak(word.english)
