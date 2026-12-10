@@ -717,7 +717,10 @@ fun EnglishInteractiveLessonScreen(
                                 color = if (isCorrect) Color(0xFFDCFCE7) else Color(0xFFFEE2E2)
                             ) {
                                 Text(
-                                    text = if (isCorrect) "نطق ممتاز وصحيح 100%! 🌟" else "النطق يحتاج تدريب، تم إرسال الكلمة لبطاقات المراجعة 🔄",
+                                    text = if (isCorrect)
+                                        "نطقك قريب من الصح (تطابق ${pronunciationScore(currentSlide.expectedAnswer, recognizedSpokenText)}٪) 🌟"
+                                    else
+                                        "النطق محتاج تدريب (تطابق ${pronunciationScore(currentSlide.expectedAnswer, recognizedSpokenText)}٪)، والكلمة اتسجلت في أخطائي 🔄",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isCorrect) Color(0xFF15803D) else Color(0xFFB91C1C),
