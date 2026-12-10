@@ -910,15 +910,6 @@ fun GoogleAuthGateScreen(
                         GoogleColorGlyph(modifier = Modifier.size(24.dp))
                     }
 
-                    // Facebook slot ready visually without activation
-                    SocialCircleButton(
-                        enabled = false,
-                        onClick = {},
-                        modifier = Modifier.alpha(0.60f),
-                        testTagName = "btn_auth_facebook_slot"
-                    ) {
-                        FacebookBlueGlyph(modifier = Modifier.size(24.dp))
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
