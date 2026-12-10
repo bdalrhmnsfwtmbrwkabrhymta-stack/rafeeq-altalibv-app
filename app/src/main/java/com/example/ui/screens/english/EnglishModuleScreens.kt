@@ -56,6 +56,7 @@ fun EnglishQuizRunner(
     onFinished: (correct: Int, total: Int) -> Unit,
     onExit: () -> Unit
 ) {
+    val quizContext = LocalContext.current
     var index by remember(items) { mutableIntStateOf(0) }
     var correctCount by remember(items) { mutableIntStateOf(0) }
     var chosen by remember(items) { mutableStateOf<Int?>(null) }
@@ -179,7 +180,7 @@ fun EnglishQuizRunner(
                         chosen = optionIndex
                         if (optionIndex == item.correctIndex) correctCount++ else {
                             EnglishCurriculumRepository.recordMistake(
-                                context = androidx.compose.ui.platform.LocalContext.current,
+                                context = quizContext,
                                 frontText = item.options[item.correctIndex],
                                 arabicExplanation = item.explanationAr,
                                 userSpeechLog = option
