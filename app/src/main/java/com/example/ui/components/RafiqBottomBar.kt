@@ -55,7 +55,7 @@ enum class RafiqTab(
     ACCOUNT("account", "شخصي", Icons.Filled.Person, Icons.Outlined.Person),
     EXAM("exam_simulator", "الاختبار", Icons.Filled.Assignment, Icons.Outlined.Assignment),
     QURAN("quran", "القرآن", Icons.Filled.MenuBook, Icons.Outlined.MenuBook),
-    PAYMENTS("dofaat", "دفعات", Icons.Filled.Groups, Icons.Outlined.Groups),
+    PAYMENTS("dofaati", "دفعات", Icons.Filled.Groups, Icons.Outlined.Groups),
     AFKAR("afkar_mutallim", "أفكار متعلم", Icons.Filled.Forum, Icons.Outlined.Forum)
 }
 

@@ -195,6 +195,22 @@ def main():
     back(2)
     back(2)
 
+    # الدفعات: لازم يفتح النظام الكامل — أربع تابات + إنشاء دفعة بكود انضمام
+    lines.append(press(args.out, "دفعات", "L24_batches_hub", wait=5, scrolls=3))
+    shot(args.out, "L24b_batches_hub")
+    lines.append(press(args.out, "إنشاء", "L25_create_batch", wait=3))
+    n = find("اسم", scrolls=2)
+    if n:
+        tap(n["cx"], n["cy"])
+        time.sleep(1.2)
+        sh("adb shell input text 'BatchWalk'")
+        time.sleep(1.2)
+        shot(args.out, "L26_batch_name")
+        lines.append("كتبنا اسم الدفعة")
+    lines.append(press(args.out, "إنشاء", "L27_batch_created", wait=5))
+    shot(args.out, "L28_batch_code")
+    back(2)
+
     # رسالة: المتصفح وملف PDF حقيقي
     lines.append(press(args.out, "رسالة", "L30_rasala", wait=3))
     lines.append(press(args.out, "المتصفح", "L31_browser", wait=5))

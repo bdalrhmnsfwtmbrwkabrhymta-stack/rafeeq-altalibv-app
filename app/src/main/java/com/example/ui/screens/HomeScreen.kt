@@ -214,7 +214,7 @@ fun HomeScreen(
     // Preserved Additional Existing Features in matching vibrant style
     val extraFeatureCards = remember {
         listOf(
-            HomeToolCardSpec("دفعات", "شات جروبات • رسائل نصية وصوتية", Icons.Default.Groups, "dofaat", VibrantRoyalBlue),
+            HomeToolCardSpec("دفعات", "دفعات وكود انضمام • شات • ملفات • واجبات", Icons.Default.Groups, "dofaati", VibrantRoyalBlue),
             HomeToolCardSpec("أفكار متعلم", "شات عام للأفكار • نص فقط", Icons.Default.Forum, "afkar_mutallim", VibrantPurple),
             HomeToolCardSpec("مركز الألعاب التعليمية", "ركض المتفوقين • ${com.app.games.TOTAL_GAME_STAGES} مرحلة ومتجر", Icons.Default.SportsEsports, "educational_games_hub", VibrantRoyalBlue),
             HomeToolCardSpec("الرسالة • تحميل الفيديوهات والمحاضرات", "يوتيوب سريع، تيك توك، فيسبوك، بينتيريست وPDF", Icons.Default.CloudDownload, "rafid", VibrantRoyalBlue),
