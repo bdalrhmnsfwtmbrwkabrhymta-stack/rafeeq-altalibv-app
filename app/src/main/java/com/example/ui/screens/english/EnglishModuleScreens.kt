@@ -115,8 +115,17 @@ fun EnglishQuizRunner(
     }
 
     val item = items[index]
+    // الاختيارات بتتلف لكل سؤال، عشان الإجابة الصح ما تبقاش دايمًا أول اختيار
+    val optionCount = item.options.size
+    val rotation = remember(item.id) {
+        if (optionCount == 0) 0 else ((item.id.hashCode() % optionCount) + optionCount) % optionCount
+    }
+    val shownOptions = remember(item.id) {
+        if (rotation == 0) item.options else item.options.drop(rotation) + item.options.take(rotation)
+    }
+    val shownCorrect = if (optionCount == 0) 0 else ((item.correctIndex - rotation) % optionCount + optionCount) % optionCount
     val answered = chosen != null
-    val isRight = answered && chosen == item.correctIndex
+    val isRight = answered && chosen == shownCorrect
 
     Column(
         modifier = Modifier
@@ -159,9 +168,9 @@ fun EnglishQuizRunner(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        item.options.forEachIndexed { optionIndex, option ->
+        shownOptions.forEachIndexed { optionIndex, option ->
             val isChosen = chosen == optionIndex
-            val isCorrectOption = optionIndex == item.correctIndex
+            val isCorrectOption = optionIndex == shownCorrect
             val container = when {
                 !answered -> Color.White
                 isCorrectOption -> Color(0xFFDCFCE7)
@@ -180,7 +189,7 @@ fun EnglishQuizRunner(
                     .padding(bottom = 10.dp)
                     .clickable(enabled = !answered) {
                         chosen = optionIndex
-                        if (optionIndex == item.correctIndex) correctCount++ else {
+                        if (optionIndex == shownCorrect) correctCount++ else {
                             EnglishCurriculumRepository.recordMistake(
                                 context = quizContext,
                                 frontText = item.options[item.correctIndex],

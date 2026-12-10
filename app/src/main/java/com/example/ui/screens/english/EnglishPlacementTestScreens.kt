@@ -322,7 +322,16 @@ fun PlacementTestQuestionView(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            currentQuestion.options.forEach { optionText ->
+            // ترتيب الاختيارات بيتغيّر لكل سؤال، عشان الإجابة الصح ما تبقاش أول اختيار دايمًا
+            val orderedOptions = remember(currentQuestion.id, currentQuestion.options) {
+                val count = currentQuestion.options.size
+                if (count <= 1) currentQuestion.options
+                else {
+                    val rotation = (currentQuestion.id * 7 + 3) % count
+                    currentQuestion.options.drop(rotation) + currentQuestion.options.take(rotation)
+                }
+            }
+            orderedOptions.forEach { optionText ->
                 val isSelected = selectedAnswer == optionText
 
                 Card(

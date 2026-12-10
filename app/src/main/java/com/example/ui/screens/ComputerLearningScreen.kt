@@ -1421,7 +1421,17 @@ private fun PlacementFlow(onClose: () -> Unit, onFinished: (ComputerPlacementRes
                     fontFamily = AlexandriaFontFamily
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                question.choices.forEach { choice ->
+                // ترتيب الاختيارات بيتغيّر لكل سؤال، عشان الإجابة الصح ما تبقاش أول اختيار دايمًا
+                val orderedChoices = remember(question.id) {
+                    val count = question.choices.size
+                    if (count <= 1) question.choices
+                    else {
+                        val h = question.id.hashCode()
+                        val rotation = ((h % count) + count) % count
+                        question.choices.drop(rotation) + question.choices.take(rotation)
+                    }
+                }
+                orderedChoices.forEach { choice ->
                     val answered = chosen != null
                     val isCorrect = choice == question.expectedAnswer
                     val container = when {
