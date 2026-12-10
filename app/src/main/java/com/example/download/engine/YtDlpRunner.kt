@@ -11,6 +11,8 @@ import com.example.download.extract.LinkExtractor
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -22,6 +24,11 @@ class YtDlpRunner(
     private val context: Context,
     private val settingsRepo: DownloadSettingsRepo
 ) {
+    private companion object {
+        /** لو مفيش بايت واحد نزل خلال المدة دي، التحميل متوقف مش بطيء. */
+        const val STALL_TIMEOUT_MS = 60_000L
+    }
+
     suspend fun executeDownload(
         entity: DownloadEntity,
         speedLimitKBps: Int,
@@ -58,9 +65,20 @@ class YtDlpRunner(
                 addOption("--part")
                 addOption("--no-abort-on-error")
                 addOption("--progress-delta", "0.3")
-                addOption("--downloader", "aria2c")
+                // يوتيوب بيعمل throttle للاتصالات المتوازية: aria2c بثمانية اتصالات
+                // بيوصل لحد معيّن بعدين يقف عند صفر. يوتيوب بيروح للمحرك الأصلي،
+                // و aria2c بيفضل للملفات المباشرة اللي بيستفيد منها فعلاً.
+                val isYouTube = entity.originalUrl.contains("youtube.com", true) ||
+                    entity.originalUrl.contains("youtu.be", true)
+                if (isYouTube) {
+                    addOption("--downloader", "native")
+                    addOption("--concurrent-fragments", "4")
+                } else {
+                    addOption("--downloader", "aria2c")
+                    addOption("--downloader-args", "aria2c:-x8 -s8 -k1M --file-allocation=none --console-log-level=warn")
+                }
                 addOption("--downloader", "dash,m3u8:native")
-                addOption("--downloader-args", "aria2c:-x8 -s8 -k1M --file-allocation=none --console-log-level=warn")
+                MediaMergeEngine.jsRuntimeOption(context)?.let { addOption("--js-runtimes", it) }
                 addOption("--ffmpeg-location", runtimePaths.binDir.absolutePath)
                 addOption("-o", outputTemplate)
 
@@ -137,6 +155,21 @@ class YtDlpRunner(
         }
 
         var lastException: Throwable? = null
+        // حارس التوقف: من غير كده الشريط يفضل على 0 ك.ب/ث للأبد.
+        val lastActivityAt = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis())
+        val stallDetected = AtomicBoolean(false)
+        var lastPercentSeen = -1f
+        val watchdog = launch {
+            while (true) {
+                delay(5_000)
+                if (System.currentTimeMillis() - lastActivityAt.get() > STALL_TIMEOUT_MS) {
+                    stallDetected.set(true)
+                    runCatching { YoutubeDL.getInstance().destroyProcessById(processId) }
+                    break
+                }
+            }
+        }
+
         var executedSuccessfully = false
         for (req in requestsToTry) {
             lastException = null
@@ -160,6 +193,10 @@ class YtDlpRunner(
                     if (parsedTotal > 0L) knownTotal = parsedTotal
 
                     val clampedPercent = progress.coerceIn(0f, 100f)
+                    if (clampedPercent > lastPercentSeen) {
+                        lastPercentSeen = clampedPercent
+                        lastActivityAt.set(now)
+                    }
                     val estDownloaded = if (knownTotal > 0L) {
                         ((clampedPercent / 100f) * knownTotal).toLong()
                     } else {
@@ -184,6 +221,15 @@ class YtDlpRunner(
             } catch (t: Throwable) {
                 lastException = t
             }
+        }
+
+        watchdog.cancel()
+        if (stallDetected.get()) {
+            throw DownloadEngineException(
+                DownloadError.DownloadStalled(
+                    "no progress for ${STALL_TIMEOUT_MS / 1000}s at ${lastPercentSeen.coerceAtLeast(0f).toInt()}%"
+                )
+            )
         }
 
         if (!executedSuccessfully) {

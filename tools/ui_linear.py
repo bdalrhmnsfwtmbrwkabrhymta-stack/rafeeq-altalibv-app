@@ -227,6 +227,24 @@ def main():
         shot(args.out, "L32_no_address_bar")
         lines.append("متلاقاش شريط العنوان")
 
+    # محاولة تحميل يوتيوب حقيقية من شاشة رسالة (فيديو قصير).
+    lines.append(press(args.out, "رسالة", "L33_rasala_home", wait=3, scrolls=3))
+    n = find("الصق", scrolls=2) or find("رابط", scrolls=2) or find("يوتيوب", scrolls=2)
+    if n:
+        tap(n["cx"], n["cy"])
+        time.sleep(1.5)
+        sh("adb shell input text 'https://www.youtube.com/watch?v=jNQXAC9IVRw'")
+        time.sleep(1.5)
+        lines.append(press(args.out, "تحميل", "L34_yt_start", wait=6))
+        shot(args.out, "L35_yt_after_start")
+        for i in range(6):
+            time.sleep(10)
+            shot(args.out, "L36_yt_wait_%02d" % i)
+        lines.append("انتظرنا 60 ثانية بعد بدء تحميل يوتيوب")
+    else:
+        shot(args.out, "L33_no_paste_field")
+        lines.append("متلاقاش خانة لصق رابط في رسالة")
+
     rows = sh("adb shell content query --uri content://media/external/downloads "
               "--projection _display_name:relative_path")[1]
     rafid = [ln.strip() for ln in rows.splitlines() if "رسالة" in ln]

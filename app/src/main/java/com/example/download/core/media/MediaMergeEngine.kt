@@ -117,6 +117,15 @@ object MediaMergeEngine {
         )
     }
 
+    /**
+     * yt-dlp محتاج JS runtime عشان يحل تحديات يوتيوب. عندنا QuickJS جوه الـAPK
+     * كملف .so قابل للتنفيذ، وبنسلّمه لـ yt-dlp بصيغة quickjs:<path>.
+     */
+    fun jsRuntimeOption(context: Context): String? =
+        ensureRuntimeReady(context).quickJsBinary
+            ?.takeIf { it.exists() }
+            ?.let { "quickjs:${it.absolutePath}" }
+
     fun isHtmlOrTextPayload(file: File): Boolean {
         if (!file.exists() || file.length() <= 0L) return false
         val buf = ByteArray(192)

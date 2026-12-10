@@ -45,12 +45,8 @@ object LinkExtractor {
         if (now - lastUpdate < AndroidYtDlpGateway.AUTO_UPDATE_INTERVAL_MS) return
         if (!ensureInitialized(context)) return
         withContext(Dispatchers.IO) {
-            val runtimeHealth = runCatching {
-                com.example.download.core.updater.AndroidEngineRuntimeInspector.inspect(context.applicationContext)
-            }.getOrNull()
-            if (runtimeHealth != null && !runtimeHealth.isExtractionHealthy) {
-                return@withContext
-            }
+            // المحرك لما يكون مش سليم ده بالظبط وقت التحديث، مش سبب لتخطيه.
+            // (قبل كده كان الشرط هنا معكوس، فالمحرك المكسور كان بيمنع الإصلاح.)
             val updated = runCatching {
                 AndroidYtDlpGateway(context.applicationContext).forceUpdateYtDlpNow(throttleIfRecent = true)
             }.getOrDefault(false)

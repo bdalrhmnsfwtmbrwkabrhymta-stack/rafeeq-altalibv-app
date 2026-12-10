@@ -189,8 +189,18 @@ sealed class DownloadError(
         override val technicalDetail: String
     ) : DownloadError(
         code = "ENGINE_UPDATE_FAILED",
-        userMessageAr = "تعذر تحديث محرك الاستخلاص مع الإبقاء على النسخة المستقرة الحالية.",
+        userMessageAr = "تعذر تحديث محرك الاستخلاص (مشكلة في الشبكة أو السيرفر). التحميل شغّال بالنسخة المدمجة في التطبيق، ولو وقف اضغط استئناف.",
         userMessageEn = "Engine update failed safely; existing working engine kept.",
+        technicalDetail = technicalDetail,
+        isRetryable = true
+    )
+
+    data class DownloadStalled(
+        override val technicalDetail: String
+    ) : DownloadError(
+        code = "DOWNLOAD_STALLED",
+        userMessageAr = "توقف التحميل لأن مفيش بيانات وصلت لمدة دقيقة. اضغط استئناف، ولو اتكرر جرّب جودة أقل.",
+        userMessageEn = "Download stalled: no data received for a minute. Resume, or try a lower quality.",
         technicalDetail = technicalDetail,
         isRetryable = true
     )

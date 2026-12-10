@@ -459,6 +459,52 @@ jobs:
           echo "Published $ASSET_NAME as $RELEASE_TAG"
 
 
+  extractor-canary:
+    # حارس محرك الاستخلاص: بيتأكد إن yt-dlp اللي جوه الـAPK موجود، سليم، وبيشتغل.
+    # لو يوتيوب رد بفحص «أنت مش بوت» (IPs السيرفرات بتتحجب) بنسجّلها كحالة
+    # منفصلة مش كفشل، لأنها مش عيب في التطبيق. أي رد تاني = أحمر.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: The bundled extractor exists and is a real yt-dlp
+        run: |
+          set -euo pipefail
+          F="app/src/main/assets/ytdlp/yt-dlp"
+          test -f "$F" || { echo "::error::Bundled extractor missing: $F"; exit 1; }
+          SIZE=$(stat -c%s "$F")
+          echo "bundled extractor size: $SIZE bytes"
+          test "$SIZE" -gt 1000000 || { echo "::error::Bundled extractor is too small ($SIZE)"; exit 1; }
+          head -c 2 "$F" | grep -q '#!' || { echo "::error::Bundled extractor is not a yt-dlp zipapp"; exit 1; }
+          VER=$(python3 "$F" --version)
+          echo "bundled yt-dlp version: $VER"
+          test -n "$VER" || { echo "::error::Bundled extractor did not report a version"; exit 1; }
+
+      - name: Extraction against a fixed public video
+        run: |
+          set +e
+          OUT=$(timeout 150 python3 app/src/main/assets/ytdlp/yt-dlp --no-warnings --simulate                  --print "%(id)s %(title)s formats=%(formats.:.format_id)j"                  "https://www.youtube.com/watch?v=jNQXAC9IVRw" 2>&1)
+          RC=$?
+          echo "$OUT" | tail -20
+          if [ $RC -eq 0 ]; then
+            echo "::notice::extraction ok"
+            exit 0
+          fi
+          if echo "$OUT" | grep -qi "Sign in to confirm\|not a bot"; then
+            echo "::notice::YouTube answered with a bot check from this runner IP. Labelled, not a failure - this says nothing about the app."
+            exit 0
+          fi
+          echo "::error::Extraction failed for a reason that is not a bot check. The bundled extractor or its flags are broken."
+          exit 1
+
   splash-shots:
     # شاشة الإقلاع: صورة من إيموليتر API 30 (نسبة pixel_6) وصورة من API 33 (شاشة نظام أندرويد 12+).
     if: |

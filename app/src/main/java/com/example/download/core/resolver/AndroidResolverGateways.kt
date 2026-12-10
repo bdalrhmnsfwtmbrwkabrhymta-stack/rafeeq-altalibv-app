@@ -6,6 +6,7 @@ import com.example.download.core.model.AudioLanguageOption
 import com.example.download.core.model.ResolvedCollectionEntry
 import com.example.download.core.model.ResolvedMediaFormat
 import com.example.download.core.updater.AndroidEngineRuntimeInspector
+import com.example.download.core.updater.BundledExtractorInstaller
 import com.example.download.extract.HeadlessWebViewSniffer
 import com.example.download.extract.SniffedMediaResult
 import com.yausername.aria2c.Aria2c
@@ -63,7 +64,11 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             if (initialized) return@withLock true
             withContext(Dispatchers.IO) {
                 try {
+                    // النسخة المدمجة بتتحط قبل init عشان الملف يكون موجود وقت التهيئة،
+                    // والتحديث بعد كده بيحدّثها لو الشبكة سامحة.
+                    runCatching { BundledExtractorInstaller.ensureInstalled(appContext) }
                     YoutubeDL.getInstance().init(appContext)
+                    runCatching { BundledExtractorInstaller.ensureInstalled(appContext) }
                     runCatching { FFmpeg.getInstance().init(appContext) }
                     runCatching { Aria2c.getInstance().init(appContext) }
                     runCatching { MediaMergeEngine.ensureRuntimeReady(appContext) }
@@ -286,6 +291,7 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             addOption("--no-warnings")
             addOption("--no-check-certificates")
             addOption("--dump-single-json")
+            MediaMergeEngine.jsRuntimeOption(appContext)?.let { addOption("--js-runtimes", it) }
             args.forEach { (k, v) -> addOption("--$k", v) }
             if (cookiesFile != null && cookiesFile.exists() && cookiesFile.length() > 20L) {
                 addOption("--cookies", cookiesFile.absolutePath)

@@ -76,6 +76,8 @@ android {
   }
   androidResources {
     localeFilters += listOf("ar", "en")
+    // محرك الاستخلاص بيتقرأ ويتنفذ من الـAPK، فمش عايزينه مضغوط.
+    noCompress += listOf("yt-dlp")
   }
   packaging {
     jniLibs {
