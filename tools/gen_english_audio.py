@@ -42,6 +42,8 @@ REST_FILES = [
 LATIN = re.compile(r"^[A-Za-z0-9 ,.'!?;:()\-/&%$\"]{3,}$")
 # حاجات مش نص إنجليزي: رموز كود، مسارات، أسماء كلاسات، فواصل
 SKIP = re.compile(r"(\$|\.kt$|\.png$|\.ttf$|^[A-Z_]+$|^[a-z]+[A-Z])")
+# معرّفات الدروس (زي a1-u5-l4) مش كلام بيتنطق
+LESSON_ID = re.compile(r"^[a-z]{1,3}[0-9]+(-[a-z0-9]+)+$")
 
 
 def collect_texts(group="all"):
@@ -60,7 +62,7 @@ def collect_texts(group="all"):
             src = f.read()
         for raw in re.findall(r'"((?:[^"\\]|\\.)*)"', src):
             text = raw.strip()
-            if not LATIN.match(text) or SKIP.search(text):
+            if not LATIN.match(text) or SKIP.search(text) or LESSON_ID.match(text):
                 continue
             # لازم يكون فيه حرفين لاتين على الأقل وكلمة إنجليزية حقيقية
             if len(re.findall(r"[A-Za-z]", text)) < 3:
