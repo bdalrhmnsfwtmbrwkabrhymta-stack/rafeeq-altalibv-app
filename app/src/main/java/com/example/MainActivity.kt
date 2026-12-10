@@ -834,6 +834,7 @@ fun MainAppContent(
                                 com.example.ui.navigation.AppDestination.CHEMISTRY -> ChemistryScreen(viewModel = mainViewModel)
                                 com.example.ui.navigation.AppDestination.ENGLISH_LEARNING -> com.example.ui.screens.EnglishLearningDashboardScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "tools" })
                                 com.example.ui.navigation.AppDestination.COMPUTER_LEARNING -> com.example.ui.screens.ComputerLearningScreen(onNavigateBack = { currentRoute = "tools" })
+                                com.example.ui.navigation.AppDestination.COURSES -> com.example.ui.screens.courses.CoursesHubScreen(onNavigateBack = { currentRoute = "home" }, onOpenCourse = { currentRoute = it })
                                 com.example.ui.navigation.AppDestination.FLASHCARDS -> FlashcardsScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "library" })
                                 com.example.ui.navigation.AppDestination.NOTES -> NotesScreen(
                                     viewModel = mainViewModel,

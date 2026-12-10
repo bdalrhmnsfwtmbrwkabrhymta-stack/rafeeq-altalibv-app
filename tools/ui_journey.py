@@ -498,12 +498,85 @@ def downloader(j, package, out_dir):
     else:
         j.bad("رابط حقيقي في المتصفح", "الصفحة مش ظاهرة. اللي على الشاشة: %s" % page[:140], shot)
 
+
+COURSE_UNIT = "الذكاء الاصطناعي في حياتك"
+COURSE_LESSON = "الذكاء الاصطناعي إيه هو وإيه اللي مش هو"
+TYPO_OPTION = "صح تمامًا ومفيش خلاف"
+
+
+def courses(j, package, out_dir):
+    """دورات: قائمة الكورسات، كورس بيفتح من جواها، وسؤال بيتقرأ نصه من الشاشة."""
+    for _ in range(4):
+        back()
+    launch(package)
+    time.sleep(6)
+    if not press("دورات"):
+        j.bad("فتح دورات", "مش لاقيين كارت «دورات»")
+        return
+    time.sleep(2.5)
+    shot = screenshot(out_dir, "40_courses_hub")
+    text = screen_text()
+    has_en = "الإنجليزي" in text
+    has_pc = "الكمبيوتر" in text
+    j.record("قائمة دورات", "نجح" if (has_en and has_pc) else "فشل",
+             "الإنجليزي ظاهر: %s | الكمبيوتر ظاهر: %s" % (has_en, has_pc), shot)
+
+    if not press("الإنجليزي"):
+        j.bad("فتح كورس الإنجليزي من دورات", "مش لاقيين كارت الإنجليزي", shot)
+    else:
+        time.sleep(3)
+        inside = screen_text()
+        shot = screenshot(out_dir, "41_english_from_courses")
+        j.record("فتح كورس الإنجليزي من دورات", "نجح" if len(inside) > 40 else "فشل",
+                 "الشاشة اتفتحت وفيها %d حرف نص" % len(inside), shot)
+        back()
+        time.sleep(2)
+
+    if not press("الكمبيوتر"):
+        j.bad("فتح كورس الكمبيوتر من دورات", "مش لاقيين كارت الكمبيوتر", screenshot(out_dir, "42_no_computer"))
+        return
+    time.sleep(3)
+    j.ok("فتح كورس الكمبيوتر من دورات", "اتفتح", screenshot(out_dir, "42_computer_course"))
+
+    if not press(COURSE_UNIT, scrolls=8):
+        j.bad("فتح وحدة الذكاء الاصطناعي", "مش لاقيين «%s»" % COURSE_UNIT, screenshot(out_dir, "43_no_unit"))
+        return
+    time.sleep(2.5)
+    if not press(COURSE_LESSON, scrolls=6):
+        j.bad("فتح درس الذكاء الاصطناعي", "مش لاقيين الدرس", screenshot(out_dir, "44_no_lesson"))
+        return
+    time.sleep(2.5)
+    j.ok("فتح الدرس", "الدرس اتفتح", screenshot(out_dir, "44_lesson_open"))
+
+    if not press("اختبر نفسك", scrolls=8):
+        j.bad("الوصول لاختبر نفسك", "مفيش زرار «اختبر نفسك»", screenshot(out_dir, "45_no_quiz"))
+        return
+    time.sleep(2)
+    press("إجابة", scrolls=2)
+    time.sleep(1)
+    press("تأكيد", scrolls=2)
+    time.sleep(1)
+    for _ in range(6):
+        if TYPO_OPTION in screen_text():
+            break
+        if not press("التالي", scrolls=2) and not press("السؤال التالي", scrolls=2):
+            swipe_up()
+        time.sleep(1.5)
+    shot = screenshot(out_dir, "46_quiz_options")
+    text = screen_text()
+    if TYPO_OPTION in text:
+        j.ok("نص السؤال اللي فيه الغلطة", "الاختيار مكتوب «%s» على الجهاز" % TYPO_OPTION, shot)
+    elif "صخ" in text:
+        j.bad("نص السؤال اللي فيه الغلطة", "الجهاز بيعرض «صخ» — الشجرة اللي بنقراها مش اللي بتتبني", shot)
+    else:
+        j.bad("نص السؤال اللي فيه الغلطة", "مقدرناش نوصل لخيارات السؤال ده. اللي على الشاشة: %s" % text[:160], shot)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", required=True)
     ap.add_argument("--out", default="walk-output")
     ap.add_argument("--only", default="all",
-                    help="all | calculator | games | pronunciation | files | downloader")
+                    help="all | calculator | games | pronunciation | files | downloader | courses")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     j = Journey(args.out)
@@ -521,6 +594,7 @@ def main():
         "pronunciation": lambda: pronunciation(j),
         "files": lambda: file_tools(j, args.package, args.out),
         "downloader": lambda: downloader(j, args.package, args.out),
+        "courses": lambda: courses(j, args.package, args.out),
     }
     chosen = list(steps.values()) if args.only == "all" else [steps[args.only]]
     for step in chosen:

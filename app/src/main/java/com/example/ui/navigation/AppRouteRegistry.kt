@@ -28,6 +28,7 @@ enum class AppDestination {
     CHEMISTRY,
     ENGLISH_LEARNING,
     COMPUTER_LEARNING,
+    COURSES,
     FLASHCARDS,
     NOTES,
     WHITEBOARD,
@@ -106,6 +107,7 @@ object AppRouteRegistry {
             "chemistry" -> AppDestination.CHEMISTRY
             "english_learning" -> AppDestination.ENGLISH_LEARNING
             "computer_learning" -> AppDestination.COMPUTER_LEARNING
+            "courses" -> AppDestination.COURSES
             "flashcards" -> AppDestination.FLASHCARDS
             "notes" -> AppDestination.NOTES
             "whiteboard" -> AppDestination.WHITEBOARD

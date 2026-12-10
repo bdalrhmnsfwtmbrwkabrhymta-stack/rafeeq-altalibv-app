@@ -71,6 +71,8 @@ object ComputerCurriculum {
 
     fun unitOf(lessonId: String): ComputerUnit? = UNITS.firstOrNull { u -> u.lessons.any { it.id == lessonId } }
 
+    fun totalUnits(): Int = UNITS.size
+
     fun totalLessons(): Int = UNITS.sumOf { it.lessons.size }
 
     fun totalMinutes(): Int = allLessons().sumOf { it.minutes }
