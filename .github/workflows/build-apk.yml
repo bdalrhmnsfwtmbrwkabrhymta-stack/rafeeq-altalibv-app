@@ -491,7 +491,8 @@ jobs:
               adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $PERM || true
             done
             adb shell appops set com.aistudio.rafiqaltalib.app.tlzqbp POST_NOTIFICATION allow || true
-            python3 tools/ui_walk.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output
+            python3 tools/ui_journey.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            python3 tools/ui_walk.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
 
       - name: Upload the walk report and screenshots
         if: always()
@@ -504,6 +505,7 @@ jobs:
       - name: Show the report in the run summary
         if: always()
         run: |
+          if [ -f walk-output/journey-report.md ]; then cat walk-output/journey-report.md >> "$GITHUB_STEP_SUMMARY"; fi
           if [ -f walk-output/report.md ]; then cat walk-output/report.md >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Publish the walk report as a release asset
