@@ -282,6 +282,7 @@ fun EnglishLearningDashboardScreen(
                             currentIndex = qIndex,
                             totalQuestions = EnglishPlacementTestData.QUESTIONS_40.size,
                             selectedAnswer = quizAnswers[question.id],
+                            speak = { text -> speak(text) },
                             onAnswerSelected = { answer ->
                                 quizAnswers[question.id] = answer
                                 if (qIndex < EnglishPlacementTestData.QUESTIONS_40.size - 1) {

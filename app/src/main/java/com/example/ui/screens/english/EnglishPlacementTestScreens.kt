@@ -173,7 +173,8 @@ fun PlacementTestQuestionView(
     selectedAnswer: String?,
     onAnswerSelected: (String) -> Unit,
     onPreviousQuestion: () -> Unit,
-    onBackToIntro: () -> Unit
+    onBackToIntro: () -> Unit,
+    speak: (String) -> Unit = {}
 ) {
     val progress = (currentIndex + 1) / totalQuestions.toFloat()
 
@@ -302,14 +303,26 @@ fun PlacementTestQuestionView(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
             ) {
-                Text(
-                    text = currentQuestion.questionSub,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF4338CA),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    textAlign = TextAlign.Center
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = currentQuestion.questionSub,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF4338CA),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center
+                    )
+                    IconButton(onClick = { speak(currentQuestion.questionSub) }) {
+                        Icon(
+                            Icons.Default.VolumeUp,
+                            contentDescription = "اسمع السؤال",
+                            tint = Color(0xFF4338CA)
+                        )
+                    }
+                }
             }
         }
 
@@ -348,18 +361,27 @@ fun PlacementTestQuestionView(
                         color = if (isSelected) Color(0xFF6C5CE7) else Color(0xFF1E293B)
                     )
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = optionText,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) Color(0xFF4338CA) else Color(0xFF0F172A)
+                            color = if (isSelected) Color(0xFF4338CA) else Color(0xFF0F172A),
+                            modifier = Modifier.weight(1f)
                         )
+                        // كل اختيار بيتسمع لوحده
+                        IconButton(onClick = { speak(optionText) }) {
+                            Icon(
+                                Icons.Default.VolumeUp,
+                                contentDescription = "اسمع الاختيار",
+                                tint = Color(0xFF6C5CE7)
+                            )
+                        }
                     }
                 }
             }
