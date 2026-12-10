@@ -89,10 +89,41 @@ def parse(xml_text):
     walk(root, None)
     title = ""
     for y, t in sorted(title_candidates):
-        if y < 700 and not t.isdigit():
+        if y < 420 and len(t) >= 3 and not t.isdigit():
             title = t
             break
+    if not title:
+        for y, t in sorted(title_candidates):
+            if len(t) >= 3 and not t.isdigit():
+                title = t
+                break
     return "|".join(sorted(set(texts)))[:4000], controls, title
+
+
+ALLOW_LABELS = ("أثناء استخدام التطبيق", "While using the app", "السماح", "Allow", "موافق", "OK")
+
+
+def dismiss_system_dialog():
+    """بيقفل حوارات النظام (إذن الموقع/الإشعارات) اللي بتقف في نص المشي."""
+    xml_text = dump_xml()
+    if not xml_text:
+        return False
+    try:
+        root = ET.fromstring(xml_text)
+    except Exception:
+        return False
+    package = root.get("package") or ""
+    if package and "permissioncontroller" not in package and package != "android":
+        return False
+    for node in root.iter("node"):
+        t = (node.get("text") or "").strip()
+        if t in ALLOW_LABELS:
+            b = _bounds(node)
+            if b:
+                tap((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+                time.sleep(1.5)
+                return True
+    return False
 
 
 def screenshot(path):
@@ -231,6 +262,9 @@ def main():
                 ensure_guest(args.package)
                 break
             if args.package not in resumed_package():
+                if dismiss_system_dialog():
+                    problems.append((title, label, "فتح حوار إذن من النظام، وافقنا عليه وكملنا"))
+                    continue
                 screenshot(after_shot)
                 problems.append((title, label, "خرج من التطبيق"))
                 ensure_guest(args.package)

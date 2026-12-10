@@ -487,6 +487,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r walk-apk/app-debug.apk
+            for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA; do
+              adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $PERM || true
+            done
+            adb shell appops set com.aistudio.rafiqaltalib.app.tlzqbp POST_NOTIFICATION allow || true
             python3 tools/ui_walk.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output
 
       - name: Upload the walk report and screenshots
