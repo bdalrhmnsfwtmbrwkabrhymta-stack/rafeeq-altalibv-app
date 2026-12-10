@@ -180,11 +180,23 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
         }.getOrNull()
     }
 
+    /**
+     * تنزيل نسخة جديدة من المحرك من إصدارات مشروع yt-dlp الرسمية بس.
+     *
+     * القواعد: البصمة المنشورة لازم تطابق الملف، والملف لازم يطلع zipapp سليم،
+     * والتبديل بيحصل ذرّي مع الاحتفاظ بالنسخة اللي كانت شغالة كاحتياطي.
+     * مفيش لحظة في المسار ده يبقى فيها التطبيق من غير محرك يشتغل بيه.
+     */
     private fun downloadAndInstallReleaseAsset(tag: String, targetBinaryFile: File): Boolean {
         val assetUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/$tag/yt-dlp"
+        val sumsUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/$tag/SHA2-256SUMS"
         val stageDir = File(appContext.cacheDir, "ytdlp_update_stage").apply { mkdirs() }
         val stagedFile = File(stageDir, "yt-dlp-$tag.tmp")
         return runCatching {
+            // 1) البصمة المنشورة. من غيرها إحنا بنحطّ ملف من النت على تليفونه وخلاص.
+            val expectedSha = fetchExpectedSha256(sumsUrl)
+            if (expectedSha.isNullOrBlank()) return@runCatching false
+
             val req = Request.Builder()
                 .url(assetUrl)
                 .get()
@@ -205,20 +217,80 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
                     return@runCatching false
                 }
             }
+
+            // 2) الملف لازم يطابق البصمة، ولازم يطلع zipapp سليم قبل ما يقرب من مكانه.
+            val actualSha = sha256Hex(stagedFile)
+            if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                stagedFile.delete()
+                return@runCatching false
+            }
             if (!AndroidEngineRuntimeInspector.validateStagedYtDlpArtifact(stagedFile)) {
                 stagedFile.delete()
                 return@runCatching false
             }
-            targetBinaryFile.parentFile?.mkdirs()
-            stagedFile.copyTo(targetBinaryFile, overwrite = true)
+
+            // 3) تبديل ذرّي: القديم بيتنقل جنبه كاحتياطي، والجديد بياخد مكانه.
+            val parent = targetBinaryFile.parentFile ?: return@runCatching false
+            parent.mkdirs()
+            val previous = File(parent, targetBinaryFile.name + ".prev")
+            if (targetBinaryFile.exists()) {
+                runCatching { previous.delete() }
+                if (!targetBinaryFile.renameTo(previous)) {
+                    runCatching { targetBinaryFile.copyTo(previous, overwrite = true) }
+                }
+            }
+            val swapped = stagedFile.renameTo(targetBinaryFile)
+            if (!swapped) {
+                stagedFile.copyTo(targetBinaryFile, overwrite = true)
+                stagedFile.delete()
+            }
             targetBinaryFile.setReadable(true, false)
             targetBinaryFile.setExecutable(true, false)
-            stagedFile.delete()
-            AndroidEngineRuntimeInspector.validateStagedYtDlpArtifact(targetBinaryFile)
+
+            // 4) لو الجديد مش سليم بعد التبديل، القديم بيرجع فوراً.
+            if (!AndroidEngineRuntimeInspector.validateStagedYtDlpArtifact(targetBinaryFile)) {
+                if (previous.exists()) {
+                    runCatching { previous.copyTo(targetBinaryFile, overwrite = true) }
+                }
+                return@runCatching false
+            }
+            true
         }.getOrElse {
             runCatching { stagedFile.delete() }
             false
         }
+    }
+
+    /** البصمة الرسمية للملف yt-dlp من ملف SHA2-256SUMS اللي بينزل مع نفس الإصدار. */
+    private fun fetchExpectedSha256(sumsUrl: String): String? {
+        val req = Request.Builder()
+            .url(sumsUrl)
+            .get()
+            .header("User-Agent", UPDATER_USER_AGENT)
+            .build()
+        return runCatching {
+            updaterHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@runCatching null
+                val text = resp.body?.string().orEmpty()
+                text.lineSequence().firstNotNullOfOrNull { line ->
+                    val parts = line.trim().split(Regex("\\s+"))
+                    if (parts.size >= 2 && parts.last().trim() == "yt-dlp") parts.first().trim() else null
+                }
+            }
+        }.getOrNull()
+    }
+
+    private fun sha256Hex(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     override suspend fun isAvailable(): Boolean = ensureInitialized()
@@ -1279,7 +1351,7 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
         const val KEY_LAST_ATTEMPT_MS = "last_ytdlp_attempt_ms"
         const val KEY_LAST_KNOWN_VERSION = "last_ytdlp_known_version"
         const val KEY_LAST_CHECK_FAILED = "last_ytdlp_check_failed"
-        const val AUTO_UPDATE_INTERVAL_MS = 12L * 60L * 60L * 1000L // 12 hours
+        const val AUTO_UPDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L // مرة كل يوم
         const val GITHUB_LATEST_RELEASE_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest"
         private const val UPDATER_USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
         private const val YOUTUBEDL_INTERNAL_PREFS = "youtubedl-android"
