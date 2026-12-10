@@ -196,10 +196,12 @@ sealed class DownloadError(
     )
 
     data class DownloadStalled(
-        override val technicalDetail: String
+        override val technicalDetail: String,
+        private val arabicMessageOverride: String? = null
     ) : DownloadError(
         code = "DOWNLOAD_STALLED",
-        userMessageAr = "توقف التحميل لأن مفيش بيانات وصلت لمدة دقيقة. اضغط استئناف، ولو اتكرر جرّب جودة أقل.",
+        userMessageAr = arabicMessageOverride
+            ?: "توقف التحميل لأن مفيش بيانات وصلت لمدة دقيقة. اضغط استئناف، ولو اتكرر جرّب جودة أقل.",
         userMessageEn = "Download stalled: no data received for a minute. Resume, or try a lower quality.",
         technicalDetail = technicalDetail,
         isRetryable = true
