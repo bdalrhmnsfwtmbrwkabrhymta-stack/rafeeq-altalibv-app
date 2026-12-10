@@ -235,12 +235,23 @@ def main():
         time.sleep(1.5)
         sh("adb shell input text 'https://www.youtube.com/watch?v=jNQXAC9IVRw'")
         time.sleep(1.5)
-        lines.append(press(args.out, "تحميل", "L34_yt_start", wait=6))
-        shot(args.out, "L35_yt_after_start")
+        lines.append(press(args.out, "تحميل", "L34_yt_start", wait=7))
+        shot(args.out, "L35_yt_sheet")
+        sheet = screen_text()
+        heights = sorted({int(h) for h in re.findall(r"(\d{3,4})\s*[pP]", sheet)}, reverse=True)
+        lines.append("الجودات اللي ظهرت في الشيت: %s" % (heights or "مفيش"))
+        # زرار التأكيد جوه الشيت لو ظهر
+        press(args.out, "تحميل", "L35b_yt_confirm", wait=4, scrolls=1)
+        shot(args.out, "L36_yt_after_confirm")
+        speeds = []
         for i in range(6):
             time.sleep(10)
-            shot(args.out, "L36_yt_wait_%02d" % i)
-        lines.append("انتظرنا 60 ثانية بعد بدء تحميل يوتيوب")
+            shot(args.out, "L37_yt_wait_%02d" % i)
+            t = screen_text()
+            m = re.search(r"([\d.]+)\s*ك\.ب/ث", t)
+            pct = re.search(r"(\d{1,3})\s*%", t)
+            speeds.append("%s%% @ %s" % (pct.group(1) if pct else "?", (m.group(1) + " KB/s") if m else "no speed"))
+        lines.append("السرعة اللي شوفناها كل 10 ثواني: %s" % " | ".join(speeds))
     else:
         shot(args.out, "L33_no_paste_field")
         lines.append("متلاقاش خانة لصق رابط في رسالة")

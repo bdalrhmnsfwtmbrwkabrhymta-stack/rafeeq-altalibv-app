@@ -297,120 +297,19 @@ class YouTubeProviderAdapter(
     }
 
     /**
-     * Ensures that if an extraction path only returned a partial set of resolutions (e.g. only 360p),
-     * the standard YouTube quality tiers (1080p, 720p, 480p, 360p, 240p, 144p, M4A, MP3) are always
-     * available in the picker using yt-dlp adaptive format expressions so the user can always choose
-     * any quality.
+     * القائمة اللي بتظهر للطالب هي اللي الاستخراج رجّعه بالظبط، من غير جودات مصنوعة
+     * ولا أحجام مقدّرة. لو الاستخراج رجّع جودة واحدة، تبقى واحدة حقيقية أحسن من
+     * ستة أزرار بتوعد بحاجة مش موجودة.
      */
     private fun ensureFullYouTubeQualityLadder(
         single: ResolvedMediaResult.SingleMedia,
         canonicalWatchUrl: String
     ): ResolvedMediaResult.SingleMedia {
-        val currentFormats = single.formats.toMutableList()
-        val existingHeights = currentFormats
-            .filter { !it.isAudioOnly && it.resolutionHeight > 0 }
-            .map { it.resolutionHeight }
-            .toSet()
-
-        if (existingHeights.size < 3) {
-            val durationSec = single.durationSeconds.coerceAtLeast(180)
-            val standardLadder = listOf(
-                Triple(1080, 2600, "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]"),
-                Triple(720, 1400, "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]"),
-                Triple(480, 800, "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=480]+bestaudio/best[height<=480]"),
-                Triple(360, 500, "best[height<=360][ext=mp4]/bestvideo[height<=360]+bestaudio/best[height<=360]"),
-                Triple(240, 280, "bestvideo[height<=240]+bestaudio/best[height<=240]"),
-                Triple(144, 160, "bestvideo[height<=144]+bestaudio/best[height<=144]")
-            )
-            for ((height, estKbps, expr) in standardLadder) {
-                if (height in existingHeights) continue
-                val estBytes = ((estKbps * 1000L / 8L) * durationSec).coerceAtLeast(1_500_000L)
-                currentFormats += ResolvedMediaFormat(
-                    id = "${height}p",
-                    labelAr = qualityLabelAr(height),
-                    labelEn = "${height}p",
-                    subLabelAr = if (height == 360) "فيديو + صوت • تحميل فائق متعدد الأجزاء" else "دمج فيديو + صوت عالي الدقة (FFmpeg)",
-                    containerExt = "mp4",
-                    mimeType = "video/mp4",
-                    resolutionHeight = height,
-                    bitrateKbps = estKbps,
-                    streamUrl = canonicalWatchUrl,
-                    audioStreamUrl = null,
-                    formatExpression = expr,
-                    exactBytes = estBytes,
-                    isApproximateBytes = true,
-                    isAudioOnly = false,
-                    isHls = false,
-                    isDash = false,
-                    needsMux = height != 360,
-                    headers = single.headers,
-                    badgeAr = badgeArForHeight(height),
-                    badgeEn = badgeEnForHeight(height),
-                    width = (height * 16) / 9,
-                    fps = 30,
-                    languageLabel = "الأصلي",
-                    hasVideo = true,
-                    hasAudio = true
-                )
-            }
-        }
-
-        val hasAudioM4a = currentFormats.any { it.isAudioOnly && it.containerExt.equals("m4a", true) }
-        val hasAudioMp3 = currentFormats.any { it.isAudioOnly && it.containerExt.equals("mp3", true) }
-        val estAudioBytes = ((128_000L / 8L) * single.durationSeconds.coerceAtLeast(180)).coerceAtLeast(800_000L)
-
-        if (!hasAudioM4a) {
-            currentFormats += ResolvedMediaFormat(
-                id = "audio_m4a",
-                labelAr = "صوت فقط • M4A عالي النقاء",
-                labelEn = "M4A",
-                subLabelAr = "صوت أصلي سريع بدون فيديو",
-                containerExt = "m4a",
-                mimeType = "audio/mp4",
-                bitrateKbps = 128,
-                streamUrl = canonicalWatchUrl,
-                formatExpression = "bestaudio[ext=m4a]/bestaudio/best",
-                exactBytes = estAudioBytes,
-                isApproximateBytes = true,
-                isAudioOnly = true,
-                needsMux = true,
-                headers = single.headers,
-                badgeAr = "صوت أصلي",
-                badgeEn = "Original Audio",
-                hasVideo = false,
-                hasAudio = true
-            )
-        }
-        if (!hasAudioMp3) {
-            currentFormats += ResolvedMediaFormat(
-                id = "audio_mp3",
-                labelAr = "صوت فقط • MP3",
-                labelEn = "MP3",
-                subLabelAr = "تحويل تلقائي متوافق مع كل المشغلات",
-                containerExt = "mp3",
-                mimeType = "audio/mpeg",
-                bitrateKbps = 320,
-                streamUrl = canonicalWatchUrl,
-                formatExpression = "bestaudio/best",
-                exactBytes = estAudioBytes,
-                isApproximateBytes = true,
-                isAudioOnly = true,
-                needsMux = true,
-                headers = single.headers,
-                badgeAr = "للمحاضرات",
-                badgeEn = "For Lectures",
-                hasVideo = false,
-                hasAudio = true
-            )
-        }
-
-        val sorted = currentFormats.sortedWith(
-            compareBy<ResolvedMediaFormat> { it.isAudioOnly }
-                .thenByDescending { it.resolutionHeight }
-                .thenBy { it.isAutoDubbed }
-                .thenByDescending { it.bitrateKbps }
-        )
-        return single.copy(formats = sorted)
+        // قبل كده كنا بنضيف «درجات» جاهزة (1080p لحد 144p) بأحجام مقدّرة لما الاستخراج
+        // يرجع جودات قليلة. ده كان بيعرض جودات مش موجودة فعلاً وأحجام مخترعة، وكان
+        // بيقصّ أي جودة فوق 1080p حتى لو الاستخراج رجّعها. القائمة دلوقتي هي اللي
+        // الاستخراج رجّعه بالظبط، وبكده اللي بيظهر للطالب هو الحقيقة.
+        return single
     }
 
     private suspend fun resolvePlaylist(
