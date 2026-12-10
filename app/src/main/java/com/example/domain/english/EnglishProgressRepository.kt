@@ -10,12 +10,20 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
- * The learner's real English profile, stored server-side so it survives reinstalls
- * and follows the student between devices.
+ * The learner's real English profile.
  *
- * Path: users/{uid}/english/profile
+ * Device first, server second. Every number is written to the phone immediately and
+ * synced to Firestore when the account and the network allow it; reading merges both
+ * copies and keeps the larger figure, so a lesson finished offline is never lost and a
+ * reinstall can still pull the history back. Before this the server was the only store,
+ * which meant a student with no connection could finish a lesson and watch the progress
+ * disappear.
+ *
+ * Path on the server: users/{uid}/english/profile
  */
 data class EnglishProfile(
     val levelCode: Int,
@@ -33,6 +41,10 @@ data class EnglishProfile(
 )
 
 class EnglishProgressRepository(private val context: Context) {
+
+    private val localPrefs by lazy {
+        context.applicationContext.getSharedPreferences(LOCAL_PREFS, Context.MODE_PRIVATE)
+    }
 
     private fun firestore(): FirebaseFirestore? = try {
         resolveFirestoreDatabase(context)
@@ -53,26 +65,118 @@ class EnglishProgressRepository(private val context: Context) {
         return db.collection("users").document(userId).collection("english").document("profile")
     }
 
-    /** Writes the placement result. Returns true only when the server accepted it. */
-    suspend fun savePlacementResult(result: PlacementTestResult): Boolean = withContext(Dispatchers.IO) {
-        val doc = profileDoc() ?: return@withContext false
-        try {
-            doc.set(
-                mapOf(
-                    "levelCode" to result.determinedLevel.code,
-                    "overallPercentage" to result.overallPercentage,
-                    "totalCorrect" to result.totalCorrect,
-                    "totalQuestions" to result.totalQuestions,
-                    "testTimestamp" to result.testTimestamp,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                ),
-                SetOptions.merge()
-            ).await()
-            true
+    // ---------------------------------------------------------------- local store
+
+    private fun emptyProfile() = EnglishProfile(
+        levelCode = 0,
+        overallPercentage = 0,
+        totalCorrect = 0,
+        totalQuestions = 0,
+        testTimestamp = 0L
+    )
+
+    private fun readLocal(): EnglishProfile? {
+        val raw = localPrefs.getString(LOCAL_KEY, null) ?: return null
+        return try {
+            val obj = JSONObject(raw)
+            val ids = obj.optJSONArray("completedLessonIds")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
+            } ?: emptyList()
+            EnglishProfile(
+                levelCode = obj.optInt("levelCode", 0),
+                overallPercentage = obj.optInt("overallPercentage", 0),
+                totalCorrect = obj.optInt("totalCorrect", 0),
+                totalQuestions = obj.optInt("totalQuestions", 0),
+                testTimestamp = obj.optLong("testTimestamp", 0L),
+                lessonsCompleted = obj.optInt("lessonsCompleted", 0),
+                exercisesDone = obj.optInt("exercisesDone", 0),
+                correctAnswers = obj.optInt("correctAnswers", 0),
+                mistakesOpen = obj.optInt("mistakesOpen", 0),
+                reviewDue = obj.optInt("reviewDue", 0),
+                masteredItems = obj.optInt("masteredItems", 0),
+                completedLessonIds = ids
+            )
         } catch (t: Throwable) {
-            Log.e(TAG, "Could not save placement result", t)
-            false
+            Log.e(TAG, "Could not parse local English profile", t)
+            null
         }
+    }
+
+    private fun writeLocal(profile: EnglishProfile) {
+        val obj = JSONObject().apply {
+            put("levelCode", profile.levelCode)
+            put("overallPercentage", profile.overallPercentage)
+            put("totalCorrect", profile.totalCorrect)
+            put("totalQuestions", profile.totalQuestions)
+            put("testTimestamp", profile.testTimestamp)
+            put("lessonsCompleted", profile.lessonsCompleted)
+            put("exercisesDone", profile.exercisesDone)
+            put("correctAnswers", profile.correctAnswers)
+            put("mistakesOpen", profile.mistakesOpen)
+            put("reviewDue", profile.reviewDue)
+            put("masteredItems", profile.masteredItems)
+            put("completedLessonIds", JSONArray(profile.completedLessonIds))
+        }
+        localPrefs.edit().putString(LOCAL_KEY, obj.toString()).apply()
+    }
+
+    private fun merge(local: EnglishProfile?, remote: EnglishProfile?): EnglishProfile? {
+        if (local == null) return remote
+        if (remote == null) return local
+        val ids = (local.completedLessonIds + remote.completedLessonIds).distinct()
+        return EnglishProfile(
+            levelCode = maxOf(local.levelCode, remote.levelCode),
+            overallPercentage = maxOf(local.overallPercentage, remote.overallPercentage),
+            totalCorrect = maxOf(local.totalCorrect, remote.totalCorrect),
+            totalQuestions = maxOf(local.totalQuestions, remote.totalQuestions),
+            testTimestamp = maxOf(local.testTimestamp, remote.testTimestamp),
+            lessonsCompleted = maxOf(local.lessonsCompleted, remote.lessonsCompleted, ids.size),
+            exercisesDone = maxOf(local.exercisesDone, remote.exercisesDone),
+            correctAnswers = maxOf(local.correctAnswers, remote.correctAnswers),
+            mistakesOpen = maxOf(local.mistakesOpen, remote.mistakesOpen),
+            reviewDue = maxOf(local.reviewDue, remote.reviewDue),
+            masteredItems = maxOf(local.masteredItems, remote.masteredItems),
+            completedLessonIds = ids
+        )
+    }
+
+    // ---------------------------------------------------------------- public API
+
+    /**
+     * Writes the placement result. Returns true when it is stored on the device, which is
+     * the source of truth; the server copy is best effort and its failure only costs sync.
+     */
+    suspend fun savePlacementResult(result: PlacementTestResult): Boolean = withContext(Dispatchers.IO) {
+        val base = readLocal() ?: emptyProfile()
+        writeLocal(
+            base.copy(
+                levelCode = result.determinedLevel.code,
+                overallPercentage = result.overallPercentage,
+                totalCorrect = result.totalCorrect,
+                totalQuestions = result.totalQuestions,
+                testTimestamp = result.testTimestamp
+            )
+        )
+
+        val doc = profileDoc()
+        if (doc != null) {
+            try {
+                doc.set(
+                    mapOf(
+                        "levelCode" to result.determinedLevel.code,
+                        "overallPercentage" to result.overallPercentage,
+                        "totalCorrect" to result.totalCorrect,
+                        "totalQuestions" to result.totalQuestions,
+                        "testTimestamp" to result.testTimestamp,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    ),
+                    SetOptions.merge()
+                ).await()
+            } catch (t: Throwable) {
+                Log.e(TAG, "Could not sync placement result", t)
+            }
+        }
+        true
     }
 
     /**
@@ -88,62 +192,93 @@ class EnglishProgressRepository(private val context: Context) {
         reviewDue: Int = 0,
         mastered: Int = 0
     ): Boolean = withContext(Dispatchers.IO) {
-        val doc = profileDoc() ?: return@withContext false
-        if (lessonId.isNullOrBlank() && lessons == 0 && exercises == 0 && correct == 0 && mistakes == 0 && reviewDue == 0 && mastered == 0) {
+        if (lessonId.isNullOrBlank() && lessons == 0 && exercises == 0 && correct == 0 &&
+            mistakes == 0 && reviewDue == 0 && mastered == 0
+        ) {
             return@withContext true
         }
-        try {
-            val updates = mutableMapOf<String, Any>(
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-            if (lessons != 0) updates["lessonsCompleted"] = FieldValue.increment(lessons.toLong())
-            if (exercises != 0) updates["exercisesDone"] = FieldValue.increment(exercises.toLong())
-            if (correct != 0) updates["correctAnswers"] = FieldValue.increment(correct.toLong())
-            if (mistakes != 0) updates["mistakesOpen"] = FieldValue.increment(mistakes.toLong())
-            if (reviewDue != 0) updates["reviewDue"] = FieldValue.increment(reviewDue.toLong())
-            if (mastered != 0) updates["masteredItems"] = FieldValue.increment(mastered.toLong())
-            if (!lessonId.isNullOrBlank()) updates["completedLessonIds"] = FieldValue.arrayUnion(lessonId)
-            doc.set(updates, SetOptions.merge()).await()
-            true
-        } catch (t: Throwable) {
-            Log.e(TAG, "Could not add English progress", t)
-            false
+        val base = readLocal() ?: emptyProfile()
+        val ids = if (!lessonId.isNullOrBlank() && !base.completedLessonIds.contains(lessonId)) {
+            base.completedLessonIds + lessonId
+        } else {
+            base.completedLessonIds
         }
+        writeLocal(
+            base.copy(
+                lessonsCompleted = base.lessonsCompleted + lessons,
+                exercisesDone = base.exercisesDone + exercises,
+                correctAnswers = base.correctAnswers + correct,
+                mistakesOpen = base.mistakesOpen + mistakes,
+                reviewDue = base.reviewDue + reviewDue,
+                masteredItems = base.masteredItems + mastered,
+                completedLessonIds = ids
+            )
+        )
+
+        val doc = profileDoc()
+        if (doc != null) {
+            try {
+                val updates = mutableMapOf<String, Any>(
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (lessons != 0) updates["lessonsCompleted"] = FieldValue.increment(lessons.toLong())
+                if (exercises != 0) updates["exercisesDone"] = FieldValue.increment(exercises.toLong())
+                if (correct != 0) updates["correctAnswers"] = FieldValue.increment(correct.toLong())
+                if (mistakes != 0) updates["mistakesOpen"] = FieldValue.increment(mistakes.toLong())
+                if (reviewDue != 0) updates["reviewDue"] = FieldValue.increment(reviewDue.toLong())
+                if (mastered != 0) updates["masteredItems"] = FieldValue.increment(mastered.toLong())
+                if (!lessonId.isNullOrBlank()) updates["completedLessonIds"] = FieldValue.arrayUnion(lessonId)
+                doc.set(updates, SetOptions.merge()).await()
+            } catch (t: Throwable) {
+                Log.e(TAG, "Could not sync English progress", t)
+            }
+        }
+        true
     }
 
-    /** Reads the stored profile, or null when the student has not taken the test yet. */
+    /**
+     * Reads the stored profile, or null when the student has not started yet.
+     * The device copy is merged with the server copy so neither one loses progress.
+     */
     suspend fun loadProfile(): EnglishProfile? = withContext(Dispatchers.IO) {
-        val doc = profileDoc() ?: return@withContext null
-        try {
+        val local = readLocal()
+        val doc = profileDoc() ?: return@withContext local
+        val remote = try {
             val snapshot = doc.get().await()
-            if (!snapshot.exists()) return@withContext null
-            // الطالب ممكن يخلص درس قبل ما يعمل اختبار المستوى، فالسجل بيتعمل من غير levelCode
-            val levelCode = snapshot.getLong("levelCode")?.toInt() ?: 0
-            @Suppress("UNCHECKED_CAST")
-            val completed = (snapshot.get("completedLessonIds") as? List<Any?>)
-                ?.mapNotNull { it as? String }
-                ?: emptyList()
-            EnglishProfile(
-                levelCode = levelCode,
-                overallPercentage = snapshot.getLong("overallPercentage")?.toInt() ?: 0,
-                totalCorrect = snapshot.getLong("totalCorrect")?.toInt() ?: 0,
-                totalQuestions = snapshot.getLong("totalQuestions")?.toInt() ?: 0,
-                testTimestamp = snapshot.getLong("testTimestamp") ?: 0L,
-                lessonsCompleted = snapshot.getLong("lessonsCompleted")?.toInt() ?: 0,
-                exercisesDone = snapshot.getLong("exercisesDone")?.toInt() ?: 0,
-                correctAnswers = snapshot.getLong("correctAnswers")?.toInt() ?: 0,
-                mistakesOpen = snapshot.getLong("mistakesOpen")?.toInt() ?: 0,
-                reviewDue = snapshot.getLong("reviewDue")?.toInt() ?: 0,
-                masteredItems = snapshot.getLong("masteredItems")?.toInt() ?: 0,
-                completedLessonIds = completed
-            )
+            if (!snapshot.exists()) {
+                null
+            } else {
+                @Suppress("UNCHECKED_CAST")
+                val completed = (snapshot.get("completedLessonIds") as? List<Any?>)
+                    ?.mapNotNull { it as? String }
+                    ?: emptyList()
+                EnglishProfile(
+                    levelCode = snapshot.getLong("levelCode")?.toInt() ?: 0,
+                    overallPercentage = snapshot.getLong("overallPercentage")?.toInt() ?: 0,
+                    totalCorrect = snapshot.getLong("totalCorrect")?.toInt() ?: 0,
+                    totalQuestions = snapshot.getLong("totalQuestions")?.toInt() ?: 0,
+                    testTimestamp = snapshot.getLong("testTimestamp") ?: 0L,
+                    lessonsCompleted = snapshot.getLong("lessonsCompleted")?.toInt() ?: 0,
+                    exercisesDone = snapshot.getLong("exercisesDone")?.toInt() ?: 0,
+                    correctAnswers = snapshot.getLong("correctAnswers")?.toInt() ?: 0,
+                    mistakesOpen = snapshot.getLong("mistakesOpen")?.toInt() ?: 0,
+                    reviewDue = snapshot.getLong("reviewDue")?.toInt() ?: 0,
+                    masteredItems = snapshot.getLong("masteredItems")?.toInt() ?: 0,
+                    completedLessonIds = completed
+                )
+            }
         } catch (t: Throwable) {
-            Log.e(TAG, "Could not read English profile", t)
+            Log.e(TAG, "Could not read English profile from server", t)
             null
         }
+        val merged = merge(local, remote)
+        if (merged != null && merged != local) writeLocal(merged)
+        merged
     }
 
     private companion object {
         const val TAG = "EnglishProgress"
+        const val LOCAL_PREFS = "english_progress_local"
+        const val LOCAL_KEY = "profile_json"
     }
 }
