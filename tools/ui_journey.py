@@ -419,6 +419,40 @@ def _clickable_texts():
     return out
 
 
+def raw_text():
+    """النص زي ما هو من الجهاز، من غير أي توحيد. ده اللي بنحكم بيه على المحتوى."""
+    return screen_text()
+
+
+def content_verdict(exact):
+    """حكم على نص محتوى: حرفي / موجود بس بعد التوحيد (=غلطة إملائية) / مش موجود.
+
+    البحث عن زرار بيستخدم التوحيد عشان ما نفوّتش زرار موجود، لكن الحكم على
+    محتوى لازم يكون حرفي، وإلا غلطة زي «صح تماما» بدل «صح تمامًا» بتعدي صامتة.
+    """
+    raw = raw_text()
+    if exact in raw:
+        return "exact"
+    if _norm(exact) in _norm(raw):
+        return "normalised_only"
+    return "missing"
+
+
+def text_anywhere(part):
+    """أول نص على الشاشة فيه الجزء المطلوب (بعد التوحيد)، وبيرجّع النص الأصلي."""
+    xml_text = dump_xml()
+    try:
+        root = ET.fromstring(xml_text)
+    except Exception:
+        return ""
+    needle = _norm(part)
+    for node in root.iter("node"):
+        text = (node.get("text") or "").strip()
+        if text and needle in _norm(text):
+            return text
+    return ""
+
+
 def wait_for_gate_question(timeout=30):
     """مستني سؤال البوابة يظهر على الشاشة: نص فيه «؟» ومعه اختيارات قابلة للضغط."""
     deadline = time.time() + timeout
@@ -462,6 +496,7 @@ def games(j: Journey, out_dir="walk-output"):
     j.record("شاشة إعداد السباق", "نجح" if grade_ok else "فشل",
              "فيها اختيار الصف/الشعبة: %s" % grade_ok, shot)
 
+    scope_label = text_anywhere("ابدأ اللعب") or "مش مقروء من الزرار"
     if press("ابدأ اللعب فوراً", scrolls=3):
         time.sleep(6)
         hud = screen_text()
@@ -475,9 +510,12 @@ def games(j: Journey, out_dir="walk-output"):
         question, options = wait_for_gate_question()
         q_shot = screenshot(out_dir, "09e_gate_question")
         if question:
-            j.ok("سؤال البوابة ظهر", "السؤال: %s | الاختيارات: %s" % (question[:90], " / ".join(options[:4])), q_shot)
+            j.ok("سؤال البوابة ظهر",
+                 "السؤال: %s | الاختيارات: %s | الصف والمادة من الزرار: %s" % (
+                     question[:110], " / ".join(options[:4]), scope_label), q_shot)
         else:
-            j.bad("سؤال البوابة ظهر", "مفيش سؤال ظهر على الشاشة في 30 ثانية", q_shot)
+            j.bad("سؤال البوابة ظهر",
+                  "مفيش سؤال ظهر على الشاشة في 30 ثانية | الصف والمادة من الزرار: %s" % scope_label, q_shot)
 
         jumped = press("اقفز", scrolls=0)
         time.sleep(1)
@@ -633,8 +671,13 @@ def courses(j, package, out_dir):
         time.sleep(1.5)
     shot = screenshot(out_dir, "46_quiz_options")
     text = screen_text()
-    if TYPO_OPTION in text:
-        j.ok("نص السؤال اللي فيه الغلطة", "الاختيار مكتوب «%s» على الجهاز" % TYPO_OPTION, shot)
+    verdict = content_verdict(TYPO_OPTION)
+    if verdict == "exact":
+        j.ok("نص السؤال اللي فيه الغلطة", "الاختيار مكتوب حرفيًا «%s» على الجهاز" % TYPO_OPTION, shot)
+    elif verdict == "normalised_only":
+        j.bad("نص السؤال اللي فيه الغلطة",
+              "النص موجود بس مش حرفيًا — التشكيل أو شكل الألف اتغيّر في «%s». ده بالظبط نوع الغلطة اللي بنصلحها" % TYPO_OPTION,
+              shot)
     elif "صخ" in text:
         j.bad("نص السؤال اللي فيه الغلطة", "الجهاز بيعرض «صخ» — الشجرة اللي بنقراها مش اللي بتتبني", shot)
     else:
