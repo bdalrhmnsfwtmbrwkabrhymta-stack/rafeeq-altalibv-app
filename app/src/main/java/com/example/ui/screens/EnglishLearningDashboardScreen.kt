@@ -135,11 +135,15 @@ fun EnglishLearningDashboardScreen(
     DisposableEffect(context) {
         onDispose {
             viewModel.fahimVoiceEngine.stop()
+            com.example.domain.voice.EnglishBundledVoice.stop()
         }
     }
 
     fun speak(text: String, isSlow: Boolean = false) {
-        // قسم الإنجليزية بينطق إنجليزي دايماً، مهما كانت لغة الصوت المختارة في الإعدادات.
+        // الأول: ملف صوت شايله التطبيق جواه، فالجملة بتتنطق حتى لو الجهاز مفيهوش صوت إنجليزي.
+        // السرعة البطيئة مالهاش ملف، فبتروح لصوت الجهاز على طول.
+        if (!isSlow && com.example.domain.voice.EnglishBundledVoice.play(context, text)) return
+        // الاحتياطي: صوت الجهاز، زي ما كان.
         viewModel.fahimVoiceEngine.speakSingleText(
             text = text,
             speed = if (isSlow) 0.75f else 1.0f,
