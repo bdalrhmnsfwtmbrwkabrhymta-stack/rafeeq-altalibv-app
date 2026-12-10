@@ -272,7 +272,8 @@ fun EnglishLearningDashboardScreen(
                         )
                     }
                     is EnglishSubScreen.LevelAssessmentQuiz -> {
-                        val qIndex = (screenState as EnglishSubScreen.LevelAssessmentQuiz).questionIndex
+                        // نقرأ من currentScreen مباشرة، لأن screenState أثناء الأنيميشن ممكن تكون الحالة القديمة
+                        val qIndex = (currentScreen as? EnglishSubScreen.LevelAssessmentQuiz)?.questionIndex ?: 0
                         val question = EnglishPlacementTestData.QUESTIONS_40.getOrElse(qIndex) { EnglishPlacementTestData.QUESTIONS_40[0] }
                         PlacementTestQuestionView(
                             currentQuestion = question,
@@ -342,7 +343,7 @@ fun EnglishLearningDashboardScreen(
                         )
                     }
                     is EnglishSubScreen.ReviewDue -> {
-                        val rIdx = (screenState as EnglishSubScreen.ReviewDue).reviewIndex
+                        val rIdx = (currentScreen as? EnglishSubScreen.ReviewDue)?.reviewIndex ?: 0
                         EnglishReviewDueScreen(
                             currentIndex = rIdx,
                             onNavigateBack = { currentScreen = EnglishSubScreen.MyPlan },
@@ -446,7 +447,8 @@ fun EnglishLearningDashboardScreen(
                         )
                     }
                     is EnglishSubScreen.A1LessonPlayer -> {
-                        val state = screenState as EnglishSubScreen.A1LessonPlayer
+                        val state = currentScreen as? EnglishSubScreen.A1LessonPlayer
+                            ?: EnglishSubScreen.A1LessonPlayer("", 0)
                         val lesson = com.example.domain.english.EnglishA1Curriculum.lessonById(state.lessonId)
                         if (lesson == null) {
                             currentScreen = EnglishSubScreen.A1Curriculum
