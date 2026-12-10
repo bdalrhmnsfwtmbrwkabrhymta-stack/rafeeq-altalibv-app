@@ -134,14 +134,14 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         if (stageNumber in 1..unlocked) {
             _uiState.update { it.copy(selectedStageNumber = stageNumber) }
         } else {
-            showStatus("أكمل المرحلة ${stageNumber - 1} أولاً لفتح هذه المرحلة 🔒")
+            showStatus("أكمل المرحلة ${stageNumber - 1} أولًا لفتح هذه المرحلة 🔒")
         }
     }
 
     fun openPreGameSetup(stageNumber: Int = _uiState.value.selectedStageNumber) {
         val unlocked = shopState.value.unlockedStage
         if (stageNumber !in 1..unlocked) {
-            showStatus("أكمل المرحلة ${stageNumber - 1} أولاً لفتح هذه المرحلة 🔒")
+            showStatus("أكمل المرحلة ${stageNumber - 1} أولًا لفتح هذه المرحلة 🔒")
             return
         }
         _uiState.update {
@@ -230,14 +230,14 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                         customPdfQuestions = extracted,
                         isUsingCustomPdf = true,
                         isGeneratingQuestions = false,
-                        statusBannerMessage = "تم استخراج ${extracted.size} أسئلة من «$fileTitle» — اضغط العب فوراً! 🚀"
+                        statusBannerMessage = "تم استخراج ${extracted.size} أسئلة من «$fileTitle» — اضغط العب فورًا! 🚀"
                     )
                 }
             } else {
                 _uiState.update {
                     it.copy(
                         isGeneratingQuestions = false,
-                        statusBannerMessage = "تعذّر قراءة نص هذا الـ PDF (قد يكون مصوّراً بدون نص). جرب ملفاً نصياً أو العب من المنهج المدمج."
+                        statusBannerMessage = "تعذّر قراءة نص هذا الـ PDF (قد يكون مصوّرًا بدون نص). جرب ملفًا نصيًا أو العب من المنهج المدمج."
                     )
                 }
             }
@@ -302,7 +302,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * يطلق المرحلة المحددة فوراً ببنك المنهج الأوفلاين (أو ملف الـ PDF) مع توليد أسئلة متجددة من الذكاء الاصطناعي في الخلفية!
+     * يطلق المرحلة المحددة فورًا ببنك المنهج الأوفلاين (أو ملف الـ PDF) مع توليد أسئلة متجددة من الذكاء الاصطناعي في الخلفية!
      */
     fun startStage(stageNumber: Int = _uiState.value.selectedStageNumber) {
         val unlocked = shopState.value.unlockedStage

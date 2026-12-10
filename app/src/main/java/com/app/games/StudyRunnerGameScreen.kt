@@ -2075,7 +2075,7 @@ private fun StageResultOverlayCard(
                                 .weight(1f)
                                 .testTag("retry_stage_button")
                         ) {
-                            Text("العب مجدداً", fontWeight = FontWeight.Bold)
+                            Text("العب مجددًا", fontWeight = FontWeight.Bold)
                         }
                     }
                     OutlinedButton(

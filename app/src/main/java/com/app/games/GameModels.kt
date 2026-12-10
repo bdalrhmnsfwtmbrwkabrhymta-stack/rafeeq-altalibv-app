@@ -96,7 +96,7 @@ enum class PowerUpType(
         titleAr = "مغناطيس العملات",
         basePrice = 250,
         maxLevel = 5,
-        descriptionAr = "يجذب العملات الذهبية من الحارات الثلاث تلقائياً (12 إلى 25 ثانية)",
+        descriptionAr = "يجذب العملات الذهبية من الحارات الثلاث تلقائيًا (12 إلى 25 ثانية)",
         accentColor = Color(0xFFF59E0B)
     ),
     KNOWLEDGE_SHIELD(
@@ -182,7 +182,7 @@ data class GameQuestion(
     val explanation: String = "",
     val isBossQuestion: Boolean = false,
     val sourceLabel: String = "بنك المنهج",
-    // الصف الدراسي اللي السؤال ده من منهجه فعلاً. null يعني السؤال مش مربوط بصف.
+    // الصف الدراسي اللي السؤال ده من منهجه فعلًا. null يعني السؤال مش مربوط بصف.
     val grade: HighSchoolGrade? = null
 )
 

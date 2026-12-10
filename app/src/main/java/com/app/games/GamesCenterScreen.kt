@@ -458,9 +458,9 @@ private fun GamesHomeTabContent(
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 text = if (uiState.isEndlessMode) {
-                                    "العب فوراً • ركض لانهائي متطور ♾️"
+                                    "العب فورًا • ركض لانهائي متطور ♾️"
                                 } else {
-                                    "العب فوراً • تحدي المراحل 🎯"
+                                    "العب فورًا • تحدي المراحل 🎯"
                                 },
                                 color = Color.White,
                                 fontSize = 22.sp,
@@ -1596,7 +1596,7 @@ private fun PreGameCurriculumAiSetupDialog(
 
                 // 1. Grade selection (pre-filled from student's onboarding age)
                 Text(
-                    text = "1. حدد الصف الدراسي (تم تحديده تلقائياً حسب سنك ${uiState.studentAge} سنة):",
+                    text = "1. حدد الصف الدراسي (تم تحديده تلقائيًا حسب سنك ${uiState.studentAge} سنة):",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -1690,7 +1690,7 @@ private fun PreGameCurriculumAiSetupDialog(
                     Icon(Icons.Default.PlayArrow, contentDescription = null, tint = RoyalBlue)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "ابدأ اللعب فوراً (${uiState.selectedSubject.titleAr} • ${uiState.selectedGrade.titleAr}) 🚀",
+                        text = "ابدأ اللعب فورًا (${uiState.selectedSubject.titleAr} • ${uiState.selectedGrade.titleAr}) 🚀",
                         color = RoyalBlue,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp
