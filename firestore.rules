@@ -834,5 +834,29 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // قسم تعلم الحاسوب: تقدم الطالب (مستوى، دروس، تمارين، أخطاء).
+    // نفس شكل بلوك الإنجليزية: المالك بس، ومفاتيح محددة، والقيم متحققة.
+    match /users/{userId}/computer/{docId} {
+      allow get, list: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+
+      allow create, update: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasOnly([
+          'levelCode', 'placementPercentage', 'totalCorrect', 'totalQuestions',
+          'testTimestamp', 'updatedAt',
+          'lessonsCompleted', 'exercisesDone', 'correctAnswers', 'mistakes',
+          'completedLessonIds'
+        ]) &&
+        (!incoming().keys().hasAny(['levelCode']) ||
+          (incoming().levelCode is int && incoming().levelCode >= 0 && incoming().levelCode <= 5)) &&
+        (!incoming().keys().hasAny(['placementPercentage']) ||
+          (incoming().placementPercentage is int &&
+           incoming().placementPercentage >= 0 && incoming().placementPercentage <= 100)) &&
+        (!incoming().keys().hasAny(['completedLessonIds']) ||
+          (incoming().completedLessonIds is list && incoming().completedLessonIds.size() <= 300));
+
+      allow delete: if false;
+    }
   }
 }

@@ -63,6 +63,13 @@ fun AddonsScreen(
             iconBgColor = Color(0xFFE11D48) // Rose Red English Hub
         ),
         AddonItem(
+            id = "computer_learning",
+            title = "تعلم الحاسوب",
+            route = "computer_learning",
+            icon = Icons.Default.Computer,
+            iconBgColor = Color(0xFF0F766E) // Teal computer course
+        ),
+        AddonItem(
             id = "pomodoro",
             title = "مؤقت الدراسة",
             route = "pomodoro",

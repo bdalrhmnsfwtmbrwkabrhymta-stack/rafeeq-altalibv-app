@@ -223,6 +223,7 @@ fun HomeScreen(
             HomeToolCardSpec("القاموس واللغات", "ترجمة وحفظ كلمات", Icons.Default.Translate, "dictionary", VibrantPurple),
             HomeToolCardSpec("استوديو الـ PDF", "تصفح ومذاكرة الكتب", Icons.Default.PictureAsPdf, "pdf_studio", VibrantCoral),
             HomeToolCardSpec("دورات", "إنجليزي • مستواك ومسارك", Icons.Default.School, "english_learning", VibrantRoyalBlue),
+            HomeToolCardSpec("تعلم الحاسوب", "من الصفر • 10 وحدات و47 درس", Icons.Default.Computer, "computer_learning", VibrantEmerald),
             HomeToolCardSpec("الملاحظات", "تدوين سريع وقوائم", Icons.Default.EditNote, "notes", VibrantAmber),
             HomeToolCardSpec("الماسح الضوئي", "تلخيص من الصور", Icons.Default.DocumentScanner, "image_ocr_summary", VibrantPurple),
             HomeToolCardSpec("بناء العادات", "التزام وتذكير يومي", Icons.Default.Loop, "habits", VibrantEmerald),

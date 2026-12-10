@@ -125,6 +125,17 @@ fun QuickShortcutsGrid(
             glowColor = Color(0xFFE11D48)
         ),
         RealisticQuickShortcut(
+            id = "computer_learning",
+            titleAr = "تعلم الحاسوب",
+            titleEn = "Learn Computer",
+            titleFr = "Apprendre l'informatique",
+            icon = Icons.Default.Computer,
+            route = "computer_learning",
+            gradientTop = Color(0xFF14B8A6),
+            gradientBottom = Color(0xFF0F766E),
+            glowColor = Color(0xFF0D9488)
+        ),
+        RealisticQuickShortcut(
             id = "flashcards",
             titleAr = "بطاقات",
             titleEn = "Flashcards",
