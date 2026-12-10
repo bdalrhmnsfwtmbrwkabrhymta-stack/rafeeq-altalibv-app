@@ -874,6 +874,7 @@ object RafidDownloadExecutor {
 
         var mergedSent = false
         var stallAttempts = 0
+        var previousAttemptStalled = false
         var dynamicTotalBytes = knownTotalBytes
         var lastExecError: Throwable? = null
 
@@ -881,10 +882,15 @@ object RafidDownloadExecutor {
             for (clientArg in clientArgVariants) {
                 for (expr in expressionsToTry) {
                     lastExecError = null
-                    // Clean any stale partial files before switching format expression
-                    outDir.listFiles()?.filter { it.name.startsWith("hls_out.") }?.forEach {
-                        runCatching { it.delete() }
+                    // Clean any stale partial files before switching format expression — إلا لو
+                    // المحاولة اللي قبلها وقفت والحارس قتل العملية: ساعتها الملف الناقص هو
+                    // بالظبط اللي --continue بيكمّل منه، ومسحه معناه نبدأ من الصفر من غير سبب.
+                    if (!previousAttemptStalled) {
+                        outDir.listFiles()?.filter { it.name.startsWith("hls_out.") }?.forEach {
+                            runCatching { it.delete() }
+                        }
                     }
+                    previousAttemptStalled = false
                     val processId = "rafid_${downloadId}_${System.nanoTime()}"
                     // حارس التوقف: من غيره الرابط المقيَّد بيسيب الشريط على 0 ك.ب/ث للأبد.
                     val watch = YtDlpStallWatch()
@@ -951,6 +957,7 @@ object RafidDownloadExecutor {
                         watchScope.cancel()
                     }
                     if (watch.killed) {
+                        previousAttemptStalled = true
                         stallAttempts++
                         val stalled = buildYtDlpStallError(watch, stallAttempts, clientArg, expr)
                         lastExecError = stalled
