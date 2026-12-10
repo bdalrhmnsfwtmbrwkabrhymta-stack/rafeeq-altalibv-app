@@ -662,7 +662,8 @@ object EnglishCurriculumRepository {
             unitId.contains("first_words", ignoreCase = true) || unitId.contains("أول تلات كلمات", ignoreCase = true) -> LESSON_FIRST_THREE_WORDS
             unitId.contains("pronoun_i", ignoreCase = true) || unitId.contains("الضمير i", ignoreCase = true) -> LESSON_PRONOUN_I
             unitId.contains("first_sentence", ignoreCase = true) || unitId.contains("أول جملة", ignoreCase = true) -> LESSON_FIRST_SENTENCE
-            else -> LESSON_LETTER_A
+            // مفيش رجوع صامت لدرس حرف A: الوحدة اللي ملهاش محتوى بترجع فاضية والواجهة بتقول كده
+            else -> emptyList()
         }
     }
 }

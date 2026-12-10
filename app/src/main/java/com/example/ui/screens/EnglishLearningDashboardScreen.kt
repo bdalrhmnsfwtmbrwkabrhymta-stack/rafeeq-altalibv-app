@@ -457,6 +457,7 @@ fun EnglishLearningDashboardScreen(
                             A1LessonPlayerContent(
                                 lesson = lesson,
                                 slideIndex = state.slideIndex,
+                                speak = { text -> speak(text) },
                                 onAdvance = { answeredCorrectly ->
                                     if (state.slideIndex < lesson.slides.size - 1) {
                                         currentScreen = EnglishSubScreen.A1LessonPlayer(lesson.id, state.slideIndex + 1)
@@ -3357,12 +3358,15 @@ fun A1LessonPlayerContent(
     lesson: com.example.domain.english.A1Lesson,
     slideIndex: Int,
     onAdvance: (Boolean) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    speak: (String) -> Unit = {}
 ) {
     val slide = lesson.slides.getOrNull(slideIndex) ?: lesson.slides.first()
     val context = LocalContext.current
     var typedAnswer by remember(slideIndex) { mutableStateOf("") }
     var feedback by remember(slideIndex) { mutableStateOf<String?>(null) }
+    var spokenText by remember(slideIndex) { mutableStateOf<String?>(null) }
+    val slideSpeech = rememberEnglishSpeech { spoken -> spokenText = spoken }
 
     fun normalise(text: String): String =
         text.trim().lowercase().replace(Regex("\\s+"), " ").replace(Regex("[.؟?]"), "")
@@ -3431,6 +3435,94 @@ fun A1LessonPlayerContent(
                 color = Color(0xFF1E1B4B)
             )
             Spacer(modifier = Modifier.height(8.dp))
+            if (slide.kind == com.example.domain.english.A1SlideKind.SPEAK) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F3FF)),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "انطق: «${slide.expectedAnswer}»",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFF1E1B4B),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(
+                                onClick = { speak(slide.expectedAnswer) },
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF7C5CFC), modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("اسمعها", fontSize = 12.sp, color = Color(0xFF7C5CFC), fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = { if (slideSpeech.isListening) slideSpeech.stop() else slideSpeech.start() },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (slideSpeech.isListening) Color(0xFFDC2626) else Color(0xFF7C5CFC)
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                enabled = slideSpeech.serviceAvailable
+                            ) {
+                                Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    if (slideSpeech.isListening) "جاري الاستماع" else "اتكلم",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        if (!slideSpeech.serviceAvailable) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                SPEECH_NO_SERVICE_MESSAGE,
+                                fontSize = 11.5.sp,
+                                color = Color(0xFF9A3412),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        slideSpeech.errorMessage?.let { message ->
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(message, fontSize = 11.5.sp, color = Color(0xFF9A3412), textAlign = TextAlign.Center)
+                        }
+                        spokenText?.let { spoken ->
+                            val score = pronunciationScore(slide.expectedAnswer, spoken)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "سمعنا: «$spoken» — تطابق $score٪",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (score >= 70) Color(0xFF15803D) else Color(0xFFB91C1C),
+                                textAlign = TextAlign.Center
+                            )
+                            if (score >= 70) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Button(
+                                    onClick = { onAdvance(true) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("كمل", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "أو اكتبها لو المايك مش متاح:",
+                    fontSize = 12.sp,
+                    color = Color(0xFF64748B)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
             OutlinedTextField(
                 value = typedAnswer,
                 onValueChange = {

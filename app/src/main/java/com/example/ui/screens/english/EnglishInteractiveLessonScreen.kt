@@ -54,6 +54,22 @@ fun EnglishInteractiveLessonScreen(
     val context = LocalContext.current
     val slides = remember(unitId) { EnglishCurriculumRepository.getLessonSlidesForUnit(unitId) }
     var currentSlideIndex by remember { mutableIntStateOf(0) }
+
+    if (slides.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("الدرس ده لسه محتواه مش جاهز.", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(onClick = onNavigateBack) { Text("رجوع") }
+        }
+        return
+    }
+
     val currentSlide = slides.getOrElse(currentSlideIndex) { slides[0] }
 
     // Exercise state
