@@ -16,12 +16,12 @@ private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 
 /**
- * رمز App Check الثابت لنسخ التطوير (debug):
- * كانت النسخة تستخدم رمزاً عشوائياً لكل تثبيت، والرمز غير المسجَّل في Firebase Console
- * يرفضه App Check بالخطأ 403 فتمنع كل نداءات فهيم (Firebase AI Logic).
- * هذا الرمز مسجَّل في قائمة رموز التطوير المسموح بها، فيعمل فهيم في نسخ الـ APK التجريبية.
+ * لا يوجد رمز App Check مكتوب داخل الكود بعد الآن.
+ * أي رمز مكتوب في المصدر أو داخل الـ APK يعتبر مكشوفاً: أي حد يقدر يستخرجه ويستخدمه.
+ * لذلك نسخ التطوير تاخد الرمز من الـ intent عند التشغيل:
+ *   adb shell am start -n <package>/<activity> --es FIREBASE_APPCHECK_DEBUG_TOKEN <token>
+ * ولو مفيش رمز، الـ SDK بيولّد رمزاً خاصاً بكل جهاز ويطبعه في اللوج لتسجيله في Firebase Console.
  */
-private const val FIXED_DEBUG_TOKEN = "3f2a9c1e-8b7d-4c6f-9a2e-1d5b8c4f7a90"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
 /**
@@ -48,22 +48,23 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         // وهو المسار الذي وثّقته Google للنسخ التجريبية. النسخ النهائية (release) تبقى على المزوّد الحقيقي.
         if (BuildConfig.DEBUG) {
             val intentToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)?.trim()
-            val debugToken = if (!intentToken.isNullOrEmpty()) intentToken else FIXED_DEBUG_TOKEN
-            val persistenceKey = app.persistenceKey
-            val prefs = context.applicationContext.getSharedPreferences(
-                "$DEBUG_STORE_PREFIX$persistenceKey",
-                Context.MODE_PRIVATE
-            )
-            // Synchronous commit() is required before installing DebugAppCheckProviderFactory.
-            prefs.edit()
-                .putString(DEBUG_SECRET_KEY, debugToken)
-                .commit()
+            if (!intentToken.isNullOrEmpty()) {
+                val persistenceKey = app.persistenceKey
+                val prefs = context.applicationContext.getSharedPreferences(
+                    "$DEBUG_STORE_PREFIX$persistenceKey",
+                    Context.MODE_PRIVATE
+                )
+                // Synchronous commit() is required before installing DebugAppCheckProviderFactory.
+                prefs.edit()
+                    .putString(DEBUG_SECRET_KEY, intentToken)
+                    .commit()
+            }
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                 DebugAppCheckProviderFactory.getInstance()
             )
             Log.d(
                 TAG,
-                "Debug App Check provider installed for project=${app.options.projectId}, appId=${app.options.applicationId}, token=$debugToken"
+                "Debug App Check provider installed for project=${app.options.projectId}, appId=${app.options.applicationId}; token supplied at launch=${!intentToken.isNullOrEmpty()}"
             )
         } else if (siteKey.isNotBlank()) {
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
