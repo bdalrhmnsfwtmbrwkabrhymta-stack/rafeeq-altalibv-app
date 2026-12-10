@@ -37,6 +37,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -872,6 +873,7 @@ object RafidDownloadExecutor {
         }
 
         var mergedSent = false
+        var stallAttempts = 0
         var dynamicTotalBytes = knownTotalBytes
         var lastExecError: Throwable? = null
 
@@ -883,11 +885,26 @@ object RafidDownloadExecutor {
                     outDir.listFiles()?.filter { it.name.startsWith("hls_out.") }?.forEach {
                         runCatching { it.delete() }
                     }
+                    val processId = "rafid_${downloadId}_${System.nanoTime()}"
+                    // حارس التوقف: من غيره الرابط المقيَّد بيسيب الشريط على 0 ك.ب/ث للأبد.
+                    val watch = YtDlpStallWatch()
+                    val watchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+                    watchScope.launch {
+                        while (true) {
+                            delay(YTDLP_WATCHDOG_TICK_MS)
+                            if (watch.isStalled()) {
+                                watch.markKilled()
+                                runCatching { YoutubeDL.getInstance().destroyProcessById(processId) }
+                                break
+                            }
+                        }
+                    }
                     try {
-                        YoutubeDL.getInstance().execute(buildYtDlpRequest(expr, clientArg), "rafid_${downloadId}_${System.nanoTime()}") { progress, eta, line ->
+                        YoutubeDL.getInstance().execute(buildYtDlpRequest(expr, clientArg), processId) { progress, eta, line ->
                             val cleanLine = line ?: ""
                             if (!mergedSent && (cleanLine.contains("[Merger]", true) || cleanLine.contains("Fixing", true) || cleanLine.contains("[ExtractAudio]", true))) {
                                 mergedSent = true
+                                watch.onMerging()
                                 runBlocking {
                                     dao.updateEngineState(downloadId, "MERGING")
                                     dao.updateDownloadStatus(downloadId, RafidDownloadStatus.MUXING.name, null)
@@ -911,6 +928,7 @@ object RafidDownloadExecutor {
                                 val estDone = if (effectiveTotal > 0L) {
                                     ((progress.coerceIn(0f, 100f) / 100f) * effectiveTotal).toLong()
                                 } else 0L
+                                watch.onProgress(estDone, progress, parsedSpeed)
                                 runBlocking {
                                     dao.updateDownloadProgress(
                                         id = downloadId,
@@ -929,6 +947,14 @@ object RafidDownloadExecutor {
                         if (produced) return true
                     } catch (t: Throwable) {
                         lastExecError = t
+                    } finally {
+                        watchScope.cancel()
+                    }
+                    if (watch.killed) {
+                        stallAttempts++
+                        val stalled = buildYtDlpStallError(watch, stallAttempts, clientArg, expr)
+                        lastExecError = stalled
+                        if (stallAttempts >= YTDLP_MAX_STALL_ATTEMPTS) throw stalled
                     }
                 }
             }
@@ -989,6 +1015,29 @@ object RafidDownloadExecutor {
         }
 
         return latest
+    }
+
+    /**
+     * رسالة التوقف اللي بتوصل للمستخدم في مسار yt-dlp. الأرقام من الحارس نفسه،
+     * مش من تقدير: البايتات اللي وصلت والنسبة اللي كان عليها لما وقف.
+     */
+    private fun buildYtDlpStallError(
+        watch: YtDlpStallWatch,
+        attempt: Int,
+        clientArg: String?,
+        expression: String
+    ): DownloadEngineException {
+        val megabytes = String.format(java.util.Locale.US, "%.1f", watch.bytes() / (1024.0 * 1024.0))
+        val percent = watch.percent()
+        val where = if (percent in 1..99) "عند $percent٪" else ""
+        val retryLine = if (attempt > 1) "جرّبنا تلقائيًا مرة كمان ووقف تاني. " else ""
+        val arabic = "وقف التحميل $where: مفيش بيانات وصلت لمدة ${watch.windowSeconds()} ثانية. " +
+            "نزّلنا $megabytes ميجا. $retryLine" +
+            "اضغط استئناف، ولو وقف تاني جرّب جودة أقل أو شبكة تانية."
+        val detail = "yt-dlp stall watchdog: no byte progress for ${watch.windowSeconds()}s " +
+            "at ${watch.bytes()} bytes ($percent%), attempt $attempt, " +
+            "client=${clientArg ?: "default"}, expr=$expression"
+        return DownloadEngineException(DownloadError.DownloadStalled(detail, arabicMessageOverride = arabic))
     }
 
     private fun buildEffectiveHeaders(
