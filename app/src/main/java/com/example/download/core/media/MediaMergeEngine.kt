@@ -3,6 +3,7 @@ package com.example.download.core.media
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.util.Log
 import com.example.download.core.model.DownloadEngineException
 import com.example.download.core.model.DownloadError
 import com.hawas.study.rafid.worker.SerialFFmpegMuxerWorker
@@ -107,13 +108,12 @@ object MediaMergeEngine {
 
         val ffmpegFile = nativeLibDir?.let { File(it, "libffmpeg.so") }?.takeIf { it.exists() }
         val ffprobeFile = nativeLibDir?.let { File(it, "libffprobe.so") }?.takeIf { it.exists() }
-        // الـAPK بيحط libqjs.so في مجلد المكتبات، وأندرويد بيفكّه بصلاحية قراءة بس.
-        // yt-dlp بينفّذه كبرنامج، فمن غير بت التنفيذ بيرفضه ويقول «مفيش JS runtime»،
-        // وده اللي كان بيخلي يوتيوب يقف من غير ما حد يعرف السبب.
         // زي zajil بالظبط: بناخد libqjs.so من مجلد مكتبات التطبيق اللي أندرويد فكّه وقت
         // التثبيت (extractNativeLibs=true). ممنوع ننفّذ من filesDir: أندرويد ١٠+ بيمنع
         // تنفيذ أي برنامج من مساحة بيانات التطبيق، والمنع ده هو اللي خلّى ٢٢٤ ينزّل صفر بايت.
         val qjsFile = nativeLibDir?.let { File(it, "libqjs.so") }?.takeIf { it.exists() }
+
+        runCatching { logRuntimeDiagnostics(appCtx, nativeLibDir, qjsFile) }
 
         return NativeRuntimePaths(
             binDir = nativeLibDir ?: appCtx.filesDir,
@@ -134,52 +134,35 @@ object MediaMergeEngine {
             ?.takeIf { it.exists() && it.canExecute() }
             ?.let { "quickjs:${it.absolutePath}" }
 
+    @Volatile
+    private var runtimeLogged = false
+
     /**
-     * QuickJS جوه الـAPK اسمه libqjs.so، ومش مضمون إنه موجود على القرص أصلًا:
-     * الـAPK اللي بنسلّمه متسجّل من غير extractNativeLibs، فالمكتبات بتفضل جوه
-     * الـAPK ومجلد nativeLibraryDir بيفضل فاضي. ساعتها كل استدعاء لـyt-dlp كان
-     * بياخد --no-js-runtimes من غير أي JS runtime، فيسيب تحدي يوتيوب بلا حل
-     * والسرعة تقف على صفر بعد أول كام ميجا.
-     *
-     * هنا بنفكّ libqjs.so بنفسنا من الـAPK لمجلد التطبيق وبنخليه قابل للتنفيذ.
+     * بيسجّل مرة واحدة في اللوج: مكان مجلد المكتبات، هل libqjs.so موجود، هل قابل
+     * للتنفيذ، وإيه اللي بيحصل لما نشغّله فعلًا. ده اللي بيخلي «هل الـruntime اشتغل»
+     * سؤال بيتجاوب من لوج الجهاز بدل ما نخمّنه.
      */
-    @Synchronized
-    private fun extractQuickJsRuntime(appCtx: Context, nativeLibDir: File?): File? {
-        val fromLibDir = nativeLibDir?.let { File(it, "libqjs.so") }
-        if (fromLibDir != null && fromLibDir.exists()) {
-            if (!fromLibDir.canExecute()) runCatching { fromLibDir.setExecutable(true, false) }
-            if (fromLibDir.canExecute()) return fromLibDir
+    private fun logRuntimeDiagnostics(appCtx: Context, nativeLibDir: File?, qjs: File?) {
+        if (runtimeLogged) return
+        runtimeLogged = true
+        val report = StringBuilder()
+        report.append("nativeLibraryDir=").append(nativeLibDir?.absolutePath ?: "null")
+        report.append(" | libqjs.exists=").append(qjs?.exists() == true)
+        report.append(" | libqjs.canExecute=").append(qjs?.canExecute() == true)
+        if (qjs != null && qjs.exists()) {
+            report.append(" | libqjs.size=").append(qjs.length())
+            val probe = runCatching {
+                val process = ProcessBuilder(qjs.absolutePath, "--help")
+                    .redirectErrorStream(true)
+                    .start()
+                val done = process.waitFor(4, TimeUnit.SECONDS)
+                if (!done) process.destroyForcibly()
+                val text = process.inputStream.bufferedReader().readText().take(160)
+                "ran=${done} exit=${if (done) process.exitValue() else -1} out=${text.replace('\n', ' ')}"
+            }.getOrElse { "exec-failed=${it.javaClass.simpleName}: ${it.message}" }
+            report.append(" | probe=").append(probe)
         }
-
-        val outDir = File(appCtx.noBackupFilesDir, "quickjs")
-        val outFile = File(outDir, "qjs")
-        if (outFile.exists() && outFile.canExecute() && outFile.length() > 0L) return outFile
-
-        val apkPath = runCatching { appCtx.applicationInfo?.sourceDir }.getOrNull() ?: return null
-        val abis = runCatching { android.os.Build.SUPPORTED_ABIS?.toList() ?: emptyList() }
-            .getOrDefault(emptyList())
-        return runCatching {
-            ZipFile(apkPath).use { zip ->
-                val wanted = abis.map { "lib/$it/libqjs.so" } +
-                    zip.entries().asSequence().map { it.name }.filter { it.startsWith("lib/") && it.endsWith("/libqjs.so") }.toList()
-                val entry = wanted.firstNotNullOfOrNull { name -> zip.getEntry(name) } ?: return null
-                outDir.mkdirs()
-                val tmp = File(outDir, "qjs.tmp")
-                zip.getInputStream(entry).use { input ->
-                    java.io.FileOutputStream(tmp).use { out ->
-                        input.copyTo(out, 64 * 1024)
-                        out.fd.sync()
-                    }
-                }
-                if (outFile.exists()) outFile.delete()
-                if (!tmp.renameTo(outFile)) {
-                    tmp.copyTo(outFile, overwrite = true)
-                    tmp.delete()
-                }
-                outFile.setExecutable(true, false)
-                if (outFile.canExecute() && outFile.length() > 0L) outFile else null
-            }
-        }.getOrNull()
+        Log.i("EngineDiag", report.toString())
     }
 
     fun isHtmlOrTextPayload(file: File): Boolean {
