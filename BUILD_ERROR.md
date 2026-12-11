@@ -1,19 +1,9 @@
 # Build failure report
 
-Commit: d631cab2386055ebafec880dc08e02fae00a1083
+Commit: c28605589f6a6deaeacc31bb15b17dd3c372c34d
 
 ```
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/AppDiagnosticsScreen.kt:204:33 Unresolved reference 'Firebase'.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/EnglishLearningDashboardScreen.kt:1855:23 No value passed for parameter 'onResult'.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/EnglishLearningDashboardScreen.kt:1855:70 Assignment type mismatch: actual type is 'List<String>', but 'String?' was expected.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishInteractiveLessonScreen.kt:88:18 No value passed for parameter 'onResult'.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishInteractiveLessonScreen.kt:89:32 Assignment type mismatch: actual type is 'List<String>', but 'String' was expected.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishInteractiveLessonScreen.kt:90:71 Argument type mismatch: actual type is 'List<String>', but 'String' was expected.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishInteractiveLessonScreen.kt:97:33 Argument type mismatch: actual type is 'List<String>', but 'String' was expected.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishModuleScreens.kt:566:18 No value passed for parameter 'onResult'.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishModuleScreens.kt:566:60 Assignment type mismatch: actual type is 'List<String>', but 'String?' was expected.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishReviewDueScreen.kt:60:18 No value passed for parameter 'onResult'.
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/english/EnglishReviewDueScreen.kt:61:69 Argument type mismatch: actual type is 'List<String>', but 'String' was expected.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/app/games/RunnerWorld3DRenderer.kt:567:9 Unresolved reference 'clipPath'.
 > Task :app:compileDebugKotlin FAILED
 * What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
