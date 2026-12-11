@@ -1,9 +1,10 @@
 # Build failure report
 
-Commit: 6528f90b7f78a673945591bed60bc842e9eaad3f
+Commit: 0b40ed894d807db3c14b46cc479c46a586068fab
 
 ```
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/hawas/study/rafid/worker/RafidDownloadExecutor.kt:1062:80 Unresolved reference 'appContext'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/hawas/study/rafid/worker/RafidDownloadExecutor.kt:1054:90 Unresolved reference 'mp4'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/hawas/study/rafid/worker/RafidDownloadExecutor.kt:1054:90 Literals must be surrounded by whitespace.
 > Task :app:compileDebugKotlin FAILED
 * What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
