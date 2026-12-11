@@ -193,6 +193,25 @@ def main():
                 log("كتبنا اسم الدفعة: DemoBatch214")
             else:
                 log("مفيش خانة اسم الدفعة ظاهرة")
+            # الدفعة مش بتتحفظ من غير مادة واحدة على الأقل.
+            subj = None
+            for needle in ("أضف مادة", "مادة"):
+                subj = find(dump_xml(), needle)
+                if subj:
+                    break
+            if subj:
+                tap(subj["cx"], subj["cy"])
+                time.sleep(1)
+                sh("adb shell input text 'Math'", timeout=60)
+                time.sleep(1)
+                close_keyboard()
+                plus = find(dump_xml(), "+") or find(dump_xml(), "إضافة")
+                if plus:
+                    tap(plus["cx"], plus["cy"])
+                    time.sleep(1.5)
+                    log("أضفنا مادة: Math")
+            else:
+                log("مفيش خانة مادة ظاهرة")
             log("صورة قبل الحفظ: %s" % shot(args.out, "B05_create_filled"))
             # زرار الحفظ مش عنوان الشاشة: بنستبعد أي عنصر فوق (العنوان) وبننزل لو محتاجين.
             save = None
@@ -213,6 +232,41 @@ def main():
             else:
                 log("مفيش زرار حفظ")
                 log("صورة: %s" % shot(args.out, "B06_no_save"))
+
+            # كود الدفعة على الشاشة، وبعد كده محاولة انضمام بنفس الكود
+            code = None
+            for n in nodes(dump_xml()):
+                m = re.search(r"(\d{3,4})\s*(\d{3,4})", n["label"])
+                if m and "دفعة" not in n["label"]:
+                    code = m.group(1) + m.group(2)
+                    break
+            log("الكود اللي لاقيناه على الشاشة: %s" % (code or "مفيش"))
+            if code:
+                back_btn = find(dump_xml(), "رجوع")
+                if back_btn:
+                    tap(back_btn["cx"], back_btn["cy"])
+                    time.sleep(2)
+                join = find(dump_xml(), "لدي كود") or find(dump_xml(), "ادخل بكود")
+                if join:
+                    tap(join["cx"], join["cy"])
+                    time.sleep(2)
+                    field2 = None
+                    for n in nodes(dump_xml()):
+                        if "EditText" in n["cls"]:
+                            field2 = n
+                            break
+                    if field2:
+                        tap(field2["cx"], field2["cy"])
+                        time.sleep(1)
+                        sh("adb shell input text '%s'" % code, timeout=60)
+                        close_keyboard()
+                        go2 = find(dump_xml(), "انضم") or find(dump_xml(), "تأكيد") or find(dump_xml(), "دخول")
+                        if go2:
+                            tap(go2["cx"], go2["cy"])
+                            time.sleep(4)
+                        log("صورة بعد محاولة الانضمام: %s" % shot(args.out, "B06b_join_with_code"))
+                    else:
+                        log("مفيش خانة كود في شاشة الانضمام")
 
         # 4) التابات الأربعة
         for i, tab in enumerate(TAB_LABELS, start=1):
