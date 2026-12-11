@@ -623,6 +623,45 @@ def games(j: Journey, out_dir="walk-output"):
               screenshot(out_dir, "09d_no_start"))
 
 
+def cohorts(j: Journey, package, out_dir="walk-output"):
+    """الدفعات: كارت الرئيسية وزر التاب لازم يوصلوا لنفس النظام الجديد (دفعاتي).
+
+    المدخلين بيحملوا نفس الكلمة، فبنميّزهم بالموضع: التاب آخر الشجرة، والكارت
+    أول واحد. وبنحكم على الشاشة اللي وصلنا لها، مش على الكود.
+    """
+    markers = ("دفعاتي", "اعمل دفعة", "ادخل بكود")
+    reached = {}
+
+    ensure_home()
+    if not press_last("دفعات"):
+        j.bad("الدفعات من زر التاب", "مفيش «دفعات» في شريط التابات")
+    else:
+        time.sleep(4)
+        text = screen_text()
+        shot = screenshot(out_dir, "30_cohorts_bottom_tab")
+        hit = any(m in text for m in markers)
+        reached["tab"] = hit
+        j.record("الدفعات من زر التاب", "نجح" if hit else "فشل",
+                 "وصلنا لنظام دفعاتي" if hit else "الشاشة مش نظام دفعاتي: %s" % text[:120], shot)
+
+    launch(package)
+    ensure_home()
+    if not press("دفعات", scrolls=8):
+        j.bad("الدفعات من كارت الرئيسية", "مفيش كارت «دفعات» في الرئيسية")
+    else:
+        time.sleep(4)
+        text = screen_text()
+        shot = screenshot(out_dir, "31_cohorts_home_card")
+        hit = any(m in text for m in markers)
+        reached["card"] = hit
+        j.record("الدفعات من كارت الرئيسية", "نجح" if hit else "فشل",
+                 "وصلنا لنظام دفعاتي" if hit else "الشاشة مش نظام دفعاتي: %s" % text[:120], shot)
+
+    both = reached.get("tab") and reached.get("card")
+    j.record("الدفعات: مدخلين لنظام واحد", "نجح" if both else "فشل",
+             "تاب: %s | كارت: %s" % (reached.get("tab"), reached.get("card")))
+
+
 def pronunciation(j: Journey):
     """الإنجليزية بتتفتح من كارت «دورات»؛ مفيش كارت اسمها «الإنجليزية» في الرئيسية."""
     ensure_home()
@@ -796,7 +835,7 @@ def main():
     ap.add_argument("--package", required=True)
     ap.add_argument("--out", default="walk-output")
     ap.add_argument("--only", default="all",
-                    help="all | calculator | games | pronunciation | files | downloader | courses")
+                    help="all | calculator | games | pronunciation | cohorts | files | downloader | courses")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     j = Journey(args.out)
@@ -817,6 +856,7 @@ def main():
             "calculator": lambda: calculator(j, args.package),
             "games": lambda: games(j, args.out),
             "pronunciation": lambda: pronunciation(j),
+            "cohorts": lambda: cohorts(j, args.package, args.out),
             "files": lambda: file_tools(j, args.package, args.out),
             "downloader": lambda: downloader(j, args.package, args.out),
             "courses": lambda: courses(j, args.package, args.out),
