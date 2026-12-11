@@ -1,9 +1,9 @@
 # Build failure report
 
-Commit: c28605589f6a6deaeacc31bb15b17dd3c372c34d
+Commit: 6528f90b7f78a673945591bed60bc842e9eaad3f
 
 ```
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/app/games/RunnerWorld3DRenderer.kt:567:9 Unresolved reference 'clipPath'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/hawas/study/rafid/worker/RafidDownloadExecutor.kt:1062:80 Unresolved reference 'appContext'.
 > Task :app:compileDebugKotlin FAILED
 * What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
