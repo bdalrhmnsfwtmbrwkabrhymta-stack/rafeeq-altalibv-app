@@ -677,16 +677,9 @@ jobs:
             # إثبات الدمج الداخلي على الجهاز نفسه: صورة منفصلة + صوت منفصل
             # بيدخلوا دالة التطبيق (MediaMuxer) ويطلع ملف فيه المسارين.
             # ده مايلمسش يوتيوب ولا الشبكة، فبيثبت الفيديو الطويل كل مرة.
-            # مسار الـAPK جوه الـartifact مش ثابت، فبندوّر عليه بدل ما نفترضه.
-            TEST_APK=$(find walk-apk-test -name "*.apk" | head -1)
-            echo "test apk: ${TEST_APK:-none}" | tee walk-output/mux-test.txt
-            if [ -n "$TEST_APK" ]; then
-              adb install -r -t "$TEST_APK" 2>&1 | tee -a walk-output/mux-test.txt || true
-              adb shell pm list packages | grep -i tlzqbp | tee -a walk-output/mux-test.txt || true
-              adb shell am instrument -w -e class com.hawas.study.rafid.worker.MuxTracksMergeTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee -a walk-output/mux-test.txt || true
-            else
-              echo "no test apk artifact found" | tee -a walk-output/mux-test.txt
-            fi
+            # إثبات الدمج الداخلي: سطر واحد بينادي سكربت، لأن الـrunner بينفّذ
+            # كل سطر لوحده فبلوك if متعدد السطور بيتكسر.
+            python3 tools/walk_mux.py --out walk-output --test-dir walk-apk-test || true
             grep -E "MUXTEST|OK \(|FAILURES|INSTRUMENTATION_STATUS: stack" walk-output/mux-test.txt | tail -20 || true
             for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA; do adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $PERM || true; done
             adb shell appops set com.aistudio.rafiqaltalib.app.tlzqbp POST_NOTIFICATION allow || true
