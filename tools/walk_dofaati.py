@@ -79,6 +79,13 @@ def tap(x, y):
     time.sleep(1.6)
 
 
+def close_keyboard():
+    """يقفل الكيبورد بعد الكتابة: زر الرجوع مرة، ولو لسه ظاهر مرة تانية.
+    الدالة دي كانت ناقصة خالص، والمشي كان بيقع بـNameError عند أول كتابة."""
+    sh("adb shell input keyevent 4", timeout=30)
+    time.sleep(0.8)
+
+
 def shot(out, name):
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, name + ".png")
