@@ -109,7 +109,7 @@ class YtDlpRunner(
                 addOption("--ignore-config")
                 addOption("--no-plugin-dirs")
                 addOption("--no-remote-components")
-                addOption("--cachedir", File(context.cacheDir, "ytdlp-cache").absolutePath)
+                addOption("--no-cache-dir")
                 addOption("--ffmpeg-location", runtimePaths.binDir.absolutePath)
                 addOption("-o", outputTemplate)
 
@@ -137,7 +137,8 @@ class YtDlpRunner(
                 } else if (entity.originalUrl.contains("youtube.com", ignoreCase = true) ||
                     entity.originalUrl.contains("youtu.be", ignoreCase = true)
                 ) {
-                    addOption("--extractor-args", "youtube:player_client=android,ios,tv,web_safari")
+                    // zajil مبتحددش player_client خالص؛ القائمة اليدوية هي أول حاجة بنشك فيها
+                    addOption("--extractor-retries", "3")
                 }
 
                 if (entity.isAudioOnly) {

@@ -388,11 +388,8 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             url.contains("youtu.be", ignoreCase = true)
 
         val variantsToTry: List<Map<String, String>> = when {
-            isYouTube && !extraArgs.containsKey("extractor-args") -> listOf(
-                extraArgs,
-                extraArgs + ("extractor-args" to "youtube:player_client=ios,mweb,android_vr"),
-                extraArgs + ("extractor-args" to "youtube:player_client=tv_embedded,web_embedded,mweb")
-            )
+            // يوتيوب: من غير player_client، زي zajil. القائمة اليدوية بترجّع صيغ فاضية.
+            isYouTube -> listOf(extraArgs)
             url.contains("tiktok.com", ignoreCase = true) && !extraArgs.containsKey("extractor-args") -> listOf(
                 extraArgs,
                 extraArgs + ("extractor-args" to "tiktok:api_hostname=api22-normal-c-useast2a.tiktokv.com"),
@@ -454,7 +451,7 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             addOption("--ignore-config")
             addOption("--no-plugin-dirs")
             addOption("--no-remote-components")
-            addOption("--cachedir", File(appContext.cacheDir, "ytdlp-cache").absolutePath)
+            addOption("--no-cache-dir")
             args.forEach { (k, v) -> addOption("--$k", v) }
             if (cookiesFile != null && cookiesFile.exists() && cookiesFile.length() > 20L) {
                 addOption("--cookies", cookiesFile.absolutePath)

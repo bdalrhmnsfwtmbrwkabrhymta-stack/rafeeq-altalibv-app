@@ -803,8 +803,7 @@ object RafidDownloadExecutor {
             addOption("--no-warnings")
             addOption("--no-check-certificates")
             addOption("--continue")
-            addOption("--concurrent-fragments", "16")
-            addOption("--http-chunk-size", "10M")
+            // zajil مش بتقسّم طلب يوتيوب على اتصالات كتير: ده اللي بيتخنق.
             addOption("--retries", "10")
             addOption("--fragment-retries", "10")
             addOption("--ffmpeg-location", runtimePaths.binDir.absolutePath)
@@ -822,7 +821,7 @@ object RafidDownloadExecutor {
             addOption("--ignore-config")
             addOption("--no-plugin-dirs")
             addOption("--no-remote-components")
-            addOption("--cachedir", File(appContext.cacheDir, "ytdlp-cache").absolutePath)
+            addOption("--no-cache-dir")
             addOption("-o", "${outBase.absolutePath}.%(ext)s")
             if (isYouTubeUrl && !clientArgs.isNullOrBlank()) {
                 addOption("--extractor-args", clientArgs)
@@ -874,15 +873,9 @@ object RafidDownloadExecutor {
             ).distinct()
         }
 
-        val clientArgVariants = if (isYouTubeUrl) {
-            listOf(
-                null,
-                "youtube:player_client=ios,mweb,android_vr",
-                "youtube:player_client=tv_embedded,web_embedded,mweb"
-            )
-        } else {
-            listOf(null)
-        }
+        // zajil مبتحددش player_client خالص، وبتسيب yt-dlp يختار. القوائم اليدوية
+        // كانت بتخلي يوتيوب يرجّع رد ما فيهوش صيغ، فبنشيلها ونحاول من غيرها.
+        val clientArgVariants: List<String?> = listOf(null)
 
         var mergedSent = false
         var stallAttempts = 0

@@ -47,7 +47,10 @@ sealed class DownloadError(
         override val technicalDetail: String
     ) : DownloadError(
         code = "EXTRACTION_FAILED",
-        userMessageAr = "تعذر استخلاص روابط التشغيل الفعلية من $platformName. يمكنك إعادة المحاولة أو الفتح في المتصفح الذكي.",
+        // التفصيل بيتعرض تحت الرسالة: من غيره كل فشل استخلاص بيبان زي التاني،
+        // وإحنا مش شايفين سبب yt-dlp الحقيقي.
+        userMessageAr = "تعذر استخلاص روابط التشغيل الفعلية من $platformName. يمكنك إعادة المحاولة أو الفتح في المتصفح الذكي." +
+            if (technicalDetail.isBlank()) "" else "\n\n$technicalDetail",
         userMessageEn = "Failed to extract playable media streams from $platformName.",
         technicalDetail = technicalDetail,
         isRetryable = true,
