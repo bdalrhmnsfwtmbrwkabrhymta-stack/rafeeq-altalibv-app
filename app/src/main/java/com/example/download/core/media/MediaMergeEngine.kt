@@ -128,14 +128,43 @@ object MediaMergeEngine {
      * yt-dlp محتاج JS runtime عشان يحل تحديات يوتيوب. عندنا QuickJS جوه الـAPK
      * كملف .so قابل للتنفيذ، وبنسلّمه لـ yt-dlp بصيغة quickjs:<path>.
      */
-    fun jsRuntimeOption(context: Context): String? =
-        ensureRuntimeReady(context).quickJsBinary
-            // لازم يكون قابل للتنفيذ فعلًا، وإلا yt-dlp هيتجاهله ويشتغل من غيره
+    fun jsRuntimeOption(context: Context): String? {
+        // zajil بتحاول تشغّل الأداة قبل ما تسلّمها لـyt-dlp. مسار مش متأكدين إنه
+        // بيشتغل أسوأ من مفيش مسار: yt-dlp بيفشل من أول خطوة والناتج صفر بايت.
+        if (!quickJsProbeResult(context).startsWith("ok:")) return null
+        return ensureRuntimeReady(context).quickJsBinary
             ?.takeIf { it.exists() && it.canExecute() }
             ?.let { "quickjs:${it.absolutePath}" }
+    }
 
     @Volatile
     private var runtimeLogged = false
+
+    @Volatile
+    private var quickJsProbe: String = ""
+
+    /**
+     * بيشغّل الـruntime مرة واحدة ويسجّل النتيجة. مسار الـJS مش بيتسلّم لـyt-dlp
+     * غير لو التشغيل ده نجح فعلًا: zajil نفسها بتحاول تشغّل الأداة قبل ما تثق فيها.
+     */
+    @Synchronized
+    fun quickJsProbeResult(context: Context): String {
+        if (quickJsProbe.isNotBlank()) return quickJsProbe
+        val paths = ensureRuntimeReady(context)
+        val qjs = paths.quickJsBinary
+        quickJsProbe = if (qjs == null || !qjs.exists()) {
+            "missing"
+        } else {
+            runCatching {
+                val process = ProcessBuilder(qjs.absolutePath, "--help").redirectErrorStream(true).start()
+                val done = process.waitFor(4, TimeUnit.SECONDS)
+                if (!done) process.destroyForcibly()
+                val out = process.inputStream.bufferedReader().readText().trim().take(80)
+                if (done && out.isNotEmpty()) "ok:${out.replace('\n', ' ')}" else "failed:exit=${if (done) process.exitValue() else -1} out=$out"
+            }.getOrElse { "failed:${it.javaClass.simpleName}" }
+        }
+        return quickJsProbe
+    }
 
     /**
      * بيسجّل مرة واحدة في اللوج: مكان مجلد المكتبات، هل libqjs.so موجود، هل قابل

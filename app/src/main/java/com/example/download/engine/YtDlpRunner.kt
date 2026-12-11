@@ -41,7 +41,8 @@ class YtDlpRunner(
             throw DownloadEngineException(
                 DownloadError.EngineUpdateFailed(
                     "yt-dlp/FFmpeg engine unavailable" +
-                        if (updateDetail.isBlank()) "" else " - last update failure: $updateDetail"
+                        if (updateDetail.isBlank()) "" else " - last update failure: $updateDetail",
+                    diagnostics = com.example.download.core.media.EngineDiagnostics.summary(context)
                 )
             )
         }
@@ -82,6 +83,10 @@ class YtDlpRunner(
                     // يوتيوب نفسه مش قادر أقيسه من هنا (بيرد بفحص بوت)، فبياخد خطوة
                     // تحت السقف المتقاس لحد ما المشي يطبع سرعة حقيقية على الجهاز.
                     addOption("--concurrent-fragments", "8")
+                } else if (entity.originalUrl.contains("youtube.com", true) || entity.originalUrl.contains("youtu.be", true)) {
+                    // زي zajil: ليوتيوب بنستخدم محمّل yt-dlp نفسه. aria2c بيقسّم الطلب
+                    // على اتصالات كتير، ويوتيوب بيردّ عليها بالخنق بدل السرعة.
+                    addOption("--downloader", "native")
                 } else {
                     addOption("--downloader", "aria2c")
                     addOption("--downloader-args", "aria2c:-x8 -s8 -k1M --file-allocation=none --console-log-level=warn")

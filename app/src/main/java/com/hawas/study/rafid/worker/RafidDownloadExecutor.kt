@@ -782,7 +782,8 @@ object RafidDownloadExecutor {
             throw DownloadEngineException(
                 DownloadError.EngineUpdateFailed(
                     "yt-dlp/FFmpeg unavailable for HLS/DASH" +
-                        if (updateDetail.isBlank()) "" else " - last update failure: $updateDetail"
+                        if (updateDetail.isBlank()) "" else " - last update failure: $updateDetail",
+                    diagnostics = com.example.download.core.media.EngineDiagnostics.summary(appContext)
                 )
             )
         }
@@ -1055,7 +1056,11 @@ object RafidDownloadExecutor {
         val detail = "yt-dlp stall watchdog: no byte progress for ${watch.windowSeconds()}s " +
             "at ${watch.bytes()} bytes ($percent%), attempt $attempt, " +
             "client=${clientArg ?: "default"}, expr=$expression"
-        return DownloadEngineException(DownloadError.DownloadStalled(detail, arabicMessageOverride = arabic))
+        // نفس سبب الصفر بايت بيتكرر مع الوقفة، فبنحط حالة المحرك تحت الرسالة
+        // اللي بيشوفها هو، عشان السكرين شوت يقول الحقيقة.
+        val withState = (arabic ?: "توقف التحميل لأن مفيش بيانات وصلت لمدة دقيقة. اضغط استئناف، ولو اتكرر جرّب جودة أقل.") +
+            "\n\n" + com.example.download.core.media.EngineDiagnostics.summary(appContext)
+        return DownloadEngineException(DownloadError.DownloadStalled(detail, arabicMessageOverride = withState))
     }
 
     private fun buildEffectiveHeaders(

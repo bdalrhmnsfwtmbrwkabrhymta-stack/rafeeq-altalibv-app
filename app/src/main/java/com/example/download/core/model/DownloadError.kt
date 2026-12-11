@@ -186,10 +186,16 @@ sealed class DownloadError(
     )
 
     data class EngineUpdateFailed(
-        override val technicalDetail: String
+        override val technicalDetail: String,
+        /**
+         * سطور حالة المحرك اللي بتتعرض تحت الرسالة نفسها، عشان الفشل يبقى مقروء
+         * من سكرين شوت واحد بدل ما نطلب لوج من جهاز المستخدم.
+         */
+        val diagnostics: String = ""
     ) : DownloadError(
         code = "ENGINE_UPDATE_FAILED",
-        userMessageAr = "تعذر تحديث محرك الاستخلاص (مشكلة في الشبكة أو السيرفر). التحميل شغّال بالنسخة المدمجة في التطبيق، ولو وقف اضغط استئناف.",
+        userMessageAr = "تعذر تحديث محرك الاستخلاص (مشكلة في الشبكة أو السيرفر). التحميل شغّال بالنسخة المدمجة في التطبيق، ولو وقف اضغط استئناف." +
+            if (diagnostics.isBlank()) "" else "\n\n$diagnostics",
         userMessageEn = "Engine update failed safely; existing working engine kept.",
         technicalDetail = technicalDetail,
         isRetryable = true
