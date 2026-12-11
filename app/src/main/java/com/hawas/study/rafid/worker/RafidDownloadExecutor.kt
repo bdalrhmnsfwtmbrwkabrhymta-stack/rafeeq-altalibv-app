@@ -1051,13 +1051,14 @@ object RafidDownloadExecutor {
                 if (audioTrack != null) {
                     dao.updateEngineState(downloadId, "MERGING")
                     dao.updateDownloadStatus(downloadId, RafidDownloadStatus.MUXING.name, null)
-                    val muxedFile = File(outDir, "hls_merged.${'$'}{targetExt.ifBlank { "mp4" }}")
+                    val mergeExt = targetExt.ifBlank { "mp4" }
+                    val muxedFile = File(outDir, "hls_merged.$mergeExt")
                     val merged = SerialFFmpegMuxerWorker.runSerializedMux(
                         context = appContext,
                         primaryMediaFile = pictureFile,
                         secondaryAudioFile = audioTrack,
                         desiredOutputFile = muxedFile,
-                        desiredExtension = targetExt.ifBlank { "mp4" },
+                        desiredExtension = mergeExt,
                         audioOnly = false
                     )
                     dao.updateEngineState(downloadId, "VERIFYING")
