@@ -69,9 +69,10 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             if (initialized) return@withLock true
             withContext(Dispatchers.IO) {
                 try {
-                    // النسخة المدمجة بتتحط قبل init عشان الملف يكون موجود وقت التهيئة،
-                    // والتحديث بعد كده بيحدّثها لو الشبكة سامحة.
-                    runCatching { BundledExtractorInstaller.ensureInstalled(appContext) }
+                    // المكتبة بتهيّئ نفسها بنفسها الأول (بتفكّ الـpython والـyt-dlp بتاعها)،
+                    // وبعد ما التهيئة تنجح بنحط نسختنا الأحدث مكانها. قبل كده كنا بنحط
+                    // نسختنا قبل init، والمكتبة كانت بتفشل وهي بتتحقق من مجلدها — وده
+                    // كان بيطلع للمستخدم كرسالة «تعذر تحديث محرك الاستخلاص» قبل أي تحميل.
                     YoutubeDL.getInstance().init(appContext)
                     runCatching { BundledExtractorInstaller.ensureInstalled(appContext) }
                     runCatching { FFmpeg.getInstance().init(appContext) }
