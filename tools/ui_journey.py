@@ -172,6 +172,21 @@ def launch(package):
     time.sleep(9)
 
 
+def dismiss_blocking_sheet():
+    """شيت تحديد الموقع بيغطي الشاشة أول تشغيل، فأي ضغطة بعده بتضيع.
+
+    بنقفل أي شيت زي ده بالرجوع قبل ما نبدأ نمشي، وبنرجّع True لو الشاشة بقت
+    واضحة، عشان المشي يتحاكم على الشاشات اللي بعده مش على الشيت.
+    """
+    for _ in range(4):
+        text = screen_text()
+        if ("تحديد الموقع" not in text) and ("تثبيت الموقع" not in text):
+            return True
+        adb("shell input keyevent KEYCODE_BACK", timeout=60)
+        time.sleep(2)
+    return False
+
+
 def enter_guest(package):
     launch(package)
     for _ in range(3):
@@ -180,6 +195,7 @@ def enter_guest(package):
             tap(c["cx"], c["cy"])
             time.sleep(5)
             if "أهلاً بعودتك" not in screen_text():
+                dismiss_blocking_sheet()
                 return True
         launch(package)
     return False
@@ -303,6 +319,7 @@ FILE_TOOLS = (
 
 
 def file_tools(j, package, out_dir):
+    dismiss_blocking_sheet()
     """كل أداة من الـ12: تتفتح، تاخد صورة، وتستورد ملف حقيقي."""
     for _ in range(4):
         back()
@@ -356,6 +373,7 @@ def file_tools(j, package, out_dir):
              "اتفتح %d/12 | اتستورد ملف في %d/12" % (opened, imported))
 
 def calculator(j: Journey, package):
+    dismiss_blocking_sheet()
     """الآلة الحاسبة: SHIFT، الأقواس، ومعادلة كاملة تتقرأ من الشاشة."""
     if not press("أدوات المذاكرة"):
         j.bad("فتح أدوات المذاكرة", "مفيش عنصر فيه «أدوات المذاكرة» في الشاشة الحالية")
@@ -477,6 +495,7 @@ def wait_for_gate_question(timeout=30):
 
 
 def games(j: Journey, out_dir="walk-output"):
+    dismiss_blocking_sheet()
     """الألعاب: نفتح، نختار مرحلة، نبدأ من بنك المنهج، ونتأكد من مؤشرات اللعب."""
     back()
     if not press("الألعاب"):
@@ -536,6 +555,7 @@ def games(j: Journey, out_dir="walk-output"):
 
 
 def pronunciation(j: Journey):
+    dismiss_blocking_sheet()
     back()
     back()
     if not press("الإنجليزية"):
@@ -570,6 +590,7 @@ def tap_top_address_bar():
 
 
 def downloader(j, package, out_dir):
+    dismiss_blocking_sheet()
     """مركز التحميل: المربع اتشال، والمتصفح الداخلي بيفتح رابط حقيقي."""
     for _ in range(4):
         back()
@@ -630,6 +651,7 @@ TYPO_OPTION = "صح تمامًا ومفيش خلاف"
 
 
 def courses(j, package, out_dir):
+    dismiss_blocking_sheet()
     """دورات: قائمة الكورسات، كورس بيفتح من جواها، وسؤال بيتقرأ نصه من الشاشة."""
     for _ in range(4):
         back()

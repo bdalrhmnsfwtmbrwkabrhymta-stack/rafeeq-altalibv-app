@@ -133,6 +133,12 @@ def main():
         if n:
             tap(n["cx"], n["cy"])
             time.sleep(2)
+    # شيت تحديد الموقع بيفضل فوق الشاشة ويمنع أي ضغطة بعده، فبنقفله بالرجوع.
+    for _ in range(4):
+        if "تحديد الموقع" not in sh("adb shell uiautomator dump /sdcard/ui.xml && adb shell cat /sdcard/ui.xml")[1]:
+            break
+        sh("adb shell input keyevent KEYCODE_BACK")
+        time.sleep(2)
     shot(args.out, "L01_after_entry")
     lines.append("الدخول")
 
