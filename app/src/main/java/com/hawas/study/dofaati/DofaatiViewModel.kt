@@ -338,14 +338,31 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * الكود بيتكتب بأرقام عربية (٦٧٨٩) على كيبورد عربي، والمخزّن بأرقام إنجليزية.
+     * filter { it.isDigit() } كان بيعدّي الأرقام العربية زي ما هي، فالمقارنة
+     * بتفشل والرسالة تقول «لا توجد دفعة مطابقة» لدفعة اتعملت بنفس الكود.
+     * هنا بنحوّل كل رقم لأي كتابة إلى رقم إنجليزي قبل المقارنة.
+     */
+    private fun normalizeBatchCode(raw: String): String = raw.mapNotNull { ch ->
+        when {
+            ch in '0'..'9' -> ch
+            Character.isDigit(ch) -> {
+                val v = Character.getNumericValue(ch)
+                if (v in 0..9) ('0' + v) else null
+            }
+            else -> null
+        }
+    }.joinToString("")
+
     fun previewBatchByCode(rawCode: String): Pair<String, String>? {
-        val normalized = rawCode.filter { it.isDigit() }
+        val normalized = normalizeBatchCode(rawCode)
         val existing = batches.value.firstOrNull { it.code.replace(" ", "") == normalized } ?: return null
         return existing.name to existing.adminName
     }
 
     fun requestJoinByCode(rawCode: String, note: String = "") {
-        val normalized = rawCode.filter { it.isDigit() }
+        val normalized = normalizeBatchCode(rawCode)
         val existing = batches.value.firstOrNull { it.code.replace(" ", "") == normalized }
         if (existing == null) {
             _statusBannerMessage.value = "لا توجد دفعة مطابقة للكود ($normalized)"
