@@ -31,3 +31,32 @@ Bridge plan (nothing wired into the app build yet)
 
 Deliberately not done: no Gradle wiring, no app code changes, no CI changes. This branch is a
 staging ground; the integration gets its own reviewed change.
+
+## The Kotlin call sites that would change
+
+Everything that touches yt-dlp today, with what happens to it:
+
+1. `app/src/main/java/com/example/download/core/resolver/AndroidResolverGateways.kt:57-100`
+   `AndroidYtDlpGateway.ensureInitialized()` — the library init that produces the failure message
+   the user sees. This is the first thing to replace: their engine has no separate init step and
+   verifies tools on use instead.
+2. `.../AndroidResolverGateways.kt:184-260` — the GitHub release updater (HEAD on
+   `/releases/latest`, then the asset and `SHA2-256SUMS`). Replaced by their `zajil-core` tool
+   installer, which pins a checksum and keeps only the verified file.
+3. `.../AndroidResolverGateways.kt:425-460` — the resolver's `YoutubeDLRequest` builder, the
+   `--dump-single-json` call that extracts formats. Becomes one call into their video runner.
+4. `app/src/main/java/com/example/download/engine/YtDlpRunner.kt:25-140` — the download runner,
+   its argument set and its stall watchdog. Their `VideoRunner` covers the run, progress and stop;
+   our watchdog can stay in front of it.
+5. `app/src/main/java/com/hawas/study/rafid/worker/RafidDownloadExecutor.kt:780-900` — the rafid
+   HLS/DASH path, argument construction and `buildYtDlpStallError`. Same replacement as (4).
+6. `app/src/main/java/com/example/download/core/media/MediaMergeEngine.kt:100-160` — where we
+   resolve `libqjs.so` and decide whether to hand yt-dlp a runtime. Their `zajil-jsbox` replaces
+   this entirely: it is a real executable that wraps QuickJS-NG, so there is no library-folder
+   question at all.
+7. `app/src/main/java/com/example/download/core/media/EngineDiagnostics.kt` — stays. It reports
+   whichever engine is in use, which is what makes the next failure readable.
+
+What does not change: `LinkExtractor`, `UniversalMediaExtractor`'s non-YouTube branches, the
+TikTok/Facebook/Instagram/Pinterest adapters, the Room queue, the WorkManager wiring, and every
+screen. The bridge sits behind the same callback shape we already pass around.
