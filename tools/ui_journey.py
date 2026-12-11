@@ -187,6 +187,25 @@ def dismiss_blocking_sheet():
     return False
 
 
+def ensure_home(timeout=45):
+    """يستنى الشاشة الرئيسية، ويقفل شيت تحديد الموقع كل مرة يظهر فيها.
+
+    الشيت بيظهر متأخر شوية بعد الدخول، فمجرد ما نقفله مرة واحدة مش كفاية:
+    بنستنى لحد ما نلاقي عناصر الرئيسية فعلًا قبل أي ضغطة.
+    """
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        text = screen_text()
+        if ("تحديد الموقع" in text) or ("تثبيت الموقع" in text):
+            adb("shell input keyevent KEYCODE_BACK", timeout=60)
+            time.sleep(2)
+            continue
+        if ("أدوات المذاكرة" in text) or ("الألعاب" in text) or ("الإنجليزية" in text):
+            return True
+        time.sleep(2)
+    return False
+
+
 def enter_guest(package):
     launch(package)
     for _ in range(3):
@@ -195,7 +214,7 @@ def enter_guest(package):
             tap(c["cx"], c["cy"])
             time.sleep(5)
             if "أهلاً بعودتك" not in screen_text():
-                dismiss_blocking_sheet()
+                ensure_home()
                 return True
         launch(package)
     return False
@@ -314,17 +333,15 @@ FILE_TOOLS = (
     "دمج عدة ملفات PDF", "تقسيم PDF", "استخراج صفحات معينة", "ضغط PDF",
     "إضافة علامة مائية", "تحويل الصور إلى PDF", "تحويل PDF إلى صور",
     "دمج صور وPDF في ملف واحد", "تحويل صورة السبورة لملف واضح",
-    "إزالة الخلفية", "قارئ الباركود", "منشئ الباركود",
+    "إزالة الخلفية", "قارئ الباركود", "مولد الباركود",
 )
 
 
 def file_tools(j, package, out_dir):
-    dismiss_blocking_sheet()
     """كل أداة من الـ12: تتفتح، تاخد صورة، وتستورد ملف حقيقي."""
-    for _ in range(4):
-        back()
+    ensure_home()
     launch(package)
-    time.sleep(6)
+    ensure_home()
     if not press("أدوات المذاكرة"):
         j.bad("فتح أدوات المذاكرة (ملفات)", "مش لاقيين «أدوات المذاكرة»")
         return
@@ -373,7 +390,7 @@ def file_tools(j, package, out_dir):
              "اتفتح %d/12 | اتستورد ملف في %d/12" % (opened, imported))
 
 def calculator(j: Journey, package):
-    dismiss_blocking_sheet()
+    ensure_home()
     """الآلة الحاسبة: SHIFT، الأقواس، ومعادلة كاملة تتقرأ من الشاشة."""
     if not press("أدوات المذاكرة"):
         j.bad("فتح أدوات المذاكرة", "مفيش عنصر فيه «أدوات المذاكرة» في الشاشة الحالية")
@@ -495,7 +512,7 @@ def wait_for_gate_question(timeout=30):
 
 
 def games(j: Journey, out_dir="walk-output"):
-    dismiss_blocking_sheet()
+    ensure_home()
     """الألعاب: نفتح، نختار مرحلة، نبدأ من بنك المنهج، ونتأكد من مؤشرات اللعب."""
     back()
     if not press("الألعاب"):
@@ -555,7 +572,7 @@ def games(j: Journey, out_dir="walk-output"):
 
 
 def pronunciation(j: Journey):
-    dismiss_blocking_sheet()
+    ensure_home()
     back()
     back()
     if not press("الإنجليزية"):
@@ -590,12 +607,10 @@ def tap_top_address_bar():
 
 
 def downloader(j, package, out_dir):
-    dismiss_blocking_sheet()
+    ensure_home()
     """مركز التحميل: المربع اتشال، والمتصفح الداخلي بيفتح رابط حقيقي."""
-    for _ in range(4):
-        back()
     launch(package)
-    time.sleep(6)
+    ensure_home()
     if not press("تحميل الفيديوهات"):
         j.bad("فتح مركز التحميل", "مش لاقيين «تحميل الفيديوهات»")
         return
@@ -651,12 +666,10 @@ TYPO_OPTION = "صح تمامًا ومفيش خلاف"
 
 
 def courses(j, package, out_dir):
-    dismiss_blocking_sheet()
+    ensure_home()
     """دورات: قائمة الكورسات، كورس بيفتح من جواها، وسؤال بيتقرأ نصه من الشاشة."""
-    for _ in range(4):
-        back()
     launch(package)
-    time.sleep(6)
+    ensure_home()
     if not press("دورات"):
         j.bad("فتح دورات", "مش لاقيين كارت «دورات»")
         return
