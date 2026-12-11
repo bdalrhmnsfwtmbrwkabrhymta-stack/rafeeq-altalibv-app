@@ -971,7 +971,7 @@ object RafidDownloadExecutor {
                     if (watch.killed) {
                         previousAttemptStalled = true
                         stallAttempts++
-                        val stalled = buildYtDlpStallError(watch, stallAttempts, clientArg, expr)
+                        val stalled = buildYtDlpStallError(appContext, watch, stallAttempts, clientArg, expr)
                         lastExecError = stalled
                         if (stallAttempts >= YTDLP_MAX_STALL_ATTEMPTS) throw stalled
                     }
@@ -1041,6 +1041,7 @@ object RafidDownloadExecutor {
      * مش من تقدير: البايتات اللي وصلت والنسبة اللي كان عليها لما وقف.
      */
     private fun buildYtDlpStallError(
+        context: android.content.Context,
         watch: YtDlpStallWatch,
         attempt: Int,
         clientArg: String?,
@@ -1058,8 +1059,7 @@ object RafidDownloadExecutor {
             "client=${clientArg ?: "default"}, expr=$expression"
         // نفس سبب الصفر بايت بيتكرر مع الوقفة، فبنحط حالة المحرك تحت الرسالة
         // اللي بيشوفها هو، عشان السكرين شوت يقول الحقيقة.
-        val withState = (arabic ?: "توقف التحميل لأن مفيش بيانات وصلت لمدة دقيقة. اضغط استئناف، ولو اتكرر جرّب جودة أقل.") +
-            "\n\n" + com.example.download.core.media.EngineDiagnostics.summary(appContext)
+        val withState = arabic + "\n\n" + com.example.download.core.media.EngineDiagnostics.summary(context)
         return DownloadEngineException(DownloadError.DownloadStalled(detail, arabicMessageOverride = withState))
     }
 
