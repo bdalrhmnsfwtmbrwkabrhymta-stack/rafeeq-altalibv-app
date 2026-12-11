@@ -110,7 +110,13 @@ class YtDlpRunner(
                 addOption("--no-plugin-dirs")
                 addOption("--no-remote-components")
                 addOption("--no-cache-dir")
-                addOption("--ffmpeg-location", runtimePaths.binDir.absolutePath)
+                // yt-dlp لما بتاخد مجلد بتدوّر جواه على ملف اسمه «ffmpeg» بالظبط،
+                // واحنا الملف عندنا libffmpeg.so. فلما نسلمها المجلد مابتلاقيش حاجة
+                // وبتفشل في الدمج، وده اللي بيخلي الفيديو الطويل (صوت وصورة منفصلين)
+                // يفشل والشورت (ملف واحد جاهز) ينزل. نسلمها الملف نفسه بدل المجلد:
+                // كودها بياخد الاسم اللي فيه «ffmpeg» ويبدّله بـ«ffprobe»، فالملفين
+                // بيتحلّوا من نفس المكان القابل للتنفيذ.
+                addOption("--ffmpeg-location", (runtimePaths.ffmpegBinary ?: File(runtimePaths.binDir, "libffmpeg.so")).absolutePath)
                 addOption("-o", outputTemplate)
 
                 if (speedLimitKBps > 0) {

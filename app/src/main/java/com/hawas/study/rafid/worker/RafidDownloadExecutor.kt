@@ -806,7 +806,9 @@ object RafidDownloadExecutor {
             // zajil مش بتقسّم طلب يوتيوب على اتصالات كتير: ده اللي بيتخنق.
             addOption("--retries", "10")
             addOption("--fragment-retries", "10")
-            addOption("--ffmpeg-location", runtimePaths.binDir.absolutePath)
+            // نفس سبب YtDlpRunner: yt-dlp بيدوّر على ملف اسمه ffmpeg جوه المجلد،
+            // واحنا الملف اسمه libffmpeg.so، فبننسلّمها الملف نفسه وهي بتستنتج ffprobe منه.
+            addOption("--ffmpeg-location", (runtimePaths.ffmpegBinary ?: File(runtimePaths.binDir, "libffmpeg.so")).absolutePath)
             // QuickJS is bundled as libqjs.so. Without it yt-dlp skips the JS challenge, falls back
             // to the default web client, and hands back throttled URLs that run to a few MB and then
             // sit at zero. The resolver and YtDlpRunner already pass this; the download pass did not.
