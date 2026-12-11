@@ -106,7 +106,14 @@ object MediaMergeEngine {
 
         val ffmpegFile = nativeLibDir?.let { File(it, "libffmpeg.so") }?.takeIf { it.exists() }
         val ffprobeFile = nativeLibDir?.let { File(it, "libffprobe.so") }?.takeIf { it.exists() }
-        val qjsFile = nativeLibDir?.let { File(it, "libqjs.so") }?.takeIf { it.exists() }
+        // الـAPK بيحط libqjs.so في مجلد المكتبات، وأندرويد بيفكّه بصلاحية قراءة بس.
+        // yt-dlp بينفّذه كبرنامج، فمن غير بت التنفيذ بيرفضه ويقول «مفيش JS runtime»،
+        // وده اللي كان بيخلي يوتيوب يقف من غير ما حد يعرف السبب.
+        val qjsFile = nativeLibDir?.let { File(it, "libqjs.so") }?.takeIf { it.exists() }?.also { f ->
+            if (!f.canExecute()) {
+                runCatching { f.setExecutable(true, false) }
+            }
+        }
 
         return NativeRuntimePaths(
             binDir = nativeLibDir ?: appCtx.filesDir,
@@ -123,7 +130,8 @@ object MediaMergeEngine {
      */
     fun jsRuntimeOption(context: Context): String? =
         ensureRuntimeReady(context).quickJsBinary
-            ?.takeIf { it.exists() }
+            // لازم يكون قابل للتنفيذ فعلًا، وإلا yt-dlp هيتجاهله ويشتغل من غيره
+            ?.takeIf { it.exists() && it.canExecute() }
             ?.let { "quickjs:${it.absolutePath}" }
 
     fun isHtmlOrTextPayload(file: File): Boolean {

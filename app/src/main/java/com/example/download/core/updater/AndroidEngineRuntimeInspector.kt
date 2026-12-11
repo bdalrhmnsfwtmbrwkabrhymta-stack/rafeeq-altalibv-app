@@ -11,6 +11,7 @@ data class EngineRuntimeHealthReport(
     val ytDlpVersion: String,
     val ejsPresent: Boolean,
     val quickJsBinaryPresent: Boolean,
+    val quickJsExecutable: Boolean,
     val ffmpegBinaryPresent: Boolean,
     val ffmpegExecutable: Boolean,
     val ffprobeBinaryPresent: Boolean,
@@ -18,7 +19,7 @@ data class EngineRuntimeHealthReport(
     val supportedAbis: List<String>
 ) {
     val isExtractionHealthy: Boolean
-        get() = ytDlpVersion.isNotBlank() && quickJsBinaryPresent
+        get() = ytDlpVersion.isNotBlank() && quickJsBinaryPresent && quickJsExecutable
     val isMuxingHealthy: Boolean
         get() = ffmpegBinaryPresent && ffmpegExecutable && ffprobeBinaryPresent && ffprobeExecutable
 }
@@ -55,6 +56,7 @@ object AndroidEngineRuntimeInspector {
             ytDlpVersion = ytVersion.ifBlank { if (ytDlpZip?.exists() == true) "bundled" else "" },
             ejsPresent = ejsScripts || ytDlpZip?.exists() == true,
             quickJsBinaryPresent = runtime.quickJsBinary?.exists() == true,
+            quickJsExecutable = runtime.quickJsBinary?.canExecute() == true,
             ffmpegBinaryPresent = runtime.ffmpegBinary?.exists() == true,
             ffmpegExecutable = ffmpegOk,
             ffprobeBinaryPresent = runtime.ffprobeBinary?.exists() == true,
