@@ -126,6 +126,47 @@ object RunnerWorld3DRenderer {
 
         fun halfWidthAt(z: Float): Float = topHalfW + projectDepth(z) * (bottomHalfW - topHalfW)
 
+        // 0. شمس واحدة للعالم كله. كل الظلال واللمعات بعد كده بتتحدد من مكانها،
+        //    فالمشهد بيبقى له مصدر ضوء واحد بدل ما كل عنصر ينوّر من نفسه.
+        val sunDrift = sin(timeSec * 0.05f) * w * 0.05f
+        val sunX = vanishingX + sunDrift
+        val sunY = horizonY - h * 0.15f
+        val sunLean = (sunX - vanishingX) / (w * 0.5f) // -1..1: ميل الضوء على الأرض
+
+        // هالة الشمس: توهج واسع ثم قرص صغير فاتح
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    palette.horizonGlow.copy(alpha = 0.42f),
+                    palette.horizonGlow.copy(alpha = 0.14f),
+                    Color.Transparent
+                ),
+                center = Offset(sunX, sunY),
+                radius = w * 0.34f
+            ),
+            radius = w * 0.34f,
+            center = Offset(sunX, sunY)
+        )
+        drawCircle(
+            color = Color.White.copy(alpha = 0.30f),
+            radius = w * 0.035f,
+            center = Offset(sunX, sunY)
+        )
+
+        // ضوء السما من أعلى: أفتح عند الأفق وبيغمق لفوق، وده اللي بيدي إحساس بالعمق
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    atmosphere.skyTint.copy(alpha = 0.30f),
+                    Color.Transparent,
+                    palette.horizonGlow.copy(alpha = 0.18f)
+                ),
+                startY = 0f,
+                endY = horizonY
+            ),
+            size = Size(w, horizonY.coerceAtLeast(1f))
+        )
+
         // 1. Dynamic Sub-Zone Atmospheric Color Grading Wash
         if (atmosphere.skyTint != Color.Transparent) {
             drawRect(
@@ -271,15 +312,16 @@ object RunnerWorld3DRenderer {
                 val l0 = lCenter - 0.27f
                 val r0 = lCenter + 0.27f
 
-                // Cast shadow slightly beneath tie
+                // ظل العارضة ممدود في عكس اتجاه الشمس، وطوله بيزيد مع البعد
+                val shadowSkew = -sunLean * 10f * z0
                 val tieShadow = Path().apply {
                     moveTo(cx0 + hw0 * l0, y1)
                     lineTo(cx0 + hw0 * r0, y1)
-                    lineTo(cx1 + hw1 * r0, y1 + 3.5f * z0)
-                    lineTo(cx1 + hw1 * l0, y1 + 3.5f * z0)
+                    lineTo(cx1 + hw1 * r0 + shadowSkew, y1 + 4.5f * z0)
+                    lineTo(cx1 + hw1 * l0 + shadowSkew, y1 + 4.5f * z0)
                     close()
                 }
-                drawPath(tieShadow, Color.Black.copy(alpha = 0.34f * fade))
+                drawPath(tieShadow, Color.Black.copy(alpha = (0.34f + 0.10f * z0) * fade))
 
                 // 3D beveled metallic/timber tie surface
                 val tiePath = Path().apply {
@@ -292,6 +334,21 @@ object RunnerWorld3DRenderer {
                 drawPath(
                     path = tiePath,
                     color = Color(0xFF1E293B).copy(alpha = (0.48f + z0 * 0.28f) * fade)
+                )
+                // الوش المضيء ناحية الشمس، والوش التاني أغمق: ده اللي بيخلي العارضة تبان مجسّمة
+                val litEdge = if (sunLean >= 0f) r0 else l0
+                val darkEdge = if (sunLean >= 0f) l0 else r0
+                drawLine(
+                    color = atmosphere.sleeperColor.copy(alpha = (0.30f + z0 * 0.45f) * fade),
+                    start = Offset(cx0 + hw0 * litEdge, y0),
+                    end = Offset(cx1 + hw1 * litEdge, y1),
+                    strokeWidth = 1.2f + z0 * 2.2f
+                )
+                drawLine(
+                    color = Color.Black.copy(alpha = (0.22f + z0 * 0.18f) * fade),
+                    start = Offset(cx0 + hw0 * darkEdge, y0),
+                    end = Offset(cx1 + hw1 * darkEdge, y1),
+                    strokeWidth = 1.0f + z0 * 1.8f
                 )
                 // Top specular bevel edge of each sleeper
                 drawLine(
@@ -504,6 +561,55 @@ object RunnerWorld3DRenderer {
                 cap = StrokeCap.Round
             )
         }
+
+        // 12.5 ضباب المسافة: كل ما حاجة تبعد، لونها يميل لهوا الأفق ويقل تباينها.
+        //      ده أهم حاجة بتدي إحساس بالعمق، وأرخص من أي ظل.
+        clipPath(trackPath) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        palette.horizonGlow.copy(alpha = 0.34f),
+                        palette.horizonGlow.copy(alpha = 0.12f),
+                        Color.Transparent
+                    ),
+                    startY = horizonY,
+                    endY = horizonY + (playerY - horizonY) * 0.85f
+                ),
+                topLeft = Offset(0f, horizonY),
+                size = Size(w, (playerY - horizonY).coerceAtLeast(1f))
+            )
+            // لمعة رطبة تحت الأفق مباشرة: سطح لامع مش مطفي
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        palette.horizonGlow.copy(alpha = 0.22f),
+                        Color.Transparent
+                    ),
+                    startY = horizonY,
+                    endY = horizonY + h * 0.10f
+                ),
+                topLeft = Offset(0f, horizonY),
+                size = Size(w, h * 0.10f)
+            )
+        }
+
+        // 12.6 ظل تلامس تحت اللاعب: من غير ظل تحته اللاعب بيبان عايم فوق الأرض.
+        val contactX = vanishingX + activeLaneNorm.coerceIn(-1f, 1f) * (w * 0.27f)
+        val contactY = playerY + h * 0.012f
+        val contactW = w * 0.20f
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.Black.copy(alpha = 0.42f),
+                    Color.Black.copy(alpha = 0.18f),
+                    Color.Transparent
+                ),
+                center = Offset(contactX, contactY),
+                radius = contactW * 0.5f
+            ),
+            topLeft = Offset(contactX - contactW * 0.5f, contactY - contactW * 0.16f),
+            size = Size(contactW, contactW * 0.32f)
+        )
 
         // 13. Subtle Cinematic Lens Vignette (Adds AAA filmic depth & pops foreground HUD/character!)
         drawRect(
