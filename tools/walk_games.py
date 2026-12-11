@@ -107,7 +107,7 @@ def tap(x, y):
 
 
 def swipe_up():
-    sh("adb shell input swipe 540 1900 540 900 320", timeout=60)
+    sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
     time.sleep(1.2)
 
 
@@ -201,7 +201,7 @@ def main():
     xml = dump_xml()
     entry = next((find(xml, n) for n in ENTRY_NEEDLES if find(xml, n)), None)
     if not entry:
-        for _ in range(4):
+        for _ in range(10):
             swipe_up()
             xml = dump_xml()
             entry = next((find(xml, n) for n in ENTRY_NEEDLES if find(xml, n)), None)
@@ -237,7 +237,7 @@ def main():
     xml = dump_xml()
     stage = find(xml, "المرحلة 1")
     if not stage:
-        for _ in range(5):
+        for _ in range(8):
             swipe_up()
             time.sleep(1.0)
             xml = dump_xml()

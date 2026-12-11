@@ -151,7 +151,7 @@ def main():
     card = find(xml, "دفعات")
     if not card:
         for _ in range(4):
-            sh("adb shell input swipe 540 1900 540 900 320", timeout=60)
+            sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
             time.sleep(1.2)
             xml = dump_xml()
             card = find(xml, "دفعات")

@@ -171,13 +171,13 @@ def main():
 
     # ندخل الرسالة
     xml = dump_xml()
-    entry = find(xml, "الرسالة")
+    entry = find(xml, "الرسالة") or find(xml, "تحميل الفيديوهات") or find(xml, "زاجل")
     if not entry:
-        for _ in range(4):
-            sh("adb shell input swipe 540 1900 540 900 320", timeout=60)
+        for _ in range(10):
+            sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
             time.sleep(1.2)
             xml = dump_xml()
-            entry = find(xml, "الرسالة")
+            entry = find(xml, "الرسالة") or find(xml, "تحميل الفيديوهات") or find(xml, "زاجل")
             if entry:
                 break
     if not entry:
