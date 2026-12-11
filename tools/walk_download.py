@@ -223,7 +223,7 @@ def main():
     # زرار التحميل
     xml = dump_xml()
     go = None
-    for label in ("ابدأ التحميل", "تنزيل الآن", "تحميل الآن", "تنزيل", "ابدأ", "جلب"):
+    for label in ("اختر الجودة", "اختيار الجودة", "ابدأ التحميل", "تنزيل الآن", "تحميل الآن", "تنزيل", "ابدأ", "جلب"):
         cand = find(xml, label)
         if cand and "لا تحميل" not in cand["label"] and "جارٍ" not in cand["label"]:
             go = cand
@@ -240,7 +240,12 @@ def main():
     time.sleep(6)
     log("صورة بعد البدء: %s" % shot(args.out, "D06_after_start"))
     xml = dump_xml()
-    pick = find(xml, "MP4") or find(xml, "جودة") or find(xml, "720") or find(xml, "تنزيل")
+    pick = None
+    for label in ("1080", "720", "480", "MP4", "فيديو", "صوت", "جودة"):
+        cand = find(xml, label)
+        if cand and cand["cy"] > 600:
+            pick = cand
+            break
     if pick:
         log("بندوس اختيار: %s" % pick["label"][:40])
         tap(pick["cx"], pick["cy"])
