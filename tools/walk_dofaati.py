@@ -264,7 +264,22 @@ def main():
                         if go2:
                             tap(go2["cx"], go2["cy"])
                             time.sleep(4)
+                        after = dump_xml()
+                        texts = [n["label"] for n in nodes(after)]
+                        rejected = [t for t in texts if ("غير مسجل" in t) or ("لا توجد دفعة" in t) or ("مش موجود" in t)]
+                        accepted = [t for t in texts if ("تم الانضمام" in t) or ("انضممت" in t) or ("أهلاً" in t)]
+                        verdict = "نجح" if accepted else ("مرفوض" if rejected else "مش واضح")
+                        log("نتيجة الانضمام بالكود %s: %s | على الشاشة: %s" % (code, verdict, " | ".join(texts)[:300]))
                         log("صورة بعد محاولة الانضمام: %s" % shot(args.out, "B06b_join_with_code"))
+                        # محادثة الدفعة: لو الانضمام نجح بنفتح المحادثة ونصوّرها
+                        chat = find(after, "المحادثة") or find(after, "الشات") or find(after, "دردشة") or find(after, "رسائل")
+                        if chat:
+                            tap(chat["cx"], chat["cy"])
+                            time.sleep(4)
+                            log("صورة محادثة الدفعة: %s" % shot(args.out, "B06c_batch_chat"))
+                            log("محادثة الدفعة على الشاشة: %s" % " | ".join(n["label"] for n in nodes(dump_xml()))[:300])
+                        else:
+                            log("مفيش زرار محادثة في شاشة الدفعة")
                     else:
                         log("مفيش خانة كود في شاشة الانضمام")
 
