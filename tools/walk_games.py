@@ -232,14 +232,24 @@ def main():
         time.sleep(5)
         log("صورة: %s" % shot(args.out, "G02b_games_deeper"))
 
+    # كروت المراحل تحت الطية وبتتحمل بالأرقام مش بكلمة «المرحلة 1»، فبننزل
+    # ونختار أول كارت قابل للضغط تحت عنوان «اختر المرحلة».
     xml = dump_xml()
     stage = find(xml, "المرحلة 1")
     if not stage:
-        for _ in range(4):
+        for _ in range(5):
             swipe_up()
+            time.sleep(1.0)
             xml = dump_xml()
             stage = find(xml, "المرحلة 1")
             if stage:
+                break
+            cards = [n for n in nodes(xml) if n["clickable"] and n["cy"] > 700
+                     and ("مرحلة" in n["label"] or any(ch.isdigit() for ch in n["label"]))]
+            if cards:
+                cards.sort(key=lambda n: n["cy"])
+                stage = cards[0]
+                log("بنختار أول كارت مرحلة: %s" % stage["label"][:40])
                 break
     if not stage:
         log("مفيش «المرحلة 1» في مركز الألعاب")

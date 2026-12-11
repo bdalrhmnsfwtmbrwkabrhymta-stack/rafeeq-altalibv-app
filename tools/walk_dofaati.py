@@ -194,7 +194,18 @@ def main():
             else:
                 log("مفيش خانة اسم الدفعة ظاهرة")
             log("صورة قبل الحفظ: %s" % shot(args.out, "B05_create_filled"))
-            save = find(dump_xml(), "إنشاء") or find(dump_xml(), "حفظ") or find(dump_xml(), "تأكيد")
+            # زرار الحفظ مش عنوان الشاشة: بنستبعد أي عنصر فوق (العنوان) وبننزل لو محتاجين.
+            save = None
+            for _ in range(3):
+                xml_now = dump_xml()
+                cands = [n for n in nodes(xml_now)
+                         if n["clickable"] and n["cy"] > 500
+                         and any(k in n["label"] for k in ("إنشاء الدفعة", "حفظ", "تأكيد", "إنشاء"))]
+                if cands:
+                    cands.sort(key=lambda n: -n["cy"])
+                    save = cands[0]
+                    break
+                swipe_up()
             if save:
                 tap(save["cx"], save["cy"])
                 time.sleep(5)
