@@ -159,6 +159,9 @@ jobs:
           fi
           echo "Verified debug APK at exact path: $EXPECTED_APK"
 
+      - name: Check the walk scripts before spending an emulator on them
+        run: python3 tools/check_walks.py
+
       - name: Build the mux proof test APK
         run: gradle :app:assembleDebugAndroidTest --stacktrace --no-daemon
 
