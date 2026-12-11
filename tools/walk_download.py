@@ -256,6 +256,13 @@ def main():
         log("ملفات على الجهاز: %s" % (" | ".join(media_files()) or "مفيش"))
 
     log("الملفات النهائية: %s" % (" | ".join(media_files()) or "مفيش"))
+
+    # لوج الجهاز: هنا بيكتب yt-dlp سبب فشله الحقيقي، وإحنا كنا بنرميه.
+    os.makedirs(args.out, exist_ok=True)
+    logcat = sh("adb logcat -d -v brief | grep -iE 'yt-dlp|youtubedl|ytdlp|Extraction|Rafid|Download|EngineDiag' | tail -300", timeout=120)
+    with open(os.path.join(args.out, "logcat_download.txt"), "w", encoding="utf-8") as f:
+        f.write(logcat or "empty")
+    log("لوج الجهاز اتحفظ: %s سطر" % len(logcat.splitlines()))
     write_log(args.out, lines)
     return 0
 
