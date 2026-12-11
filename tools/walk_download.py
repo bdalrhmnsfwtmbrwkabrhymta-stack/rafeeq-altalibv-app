@@ -243,9 +243,13 @@ def main():
     pick = None
     for label in ("1080", "720", "480", "MP4", "فيديو", "صوت", "جودة"):
         cand = find(xml, label)
-        if cand and cand["cy"] > 600:
+        if cand:
             pick = cand
             break
+    if not pick:
+        # من غير السطر ده المشي كان بيعدّي مرحلة اختيار الجودة في صمت،
+        # ومحدش يعرف ليه التحميل مابيبدأش: بنكتب كل اللي على الشاشة.
+        log("مفيش صف جودة. اللي على الشاشة: %s" % (" | ".join(n["label"][:30] for n in nodes(xml))[:700]))
     if pick:
         log("بندوس اختيار: %s" % pick["label"][:40])
         tap(pick["cx"], pick["cy"])
@@ -254,14 +258,14 @@ def main():
         start = None
         for label in ("بدء التحميل", "ابدأ التحميل", "بدء", "تحميل"):
             cand = find(dump_xml(), label)
-            if cand and "لا تحميل" not in cand["label"] and "جارٍ" not in cand["label"] and cand["cy"] > 900:
+            if cand and "لا تحميل" not in cand["label"] and "جارٍ" not in cand["label"]:
                 start = cand
                 break
         if start:
             log("بندوس بدء التحميل: %s" % start["label"][:40])
             tap(start["cx"], start["cy"])
         else:
-            log("مفيش زرار بدء التحميل")
+            log("مفيش زرار بدء التحميل. اللي على الشاشة: %s" % (" | ".join(n["label"][:30] for n in nodes(dump_xml()))[:700]))
 
     for secs, name in ((30, "D07_30s"), (30, "D08_60s"), (30, "D09_90s"), (60, "D10_150s")):
         time.sleep(secs)
