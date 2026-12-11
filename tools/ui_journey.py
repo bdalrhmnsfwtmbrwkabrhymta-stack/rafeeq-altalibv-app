@@ -645,6 +645,33 @@ def games(j: Journey, out_dir="walk-output"):
               screenshot(out_dir, "09d_no_start"))
 
 
+def chess(j: Journey, package, out_dir="walk-output"):
+    """الشطرنج جوه ألعاب الذكاء: نفتح اللوحة، نشوف البوتات، ونلعب نقلة ونصوّر."""
+    ensure_home()
+    if not press("ألعاب الذكاء"):
+        j.bad("فتح ألعاب الذكاء", "مفيش كارت «ألعاب الذكاء» في الرئيسية")
+        return
+    time.sleep(3)
+    j.ok("فتح ألعاب الذكاء", "اتفتحت", screenshot(out_dir, "40_brain_games"))
+    if not press("شطرنج"):
+        j.bad("فتح الشطرنج", "مفيش «شطرنج» جوه ألعاب الذكاء")
+        return
+    time.sleep(4)
+    shot = screenshot(out_dir, "41_chess_board")
+    text = screen_text()
+    has_board = ("VS" in text) or ("ELO" in text) or ("دور" in text) or ("البوت" in text)
+    j.record("لوحة الشطرنج", "نجح" if has_board else "فشل",
+             "اللوحة ظاهرة" if has_board else "الشاشة مش لوحة شطرنج: %s" % text[:120], shot)
+    # نفتح قائمة البوتات عشان الصورة توري المستويات
+    if press("تغيير", scrolls=2) or press("البوت", scrolls=2):
+        time.sleep(2)
+        j.ok("قائمة المستويات", "اتفتحت", screenshot(out_dir, "42_chess_levels"))
+        back()
+        time.sleep(2)
+    else:
+        j.bad("قائمة المستويات", "مفيش زرار يفتح اختيار البوت")
+
+
 def cohorts(j: Journey, package, out_dir="walk-output"):
     """الدفعات: كارت الرئيسية وزر التاب لازم يوصلوا لنفس النظام الجديد (دفعاتي).
 
@@ -857,7 +884,7 @@ def main():
     ap.add_argument("--package", required=True)
     ap.add_argument("--out", default="walk-output")
     ap.add_argument("--only", default="all",
-                    help="all | calculator | games | pronunciation | cohorts | files | downloader | courses")
+                    help="all | calculator | games | chess | pronunciation | cohorts | files | downloader | courses")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     j = Journey(args.out)
@@ -879,6 +906,7 @@ def main():
             "games": lambda: games(j, args.out),
             "pronunciation": lambda: pronunciation(j),
             "cohorts": lambda: cohorts(j, args.package, args.out),
+            "chess": lambda: chess(j, args.package, args.out),
             "files": lambda: file_tools(j, args.package, args.out),
             "downloader": lambda: downloader(j, args.package, args.out),
             "courses": lambda: courses(j, args.package, args.out),
