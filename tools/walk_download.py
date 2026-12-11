@@ -239,13 +239,22 @@ def main():
     # ممكن يظهر اختيار جودة
     time.sleep(6)
     log("صورة بعد البدء: %s" % shot(args.out, "D06_after_start"))
-    xml = dump_xml()
+    # الورقة بتفتح على «جاري تجهيز العنوان وخيارات الجودة» وبتحتاج وقت على
+    # الإموليتور (شبكة بطيئة) قبل ما الصفوف تظهر. أول مرة استنينا ٦ ثواني
+    # بس فالسكربت شاف الورقة فاضية وعدّى، فالتحميل عمره ما اتبدأ.
     pick = None
-    for label in ("1080", "720", "480", "MP4", "فيديو", "صوت", "جودة"):
-        cand = find(xml, label)
-        if cand:
-            pick = cand
+    deadline = time.time() + 150
+    while time.time() < deadline:
+        xml = dump_xml()
+        for label in ("1080", "720", "480", "MP4", "فيديو", "صوت", "جودة"):
+            cand = find(xml, label)
+            if cand:
+                pick = cand
+                break
+        if pick:
             break
+        log("لسه مستنيين صفوف الجودة. اللي على الشاشة: %s" % (" | ".join(n["label"][:28] for n in nodes(xml))[:300]))
+        time.sleep(15)
     if not pick:
         # من غير السطر ده المشي كان بيعدّي مرحلة اختيار الجودة في صمت،
         # ومحدش يعرف ليه التحميل مابيبدأش: بنكتب كل اللي على الشاشة.
@@ -256,11 +265,15 @@ def main():
         time.sleep(2)
         # بعد اختيار الجودة، التحميل نفسه بيبدأ من زرار «بدء التحميل».
         start = None
-        for label in ("بدء التحميل", "ابدأ التحميل", "بدء", "تحميل"):
-            cand = find(dump_xml(), label)
-            if cand and "لا تحميل" not in cand["label"] and "جارٍ" not in cand["label"]:
-                start = cand
-                break
+        start_deadline = time.time() + 60
+        while time.time() < start_deadline and start is None:
+            for label in ("بدء التحميل", "ابدأ التحميل", "بدء", "تحميل"):
+                cand = find(dump_xml(), label)
+                if cand and "لا تحميل" not in cand["label"] and "جارٍ" not in cand["label"]:
+                    start = cand
+                    break
+            if start is None:
+                time.sleep(10)
         if start:
             log("بندوس بدء التحميل: %s" % start["label"][:40])
             tap(start["cx"], start["cy"])
