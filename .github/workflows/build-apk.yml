@@ -662,6 +662,8 @@ jobs:
             # مشي قصير مباشر على الألعاب: الرئيسية ← الألعاب ← المرحلة ١ ← ابدأ،
             # وصور للسباق نفسه. المشي الطويل بيدوس رجوع كتير وبيخرج من التطبيق.
             python3 tools/walk_games.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            # الدفعات: الكارت في الرئيسية، التاب السفلي، إنشاء دفعة، والتابات الأربعة.
+            python3 tools/walk_dofaati.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # المشي الطويل موقوف دلوقتي: بياخد ٤٠ دقيقة وبيخرج من التطبيق،
             # وبنشغّل مشي الألعاب لوحده عشان نوصل لصورة السباق في الوقت.
             # python3 tools/ui_journey.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true

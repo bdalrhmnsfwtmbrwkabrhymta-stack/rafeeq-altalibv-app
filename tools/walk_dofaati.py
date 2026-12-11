@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""مشي على الدفعات: الكارت في الرئيسية، تاب الدفعات، إنشاء دفعة، والتابات الأربعة.
+
+المطلوب إثباته بالصورة مش بالكود: إن «دفعات» بيفتح نظام الدفعات الجديد (dofaati)
+من المدخلين، وإن إنشاء دفعة بيمشي، وإن التابات الأربعة بتفتح.
+
+كل خطوة بتصوّر حتى لو العنصر مش موجود، والسكربت بيكتب في اللوج إيه اللي اتلاقى
+وإيه اللي لأ، عشان التقرير يبقى صادق مش مبهر.
+"""
+
+import argparse
+import os
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+DEFAULT_PACKAGE = "com.aistudio.rafiqaltalib.app.tlzqbp"
+
+SHEET_BUTTONS = (
+    "متابعة كضيف", "الدخول كضيف", "الدخول كزائر", "تخطي", "التالي",
+    "أثناء استخدام التطبيق", "السماح", "تحديد الموقع الآن", "ليس الآن", "إغلاق", "متابعة",
+)
+HOME_MARKERS = ("أدوات المذاكرة", "مركز الألعاب", "دفعات", "المصحف")
+LOGIN_MARKERS = ("تخطي للتجربة", "تسجيل الدخول", "كلمة المرور", "إنشاء حساب جديد")
+TAB_LABELS = ("الدردشة", "الشات", "الملفات", "الواجبات", "الامتحانات", "الأعضاء", "الرئيسية")
+
+
+def sh(cmd, timeout=120):
+    try:
+        p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
+        return (p.stdout or "") + (p.stderr or "")
+    except subprocess.TimeoutExpired:
+        return "TIMEOUT: " + cmd
+
+
+def dump_xml():
+    sh("adb shell uiautomator dump /sdcard/wd.xml", timeout=90)
+    out = sh("adb shell cat /sdcard/wd.xml", timeout=90)
+    return out if "<hierarchy" in out else ""
+
+
+def nodes(xml):
+    items = []
+    if not xml:
+        return items
+    try:
+        root = ET.fromstring(xml)
+    except Exception:
+        return items
+    for n in root.iter("node"):
+        label = (n.get("text") or "").strip() or (n.get("content-desc") or "").strip()
+        if not label:
+            continue
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        if x2 <= x1 or y2 <= y1:
+            continue
+        items.append({"label": label, "cx": (x1 + x2) // 2, "cy": (y1 + y2) // 2,
+                      "clickable": n.get("clickable") == "true"})
+    return items
+
+
+def find(xml, needle):
+    items = nodes(xml)
+    for n in items:
+        if needle in n["label"] and n["clickable"]:
+            return n
+    for n in items:
+        if needle in n["label"]:
+            return n
+    return None
+
+
+def tap(x, y):
+    sh("adb shell input tap %d %d" % (x, y), timeout=60)
+    time.sleep(1.6)
+
+
+def shot(out, name):
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, name + ".png")
+    sh("adb exec-out screencap -p > '%s'" % path, timeout=120)
+    return path
+
+
+def focused():
+    out = sh("adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus", timeout=90)
+    m = re.search(r"([A-Za-z0-9_.]+)/[A-Za-z0-9_.]+", out)
+    return m.group(1) if m else ""
+
+
+def launch(package):
+    sh("adb shell am force-stop %s" % package, timeout=90)
+    time.sleep(1)
+    started = sh("adb shell am start -n %s/.MainActivity --ez walk_mode true" % package, timeout=120)
+    if "Error" in started or "Warning" in started:
+        sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % package, timeout=180)
+    time.sleep(8)
+
+
+def reach_home(package, log, tries=20):
+    for _ in range(tries):
+        if focused() not in ("", package):
+            log("خرجنا من التطبيق (%s) — بنرجّعه" % focused())
+            launch(package)
+            continue
+        xml = dump_xml()
+        items = nodes(xml)
+        hits = sum(1 for m in HOME_MARKERS if any(m in n["label"] for n in items))
+        login = any(any(m in n["label"] for m in LOGIN_MARKERS) for n in items)
+        if hits >= 2 and not login:
+            return True
+        pressed = False
+        for label in SHEET_BUTTONS:
+            n = find(xml, label)
+            if n:
+                log("بندوس: %s" % label)
+                tap(n["cx"], n["cy"])
+                time.sleep(1.2)
+                pressed = True
+                break
+        if not pressed:
+            time.sleep(2)
+    return False
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--package", default=DEFAULT_PACKAGE)
+    ap.add_argument("--out", default="walk-output")
+    args = ap.parse_args()
+
+    lines = []
+
+    def log(msg):
+        line = "[%s] %s" % (time.strftime("%H:%M:%S"), msg)
+        lines.append(line)
+        print(line, flush=True)
+
+    log("بداية مشي الدفعات")
+    launch(args.package)
+    ready = reach_home(args.package, log)
+    log("الرئيسية جاهزة: %s" % ready)
+    log("صورة الرئيسية: %s" % shot(args.out, "B00_home"))
+
+    # 1) كارت «دفعات» من الرئيسية
+    xml = dump_xml()
+    card = find(xml, "دفعات")
+    if not card:
+        for _ in range(4):
+            sh("adb shell input swipe 540 1900 540 900 320", timeout=60)
+            time.sleep(1.2)
+            xml = dump_xml()
+            card = find(xml, "دفعات")
+            if card:
+                break
+    if not card:
+        log("مفيش كارت «دفعات» في الرئيسية")
+        log("صورة: %s" % shot(args.out, "B01_no_dofaati_card"))
+    else:
+        log("بندوس كارت الدفعات: %s" % card["label"])
+        tap(card["cx"], card["cy"])
+        time.sleep(5)
+        log("صورة بعد كارت الدفعات: %s" % shot(args.out, "B02_dofaati_from_card"))
+        xml = dump_xml()
+        labels = [n["label"] for n in nodes(xml)][:18]
+        log("اللي ظاهر: %s" % " | ".join(labels))
+
+        # 3) إنشاء دفعة
+        create = find(xml, "إنشاء") or find(xml, "دفعة جديدة") or find(xml, "جروب جديد") or find(xml, "+")
+        if not create:
+            log("مفيش زرار إنشاء دفعة على الشاشة")
+            log("صورة: %s" % shot(args.out, "B03_no_create"))
+        else:
+            log("بندوس إنشاء: %s" % create["label"])
+            tap(create["cx"], create["cy"])
+            time.sleep(4)
+            log("صورة شاشة الإنشاء: %s" % shot(args.out, "B04_create_sheet"))
+            # اسم الدفعة: إدخال لاتيني لأن adb مش بيكتب عربي
+            field = None
+            for needle in ("اسم الدفعة", "اسم", "الاسم"):
+                field = find(dump_xml(), needle)
+                if field:
+                    break
+            if field:
+                tap(field["cx"], field["cy"])
+                time.sleep(1)
+                sh("adb shell input text 'DemoBatch214'", timeout=60)
+                time.sleep(1)
+                log("كتبنا اسم الدفعة: DemoBatch214")
+            else:
+                log("مفيش خانة اسم الدفعة ظاهرة")
+            log("صورة قبل الحفظ: %s" % shot(args.out, "B05_create_filled"))
+            save = find(dump_xml(), "إنشاء") or find(dump_xml(), "حفظ") or find(dump_xml(), "تأكيد")
+            if save:
+                tap(save["cx"], save["cy"])
+                time.sleep(5)
+                log("صورة بعد الحفظ: %s" % shot(args.out, "B06_created"))
+            else:
+                log("مفيش زرار حفظ")
+                log("صورة: %s" % shot(args.out, "B06_no_save"))
+
+        # 4) التابات الأربعة
+        for i, tab in enumerate(TAB_LABELS, start=1):
+            xml = dump_xml()
+            n = find(xml, tab)
+            if not n:
+                log("التاب مش موجود: %s" % tab)
+                continue
+            tap(n["cx"], n["cy"])
+            time.sleep(3)
+            log("تاب %s: %s" % (tab, shot(args.out, "B07_tab_%02d_%s" % (i, tab))))
+        log("صورة آخر شاشة: %s" % shot(args.out, "B08_last"))
+
+    # 2) تاب الدفعات من الشريط السفلي
+    sh("adb shell input keyevent KEYCODE_BACK", timeout=60)
+    time.sleep(2)
+    if focused() not in ("", args.package):
+        launch(args.package)
+        reach_home(args.package, log)
+    xml = dump_xml()
+    # الشريط السفلي: آخر عنصر فيه «دفعات»
+    tab_node = None
+    for n in nodes(xml):
+        if "دفعات" in n["label"] and n["cy"] > 1400:
+            tab_node = n
+            break
+    if not tab_node:
+        log("مفيش تاب «دفعات» في الشريط السفلي")
+        log("صورة: %s" % shot(args.out, "B09_no_dofaati_tab"))
+    else:
+        log("بندوس تاب الدفعات السفلي: %s" % tab_node["label"])
+        tap(tab_node["cx"], tab_node["cy"])
+        time.sleep(5)
+        log("صورة من التاب: %s" % shot(args.out, "B10_dofaati_from_tab"))
+        log("اللي ظاهر: %s" % " | ".join([n["label"] for n in nodes(dump_xml())][:18]))
+
+    os.makedirs(args.out, exist_ok=True)
+    with open(os.path.join(args.out, "walk_dofaati.log"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

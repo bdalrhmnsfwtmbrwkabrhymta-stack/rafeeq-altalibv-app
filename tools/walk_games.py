@@ -27,8 +27,8 @@ SHEET_BUTTONS = (
     "التالي",
     "أثناء استخدام التطبيق",
     "السماح",
-    "القاهرة",
     "تحديد الموقع الآن",
+    "السماح بالموقع",
     "ليس الآن",
     "لاحقًا",
     "إغلاق",
@@ -96,6 +96,11 @@ def find(xml, needle):
     return None
 
 
+def keyboard_up():
+    out = sh("adb shell dumpsys input_method 2>/dev/null | grep -m1 mInputShown", timeout=60)
+    return "mInputShown=true" in out
+
+
 def tap(x, y):
     sh("adb shell input tap %d %d" % (x, y), timeout=60)
     time.sleep(1.6)
@@ -157,6 +162,10 @@ def clear_way_in(package, log, tries=22):
                 log("بندوس: %s" % label)
                 tap(n["cx"], n["cy"])
                 time.sleep(1.4)
+                if keyboard_up():
+                    log("الكيبورد فتح — بنقفله")
+                    sh("adb shell input keyevent KEYCODE_BACK", timeout=60)
+                    time.sleep(1.2)
                 pressed = True
                 break
         if not pressed:
