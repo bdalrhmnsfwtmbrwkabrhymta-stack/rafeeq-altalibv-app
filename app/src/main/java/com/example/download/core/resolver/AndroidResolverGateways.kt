@@ -80,7 +80,19 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
                     initialized = true
                     triggerBackgroundAutoUpdateIfNeeded()
                     true
-                } catch (_: Throwable) {
+                } catch (t: Throwable) {
+                    // الخطأ هنا كان بيتبلع، فكل رسالة فشل كانت بتقول «مشكلة في الشبكة»
+                    // وإحنا مش عارفين السبب الحقيقي. بنسجّله عشان يظهر تحت الرسالة.
+                    runCatching {
+                        appContext.getSharedPreferences(PREFS_UPDATER, Context.MODE_PRIVATE)
+                            .edit()
+                            .putString(
+                                KEY_LAST_FAILURE_DETAIL,
+                                "engine init: ${t.javaClass.simpleName}: ${t.message ?: "no message"}"
+                            )
+                            .putLong(KEY_LAST_FAILURE_AT_MS, System.currentTimeMillis())
+                            .apply()
+                    }
                     false
                 }
             }
