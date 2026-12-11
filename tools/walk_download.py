@@ -190,6 +190,16 @@ def main():
     time.sleep(5)
     log("صورة الرسالة: %s" % shot(args.out, "D02_rasala"))
 
+    # شاشة الرسالة بتبدأ بزر «تحميل جديد»، والخانة اللي فيها النص ده عنوان مش
+    # مربع كتابة. لازم ندوس الزرار الأول وبعده نكتب في الـEditText الحقيقي.
+    xml = dump_xml()
+    newbtn = find(xml, "تحميل جديد") or find(xml, "＋") or find(xml, "الجديد")
+    if newbtn:
+        log("بندوس تحميل جديد: %s" % newbtn["label"][:40])
+        tap(newbtn["cx"], newbtn["cy"])
+        time.sleep(3)
+        log("صورة شاشة التحميل الجديد: %s" % shot(args.out, "D02b_new_download"))
+
     # خانة الرابط: أول عنصر إدخال في الشاشة
     xml = dump_xml()
     field = None
@@ -213,9 +223,10 @@ def main():
     # زرار التحميل
     xml = dump_xml()
     go = None
-    for label in ("تحميل", "تنزيل", "ابدأ", "جلب", "حلل", "بحث"):
-        go = find(xml, label)
-        if go:
+    for label in ("ابدأ التحميل", "تنزيل الآن", "تحميل الآن", "تنزيل", "ابدأ", "جلب"):
+        cand = find(xml, label)
+        if cand and "لا تحميل" not in cand["label"] and "جارٍ" not in cand["label"]:
+            go = cand
             break
     if not go:
         log("مفيش زرار تحميل")
@@ -229,7 +240,7 @@ def main():
     time.sleep(6)
     log("صورة بعد البدء: %s" % shot(args.out, "D06_after_start"))
     xml = dump_xml()
-    pick = find(xml, "MP4") or find(xml, "تحميل") or find(xml, "جودة") or find(xml, "720")
+    pick = find(xml, "MP4") or find(xml, "جودة") or find(xml, "720") or find(xml, "تنزيل")
     if pick:
         log("بندوس اختيار: %s" % pick["label"][:40])
         tap(pick["cx"], pick["cy"])
