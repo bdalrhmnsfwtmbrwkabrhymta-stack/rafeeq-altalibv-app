@@ -232,25 +232,37 @@ def main():
         time.sleep(5)
         log("صورة: %s" % shot(args.out, "G02b_games_deeper"))
 
-    # كروت المراحل تحت الطية وبتتحمل بالأرقام مش بكلمة «المرحلة 1»، فبننزل
-    # ونختار أول كارت قابل للضغط تحت عنوان «اختر المرحلة».
+    # مركز الألعاب بيبدأ بالشخصيات، وقائمة المراحل في النص بين العنوان والمتجر.
+    # بنرجع لأول الشاشة، وبعدين ناخد أول كارت قابل للضغط تحت عنوان «اختر المرحلة»
+    # بدل ما ننزل لحد المتجر ونختار حاجة غلط.
+    for _ in range(3):
+        sh("adb shell input swipe 540 600 540 1300 300", timeout=60)
+        time.sleep(0.8)
     xml = dump_xml()
     stage = find(xml, "المرحلة 1")
     if not stage:
-        for _ in range(8):
-            swipe_up()
-            time.sleep(1.0)
-            xml = dump_xml()
-            stage = find(xml, "المرحلة 1")
-            if stage:
-                break
-            cards = [n for n in nodes(xml) if n["clickable"] and n["cy"] > 700
-                     and ("مرحلة" in n["label"] or any(ch.isdigit() for ch in n["label"]))]
-            if cards:
-                cards.sort(key=lambda n: n["cy"])
-                stage = cards[0]
-                log("بنختار أول كارت مرحلة: %s" % stage["label"][:40])
-                break
+        header = find(xml, "اختر المرحلة")
+        if header:
+            below = [n for n in nodes(xml)
+                     if n["clickable"] and header["cy"] < n["cy"] < header["cy"] + 700]
+            below.sort(key=lambda n: n["cy"])
+            if below:
+                stage = below[0]
+                log("بنختار أول كارت مرحلة تحت العنوان: %s" % stage["label"][:40])
+        if not stage:
+            for _ in range(2):
+                swipe_up()
+                time.sleep(0.8)
+                xml = dump_xml()
+                header = find(xml, "اختر المرحلة")
+                if header:
+                    below = [n for n in nodes(xml)
+                             if n["clickable"] and header["cy"] < n["cy"] < header["cy"] + 700]
+                    below.sort(key=lambda n: n["cy"])
+                    if below:
+                        stage = below[0]
+                        log("بنختار أول كارت مرحلة تحت العنوان: %s" % stage["label"][:40])
+                        break
     if not stage:
         log("مفيش «المرحلة 1» في مركز الألعاب")
         log("صورة: %s" % shot(args.out, "G03_no_stage"))
