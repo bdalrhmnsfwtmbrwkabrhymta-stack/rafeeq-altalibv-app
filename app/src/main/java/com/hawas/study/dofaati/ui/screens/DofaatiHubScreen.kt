@@ -3,6 +3,7 @@ package com.hawas.study.dofaati.ui.screens
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,6 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import android.graphics.Bitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -795,16 +800,28 @@ fun BatchDashboardCard(
                         )
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color.White.copy(alpha = 0.14f)
-                    ) {
-                        DofaatiLtrText(
-                            text = batch.code,
-                            fontSize = 12.sp,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.White.copy(alpha = 0.14f)
+                        ) {
+                            DofaatiLtrText(
+                                text = batch.code,
+                                fontSize = 12.sp,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color.White
+                        ) {
+                            BatchJoinQr(
+                                code = batch.code,
+                                modifier = Modifier.padding(4.dp)
+                            )
+                        }
                     }
                 }
 
@@ -1319,4 +1336,34 @@ private fun JoinByCodeDialog(
             }
         }
     )
+}
+
+/**
+ * كود الدفعة كـ QR. المشرف بيعرضه، والتاني بيصوّره بكاميرا التليفون التاني
+ * فيروح للدفعة على طول بدل ما يكتب 8 أرقام. المحتوى رابط بيفتح على الانضمام
+ * بالكود نفسه، فحتى لو اتقرا بأي ماسح بيبان الكود واضح.
+ */
+@Composable
+private fun BatchJoinQr(code: String, modifier: Modifier = Modifier) {
+    val payload = remember(code) { "metalm://dofaati/join?code=" + code.replace(" ", "") }
+    val bitmap = remember(payload) {
+        runCatching {
+            val size = 512
+            val matrix = MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, size, size)
+            val pixels = IntArray(size * size)
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    pixels[y * size + x] = if (matrix[x, y]) 0xFF0B1324.toInt() else 0xFFFFFFFF.toInt()
+                }
+            }
+            Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
+        }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = "QR كود الدفعة $code",
+            modifier = modifier.size(96.dp)
+        )
+    }
 }

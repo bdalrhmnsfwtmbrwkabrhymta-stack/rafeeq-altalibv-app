@@ -69,8 +69,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         get() = _backStack.value.lastOrNull() ?: DofaatiRoute.HUB
 
     // Room-backed Reactive Streams (Starts 100% Empty — ZERO fake seed rows)
+    // Eagerly مش WhileSubscribed: البحث بالكود بيقرا .value، ولو مفيش حد بيجمع
+    // الفلو في اللحظة دي القيمة بتبقى فاضية، فالدفعة الموجودة تبان «غير مسجلة».
     val batches: StateFlow<List<DofaatiBatch>> = localStore.observeBatches()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val questionBankItems: StateFlow<List<DofaatiQuestionItem>> = localStore.observeQuestions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
