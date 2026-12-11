@@ -200,7 +200,8 @@ fun ChessScreen(
                 isBotThinking = true
                 coroutineScope.launch {
                     val bot = ChessAiEngine.BOTS.getOrElse(selectedBotIndex) { ChessAiEngine.BOTS[1] }
-                    delay((300 + (bot.depth * 150)).toLong())
+                    // المحرك بقى بياخد وقته الحقيقي في البحث، فمفيش داعي لتأخير صناعي طويل
+                    delay(250L)
                     val best = withContext(Dispatchers.Default) {
                         ChessAiEngine.findBestMove(board, selectedBotIndex)
                     }

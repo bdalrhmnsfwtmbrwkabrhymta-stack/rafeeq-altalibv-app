@@ -586,62 +586,206 @@ object ChessAiEngine {
         BotProfile("ماغنوس الخارق 👑", "Magnus GM", 2800, "👑", "أقصى عمق حسابي وقوة محرك خوارزمي عالمي", 4, 0.0f)
     )
 
+    private const val MATE_SCORE = 1_000_000
+    private const val INFINITY_SCORE = 2_000_000
+
+    private data class SearchLimit(val maxDepth: Int, val budgetMs: Long, val randomness: Float)
+
+    /**
+     * لكل مستوى وقتُه وعمقه. المحرك بيبدأ من عمق 1 ويزود لحد ما الوقت يخلص،
+     * فالمستوى الضعيف بيرد بسرعة، والقوي بيحسب أعمق ما تقدر عليه الموبايل.
+     */
+    private fun limitFor(botIndex: Int): SearchLimit = when (botIndex) {
+        0 -> SearchLimit(2, 260L, 0.55f)
+        1 -> SearchLimit(4, 700L, 0.10f)
+        2 -> SearchLimit(6, 1_500L, 0.0f)
+        else -> SearchLimit(8, 2_600L, 0.0f)
+    }
+
     fun findBestMove(board: ChessBoard, botIndex: Int): Pair<Position, Position>? {
-        val bot = BOTS.getOrElse(botIndex) { BOTS[1] }
+        val limit = limitFor(botIndex)
         val legalMoves = board.getAllLegalMoves(board.turn)
         if (legalMoves.isEmpty()) return null
 
-        if (Random.nextFloat() < bot.randomness) {
+        if (Random.nextFloat() < limit.randomness) {
             val captures = legalMoves.filter { (from, to) -> board.getPiece(to) != null }
             return if (captures.isNotEmpty() && Random.nextBoolean()) captures.random() else legalMoves.random()
         }
 
-        var bestScore = Int.MIN_VALUE
+        val deadline = System.currentTimeMillis() + limit.budgetMs
         var bestMove = legalMoves.first()
-        var alpha = Int.MIN_VALUE
-        val beta = Int.MAX_VALUE
+        var bestScore = -INFINITY_SCORE
 
-        val sortedMoves = legalMoves.sortedByDescending { (from, to) ->
+        for (depth in 1..limit.maxDepth) {
+            var localBest = bestMove
+            var localScore = -INFINITY_SCORE
+            var alpha = -INFINITY_SCORE
+            for (move in ordered(board, legalMoves)) {
+                val copy = board.copy()
+                copy.executeMove(move.first, move.second, checkValidation = false)
+                val score = -search(copy, depth - 1, -INFINITY_SCORE, -alpha, 1, deadline)
+                if (score > localScore) {
+                    localScore = score
+                    localBest = move
+                }
+                if (score > alpha) alpha = score
+                if (System.currentTimeMillis() > deadline) break
+            }
+            if (localScore > -INFINITY_SCORE) {
+                bestScore = localScore
+                bestMove = localBest
+            }
+            // لقى مات قريب، مفيش فايدة من عمق أكتر
+            if (bestScore >= MATE_SCORE - 64) break
+            if (System.currentTimeMillis() > deadline) break
+        }
+        return bestMove
+    }
+
+    private fun search(
+        board: ChessBoard,
+        depth: Int,
+        alphaParam: Int,
+        betaParam: Int,
+        ply: Int,
+        deadline: Long
+    ): Int {
+        if (board.isGameOver) {
+            val w = board.winner
+            return when {
+                w == null -> 0
+                w == board.turn -> MATE_SCORE - ply
+                else -> -MATE_SCORE + ply
+            }
+        }
+        if (depth <= 0) return quiesce(board, alphaParam, betaParam, ply, 0, deadline)
+        if (System.currentTimeMillis() > deadline) return evaluateBoard(board, board.turn)
+
+        val legalMoves = board.getAllLegalMoves(board.turn)
+        if (legalMoves.isEmpty()) {
+            return if (board.isKingInCheck(board.turn)) -MATE_SCORE + ply else 0
+        }
+
+        var alpha = alphaParam
+        var best = -INFINITY_SCORE
+        for (move in ordered(board, legalMoves)) {
+            val copy = board.copy()
+            copy.executeMove(move.first, move.second, checkValidation = false)
+            val score = -search(copy, depth - 1, -betaParam, -alpha, ply + 1, deadline)
+            if (score > best) best = score
+            if (best > alpha) alpha = best
+            if (alpha >= betaParam) break
+        }
+        return best
+    }
+
+    /**
+     * بحث الأخذ بس: بيمنع إن المحرك يوقف حساب وهو لسه فيه أخذ متبادل على الشاشة،
+     * وده اللي بيخلي المستوى القوي يبلع قطع من غير سبب.
+     */
+    private fun quiesce(
+        board: ChessBoard,
+        alphaParam: Int,
+        betaParam: Int,
+        ply: Int,
+        qDepth: Int,
+        deadline: Long
+    ): Int {
+        val standPat = evaluateBoard(board, board.turn)
+        if (qDepth >= 4 || System.currentTimeMillis() > deadline) return standPat
+
+        var alpha = max(alphaParam, standPat)
+        if (alpha >= betaParam) return alpha
+
+        val captures = board.getAllLegalMoves(board.turn).filter { (from, to) ->
+            board.getPiece(to) != null ||
+                (board.getPiece(from)?.type == PieceType.PAWN && to == board.enPassantTarget)
+        }
+        for (move in ordered(board, captures)) {
+            val copy = board.copy()
+            copy.executeMove(move.first, move.second, checkValidation = false)
+            val score = -quiesce(copy, -betaParam, -alpha, ply + 1, qDepth + 1, deadline)
+            if (score >= betaParam) return score
+            if (score > alpha) alpha = score
+        }
+        return alpha
+    }
+
+    private fun ordered(board: ChessBoard, moves: List<Pair<Position, Position>>): List<Pair<Position, Position>> =
+        moves.sortedByDescending { (from, to) ->
             val victim = board.getPiece(to)?.type?.value ?: 0
             val attacker = board.getPiece(from)?.type?.value ?: 0
             victim * 10 - attacker
         }
 
-        for (move in sortedMoves) {
-            val copy = board.copy()
-            copy.executeMove(move.first, move.second, checkValidation = false)
-            val score = -minimax(copy, bot.depth - 1, -beta, -alpha, copy.turn)
-            if (score > bestScore) {
-                bestScore = score
-                bestMove = move
-            }
-            alpha = max(alpha, bestScore)
-            if (alpha >= beta) break
-        }
-        return bestMove
-    }
+    private val pawnTable = intArrayOf(
+        0, 0, 0, 0, 0, 0, 0, 0,
+        50, 50, 50, 50, 50, 50, 50, 50,
+        10, 10, 20, 30, 30, 20, 10, 10,
+        5, 5, 10, 25, 25, 10, 5, 5,
+        0, 0, 0, 20, 20, 0, 0, 0,
+        5, -5, -10, 0, 0, -10, -5, 5,
+        5, 10, 10, -20, -20, 10, 10, 5,
+        0, 0, 0, 0, 0, 0, 0, 0
+    )
+    private val knightTable = intArrayOf(
+        -50, -40, -30, -30, -30, -30, -40, -50,
+        -40, -20, 0, 0, 0, 0, -20, -40,
+        -30, 0, 10, 15, 15, 10, 0, -30,
+        -30, 5, 15, 20, 20, 15, 5, -30,
+        -30, 0, 15, 20, 20, 15, 0, -30,
+        -30, 5, 10, 15, 15, 10, 5, -30,
+        -40, -20, 0, 5, 5, 0, -20, -40,
+        -50, -40, -30, -30, -30, -30, -40, -50
+    )
+    private val bishopTable = intArrayOf(
+        -20, -10, -10, -10, -10, -10, -10, -20,
+        -10, 0, 0, 0, 0, 0, 0, -10,
+        -10, 0, 5, 10, 10, 5, 0, -10,
+        -10, 5, 5, 10, 10, 5, 5, -10,
+        -10, 0, 10, 10, 10, 10, 0, -10,
+        -10, 10, 10, 10, 10, 10, 10, -10,
+        -10, 5, 0, 0, 0, 0, 5, -10,
+        -20, -10, -10, -10, -10, -10, -10, -20
+    )
+    private val rookTable = intArrayOf(
+        0, 0, 0, 0, 0, 0, 0, 0,
+        5, 10, 10, 10, 10, 10, 10, 5,
+        -5, 0, 0, 0, 0, 0, 0, -5,
+        -5, 0, 0, 0, 0, 0, 0, -5,
+        -5, 0, 0, 0, 0, 0, 0, -5,
+        -5, 0, 0, 0, 0, 0, 0, -5,
+        -5, 0, 0, 0, 0, 0, 0, -5,
+        0, 0, 0, 5, 5, 0, 0, 0
+    )
+    private val queenTable = intArrayOf(
+        -20, -10, -10, -5, -5, -10, -10, -20,
+        -10, 0, 0, 0, 0, 0, 0, -10,
+        -10, 0, 5, 5, 5, 5, 0, -10,
+        -5, 0, 5, 5, 5, 5, 0, -5,
+        0, 0, 5, 5, 5, 5, 0, -5,
+        -10, 5, 5, 5, 5, 5, 0, -10,
+        -10, 0, 5, 0, 0, 0, 0, -10,
+        -20, -10, -10, -5, -5, -10, -10, -20
+    )
+    private val kingTable = intArrayOf(
+        -30, -40, -40, -50, -50, -40, -40, -30,
+        -30, -40, -40, -50, -50, -40, -40, -30,
+        -30, -40, -40, -50, -50, -40, -40, -30,
+        -30, -40, -40, -50, -50, -40, -40, -30,
+        -20, -30, -30, -40, -40, -30, -30, -20,
+        -10, -20, -20, -20, -20, -20, -20, -10,
+        20, 20, 0, 0, 0, 0, 20, 20,
+        20, 30, 10, 0, 0, 10, 30, 20
+    )
 
-    private fun minimax(board: ChessBoard, depth: Int, alphaParam: Int, betaParam: Int, currentTurn: PieceColor): Int {
-        if (depth == 0 || board.isGameOver) {
-            return evaluateBoard(board, currentTurn)
-        }
-
-        var alpha = alphaParam
-        val legalMoves = board.getAllLegalMoves(board.turn)
-        if (legalMoves.isEmpty()) {
-            return if (board.isKingInCheck(board.turn)) -100000 + depth else 0
-        }
-
-        var maxEval = Int.MIN_VALUE
-        for (move in legalMoves) {
-            val copy = board.copy()
-            copy.executeMove(move.first, move.second, checkValidation = false)
-            val evaluation = -minimax(copy, depth - 1, -betaParam, -alpha, copy.turn)
-            maxEval = max(maxEval, evaluation)
-            alpha = max(alpha, evaluation)
-            if (alpha >= betaParam) break
-        }
-        return maxEval
+    private fun tableFor(type: PieceType): IntArray = when (type) {
+        PieceType.PAWN -> pawnTable
+        PieceType.KNIGHT -> knightTable
+        PieceType.BISHOP -> bishopTable
+        PieceType.ROOK -> rookTable
+        PieceType.QUEEN -> queenTable
+        PieceType.KING -> kingTable
     }
 
     private fun evaluateBoard(board: ChessBoard, perspective: PieceColor): Int {
@@ -655,16 +799,11 @@ object ChessAiEngine {
         for (r in 0..7) {
             for (c in 0..7) {
                 val p = board.grid[r][c] ?: continue
-                var valPiece = p.type.value
-                if (r in 3..4 && c in 3..4) valPiece += 30
-                else if (r in 2..5 && c in 2..5) valPiece += 15
-
-                if (p.type == PieceType.PAWN) {
-                    val adv = if (p.color == PieceColor.WHITE) (6 - r) * 10 else (r - 1) * 10
-                    valPiece += adv
-                }
-
-                if (p.color == perspective) score += valPiece else score -= valPiece
+                // الجداول مكتوبة من ناحية الأبيض (الصف 0 = الترتيب الثامن)،
+                // فالأسود بيتقرأ بالمقلوب.
+                val idx = if (p.color == PieceColor.WHITE) r * 8 + c else (7 - r) * 8 + c
+                val value = p.type.value + tableFor(p.type)[idx]
+                if (p.color == perspective) score += value else score -= value
             }
         }
         return score
