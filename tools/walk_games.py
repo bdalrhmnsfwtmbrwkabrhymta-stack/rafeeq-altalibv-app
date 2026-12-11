@@ -32,9 +32,14 @@ SHEET_BUTTONS = (
     "ليس الآن",
     "لاحقًا",
     "إغلاق",
+    "متابعة",
+    "ابدأ",
 )
 
-HOME_MARKERS = ("أدوات المذاكرة", "الألعاب", "ألعاب الذكاء", "مُتعلِّم", "متعلم")
+# الرئيسية بتتعرف بعناصرها الحقيقية بس. «متعلم» موجود في لوجو شاشة الدخول،
+# فلو حسبناها علامة على الرئيسية المشي بيقف على شاشة الدخول ويقول إنه وصل.
+HOME_MARKERS = ("أدوات المذاكرة", "مركز الألعاب", "ألعاب المذاكرة", "دفعاتي", "المصحف")
+LOGIN_MARKERS = ("تخطي للتجربة", "تسجيل الدخول", "كلمة المرور", "إنشاء حساب جديد", "تسجيل الدخول بجوجل")
 
 
 def sh(cmd, timeout=120):
@@ -123,7 +128,7 @@ def launch(package):
     time.sleep(8)
 
 
-def clear_way_in(package, log, tries=14):
+def clear_way_in(package, log, tries=22):
     """بيدوس على أزرار الشيتات لحد ما عناصر الرئيسية تبان، وبيرجع للتطبيق لو خرج منه."""
     for i in range(tries):
         if focused_package() not in ("", package):
@@ -136,12 +141,14 @@ def clear_way_in(package, log, tries=14):
         if not items:
             time.sleep(2)
             continue
-        has_home = any(m in n["label"] for n in items for m in HOME_MARKERS)
+        hits = sum(1 for m in HOME_MARKERS if any(m in n["label"] for n in items))
+        has_login = any(any(m in n["label"] for m in LOGIN_MARKERS) for n in items)
         has_sheet = any(
             ("تحديد الموقع" in n["label"]) or ("تثبيت الموقع" in n["label"]) or ("الأذونات" in n["label"])
             for n in items
         )
-        if has_home and not has_sheet:
+        log("علامات الرئيسية: %d، شاشة دخول: %s، شيت: %s" % (hits, has_login, has_sheet))
+        if hits >= 2 and not has_login and not has_sheet:
             return True
         pressed = False
         for label in SHEET_BUTTONS:

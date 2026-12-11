@@ -662,11 +662,11 @@ jobs:
             # مشي قصير مباشر على الألعاب: الرئيسية ← الألعاب ← المرحلة ١ ← ابدأ،
             # وصور للسباق نفسه. المشي الطويل بيدوس رجوع كتير وبيخرج من التطبيق.
             python3 tools/walk_games.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
-            python3 tools/ui_journey.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
-            python3 tools/ui_walk.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
-            # المشي الخطّي: خطوات ثابتة وصورة بعد كل خطوة، مفيش أحكام ولا تحليل،
-            # عشان يفضل عندنا دليل مقروء حتى لو المشي الذكي وقع.
-            python3 tools/ui_linear.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            # المشي الطويل موقوف دلوقتي: بياخد ٤٠ دقيقة وبيخرج من التطبيق،
+            # وبنشغّل مشي الألعاب لوحده عشان نوصل لصورة السباق في الوقت.
+            # python3 tools/ui_journey.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            # python3 tools/ui_walk.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            # python3 tools/ui_linear.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
 
       - name: Upload the walk report and screenshots
         if: always()
