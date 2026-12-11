@@ -193,28 +193,28 @@ class SerialFFmpegMuxerWorker(
                 val buffer = ByteBuffer.allocate(512 * 1024)
                 val bufferInfo = MediaCodec.BufferInfo()
 
-                if (muxVideoTrackIndex >= 0) {
-                    while (true) {
-                        bufferInfo.offset = 0
-                        bufferInfo.size = primaryExtractor.readSampleData(buffer, 0)
-                        if (bufferInfo.size < 0) break
-                        bufferInfo.presentationTimeUs = primaryExtractor.sampleTime
-                        bufferInfo.flags = primaryExtractor.sampleFlags
-                        mediaMuxer.writeSampleData(muxVideoTrackIndex, buffer, bufferInfo)
-                        primaryExtractor.advance()
+                // العينات بتتكتب متداخلة بالوقت (زي زاجِل): كل مرة بناخد المسار
+                // اللي عيّنته أبكر. الكتابة «كل الفيديو ثم كل الصوت» كانت بتخلي
+                // MediaMuxer يحتفظ بالفيديو كله قبل ما يبدأ يكتب، وده اللي بيكسر
+                // الفيديوهات الطويلة أو يخلي الملف الناتج مش مقروء.
+                var videoDone = muxVideoTrackIndex < 0
+                var audioDone = muxAudioTrackIndex < 0
+                while (!videoDone || !audioDone) {
+                    val videoTime = if (!videoDone) primaryExtractor.sampleTime else Long.MAX_VALUE
+                    val audioTime = if (!audioDone) activeAudioExtractor.sampleTime else Long.MAX_VALUE
+                    val fromVideo = !videoDone && (audioDone || videoTime <= audioTime)
+                    val extractor = if (fromVideo) primaryExtractor else activeAudioExtractor
+                    val trackIndex = if (fromVideo) muxVideoTrackIndex else muxAudioTrackIndex
+                    bufferInfo.offset = 0
+                    bufferInfo.size = extractor.readSampleData(buffer, 0)
+                    if (bufferInfo.size < 0) {
+                        if (fromVideo) videoDone = true else audioDone = true
+                        continue
                     }
-                }
-
-                if (muxAudioTrackIndex >= 0) {
-                    while (true) {
-                        bufferInfo.offset = 0
-                        bufferInfo.size = activeAudioExtractor.readSampleData(buffer, 0)
-                        if (bufferInfo.size < 0) break
-                        bufferInfo.presentationTimeUs = activeAudioExtractor.sampleTime
-                        bufferInfo.flags = activeAudioExtractor.sampleFlags
-                        mediaMuxer.writeSampleData(muxAudioTrackIndex, buffer, bufferInfo)
-                        activeAudioExtractor.advance()
-                    }
+                    bufferInfo.presentationTimeUs = extractor.sampleTime
+                    bufferInfo.flags = extractor.sampleFlags
+                    mediaMuxer.writeSampleData(trackIndex, buffer, bufferInfo)
+                    extractor.advance()
                 }
 
                 mediaMuxer.stop()

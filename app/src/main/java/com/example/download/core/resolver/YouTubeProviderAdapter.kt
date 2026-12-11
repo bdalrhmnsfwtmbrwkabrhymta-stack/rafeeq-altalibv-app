@@ -721,6 +721,10 @@ class YouTubeProviderAdapter(
             for ((f, streamUrl, height) in adaptiveVideoCandidates) {
                 if (!heightsSeen.add(height)) continue
                 val mime = f.optString("mimeType")
+                // AV1 بنستبعده زي زاجِل بالظبط: MediaMuxer مايعرفش يحطه في MP4،
+                // فتحميله معناه إن الملف مايتدمجش إلا بـffmpeg. الأفضل نعرض
+                // أعلى جودة قابلة للدمج بدل جودة أعلى بتفشل في الآخر.
+                if (mime.contains("av01", ignoreCase = true) || mime.contains("av1", ignoreCase = true)) continue
                 val vcodec = mime.substringAfter("codecs=\"").substringBefore("\"").ifBlank { mime.substringAfter('/') }
                 val vSize = f.optString("contentLength").toLongOrNull() ?: -1L
                 val combinedSize = when {

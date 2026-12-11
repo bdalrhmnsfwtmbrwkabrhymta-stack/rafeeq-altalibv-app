@@ -839,17 +839,23 @@ object RafidDownloadExecutor {
                 addOption("--add-header", "Cookie:$cookiesHeader")
             }
             if (isAudioOnly) {
+                // «-x» بيخلي yt-dlp يستخرج الصوت بـffmpeg. إحنا بنطلب الصوت
+                // بصيغته الجاهزة (m4a) زي ما هو، فمافيش برنامج خارجي في الطريق.
                 val audioSelector = exprOverride?.takeIf { it.isNotBlank() }
-                    ?: if (preferArabicAudio) "bestaudio[language^=ar]/bestaudio/best" else "bestaudio/best"
+                    ?: if (preferArabicAudio) {
+                        "bestaudio[language^=ar][ext=m4a]/bestaudio[language^=ar]/bestaudio[ext=m4a]/bestaudio"
+                    } else {
+                        "bestaudio[ext=m4a]/bestaudio"
+                    }
                 addOption("-f", audioSelector)
-                addOption("-x")
-                addOption("--audio-format", targetExt.ifBlank { "m4a" })
-                addOption("--audio-quality", "0")
             } else {
+                // ممنوع «+» هنا: علامة الجمع بتخلي yt-dlp هو اللي يدمج، ويدمج
+                // بـffmpeg بس. إحنا بننزّل الصورة لوحدها والصوت في تمريرة تانية
+                // وبندمجهم بنفس التطبيق (MediaMuxer). ده اللي بيخلي الفيديو
+                // الطويل مايعتمدش على برنامج خارجي أصلاً.
                 val chosenExpr = exprOverride?.takeIf { it.isNotBlank() }
-                    ?: "bestvideo[height<=$targetHeight][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=$targetHeight]+bestaudio/best[height<=$targetHeight]/best"
+                    ?: "bestvideo[height<=$targetHeight][vcodec^=avc1]/bestvideo[height<=$targetHeight][ext=mp4]/bestvideo[height<=$targetHeight]/best[height<=$targetHeight]"
                 addOption("-f", chosenExpr)
-                addOption("--merge-output-format", "mp4")
             }
         }
 
@@ -877,6 +883,9 @@ object RafidDownloadExecutor {
 
         // zajil مبتحددش player_client خالص، وبتسيب yt-dlp يختار. القوائم اليدوية
         // كانت بتخلي يوتيوب يرجّع رد ما فيهوش صيغ، فبنشيلها ونحاول من غيرها.
+        // كل تعبير فيه «+صوت» بيتحوّل لتعبير صورة لوحده: الصوت ليه تمريرة خاصة
+        // وبعدها دمج داخلي. ولو التعبير أصلاً ملف واحد جاهز بصوته، بيفضل زي ما هو.
+        val pictureOnlyExprs = expressionsToTry.map { it.substringBefore("+") }.distinct()
         val clientArgVariants: List<String?> = listOf(null)
 
         var mergedSent = false
@@ -887,7 +896,7 @@ object RafidDownloadExecutor {
 
         suspend fun runAttemptPass(): Boolean {
             for (clientArg in clientArgVariants) {
-                for (expr in expressionsToTry) {
+                for (expr in if (isAudioOnly) expressionsToTry else pictureOnlyExprs) {
                     lastExecError = null
                     // Clean any stale partial files before switching format expression — إلا لو
                     // المحاولة اللي قبلها وقفت والحارس قتل العملية: ساعتها الملف الناقص هو
@@ -975,6 +984,35 @@ object RafidDownloadExecutor {
             return false
         }
 
+        // الصوت ليه تمريرة خاصة بيه: بننزّله لوحده (m4a جاهز، بلا استخراج)
+        // وبعد كده بندمج الصورة والصوت جوّه التطبيق بـMediaMuxer.
+        val audioSelectorForPass = if (preferArabicAudio) {
+            "bestaudio[language^=ar][ext=m4a]/bestaudio[language^=ar]/bestaudio[ext=m4a]/bestaudio"
+        } else {
+            "bestaudio[ext=m4a]/bestaudio"
+        }
+
+        fun buildAudioRequest(): YoutubeDLRequest = YoutubeDLRequest(url).apply {
+            addOption("--no-playlist")
+            addOption("--no-warnings")
+            addOption("--no-check-certificates")
+            addOption("--continue")
+            addOption("--retries", "10")
+            addOption("--fragment-retries", "10")
+            addOption("--ffmpeg-location", (runtimePaths.ffmpegBinary ?: File(runtimePaths.binDir, "libffmpeg.so")).absolutePath)
+            MediaMergeEngine.jsRuntimeOption(appContext)?.let {
+                addOption("--no-js-runtimes")
+                addOption("--js-runtimes", it)
+            }
+            addOption("--ignore-config")
+            addOption("--no-plugin-dirs")
+            addOption("--no-remote-components")
+            addOption("--no-cache-dir")
+            addOption("-o", "${'$'}{outBase.absolutePath}_audio.%(ext)s")
+            if (isYouTubeUrl && !cookiesHeader.isNullOrBlank()) addOption("--add-header", "Cookie:$cookiesHeader")
+            addOption("-f", audioSelectorForPass)
+        }
+
         var succeeded = runAttemptPass()
         if (!succeeded) {
             // Self-update yt-dlp live over the internet (respecting 12h automatic check throttle) and retry!
@@ -988,6 +1026,48 @@ object RafidDownloadExecutor {
         val producedFiles = outDir.listFiles()
             ?.filter { it.name.startsWith("hls_out.") && !it.name.endsWith(".part") && !it.name.endsWith(".ytdl") && it.length() > 0L }
             .orEmpty()
+
+        // التمريرة التانية: الصوت لوحده، ثم دمج داخلي. مافيش برنامج خارجي هنا:
+        // MediaMuxer بياخد مسار الصورة ومسار الصوت ويكتب ملف واحد بلا إعادة ترميز.
+        if (!isAudioOnly && producedFiles.isNotEmpty()) {
+            val pictureFile = producedFiles.maxByOrNull { it.length() }
+            if (pictureFile != null) {
+                outDir.listFiles()?.filter { it.name.startsWith("hls_audio.") }?.forEach { runCatching { it.delete() } }
+                dao.updateEngineState(downloadId, "DOWNLOADING_AUDIO")
+                val audioTrack = runCatching {
+                    YoutubeDL.getInstance().execute(
+                        buildAudioRequest(),
+                        "rafid_${'$'}{downloadId}_audio_${'$'}{System.nanoTime()}"
+                    ) { _, _, _ -> }
+                    outDir.listFiles()
+                        ?.filter {
+                            it.name.startsWith("hls_audio.") &&
+                                !it.name.endsWith(".part") && !it.name.endsWith(".ytdl") &&
+                                it.length() > 0L
+                        }
+                        ?.maxByOrNull { it.length() }
+                }.getOrNull()
+
+                if (audioTrack != null) {
+                    dao.updateEngineState(downloadId, "MERGING")
+                    dao.updateDownloadStatus(downloadId, RafidDownloadStatus.MUXING.name, null)
+                    val muxedFile = File(outDir, "hls_merged.${'$'}{targetExt.ifBlank { "mp4" }}")
+                    val merged = SerialFFmpegMuxerWorker.runSerializedMux(
+                        context = appContext,
+                        primaryMediaFile = pictureFile,
+                        secondaryAudioFile = audioTrack,
+                        desiredOutputFile = muxedFile,
+                        desiredExtension = targetExt.ifBlank { "mp4" },
+                        audioOnly = false
+                    )
+                    dao.updateEngineState(downloadId, "VERIFYING")
+                    return merged.outputFile
+                }
+                // مالقيناش صوت منفصل: يا إما الفيديو أصلاً فيه صوته، يا إما الموقع
+                // مابيوفرش صوت لوحده. بنكمّل بالملف زي ما هو وبنتحقق منه بعدين.
+                dao.updateEngineState(downloadId, "MERGING")
+            }
+        }
 
         // If yt-dlp left unmerged video/audio files, invoke MediaMergeEngine explicitly
         if (!isAudioOnly && producedFiles.size >= 2) {
