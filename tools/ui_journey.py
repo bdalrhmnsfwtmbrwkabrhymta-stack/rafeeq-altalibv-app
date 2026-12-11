@@ -215,6 +215,28 @@ def press_last(label_part, scrolls=6):
     return True
 
 
+def press_outside_bottom_bar(label_part, scrolls=8):
+    """بيدوس على عنصر بالنص لكن مش من شريط التابات اللي تحت.
+
+    «دفعات» موجودة مرتين: كارت في الرئيسية وزر في الشريط السفلي. لو دوسنا أول
+    واحد في الشجرة ممكن نختبر نفس المدخل مرتين، فبندوس اللي فوق الشريط بس.
+    """
+    dismiss_sheet_now()
+    _w, h = screen_size()
+    limit = h - int(h * 0.09)
+    for attempt in range(scrolls + 1):
+        _text, controls = parse(dump_xml())
+        needle = _norm(label_part)
+        for c in controls:
+            if needle and needle in _norm(c["label"]) and c["cy"] < limit:
+                tap(c["cx"], c["cy"])
+                time.sleep(1.6)
+                return True
+        if attempt < scrolls:
+            swipe_up()
+    return False
+
+
 def screenshot(out_dir, name):
     path = os.path.join(out_dir, "journey", name + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -646,7 +668,7 @@ def cohorts(j: Journey, package, out_dir="walk-output"):
 
     launch(package)
     ensure_home()
-    if not press("دفعات", scrolls=8):
+    if not press_outside_bottom_bar("دفعات"):
         j.bad("الدفعات من كارت الرئيسية", "مفيش كارت «دفعات» في الرئيسية")
     else:
         time.sleep(4)
