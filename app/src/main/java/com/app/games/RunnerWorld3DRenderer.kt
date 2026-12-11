@@ -505,7 +505,33 @@ object RunnerWorld3DRenderer {
             )
         }
 
-        // 13. Subtle Cinematic Lens Vignette (Adds AAA filmic depth & pops foreground HUD/character!)
+        // 13. Warm ground bounce: الضوء اللي راجع من الأرض حوالين اللاعب.
+        // من غيره المشهد بيبان ملزوق: اللاعب عايم فوق أرض مش مضيَّفة عليه.
+        val bounceX = vanishingX + activeLaneNorm * (w * 0.27f)
+        val bounceY = playerY + h * 0.05f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    atmosphere.trackAccent.copy(alpha = 0.22f),
+                    atmosphere.trackAccent.copy(alpha = 0.07f),
+                    Color.Transparent
+                ),
+                center = Offset(bounceX, bounceY),
+                radius = w * 0.32f
+            ),
+            radius = w * 0.32f,
+            center = Offset(bounceX, bounceY)
+        )
+
+        // 14. خط الأفق: خط رفيع فاتح بيفصل السما عن الأرض، وده اللي بيدي إحساس بالعمق
+        drawLine(
+            color = palette.horizonGlow.copy(alpha = 0.30f),
+            start = Offset(0f, horizonY),
+            end = Offset(w, horizonY),
+            strokeWidth = 1.6f
+        )
+
+        // 15. Subtle Cinematic Lens Vignette (Adds AAA filmic depth & pops foreground HUD/character!)
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.28f)),
