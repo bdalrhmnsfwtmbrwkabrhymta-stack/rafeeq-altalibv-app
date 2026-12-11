@@ -436,6 +436,10 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
                 addOption("--no-js-runtimes")
                 addOption("--js-runtimes", it)
             }
+            // Zajil's isolation set: no user config file and no plugin folder can change
+            // what yt-dlp does, so the run behaves the same on every phone.
+            addOption("--ignore-config")
+            addOption("--no-plugin-dirs")
             addOption("--no-remote-components")
             addOption("--cachedir", File(appContext.cacheDir, "ytdlp-cache").absolutePath)
             args.forEach { (k, v) -> addOption("--$k", v) }
