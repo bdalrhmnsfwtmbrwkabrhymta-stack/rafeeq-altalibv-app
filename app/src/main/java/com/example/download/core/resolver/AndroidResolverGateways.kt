@@ -430,7 +430,10 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             addOption("--no-warnings")
             addOption("--no-check-certificates")
             addOption("--dump-single-json")
+            addOption("--no-js-runtimes")
             MediaMergeEngine.jsRuntimeOption(appContext)?.let { addOption("--js-runtimes", it) }
+            addOption("--no-remote-components")
+            addOption("--cachedir", File(appContext.cacheDir, "ytdlp-cache").absolutePath)
             args.forEach { (k, v) -> addOption("--$k", v) }
             if (cookiesFile != null && cookiesFile.exists() && cookiesFile.length() > 20L) {
                 addOption("--cookies", cookiesFile.absolutePath)

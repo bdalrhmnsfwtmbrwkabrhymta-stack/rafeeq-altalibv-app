@@ -90,7 +90,13 @@ class YtDlpRunner(
                     addOption("--concurrent-fragments", "16")
                 }
                 addOption("--downloader", "dash,m3u8:native")
+                // yt-dlp بيشغّل Deno افتراضيًا وبياخد أي deno موجود في PATH قبل
+                // أي حاجة؛ بنقفل الافتراضي الأول وبعدين نحدد QuickJS بتاعنا بالمسار
+                // الكامل، عشان الـJS اللي بيحل تحدي يوتيوب يبقى هو هو دايمًا.
+                addOption("--no-js-runtimes")
                 MediaMergeEngine.jsRuntimeOption(context)?.let { addOption("--js-runtimes", it) }
+                addOption("--no-remote-components")
+                addOption("--cachedir", File(context.cacheDir, "ytdlp-cache").absolutePath)
                 addOption("--ffmpeg-location", runtimePaths.binDir.absolutePath)
                 addOption("-o", outputTemplate)
 

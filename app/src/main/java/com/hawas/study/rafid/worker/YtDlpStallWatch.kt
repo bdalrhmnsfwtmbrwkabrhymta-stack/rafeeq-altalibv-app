@@ -81,7 +81,9 @@ internal const val YTDLP_WATCHDOG_TICK_MS = 2_000L
 internal const val YTDLP_STALL_WINDOW_MS = 30_000L
 
 /** نافذة أطول قبل أول بايت، عشان الاستخلاص البطيء مايتحسبش توقف. */
-internal const val YTDLP_FIRST_BYTE_GRACE_MS = 90_000L
+// أول تحدي JavaScript في يوتيوب بياخد من دقيقة ونص لثلاث دقايق على جهاز بطيء،
+// وبعد كده بيتخزن فبيبقى سريع. 90 ثانية كانت بتقتل استخراج سليم وهو شغال.
+internal const val YTDLP_FIRST_BYTE_GRACE_MS = 240_000L
 
 /** كام محاولة قبل ما نقول للمستخدم إن التحميل وقف. */
 internal const val YTDLP_MAX_STALL_ATTEMPTS = 2

@@ -810,7 +810,10 @@ object RafidDownloadExecutor {
             // QuickJS is bundled as libqjs.so. Without it yt-dlp skips the JS challenge, falls back
             // to the default web client, and hands back throttled URLs that run to a few MB and then
             // sit at zero. The resolver and YtDlpRunner already pass this; the download pass did not.
+            addOption("--no-js-runtimes")
             MediaMergeEngine.jsRuntimeOption(appContext)?.let { addOption("--js-runtimes", it) }
+            addOption("--no-remote-components")
+            addOption("--cachedir", File(appContext.cacheDir, "ytdlp-cache").absolutePath)
             addOption("-o", "${outBase.absolutePath}.%(ext)s")
             if (isYouTubeUrl && !clientArgs.isNullOrBlank()) {
                 addOption("--extractor-args", clientArgs)
