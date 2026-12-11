@@ -152,9 +152,64 @@ def find(label_part, scrolls=5):
 
 
 def press(label_part, scrolls=5):
+    dismiss_sheet_now()
     c = find(label_part, scrolls)
     if c is None:
+        # الشيت ممكن يظهر في نفس اللحظة اللي بنضغط فيها، فبنشيله ونجرب تاني
+        dismiss_sheet_now()
+        c = find(label_part, scrolls)
+    if c is None:
         return False
+    tap(c["cx"], c["cy"])
+    time.sleep(1.6)
+    return True
+
+
+_SHEET_MARKERS = ("تحديد الموقع", "تثبيت الموقع")
+
+
+def _sheet_visible():
+    text = screen_text()
+    return any(marker in text for marker in _SHEET_MARKERS)
+
+
+def dismiss_sheet_now():
+    """بيقفل شيت تحديد الموقع اللي بيظهر بعد الدخول بشوية.
+
+    الشيت بييجي متأخر، فأي انتظار بيرجع قبل ما يظهر، وبيغطي شاشة الرئيسية
+    اللي وراه. الحل إن كل ضغطة تتأكد الأول إن مفيش شيت، ولو فيه يتقفل
+    بالرجوع، ولو الرجوع مجابش نتيجة بنختار مدينة زي أي مستخدم.
+    """
+    for _ in range(3):
+        if not _sheet_visible():
+            return True
+        adb("shell input keyevent KEYCODE_BACK", timeout=60)
+        time.sleep(2)
+    if _sheet_visible():
+        for city in ("القاهرة", "الجيزة", "المنصورة", "الإسكندرية"):
+            c = find(city, scrolls=1)
+            if c:
+                tap(c["cx"], c["cy"])
+                time.sleep(3)
+                break
+    return not _sheet_visible()
+
+
+def press_last(label_part, scrolls=6):
+    """بيدوس على آخر عنصر مطابق بعد ما ينزل لآخر الشاشة.
+
+    «افتح الكل» مكتوبة فوق كل قسم في الرئيسية، وقسم أدوات المذاكرة هو آخر قسم،
+    فآخر واحد في الشجرة هو بتاعه. من غير كده بنفتح قسم تاني بالغلط.
+    """
+    dismiss_sheet_now()
+    for _ in range(scrolls):
+        swipe_up()
+    _text, controls = parse(dump_xml())
+    needle = _norm(label_part)
+    matches = [c for c in controls if needle and needle in _norm(c["label"])]
+    if not matches:
+        return False
+    c = matches[-1]
     tap(c["cx"], c["cy"])
     time.sleep(1.6)
     return True
@@ -342,12 +397,8 @@ def file_tools(j, package, out_dir):
     ensure_home()
     launch(package)
     ensure_home()
-    if not press("أدوات المذاكرة"):
-        j.bad("فتح أدوات المذاكرة (ملفات)", "مش لاقيين «أدوات المذاكرة»")
-        return
-    time.sleep(2)
-    if not press("أدوات الملفات"):
-        j.bad("فتح أدوات الملفات", "مش لاقيين «أدوات الملفات وPDF»")
+    if not press("ملفات وPDF"):
+        j.bad("فتح أدوات المذاكرة (ملفات)", "مش لاقيين كارت «ملفات وPDF» في الرئيسية")
         return
     time.sleep(2.5)
     j.ok("فتح أدوات الملفات", "اتفتحت", screenshot(out_dir, "20_files_hub"))
@@ -390,10 +441,11 @@ def file_tools(j, package, out_dir):
              "اتفتح %d/12 | اتستورد ملف في %d/12" % (opened, imported))
 
 def calculator(j: Journey, package):
-    ensure_home()
     """الآلة الحاسبة: SHIFT، الأقواس، ومعادلة كاملة تتقرأ من الشاشة."""
-    if not press("أدوات المذاكرة"):
-        j.bad("فتح أدوات المذاكرة", "مفيش عنصر فيه «أدوات المذاكرة» في الشاشة الحالية")
+    ensure_home()
+    # «أدوات المذاكرة» في الرئيسية عنوان قسم مش زرار؛ اللي بيفتح المركز هو «افتح الكل» بتاعه.
+    if not press_last("افتح الكل"):
+        j.bad("فتح أدوات المذاكرة", "مفيش زرار «افتح الكل» لقسم أدوات المذاكرة في الرئيسية")
         return
     time.sleep(2)
     j.ok("فتح أدوات المذاكرة", "اتفتحت", screenshot(j.out, "01_tools"))
@@ -572,11 +624,14 @@ def games(j: Journey, out_dir="walk-output"):
 
 
 def pronunciation(j: Journey):
+    """الإنجليزية بتتفتح من كارت «دورات»؛ مفيش كارت اسمها «الإنجليزية» في الرئيسية."""
     ensure_home()
-    back()
-    back()
-    if not press("الإنجليزية"):
-        j.bad("فتح قسم الإنجليزية", "مفيش عنصر فيه «الإنجليزية»", screenshot(j.out, "10_no_english"))
+    if not press("دورات"):
+        j.bad("فتح قسم الإنجليزية", "مفيش كارت «دورات» في الرئيسية", screenshot(j.out, "10_no_english"))
+        return
+    time.sleep(2.5)
+    if not press("الإنجليزي"):
+        j.bad("فتح قسم الإنجليزية", "مفيش «الإنجليزي» جوه دورات", screenshot(j.out, "10_no_english"))
         return
     time.sleep(2.5)
     if press("النطق"):
