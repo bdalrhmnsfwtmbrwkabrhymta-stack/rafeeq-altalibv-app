@@ -93,8 +93,12 @@ class YtDlpRunner(
                 // yt-dlp بيشغّل Deno افتراضيًا وبياخد أي deno موجود في PATH قبل
                 // أي حاجة؛ بنقفل الافتراضي الأول وبعدين نحدد QuickJS بتاعنا بالمسار
                 // الكامل، عشان الـJS اللي بيحل تحدي يوتيوب يبقى هو هو دايمًا.
-                addOption("--no-js-runtimes")
-                MediaMergeEngine.jsRuntimeOption(context)?.let { addOption("--js-runtimes", it) }
+                // من غير JS runtime فعلي، --no-js-runtimes بيمنع yt-dlp من أي محاولة لحل
+                // تحدي يوتيوب، فالسرعة تقف على صفر. بنمرّرها بس لما يكون عندنا runtime شغّال.
+                MediaMergeEngine.jsRuntimeOption(context)?.let {
+                    addOption("--no-js-runtimes")
+                    addOption("--js-runtimes", it)
+                }
                 addOption("--no-remote-components")
                 addOption("--cachedir", File(context.cacheDir, "ytdlp-cache").absolutePath)
                 addOption("--ffmpeg-location", runtimePaths.binDir.absolutePath)

@@ -10,6 +10,7 @@ import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import org.json.JSONObject
 import java.io.File
+import java.util.zip.ZipFile
 import java.io.FileInputStream
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -109,11 +110,7 @@ object MediaMergeEngine {
         // الـAPK بيحط libqjs.so في مجلد المكتبات، وأندرويد بيفكّه بصلاحية قراءة بس.
         // yt-dlp بينفّذه كبرنامج، فمن غير بت التنفيذ بيرفضه ويقول «مفيش JS runtime»،
         // وده اللي كان بيخلي يوتيوب يقف من غير ما حد يعرف السبب.
-        val qjsFile = nativeLibDir?.let { File(it, "libqjs.so") }?.takeIf { it.exists() }?.also { f ->
-            if (!f.canExecute()) {
-                runCatching { f.setExecutable(true, false) }
-            }
-        }
+        val qjsFile = extractQuickJsRuntime(appCtx, nativeLibDir)
 
         return NativeRuntimePaths(
             binDir = nativeLibDir ?: appCtx.filesDir,
@@ -133,6 +130,54 @@ object MediaMergeEngine {
             // لازم يكون قابل للتنفيذ فعلًا، وإلا yt-dlp هيتجاهله ويشتغل من غيره
             ?.takeIf { it.exists() && it.canExecute() }
             ?.let { "quickjs:${it.absolutePath}" }
+
+    /**
+     * QuickJS جوه الـAPK اسمه libqjs.so، ومش مضمون إنه موجود على القرص أصلًا:
+     * الـAPK اللي بنسلّمه متسجّل من غير extractNativeLibs، فالمكتبات بتفضل جوه
+     * الـAPK ومجلد nativeLibraryDir بيفضل فاضي. ساعتها كل استدعاء لـyt-dlp كان
+     * بياخد --no-js-runtimes من غير أي JS runtime، فيسيب تحدي يوتيوب بلا حل
+     * والسرعة تقف على صفر بعد أول كام ميجا.
+     *
+     * هنا بنفكّ libqjs.so بنفسنا من الـAPK لمجلد التطبيق وبنخليه قابل للتنفيذ.
+     */
+    @Synchronized
+    private fun extractQuickJsRuntime(appCtx: Context, nativeLibDir: File?): File? {
+        val fromLibDir = nativeLibDir?.let { File(it, "libqjs.so") }
+        if (fromLibDir != null && fromLibDir.exists()) {
+            if (!fromLibDir.canExecute()) runCatching { fromLibDir.setExecutable(true, false) }
+            if (fromLibDir.canExecute()) return fromLibDir
+        }
+
+        val outDir = File(appCtx.noBackupFilesDir, "quickjs")
+        val outFile = File(outDir, "qjs")
+        if (outFile.exists() && outFile.canExecute() && outFile.length() > 0L) return outFile
+
+        val apkPath = runCatching { appCtx.applicationInfo?.sourceDir }.getOrNull() ?: return null
+        val abis = runCatching { android.os.Build.SUPPORTED_ABIS?.toList() ?: emptyList() }
+            .getOrDefault(emptyList())
+        return runCatching {
+            ZipFile(apkPath).use { zip ->
+                val wanted = abis.map { "lib/$it/libqjs.so" } +
+                    zip.entries().asSequence().map { it.name }.filter { it.startsWith("lib/") && it.endsWith("/libqjs.so") }.toList()
+                val entry = wanted.firstNotNullOfOrNull { name -> zip.getEntry(name) } ?: return null
+                outDir.mkdirs()
+                val tmp = File(outDir, "qjs.tmp")
+                zip.getInputStream(entry).use { input ->
+                    java.io.FileOutputStream(tmp).use { out ->
+                        input.copyTo(out, 64 * 1024)
+                        out.fd.sync()
+                    }
+                }
+                if (outFile.exists()) outFile.delete()
+                if (!tmp.renameTo(outFile)) {
+                    tmp.copyTo(outFile, overwrite = true)
+                    tmp.delete()
+                }
+                outFile.setExecutable(true, false)
+                if (outFile.canExecute() && outFile.length() > 0L) outFile else null
+            }
+        }.getOrNull()
+    }
 
     fun isHtmlOrTextPayload(file: File): Boolean {
         if (!file.exists() || file.length() <= 0L) return false

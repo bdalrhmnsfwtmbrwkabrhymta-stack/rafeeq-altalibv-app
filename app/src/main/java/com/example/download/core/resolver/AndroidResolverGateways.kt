@@ -430,8 +430,12 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
             addOption("--no-warnings")
             addOption("--no-check-certificates")
             addOption("--dump-single-json")
-            addOption("--no-js-runtimes")
-            MediaMergeEngine.jsRuntimeOption(appContext)?.let { addOption("--js-runtimes", it) }
+            // لو مفيش JS runtime شغّال، منمرّرش --no-js-runtimes خالص عشان yt-dlp يقدر
+            // يستخدم الـjsinterp المدمج بدل ما يقف عاجز عن حل التحدي.
+            MediaMergeEngine.jsRuntimeOption(appContext)?.let {
+                addOption("--no-js-runtimes")
+                addOption("--js-runtimes", it)
+            }
             addOption("--no-remote-components")
             addOption("--cachedir", File(appContext.cacheDir, "ytdlp-cache").absolutePath)
             args.forEach { (k, v) -> addOption("--$k", v) }
