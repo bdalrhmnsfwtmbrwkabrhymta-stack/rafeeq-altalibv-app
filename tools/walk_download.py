@@ -249,6 +249,19 @@ def main():
     if pick:
         log("بندوس اختيار: %s" % pick["label"][:40])
         tap(pick["cx"], pick["cy"])
+        time.sleep(2)
+        # بعد اختيار الجودة، التحميل نفسه بيبدأ من زرار «بدء التحميل».
+        start = None
+        for label in ("بدء التحميل", "ابدأ التحميل", "بدء", "تحميل"):
+            cand = find(dump_xml(), label)
+            if cand and "لا تحميل" not in cand["label"] and "جارٍ" not in cand["label"] and cand["cy"] > 900:
+                start = cand
+                break
+        if start:
+            log("بندوس بدء التحميل: %s" % start["label"][:40])
+            tap(start["cx"], start["cy"])
+        else:
+            log("مفيش زرار بدء التحميل")
 
     for secs, name in ((30, "D07_30s"), (30, "D08_60s"), (30, "D09_90s"), (60, "D10_150s")):
         time.sleep(secs)
@@ -259,7 +272,9 @@ def main():
 
     # لوج الجهاز: هنا بيكتب yt-dlp سبب فشله الحقيقي، وإحنا كنا بنرميه.
     os.makedirs(args.out, exist_ok=True)
-    logcat = sh("adb logcat -d -v brief | grep -iE 'yt-dlp|youtubedl|ytdlp|Extraction|Rafid|Download|EngineDiag' | tail -300", timeout=120)
+    pid = sh("adb shell pidof %s" % args.package, timeout=60).strip().split()[0:1]
+    pid_arg = ("--pid=%s" % pid[0]) if pid else ""
+    logcat = sh("adb logcat -d -v brief %s | grep -iE 'yt-dlp|youtubedl|ytdlp|Extraction|Rafid|Download|EngineDiag|Exception' | tail -400" % pid_arg, timeout=120)
     with open(os.path.join(args.out, "logcat_download.txt"), "w", encoding="utf-8") as f:
         f.write(logcat or "empty")
     log("لوج الجهاز اتحفظ: %s سطر" % len(logcat.splitlines()))
