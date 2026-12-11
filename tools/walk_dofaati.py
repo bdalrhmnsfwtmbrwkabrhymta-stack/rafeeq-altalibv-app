@@ -79,6 +79,13 @@ def tap(x, y):
     time.sleep(1.6)
 
 
+def swipe_up(times=1):
+    """سحب لفوق عشان نوصل لزرار الحفظ اللي تحت الفورم."""
+    for _ in range(times):
+        sh("adb shell input swipe 540 1600 540 700 300", timeout=60)
+        time.sleep(1.2)
+
+
 def close_keyboard():
     """يقفل الكيبورد بعد الكتابة: زر الرجوع مرة، ولو لسه ظاهر مرة تانية.
     الدالة دي كانت ناقصة خالص، والمشي كان بيقع بـNameError عند أول كتابة."""
