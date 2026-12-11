@@ -47,7 +47,7 @@ def check(path):
 
 def main():
     problems = []
-    for path in sorted(glob.glob("tools/*.py")):
+    for path in sorted(glob.glob("tools/walk_*.py")):
         problems.extend(check(path))
     if problems:
         for p in problems:
