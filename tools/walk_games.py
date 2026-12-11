@@ -179,13 +179,16 @@ def main():
     log("الرئيسية واضحة: %s" % ready)
     log("صورة الرئيسية: %s" % shot(args.out, "G00_home"))
 
+    # مدخل السباق على الرئيسية اسمه «مركز الألعاب التعليمية»، وكارت «ألعاب المذاكرة»
+    # بيوصل لنفس المكان. «ألعاب الذكاء» حاجة تانية خالص (شطرنج وألغاز).
+    ENTRY_NEEDLES = ("مركز الألعاب التعليمية", "ألعاب المذاكرة", "الألعاب")
     xml = dump_xml()
-    entry = find(xml, "الألعاب") or find(xml, "ألعاب الذكاء")
+    entry = next((find(xml, n) for n in ENTRY_NEEDLES if find(xml, n)), None)
     if not entry:
-        for _ in range(3):
+        for _ in range(4):
             swipe_up()
             xml = dump_xml()
-            entry = find(xml, "الألعاب") or find(xml, "ألعاب الذكاء")
+            entry = next((find(xml, n) for n in ENTRY_NEEDLES if find(xml, n)), None)
             if entry:
                 break
     if not entry:
@@ -199,6 +202,19 @@ def main():
     time.sleep(5)
     log("التركيز بعد الدخول: %s" % focused_package())
     log("صورة مركز الألعاب: %s" % shot(args.out, "G02_games_hub"))
+
+    # ممكن نكون على شاشة الألعاب العامة، والسباق نفسه جوه كارت «ركض المتفوقين».
+    for _ in range(3):
+        xml = dump_xml()
+        if find(xml, "المرحلة 1") or find(xml, "ابدأ المرحلة"):
+            break
+        deeper = find(xml, "ركض المتفوقين") or find(xml, "مركز الألعاب التعليمية")
+        if not deeper:
+            break
+        log("بننزل خطوة جوه الألعاب: %s" % deeper["label"])
+        tap(deeper["cx"], deeper["cy"])
+        time.sleep(5)
+        log("صورة: %s" % shot(args.out, "G02b_games_deeper"))
 
     xml = dump_xml()
     stage = find(xml, "المرحلة 1")
