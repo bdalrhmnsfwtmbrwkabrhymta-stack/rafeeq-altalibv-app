@@ -245,7 +245,11 @@ def screenshot(out_dir, name):
 
 
 def launch(package):
-    adb("shell monkey -p %s -c android.intent.category.LAUNCHER 1" % package, timeout=180)
+    # بنفتح التطبيق بوضع المشي الصريح، عشان شيت تحديد الموقع وشيت الأذونات
+    # ميقفوش قدام أول ضغطة. غير كده كل مشي بيتحاكم على شيت مش على التطبيق.
+    started = adb("shell am start -n %s/.MainActivity --ez walk_mode true" % package, timeout=120)
+    if "Error" in started[1] or "Warning" in started[1]:
+        adb("shell monkey -p %s -c android.intent.category.LAUNCHER 1" % package, timeout=180)
     time.sleep(9)
 
 

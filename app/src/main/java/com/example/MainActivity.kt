@@ -668,9 +668,17 @@ fun MainAppContent(
         val isDebugGuest = com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode
         key(if (isDebugGuest) "debug_guest" else (firebaseUser?.uid ?: "authenticated")) {
         val localCtx = LocalContext.current
+        // وضع المشي الآلي: بيتفعّل بـ adb am start --ez walk_mode true.
+        // الغرض إن شيت تحديد الموقع وشيت الأذونات ميقفوش قدام أداة المشي،
+        // ومفيش أي أثر ليه على المستخدم العادي لأنه مش بيتبعت في التشغيل العادي.
+        val walkMode = remember {
+            runCatching {
+                (localCtx as? android.app.Activity)?.intent?.getBooleanExtra("walk_mode", false) ?: false
+            }.getOrDefault(false)
+        }
         var showFirstLaunchLocationSheet by remember {
             mutableStateOf(
-                runCatching { !com.example.domain.prayer.LocationPrayerManager.isLocationConfigured(localCtx) }
+                !walkMode && runCatching { !com.example.domain.prayer.LocationPrayerManager.isLocationConfigured(localCtx) }
                     .getOrDefault(false)
             )
         }
@@ -693,7 +701,7 @@ fun MainAppContent(
                     showFirstLaunchLocationSheet = false
                 }
             )
-        } else {
+        } else if (!walkMode) {
             PermissionOptimizationDialog()
         }
         // Safe hardware/gesture back handler: return to home before exiting
