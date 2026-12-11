@@ -110,7 +110,10 @@ object MediaMergeEngine {
         // الـAPK بيحط libqjs.so في مجلد المكتبات، وأندرويد بيفكّه بصلاحية قراءة بس.
         // yt-dlp بينفّذه كبرنامج، فمن غير بت التنفيذ بيرفضه ويقول «مفيش JS runtime»،
         // وده اللي كان بيخلي يوتيوب يقف من غير ما حد يعرف السبب.
-        val qjsFile = extractQuickJsRuntime(appCtx, nativeLibDir)
+        // زي zajil بالظبط: بناخد libqjs.so من مجلد مكتبات التطبيق اللي أندرويد فكّه وقت
+        // التثبيت (extractNativeLibs=true). ممنوع ننفّذ من filesDir: أندرويد ١٠+ بيمنع
+        // تنفيذ أي برنامج من مساحة بيانات التطبيق، والمنع ده هو اللي خلّى ٢٢٤ ينزّل صفر بايت.
+        val qjsFile = nativeLibDir?.let { File(it, "libqjs.so") }?.takeIf { it.exists() }
 
         return NativeRuntimePaths(
             binDir = nativeLibDir ?: appCtx.filesDir,
