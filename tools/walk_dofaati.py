@@ -231,8 +231,10 @@ def main():
             save = None
             for _ in range(3):
                 xml_now = dump_xml()
+                # الزرار في الشاشة بيبان كبير تحت، بس نصّه مش دايمًا معلّم
+                # clickable في شجرة الوصول، فبنقبل أي عنصر تحته بالاسم ده.
                 cands = [n for n in nodes(xml_now)
-                         if n["clickable"] and n["cy"] > 500
+                         if n["cy"] > 500
                          and any(k in n["label"] for k in ("إنشاء الدفعة", "حفظ", "تأكيد", "إنشاء"))]
                 if cands:
                     cands.sort(key=lambda n: -n["cy"])
