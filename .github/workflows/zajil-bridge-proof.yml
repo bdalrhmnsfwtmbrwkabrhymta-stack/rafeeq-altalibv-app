@@ -36,6 +36,17 @@ jobs:
       - name: Clone Zajil (not committed to this repo)
         run: git clone --depth 1 https://github.com/motalim-ai/zajil-download-manager.git /tmp/zajil
 
+      - name: Rust targets for Zajil's pinned toolchain
+        run: |
+          set -euo pipefail
+          # rust-toolchain.toml في زاجِل بيثبّت نسخة Rust معيّنة، وrustup بيثبّتها
+          # وقت أول أمر. الأهداف لازم تتحط للنسخة دي بالذات، وإلا cargo مايلاقيش
+          # core لأندرويد (E0463) ويفشل البناء.
+          cd /tmp/zajil
+          rustup target add aarch64-linux-android x86_64-linux-android
+          rustc --version
+          rustup target list --installed
+
       - name: Build the engine for arm64-v8a and x86_64
         run: |
           set -euo pipefail
