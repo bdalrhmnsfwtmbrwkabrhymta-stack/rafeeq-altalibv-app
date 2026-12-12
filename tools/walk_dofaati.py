@@ -308,7 +308,7 @@ def main():
                     time.sleep(2)
                     field2 = None
                     for n in nodes(dump_xml()):
-                        if "EditText" in n["cls"]:
+                        if "EditText" in n.get("cls", ""):
                             field2 = n
                             break
                     if field2:
@@ -360,7 +360,7 @@ def main():
             time.sleep(3)
             field3 = None
             for n in nodes(dump_xml()):
-                if "EditText" in n["cls"]:
+                if "EditText" in n.get("cls", ""):
                     field3 = n
                     break
             join_code = code or ""
