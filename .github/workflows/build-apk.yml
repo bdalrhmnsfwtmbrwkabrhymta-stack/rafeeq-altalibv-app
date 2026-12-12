@@ -687,15 +687,15 @@ jobs:
             # ده مايلمسش يوتيوب ولا الشبكة، فبيثبت الفيديو الطويل كل مرة.
             # إثبات الدمج الداخلي: سطر واحد بينادي سكربت، لأن الـrunner بينفّذ
             # كل سطر لوحده فبلوك if متعدد السطور بيتكسر.
-            # (مشي الكروت بس في التشغيل ده) python3 tools/walk_mux.py --out walk-output --test-dir walk-apk-test || true
-            # (مشي الكروت بس) grep -E "MUXTEST|OK \(|FAILURES" walk-output/mux-test.txt | tail -20 || true
+            python3 tools/walk_mux.py --out walk-output --test-dir walk-apk-test || true
+            grep -E "MUXTEST|OK \(|FAILURES|INSTRUMENTATION_STATUS: stack" walk-output/mux-test.txt | tail -20 || true
             # مشي قصير مباشر على الألعاب: الرئيسية ← الألعاب ← المرحلة ١ ← ابدأ،
             # وصور للسباق نفسه. المشي الطويل بيدوس رجوع كتير وبيخرج من التطبيق.
-            # (مشي الكروت بس) python3 tools/walk_games.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            python3 tools/walk_games.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # الدفعات: الكارت في الرئيسية، التاب السفلي، إنشاء دفعة، والتابات الأربعة.
-            # (مشي الكروت بس) python3 tools/walk_dofaati.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            python3 tools/walk_dofaati.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # التحميل: رابط يوتيوب حقيقي، صور عند ٣٠ و٦٠ و٩٠ ثانية، ومقاس الملف على الجهاز.
-            # (مشي الكروت بس) python3 tools/walk_download.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
+            python3 tools/walk_download.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # المشي الطويل موقوف دلوقتي: بياخد ٤٠ دقيقة وبيخرج من التطبيق،
             # وبنشغّل مشي الألعاب لوحده عشان نوصل لصورة السباق في الوقت.
             # python3 tools/ui_journey.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
