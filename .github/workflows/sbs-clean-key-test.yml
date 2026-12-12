@@ -148,12 +148,22 @@ jobs:
             python3 tools/walk_zajil_download.py --package com.aistudio.rafiqaltalib.app.chvazy --out sbs-output --url "http://127.0.0.1:8099/video.mp4" || true
             grep -q "مكتمل؟ نعم" sbs-output/walk_zajil_download.log && echo "SBS IN-APP DOWNLOAD: PASS" || echo "SBS IN-APP DOWNLOAD: FAIL"
 
-      - name: Upload the frames, the logs and the APK
+      - name: Fingerprint the APK without exposing it
+        if: always()
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ -f "$APK" ]; then
+            sha256sum "$APK" | tee sbs-output/apk-sha256.txt
+            stat -c '%s bytes' "$APK" | tee sbs-output/apk-size.txt
+          fi
+
+      # الـAPK نفسه مايترفعش: المستودع عام، وأي ملف في صفحة التشغيل يبقى متاح
+      # لأي حد يقدر يقرا المستودع. اللي بيترفع الصور واللوجات والبصمة بس.
+      - name: Upload the frames and the logs (never the APK)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sbs-build
-          path: |
-            sbs-output
-            app/build/outputs/apk/release/app-release.apk
+          path: sbs-output
           if-no-files-found: warn
