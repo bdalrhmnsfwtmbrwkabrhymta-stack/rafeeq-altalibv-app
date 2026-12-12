@@ -55,6 +55,7 @@ jobs:
             --old-signer --ks debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey \
             --new-signer --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey
           "$BT/apksigner" sign --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey \
+            --v1-signing-enabled false \
             --lineage /tmp/lineage.bin \
             --out /tmp/rotated.apk app/build/outputs/apk/release/app-release.apk
           "$BT/apksigner" sign --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey \
