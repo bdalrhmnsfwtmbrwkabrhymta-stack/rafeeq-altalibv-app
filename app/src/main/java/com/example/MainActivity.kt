@@ -816,7 +816,11 @@ fun MainAppContent(
                                     onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
                                 )
                                 com.example.ui.navigation.AppDestination.EDUCATIONAL_GAMES_HUB -> com.app.games.GamesHubNavigation(
-                                    onNavigateBackToApp = { currentRoute = "home" }
+                                    onNavigateBackToApp = { currentRoute = "home" },
+                                    // كارت كل لعبة في «كل الألعاب» بيفتح لعبته من هنا.
+                                    onOpenChess = { currentRoute = "chess" },
+                                    onOpenBrainGames = { currentRoute = "brain_games" },
+                                    onOpenClassicGames = { currentRoute = "games" }
                                 )
                                 com.example.ui.navigation.AppDestination.PLANS -> PlansScreen(
                                     viewModel = mainViewModel,

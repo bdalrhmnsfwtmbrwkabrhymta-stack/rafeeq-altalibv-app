@@ -11,6 +11,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun GamesHubNavigation(
     onNavigateBackToApp: () -> Unit,
+    onOpenChess: () -> Unit = {},
+    onOpenBrainGames: () -> Unit = {},
+    onOpenClassicGames: () -> Unit = {},
     gamesViewModel: GamesHubViewModel = viewModel()
 ) {
     val shopState by gamesViewModel.shopState.collectAsStateWithLifecycle()
@@ -53,7 +56,10 @@ fun GamesHubNavigation(
     } else {
         GamesCenterScreen(
             viewModel = gamesViewModel,
-            onNavigateBackToApp = onNavigateBackToApp
+            onNavigateBackToApp = onNavigateBackToApp,
+            onOpenChess = onOpenChess,
+            onOpenBrainGames = onOpenBrainGames,
+            onOpenClassicGames = onOpenClassicGames
         )
     }
 }

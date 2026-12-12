@@ -128,7 +128,10 @@ private fun gradeLabel(grade: HighSchoolGrade): String =
 @Composable
 fun GamesCenterScreen(
     viewModel: GamesHubViewModel,
-    onNavigateBackToApp: () -> Unit
+    onNavigateBackToApp: () -> Unit,
+    onOpenChess: () -> Unit = {},
+    onOpenBrainGames: () -> Unit = {},
+    onOpenClassicGames: () -> Unit = {}
 ) {
     val shopState by viewModel.shopState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -256,7 +259,10 @@ fun GamesCenterScreen(
                         onClearPdf = viewModel::clearCustomPdf,
                         onBuyOrEquip = viewModel::buyOrEquipCharacter,
                         onOpenFullStore = { activeTab = GamesHubTab.STORE },
-                        onOpenMap = { activeTab = GamesHubTab.MAP }
+                        onOpenMap = { activeTab = GamesHubTab.MAP },
+                        onOpenChess = onOpenChess,
+                        onOpenBrainGames = onOpenBrainGames,
+                        onOpenClassicGames = onOpenClassicGames
                     )
                     GamesHubTab.MAP -> StageProgressionMapTab(
                         shopState = shopState,
@@ -407,6 +413,55 @@ private fun GamesCenterTopBar(
 }
 
 @Composable
+@Composable
+private fun AllGamesCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(tint.copy(alpha = 0.12f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = Color(0xFF0B1324)
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = Color(0xFF5B6472)
+            )
+        }
+    }
+}
+
+@Composable
 private fun GamesHomeTabContent(
     shopState: GameShopState,
     uiState: GamesHubUiState,
@@ -420,7 +475,10 @@ private fun GamesHomeTabContent(
     onClearPdf: () -> Unit,
     onBuyOrEquip: (GameCharacterId) -> Unit,
     onOpenFullStore: () -> Unit,
-    onOpenMap: () -> Unit
+    onOpenMap: () -> Unit,
+    onOpenChess: () -> Unit = {},
+    onOpenBrainGames: () -> Unit = {},
+    onOpenClassicGames: () -> Unit = {}
 ) {
     val activeStageSpec = StageThemeEngine.stageFor(uiState.selectedStageNumber)
 
@@ -429,6 +487,60 @@ private fun GamesHomeTabContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
+        // 0. كل الألعاب في مكان واحد: كل لعبة كارت، والكارت بيفتح لعبته.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "كل الألعاب",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color(0xFF0B1324)
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AllGamesCard(
+                        title = "ركض المتفوقين",
+                        subtitle = "20 مرحلة",
+                        icon = Icons.Default.PlayArrow,
+                        tint = Color(0xFF1A6FE3),
+                        onClick = onPlayNow,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AllGamesCard(
+                        title = "الشطرنج",
+                        subtitle = "ضد الكمبيوتر",
+                        icon = Icons.Default.EmojiEvents,
+                        tint = Color(0xFF7B3FE4),
+                        onClick = onOpenChess,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AllGamesCard(
+                        title = "ألعاب الذكاء",
+                        subtitle = "ذاكرة وسرعة",
+                        icon = Icons.Default.AutoAwesome,
+                        tint = Color(0xFF00A36C),
+                        onClick = onOpenBrainGames,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AllGamesCard(
+                        title = "أسئلة المنهج",
+                        subtitle = "حسب صفك",
+                        icon = Icons.Default.Shield,
+                        tint = Color(0xFFE8A100),
+                        onClick = onOpenClassicGames,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
         // 1. Hero Instant Play Button (#1A6FE3) + Endless / Stage Mode Switcher
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
