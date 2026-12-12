@@ -677,6 +677,8 @@ jobs:
           script: |
             adb install -r walk-apk/app-debug.apk
             mkdir -p walk-output
+            for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA; do adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $PERM || true; done
+            adb shell appops set com.aistudio.rafiqaltalib.app.tlzqbp POST_NOTIFICATION allow || true
             # كروت الألعاب الأول: شاشة الشطرنج بالرسم الجديد هي اللي مستنياها،
             # فبنفتحها بدري بدل ما تيجي آخر المشي وتضيع لو الوقت خلص.
             python3 tools/walk_game_cards.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
@@ -687,8 +689,6 @@ jobs:
             # كل سطر لوحده فبلوك if متعدد السطور بيتكسر.
             python3 tools/walk_mux.py --out walk-output --test-dir walk-apk-test || true
             grep -E "MUXTEST|OK \(|FAILURES|INSTRUMENTATION_STATUS: stack" walk-output/mux-test.txt | tail -20 || true
-            for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA; do adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $PERM || true; done
-            adb shell appops set com.aistudio.rafiqaltalib.app.tlzqbp POST_NOTIFICATION allow || true
             # مشي قصير مباشر على الألعاب: الرئيسية ← الألعاب ← المرحلة ١ ← ابدأ،
             # وصور للسباق نفسه. المشي الطويل بيدوس رجوع كتير وبيخرج من التطبيق.
             python3 tools/walk_games.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
