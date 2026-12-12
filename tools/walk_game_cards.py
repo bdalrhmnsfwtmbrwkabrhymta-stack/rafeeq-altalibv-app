@@ -68,6 +68,41 @@ def shot(out, name):
     return path
 
 
+SHEET_BUTTONS = (
+    "تحديد الموقع الآن", "متابعة كضيف", "الدخول كضيف", "تخطي", "التالي",
+    "أثناء استخدام التطبيق", "السماح", "ليس الآن", "إغلاق", "متابعة",
+)
+HOME_MARKERS = ("أدوات المذاكرة", "مركز الألعاب", "دفعات", "المصحف")
+
+
+def launch(package):
+    sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % package, timeout=60)
+    time.sleep(5)
+
+
+def reach_home(package, log, tries=20):
+    """نرجع للرئيسية بنفس منطق مشي الدفعات: بنقفل الشيتات اللي بتطلع أول مرة."""
+    for _ in range(tries):
+        xml = dump_xml()
+        items = nodes(xml)
+        hits = sum(1 for m in HOME_MARKERS if any(m in n["label"] for n in items))
+        login = any(("تسجيل الدخول" in n["label"]) or ("كلمة المرور" in n["label"]) for n in items)
+        if hits >= 2 and not login:
+            return True
+        pressed = False
+        for label in SHEET_BUTTONS:
+            n = find(xml, label)
+            if n:
+                log("بنقفل شيت: %s" % label)
+                tap(n["cx"], n["cy"])
+                time.sleep(1.2)
+                pressed = True
+                break
+        if not pressed:
+            time.sleep(2)
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", default=DEFAULT_PACKAGE)
@@ -83,40 +118,21 @@ def main():
             f.write("\n".join(lines) + "\n")
 
     # من الرئيسية لمركز الألعاب: بنتأكد إننا جوه التطبيق وعلى الرئيسية الأول.
+    sh("adb shell am force-stop %s" % args.package, timeout=60)
+    launch(args.package)
+    if not reach_home(args.package, log):
+        log("مش عارفين نوصل للرئيسية. على الشاشة: %s"
+            % " | ".join(n["label"] for n in nodes(dump_xml()))[:250])
     entry = None
-    for _attempt in range(5):
-        xml = dump_xml()
-        entry = find(xml, "مركز الألعاب")
+    for _scroll in range(4):
+        entry = find(dump_xml(), "مركز الألعاب")
         if entry:
             break
-        home = find(xml, "الرئيسية")
-        if home:
-            tap(home["cx"], home["cy"])
-            time.sleep(3)
-            continue
-        # إعادة تشغيل التطبيق من الأول: أضمن طريقة نرجع بيها للرئيسية مهما
-        # كانت الشاشة اللي المشي اللي قبله سابها.
-        sh("adb shell am force-stop %s" % args.package, timeout=60)
-        sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % args.package, timeout=60)
-        time.sleep(7)
-        skip = find(dump_xml(), "تخطي")
-        if skip:
-            tap(skip["cx"], skip["cy"])
-            time.sleep(2)
-        # لو المركز تحت الشاشة، بننزل لحد ما يبان، وبنكتب اللي على الشاشة
-        # كل مرة عشان نعرف ليه مالقيناه لو ما لقيناهوش.
-        for _scroll in range(4):
-            if find(dump_xml(), "مركز الألعاب"):
-                break
-            log("المركز مش ظاهر، بننزل. على الشاشة: %s"
-                % " | ".join(n["label"] for n in nodes(dump_xml()))[:200])
-            sh("adb shell input swipe 540 1500 540 800 300", timeout=60)
-            time.sleep(2)
-    if not entry:
-        log("مفيش مدخل لمركز الألعاب")
-        return 1
-    tap(entry["cx"], entry["cy"])
-    time.sleep(4)
+        log("المركز مش ظاهر، بننزل. على الشاشة: %s"
+            % " | ".join(n["label"] for n in nodes(dump_xml()))[:200])
+        sh("adb shell input swipe 540 1500 540 800 300", timeout=60)
+        time.sleep(2)
+
     log("صورة المركز: %s" % shot(args.out, "G20_hub_with_all_games"))
 
     for index, card in enumerate(CARDS, start=1):
