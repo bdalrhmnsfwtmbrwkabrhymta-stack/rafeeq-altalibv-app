@@ -22,7 +22,8 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     ndk {
-      abiFilters += listOf("arm64-v8a")
+      // إثبات الجسر فقط: محاكي الـCI على x86_64، ومكتبة زاجِل بتتبني للاتنين.
+      abiFilters += listOf("arm64-v8a", "x86_64")
     }
   }
 

@@ -1,0 +1,83 @@
+name: Zajil bridge proof
+
+# إثبات جسر زاجِل (Rust ← UniFFI ← Kotlin) على محاكي x86_64.
+# كود زاجِل (GPL-3.0) بيتنسخ وقت التشغيل ولا يُحفظ في المستودع، ومفيش أي
+# أصل إصدار بيطلع من التشغيل ده. الغرض: هل الجسر شغّال ولا لأ، وبأي خطأ.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - stage/zajil-bridge-proof
+
+permissions:
+  contents: read
+
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Rust targets and cargo-ndk
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-linux-android x86_64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+          echo "NDK: ${ANDROID_NDK_HOME:-unset}"
+          ls "${ANDROID_NDK_HOME:-/usr/local/lib/android/sdk/ndk}" | head
+
+      - name: Clone Zajil (not committed to this repo)
+        run: git clone --depth 1 https://github.com/motalim-ai/zajil-download-manager.git /tmp/zajil
+
+      - name: Build the engine for arm64-v8a and x86_64
+        run: |
+          set -euo pipefail
+          cd /tmp/zajil
+          cargo ndk -t arm64-v8a -t x86_64 -p 26 \
+            --output-dir "$GITHUB_WORKSPACE/app/src/main/jniLibs" \
+            build --release -p zajil-android
+          find "$GITHUB_WORKSPACE/app/src/main/jniLibs" -name "*.so" -exec ls -l {} \;
+
+      - name: Generate the Kotlin bindings
+        run: |
+          set -euo pipefail
+          cd /tmp/zajil
+          cargo build -p zajil-android --features bindgen --bin uniffi-bindgen
+          cargo build -p zajil-android --lib
+          target/debug/uniffi-bindgen generate \
+            --library target/debug/libzajil_android.so \
+            --language kotlin --no-format \
+            --out-dir "$GITHUB_WORKSPACE/app/src/main/java"
+          find "$GITHUB_WORKSPACE/app/src/main/java/uniffi" -name "*.kt" | head
+
+      - name: Build the debug APK and the test APK
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace --no-daemon
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the bridge test on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm list instrumentation
+            adb shell am instrument -w -e class com.hawas.study.rafid.ZajilBridgeProofTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/bridge-test.txt
+            grep -q "OK (1 test)" /tmp/bridge-test.txt && echo "BRIDGE VERDICT: PASS" || echo "BRIDGE VERDICT: FAIL"
