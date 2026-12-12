@@ -531,7 +531,8 @@ private fun GamesHomeTabContent(
                         icon = Icons.Default.PlayArrow,
                         tint = Color(0xFF1A6FE3),
                         onClick = onPlayNow,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        artAsset = "games_art/runner_art.jpg"
                     )
                     AllGamesCard(
                         title = "الشطرنج",
@@ -553,7 +554,8 @@ private fun GamesHomeTabContent(
                         icon = Icons.Default.AutoAwesome,
                         tint = Color(0xFF00A36C),
                         onClick = onOpenBrainGames,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        artAsset = "games_art/brain_art.jpg"
                     )
                     AllGamesCard(
                         title = "أسئلة المنهج",
