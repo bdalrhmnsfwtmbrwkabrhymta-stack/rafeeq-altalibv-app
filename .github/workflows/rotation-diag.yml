@@ -30,6 +30,8 @@ jobs:
         env:
           KEYSTORE_PATH: ./debug.keystore
           STORE_PASSWORD: android
+          KEY_ALIAS: androiddebugkey
+          KEY_PASSWORD: android
         run: |
           set -euo pipefail
           gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-main.log || {
