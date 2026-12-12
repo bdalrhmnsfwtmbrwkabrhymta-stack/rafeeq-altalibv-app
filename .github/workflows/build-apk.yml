@@ -692,6 +692,8 @@ jobs:
             # الدفعات: الكارت في الرئيسية، التاب السفلي، إنشاء دفعة، والتابات الأربعة.
             python3 tools/walk_dofaati.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # التحميل: رابط يوتيوب حقيقي، صور عند ٣٠ و٦٠ و٩٠ ثانية، ومقاس الملف على الجهاز.
+            # كل لعبة في «كل الألعاب» بتتفتح من كارتها وصورة لكل واحدة.
+            python3 tools/walk_game_cards.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             python3 tools/walk_download.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # المشي الطويل موقوف دلوقتي: بياخد ٤٠ دقيقة وبيخرج من التطبيق،
             # وبنشغّل مشي الألعاب لوحده عشان نوصل لصورة السباق في الوقت.

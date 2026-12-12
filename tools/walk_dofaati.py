@@ -253,6 +253,17 @@ def main():
                     tap(opened["cx"], opened["cy"])
                     time.sleep(4)
                     log("صورة الدفعة المفتوحة: %s" % shot(args.out, "B06a_batch_opened"))
+                    opened_xml = dump_xml()
+                    chat_here = find(opened_xml, "شات الدفعة")
+                    if chat_here:
+                        tap(chat_here["cx"], chat_here["cy"])
+                        time.sleep(4)
+                        log("صورة محادثة الدفعة: %s" % shot(args.out, "B06c_batch_chat"))
+                        log("محادثة الدفعة: %s" % " | ".join(n["label"] for n in nodes(dump_xml()))[:300])
+                        sh("adb shell input keyevent 4", timeout=30)
+                        time.sleep(2)
+                    else:
+                        log("مفيش زرار «شات الدفعة» على شاشة الدفعة")
             else:
                 log("مفيش زرار حفظ")
                 log("صورة: %s" % shot(args.out, "B06_no_save"))
@@ -274,7 +285,15 @@ def main():
                     # مفيش زرار رجوع على الشاشة: بنرجع بزرار النظام.
                     sh("adb shell input keyevent 4", timeout=30)
                     time.sleep(2)
-                join = find(dump_xml(), "لدي كود") or find(dump_xml(), "ادخل بكود")
+                join = None
+                for _attempt in range(3):
+                    join = find(dump_xml(), "لدي كود") or find(dump_xml(), "ادخل بكود")
+                    if join:
+                        break
+                    log("مفيش مدخل «ادخل بكود» لسه — بنرجع خطوة: %s"
+                        % " | ".join(n["label"] for n in nodes(dump_xml()))[:200])
+                    sh("adb shell input keyevent 4", timeout=30)
+                    time.sleep(2)
                 if join:
                     tap(join["cx"], join["cy"])
                     time.sleep(2)
