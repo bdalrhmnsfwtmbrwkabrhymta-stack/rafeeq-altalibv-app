@@ -286,14 +286,23 @@ def main():
                     sh("adb shell input keyevent 4", timeout=30)
                     time.sleep(2)
                 join = None
-                for _attempt in range(3):
+                for _attempt in range(2):
                     join = find(dump_xml(), "لدي كود") or find(dump_xml(), "ادخل بكود")
                     if join:
                         break
-                    log("مفيش مدخل «ادخل بكود» لسه — بنرجع خطوة: %s"
+                    # بنرجع مرة واحدة بس: الرجوع كتير بيطلّع من التطبيق خالص.
+                    log("مفيش مدخل «ادخل بكود» — بنرجع مرة: %s"
                         % " | ".join(n["label"] for n in nodes(dump_xml()))[:200])
                     sh("adb shell input keyevent 4", timeout=30)
                     time.sleep(2)
+                if not join:
+                    # لو لسه بعيد، بنرجع للتاب السفلي «دفعات» اللي بيفتح الشاشة اللي فيها المدخل.
+                    tab = find(dump_xml(), "دفعات")
+                    if tab:
+                        log("بنرجع لشاشة الدفعات من التاب السفلي")
+                        tap(tab["cx"], tab["cy"])
+                        time.sleep(3)
+                        join = find(dump_xml(), "لدي كود") or find(dump_xml(), "ادخل بكود")
                 if join:
                     tap(join["cx"], join["cy"])
                     time.sleep(2)

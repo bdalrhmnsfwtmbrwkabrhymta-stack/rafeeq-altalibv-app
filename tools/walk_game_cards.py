@@ -82,12 +82,24 @@ def main():
         with open(os.path.join(args.out, "walk_game_cards.log"), "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
 
-    # من الرئيسية لمركز الألعاب
-    entry = find(dump_xml(), "مركز الألعاب")
-    if not entry:
+    # من الرئيسية لمركز الألعاب: بنتأكد إننا جوه التطبيق وعلى الرئيسية الأول.
+    entry = None
+    for _attempt in range(4):
+        xml = dump_xml()
+        entry = find(xml, "مركز الألعاب")
+        if entry:
+            break
+        home = find(xml, "الرئيسية")
+        if home:
+            tap(home["cx"], home["cy"])
+            time.sleep(3)
+            continue
         sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % args.package, timeout=60)
         time.sleep(6)
-        entry = find(dump_xml(), "مركز الألعاب")
+        skip = find(dump_xml(), "تخطي")
+        if skip:
+            tap(skip["cx"], skip["cy"])
+            time.sleep(2)
     if not entry:
         log("مفيش مدخل لمركز الألعاب")
         return 1
