@@ -1,22 +1,33 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# مُتعلِّم (Muta'allim)
 
-# Run and deploy your AI Studio app
+تطبيق أندرويد عربي، من اليمين إلى اليسار، لطلبة الثانوية في مصر: أدوات مذاكرة، دفعات (مجموعات)
+للشات والملفات والامتحانات، ألعاب تعليمية، تحميل محاضرات وفيديوهات، ومساعد «فهيم».
 
-This contains everything you need to run your app locally.
+**هذا المستودع هو مصدر الحقيقة للتطبيق.** من يفتح جلسة عمل على هذا المستودع يقرأ، بهذا الترتيب:
 
-View your app in AI Studio: https://ai.studio/apps/914ba43a-c382-42c5-8654-09f3ac1c54cc
+1. [`AGENTS.md`](AGENTS.md): قواعد العمل الإلزامية لأي وكيل أو إنسان يعمل هنا.
+2. [`docs/PRD.md`](docs/PRD.md): ما نبنيه ولمن، وما لا نبنيه.
+3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): كيف هو مبني الآن.
+4. [`docs/ROADMAP.md`](docs/ROADMAP.md): المراحل، ولكل مرحلة اختبار نجاح واحد واضح.
+5. [`docs/adr/`](docs/adr): القرارات وأسبابها، واحد لكل قرار.
+6. [`docs/WORKING-METHOD.md`](docs/WORKING-METHOD.md): طريقة العمل: فرع صغير، PR صغير، ولا شيء يُدمج بلا دليل.
 
-## Run Locally
+## البناء
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+- JDK 17، وAndroid SDK، وGradle 9.3.1 (أو الـwrapper في المستودع).
+- `gradle :app:assembleDebug` ينتج `app/build/outputs/apk/debug/app-debug.apk`.
+- الـCI يبني على كل دفعة إلى `main`، وينشر APK كـRelease. الـrelease build (مُقلَّص ومُشوَّش) يُبنى
+  فقط بدفعة فيها `[release]` أو من الجدول كل ساعتين.
+- التوقيع بمفتاح `debug.keystore` الموجود في جذر المستودع. بصمة الشهادة (SHA-256) مسجَّلة في
+  Firebase، وتغييرها يكسر مسار التحديث للمستخدم: لا تُغيَّر.
+- `versionCode` يُضبط في الـCI من رقم التشغيل، فاقرأه دائمًا من داخل الـAPK ولا تتوقّعه.
 
+## المشي الآلي (walks)
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+`.github/workflows/build-apk.yml` يشغّل محاكيًا يفتح الشاشات ويصوّرها عند دفعة فيها `[walk]`
+أو من تشغيل يدوي. السكربتات في `tools/`، والصور واللوجات تُرفع كـartifact وكـRelease.
+
+## الترخيص والخصوصية
+
+لا أسرار في المستودع: لا مفاتيح ولا كلمات مرور. مفتاح Gemini يُقرأ من `local.properties`/`.env`
+ولا يُرفع. القرارات المتعلقة بالخصوصية في `docs/adr/`.
