@@ -358,11 +358,25 @@ def main():
         if join_entry:
             tap(join_entry["cx"], join_entry["cy"])
             time.sleep(3)
+            # خانة الكود مش دايمًا بتظهر كـEditText في شجرة الوصول، فبندوّر
+            # على أي حاجة شكلها خانة إدخال، وإلا بندوس في نص الورقة.
+            sheet = nodes(dump_xml())
+            log("ورقة الانضمام: %s" % " | ".join(n["label"] for n in sheet)[:300])
             field3 = None
-            for n in nodes(dump_xml()):
-                if "EditText" in n.get("cls", ""):
+            for n in sheet:
+                if "Edit" in n.get("cls", ""):
                     field3 = n
                     break
+            if field3 is None:
+                for n in sheet:
+                    if "كود" in n["label"] and "ادخل" not in n["label"]:
+                        field3 = n
+                        break
+            if field3 is None:
+                for n in sheet:
+                    if 300 < n["cy"] < 1500:
+                        field3 = n
+                        break
             join_code = code or ""
             log("شاشة الانضمام مفتوحة، الكود اللي هنكتبه: %s" % (join_code or "مفيش"))
             if field3 and join_code:
