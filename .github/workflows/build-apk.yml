@@ -677,6 +677,9 @@ jobs:
           script: |
             adb install -r walk-apk/app-debug.apk
             mkdir -p walk-output
+            # كروت الألعاب الأول: شاشة الشطرنج بالرسم الجديد هي اللي مستنياها،
+            # فبنفتحها بدري بدل ما تيجي آخر المشي وتضيع لو الوقت خلص.
+            python3 tools/walk_game_cards.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # إثبات الدمج الداخلي على الجهاز نفسه: صورة منفصلة + صوت منفصل
             # بيدخلوا دالة التطبيق (MediaMuxer) ويطلع ملف فيه المسارين.
             # ده مايلمسش يوتيوب ولا الشبكة، فبيثبت الفيديو الطويل كل مرة.
@@ -692,8 +695,6 @@ jobs:
             # الدفعات: الكارت في الرئيسية، التاب السفلي، إنشاء دفعة، والتابات الأربعة.
             python3 tools/walk_dofaati.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # التحميل: رابط يوتيوب حقيقي، صور عند ٣٠ و٦٠ و٩٠ ثانية، ومقاس الملف على الجهاز.
-            # كل لعبة في «كل الألعاب» بتتفتح من كارتها وصورة لكل واحدة.
-            python3 tools/walk_game_cards.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             python3 tools/walk_download.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output || true
             # المشي الطويل موقوف دلوقتي: بياخد ٤٠ دقيقة وبيخرج من التطبيق،
             # وبنشغّل مشي الألعاب لوحده عشان نوصل لصورة السباق في الوقت.
