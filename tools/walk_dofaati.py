@@ -340,6 +340,40 @@ def main():
                     else:
                         log("مفيش خانة كود في شاشة الانضمام")
 
+        # 3b) الانضمام بالكود من شاشة الدفعات نفسها: هنا «ادخل بكود» متأكدين إنه ظاهر.
+        join_entry = find(dump_xml(), "ادخل بكود") or find(dump_xml(), "لدي كود")
+        if join_entry:
+            tap(join_entry["cx"], join_entry["cy"])
+            time.sleep(3)
+            field3 = None
+            for n in nodes(dump_xml()):
+                if "EditText" in n["cls"]:
+                    field3 = n
+                    break
+            join_code = code or ""
+            log("شاشة الانضمام مفتوحة، الكود اللي هنكتبه: %s" % (join_code or "مفيش"))
+            if field3 and join_code:
+                tap(field3["cx"], field3["cy"])
+                time.sleep(1)
+                sh("adb shell input text '%s'" % join_code, timeout=60)
+                close_keyboard()
+                go3 = find(dump_xml(), "انضم") or find(dump_xml(), "تأكيد") or find(dump_xml(), "دخول")
+                if go3:
+                    tap(go3["cx"], go3["cy"])
+                    time.sleep(5)
+                after3 = dump_xml()
+                texts3 = [n["label"] for n in nodes(after3)]
+                rejected3 = [t for t in texts3 if ("غير مسجل" in t) or ("لا توجد دفعة" in t) or ("مش موجود" in t)]
+                accepted3 = [t for t in texts3 if ("تم الانضمام" in t) or ("انضممت" in t) or ("أهلاً" in t) or ("طلبك" in t)]
+                log("نتيجة الانضمام بالكود %s: %s | على الشاشة: %s"
+                    % (join_code, "نجح" if accepted3 else ("مرفوض" if rejected3 else "مش واضح"),
+                       " | ".join(texts3)[:300]))
+                log("صورة بعد الانضمام: %s" % shot(args.out, "B06b_join_with_code"))
+            else:
+                log("مفيش خانة كود أو مفيش كود")
+        else:
+            log("مفيش مدخل «ادخل بكود» في شاشة الدفعات")
+
         # 4) التابات الأربعة
         for i, tab in enumerate(TAB_LABELS, start=1):
             xml = dump_xml()

@@ -74,6 +74,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -419,8 +420,21 @@ private fun AllGamesCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    artAsset: String? = null
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // الصورة الحقيقية للعبة (من assets) لو موجودة: الكارت بيبقى فيه فن اللعبة
+    // نفسها بدل أيقونة رمزية.
+    val art = androidx.compose.runtime.remember(artAsset) {
+        artAsset?.let { name ->
+            runCatching {
+                context.assets.open(name).use { stream ->
+                    android.graphics.BitmapFactory.decodeStream(stream).asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
     Card(
         onClick = onClick,
         modifier = modifier,
@@ -432,6 +446,17 @@ private fun AllGamesCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            if (art != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = art,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(84.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+            } else {
             Box(
                 modifier = Modifier
                     .size(34.dp)
@@ -444,6 +469,7 @@ private fun AllGamesCard(
                     tint = tint,
                     modifier = Modifier.size(20.dp)
                 )
+            }
             }
             Text(
                 text = title,
@@ -513,7 +539,8 @@ private fun GamesHomeTabContent(
                         icon = Icons.Default.EmojiEvents,
                         tint = Color(0xFF7B3FE4),
                         onClick = onOpenChess,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        artAsset = "games_art/chess_board.jpg"
                     )
                 }
                 Row(
@@ -534,7 +561,8 @@ private fun GamesHomeTabContent(
                         icon = Icons.Default.Shield,
                         tint = Color(0xFFE8A100),
                         onClick = onOpenClassicGames,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        artAsset = "games_art/quiz_arena.jpg"
                     )
                 }
             }

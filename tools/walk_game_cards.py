@@ -84,7 +84,7 @@ def main():
 
     # من الرئيسية لمركز الألعاب: بنتأكد إننا جوه التطبيق وعلى الرئيسية الأول.
     entry = None
-    for _attempt in range(4):
+    for _attempt in range(5):
         xml = dump_xml()
         entry = find(xml, "مركز الألعاب")
         if entry:
@@ -94,12 +94,21 @@ def main():
             tap(home["cx"], home["cy"])
             time.sleep(3)
             continue
+        # إعادة تشغيل التطبيق من الأول: أضمن طريقة نرجع بيها للرئيسية مهما
+        # كانت الشاشة اللي المشي اللي قبله سابها.
+        sh("adb shell am force-stop %s" % args.package, timeout=60)
         sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % args.package, timeout=60)
-        time.sleep(6)
+        time.sleep(7)
         skip = find(dump_xml(), "تخطي")
         if skip:
             tap(skip["cx"], skip["cy"])
             time.sleep(2)
+        # لو المركز تحت الشاشة، بننزل لحد ما يبان.
+        for _scroll in range(3):
+            if find(dump_xml(), "مركز الألعاب"):
+                break
+            sh("adb shell input swipe 540 1500 540 800 300", timeout=60)
+            time.sleep(1.5)
     if not entry:
         log("مفيش مدخل لمركز الألعاب")
         return 1
