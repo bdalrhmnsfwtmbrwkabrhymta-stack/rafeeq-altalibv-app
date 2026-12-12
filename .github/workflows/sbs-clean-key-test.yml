@@ -30,9 +30,13 @@ jobs:
           git checkout origin/main -- .
           # ملفات الفرع اللي مش في main (محوّل زاجِل، اختباراته، سكربتاته) تتشال
           # وإلا الكومبايلر بيدوّر على تعريفات uniffi اللي مش موجودة هنا.
+          # سكربت المشي بتاعنا لازم يفضل: هو اللي بيقود التحميل من الشاشة.
+          cp tools/walk_zajil_download.py /tmp/walk_zajil_download.py
           for f in $(git diff --name-status origin/main HEAD | awk '$1=="A"{print $2}'); do
             rm -f "$f"
           done
+          cp /tmp/walk_zajil_download.py tools/walk_zajil_download.py
+          ls -l tools/walk_zajil_download.py tools/walk_download.py
           grep -n 'applicationId' app/build.gradle.kts
 
       - uses: actions/setup-java@v4
