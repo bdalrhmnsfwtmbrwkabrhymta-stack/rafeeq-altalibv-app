@@ -245,6 +245,14 @@ def main():
                 tap(save["cx"], save["cy"])
                 time.sleep(5)
                 log("صورة بعد الحفظ: %s" % shot(args.out, "B06_created"))
+                # بعد الحفظ بيطلع حوار «تم إنشاء الدفعة بنجاح» فيه الكود وزرار
+                # «فتح الدفعة». بنفتح الدفعة من الحوار بدل ما ندور على زرار رجوع.
+                opened = find(dump_xml(), "فتح الدفعة")
+                if opened:
+                    log("بندوس فتح الدفعة من حوار النجاح")
+                    tap(opened["cx"], opened["cy"])
+                    time.sleep(4)
+                    log("صورة الدفعة المفتوحة: %s" % shot(args.out, "B06a_batch_opened"))
             else:
                 log("مفيش زرار حفظ")
                 log("صورة: %s" % shot(args.out, "B06_no_save"))
@@ -261,6 +269,10 @@ def main():
                 back_btn = find(dump_xml(), "رجوع")
                 if back_btn:
                     tap(back_btn["cx"], back_btn["cy"])
+                    time.sleep(2)
+                else:
+                    # مفيش زرار رجوع على الشاشة: بنرجع بزرار النظام.
+                    sh("adb shell input keyevent 4", timeout=30)
                     time.sleep(2)
                 join = find(dump_xml(), "لدي كود") or find(dump_xml(), "ادخل بكود")
                 if join:
@@ -288,7 +300,8 @@ def main():
                         log("نتيجة الانضمام بالكود %s: %s | على الشاشة: %s" % (code, verdict, " | ".join(texts)[:300]))
                         log("صورة بعد محاولة الانضمام: %s" % shot(args.out, "B06b_join_with_code"))
                         # محادثة الدفعة: لو الانضمام نجح بنفتح المحادثة ونصوّرها
-                        chat = find(after, "المحادثة") or find(after, "الشات") or find(after, "دردشة") or find(after, "رسائل")
+                        chat = (find(after, "شات الدفعة") or find(after, "المحادثة")
+                                or find(after, "الشات") or find(after, "دردشة") or find(after, "رسائل"))
                         if chat:
                             tap(chat["cx"], chat["cy"])
                             time.sleep(4)
