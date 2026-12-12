@@ -48,14 +48,18 @@ fun ChessPieceVector(
         }
         "chess/${set}_${name}.png"
     }
-    val bitmap = androidx.compose.runtime.remember(assetName) {
-        runCatching {
-            context.assets.open(assetName).use { stream ->
-                android.graphics.BitmapFactory.decodeStream(stream)
-                    .let(androidx.compose.ui.graphics.asImageBitmap)
+    val bitmap: androidx.compose.ui.graphics.ImageBitmap? =
+        androidx.compose.runtime.remember(assetName) {
+            try {
+                context.assets.open(assetName).use { stream ->
+                    val decoded: android.graphics.Bitmap? =
+                        android.graphics.BitmapFactory.decodeStream(stream)
+                    if (decoded == null) null else androidx.compose.ui.graphics.asImageBitmap(decoded)
+                }
+            } catch (missing: java.io.IOException) {
+                null
             }
-        }.getOrNull()
-    }
+        }
     if (bitmap != null) {
         androidx.compose.foundation.Image(
             bitmap = bitmap,
