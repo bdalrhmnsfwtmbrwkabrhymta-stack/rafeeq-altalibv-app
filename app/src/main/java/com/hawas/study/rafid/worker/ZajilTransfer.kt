@@ -25,6 +25,16 @@ class ZajilTransfer(private val context: Context) {
 
     companion object {
         private const val TAG = "ZajilTransfer"
+
+        /**
+         * مفتاح التشغيل. شغّال افتراضيًا على فرع الإثبات عشان المشي يقدر
+         * يقيسه؛ وأي تحميل يفشل فيه بيرجع للمحرك القديم في نفس المحاولة.
+         */
+        @Volatile
+        var enabled: Boolean = true
+
+        fun isEnabled(): Boolean = enabled
+
         /** زاجِل بياخد User-Agent وCookies وReferer فقط، مش أي هيدر. */
         private fun tuningFrom(headers: Map<String, String>): Tuning {
             val ua = headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value

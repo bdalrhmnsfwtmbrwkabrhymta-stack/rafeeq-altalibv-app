@@ -1,5 +1,6 @@
 package com.hawas.study.rafid.worker
 
+import android.util.Log
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -406,6 +407,12 @@ object RafidDownloadExecutor {
             )
             val engine = SegmentedDownloadEngine(chunkStore, sharedHttpClient)
 
+            // نقل عبر محرك زاجِل: الاتنين، الصورة والصوت، كل واحد لملف مؤقت
+            // وملف حالة خاص بيه. لو حصل أي عطل في زاجِل بنرجع للمحرك القديم
+            // بدل ما نضيّع التحميل. الدمج بـMediaMuxer زي ما هو.
+            val useZajil = ZajilTransfer.isEnabled()
+            val zajil = if (useZajil) ZajilTransfer(appContext) else null
+
             val videoDoneAtomic = AtomicLong(0L)
             // When hasSeparateAudio is true, record.totalBytes is already (video + audio), so initialize videoTotalAtomic to 0L
             // until the video probe reports the exact video track byte length (fixes the 89% stuck progress bug!).
@@ -453,6 +460,30 @@ object RafidDownloadExecutor {
                 coroutineScope {
                     val isGoogleVideoPrimary = ResolverHttpUtils.isGoogleVideoStreamUrl(resolvedStreamUrl)
                     val videoJob = async(Dispatchers.IO) {
+                        if (zajil != null) {
+                            val zajilHeaders = ResolverHttpUtils.defaultHeadersForUrl(resolvedStreamUrl, activeHeaders, activeCookies)
+                            try {
+                                val got = zajil.download(
+                                    id = 1L,
+                                    url = resolvedStreamUrl,
+                                    headers = zajilHeaders,
+                                    dir = File(tempDir, "zajil_video"),
+                                    onProgress = { done, total ->
+                                        videoDoneAtomic.set(done)
+                                        if (total > 0L) videoTotalAtomic.set(total)
+                                        emitCombinedProgress()
+                                    },
+                                    isPausedOrCanceled = isPausedCheck
+                                )
+                                got.copyTo(primaryTemp, overwrite = true)
+                                runCatching { got.delete() }
+                                return@async primaryTemp
+                            } catch (pauseOrCancel: CancellationException) {
+                                throw pauseOrCancel
+                            } catch (zajilFailure: Throwable) {
+                                Log.w("RafidDownloadExecutor", "zajil video pass failed, falling back to our engine: ${zajilFailure.message}")
+                            }
+                        }
                         engine.download(
                             DownloadJobSpec(
                                 downloadId = downloadId,
@@ -492,6 +523,29 @@ object RafidDownloadExecutor {
                             )
                             val audioEngine = SegmentedDownloadEngine(audioStore, sharedHttpClient)
                             val audioHeaders = ResolverHttpUtils.defaultHeadersForUrl(audioUrlValue, activeHeaders, activeCookies)
+                            if (zajil != null) {
+                                try {
+                                    val got = zajil.download(
+                                        id = 2L,
+                                        url = audioUrlValue,
+                                        headers = audioHeaders,
+                                        dir = File(tempDir, "zajil_audio"),
+                                        onProgress = { done, total ->
+                                            audioDoneAtomic.set(done)
+                                            if (total > 0L) audioTotalAtomic.set(total)
+                                            emitCombinedProgress()
+                                        },
+                                        isPausedOrCanceled = isPausedCheck
+                                    )
+                                    got.copyTo(audioFile, overwrite = true)
+                                    runCatching { got.delete() }
+                                    return@async audioFile
+                                } catch (pauseOrCancel: CancellationException) {
+                                    throw pauseOrCancel
+                                } catch (zajilFailure: Throwable) {
+                                    Log.w("RafidDownloadExecutor", "zajil audio pass failed, falling back to our engine: ${zajilFailure.message}")
+                                }
+                            }
                             audioEngine.download(
                                 DownloadJobSpec(
                                     downloadId = "${downloadId}_audio",
