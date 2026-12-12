@@ -84,20 +84,52 @@ class AndroidYtDlpGateway(private val context: Context) : YtDlpGateway {
                 } catch (t: Throwable) {
                     // الخطأ هنا كان بيتبلع، فكل رسالة فشل كانت بتقول «مشكلة في الشبكة»
                     // وإحنا مش عارفين السبب الحقيقي. بنسجّله عشان يظهر تحت الرسالة.
-                    runCatching {
-                        appContext.getSharedPreferences(PREFS_UPDATER, Context.MODE_PRIVATE)
-                            .edit()
-                            .putString(
-                                KEY_LAST_FAILURE_DETAIL,
-                                "engine init: ${t.javaClass.simpleName}: ${t.message ?: "no message"}"
-                            )
-                            .putLong(KEY_LAST_FAILURE_AT_MS, System.currentTimeMillis())
-                            .apply()
-                    }
-                    false
+                    noteUpdateFailure(
+                        "engine init: ${t.javaClass.simpleName}: ${t.message ?: "no message"}"
+                    )
+                    // إصلاح ذاتي: أشهر سبب ليه هو ملف محرك تلف في منتصف كتابة سابقة
+                    // (تحديث ذاتي انقطع أو عملية اتقتلت). بنعيد نسخ النسخة المدمجة من
+                    // الـAPK — وهي سليمة دائمًا — وبنهيّئ تاني مرة واحدة قبل ما نستسلم.
+                    // من غير ده كان التحميل بيفشل نهائيًّا برسالة «تعذر تحديث المحرك»
+                    // حتى لو النسخة المدمجة جاهزة.
+                    recoverEngineInit()
                 }
             }
         }
+    }
+
+    /**
+     * محاولة إصلاح واحدة بعد فشل التهيئة: نسخ المحرك المدمج من الـAPK فوق الملف الحالي،
+     * ثم تهيئة من جديد. بترجع true لو التهيئة نجحت في المحاولة التانية.
+     */
+    private fun recoverEngineInit(): Boolean {
+        val reinstalled = runCatching {
+            BundledExtractorInstaller.ensureInstalled(appContext, force = true)
+        }.getOrDefault(false)
+        noteUpdateFailure("engine init recovery: bundled reinstall = $reinstalled")
+        return runCatching {
+            YoutubeDL.getInstance().init(appContext)
+            runCatching { FFmpeg.getInstance().init(appContext) }
+            runCatching { Aria2c.getInstance().init(appContext) }
+            runCatching { MediaMergeEngine.ensureRuntimeReady(appContext) }
+            initialized = true
+            clearUpdateFailure()
+            triggerBackgroundAutoUpdateIfNeeded()
+            true
+        }.getOrElse { t ->
+            noteUpdateFailure(
+                "engine init recovery failed: ${t.javaClass.simpleName}: ${t.message ?: "no message"}"
+            )
+            false
+        }
+    }
+
+    /**
+     * يطلب تحديث المحرك في الخلفية بلا انتظار. المسار الحرج للتحميل مابيقفش عليه:
+     * التحديث لو فشل أو اتأخر، التحميل بيكمّل بالنسخة اللي على الجهاز.
+     */
+    fun requestBackgroundUpdate() {
+        runCatching { triggerBackgroundAutoUpdateIfNeeded() }
     }
 
     private fun triggerBackgroundAutoUpdateIfNeeded() {

@@ -86,4 +86,4 @@ internal const val YTDLP_STALL_WINDOW_MS = 30_000L
 internal const val YTDLP_FIRST_BYTE_GRACE_MS = 240_000L
 
 /** كام محاولة قبل ما نقول للمستخدم إن التحميل وقف. */
-internal const val YTDLP_MAX_STALL_ATTEMPTS = 2
+internal const val YTDLP_MAX_STALL_ATTEMPTS = 3

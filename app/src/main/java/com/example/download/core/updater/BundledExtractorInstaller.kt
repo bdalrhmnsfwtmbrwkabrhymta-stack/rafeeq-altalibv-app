@@ -26,15 +26,21 @@ object BundledExtractorInstaller {
     fun targetFile(context: Context): File =
         File(File(context.applicationContext.noBackupFilesDir, "youtubedl-android"), "yt-dlp/yt-dlp")
 
-    /** ينسخ المحرك من الـAPK لو الملف ناقص أو النسخة اللي على الجهاز أقدم. */
-    fun ensureInstalled(context: Context): Boolean {
+    /**
+     * ينسخ المحرك من الـAPK لو الملف ناقص أو النسخة اللي على الجهاز أقدم.
+     *
+     * [force] يتخطى فحص «النسخة نفسها موجودة» ويعيد النسخ فوق الملف الحالي. بنستخدمه
+     * لما تهيئة المحرك تفشل والملف شكله سليم: الملف ساعتها بيكون تلف في منتصف كتابة
+     * سابقة (تحديث ذاتي انقطع، أو عملية اتقتلت)، وإعادة النسخ من الـAPK هي الإصلاح.
+     */
+    fun ensureInstalled(context: Context, force: Boolean = false): Boolean {
         val appCtx = context.applicationContext
         val version = bundledVersion(appCtx)
         if (version.isBlank()) return false
         val target = targetFile(appCtx)
         val prefs = appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val installed = prefs.getString(KEY_VERSION, null)
-        if (installed == version && AndroidEngineRuntimeInspector.validateStagedYtDlpArtifact(target)) {
+        if (!force && installed == version && AndroidEngineRuntimeInspector.validateStagedYtDlpArtifact(target)) {
             return true
         }
         return runCatching {

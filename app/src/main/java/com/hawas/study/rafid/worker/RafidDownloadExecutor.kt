@@ -888,6 +888,10 @@ object RafidDownloadExecutor {
         val pictureOnlyExprs = expressionsToTry.map { it.substringBefore("+") }.distinct()
         val clientArgVariants: List<String?> = listOf(null)
 
+        // سجل المحرك كما يكتبه yt-dlp: آخره يُحفظ على الجهاز عند أي فشل، ويستطيع
+        // المستخدم نسخه أو مشاركته بضغطة من كرت التحميل.
+        val ytLog = java.util.ArrayDeque<String>()
+
         var mergedSent = false
         var stallAttempts = 0
         var previousAttemptStalled = false
@@ -924,6 +928,12 @@ object RafidDownloadExecutor {
                     try {
                         YoutubeDL.getInstance().execute(buildYtDlpRequest(expr, clientArg), processId) { progress, eta, line ->
                             val cleanLine = line ?: ""
+                            if (cleanLine.isNotBlank()) {
+                                synchronized(ytLog) {
+                                    ytLog.addLast(cleanLine.take(400))
+                                    while (ytLog.size > 400) ytLog.removeFirst()
+                                }
+                            }
                             if (!mergedSent && (cleanLine.contains("[Merger]", true) || cleanLine.contains("Fixing", true) || cleanLine.contains("[ExtractAudio]", true))) {
                                 mergedSent = true
                                 watch.onMerging()
@@ -977,7 +987,19 @@ object RafidDownloadExecutor {
                         stallAttempts++
                         val stalled = buildYtDlpStallError(appContext, watch, stallAttempts, clientArg, expr)
                         lastExecError = stalled
-                        if (stallAttempts >= YTDLP_MAX_STALL_ATTEMPTS) throw stalled
+                        if (stallAttempts >= YTDLP_MAX_STALL_ATTEMPTS) {
+                            runCatching {
+                                RafidDownloadLogs.write(
+                                    context = appContext,
+                                    downloadId = downloadId,
+                                    lines = synchronized(ytLog) { ytLog.toList() },
+                                    reason = "توقف المحرك $stallAttempts مرات (expr=$expr)",
+                                    bytesDownloaded = watch.bytes(),
+                                    totalBytes = dynamicTotalBytes
+                                )
+                            }
+                            throw stalled
+                        }
                     }
                 }
             }
@@ -1015,13 +1037,24 @@ object RafidDownloadExecutor {
 
         var succeeded = runAttemptPass()
         if (!succeeded) {
-            // Self-update yt-dlp live over the internet (respecting 12h automatic check throttle) and retry!
-            val updated = ytDlpGateway.forceUpdateYtDlpNow(throttleIfRecent = true)
-            if (updated) {
-                succeeded = runAttemptPass()
-            }
+            // إعادة محاولة واحدة بالنسخة اللي على الجهاز، والتحديث الذاتي يُطلب في الخلفية
+            // ولا يُنتظر. قبل كده كان التحميل بيقف على `forceUpdateYtDlpNow` (شبكة، بلا
+            // مهلة) وسط التحميل، وده اللي كان بيخلي الشريط يقف على 0 ك.ب/ث للابد.
+            ytDlpGateway.requestBackgroundUpdate()
+            succeeded = runAttemptPass()
         }
-        if (!succeeded && lastExecError != null) throw lastExecError!!
+        if (!succeeded && lastExecError != null) {
+            runCatching {
+                RafidDownloadLogs.write(
+                    context = appContext,
+                    downloadId = downloadId,
+                    lines = synchronized(ytLog) { ytLog.toList() },
+                    reason = lastExecError?.message ?: lastExecError?.javaClass?.simpleName,
+                    bytesDownloaded = dynamicTotalBytes
+                )
+            }
+            throw lastExecError!!
+        }
 
         val producedFiles = outDir.listFiles()
             ?.filter { it.name.startsWith("hls_out.") && !it.name.endsWith(".part") && !it.name.endsWith(".ytdl") && it.length() > 0L }
