@@ -148,6 +148,24 @@ private enum class HubBottomTab(val label: String) {
     EXAMS("امتحانات")
 }
 
+/** بتعرض الكود «1234 5678» من غير ما تغيّر النص اللي الحالة شايفاه. */
+private val BatchCodeVisual = androidx.compose.ui.text.input.VisualTransformation { text ->
+    val digits = text.text
+    if (digits.length <= 4) {
+        androidx.compose.ui.text.input.TransformedText(text, androidx.compose.ui.text.input.OffsetMapping.Identity)
+    } else {
+        val shown = digits.substring(0, 4) + " " + digits.substring(4)
+        val mapping = object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int) = if (offset <= 4) offset else offset + 1
+            override fun transformedToOriginal(offset: Int) = if (offset <= 4) offset else offset - 1
+        }
+        androidx.compose.ui.text.input.TransformedText(
+            androidx.compose.ui.text.AnnotatedString(shown),
+            mapping
+        )
+    }
+}
+
 @Composable
 fun DofaatiHubScreen(
     viewModel: DofaatiViewModel,
@@ -1242,11 +1260,6 @@ private fun JoinByCodeDialog(
 ) {
     var codeInput by remember { mutableStateOf("") }
     val cleanDigits = codeInput.filter { it.isDigit() }.take(8)
-    val formattedPreview = if (cleanDigits.length > 4) {
-        "${cleanDigits.substring(0, 4)} ${cleanDigits.substring(4)}"
-    } else {
-        cleanDigits
-    }
     val matchedBatch = remember(cleanDigits) {
         if (cleanDigits.length == 8) previewLookup(cleanDigits) else null
     }
@@ -1276,7 +1289,13 @@ private fun JoinByCodeDialog(
                 )
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     OutlinedTextField(
-                        value = formattedPreview,
+                        // القيمة في الحالة أرقام بس، والمسافة بتتضاف للعرض بـ
+                        // visualTransformation. قبل كده كنا بنحط المسافة جوه القيمة
+                        // نفسها، فالموضع اللي بيكتب عنده كومبوز كان بيتلخبط بعد
+                        // الرقم الرابع والأرقام كانت بتطلع متبدّلة (12599422 بتظهر
+                        // 1259 9224) فالدفعة الموجودة تتحسب «غير مسجلة».
+                        value = cleanDigits,
+                        visualTransformation = BatchCodeVisual,
                         onValueChange = { next -> codeInput = next.filter { it.isDigit() }.take(8) },
                         placeholder = { Text("1234 5678", fontFamily = ReadexProFontFamily) },
                         singleLine = true,
