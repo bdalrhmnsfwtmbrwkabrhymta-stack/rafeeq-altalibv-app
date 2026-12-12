@@ -115,19 +115,6 @@ def main():
         log("بندوس صف الجودة: %s" % pick["label"][:40])
         wd.tap(pick["cx"], pick["cy"])
         time.sleep(3)
-    # بعد اختيار الجودة، الورقة بتفضل مفتوحة وبتحتاج «بدء التحميل». أول تشغيل
-    # وصور ٨٠ ثانية كانوا للورقة نفسها، والتحميل عمره ما اتبدأ.
-    start = None
-    for label in ("بدء التحميل", "ابدأ التحميل", "تحميل الآن", "تنزيل"):
-        start = wd.find(wd.dump_xml(), label)
-        if start:
-            break
-    if start:
-        log("بندوس بدء التحميل: %s" % start["label"][:40])
-        wd.tap(start["cx"], start["cy"])
-        time.sleep(3)
-    else:
-        log("مفيش زرار بدء التحميل. اللي على الشاشة: %s" % labels())
 
     started = time.time()
     for at, name in ((5, "F01_5s"), (20, "F02_20s"), (45, "F03_45s"), (80, "F04_80s")):
