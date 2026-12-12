@@ -44,13 +44,13 @@ def main():
     log("صورة البداية: %s" % wd.shot(args.out, "F00_home"))
 
     # القائمة الجانبية بتفضل مفتوحة بعد المشي اللي قبله، وساعتها «الرسالة» مش على
-    # الشاشة. بنقفلها بـBack قبل ما ندور على المدخل.
-    for _ in range(3):
-        xml = wd.dump_xml()
-        if "تبديل لون التطبيق" in " ".join(n["label"] for n in wd.nodes(xml)):
-            log("القائمة الجانبية مفتوحة — بنقفلها")
-            wd.sh("adb shell input keyevent 4", timeout=60)
-            time.sleep(1.5)
+    # الشاشة. زر الرجوع بيقفلها مرة واحدة وبعدها بيخرج من التطبيق (شفناها في
+    # التشغيل اللي فات: لقينا الـlauncher)، فبنعيد تشغيل التطبيق بدل ما ندوس رجوع.
+    drawer_open = "تبديل لون التطبيق" in " ".join(n["label"] for n in wd.nodes(wd.dump_xml()))
+    if drawer_open or wd.focused() != args.package:
+        log("التطبيق مش على الرئيسية (%s) — بنعيد تشغيله" % (wd.focused() or "?"))
+        wd.launch(args.package)
+        log("الرئيسية بعد إعادة التشغيل: %s" % wd.reach_home(args.package, log))
 
     entry = None
     for _ in range(10):
