@@ -67,7 +67,10 @@ jobs:
             --library target/debug/libzajil_android.so \
             --language kotlin --no-format \
             --out-dir "$GITHUB_WORKSPACE/app/src/main/java"
-          find "$GITHUB_WORKSPACE/app/src/main/java/uniffi" -name "*.kt" | head
+          echo "--- generated Kotlin ---"
+          find "$GITHUB_WORKSPACE/app/src/main/java" -name "*.kt" -newermt "-10 minutes" -print || true
+          echo "--- package lines ---"
+          grep -rh "^package " "$GITHUB_WORKSPACE/app/src/main/java" --include=*.kt | sort -u || true
 
       - name: Build the debug APK and the test APK
         run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace --no-daemon
