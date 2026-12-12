@@ -195,6 +195,9 @@ dependencies {
   testImplementation(libs.roborazzi)
   testImplementation(libs.roborazzi.compose)
   testImplementation(libs.roborazzi.junit.rule)
+  // روابط UniFFI اللي بتتولّد من زاجِل بتستخدم JNA (com.sun.jna).
+  // ده على فرع إثبات الجسر فقط.
+  implementation("net.java.dev.jna:jna:5.14.0@aar")
   androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.espresso.core)

@@ -4,9 +4,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import uniffi.zajil_android.Downloads
-import uniffi.zajil_android.Listener
-import uniffi.zajil_android.Problem
+import io.github.motalim_ai.zajil.engine.Downloads
+import io.github.motalim_ai.zajil.engine.Listener
+import io.github.motalim_ai.zajil.engine.Problem
 
 /**
  * إثبات جسر زاجِل على جهاز: هل مكتبة Rust بتتحمّل، وهل روابط UniFFI اللي
