@@ -40,7 +40,8 @@ jobs:
         run: |
           set -euo pipefail
           cd /tmp/zajil
-          cargo ndk -t arm64-v8a -t x86_64 -p 26 \
+          # -p في cargo-ndk معناها --package، فبنكتب --platform صريحة.
+          cargo ndk -t arm64-v8a -t x86_64 --platform 26 \
             --output-dir "$GITHUB_WORKSPACE/app/src/main/jniLibs" \
             build --release -p zajil-android
           find "$GITHUB_WORKSPACE/app/src/main/jniLibs" -name "*.so" -exec ls -l {} \;
