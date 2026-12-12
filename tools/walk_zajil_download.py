@@ -18,6 +18,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import walk_download as wd  # noqa: E402
 
 
+def pass_login_if_present(package, log):
+    """نسخ التطوير بتعرض زر «تخطي للتجربة» على شاشة الدخول؛ النسخ النهائية لأ."""
+    for _ in range(6):
+        xml = wd.dump_xml()
+        skip = wd.find(xml, "تخطي للتجربة")
+        if skip:
+            wd.tap(skip["cx"], skip["cy"])
+            log("تخطي شاشة الدخول (نسخة تجريبية)")
+            time.sleep(4)
+            return True
+        if wd.find(xml, "الرسالة") or wd.find(xml, "تحميل الفيديوهات"):
+            return True
+        time.sleep(2)
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", default=wd.DEFAULT_PACKAGE)
@@ -37,6 +53,7 @@ def main():
 
     log("بداية مشي زاجِل — الرابط %s" % args.url)
     wd.launch(args.package)
+    log("شاشة الدخول: %s" % pass_login_if_present(args.package, log))
     log("الرئيسية: %s" % wd.reach_home(args.package, log))
 
     entry = None
