@@ -78,6 +78,12 @@ jobs:
       - name: Make real media for the two-pass proof
         run: |
           set -euo pipefail
+          # صورة الـrunner مافيهاش ffmpeg، فبنثبّته قبل توليد الملفات.
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -1
           mkdir -p /tmp/zajil-serve
           ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc=size=640x360:rate=30 -t 5 \
             -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/zajil-serve/video.mp4
