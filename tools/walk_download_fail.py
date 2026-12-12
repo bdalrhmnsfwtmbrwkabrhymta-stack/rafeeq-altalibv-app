@@ -41,17 +41,30 @@ def main():
     log("بداية مشي الفشل المقصود — الرابط %s" % args.url)
     wd.launch(args.package)
     log("الرئيسية جاهزة: %s" % wd.reach_home(args.package, log))
+    log("صورة البداية: %s" % wd.shot(args.out, "F00_home"))
 
-    entry = wd.find(wd.dump_xml(), "الرسالة") or wd.find(wd.dump_xml(), "تحميل الفيديوهات")
-    if not entry:
-        for _ in range(8):
-            wd.sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
-            time.sleep(1.2)
-            entry = wd.find(wd.dump_xml(), "الرسالة")
-            if entry:
-                break
+    # القائمة الجانبية بتفضل مفتوحة بعد المشي اللي قبله، وساعتها «الرسالة» مش على
+    # الشاشة. بنقفلها بـBack قبل ما ندور على المدخل.
+    for _ in range(3):
+        xml = wd.dump_xml()
+        if "تبديل لون التطبيق" in " ".join(n["label"] for n in wd.nodes(xml)):
+            log("القائمة الجانبية مفتوحة — بنقفلها")
+            wd.sh("adb shell input keyevent 4", timeout=60)
+            time.sleep(1.5)
+
+    entry = None
+    for _ in range(10):
+        xml = wd.dump_xml()
+        entry = (wd.find(xml, "الرسالة") or wd.find(xml, "تحميل الفيديوهات")
+                 or wd.find(xml, "زاجل"))
+        if entry:
+            break
+        log("بننزل ندور على «الرسالة». اللي على الشاشة: %s" % labels())
+        wd.sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
+        time.sleep(1.5)
     if not entry:
         log("مفيش مدخل الرسالة. اللي على الشاشة: %s" % labels())
+        wd.write_log(args.out, lines)
         return 1
     log("بندوس الرسالة: %s" % entry["label"][:40])
     wd.tap(entry["cx"], entry["cy"])
@@ -69,6 +82,7 @@ def main():
             break
     if not field:
         log("مفيش خانة رابط. اللي على الشاشة: %s" % labels())
+        wd.write_log(args.out, lines)
         return 1
     wd.tap(field["cx"], field["cy"])
     time.sleep(1.2)
@@ -85,6 +99,7 @@ def main():
             break
     if not go:
         log("مفيش زرار تحميل. اللي على الشاشة: %s" % labels())
+        wd.write_log(args.out, lines)
         return 1
     log("بندوس: %s" % go["label"][:40])
     wd.tap(go["cx"], go["cy"])
@@ -116,6 +131,7 @@ def main():
     log("اللي على الشاشة في النهاية: %s" % (" | ".join(final_labels)[:400]))
     for needle in COPY_LABELS:
         log("هل يوجد «%s»: %s" % (needle, any(needle in l for l in final_labels)))
+    wd.write_log(args.out, lines)
     return 0
 
 
