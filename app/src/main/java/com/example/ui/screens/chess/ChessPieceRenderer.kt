@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -54,7 +55,7 @@ fun ChessPieceVector(
                 context.assets.open(assetName).use { stream ->
                     val decoded: android.graphics.Bitmap? =
                         android.graphics.BitmapFactory.decodeStream(stream)
-                    if (decoded == null) null else androidx.compose.ui.graphics.asImageBitmap(decoded)
+                    if (decoded == null) null else decoded.asImageBitmap()
                 }
             } catch (missing: java.io.IOException) {
                 null
