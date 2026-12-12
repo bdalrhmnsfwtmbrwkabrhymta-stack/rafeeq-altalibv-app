@@ -103,12 +103,15 @@ def main():
         if skip:
             tap(skip["cx"], skip["cy"])
             time.sleep(2)
-        # لو المركز تحت الشاشة، بننزل لحد ما يبان.
-        for _scroll in range(3):
+        # لو المركز تحت الشاشة، بننزل لحد ما يبان، وبنكتب اللي على الشاشة
+        # كل مرة عشان نعرف ليه مالقيناه لو ما لقيناهوش.
+        for _scroll in range(4):
             if find(dump_xml(), "مركز الألعاب"):
                 break
+            log("المركز مش ظاهر، بننزل. على الشاشة: %s"
+                % " | ".join(n["label"] for n in nodes(dump_xml()))[:200])
             sh("adb shell input swipe 540 1500 540 800 300", timeout=60)
-            time.sleep(1.5)
+            time.sleep(2)
     if not entry:
         log("مفيش مدخل لمركز الألعاب")
         return 1

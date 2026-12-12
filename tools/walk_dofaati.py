@@ -340,7 +340,20 @@ def main():
                     else:
                         log("مفيش خانة كود في شاشة الانضمام")
 
-        # 3b) الانضمام بالكود من شاشة الدفعات نفسها: هنا «ادخل بكود» متأكدين إنه ظاهر.
+        # 3b) الانضمام بالكود: بنعيد تشغيل التطبيق ونروح لشاشة الدفعات من التاب
+        # السفلي، بدل ما نعتمد على الرجوع اللي كان بيطلّعنا من التطبيق خالص.
+        sh("adb shell am force-stop %s" % args.package, timeout=60)
+        sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % args.package, timeout=60)
+        time.sleep(9)
+        skip3 = find(dump_xml(), "تخطي")
+        if skip3:
+            tap(skip3["cx"], skip3["cy"])
+            time.sleep(2)
+        tab3 = find(dump_xml(), "دفعات")
+        if tab3:
+            tap(tab3["cx"], tab3["cy"])
+            time.sleep(4)
+        log("شاشة الدفعات بعد إعادة التشغيل: %s" % " | ".join(n["label"] for n in nodes(dump_xml()))[:220])
         join_entry = find(dump_xml(), "ادخل بكود") or find(dump_xml(), "لدي كود")
         if join_entry:
             tap(join_entry["cx"], join_entry["cy"])
