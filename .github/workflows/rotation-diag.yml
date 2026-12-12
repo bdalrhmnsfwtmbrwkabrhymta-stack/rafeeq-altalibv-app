@@ -51,7 +51,7 @@ jobs:
           keytool -genkeypair -keystore /tmp/new.jks -alias newkey -keyalg RSA -keysize 4096 \
             -validity 10000 -storepass "$PASS" -keypass "$PASS" \
             -dname "CN=Mutallim release, O=Mutallim, C=EG"
-          "$BT/apksigner" rotate --in /tmp/lineage.bin \
+          "$BT/apksigner" rotate --out /tmp/lineage.bin \
             --old-signer --ks debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey \
             --new-signer --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey
           "$BT/apksigner" sign --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey \
