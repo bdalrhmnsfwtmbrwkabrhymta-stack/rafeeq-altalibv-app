@@ -9,6 +9,8 @@ on:
   schedule:
     - cron: "0 */2 * * *"
   workflow_dispatch:
+  # الـPR بيبني بس: التحقق من إن الكود بيترجم قبل أي دمج. مش بينشر أصل إصدار.
+  pull_request:
 
 permissions:
   contents: write
@@ -208,6 +210,8 @@ jobs:
 
       - name: Publish APK to GitHub Releases
         id: publish_release
+        # مش بننشر أصل إصدار من PR: الإصدار بيتنشر من main فقط.
+        if: github.event_name != 'pull_request'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
