@@ -127,6 +127,12 @@ def main():
     # بعد كل المحاولات: لازم الكرت يقول فشل، وفيه أزرار السجل
     time.sleep(30)
     log("صورة النهاية: %s" % wd.shot(args.out, "F05_final"))
+    # أزرار السجل تحت الكرت، وبتقع تحت الشريط السفلي في الصورة. بننزل شوية
+    # ونصوّر تاني عشان الصورة توريهم، مش بس اللوج يقول إنهم موجودين.
+    wd.sh("adb shell input swipe 540 1400 540 900 300", timeout=60)
+    time.sleep(2)
+    log("صورة بعد النزول: %s" % wd.shot(args.out, "F06_scrolled"))
+    log("اللي على الشاشة بعد النزول: %s" % labels())
     final_labels = [n["label"] for n in wd.nodes(wd.dump_xml())]
     log("اللي على الشاشة في النهاية: %s" % (" | ".join(final_labels)[:400]))
     for needle in COPY_LABELS:
