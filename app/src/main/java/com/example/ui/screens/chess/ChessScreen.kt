@@ -1080,8 +1080,10 @@ fun ChessBoardGridPro(
                         isKingInCheck -> Color(0xFFEF4444) // Red alert for check
                         isSelected -> Color(0xFFF7EC59) // Bright yellow
                         isLastMoveSquare -> if (isLightSquare) Color(0xFFF5F682) else Color(0xFFBACA44) // Chess.com move highlight
-                        isLightSquare -> theme.lightColor
-                        else -> theme.darkColor
+                        // ألوان السطح اللي اتولّد كصورة: عاجي كريمي وكحلي،
+                        // بدل الأخضر القديم اللي كان شكله رسمة.
+                        isLightSquare -> Color(0xFFF1E6D2)
+                        else -> Color(0xFF0B1324)
                     }
 
                     Box(

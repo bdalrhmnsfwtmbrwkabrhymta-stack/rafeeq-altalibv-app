@@ -33,6 +33,39 @@ fun ChessPieceVector(
     val strokeColor = if (isWhite) Color(0xFF1E293B) else Color(0xFFF1F5F9)
     val accentColor = if (isWhite) Color(0xFFE2E8F0) else Color(0xFF475569)
 
+    // القطع الحقيقية اللي اتولّدت كصور (شفافة) بتحل مكان الرسم بالكود.
+    // لو الصورة مش موجودة لأي سبب، بنرجع للرسم القديم بدل ما الشاشة تبقى فاضية.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val assetName = androidx.compose.runtime.remember(piece.color, piece.type) {
+        val set = if (isWhite) "light" else "dark"
+        val name = when (piece.type) {
+            PieceType.PAWN -> "pawn"
+            PieceType.KNIGHT -> "knight"
+            PieceType.BISHOP -> "bishop"
+            PieceType.ROOK -> "rook"
+            PieceType.QUEEN -> "queen"
+            PieceType.KING -> "king"
+        }
+        "chess/${set}_${name}.png"
+    }
+    val bitmap = androidx.compose.runtime.remember(assetName) {
+        runCatching {
+            context.assets.open(assetName).use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream)
+                    .let(androidx.compose.ui.graphics.asImageBitmap)
+            }
+        }.getOrNull()
+    }
+    if (bitmap != null) {
+        androidx.compose.foundation.Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = modifier.fillMaxSize().padding(2.dp)
+        )
+        return
+    }
+
     Canvas(
         modifier = modifier
             .fillMaxSize()
