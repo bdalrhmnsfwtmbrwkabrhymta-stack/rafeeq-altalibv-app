@@ -413,7 +413,6 @@ private fun GamesCenterTopBar(
 }
 
 @Composable
-@Composable
 private fun AllGamesCard(
     title: String,
     subtitle: String,
