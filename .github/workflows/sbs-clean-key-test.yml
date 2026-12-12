@@ -145,6 +145,7 @@ jobs:
             adb exec-out screencap -p > sbs-output/S01_launch.png
             adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -3 | tee sbs-output/focused.txt
             adb logcat -d | grep -iE "AppCheck|FirebaseApp|FATAL|AndroidRuntime" | head -40 | tee sbs-output/logcat.txt || true
+            for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.READ_EXTERNAL_STORAGE android.permission.WRITE_EXTERNAL_STORAGE; do adb shell pm grant com.aistudio.rafiqaltalib.app.chvazy $PERM || true; done
             python3 tools/walk_zajil_download.py --package com.aistudio.rafiqaltalib.app.chvazy --out sbs-output --url "http://127.0.0.1:8099/video.mp4" || true
             grep -q "مكتمل؟ نعم" sbs-output/walk_zajil_download.log && echo "SBS IN-APP DOWNLOAD: PASS" || echo "SBS IN-APP DOWNLOAD: FAIL"
 

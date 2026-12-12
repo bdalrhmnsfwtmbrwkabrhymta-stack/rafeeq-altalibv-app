@@ -138,6 +138,7 @@ jobs:
             adb shell am instrument -w -e zajilBase "$(cat /tmp/zajil-base.txt)" -e class com.hawas.study.rafid.ZajilTwoPassProofTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/two-pass-test.txt
             grep -q "OK (1 test)" /tmp/two-pass-test.txt && echo "TWO-PASS VERDICT: PASS" || echo "TWO-PASS VERDICT: FAIL"
             # وأخيرًا: تحميل من شاشة التطبيق نفسها عبر محرك زاجِل.
+            for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.READ_EXTERNAL_STORAGE android.permission.WRITE_EXTERNAL_STORAGE; do adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $PERM || true; done
             python3 tools/walk_zajil_download.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output --url "$(cat /tmp/zajil-base.txt)/video.mp4" || true
             grep -q "مكتمل؟ نعم" walk-output/walk_zajil_download.log && echo "IN-APP VERDICT: PASS" || echo "IN-APP VERDICT: FAIL"
 
