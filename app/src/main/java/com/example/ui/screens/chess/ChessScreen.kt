@@ -23,6 +23,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -1061,6 +1064,10 @@ fun ChessBoardGridPro(
     lastMove: ChessMove?,
     onSquareClick: (Position) -> Unit
 ) {
+    // الرقعة لازم تتقري زي الشطرنج في كل الدنيا: العمود a على الشمال وh على اليمين،
+    // والصف 8 فوق. الواجهة عربية RTL، فالصفوف كانت بتترسم من اليمين، والنتيجة رقعة
+    // مقلوبة (الملكة على e1 والملك على d1). بنفرض LTR على الرقعة وحدها، مش على الشاشة.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Column(modifier = Modifier.fillMaxSize()) {
         for (displayRow in 0..7) {
             val r = if (isFlipped) 7 - displayRow else displayRow
@@ -1150,5 +1157,6 @@ fun ChessBoardGridPro(
                 }
             }
         }
+    }
     }
 }

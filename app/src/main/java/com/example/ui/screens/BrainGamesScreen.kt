@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -365,12 +366,19 @@ fun BrainGamesScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // عنوان اللغز كان بياخد العرض كله، فشيب التصنيف كان بيتزنق في
+                            // عمود حرف واحد («فيز ياء وم يكان يكا»). الوزن هنا بيسيب
+                            // مساحة حقيقية للشيب، وسطر واحد بلا لف بيحافظ على شكله.
                             Text(
                                 text = currentStage.title,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = currentStage.type.themeColor
+                                color = currentStage.type.themeColor,
+                                modifier = Modifier.weight(1f, fill = false),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = currentStage.type.themeColor.copy(alpha = 0.15f)
@@ -380,6 +388,8 @@ fun BrainGamesScreen(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = currentStage.type.themeColor,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }

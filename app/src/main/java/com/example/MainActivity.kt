@@ -820,7 +820,10 @@ fun MainAppContent(
                                     // كارت كل لعبة في «كل الألعاب» بيفتح لعبته من هنا.
                                     onOpenChess = { currentRoute = "chess" },
                                     onOpenBrainGames = { currentRoute = "brain_games" },
-                                    onOpenClassicGames = { currentRoute = "games" }
+                                    // «أسئلة المنهج» على الكارت معناها امتحان على المنهج،
+                                    // مش صفحة الألعاب الدراسية. كانت بتفتح الـhub
+                                    // («ألعاب المذاكرة والذكاء») والطالب يدور تاني.
+                                    onOpenClassicGames = { currentRoute = "exam_simulator" }
                                 )
                                 com.example.ui.navigation.AppDestination.PLANS -> PlansScreen(
                                     viewModel = mainViewModel,
