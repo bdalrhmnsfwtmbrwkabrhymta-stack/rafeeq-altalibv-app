@@ -486,9 +486,9 @@ service cloud.firestore {
                          isNotBanned() &&
                          isValidId(cohortId) &&
                          isValidId(memberUid) &&
-                         incoming().keys().hasAll(['userId', 'cohortId', 'displayName', 'gradeYear', 'role', 'joinedAt']) &&
+                         incoming().keys().hasAll(['userId', 'cohortId', 'displayName', 'gradeYear', 'joinedAt']) &&
                          incoming().keys().hasOnly(['userId', 'cohortId', 'displayName', 'gradeYear', 'role', 'joinedAt']) &&
-                         incoming().role in ['SUPERVISOR', 'STUDENT'] &&
+                         (!('role' in incoming()) || incoming().role in ['SUPERVISOR', 'STUDENT']) &&
                          isValidCohortMember(incoming(), cohortId, memberUid) &&
                          exists(/databases/$(database)/documents/cohorts/$(cohortId));
 
