@@ -72,6 +72,9 @@ jobs:
           sha256sum /tmp/rotated.apk /tmp/newkey-only.apk | tee /tmp/rotation-sha.txt
 
       - name: What yt-dlp itself says about the test video from the runner
+        # تشخيص فقط: Google بترد على عناوين مراكز البيانات بفحص بوت، وفشل الخطوة
+        # دي مش معناه إن التطبيق فاشل. لازم ما تمنعش خطوة المحاكي اللي بعدها.
+        continue-on-error: true
         run: |
           set -uo pipefail
           python3 -m pip install -q -U yt-dlp 2>&1 | tail -2
