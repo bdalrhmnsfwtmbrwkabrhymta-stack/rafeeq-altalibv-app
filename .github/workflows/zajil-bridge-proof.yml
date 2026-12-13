@@ -127,6 +127,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            adb uninstall com.aistudio.rafiqaltalib.app.tlzqbp || true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm list instrumentation
@@ -141,6 +142,18 @@ jobs:
             for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.READ_EXTERNAL_STORAGE android.permission.WRITE_EXTERNAL_STORAGE; do adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $PERM || true; done
             python3 tools/walk_zajil_download.py --package com.aistudio.rafiqaltalib.app.tlzqbp --out walk-output --url "$(cat /tmp/zajil-base.txt)/video.mp4" || true
             grep -q "مكتمل؟ نعم" walk-output/walk_zajil_download.log && echo "IN-APP VERDICT: PASS" || echo "IN-APP VERDICT: FAIL"
+            # الملف اللي التطبيق حفظه فعلاً: من MediaStore، وبعدها بنسحبه ونتأكد
+            # إنه ملف فيديو سليم يتشغّل — مش بس كارت أخضر على الشاشة.
+            adb shell content query --uri content://media/external/video/media --projection _data:size:duration | tee walk-output/mediastore.txt || true
+            DATA=$(adb shell content query --uri content://media/external/video/media --projection _data | sed -n "s/.*_data=\(.*\)/\1/p" | head -1 | tr -d "\r")
+            echo "saved file: $DATA"
+            if [ -n "$DATA" ]; then
+              adb pull "$DATA" walk-output/saved_output.mp4 || true
+              ffprobe -v error -show_entries format=duration,size,format_name -show_entries stream=codec_type,codec_name -of default=noprint_wrappers=1 walk-output/saved_output.mp4 | tee walk-output/ffprobe.txt || true
+              grep -q "codec_type=video" walk-output/ffprobe.txt && grep -q "codec_type=audio" walk-output/ffprobe.txt && echo "PLAYBACK VERDICT: PASS - saved file has both tracks and probes clean" || echo "PLAYBACK VERDICT: FAIL - saved file missing or unplayable"
+            else
+              echo "PLAYBACK VERDICT: FAIL - no file in MediaStore"
+            fi
 
       - name: Upload the walk frames
         if: always()
