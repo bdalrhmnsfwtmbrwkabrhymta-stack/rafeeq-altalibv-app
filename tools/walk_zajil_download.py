@@ -143,6 +143,13 @@ def main():
     done = bool(saved) and not failed
     log("مكتمل؟ %s (ملفات=%d، فشل=%s)" % ("نعم" if done else "لأ", len(saved), failed))
     dump_engine_logs(args.package, args.out, log)
+    try:
+        device_log = wd.sh("adb logcat -d -v brief | grep -iE 'ZAJIL_TRANSFER_OK|engine failed|falling back'", timeout=90)
+    except Exception as exc:  # noqa: BLE001
+        device_log = "logcat failed: %s" % exc
+    with open(os.path.join(args.out, "zajil_marker.txt"), "w", encoding="utf-8") as fh:
+        fh.write(device_log)
+    log("أثر زاجِل في اللوج: %s" % (device_log.strip()[:600] or "(لا شيء)"))
     wd.write_log(args.out, lines)
     return 0 if done else 1
 

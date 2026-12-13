@@ -136,6 +136,9 @@ class ZajilTransfer(private val context: Context) {
         if (!out.exists() || out.length() <= 0L) {
             throw java.io.IOException("zajil transfer produced an empty file: ${out.absolutePath}")
         }
+        // أثر صريح إن النقل حصل بمحرك زاجِل مش بمحركنا: بيتقرأ من logcat في
+        // الاختبار، عشان «الوايرنج» يبقى مُثبتًا في وقت التشغيل لا في الكود بس.
+        Log.i(TAG, "ZAJIL_TRANSFER_OK id=$id bytes=${out.length()} file=${out.name}")
         return out
     }
 }
