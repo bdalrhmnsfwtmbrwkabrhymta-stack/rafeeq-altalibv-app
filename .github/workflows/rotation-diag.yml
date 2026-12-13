@@ -54,8 +54,13 @@ jobs:
           "$BT/apksigner" rotate --out /tmp/lineage.bin \
             --old-signer --ks debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey \
             --new-signer --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey
-          "$BT/apksigner" sign --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey \
-            --v1-signing-enabled false \
+          # السلسلة لازم تتوقّع بالمفتاحين: v1/v2 بيتكتبوا بالمفتاح الأقدم (عشان
+          # الأجهزة الأقدم من أندرويد 9 تفضل تقبل التحديث)، وv3 بالمفتاح الجديد
+          # ومعاه إثبات التدوير. من غير الأقدم apksigner بيرفض التوقيع.
+          "$BT/apksigner" sign \
+            --ks debug.keystore --ks-pass pass:android --ks-key-alias androiddebugkey \
+            --next-signer \
+            --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey \
             --lineage /tmp/lineage.bin \
             --out /tmp/rotated.apk app/build/outputs/apk/release/app-release.apk
           "$BT/apksigner" sign --ks /tmp/new.jks --ks-pass "pass:$PASS" --ks-key-alias newkey \
