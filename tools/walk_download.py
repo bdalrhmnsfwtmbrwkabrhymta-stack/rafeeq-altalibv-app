@@ -23,7 +23,7 @@ SHEET_BUTTONS = (
 )
 HOME_MARKERS = ("أدوات المذاكرة", "مركز الألعاب", "دفعات", "الرسالة", "المصحف")
 LOGIN_MARKERS = ("تخطي للتجربة", "تسجيل الدخول", "كلمة المرور", "إنشاء حساب جديد")
-DOWNLOAD_DIRS = ("/sdcard/Download/رسالة", "/sdcard/Download/Rasala", "/sdcard/Download")
+DOWNLOAD_DIRS = ("/sdcard/Download/رسالة/Video", "/sdcard/Download/رسالة", "/sdcard/Download/Rasala", "/sdcard/Download")
 
 
 def sh(cmd, timeout=120):

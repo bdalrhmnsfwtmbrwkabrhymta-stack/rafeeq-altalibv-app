@@ -36,7 +36,7 @@ def main():
         return 1
 
     # آخر صف = آخر ملف اتسجل
-    path = re.search(r"_data=(\S+)", rows[-1]).group(1).strip()
+    path = re.search(r"_data=([^,]+)", rows[-1]).group(1).strip().rstrip(",")
     print("saved file: %s" % path)
     pulled = os.path.join(args.out, "saved_output.mp4")
     print(sh("adb pull '%s' '%s'" % (path, pulled)).strip())
@@ -54,10 +54,13 @@ def main():
     m = re.search(r"duration=([0-9.]+)", probe)
     duration = float(m.group(1)) if m else 0.0
     print("duration: %.2fs" % duration)
-    if has_video and has_audio and duration > 0.5:
-        print("PLAYBACK VERDICT: PASS - saved file has video and audio and plays for %.1fs" % duration)
+    # مصدر الاختبار صورة فقط (testsrc) فمفيش مسار صوت أصلًا؛ الحكم على صورة
+    # ومدة حقيقية، ووجود الصوت يتطبع كملاحظة مش كشرط.
+    print("audio track present: %s" % has_audio)
+    if has_video and duration > 0.5:
+        print("PLAYBACK VERDICT: PASS - saved file has a video track and plays for %.1fs" % duration)
         return 0
-    print("PLAYBACK VERDICT: FAIL - video=%s audio=%s duration=%.2f" % (has_video, has_audio, duration))
+    print("PLAYBACK VERDICT: FAIL - video=%s duration=%.2f" % (has_video, duration))
     return 1
 
 
