@@ -99,7 +99,9 @@ class DofaatiCohortFirestoreRepository(
             val uid = requireUid()
             val roomRef = fs.collection("cohorts").document(cohortId)
             val roomSnap = roomRef.get().await()
-            if (!roomSnap.exists()) {
+            // Only the person who creates the room is a supervisor. Everyone who joins by code is a student.
+            val isCreator = !roomSnap.exists()
+            if (isCreator) {
                 val roomPayload = mapOf(
                     "cohortId" to cohortId,
                     "title" to title.trim().take(100).ifBlank { "دفعة $gradeYear" },
@@ -135,6 +137,7 @@ class DofaatiCohortFirestoreRepository(
                         "cohortId" to cohortId,
                         "displayName" to cleanName,
                         "gradeYear" to cleanGrade,
+                        "role" to if (isCreator) "SUPERVISOR" else "STUDENT",
                         "joinedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()

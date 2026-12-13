@@ -33,6 +33,16 @@ class ZajilTransfer(private val context: Context) {
         @Volatile
         var enabled: Boolean = true
 
+        /**
+         * مراقبة التوقف: زاجِل بيسيب الاتصال مفتوح من غير ما يبعت بايتات،
+         * والمستخدم بيشوف «0 كيلو/ث» لساعات. القديم كان مستني لحد 6 ساعات
+         * (سقف عملي) فمكانش فيه أي إشارة. دلوقتي لو مفيش تقدّم خالص بنوقف
+         * النقل ونرمي استثناء، والمسار اللي فوق بيرجع لمحركنا اللي عنده
+         * watchdog بتاعه.
+         */
+        private const val FIRST_BYTE_GRACE_MS = 45_000L
+        private const val STALL_AFTER_BYTES_MS = 20_000L
+
         fun isEnabled(): Boolean = enabled
 
         /** زاجِل بياخد User-Agent وCookies وReferer فقط، مش أي هيدر. */
@@ -62,15 +72,20 @@ class ZajilTransfer(private val context: Context) {
         @Volatile var stateFile: String? = null
         @Volatile var failure: String? = null
         @Volatile var total: Long = 0L
+        @Volatile var lastDone: Long = 0L
+        @Volatile var lastProgressAt: Long = System.currentTimeMillis()
 
         override fun started(id: Long, file: String, stateFile: String, total: ULong?, from: ULong) {
             this.file = File(file)
             this.stateFile = stateFile
+            this.lastProgressAt = System.currentTimeMillis()
             if (total != null) this.total = total.toLong()
         }
 
         override fun progress(id: Long, done: ULong, total: ULong?) {
             if (total != null && total.toLong() > 0L) this.total = total.toLong()
+            this.lastDone = done.toLong()
+            this.lastProgressAt = System.currentTimeMillis()
             onProgress(done.toLong(), this.total)
         }
 
@@ -126,6 +141,14 @@ class ZajilTransfer(private val context: Context) {
             if (System.currentTimeMillis() > deadline) {
                 downloads.pause(id)
                 throw java.io.IOException("zajil transfer exceeded the practical time limit")
+            }
+            val idleMs = System.currentTimeMillis() - bridge.lastProgressAt
+            val idleLimit = if (bridge.lastDone > 0L) STALL_AFTER_BYTES_MS else FIRST_BYTE_GRACE_MS
+            if (idleMs > idleLimit) {
+                runCatching { downloads.pause(id) }
+                throw java.io.IOException(
+                    "zajil transfer stalled: no progress for ${idleMs / 1000}s at ${bridge.lastDone} bytes"
+                )
             }
         }
 
