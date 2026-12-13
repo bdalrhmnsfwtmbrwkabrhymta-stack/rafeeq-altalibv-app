@@ -73,7 +73,7 @@ jobs:
           grep -rh "^package " "$GITHUB_WORKSPACE/app/src/main/java" --include=*.kt | sort -u || true
 
       - name: Build the debug APK and the test APK
-        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace --no-daemon
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest -PwithX86_64 --stacktrace --no-daemon
 
       - name: Make real media for the two-pass proof
         run: |

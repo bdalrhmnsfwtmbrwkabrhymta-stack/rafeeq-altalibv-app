@@ -76,7 +76,7 @@ jobs:
       - name: Build the release APK with the new key
         run: |
           set -euo pipefail
-          gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-sbs.log || {
+          gradle :app:assembleRelease -PwithX86_64 --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-sbs.log || {
             echo "SBS BUILD: FAIL"
             grep -E "^e: |error:|What went wrong|Execution failed|> Task .*FAILED|Caused by:|R8|Missing class" /tmp/gradle-sbs.log | head -60 || true
             exit 1

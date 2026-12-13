@@ -90,13 +90,19 @@ android {
         "**/libaria2c*.so",
         "**/libffprobe*.so"
       )
+      // الاستثناء ده بيوفّر حجم في النسخة اللي بتوصل للمستخدم، بس ثمنه إن
+      // محاكي الـCI (x86_64) بيبقى من غير libffmpeg.so/libffprobe.so، فأي دمج
+      // عليه بيفشل برسالة FFmpeg مش لأن الكود غلط. الاختبارات بتبني بـ
+      // -PwithX86_64 عشان المكتبات تبقى موجودة على نفس معمارية المحاكي.
       excludes += setOf(
         "**/armeabi-v7a/**",
         "**/x86/**",
-        "**/x86_64/**",
         "**/mips/**",
         "**/mips64/**"
       )
+      if (!project.hasProperty("withX86_64")) {
+        excludes += "**/x86_64/**"
+      }
     }
     resources {
       excludes += setOf(

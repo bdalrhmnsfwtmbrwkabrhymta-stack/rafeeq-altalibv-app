@@ -69,7 +69,7 @@ jobs:
       - name: Build the release APK
         run: |
           set -euo pipefail
-          gradle :app:assembleRelease :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-release.log || {
+          gradle :app:assembleRelease :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-release.log || {
             echo "RELEASE BUILD: FAIL"
             grep -E "^e: |error:|What went wrong|Execution failed|> Task .*FAILED|Caused by:|R8|Missing class" /tmp/gradle-release.log | head -60 || true
             exit 1
