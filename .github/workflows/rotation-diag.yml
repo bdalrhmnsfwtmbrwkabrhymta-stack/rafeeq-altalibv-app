@@ -119,7 +119,9 @@ jobs:
             adb shell pm list packages | grep rafiqaltalib | tee diag-output/packages-after.txt
             adb shell ls -l /data/data/com.aistudio.rafiqaltalib.app.tlzqbp/databases | tee diag-output/db-after.txt
             adb shell "md5sum /data/data/com.aistudio.rafiqaltalib.app.tlzqbp/databases/*" | tee -a diag-output/db-after.txt
-            diff <(grep -v total diag-output/db-before.txt) <(grep -v total diag-output/db-after.txt) >/dev/null && echo "ROTATION DATA: PASS - same database, byte for byte" || echo "ROTATION DATA: FAIL - the database changed or vanished"
+            grep -v total diag-output/db-before.txt > /tmp/db-before.txt
+            grep -v total diag-output/db-after.txt > /tmp/db-after.txt
+            cmp -s /tmp/db-before.txt /tmp/db-after.txt && echo "ROTATION DATA: PASS - same database, byte for byte" || echo "ROTATION DATA: FAIL - the database changed or vanished"
             grep -q "^Success" diag-output/rotated-install.txt && echo "ROTATION INSTALL: PASS - installed over the old app" || echo "ROTATION INSTALL: FAIL"
             grep -qE "INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match" diag-output/control-install.txt && echo "ROTATION CONTROL: PASS - a new key alone is refused" || echo "ROTATION CONTROL: INCONCLUSIVE"
             adb logcat -c
