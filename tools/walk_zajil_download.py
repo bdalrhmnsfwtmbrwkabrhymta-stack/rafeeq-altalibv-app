@@ -134,11 +134,36 @@ def main():
             break
 
     log("صورة النهاية: %s" % wd.shot(args.out, "Z99_final"))
-    log("ملفات على الجهاز: %s" % wd.media_files())
+    saved = wd.media_files()
+    log("ملفات على الجهاز: %s" % saved)
     final = labels()
-    log("مكتمل؟ %s" % ("نعم" if ("مكتمل" in final or "اكتمل" in final) else "لأ"))
+    # تبويب «مكتملة» موجود على الشاشة دايمًا، فالحكم على وجود ملف محفوظ فعلًا
+    # وعلى غياب شرط الفشل — مش على كلمة في الشاشة.
+    failed = "فشل" in final or "خطأ" in final or "تعذر" in final
+    done = bool(saved) and not failed
+    log("مكتمل؟ %s (ملفات=%d، فشل=%s)" % ("نعم" if done else "لأ", len(saved), failed))
+    dump_engine_logs(args.package, args.out, log)
     wd.write_log(args.out, lines)
     return 0 if done else 1
+
+
+def dump_engine_logs(package, out, log):
+    """يسحب سجل المحرك اللي التطبيق بيكتبه على الجهاز (files/download-logs)."""
+    try:
+        names = wd.sh("adb shell run-as %s ls files/download-logs" % package, timeout=60)
+    except Exception as exc:  # noqa: BLE001
+        log("مش قادر أقرأ سجلات المحرك: %s" % exc)
+        return
+    for name in [n.strip() for n in names.splitlines() if n.strip()]:
+        if not name.endswith(".log"):
+            continue
+        body = wd.sh("adb shell run-as %s cat files/download-logs/%s" % (package, name), timeout=60)
+        path = os.path.join(out, "engine_%s" % name)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(body)
+        log("سجل المحرك %s:" % name)
+        for line in body.splitlines()[-25:]:
+            log("  | %s" % line)
 
 
 if __name__ == "__main__":
