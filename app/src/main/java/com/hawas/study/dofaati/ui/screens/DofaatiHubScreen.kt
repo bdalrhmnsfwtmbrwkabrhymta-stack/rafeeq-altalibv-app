@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.AutoSizeText
 import com.example.ui.theme.ReadexProFontFamily
 import com.hawas.study.dofaati.DofaatiViewModel
+import com.hawas.study.dofaati.JoinByCodeResult
 import com.hawas.study.dofaati.models.DofaatiBatch
 import com.hawas.study.dofaati.models.DofaatiRoute
 import com.hawas.study.dofaati.models.DofaatiScheduleEvent
@@ -1255,10 +1256,11 @@ private fun ExamActionSuiteRow(
 @Composable
 private fun JoinByCodeDialog(
     previewLookup: (String) -> Pair<String, String>?,
-    onRequestJoin: (String) -> Unit,
+    onRequestJoin: (String) -> JoinByCodeResult,
     onDismiss: () -> Unit
 ) {
     var codeInput by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf<String?>(null) }
     val cleanDigits = codeInput.filter { it.isDigit() }.take(8)
     val matchedBatch = remember(cleanDigits) {
         if (cleanDigits.length == 8) previewLookup(cleanDigits) else null
@@ -1337,11 +1339,34 @@ private fun JoinByCodeDialog(
                         }
                     }
                 }
+                notice?.let { message ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = DofaatiColors.RoyalBlueSoft,
+                        border = BorderStroke(1.dp, DofaatiColors.RoyalBlueTint)
+                    ) {
+                        Text(
+                            text = message,
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 12.5.sp,
+                            color = DofaatiColors.NavyInk,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onRequestJoin(cleanDigits) },
+                onClick = {
+                    when (onRequestJoin(cleanDigits)) {
+                        JoinByCodeResult.ALREADY_IN_BATCH -> {
+                            notice = "الكود ده بتاع دفعتك، وانت عضو فيها بالفعل."
+                        }
+                        else -> onDismiss()
+                    }
+                },
                 enabled = cleanDigits.length == 8 && matchedBatch != null,
                 colors = ButtonDefaults.buttonColors(containerColor = DofaatiColors.RoyalBlue),
                 modifier = Modifier.testTag("btn_confirm_join_request")

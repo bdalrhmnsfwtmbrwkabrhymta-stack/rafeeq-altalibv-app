@@ -54,6 +54,9 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
+/** نتيجة محاولة الانضمام بكود، عشان الشاشة تعرف تقفل ولا تفضل فاتحة برسالة. */
+enum class JoinByCodeResult { JOINED, REQUEST_SENT, ALREADY_IN_BATCH, CODE_NOT_FOUND }
+
 class DofaatiViewModel(application: Application) : AndroidViewModel(application) {
 
     private val appContext: Context = application.applicationContext
@@ -363,15 +366,26 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         return existing.name to existing.adminName
     }
 
-    fun requestJoinByCode(rawCode: String, note: String = "") {
+    fun requestJoinByCode(rawCode: String, note: String = ""): JoinByCodeResult {
         val normalized = normalizeBatchCode(rawCode)
         val existing = batches.value.firstOrNull { it.code.replace(" ", "") == normalized }
         if (existing == null) {
-            _statusBannerMessage.value = "لا توجد دفعة مطابقة للكود ($normalized)"
-            return
+            _statusBannerMessage.value = "مفيش دفعة بالكود ده. راجع الـ 8 أرقام مع اللي باعتهالك."
+            return JoinByCodeResult.CODE_NOT_FOUND
         }
         val studentName = _currentUserName.value.ifBlank { "طالب" }
+        // الكود بتاع دفعة هو عضو فيها بالفعل: الحالة اللي بيقابلها المشرف كل يوم.
+        // قبل كده كان بيتبعت طلب انضمام لنفسه أو بيتضاف عضو مكرر، والشاشة كانت
+        // بتقفل من غير أي كلمة.
+        val alreadyIn = batchMembers.value.any {
+            it.batchId == existing.id && it.name.trim() == studentName.trim()
+        }
+        if (alreadyIn) {
+            _statusBannerMessage.value = "الكود ده بتاع دفعتك «${existing.name}» — انت عضو فيها بالفعل."
+            return JoinByCodeResult.ALREADY_IN_BATCH
+        }
         val timeLabel = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date())
+        val result = if (existing.requireApproval) JoinByCodeResult.REQUEST_SENT else JoinByCodeResult.JOINED
         viewModelScope.launch(Dispatchers.IO) {
             if (existing.requireApproval) {
                 val req = DofaatiJoinRequest(
@@ -402,6 +416,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
         }
+        return result
     }
 
     // Screen 3: Real Chat & Admin Actions
