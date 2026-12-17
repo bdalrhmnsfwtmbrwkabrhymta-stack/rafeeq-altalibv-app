@@ -462,8 +462,11 @@ fun DofaatiHubScreen(
         JoinByCodeDialog(
             previewLookup = { code -> viewModel.previewBatchByCode(code) },
             onRequestJoin = { code ->
-                viewModel.requestJoinByCode(code)
-                showJoinCodeDialog = false
+                val result = viewModel.requestJoinByCode(code)
+                if (result == JoinByCodeResult.JOINED || result == JoinByCodeResult.REQUEST_SENT) {
+                    showJoinCodeDialog = false
+                }
+                result
             },
             onDismiss = { showJoinCodeDialog = false }
         )
