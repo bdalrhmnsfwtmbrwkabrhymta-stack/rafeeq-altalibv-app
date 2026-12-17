@@ -1,0 +1,71 @@
+name: Release only
+
+# Temporary: builds just the release APK on the removal branch and publishes it.
+on:
+  push:
+    branches:
+      - chore/remove-risala-downloader
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-only-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_PATH: ./debug.keystore
+      STORE_PASSWORD: android
+      KEY_ALIAS: androiddebugkey
+      KEY_PASSWORD: android
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Show the signing key in use
+        run: |
+          set -euo pipefail
+          "${JAVA_HOME}/bin/keytool" -list -v -keystore "$KEYSTORE_PATH" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:" || true
+
+      - name: Build release APK
+        run: gradle :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Verify the built APK
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          ls -l "$APK"
+          BT="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | head -20
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|minSdkVersion|native-code" || true
+
+      - name: Publish the APK as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          NAME="rafeeq-altalibv-app-release-build-${GITHUB_RUN_NUMBER}.apk"
+          cp "$APK" "${RUNNER_TEMP}/${NAME}"
+          sha256sum "${RUNNER_TEMP}/${NAME}"
+          TAG="release-apk-build-${GITHUB_RUN_NUMBER}-1"
+          gh release create "$TAG" "${RUNNER_TEMP}/${NAME}" \
+            --title "Release APK Build #${GITHUB_RUN_NUMBER}" \
+            --notes "Removal branch build, signed with the repository keystore, versionCode $((GITHUB_RUN_NUMBER + 210))." \
+            --target "$GITHUB_SHA" \
+            --repo "$GITHUB_REPOSITORY"
