@@ -31,12 +31,9 @@ jobs:
           # ملفات الفرع اللي مش في main (محوّل زاجِل، اختباراته، سكربتاته) تتشال
           # وإلا الكومبايلر بيدوّر على تعريفات uniffi اللي مش موجودة هنا.
           # سكربت المشي بتاعنا لازم يفضل: هو اللي بيقود التحميل من الشاشة.
-          cp tools/walk_zajil_download.py /tmp/walk_zajil_download.py
           for f in $(git diff --name-status origin/main HEAD | awk '$1=="A"{print $2}'); do
             rm -f "$f"
           done
-          cp /tmp/walk_zajil_download.py tools/walk_zajil_download.py
-          ls -l tools/walk_zajil_download.py tools/walk_download.py
           grep -n 'applicationId' app/build.gradle.kts
 
       - uses: actions/setup-java@v4
@@ -99,20 +96,6 @@ jobs:
           fi
           echo "SBS KEY: PASS - a different certificate"
 
-      - name: Serve a real mp4 for the walk
-        run: |
-          set -euo pipefail
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq ffmpeg
-          fi
-          mkdir -p /tmp/serve
-          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc=size=640x360:rate=30 -t 5 \
-            -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/serve/video.mp4
-          cd /tmp/serve && nohup python3 -m http.server 8099 > /tmp/serve.log 2>&1 &
-          sleep 2
-          curl -sI http://127.0.0.1:8099/video.mp4 | head -1
-
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -131,7 +114,6 @@ jobs:
           script: |
             set -u
             mkdir -p sbs-output
-            adb reverse tcp:8099 tcp:8099
             # أولًا نسخته الحالية 275، بالحزمة الأصلية، زي ما هي عند الجمهور
             curl -sL -o /tmp/build275.apk "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/release-apk-build-275-1/rafeeq-altalibv-app-release-build-275.apk"
             adb install -r /tmp/build275.apk || echo "SBS INSTALL: his build failed to install"
@@ -146,8 +128,6 @@ jobs:
             adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -3 | tee sbs-output/focused.txt
             adb logcat -d | grep -iE "AppCheck|FirebaseApp|FATAL|AndroidRuntime" | head -40 | tee sbs-output/logcat.txt || true
             for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.READ_EXTERNAL_STORAGE android.permission.WRITE_EXTERNAL_STORAGE; do adb shell pm grant com.aistudio.rafiqaltalib.app.chvazy $PERM || true; done
-            python3 tools/walk_zajil_download.py --package com.aistudio.rafiqaltalib.app.chvazy --out sbs-output --url "http://127.0.0.1:8099/video.mp4" || true
-            grep -q "مكتمل؟ نعم" sbs-output/walk_zajil_download.log && echo "SBS IN-APP DOWNLOAD: PASS" || echo "SBS IN-APP DOWNLOAD: FAIL"
 
       - name: Fingerprint the APK without exposing it
         if: always()

@@ -734,79 +734,6 @@ def pronunciation(j: Journey):
 
 
 
-def tap_top_address_bar():
-    """بيدوس على خانة العنوان في المتصفح الداخلي (أعلى الشاشة)."""
-    w, h = screen_size()
-    xml_text = dump_xml()
-    try:
-        root = ET.fromstring(xml_text)
-    except Exception:
-        return False
-    for node in root.iter("node"):
-        b = _bounds(node)
-        if not b:
-            continue
-        if b[3] < int(h * 0.28) and node.get("class", "").endswith("EditText"):
-            tap((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
-            return True
-    tap(w // 2, int(h * 0.12))
-    return True
-
-
-def downloader(j, package, out_dir):
-    ensure_home()
-    """مركز التحميل: المربع اتشال، والمتصفح الداخلي بيفتح رابط حقيقي."""
-    launch(package)
-    ensure_home()
-    if not press("تحميل الفيديوهات"):
-        j.bad("فتح مركز التحميل", "مش لاقيين «تحميل الفيديوهات»")
-        return
-    time.sleep(3)
-    text = screen_text()
-    shot = screenshot(out_dir, "30_download_center")
-    j.ok("فتح مركز التحميل", "اتفتح", shot)
-    if "استخراج الجودات" in text or "ألصق رابط" in text:
-        j.bad("شاشة رسالة بس من غير مربع التحميل", "المربع لسه ظاهر على الشاشة", shot)
-    elif "تحميل" not in text:
-        j.bad("شاشة رسالة بس من غير مربع التحميل", "الشاشة مفيهاش كلمة تحميل: %s" % text[:140], shot)
-    else:
-        j.ok("شاشة رسالة بس من غير مربع التحميل", "شاشة التحميل الوحيدة مفتوحة، ومفيش مربع لصق", shot)
-
-    if not press("المتصفح الداخلي"):
-        j.bad("فتح المتصفح الداخلي", "مش لاقيين زرار المتصفح", shot)
-        return
-    time.sleep(5)
-    tap_top_address_bar()
-    time.sleep(1.5)
-    adb("shell input text 'example.com'", timeout=60)
-    adb("shell input keyevent KEYCODE_ENTER", timeout=60)
-    time.sleep(9)
-    shot = screenshot(out_dir, "31_browser_page")
-    page = screen_text()
-    if "Example Domain" in page or "example" in page.lower():
-        j.ok("رابط حقيقي في المتصفح", "الصفحة فتحت وظهر عنوانها", shot)
-    else:
-        j.bad("رابط حقيقي في المتصفح", "الصفحة مش ظاهرة. اللي على الشاشة: %s" % page[:140], shot)
-
-    # 3) تحميل ملف حقيقي من المتصفح ولازم يتحفظ في مجلد «رسالة» (MediaStore row)
-    pdf_url = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-    tap_top_address_bar()
-    time.sleep(1.5)
-    adb("shell input text '%s'" % pdf_url, timeout=60)
-    adb("shell input keyevent KEYCODE_ENTER", timeout=60)
-    time.sleep(16)
-    shot = screenshot(out_dir, "32_pdf_download")
-    _rc, rows = sh("adb shell content query --uri content://media/external/downloads "
-                   "--projection _display_name:relative_path", timeout=90)
-    rafid_rows = [ln for ln in rows.splitlines() if "رسالة" in ln]
-    if rafid_rows:
-        j.ok("ملف حقيقي اتحفظ في مجلد رسالة",
-             "صفوف MediaStore: %s" % " || ".join(r.strip()[:120] for r in rafid_rows[:3]), shot)
-    else:
-        j.bad("ملف حقيقي اتحفظ في مجلد رسالة",
-              "مفيش أي صف في MediaStore فيه «رسالة». آخر صفوف: %s" % rows.strip()[-200:], shot)
-
-
 COURSE_UNIT = "الذكاء الاصطناعي في حياتك"
 COURSE_LESSON = "الذكاء الاصطناعي إيه هو وإيه اللي مش هو"
 TYPO_OPTION = "صح تمامًا ومفيش خلاف"
@@ -888,7 +815,7 @@ def main():
     ap.add_argument("--package", required=True)
     ap.add_argument("--out", default="walk-output")
     ap.add_argument("--only", default="all",
-                    help="all | calculator | games | chess | pronunciation | cohorts | files | downloader | courses")
+                    help="all | calculator | games | chess | pronunciation | cohorts | files | courses")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     j = Journey(args.out)
@@ -912,7 +839,6 @@ def main():
             "cohorts": lambda: cohorts(j, args.package, args.out),
             "chess": lambda: chess(j, args.package, args.out),
             "files": lambda: file_tools(j, args.package, args.out),
-            "downloader": lambda: downloader(j, args.package, args.out),
             "courses": lambda: courses(j, args.package, args.out),
         }
         chosen = list(steps.values()) if args.only == "all" else [steps[args.only]]

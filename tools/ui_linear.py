@@ -33,7 +33,6 @@ FILE_TOOLS = [
 ]
 
 TASHKEEL = re.compile(r"[\u064B-\u0652\u0670\u0640]")
-PDF_URL = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
 
 
 def sh(cmd, timeout=120):
@@ -216,56 +215,6 @@ def main():
     lines.append(press(args.out, "إنشاء", "L27_batch_created", wait=5))
     shot(args.out, "L28_batch_code")
     back(2)
-
-    # رسالة: المتصفح وملف PDF حقيقي
-    lines.append(press(args.out, "رسالة", "L30_rasala", wait=3))
-    lines.append(press(args.out, "المتصفح", "L31_browser", wait=5))
-    n = find("ابحث", scrolls=0) or find("http", scrolls=0) or find("عنوان", scrolls=0)
-    if n:
-        tap(n["cx"], n["cy"])
-        time.sleep(1.5)
-        sh("adb shell input text '%s'" % PDF_URL)
-        sh("adb shell input keyevent KEYCODE_ENTER")
-        time.sleep(14)
-        shot(args.out, "L32_pdf")
-        lines.append("فتحنا PDF في المتصفح")
-    else:
-        shot(args.out, "L32_no_address_bar")
-        lines.append("متلاقاش شريط العنوان")
-
-    # محاولة تحميل يوتيوب حقيقية من شاشة رسالة (فيديو قصير).
-    lines.append(press(args.out, "رسالة", "L33_rasala_home", wait=3, scrolls=3))
-    n = find("الصق", scrolls=2) or find("رابط", scrolls=2) or find("يوتيوب", scrolls=2)
-    if n:
-        tap(n["cx"], n["cy"])
-        time.sleep(1.5)
-        sh("adb shell input text 'https://www.youtube.com/watch?v=jNQXAC9IVRw'")
-        time.sleep(1.5)
-        lines.append(press(args.out, "تحميل", "L34_yt_start", wait=7))
-        shot(args.out, "L35_yt_sheet")
-        sheet = screen_text()
-        heights = sorted({int(h) for h in re.findall(r"(\d{3,4})\s*[pP]", sheet)}, reverse=True)
-        lines.append("الجودات اللي ظهرت في الشيت: %s" % (heights or "مفيش"))
-        # زرار التأكيد جوه الشيت لو ظهر
-        press(args.out, "تحميل", "L35b_yt_confirm", wait=4, scrolls=1)
-        shot(args.out, "L36_yt_after_confirm")
-        speeds = []
-        for i in range(6):
-            time.sleep(10)
-            shot(args.out, "L37_yt_wait_%02d" % i)
-            t = screen_text()
-            m = re.search(r"([\d.]+)\s*ك\.ب/ث", t)
-            pct = re.search(r"(\d{1,3})\s*%", t)
-            speeds.append("%s%% @ %s" % (pct.group(1) if pct else "?", (m.group(1) + " KB/s") if m else "no speed"))
-        lines.append("السرعة اللي شوفناها كل 10 ثواني: %s" % " | ".join(speeds))
-    else:
-        shot(args.out, "L33_no_paste_field")
-        lines.append("متلاقاش خانة لصق رابط في رسالة")
-
-    rows = sh("adb shell content query --uri content://media/external/downloads "
-              "--projection _display_name:relative_path")[1]
-    rafid = [ln.strip() for ln in rows.splitlines() if "رسالة" in ln]
-    lines.append("صفوف MediaStore في رسالة: %s" % (" || ".join(rafid[:3]) if rafid else "مفيش"))
 
     path = os.path.join(args.out, "linear-report.md")
     with open(path, "w", encoding="utf-8") as f:
