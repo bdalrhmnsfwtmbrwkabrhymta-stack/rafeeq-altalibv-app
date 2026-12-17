@@ -61,7 +61,7 @@
     </queries>
 
     <application
-        android:name="com.example.download.HawasApplication"
+        android:name="com.example.HawasApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:extractNativeLibs="true"
@@ -115,18 +115,6 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.RafiqAlTalib" />
 
-        <!-- Rafid External Share Receiver (YouTube / Pinterest / TikTok / Study Links) -->
-        <activity
-            android:name="com.hawas.study.rafid.ShareReceiverActivity"
-            android:exported="true"
-            android:label="@string/rafid_share_label"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
 
         <!-- Receivers for Alarms and Boot -->
         <receiver
@@ -227,12 +215,6 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <service
-            android:name="com.example.download.service.DownloadForegroundService"
-            android:directBootAware="true"
-            android:exported="false"
-            android:stopWithTask="false"
-            android:foregroundServiceType="dataSync" />
 
         <service
             android:name="com.example.studytools.timer.StudyTimerForegroundService"
@@ -317,20 +299,7 @@
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name="com.example.download.service.DownloadBootReceiver"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
-        <receiver
-            android:name="com.example.download.service.DownloadNotificationActionReceiver"
-            android:enabled="true"
-            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

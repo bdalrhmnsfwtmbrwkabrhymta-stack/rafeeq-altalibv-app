@@ -1,4 +1,4 @@
-package com.example.download
+package com.example
 
 import android.app.Application
 import android.os.Looper
@@ -46,21 +46,6 @@ class HawasApplication : Application() {
             }
 
             if (unlocked) {
-                runCatching {
-                    SmartDownloadManager.getInstance(appCtx).resumeInterruptedOnStartup()
-                }.onFailure {
-                    Log.w("HawasApplication", "SmartDownloadManager startup resume skipped: ${it.message}")
-                }
-                runCatching {
-                    com.hawas.study.rafid.worker.DownloadQueueManager.resumeInterruptedOnStartup(appCtx)
-                }.onFailure {
-                    Log.w("HawasApplication", "DownloadQueueManager startup resume skipped: ${it.message}")
-                }
-                runCatching {
-                    SmartDownloadManager.getInstance(appCtx).cleanOrphanTempFiles()
-                }.onFailure {
-                    Log.w("HawasApplication", "Download temp cleanup skipped: ${it.message}")
-                }
             }
         }
     }

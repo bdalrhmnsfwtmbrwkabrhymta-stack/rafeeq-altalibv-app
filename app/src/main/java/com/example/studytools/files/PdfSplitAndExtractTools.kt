@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -553,7 +553,7 @@ internal fun SplitPdfToolScreen(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "جاري تقسيم الملف وحفظ الأجزاء في Download/${StorageHelper.APP_FOLDER_NAME}...",
+                                    text = "جاري تقسيم الملف وحفظ الأجزاء في Download/${FileStorage.APP_FOLDER_NAME}...",
                                     fontFamily = AlexandriaFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.sp,
@@ -656,7 +656,7 @@ internal fun SplitPdfToolScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     val sizeLabel = if (selectedFileSize > 0L) {
-                                        StorageHelper.formatBytes(selectedFileSize)
+                                        FileStorage.formatBytes(selectedFileSize)
                                     } else {
                                         "حجم غير معروف"
                                     }
@@ -1235,7 +1235,7 @@ internal fun ExtractPagesPdfToolScreen(
                                         )
                                         val subMsg = if (outcome.savedFiles.size == 1) {
                                             val f = outcome.savedFiles.first()
-                                            "${f.displayPath} (${StorageHelper.formatBytes(f.sizeBytes)})"
+                                            "${f.displayPath} (${FileStorage.formatBytes(f.sizeBytes)})"
                                         } else {
                                             "المسار: ${outcome.folderDisplayPath}"
                                         }
@@ -1357,7 +1357,7 @@ internal fun ExtractPagesPdfToolScreen(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "جاري استخراج الصفحات وحفظها في Download/${StorageHelper.APP_FOLDER_NAME}...",
+                                    text = "جاري استخراج الصفحات وحفظها في Download/${FileStorage.APP_FOLDER_NAME}...",
                                     fontFamily = AlexandriaFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.sp,
@@ -1465,7 +1465,7 @@ internal fun ExtractPagesPdfToolScreen(
                                         "$totalPages صفحة"
                                     }
                                     val sizeSuffix = if (selectedFileSize > 0L) {
-                                        " • ${StorageHelper.formatBytes(selectedFileSize)}"
+                                        " • ${FileStorage.formatBytes(selectedFileSize)}"
                                     } else {
                                         ""
                                     }
@@ -1827,7 +1827,7 @@ private fun executeSplitPdfPlansToResala(
         Result.success(
             SavedPdfBatchOutcome(
                 savedFiles = savedFiles,
-                folderDisplayPath = "Download/${StorageHelper.APP_FOLDER_NAME}"
+                folderDisplayPath = "Download/${FileStorage.APP_FOLDER_NAME}"
             )
         )
     } catch (t: Throwable) {
@@ -1916,7 +1916,7 @@ private fun executeExtractPagesToResala(
         Result.success(
             SavedPdfBatchOutcome(
                 savedFiles = savedFiles,
-                folderDisplayPath = "Download/${StorageHelper.APP_FOLDER_NAME}"
+                folderDisplayPath = "Download/${FileStorage.APP_FOLDER_NAME}"
             )
         )
     } catch (t: Throwable) {
@@ -1939,7 +1939,7 @@ internal fun openResalaDownloadsFolder(
         } else {
             Toast.makeText(
                 context,
-                "تم الحفظ في Download/${StorageHelper.APP_FOLDER_NAME}",
+                "تم الحفظ في Download/${FileStorage.APP_FOLDER_NAME}",
                 Toast.LENGTH_SHORT
             ).show()
         }

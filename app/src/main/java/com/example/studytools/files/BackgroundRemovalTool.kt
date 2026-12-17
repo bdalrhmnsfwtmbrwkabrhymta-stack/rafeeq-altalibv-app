@@ -37,7 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -518,7 +518,7 @@ internal fun BackgroundRemovalToolScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "حجم الملف: ${StorageHelper.formatBytes(outcome.savedFile.sizeBytes)} • نسبة التفريغ: ${outcome.removedPercent}%",
+                                                text = "حجم الملف: ${FileStorage.formatBytes(outcome.savedFile.sizeBytes)} • نسبة التفريغ: ${outcome.removedPercent}%",
                                                 fontFamily = AlexandriaFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.5.sp,
@@ -868,8 +868,8 @@ internal fun BackgroundRemovalToolScreen(
                                                 Spacer(modifier = Modifier.height(3.dp))
                                                 val metaLine = when {
                                                     isLoadingSource -> "جاري تحميل الصورة وفحص الحواف..."
-                                                    originalWidthPx > 0 -> "${StorageHelper.formatBytes(selectedFileSize)} • الأبعاد: ${originalWidthPx}×${originalHeightPx} بكسل"
-                                                    else -> StorageHelper.formatBytes(selectedFileSize)
+                                                    originalWidthPx > 0 -> "${FileStorage.formatBytes(selectedFileSize)} • الأبعاد: ${originalWidthPx}×${originalHeightPx} بكسل"
+                                                    else -> FileStorage.formatBytes(selectedFileSize)
                                                 }
                                                 Text(
                                                     text = metaLine,

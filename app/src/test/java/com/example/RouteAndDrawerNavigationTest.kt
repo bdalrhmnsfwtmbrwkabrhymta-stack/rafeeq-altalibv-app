@@ -193,7 +193,6 @@ class RouteAndDrawerNavigationTest {
             "quran" to AppDestination.QURAN,
             "prayer" to AppDestination.PRAYER,
             "ai" to AppDestination.AI,
-            "rafid" to AppDestination.RAFID,
             "pdf_studio" to AppDestination.PDF_STUDIO,
             "account" to AppDestination.ACCOUNT
         )

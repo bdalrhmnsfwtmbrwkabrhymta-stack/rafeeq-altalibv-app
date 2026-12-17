@@ -102,14 +102,6 @@ fun ToolsScreen(
             route = "documents",
             badge = "سحابي رقمي",
             color = Color(0xFF0088CC)
-        ),
-        ToolFeatureItem(
-            title = "الرسالة • مركز تحميل الفيديوهات والمحاضرات السريع ⬇️",
-            description = "تحميل سريع لليوتيوب وتيك توك وفيسبوك وبينتيريست وقوائم التشغيل مع مشاركة الفيديو والصوت",
-            icon = Icons.Default.CloudDownload,
-            route = "rafid",
-            badge = "الرسالة",
-            color = Color(0xFF1565C0)
         )
     )
 

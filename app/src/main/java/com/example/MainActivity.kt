@@ -85,8 +85,6 @@ class MainActivity : FragmentActivity() {
 
     private var pendingIntent by mutableStateOf<Intent?>(null)
     private var pendingDirectRoute by mutableStateOf<String?>(null)
-    private var pendingSharedRafidUrl by mutableStateOf<String?>(null)
-    private var pendingRafidInitialTab by mutableStateOf<com.hawas.study.rafid.models.RafidScreenTab?>(null)
 
     private var hasRequestedStartupNotificationPermission = false
     private var hasStartedPrayerServiceThisSession = false
@@ -125,8 +123,6 @@ class MainActivity : FragmentActivity() {
         try {
             pendingIntent = intent
             pendingDirectRoute = resolveDirectRouteFromIntent(intent)
-            pendingRafidInitialTab = resolveRafidInitialTabFromIntent(intent)
-            pendingSharedRafidUrl = intent?.getStringExtra(com.hawas.study.rafid.ShareReceiverActivity.EXTRA_RAFID_SHARED_URL)
             volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         } catch (t: Throwable) {
             android.util.Log.e("MainActivity", "Intent parsing failed during startup", t)
@@ -157,17 +153,6 @@ class MainActivity : FragmentActivity() {
                     if (!directRoute.isNullOrBlank()) {
                         pendingDirectRoute = directRoute
                     }
-                    resolveRafidInitialTabFromIntent(intentToProcess)?.let { rafidTab ->
-                        pendingRafidInitialTab = rafidTab
-                    }
-                    intentToProcess.getStringExtra(com.hawas.study.rafid.ShareReceiverActivity.EXTRA_RAFID_SHARED_URL)
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { sharedUrl ->
-                            pendingSharedRafidUrl = sharedUrl
-                            if (pendingDirectRoute.isNullOrBlank()) {
-                                pendingDirectRoute = "rafid"
-                            }
-                        }
                     try {
                         handleIncomingPdfIntent(this@MainActivity, intentToProcess, mainViewModel)
                     } catch (t: Throwable) {
@@ -209,11 +194,7 @@ class MainActivity : FragmentActivity() {
                                 mainViewModel = mainViewModel,
                                 userSettings = userSettings,
                                 directRouteRequest = pendingDirectRoute,
-                                onDirectRouteConsumed = { pendingDirectRoute = null },
-                                initialRafidUrl = pendingSharedRafidUrl,
-                                onRafidUrlConsumed = { pendingSharedRafidUrl = null },
-                                initialRafidTab = pendingRafidInitialTab,
-                                onRafidTabConsumed = { pendingRafidInitialTab = null }
+                                onDirectRouteConsumed = { pendingDirectRoute = null }
                             )
                         }
                     }
@@ -333,15 +314,6 @@ class MainActivity : FragmentActivity() {
         resolveDirectRouteFromIntent(intent)?.let { directRoute ->
             pendingDirectRoute = directRoute
         }
-        resolveRafidInitialTabFromIntent(intent)?.let { rafidTab ->
-            pendingRafidInitialTab = rafidTab
-        }
-        intent.getStringExtra(com.hawas.study.rafid.ShareReceiverActivity.EXTRA_RAFID_SHARED_URL)
-            ?.takeIf { it.isNotBlank() }
-            ?.let { sharedUrl ->
-                pendingSharedRafidUrl = sharedUrl
-                pendingDirectRoute = "rafid"
-            }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -477,23 +449,12 @@ private fun resolveDirectRouteFromIntent(intent: Intent?): String? {
     return intent.getStringExtra("NAVIGATE_TO")?.takeIf { it.isNotBlank() }
 }
 
-private fun resolveRafidInitialTabFromIntent(intent: Intent?): com.hawas.study.rafid.models.RafidScreenTab? {
-    val tabName = intent?.getStringExtra(com.example.download.service.DownloadNotificationManager.EXTRA_RAFID_INITIAL_TAB)
-        ?.takeIf { it.isNotBlank() }
-        ?: return null
-    return runCatching { com.hawas.study.rafid.models.RafidScreenTab.valueOf(tabName) }.getOrNull()
-}
-
 @Composable
 fun MainAppContent(
     mainViewModel: MainViewModel,
     userSettings: UserSettings,
     directRouteRequest: String? = null,
-    onDirectRouteConsumed: () -> Unit = {},
-    initialRafidUrl: String? = null,
-    onRafidUrlConsumed: () -> Unit = {},
-    initialRafidTab: com.hawas.study.rafid.models.RafidScreenTab? = null,
-    onRafidTabConsumed: () -> Unit = {}
+    onDirectRouteConsumed: () -> Unit = {}
 ) {
     var showSplash by rememberSaveable { mutableStateOf(directRouteRequest == null) }
     var showLoginGateway by rememberSaveable { mutableStateOf(false) }
@@ -730,7 +691,7 @@ fun MainAppContent(
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val isLandscape = maxWidth > maxHeight && maxWidth >= 480.dp
                     val isStudyToolsRoute = currentRoute == "study_tools" || currentRoute.startsWith("study_") && currentRoute != "study_schedule_ai"
-                    val isFullScreenPdfRoute = currentRoute == "pdf_studio" || currentRoute == "documents" || currentRoute == "calculator" || currentRoute == "rafid" || currentRoute == "smart_download" || currentRoute == "educational_games_hub" || currentRoute == "shantaty" || currentRoute == "book_trainer" || isStudyToolsRoute || (isMushafFullScreen && (currentRoute == "quran" || currentRoute == "quran_audio")) || (isDofaatiFullScreen && (currentRoute == "dofaati" || currentRoute == "dofaat"))
+                    val isFullScreenPdfRoute = currentRoute == "pdf_studio" || currentRoute == "documents" || currentRoute == "calculator" || currentRoute == "educational_games_hub" || currentRoute == "shantaty" || currentRoute == "book_trainer" || isStudyToolsRoute || (isMushafFullScreen && (currentRoute == "quran" || currentRoute == "quran_audio")) || (isDofaatiFullScreen && (currentRoute == "dofaati" || currentRoute == "dofaat"))
                     val isImeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                     val showMainNav = currentRoute in com.example.ui.navigation.AppRouteRegistry.mainNavRoutes && !isFullScreenPdfRoute
                     val showBottomBar = showMainNav && !isLandscape && !((currentRoute == "afkar_mutallim" || currentRoute == "exam_simulator" || currentRoute == "exam") && isImeOpen)
@@ -915,16 +876,6 @@ fun MainAppContent(
                                         currentRoute = "home"
                                     },
                                     onFullScreenChanged = { isDofaatiFullScreen = it }
-                                )
-                                com.example.ui.navigation.AppDestination.RAFID -> com.hawas.study.rafid.ui.screens.RafidRootHost(
-                                    initialSharedUrl = initialRafidUrl,
-                                    onConsumeSharedUrl = {
-                                        onRafidUrlConsumed()
-                                    },
-                                    initialTab = initialRafidTab,
-                                    onConsumeInitialTab = onRafidTabConsumed,
-                                    appDarkTheme = userSettings.isDarkMode == true,
-                                    onNavigateBackToApp = { currentRoute = "home" }
                                 )
                                 com.example.ui.navigation.AppDestination.STUDY_TOOLS -> com.example.studytools.StudyToolsHubScreen(
                                     viewModel = mainViewModel,

@@ -39,7 +39,6 @@ enum class AppDestination {
     DOFAAT,
     AFKAR_MUTALLIM,
     DOFAATI,
-    RAFID,
     STUDY_TOOLS,
     STUDY_TIMER,
     STUDY_INHERITANCE,
@@ -118,7 +117,6 @@ object AppRouteRegistry {
             "dofaat" -> AppDestination.DOFAAT
             "afkar_mutallim" -> AppDestination.AFKAR_MUTALLIM
             "dofaati" -> AppDestination.DOFAATI
-            "rafid", "smart_download" -> AppDestination.RAFID
             "study_tools" -> AppDestination.STUDY_TOOLS
             "study_timer" -> AppDestination.STUDY_TIMER
             "study_inheritance" -> AppDestination.STUDY_INHERITANCE

@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import com.example.R
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -514,7 +514,7 @@ internal fun BarcodeToolScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "حجم الملف: ${StorageHelper.formatBytes(outcome.totalSavedBytes)}",
+                                                text = "حجم الملف: ${FileStorage.formatBytes(outcome.totalSavedBytes)}",
                                                 fontFamily = AlexandriaFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.5.sp,
@@ -1683,7 +1683,7 @@ private fun saveGeneratedBarcodeToResala(
                 primaryIsPdf = primaryIsPdf,
                 secondaryFile = secondaryOutcome,
                 totalSavedBytes = totalSavedBytes,
-                folderDisplayPath = "Download/${StorageHelper.APP_FOLDER_NAME}",
+                folderDisplayPath = "Download/${FileStorage.APP_FOLDER_NAME}",
                 barcodeBitmap = previewCopy
             )
         )

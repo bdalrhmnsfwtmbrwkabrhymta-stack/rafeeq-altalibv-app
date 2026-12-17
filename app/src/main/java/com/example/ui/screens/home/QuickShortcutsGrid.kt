@@ -324,17 +324,6 @@ fun QuickShortcutsGrid(
             glowColor = Color(0xFFA855F7)
         ),
         RealisticQuickShortcut(
-            id = "rafid_downloader",
-            titleAr = "الرسالة • التحميل",
-            titleEn = "Al-Risalah",
-            titleFr = "Al-Risalah",
-            icon = Icons.Default.CloudDownload,
-            route = "rafid",
-            gradientTop = Color(0xFF1E88E5),
-            gradientBottom = Color(0xFF1565C0),
-            glowColor = Color(0xFF1565C0)
-        ),
-        RealisticQuickShortcut(
             id = "interactive_whiteboard",
             titleAr = "السبورة التفاعلية",
             titleEn = "Whiteboard",

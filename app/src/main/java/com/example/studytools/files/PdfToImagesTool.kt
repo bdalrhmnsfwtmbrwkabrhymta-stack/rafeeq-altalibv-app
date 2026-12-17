@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -508,7 +508,7 @@ internal fun PdfToImagesToolScreen(
                                                 color = palette.textPrimary
                                             )
                                             Text(
-                                                text = outcome.savedImages.firstOrNull()?.fileName ?: "Download/${StorageHelper.APP_FOLDER_NAME}",
+                                                text = outcome.savedImages.firstOrNull()?.fileName ?: "Download/${FileStorage.APP_FOLDER_NAME}",
                                                 fontFamily = AlexandriaFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 12.sp,
@@ -606,7 +606,7 @@ internal fun PdfToImagesToolScreen(
                                                             overflow = TextOverflow.Ellipsis
                                                         )
                                                         Text(
-                                                            text = StorageHelper.formatBytes(savedImg.sizeBytes),
+                                                            text = FileStorage.formatBytes(savedImg.sizeBytes),
                                                             fontFamily = AlexandriaFontFamily,
                                                             fontSize = 10.5.sp,
                                                             color = palette.textSecondary
@@ -920,7 +920,7 @@ internal fun PdfToImagesToolScreen(
                                                     Spacer(modifier = Modifier.height(3.dp))
                                                     val metaLine = when {
                                                         isInspectingFile -> "جاري فحص الملف وتجهيز معاينة الصفحة الأولى..."
-                                                        totalPages > 0 -> "الحجم الحالي: ${StorageHelper.formatBytes(selectedFileSize)} • عدد الصفحات: $totalPages صفحة"
+                                                        totalPages > 0 -> "الحجم الحالي: ${FileStorage.formatBytes(selectedFileSize)} • عدد الصفحات: $totalPages صفحة"
                                                         else -> "تعذر قراءة صفحات هذا الملف"
                                                     }
                                                     Text(
@@ -1668,7 +1668,7 @@ private suspend fun convertPdfPagesToImagesInResala(
         Result.success(
             PdfToImagesConversionOutcome(
                 savedImages = savedItems,
-                folderDisplayPath = "Download/${StorageHelper.APP_FOLDER_NAME}",
+                folderDisplayPath = "Download/${FileStorage.APP_FOLDER_NAME}",
                 formatOption = formatOption,
                 dpiOption = dpiOption
             )
@@ -1717,7 +1717,7 @@ internal fun saveImageFileToResalaFolder(
     mimeType: String,
     defaultExtension: String
 ): Result<SavedMergedPdfOutcome> {
-    val relativeFolder = "${Environment.DIRECTORY_DOWNLOADS}/${StorageHelper.APP_FOLDER_NAME}"
+    val relativeFolder = "${Environment.DIRECTORY_DOWNLOADS}/${FileStorage.APP_FOLDER_NAME}"
     val fileSize = sourceFile.length()
     val flatDesired = desiredFileName
         .replace("\u200E", "")
@@ -1755,7 +1755,7 @@ internal fun saveImageFileToResalaFolder(
         }
 
         val targetUri = insertedUri
-            ?: return Result.failure(IOException("تعذر حفظ الصورة في مجلد Download/${StorageHelper.APP_FOLDER_NAME}"))
+            ?: return Result.failure(IOException("تعذر حفظ الصورة في مجلد Download/${FileStorage.APP_FOLDER_NAME}"))
 
         return try {
             resolver.openOutputStream(targetUri)?.use { out ->
@@ -1771,7 +1771,7 @@ internal fun saveImageFileToResalaFolder(
             resolver.update(targetUri, publishValues, null, null)
 
             val uiFileName = formatFileNameForBidiDisplay(finalName)
-            val displayPath = "Download/${StorageHelper.APP_FOLDER_NAME}/$uiFileName"
+            val displayPath = "Download/${FileStorage.APP_FOLDER_NAME}/$uiFileName"
             Result.success(
                 SavedMergedPdfOutcome(
                     fileName = uiFileName,
@@ -1789,12 +1789,12 @@ internal fun saveImageFileToResalaFolder(
     @Suppress("DEPRECATION")
     return try {
         val publicDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val resalaDir = File(publicDownloads, StorageHelper.APP_FOLDER_NAME)
+        val resalaDir = File(publicDownloads, FileStorage.APP_FOLDER_NAME)
         val targetDir = if (resalaDir.exists() || resalaDir.mkdirs()) {
             resalaDir
         } else {
             val fallbackBase = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
-            File(fallbackBase, StorageHelper.APP_FOLDER_NAME).apply { mkdirs() }
+            File(fallbackBase, FileStorage.APP_FOLDER_NAME).apply { mkdirs() }
         }
 
         var destFile = File(targetDir, initialUniqueName)
@@ -1832,7 +1832,7 @@ internal fun saveImageFileToResalaFolder(
         Result.success(
             SavedMergedPdfOutcome(
                 fileName = uiFileName,
-                displayPath = "Download/${StorageHelper.APP_FOLDER_NAME}/$uiFileName",
+                displayPath = "Download/${FileStorage.APP_FOLDER_NAME}/$uiFileName",
                 openUri = providerUri,
                 sizeBytes = destFile.length()
             )

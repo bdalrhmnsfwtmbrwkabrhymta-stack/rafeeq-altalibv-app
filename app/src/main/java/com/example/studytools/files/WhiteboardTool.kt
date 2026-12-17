@@ -42,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -620,7 +620,7 @@ internal fun WhiteboardToolScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "حجم الملف: ${StorageHelper.formatBytes(outcome.totalSavedBytes)}",
+                                                text = "حجم الملف: ${FileStorage.formatBytes(outcome.totalSavedBytes)}",
                                                 fontFamily = AlexandriaFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.5.sp,
@@ -944,8 +944,8 @@ internal fun WhiteboardToolScreen(
                                                 Spacer(modifier = Modifier.height(3.dp))
                                                 val metaText = when {
                                                     isLoadingImage -> "جاري قراءة الصورة واكتشاف حدود السبورة تلقائيًا..."
-                                                    originalWidthPx > 0 -> "${StorageHelper.formatBytes(selectedFileSize)} • الأبعاد: ${originalWidthPx}×${originalHeightPx} بكسل"
-                                                    else -> StorageHelper.formatBytes(selectedFileSize)
+                                                    originalWidthPx > 0 -> "${FileStorage.formatBytes(selectedFileSize)} • الأبعاد: ${originalWidthPx}×${originalHeightPx} بكسل"
+                                                    else -> FileStorage.formatBytes(selectedFileSize)
                                                 }
                                                 Text(
                                                     text = metaText,
@@ -2511,7 +2511,7 @@ private suspend fun processAndSaveWhiteboardToResala(
                     primaryIsPdf = savedPdfOutcome != null,
                     secondaryFile = secondaryOutcome,
                     totalSavedBytes = totalSavedBytes,
-                    folderDisplayPath = "Download/${StorageHelper.APP_FOLDER_NAME}",
+                    folderDisplayPath = "Download/${FileStorage.APP_FOLDER_NAME}",
                     resultPreviewBitmap = previewCopy
                 )
             )

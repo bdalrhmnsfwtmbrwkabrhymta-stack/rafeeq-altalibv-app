@@ -86,8 +86,6 @@ android {
       keepDebugSymbols += setOf(
         "**/*.zip.so",
         "**/libpython*.so",
-        "**/libffmpeg*.so",
-        "**/libaria2c*.so",
         "**/libffprobe*.so"
       )
       // الاستثناء ده بيوفّر حجم في النسخة اللي بتوصل للمستخدم، بس ثمنه إن
@@ -188,9 +186,6 @@ dependencies {
   implementation(libs.play.services.ads)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.ui)
-  implementation(libs.youtubedl.library)
-  implementation(libs.youtubedl.ffmpeg)
-  implementation(libs.youtubedl.aria2c)
   implementation(libs.zxing.core)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

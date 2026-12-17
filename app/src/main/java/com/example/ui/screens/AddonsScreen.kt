@@ -167,14 +167,6 @@ fun AddonsScreen(
             icon = Icons.Default.Lightbulb,
             iconBgColor = Color(0xFFF59E0B), // Warm Amber Lightbulb
             badge = "جديد"
-        ),
-        AddonItem(
-            id = "rafid",
-            title = "الرسالة • تحميل الفيديو والصوت",
-            route = "rafid",
-            icon = Icons.Default.CloudDownload,
-            iconBgColor = Color(0xFF1565C0),
-            badge = "سريع"
         )
     )
 

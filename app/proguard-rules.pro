@@ -92,14 +92,6 @@
 -keep class androidx.compose.** { *; }
 -dontwarn androidx.compose.**
 
-# ------------------------------------------------------------------------------
-# 7. Smart Download Engine (youtubedl-android, FFmpeg, Aria2c, Media3)
-# ------------------------------------------------------------------------------
--keep class com.yausername.** { *; }
--dontwarn com.yausername.**
--keep class com.example.download.** { *; }
--keep class androidx.media3.** { *; }
--dontwarn androidx.media3.**
 
 # ------------------------------------------------------------------------------
 # 8. PDFBox Android (optional JPEG2000 JP2Decoder / JP2Encoder classes)

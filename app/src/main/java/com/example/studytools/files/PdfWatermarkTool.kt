@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import com.example.R
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -435,7 +435,7 @@ internal fun WatermarkPdfToolScreen(
                                             color = palette.textPrimary
                                         )
                                         Text(
-                                            text = "${outcome.displayPath} (${StorageHelper.formatBytes(outcome.sizeBytes)})",
+                                            text = "${outcome.displayPath} (${FileStorage.formatBytes(outcome.sizeBytes)})",
                                             fontFamily = AlexandriaFontFamily,
                                             fontSize = 12.sp,
                                             color = palette.textSecondary
@@ -672,7 +672,7 @@ internal fun WatermarkPdfToolScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     val sizeLabel = if (selectedFileSize > 0L) {
-                                        StorageHelper.formatBytes(selectedFileSize)
+                                        FileStorage.formatBytes(selectedFileSize)
                                     } else {
                                         "جاري الحساب..."
                                     }

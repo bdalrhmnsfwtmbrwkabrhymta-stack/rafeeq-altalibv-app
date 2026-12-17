@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.pdfstudio.PdfStudioHubScreen
 import com.example.ui.MainViewModel
 import com.example.ui.theme.AlexandriaFontFamily
@@ -1131,7 +1131,7 @@ private fun MergePdfToolScreen(
                                             color = palette.textPrimary
                                         )
                                         Text(
-                                            text = "${outcome.displayPath} (${StorageHelper.formatBytes(outcome.sizeBytes)})",
+                                            text = "${outcome.displayPath} (${FileStorage.formatBytes(outcome.sizeBytes)})",
                                             fontFamily = AlexandriaFontFamily,
                                             fontSize = 12.sp,
                                             color = palette.textSecondary
@@ -1246,7 +1246,7 @@ private fun MergePdfToolScreen(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "جاري دمج الملفات وحفظ الناتج في Download/${StorageHelper.APP_FOLDER_NAME}...",
+                                    text = "جاري دمج الملفات وحفظ الناتج في Download/${FileStorage.APP_FOLDER_NAME}...",
                                     fontFamily = AlexandriaFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 13.sp,
@@ -1389,7 +1389,7 @@ private fun MergePdfToolScreen(
                                     )
                                     if (item.sizeBytes > 0L) {
                                         Text(
-                                            text = StorageHelper.formatBytes(item.sizeBytes),
+                                            text = FileStorage.formatBytes(item.sizeBytes),
                                             fontFamily = AlexandriaFontFamily,
                                             fontWeight = FontWeight.Normal,
                                             fontSize = 11.5.sp,
@@ -1813,7 +1813,7 @@ internal fun formatFileNameForBidiDisplay(text: String): String {
 internal fun resalaFileExistsInMediaStoreOrDisk(context: Context, fileName: String): Boolean {
     @Suppress("DEPRECATION")
     val publicDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-    val diskFile = File(File(publicDownloads, StorageHelper.APP_FOLDER_NAME), fileName)
+    val diskFile = File(File(publicDownloads, FileStorage.APP_FOLDER_NAME), fileName)
     if (diskFile.exists()) return true
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -1873,7 +1873,7 @@ internal fun savePdfFileToResalaFolder(
     desiredFileName: String
 ): Result<SavedMergedPdfOutcome> {
     val mimeType = "application/pdf"
-    val relativeFolder = "${Environment.DIRECTORY_DOWNLOADS}/${StorageHelper.APP_FOLDER_NAME}"
+    val relativeFolder = "${Environment.DIRECTORY_DOWNLOADS}/${FileStorage.APP_FOLDER_NAME}"
     val fileSize = sourceFile.length()
     val flatDesired = desiredFileName
         .replace("\u200E", "")
@@ -1911,7 +1911,7 @@ internal fun savePdfFileToResalaFolder(
         }
 
         val targetUri = insertedUri
-            ?: return Result.failure(IOException("تعذر إنشاء ملف PDF في مجلد Download/${StorageHelper.APP_FOLDER_NAME}"))
+            ?: return Result.failure(IOException("تعذر إنشاء ملف PDF في مجلد Download/${FileStorage.APP_FOLDER_NAME}"))
 
         return try {
             resolver.openOutputStream(targetUri)?.use { out ->
@@ -1927,7 +1927,7 @@ internal fun savePdfFileToResalaFolder(
             resolver.update(targetUri, publishValues, null, null)
 
             val uiFileName = formatFileNameForBidiDisplay(finalName)
-            val displayPath = "Download/${StorageHelper.APP_FOLDER_NAME}/$uiFileName"
+            val displayPath = "Download/${FileStorage.APP_FOLDER_NAME}/$uiFileName"
             Result.success(
                 SavedMergedPdfOutcome(
                     fileName = uiFileName,
@@ -1945,12 +1945,12 @@ internal fun savePdfFileToResalaFolder(
     @Suppress("DEPRECATION")
     return try {
         val publicDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val resalaDir = File(publicDownloads, StorageHelper.APP_FOLDER_NAME)
+        val resalaDir = File(publicDownloads, FileStorage.APP_FOLDER_NAME)
         val targetDir = if (resalaDir.exists() || resalaDir.mkdirs()) {
             resalaDir
         } else {
             val fallbackBase = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
-            File(fallbackBase, StorageHelper.APP_FOLDER_NAME).apply { mkdirs() }
+            File(fallbackBase, FileStorage.APP_FOLDER_NAME).apply { mkdirs() }
         }
 
         var destFile = File(targetDir, initialUniqueName)
@@ -1988,7 +1988,7 @@ internal fun savePdfFileToResalaFolder(
         Result.success(
             SavedMergedPdfOutcome(
                 fileName = uiFileName,
-                displayPath = "Download/${StorageHelper.APP_FOLDER_NAME}/$uiFileName",
+                displayPath = "Download/${FileStorage.APP_FOLDER_NAME}/$uiFileName",
                 openUri = providerUri,
                 sizeBytes = destFile.length()
             )

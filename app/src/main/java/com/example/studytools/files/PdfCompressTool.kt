@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSBase
@@ -396,14 +396,14 @@ internal fun CompressPdfToolScreen(
                                             ) {
                                                 CompressStatColumn(
                                                     label = "قبل الضغط",
-                                                    value = StorageHelper.formatBytes(outcome.originalSizeBytes),
+                                                    value = FileStorage.formatBytes(outcome.originalSizeBytes),
                                                     valueColor = palette.textPrimary,
                                                     labelColor = palette.textSecondary,
                                                     modifier = Modifier.weight(1f)
                                                 )
                                                 CompressStatColumn(
                                                     label = "بعد الضغط",
-                                                    value = StorageHelper.formatBytes(outcome.compressedSizeBytes),
+                                                    value = FileStorage.formatBytes(outcome.compressedSizeBytes),
                                                     valueColor = palette.primaryBlue,
                                                     labelColor = palette.textSecondary,
                                                     modifier = Modifier.weight(1f)
@@ -419,7 +419,7 @@ internal fun CompressPdfToolScreen(
                                         }
 
                                         Text(
-                                            text = "المساحة المُوفَّرة: ${StorageHelper.formatBytes(savedBytes)}",
+                                            text = "المساحة المُوفَّرة: ${FileStorage.formatBytes(savedBytes)}",
                                             fontFamily = AlexandriaFontFamily,
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 12.sp,
@@ -488,7 +488,7 @@ internal fun CompressPdfToolScreen(
                                         }
 
                                         Text(
-                                            text = "هذا الملف مضغوط بأقصى درجة ممكنة (${StorageHelper.formatBytes(outcome.originalSizeBytes)}) ولا يمكن تقليل حجمه بشكل ملحوظ دون التأثير على سلامة المحتوى.",
+                                            text = "هذا الملف مضغوط بأقصى درجة ممكنة (${FileStorage.formatBytes(outcome.originalSizeBytes)}) ولا يمكن تقليل حجمه بشكل ملحوظ دون التأثير على سلامة المحتوى.",
                                             fontFamily = AlexandriaFontFamily,
                                             fontSize = 12.5.sp,
                                             lineHeight = 20.sp,
@@ -676,7 +676,7 @@ internal fun CompressPdfToolScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     val sizeLabel = if (selectedFileSize > 0L) {
-                                        StorageHelper.formatBytes(selectedFileSize)
+                                        FileStorage.formatBytes(selectedFileSize)
                                     } else {
                                         "جاري الحساب..."
                                     }

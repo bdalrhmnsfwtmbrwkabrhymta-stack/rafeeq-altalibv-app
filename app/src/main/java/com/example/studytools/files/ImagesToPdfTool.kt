@@ -40,7 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -379,7 +379,7 @@ internal fun ImagesToPdfToolScreen(
                                             color = palette.textPrimary
                                         )
                                         Text(
-                                            text = "${outcome.savedFile.displayPath} (${StorageHelper.formatBytes(outcome.savedFile.sizeBytes)})",
+                                            text = "${outcome.savedFile.displayPath} (${FileStorage.formatBytes(outcome.savedFile.sizeBytes)})",
                                             fontFamily = AlexandriaFontFamily,
                                             fontSize = 12.sp,
                                             color = palette.textSecondary
@@ -870,7 +870,7 @@ internal fun ImagesToPdfToolScreen(
                                         ""
                                     }
                                     val sizePart = if (item.sizeBytes > 0L) {
-                                        StorageHelper.formatBytes(item.sizeBytes)
+                                        FileStorage.formatBytes(item.sizeBytes)
                                     } else {
                                         ""
                                     }

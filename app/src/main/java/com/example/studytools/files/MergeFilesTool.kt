@@ -38,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.download.engine.StorageHelper
+import com.example.studytools.files.FileStorage
 import com.example.ui.theme.AlexandriaFontFamily
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -540,7 +540,7 @@ internal fun MergeFilesToolScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "عدد الصفحات: ${outcome.totalPageCount} صفحة • الحجم: ${StorageHelper.formatBytes(outcome.savedFile.sizeBytes)}",
+                                                text = "عدد الصفحات: ${outcome.totalPageCount} صفحة • الحجم: ${FileStorage.formatBytes(outcome.savedFile.sizeBytes)}",
                                                 fontFamily = AlexandriaFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.5.sp,
@@ -1037,14 +1037,14 @@ internal fun MergeFilesToolScreen(
                                                         }
 
                                                         val detailsText = if (item.kind == MixedMergeItemKind.PDF) {
-                                                            "${StorageHelper.formatBytes(item.sizeBytes)} • ${item.pdfPageCount} صفحة"
+                                                            "${FileStorage.formatBytes(item.sizeBytes)} • ${item.pdfPageCount} صفحة"
                                                         } else {
                                                             val dims = if (item.imageWidthPx > 0 && item.imageHeightPx > 0) {
                                                                 " • ${item.imageWidthPx}×${item.imageHeightPx}"
                                                             } else {
                                                                 ""
                                                             }
-                                                            "${StorageHelper.formatBytes(item.sizeBytes)}$dims"
+                                                            "${FileStorage.formatBytes(item.sizeBytes)}$dims"
                                                         }
 
                                                         Text(
