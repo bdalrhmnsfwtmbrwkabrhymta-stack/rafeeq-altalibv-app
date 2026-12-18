@@ -120,6 +120,12 @@ service cloud.firestore {
              request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
     }
 
+    function isReportOwner(reportId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/reports/$(reportId)) &&
+             get(/databases/$(database)/documents/reports/$(reportId)).data.reporterUid == request.auth.uid;
+    }
+
     function isChatMember(chatId) {
       return isSignedIn() &&
              exists(/databases/$(database)/documents/chats/$(chatId)) &&
@@ -731,8 +737,9 @@ service cloud.firestore {
 
     match /groups/{groupId} {
       // Members-only read/list for normal users; verified admins can inspect all groups
-      allow get: if isSignedIn() && isValidId(groupId) && (request.auth.uid in existing().memberUids || isAdmin());
-      allow list: if isSignedIn() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow get: if isSignedIn() && isValidId(groupId) && (isDofaatGroupMember(groupId) || isAdmin());
+      // الاستعلامات ماينفعش فيها existing()
+      allow list: if isSignedIn() && isValidId(groupId) && (isDofaatGroupMember(groupId) || isAdmin());
 
       // Any non-banned signed-in user can create a group and becomes its owner + initial member
       allow create: if isSignedIn() &&
@@ -876,8 +883,9 @@ service cloud.firestore {
     // 5. General Chats Collection (Covered by Admin & Ban Rules)
     // ---------------------------------------------------------
     match /chats/{chatId} {
-      allow get: if isSignedIn() && isValidId(chatId) && (request.auth.uid in existing().memberUids || isAdmin());
-      allow list: if isSignedIn() && (request.auth.uid in existing().memberUids || isAdmin());
+      allow get: if isSignedIn() && isValidId(chatId) && (isChatMember(chatId) || isAdmin());
+      // الاستعلامات ماينفعش فيها existing()
+      allow list: if isSignedIn() && isValidId(chatId) && (isChatMember(chatId) || isAdmin());
 
       allow create: if isSignedIn() &&
                        isNotBanned() &&
@@ -944,7 +952,7 @@ service cloud.firestore {
     match /reports/{reportId} {
       // Reporter can read their own reports; verified admins can read/list all reports.
       allow get: if isSignedIn() && isValidId(reportId) && (isAdmin() || existing().reporterUid == request.auth.uid);
-      allow list: if isSignedIn() && (isAdmin() || existing().reporterUid == request.auth.uid);
+      allow list: if isSignedIn() && isValidId(reportId) && (isAdmin() || isReportOwner(reportId));
 
       // Duplicate reports for the same (chatId, messageId, reporterUid) are blocked by deterministic doc ID
       // because create fails if the document already exists and normal users cannot update reports.
