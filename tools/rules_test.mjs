@@ -33,6 +33,11 @@ test.before(async () => {
   });
 });
 
+test.beforeEach(async () => {
+  await env.clearFirestore();
+  await seedBatch('admin1');
+});
+
 test.after(async () => {
   if (env) await env.cleanup();
 });
@@ -97,24 +102,20 @@ async function seedBatch(adminUid) {
 }
 
 test('a signed-out user cannot read the search index', async () => {
-  await seedBatch('admin1');
   await assertFails(getDoc(doc(db(null), 'batch_index', BATCH)));
 });
 
 test('any signed-in user can search the index and look up a code', async () => {
-  await seedBatch('admin1');
   await assertSucceeds(getDoc(doc(db('student1'), 'batch_index', BATCH)));
   await assertSucceeds(getDoc(doc(db('student1'), 'cohort_codes', CODE)));
 });
 
 test('a non-member cannot read batch subjects or chat', async () => {
-  await seedBatch('admin1');
   await assertFails(getDoc(doc(db('student1'), 'cohorts', BATCH, 'subjects', 'sub1')));
   await assertFails(getDocs(collection(db('student1'), 'cohorts', BATCH, 'messages')));
 });
 
 test('a student can file a PENDING request but cannot approve himself', async () => {
-  await seedBatch('admin1');
   const fs = db('student1');
   await assertSucceeds(
     setDoc(doc(fs, `cohorts/${BATCH}/requests/student1`), {
@@ -134,7 +135,6 @@ test('a student can file a PENDING request but cannot approve himself', async ()
 });
 
 test('membership is refused before approval and allowed after it', async () => {
-  await seedBatch('admin1');
 
   // قبل الموافقة: الطالب مش قادر يضيف نفسه عضو
   await assertFails(
@@ -184,7 +184,6 @@ test('membership is refused before approval and allowed after it', async () => {
 });
 
 test('a rejected student stays out of the content', async () => {
-  await seedBatch('admin1');
   await assertSucceeds(
     setDoc(doc(db('student2'), `cohorts/${BATCH}/requests/student2`), {
       userId: 'student2',
@@ -214,7 +213,6 @@ test('a rejected student stays out of the content', async () => {
 });
 
 test('only the batch owner can write the search index', async () => {
-  await seedBatch('admin1');
   await assertFails(
     setDoc(doc(db('student1'), 'batch_index', BATCH), indexDoc('student1'))
   );
