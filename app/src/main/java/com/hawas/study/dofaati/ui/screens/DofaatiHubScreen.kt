@@ -203,6 +203,20 @@ fun DofaatiHubScreen(
         return
     }
 
+    if (hubQuery.isNotBlank()) {
+        DofaatiBatchSearchScreen(
+            viewModel = viewModel,
+            query = hubQuery,
+            onQueryChange = { hubQuery = it },
+            onBack = { hubQuery = "" },
+            onOpenBatch = { batchId ->
+                viewModel.selectBatch(batchId)
+                hubQuery = ""
+            }
+        )
+        return
+    }
+
     val activeJoinRequestsCount = remember(joinRequests, activeBatch) {
         if (activeBatch == null) 0 else joinRequests.count { it.batchId == activeBatch.id }
     }
@@ -1595,3 +1609,4 @@ private fun BatchJoinBarcode(code: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
