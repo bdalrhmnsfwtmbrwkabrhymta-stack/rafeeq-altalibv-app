@@ -212,7 +212,8 @@ private fun SignedInCloudCohortChatContent(
         }
         runCatching {
             val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
-            val f = java.io.File(context.cacheDir, "voice_${message.id.ifBlank { System.currentTimeMillis().toString() }}.m4a")
+            val cacheDir: java.io.File = context.cacheDir
+            val f = java.io.File(cacheDir, "voice_" + message.id.ifBlank { System.currentTimeMillis().toString() } + ".m4a")
             f.writeBytes(bytes)
             stopVoicePlayer()
             voicePlayer = android.media.MediaPlayer().apply {
@@ -229,7 +230,8 @@ private fun SignedInCloudCohortChatContent(
 
     fun startVoiceRecording() {
         if (isRecordingVoice) return
-        val out = java.io.File(context.cacheDir, "voice_record_${System.currentTimeMillis()}.m4a")
+        val cacheDir: java.io.File = context.cacheDir
+        val out = java.io.File(cacheDir, "voice_record_" + System.currentTimeMillis() + ".m4a")
         val ok = runCatching {
             val rec = if (android.os.Build.VERSION.SDK_INT >= 31) {
                 android.media.MediaRecorder(context)
@@ -260,12 +262,26 @@ private fun SignedInCloudCohortChatContent(
     fun stopVoiceRecordingAndSend() {
         val rec = voiceRecorder ?: return
         val seconds = ((System.currentTimeMillis() - voiceStartedAt) / 1000L).toInt().coerceIn(1, 600)
-        val file = runCatching {
-            rec.stop(); rec.release()
-            java.io.File(context.cacheDir).listFiles()
-                ?.filter { it.name.startsWith("voice_record_") }
-                ?.maxByOrNull { it.lastModified() }
-        }.getOrNull()
+        val cacheDir: java.io.File = context.cacheDir
+        var file: java.io.File? = null
+        try {
+            rec.stop()
+        } catch (ignored: RuntimeException) {
+        }
+        try {
+            rec.release()
+        } catch (ignored: RuntimeException) {
+        }
+        val recorded: Array<java.io.File>? = cacheDir.listFiles()
+        if (recorded != null) {
+            for (candidate in recorded) {
+                if (!candidate.name.startsWith("voice_record_")) continue
+                val current = file
+                if (current == null || candidate.lastModified() > current.lastModified()) {
+                    file = candidate
+                }
+            }
+        }
         voiceRecorder = null
         isRecordingVoice = false
         if (file == null || !file.exists() || file.length() == 0L) {
