@@ -66,8 +66,11 @@ fun ToolsScreen(
         PastelBlue, LibraryBluePrimary, "study_scanner")
     val lock = StudyCard("focus_lock", "اقفل تليفونك", "وأنت بتذاكر", Icons.Default.PhoneAndroid,
         PastelMint, EmeraldPrimary, "study_timer")
-    val resume = StudyCard("resume", "كمّل آخر حاجة فتحتها", "لسه مفيش نشاط محفوظ هنا", Icons.Default.PlayArrow,
-        PastelBlue, LibraryBluePrimary)
+    val context = LocalContext.current
+    val profile by viewModel.firebaseUser.collectAsState()
+    val recent = remember(profile?.uid) { RecentStudyScreen.last(context, profile?.uid ?: "guest") }
+    val resume = StudyCard("resume", "كمّل آخر حاجة فتحتها", recent?.second ?: "لسه مفيش نشاط محفوظ هنا", Icons.Default.PlayArrow,
+        PastelBlue, LibraryBluePrimary, recent?.first)
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)
         .testTag("home_tools_content"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StudyCardView(resume, { select(resume) }, Modifier.fillMaxWidth(), wide = true)

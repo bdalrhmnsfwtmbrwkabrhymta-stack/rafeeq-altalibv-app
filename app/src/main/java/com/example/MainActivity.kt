@@ -20,6 +20,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.ui.screens.home.ChallengesTab
 import com.example.ui.screens.home.HomeTab
 import com.example.ui.screens.home.HomeTabDestination
+import com.example.ui.screens.home.RecentStudyScreen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -513,6 +514,11 @@ fun MainAppContent(
     val coroutineScope = rememberCoroutineScope()
 
     val rootContext = LocalContext.current
+    val recentStudyProfile = firebaseUser?.uid ?: "guest"
+    LaunchedEffect(currentRoute, recentStudyProfile) {
+        RecentStudyScreen.record(rootContext, recentStudyProfile, currentRoute)
+    }
+
     var navigationErrorReport by remember { mutableStateOf<com.example.ui.components.StartupCrashReport?>(null) }
     var previousCrashReport by remember {
         mutableStateOf(
