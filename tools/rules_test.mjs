@@ -297,6 +297,7 @@ test('cohort create accepts approvalRequired and subjectNames, and rejects a wro
   await assertSucceeds(
     setDoc(doc(db('admin1'), 'cohorts', 'b3'), {
       ...cohortDoc('admin1'),
+      cohortId: 'b3',
       approvalRequired: false,
       subjectNames: ['فيزياء', 'كيمياء'],
       createdAt: serverTimestamp(),
@@ -306,6 +307,7 @@ test('cohort create accepts approvalRequired and subjectNames, and rejects a wro
   await assertFails(
     setDoc(doc(db('admin1'), 'cohorts', 'b4'), {
       ...cohortDoc('admin1'),
+      cohortId: 'b4',
       subjectNames: 'فيزياء',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
