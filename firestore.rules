@@ -68,6 +68,39 @@ service cloud.firestore {
       return code is string && code.matches('^[A-Z0-9]{6}$');
     }
 
+    // كود الدفعة: ٨ أرقام إنجليزي، وبيتحوّل لمفتاح مستند cohort_codes للبحث بالكود.
+    function isValidBatchCode(code) {
+      return code is string && code.matches('^[0-9]{8}$');
+    }
+
+    // فهرس البحث: بيانات تعريف بس، من غير أي محتوى.
+    function isValidBatchIndex(data, cohortId) {
+      return data.cohortId is string && data.cohortId == cohortId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80 &&
+             data.studentsCount is int && data.studentsCount >= 0 && data.studentsCount <= 100000 &&
+             (!('code' in data) || isValidBatchCode(data.code)) &&
+             (!('educationalStage' in data) || (data.educationalStage is string && data.educationalStage.size() <= 40)) &&
+             (!('gradeYear' in data) || (data.gradeYear is string && data.gradeYear.size() <= 80));
+    }
+
+    function cohortRequest(cohortId, uid) {
+      return get(/databases/$(database)/documents/cohorts/$(cohortId)/requests/$(uid)).data;
+    }
+
+    function hasApprovedRequest(cohortId, uid) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/cohorts/$(cohortId)/requests/$(uid)) &&
+             cohortRequest(cohortId, uid).status == 'APPROVED';
+    }
+
+    function isCohortApprovedMember(cohortId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/cohorts/$(cohortId)/members/$(request.auth.uid)) &&
+             (isCohortSupervisor(cohortId) || hasApprovedRequest(cohortId, request.auth.uid));
+    }
+
     function isDofaatGroupMember(groupId) {
       return isSignedIn() &&
              exists(/databases/$(database)/documents/groups/$(groupId)) &&
@@ -156,6 +189,7 @@ service cloud.firestore {
              data.gradeYear is string && data.gradeYear.size() >= 1 && data.gradeYear.size() <= 80 &&
              data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
              data.visibility == 'PUBLIC_COHORT' &&
+             (!('code' in data) || isValidBatchCode(data.code)) &&
              (!('pinnedNotice' in data) || data.pinnedNotice == null || (data.pinnedNotice is string && data.pinnedNotice.size() <= 300)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
@@ -448,6 +482,49 @@ service cloud.firestore {
     // ---------------------------------------------------------
     // 2. Dofaati Real-Time Cohort Chat Rooms
     // ---------------------------------------------------------
+    // ---------------------------------------------------------
+    // Batch search index & code lookup
+    // بيانات تعريف بس (اسم، كود، مشرف، عدد الطلاب) — أي مستخدم مسجل يقراها
+    // عشان البحث بالاسم أو الكود. المحتوى نفسه مش هنا.
+    // ---------------------------------------------------------
+    match /batch_index/{cohortId} {
+      allow get, list: if isSignedIn() && isValidId(cohortId);
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(cohortId) &&
+                       incoming().cohortId == cohortId &&
+                       incoming().creatorUid == request.auth.uid &&
+                       isValidBatchIndex(incoming(), cohortId);
+
+      allow update: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(cohortId) &&
+                       incoming().cohortId == existing().cohortId &&
+                       incoming().creatorUid == existing().creatorUid &&
+                       isValidBatchIndex(incoming(), cohortId) &&
+                       isCohortSupervisor(cohortId);
+
+      allow delete: if isSignedIn() && isValidId(cohortId) && isCohortSupervisor(cohortId);
+    }
+
+    // كود الدفعة بيفتح اسم الدفعة بس. مفيش سرد للأكواد.
+    match /cohort_codes/{code} {
+      allow get: if isSignedIn() && isValidBatchCode(code);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidBatchCode(code) &&
+                       incoming().keys().hasAll(['cohortId', 'createdBy']) &&
+                       incoming().keys().hasOnly(['cohortId', 'createdBy', 'createdAt']) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().cohortId is string && isValidId(incoming().cohortId) &&
+                       !exists(/databases/$(database)/documents/cohort_codes/$(code));
+
+      allow update, delete: if false;
+    }
+
     match /cohorts/{cohortId} {
       allow get: if isSignedIn() && isValidId(cohortId) && (existing().visibility == 'PUBLIC_COHORT' || isAdmin());
       allow list: if isSignedIn() && (existing().visibility == 'PUBLIC_COHORT' || isAdmin());
@@ -457,7 +534,7 @@ service cloud.firestore {
                        isValidId(cohortId) &&
                        incoming().creatorUid == request.auth.uid &&
                        incoming().keys().hasAll(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'visibility', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'pinnedNotice', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'pinnedNotice', 'code', 'visibility', 'createdAt', 'updatedAt']) &&
                        isValidCohortRoom(incoming(), cohortId);
 
       allow update: if isSignedIn() &&
@@ -482,6 +559,7 @@ service cloud.firestore {
         allow get: if isSignedIn() && isValidId(cohortId) && isValidId(memberUid) && (existing().cohortId == cohortId || isAdmin());
         allow list: if isSignedIn() && (existing().cohortId == cohortId || isAdmin());
 
+        // العضوية مش بتبقى بمجرد ما الطالب يطلب: لازم يكون المشرف، أو طلبه اتعمد.
         allow create: if isOwner(memberUid) &&
                          isNotBanned() &&
                          isValidId(cohortId) &&
@@ -490,7 +568,8 @@ service cloud.firestore {
                          incoming().keys().hasOnly(['userId', 'cohortId', 'displayName', 'gradeYear', 'role', 'joinedAt']) &&
                          (!('role' in incoming()) || incoming().role in ['SUPERVISOR', 'STUDENT']) &&
                          isValidCohortMember(incoming(), cohortId, memberUid) &&
-                         exists(/databases/$(database)/documents/cohorts/$(cohortId));
+                         exists(/databases/$(database)/documents/cohorts/$(cohortId)) &&
+                         (isCohortSupervisor(cohortId) || hasApprovedRequest(cohortId, memberUid));
 
         allow update: if isOwner(memberUid) &&
                          isValidId(cohortId) &&
@@ -502,6 +581,60 @@ service cloud.firestore {
                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gradeYear']);
 
         allow delete: if isOwner(memberUid) && isValidId(cohortId) && isValidId(memberUid);
+      }
+
+      // Join Requests Subcollection — الحالة على السيرفر: PENDING / APPROVED / REJECTED
+      match /requests/{requesterUid} {
+        allow get: if isSignedIn() && isValidId(cohortId) && isValidId(requesterUid) &&
+                      (isOwner(requesterUid) || isCohortSupervisor(cohortId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(cohortId) && (isCohortSupervisor(cohortId) || isAdmin());
+
+        // الطالب بيكتب طلبه بنفسه، وحالته PENDING بس.
+        allow create: if isOwner(requesterUid) &&
+                         isNotBanned() &&
+                         isValidId(cohortId) &&
+                         isValidId(requesterUid) &&
+                         incoming().keys().hasAll(['userId', 'displayName', 'status', 'requestedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'displayName', 'status', 'requestedAt', 'note']) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().status == 'PENDING' &&
+                         incoming().displayName is string && incoming().displayName.size() >= 1 && incoming().displayName.size() <= 80 &&
+                         (!('note' in incoming()) || (incoming().note is string && incoming().note.size() <= 200)) &&
+                         isValidTimestamp(incoming().requestedAt) &&
+                         exists(/databases/$(database)/documents/cohorts/$(cohortId));
+
+        // المشرف بس هو اللي بيقبل أو يرفض.
+        allow update: if isSignedIn() &&
+                         isCohortSupervisor(cohortId) &&
+                         isValidId(cohortId) &&
+                         isValidId(requesterUid) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'decidedAt', 'decidedBy']) &&
+                         incoming().status in ['APPROVED', 'REJECTED'] &&
+                         incoming().decidedBy == request.auth.uid &&
+                         isValidTimestamp(incoming().decidedAt);
+
+        allow delete: if isSignedIn() && isValidId(cohortId) && isValidId(requesterUid) &&
+                         ((isOwner(requesterUid) && existing().status == 'PENDING') || isCohortSupervisor(cohortId));
+      }
+
+      // Subjects Subcollection — محتوى الدفعة، للأعضاء المعتمدين والمشرف بس.
+      match /subjects/{subjectId} {
+        allow get, list: if isSignedIn() && isValidId(cohortId) && isValidId(subjectId) &&
+                            (isCohortApprovedMember(cohortId) || isAdmin());
+
+        allow create, update: if isSignedIn() &&
+                                 isNotBanned() &&
+                                 isCohortSupervisor(cohortId) &&
+                                 isValidId(cohortId) &&
+                                 isValidId(subjectId) &&
+                                 incoming().keys().hasAll(['subjectId', 'cohortId', 'name']) &&
+                                 incoming().keys().hasOnly(['subjectId', 'cohortId', 'name', 'order']) &&
+                                 incoming().subjectId == subjectId &&
+                                 incoming().cohortId == cohortId &&
+                                 incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 60 &&
+                                 (!('order' in incoming()) || (incoming().order is int && incoming().order >= 0 && incoming().order <= 1000));
+
+        allow delete: if isSignedIn() && isCohortSupervisor(cohortId) && isValidId(cohortId) && isValidId(subjectId);
       }
 
       // Cohort Messages Subcollection
@@ -873,3 +1006,4 @@ service cloud.firestore {
     }
   }
 }
+
