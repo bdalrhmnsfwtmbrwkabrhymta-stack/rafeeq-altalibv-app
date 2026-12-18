@@ -229,8 +229,18 @@ fun DofaatiHubScreen(
         return
     }
 
-    val activeJoinRequestsCount = remember(joinRequests, activeBatch) {
-        if (activeBatch == null) 0 else joinRequests.count { it.batchId == activeBatch.id }
+    val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
+    LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
+        viewModel.watchPendingRequests(activeBatch?.id)
+    }
+
+    // العدد من السيرفر أولًا (ده اللي بيشوفه المشرف فورًا)، والنسخة المحلية احتياطي.
+    val activeJoinRequestsCount = remember(joinRequests, activeBatch, cloudPendingRequests) {
+        if (activeBatch == null) {
+            0
+        } else {
+            maxOf(cloudPendingRequests, joinRequests.count { it.batchId == activeBatch.id })
+        }
     }
 
     DofaatiAdaptiveScreenContainer(
@@ -272,6 +282,32 @@ fun DofaatiHubScreen(
                             onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
                             onEnterCode = { showJoinCodeDialog = true }
                         )
+                    }
+                }
+                item {
+                    val statusText = when (myRequestStatus) {
+                        "PENDING" -> "طلبك مستني موافقة المشرف. هتشوف المحتوى أول ما يقبل."
+                        "APPROVED" -> "تم قبول طلبك. أنت عضو في الدفعة."
+                        "REJECTED" -> "طلبك اترفض. كلّم المشرف لو محتاج تدخل تاني."
+                        else -> null
+                    }
+                    if (statusText != null) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (myRequestStatus == "REJECTED") Color(0xFFFEE2E2) else Color(0xFFE0F2FE),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("my_request_status")
+                        ) {
+                            Text(
+                                text = statusText,
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.5.sp,
+                                color = if (myRequestStatus == "REJECTED") Color(0xFF991B1B) else Color(0xFF075985),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            )
+                        }
                     }
                 }
                 item {
@@ -1324,7 +1360,26 @@ private fun HubUpdatesAndAdminCard(
                 Icon(Icons.Default.ManageAccounts, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(28.dp))
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("إدارة الدفعة - طلبات الانضمام ($pendingRequestsCount)", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DofaatiColors.NavyInk)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("إدارة الدفعة - طلبات الانضمام", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DofaatiColors.NavyInk)
+                        if (pendingRequestsCount > 0) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color(0xFFDC2626),
+                                modifier = Modifier.testTag("pending_requests_badge")
+                            ) {
+                                Text(
+                                    text = if (pendingRequestsCount > 9) "+9" else "$pendingRequestsCount",
+                                    fontFamily = ReadexProFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
                     Text("إدارة الأعضاء ومشاركة كود الدفعة ${batch.code}", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = DofaatiColors.SlateMuted)
                 }
             }
