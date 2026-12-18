@@ -80,6 +80,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     // الفلو في اللحظة دي القيمة بتبقى فاضية، فالدفعة الموجودة تبان «غير مسجلة».
     // كل الدفعات الموجودة على الجهاز — للبحث والانضمام بالكود بس، مش للعرض.
     val allBatches: StateFlow<List<DofaatiBatch>> = localStore.observeBatches()
+
+    // دفعاتي المشتركة: نفس كوليكشن cohorts اللي الشات شغال عليه، والقواعد هي اللي بتحمي الوصول.
+    val cloud: com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository =
+        com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository(appContext)
+
+    val cloudSignedIn: Boolean get() = cloud.isSignedIn
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val questionBankItems: StateFlow<List<DofaatiQuestionItem>> = localStore.observeQuestions()
@@ -259,6 +265,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         subjectNames: List<String>,
         uploadPermission: UploadPermissionMode,
         requireApproval: Boolean,
+        batchIdOverride: String? = null,
+        codeOverride: String? = null,
         onCreated: (DofaatiBatch) -> Unit = {}
     ) {
         val cleanName = batchName.trim()
@@ -274,8 +282,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
         val part1 = Random.nextInt(1000, 9999)
         val part2 = Random.nextInt(1000, 9999)
-        val code = "$part1 $part2"
-        val batchId = "batch_${System.currentTimeMillis()}"
+        val code = codeOverride?.takeIf { it.isNotBlank() } ?: "$part1 $part2"
+        val batchId = batchIdOverride?.takeIf { it.isNotBlank() } ?: "batch_${System.currentTimeMillis()}"
         val subjects = cleanSubjects.mapIndexed { idx, sName ->
             DofaatiSubject(
                 id = "sub_${System.currentTimeMillis()}_${idx}_${Random.nextInt(100, 999)}",
@@ -310,6 +318,57 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 _activeBatchId.value = newBatch.id
                 _selectedSubjectId.value = subjects.first().id
                 onCreated(newBatch)
+            }
+        }
+    }
+
+    /**
+     * إنشاء دفعة مشتركة: بتتعمل على السيرفر الأول، وبعدها بتتنسخ محليًا بنفس المعرّف
+     * والكود عشان الشاشات تشتغل من غير نت، والمشرف يبقى هو صاحب الدفعة على السيرفر.
+     */
+    fun createBatchCloud(
+        batchName: String,
+        logoColorHex: Long,
+        subjectNames: List<String>,
+        uploadPermission: UploadPermissionMode,
+        requireApproval: Boolean,
+        stage: String = "",
+        gradeYear: String = "",
+        onResult: (Boolean, String?, DofaatiBatch?) -> Unit = { _, _, _ -> }
+    ) {
+        val cleanName = batchName.trim()
+        if (cleanName.isEmpty()) {
+            _statusBannerMessage.value = "اكتب اسم الدفعة أولًا"
+            onResult(false, "اكتب اسم الدفعة أولًا", null)
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val code = cloud.generateCode()
+            val res = cloud.createBatch(
+                title = cleanName,
+                code = code,
+                educationalStage = stage,
+                gradeYear = gradeYear,
+                displayName = _currentUserName.value
+            )
+            val newId = res.getOrNull()
+            withContext(Dispatchers.Main) {
+                if (newId == null) {
+                    val err = res.exceptionOrNull()?.message ?: "مش قادر أعمل الدفعة دلوقتي. جرّب تاني."
+                    _statusBannerMessage.value = err
+                    onResult(false, err, null)
+                } else {
+                    createBatch(
+                        batchName = cleanName,
+                        logoColorHex = logoColorHex,
+                        subjectNames = subjectNames,
+                        uploadPermission = uploadPermission,
+                        requireApproval = requireApproval,
+                        batchIdOverride = newId,
+                        codeOverride = code,
+                        onCreated = { created -> onResult(true, null, created) }
+                    )
+                }
             }
         }
     }
