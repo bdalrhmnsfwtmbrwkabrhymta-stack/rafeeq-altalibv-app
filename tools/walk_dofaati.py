@@ -187,7 +187,7 @@ def main():
         log("اللي ظاهر: %s" % " | ".join(labels))
 
         # 3) إنشاء دفعة
-        create = find(xml, "إنشاء") or find(xml, "دفعة جديدة") or find(xml, "جروب جديد") or find(xml, "+")
+        create = find(xml, "اعمل دفعة") or find(xml, "إنشاء") or find(xml, "دفعة جديدة") or find(xml, "جروب جديد")
         if not create:
             log("مفيش زرار إنشاء دفعة على الشاشة")
             log("صورة: %s" % shot(args.out, "B03_no_create"))
@@ -290,7 +290,7 @@ def main():
                     time.sleep(2)
                 join = None
                 for _attempt in range(2):
-                    join = find(dump_xml(), "لدي كود") or find(dump_xml(), "ادخل بكود")
+                    join = find(dump_xml(), "ادخل بكود") or find(dump_xml(), "لدي كود")
                     if join:
                         break
                     # بنرجع مرة واحدة بس: الرجوع كتير بيطلّع من التطبيق خالص.
