@@ -71,20 +71,30 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
             subjects.add(pendingSubject)
             newSubjectText = ""
         }
-        viewModel.createBatch(
+        viewModel.createBatchCloud(
             batchName = batchName,
             logoColorHex = logoPalette[colorIndex],
             subjectNames = subjects.toList(),
             uploadPermission = uploadPermission,
             requireApproval = requireApproval,
-            onCreated = { created ->
-                if (stageName.isNotBlank()) {
-                    context.getSharedPreferences("dofaati_batch_meta", android.content.Context.MODE_PRIVATE)
-                        .edit()
-                        .putString("stage_${'$'}{created.id}", stageName)
-                        .apply()
+            stage = stageName,
+            gradeYear = stageName,
+            onResult = { ok, err, created ->
+                if (ok && created != null) {
+                    if (stageName.isNotBlank()) {
+                        context.getSharedPreferences("dofaati_batch_meta", android.content.Context.MODE_PRIVATE)
+                            .edit()
+                            .putString("stage_" + created.id, stageName)
+                            .apply()
+                    }
+                    createdBatchDialog = created
+                } else {
+                    android.widget.Toast.makeText(
+                        context,
+                        err ?: "مش قادر أعمل الدفعة دلوقتي. جرّب تاني.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
                 }
-                createdBatchDialog = created
             }
         )
     }
@@ -610,3 +620,4 @@ private fun BatchStageSection(selected: String, onSelect: (String) -> Unit) {
         }
     }
 }
+
