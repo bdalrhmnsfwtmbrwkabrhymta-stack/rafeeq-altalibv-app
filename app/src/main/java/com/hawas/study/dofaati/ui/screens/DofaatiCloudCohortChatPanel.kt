@@ -192,6 +192,109 @@ private fun SignedInCloudCohortChatContent(
     var pendingFileUrl by remember { mutableStateOf<String?>(null) }
     var isSending by remember { mutableStateOf(false) }
 
+    var isRecordingVoice by remember { mutableStateOf(false) }
+    var voiceRecorder by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
+    var voiceStartedAt by remember { mutableStateOf(0L) }
+    var playingVoiceId by remember { mutableStateOf<String?>(null) }
+    var voicePlayer by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+
+    fun stopVoicePlayer() {
+        runCatching { voicePlayer?.release() }
+        voicePlayer = null
+        playingVoiceId = null
+    }
+
+    fun playVoice(message: CloudCohortMessage) {
+        val b64 = message.attachmentPreviewBase64 ?: return
+        if (playingVoiceId == message.id) {
+            stopVoicePlayer()
+            return
+        }
+        runCatching {
+            val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+            val f = java.io.File(context.cacheDir, "voice_${message.id.ifBlank { System.currentTimeMillis().toString() }}.m4a")
+            f.writeBytes(bytes)
+            stopVoicePlayer()
+            voicePlayer = android.media.MediaPlayer().apply {
+                setDataSource(f.absolutePath)
+                prepare()
+                start()
+                setOnCompletionListener { stopVoicePlayer() }
+            }
+            playingVoiceId = message.id
+        }.onFailure {
+            Toast.makeText(context, "مش قادر أشغّل التسجيل ده", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun startVoiceRecording() {
+        if (isRecordingVoice) return
+        val out = java.io.File(context.cacheDir, "voice_record_${System.currentTimeMillis()}.m4a")
+        val ok = runCatching {
+            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                android.media.MediaRecorder(context)
+            } else {
+                @Suppress("DEPRECATION")
+                android.media.MediaRecorder()
+            }
+            rec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+            rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+            rec.setAudioChannels(1)
+            rec.setAudioSamplingRate(16_000)
+            rec.setAudioEncodingBitRate(24_000)
+            rec.setOutputFile(out.absolutePath)
+            rec.prepare()
+            rec.start()
+            voiceRecorder = rec
+            voiceStartedAt = System.currentTimeMillis()
+            true
+        }.getOrDefault(false)
+        if (ok) {
+            isRecordingVoice = true
+        } else {
+            Toast.makeText(context, "مش قادر أبدأ التسجيل. اتأكد من إذن المايك.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun stopVoiceRecordingAndSend() {
+        val rec = voiceRecorder ?: return
+        val seconds = ((System.currentTimeMillis() - voiceStartedAt) / 1000L).toInt().coerceIn(1, 600)
+        val file = runCatching {
+            rec.stop(); rec.release()
+            java.io.File(context.cacheDir).listFiles()
+                ?.filter { it.name.startsWith("voice_record_") }
+                ?.maxByOrNull { it.lastModified() }
+        }.getOrNull()
+        voiceRecorder = null
+        isRecordingVoice = false
+        if (file == null || !file.exists() || file.length() == 0L) {
+            Toast.makeText(context, "التسجيل فاضي، جرّب تاني", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (file.length() > 520_000L) {
+            Toast.makeText(context, "التسجيل طويل أوي. جرّب تسجيل أقصر من دقيقتين.", Toast.LENGTH_LONG).show()
+            file.delete()
+            return
+        }
+        val b64 = android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
+        file.delete()
+        scope.launch {
+            val res = cohortRepo.sendMessage(
+                rawCohortId = activeCohortId,
+                senderName = displayName,
+                text = "",
+                attachmentType = "AUDIO",
+                attachmentName = "تسجيل صوتي",
+                attachmentPreviewBase64 = b64,
+                audioDurationSec = seconds
+            )
+            res.onFailure { err ->
+                Toast.makeText(context, com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     var showCreateRoomDialog by remember { mutableStateOf(false) }
     var showAttachLinkDialog by remember { mutableStateOf(false) }
     var reactionMenuForId by remember { mutableStateOf<String?>(null) }
@@ -391,6 +494,8 @@ private fun SignedInCloudCohortChatContent(
                         CloudChatMessageBubble(
                             message = msg,
                             isMe = isMe,
+                            isPlayingAudio = playingVoiceId == msg.id,
+                            onPlayAudio = { playVoice(msg) },
                             showReactionPicker = reactionMenuForId == msg.id,
                             onToggleReactionPicker = {
                                 reactionMenuForId = if (reactionMenuForId == msg.id) null else msg.id
@@ -474,6 +579,18 @@ private fun SignedInCloudCohortChatContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                IconButton(
+                    onClick = { if (isRecordingVoice) stopVoiceRecordingAndSend() else startVoiceRecording() },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("cloud_chat_record_btn")
+                ) {
+                    Icon(
+                        imageVector = if (isRecordingVoice) Icons.Default.Stop else Icons.Default.Mic,
+                        contentDescription = if (isRecordingVoice) "إيقاف وإرسال التسجيل" else "تسجيل صوتي",
+                        tint = if (isRecordingVoice) Color(0xFFDC2626) else Color(0xFF4F46E5)
+                    )
+                }
                 IconButton(
                     onClick = {
                         launchImagePicker()
@@ -637,6 +754,8 @@ private fun SignedInCloudCohortChatContent(
 private fun CloudChatMessageBubble(
     message: CloudCohortMessage,
     isMe: Boolean,
+    isPlayingAudio: Boolean = false,
+    onPlayAudio: () -> Unit = {},
     showReactionPicker: Boolean,
     onToggleReactionPicker: () -> Unit,
     onReact: (String) -> Unit,
@@ -765,6 +884,31 @@ private fun CloudChatMessageBubble(
                     }
                 }
 
+                if (message.attachmentType == "AUDIO") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isMe) Color.White.copy(alpha = 0.18f) else Color(0xFFEEF2FF))
+                            .clickable { onPlayAudio() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .testTag("cloud_chat_audio")
+                    ) {
+                        Icon(
+                            imageVector = if (isPlayingAudio) Icons.Default.Stop else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlayingAudio) "إيقاف التسجيل" else "تشغيل التسجيل",
+                            tint = if (isMe) Color.White else Color(0xFF4F46E5),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "تسجيل صوتي · ${message.audioDurationSec.coerceAtLeast(1)} ث",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isMe) Color.White else Color(0xFF4F46E5)
+                        )
+                    }
+                }
                 if (message.text.isNotBlank()) {
                     Text(
                         text = message.text,
