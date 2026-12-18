@@ -153,7 +153,7 @@ object FirebaseAiLogicClient {
         if (!isAvailable()) {
             _connectionStatus.value = AiConnectionStatus.ERROR
             return@withContext Result.failure(
-                IllegalStateException("لم يتم تهيئة Firebase AI Logic على هذا الجهاز.")
+                IllegalStateException("لم يتم تهيئة محرك الذكاء الاصطناعي على هذا الجهاز.")
             )
         }
 
@@ -300,7 +300,7 @@ object FirebaseAiLogicClient {
     ): Flow<String> = flow {
         if (!isAvailable()) {
             _connectionStatus.value = AiConnectionStatus.ERROR
-            throw IllegalStateException("لم يتم تهيئة Firebase AI Logic على هذا الجهاز.")
+            throw IllegalStateException("لم يتم تهيئة محرك الذكاء الاصطناعي على هذا الجهاز.")
         }
         val targetModel = modelName.takeIf { it in FALLBACK_MODELS } ?: PRIMARY_MODEL
         _connectionStatus.value = AiConnectionStatus.GENERATING
@@ -343,9 +343,9 @@ object FirebaseAiLogicClient {
             error is UnknownHostException || error is IOException && ("unable to resolve host" in lower || "failed to connect" in lower || "network" in lower) ->
                 "لا يوجد اتصال بالإنترنت حاليًا. وصّل الجهاز بالإنترنت ثم أعد المحاولة."
             "app check" in lower || "403" in lower ->
-                "تعذر التحقق من صلاحية الاتصال بـ Firebase AI Logic (خطأ 403 / App Check). تأكد من تفعيل Firebase AI Logic وإعدادات App Check للمشروع."
+                "تعذر التحقق من صلاحية الاتصال بـ محرك الذكاء الاصطناعي (خطأ 403 / App Check). تأكد من تفعيل محرك الذكاء الاصطناعي وإعدادات App Check للمشروع."
             "api key" in lower || "401" in lower || "permission_denied" in lower ->
-                "مفتاح Gemini API غير صالح أو غير مفعّل. تحقق من إعداد GEMINI_API_KEY في Secrets أو تفعيل Firebase AI Logic."
+                "مفتاح Gemini API غير صالح أو غير مفعّل. تحقق من إعداد GEMINI_API_KEY في Secrets أو تفعيل محرك الذكاء الاصطناعي."
             error is QuotaExceededException || "429" in lower || "quota" in lower || "resource_exhausted" in lower ->
                 "تم الوصول للحد المؤقت لطلبات نموذج Gemini (خطأ 429). انتظر قليلًا ثم أعد المحاولة."
             "503" in lower || "overloaded" in lower || "unavailable" in lower ->
