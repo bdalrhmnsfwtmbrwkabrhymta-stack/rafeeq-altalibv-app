@@ -148,7 +148,7 @@ class OpenMaicPdfSummarizer(
             )
             aiRes.fold(
                 onSuccess = { output ->
-                    val parsed = finalizeSession(output.text, "Firebase AI Logic (${output.modelUsed})")
+                    val parsed = finalizeSession(output.text, "محرك الذكاء الاصطناعي (${output.modelUsed})")
                     if (parsed != null) {
                         return@withContext Result.success(parsed)
                     }
@@ -162,7 +162,7 @@ class OpenMaicPdfSummarizer(
                 }
             )
         } else {
-            lastError = IllegalStateException("Firebase AI Logic غير مهيأ على هذا الجهاز.")
+            lastError = IllegalStateException("محرك الذكاء الاصطناعي غير مهيأ على هذا الجهاز.")
         }
 
         // 2. Secondary Real Gemini API Key Fallback (only if configured in Secrets / Dev Panel)
