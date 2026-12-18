@@ -725,7 +725,7 @@ fun VoiceLanguageSettingsCard(
                 )
                 Column {
                     Text(
-                        text = "لغة الصوت (Firebase AI Logic)",
+                        text = "لغة الصوت (محرك الذكاء الاصطناعي)",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurface
