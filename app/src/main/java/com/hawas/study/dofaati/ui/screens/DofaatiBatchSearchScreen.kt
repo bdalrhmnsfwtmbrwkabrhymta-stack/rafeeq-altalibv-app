@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,16 +33,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.theme.ReadexProFontFamily
-import com.hawas.study.dofaati.BatchAccessState
 import com.hawas.study.dofaati.DofaatiViewModel
-import com.hawas.study.dofaati.JoinByCodeResult
-import com.hawas.study.dofaati.models.DofaatiBatch
+import com.hawas.study.dofaati.data.CloudBatch
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
 /**
- * البحث عن دفعة بالاسم أو الكود. النتيجة بتظهر باسمها ومشرفها، والضغط عليها
- * بيفتحها لو الطالب عضو. اللي لسه طلبه عند المشرف أو مش عضو ما بيدخلش المحتوى،
- * والمنع نفسه في طبقة البيانات مش في الشاشة.
+ * البحث عن دفعة بالاسم أو الكود. البيانات بتيجي من فهرس البحث على السيرفر،
+ * والحالة (مستني الموافقة / مرفوض / عضو) بتيجي من حالة الطلب على السيرفر،
+ * مش من تخمين على الجهاز. المحتوى نفسه مقفول بالقواعد لحد الموافقة.
  */
 @Composable
 fun DofaatiBatchSearchScreen(
@@ -51,57 +52,79 @@ fun DofaatiBatchSearchScreen(
     onBack: () -> Unit,
     onOpenBatch: (String) -> Unit
 ) {
-    val members by viewModel.batchMembers.collectAsStateWithLifecycle()
-    val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
+    val cloud = viewModel.cloud
+    val signedIn = cloud.isSignedIn
     val myName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     var notice by remember { mutableStateOf<String?>(null) }
     var noticeIsError by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var statuses by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val focusRequester = remember { FocusRequester() }
+
+    val resultsFlow = remember(query, signedIn) {
+        if (signedIn) cloud.searchByName(query) else flowOf(emptyList())
+    }
+    val results by resultsFlow.collectAsStateWithLifecycle(initialValue = emptyList<CloudBatch>())
 
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
     }
 
-    val cleaned = myName.trim()
-    val results = remember(query, members, joinRequests) { viewModel.searchBatches(query) }
-
-    fun stateOf(batch: DofaatiBatch): BatchAccessState {
-        if (members.any { it.batchId == batch.id && it.name.trim() == cleaned }) return BatchAccessState.MEMBER
-        if (joinRequests.any { it.batchId == batch.id && it.studentName.trim() == cleaned }) return BatchAccessState.PENDING
-        return BatchAccessState.NOT_MEMBER
+    // حالة كل نتيجة من السيرفر: MEMBER أو PENDING أو APPROVED أو REJECTED أو NONE
+    LaunchedEffect(results.map { it.batchId }, signedIn) {
+        if (!signedIn) return@LaunchedEffect
+        val map = mutableMapOf<String, String>()
+        results.forEach { batch ->
+            map[batch.batchId] = if (cloud.isMemberOnce(batch.batchId)) {
+                "MEMBER"
+            } else {
+                cloud.getMyRequestOnce(batch.batchId)?.status ?: "NONE"
+            }
+        }
+        statuses = map
     }
 
-    fun openOrExplain(batch: DofaatiBatch) {
-        when (stateOf(batch)) {
-            BatchAccessState.MEMBER -> {
-                notice = null
-                onOpenBatch(batch.id)
-            }
-            BatchAccessState.PENDING -> {
-                noticeIsError = false
-                notice = "طلبك في «${batch.name}» لسه عند المشرف. المحتوى بيفتح بعد موافقته."
-            }
-            BatchAccessState.NOT_MEMBER -> {
-                when (viewModel.requestJoinBatch(batch.id)) {
-                    JoinByCodeResult.REQUEST_SENT -> {
-                        noticeIsError = false
-                        notice = "بعتنالك طلب انضمام لـ«${batch.name}». استنى موافقة المشرف قبل ما يفتح المحتوى."
+    fun openOrExplain(batch: CloudBatch) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                val state = if (cloud.isMemberOnce(batch.batchId)) "MEMBER" else cloud.getMyRequestOnce(batch.batchId)?.status ?: "NONE"
+                when (state) {
+                    "MEMBER" -> {
+                        notice = null
+                        onOpenBatch(batch.batchId)
                     }
-                    JoinByCodeResult.JOINED -> {
+                    "APPROVED" -> {
+                        cloud.ensureMembership(batch.batchId, myName, batch.gradeYear)
                         noticeIsError = false
-                        notice = "اتقبلت في «${batch.name}» على طول."
-                        onOpenBatch(batch.id)
+                        notice = "طلبك في «${batch.title}» اتعمد. جاري فتح الدفعة."
+                        onOpenBatch(batch.batchId)
                     }
-                    JoinByCodeResult.ALREADY_IN_BATCH -> {
+                    "PENDING" -> {
                         noticeIsError = false
-                        onOpenBatch(batch.id)
+                        notice = "طلبك في «${batch.title}» لسه عند المشرف. المحتوى بيفتح بعد موافقته."
                     }
-                    JoinByCodeResult.CODE_NOT_FOUND -> {
+                    "REJECTED" -> {
                         noticeIsError = true
-                        notice = "مش قادر أوصل للدفعة دي دلوقتي. جرّب تاني."
+                        notice = "المشرف رفض طلبك في «${batch.title}»، فمش هتقدر تشوف محتواها."
+                    }
+                    else -> {
+                        val res = cloud.requestJoin(batch.batchId, myName)
+                        if (res.isSuccess) {
+                            statuses = statuses + (batch.batchId to "PENDING")
+                            noticeIsError = false
+                            notice = "بعتنالك طلب انضمام لـ«${batch.title}». استنى موافقة المشرف قبل ما يفتح المحتوى."
+                        } else {
+                            noticeIsError = true
+                            notice = res.exceptionOrNull()?.message ?: "مش قادر أبعت الطلب دلوقتي. جرّب تاني."
+                        }
                     }
                 }
+            } finally {
+                busy = false
             }
         }
     }
@@ -217,24 +240,25 @@ fun DofaatiBatchSearchScreen(
             }
         }
 
-        if (query.isBlank()) {
-            SearchHint("اكتب أول حروف من اسم الدفعة، أو الـ ٨ أرقام بتاع الكود.")
-        } else if (results.isEmpty()) {
-            SearchHint("مفيش دفعة بالاسم ده. اتأكد من الاسم أو جرّب الكود.")
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("batch_search_results"),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(results, key = { it.id }) { batch ->
-                    BatchSearchResultRow(
-                        batch = batch,
-                        state = stateOf(batch),
-                        onClick = { openOrExplain(batch) }
-                    )
+        when {
+            !signedIn -> SearchHint("البحث في الدفعات المشتركة محتاج تسجيل دخول بحساب Google.")
+            query.isBlank() -> SearchHint("اكتب أول حروف من اسم الدفعة، أو الـ ٨ أرقام بتاع الكود.")
+            results.isEmpty() -> SearchHint("مفيش دفعة بالاسم ده. اتأكد من الاسم أو جرّب الكود.")
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("batch_search_results"),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(results, key = { it.batchId }) { batch ->
+                        BatchSearchResultRow(
+                            batch = batch,
+                            status = statuses[batch.batchId] ?: "",
+                            onClick = { openOrExplain(batch) }
+                        )
+                    }
                 }
             }
         }
@@ -261,24 +285,29 @@ private fun SearchHint(text: String) {
 
 @Composable
 private fun BatchSearchResultRow(
-    batch: DofaatiBatch,
-    state: BatchAccessState,
+    batch: CloudBatch,
+    status: String,
     onClick: () -> Unit
 ) {
-    val label = when (state) {
-        BatchAccessState.MEMBER -> "عضو"
-        BatchAccessState.PENDING -> "مستني موافقة المشرف"
-        BatchAccessState.NOT_MEMBER -> "اطلب الانضمام"
+    val label = when (status) {
+        "MEMBER" -> "عضو"
+        "PENDING" -> "مستني موافقة المشرف"
+        "APPROVED" -> "تمت الموافقة"
+        "REJECTED" -> "الطلب مرفوض"
+        else -> "اطلب الانضمام"
     }
-    val tint = when (state) {
-        BatchAccessState.MEMBER -> Color(0xFF15803D)
-        BatchAccessState.PENDING -> Color(0xFFB45309)
-        BatchAccessState.NOT_MEMBER -> DofaatiColors.RoyalBlue
+    val tint = when (status) {
+        "MEMBER" -> Color(0xFF15803D)
+        "PENDING" -> Color(0xFFB45309)
+        "APPROVED" -> Color(0xFF15803D)
+        "REJECTED" -> Color(0xFFB42318)
+        else -> DofaatiColors.RoyalBlue
     }
-    val icon = when (state) {
-        BatchAccessState.MEMBER -> Icons.Default.CheckCircle
-        BatchAccessState.PENDING -> Icons.Default.HourglassTop
-        BatchAccessState.NOT_MEMBER -> Icons.Default.Groups
+    val icon = when (status) {
+        "MEMBER", "APPROVED" -> Icons.Default.CheckCircle
+        "PENDING" -> Icons.Default.HourglassTop
+        "REJECTED" -> Icons.Default.Lock
+        else -> Icons.Default.Groups
     }
 
     Surface(
@@ -289,7 +318,7 @@ private fun BatchSearchResultRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .testTag("batch_search_result_${batch.id}")
+            .testTag("batch_search_result_${batch.batchId}")
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
@@ -312,14 +341,14 @@ private fun BatchSearchResultRow(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = batch.name,
+                    text = batch.title,
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     color = DofaatiColors.NavyInk
                 )
                 Text(
-                    text = "المشرف: ${batch.adminName} · ${batch.studentsCount} طالب",
+                    text = "المشرف: ${batch.creatorName} · ${batch.studentsCount} طالب",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 11.sp,
                     color = DofaatiColors.SlateMuted
