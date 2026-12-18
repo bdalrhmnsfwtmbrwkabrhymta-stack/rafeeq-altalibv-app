@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,6 +28,12 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.MenuBook
@@ -183,7 +191,17 @@ fun DofaatiHubScreen(
 
     var selectedTab by remember { mutableStateOf(HubBottomTab.SUBJECTS) }
     var showJoinCodeDialog by remember { mutableStateOf(false) }
+    var hubQuery by remember { mutableStateOf("") }
     var showAddSubjectDialog by remember { mutableStateOf(false) }
+
+    if (showJoinCodeDialog) {
+        DofaatiJoinBatchScreen(
+            viewModel = viewModel,
+            onBack = { showJoinCodeDialog = false },
+            onJoined = { showJoinCodeDialog = false }
+        )
+        return
+    }
 
     val activeJoinRequestsCount = remember(joinRequests, activeBatch) {
         if (activeBatch == null) 0 else joinRequests.count { it.batchId == activeBatch.id }
@@ -202,56 +220,11 @@ fun DofaatiHubScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
-                    DofaatiHubTopHeader(onNavigateBackToApp = onNavigateBackToApp)
-                }
-                item {
-                    Surface(
-                        onClick = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFF4F46E5),
-                        shadowElevation = 4.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("dofaati_hub_open_cloud_chat_card")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.2f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Chat,
-                                    contentDescription = "شات دفعتي السحابي",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "شات دفعتي المباشر (Firebase) 💬",
-                                    color = Color.White,
-                                    fontFamily = ReadexProFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
-                                )
-                                Text(
-                                    text = "تواصل فوريًا مع زملاء صفّك وتبادلوا الصور والملخصات والأسئلة",
-                                    color = Color(0xFFE0E7FF),
-                                    fontFamily = ReadexProFontFamily,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-                    }
+                    DofaatiHubTopHeader(
+                        query = hubQuery,
+                        onQueryChange = { hubQuery = it },
+                        onNavigateBackToApp = onNavigateBackToApp
+                    )
                 }
                 item {
                     QuickBatchActionsRow(
@@ -458,20 +431,6 @@ fun DofaatiHubScreen(
         }
     )
 
-    if (showJoinCodeDialog) {
-        JoinByCodeDialog(
-            previewLookup = { code -> viewModel.previewBatchByCode(code) },
-            onRequestJoin = { code ->
-                val result = viewModel.requestJoinByCode(code)
-                if (result == JoinByCodeResult.JOINED || result == JoinByCodeResult.REQUEST_SENT) {
-                    showJoinCodeDialog = false
-                }
-                result
-            },
-            onDismiss = { showJoinCodeDialog = false }
-        )
-    }
-
     if (showAddSubjectDialog) {
         AddSubjectDialog(
             onAdd = { name ->
@@ -484,40 +443,95 @@ fun DofaatiHubScreen(
 }
 
 @Composable
-private fun DofaatiHubTopHeader(onNavigateBackToApp: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            DofaatiAmiriTitleText(
-                text = "دفعاتي",
-                color = DofaatiColors.NavyInk,
-                fontSize = 30.sp,
-                modifier = Modifier.testTag("dofaati_hub_title")
+private fun DofaatiHubTopHeader(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onNavigateBackToApp: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .background(DofaatiColors.HeroGradient)
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp)
+            .testTag("dofaati_hub_header")
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onNavigateBackToApp,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .testTag("dofaati_hub_back")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "رجوع",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                DofaatiAmiriTitleText(
+                    text = "دفعاتي",
+                    color = Color.White,
+                    fontSize = 30.sp,
+                    modifier = Modifier.testTag("dofaati_hub_title")
+                )
+            }
+            Text(
+                text = "جروب دفعتك: شات وتسجيلات وملفات كل مادة",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.88f),
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
             )
-            IconButton(
-                onClick = onNavigateBackToApp,
+            Row(
                 modifier = Modifier
-                    .size(48.dp)
-                    .testTag("dofaati_hub_back")
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.18f))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "رجوع",
-                    tint = DofaatiColors.NavyInk,
-                    modifier = Modifier.size(24.dp)
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 13.sp,
+                        color = Color.White
+                    ),
+                    decorationBox = { innerTextField ->
+                        if (query.isEmpty()) {
+                            Text(
+                                text = "دور على دفعتك باسمها...",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 13.sp,
+                                color = Color.White.copy(alpha = 0.75f)
+                            )
+                        }
+                        innerTextField()
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("dofaati_hub_search")
                 )
             }
         }
-        Text(
-            text = "مساحة دفعتك النظيفة للشات والملفات والاختبارات",
-            fontFamily = ReadexProFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 13.5.sp,
-            color = DofaatiColors.SlateMuted
-        )
     }
 }
 
@@ -526,65 +540,137 @@ private fun EmptyBatchWelcomeCard(
     onCreateBatch: () -> Unit,
     onEnterCode: () -> Unit
 ) {
-    DofaatiCard(
-        modifier = Modifier.testTag("empty_batch_welcome_card"),
-        borderColor = DofaatiColors.RoyalBlueTint,
-        borderWidth = 1.5.dp
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("empty_batch_welcome_card"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, shadowElevation = 2.dp) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "يلا نذاكر",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = DofaatiColors.NavyInk
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.MenuBook,
+                        contentDescription = null,
+                        tint = Color(0xFF16A34A),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, shadowElevation = 2.dp) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "تسجيل",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = DofaatiColors.NavyInk
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.GraphicEq,
+                        contentDescription = null,
+                        tint = Color(0xFFEF4444),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .height(96.dp),
+            contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
+                    .offset(x = 58.dp)
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(DofaatiColors.RoyalBlueSoft),
+                    .background(Color(0xFF3AAFB9)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Groups,
-                    contentDescription = null,
-                    tint = DofaatiColors.RoyalBlue,
-                    modifier = Modifier.size(30.dp)
-                )
+                Text("م", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
             }
-            Text(
-                text = "لا توجد دفعات مضافة بعد",
-                fontFamily = ReadexProFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = DofaatiColors.NavyInk,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = "أنشئ دفعتك الخاصة واختر موادك، أو انضم إلى دفعة باستخدام كود من 8 أرقام.",
-                fontFamily = ReadexProFontFamily,
-                fontSize = 13.sp,
-                color = DofaatiColors.SlateMuted,
-                textAlign = TextAlign.Center
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Box(
+                modifier = Modifier
+                    .offset(x = (-58).dp)
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFD6477F)),
+                contentAlignment = Alignment.Center
             ) {
-                Button(
-                    onClick = onCreateBatch,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = DofaatiColors.RoyalBlue),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    Text("إنشاء دفعة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+                Text("س", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
+            }
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF2F6FE0)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("د", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Color.White)
+            }
+        }
+
+        Text(
+            text = "لسه مش في أي دفعة",
+            fontFamily = ReadexProFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = DofaatiColors.NavyInk,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = "اعمل دفعة لسكشنك وابعت الكود لزمايلك، أو ادخل بكود من حد عملها",
+            fontFamily = ReadexProFontFamily,
+            fontSize = 13.sp,
+            color = DofaatiColors.SlateMuted,
+            textAlign = TextAlign.Center
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("شات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
                 }
-                OutlinedButton(
-                    onClick = onEnterCode,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                ) {
-                    Text("لدي كود", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+            }
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Mic, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("تسجيلات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
+                }
+            }
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Description, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("ملفات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
+                }
+            }
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Quiz, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("امتحانات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
                 }
             }
         }
@@ -690,66 +776,124 @@ private fun QuickBatchActionsRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        DofaatiCard(
+        Surface(
+            onClick = onEnterCode,
+            shape = RoundedCornerShape(22.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, DofaatiColors.BorderSoft),
+            shadowElevation = 1.dp,
             modifier = Modifier
                 .weight(1f)
-                .testTag("btn_create_batch"),
-            onClick = onCreateBatch
+                .testTag("btn_join_with_code")
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                    .heightIn(min = 128.dp)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.AddCircleOutline,
-                    contentDescription = null,
-                    tint = DofaatiColors.RoyalBlue,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                AutoSizeText(
-                    text = "اعمل دفعة",
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = null,
+                        tint = DofaatiColors.SlateMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(DofaatiColors.RoyalBlueSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Key,
+                            contentDescription = null,
+                            tint = DofaatiColors.RoyalBlue,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "ادخل بكود",
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
-                    maxFontSize = 15.sp,
-                    minFontSize = 12.sp,
-                    color = DofaatiColors.NavyInk
+                    fontSize = 15.sp,
+                    color = DofaatiColors.NavyInk,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "من زميلك أو المشرف",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 11.sp,
+                    color = DofaatiColors.SlateMuted,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
 
-        DofaatiCard(
+        Surface(
+            onClick = onCreateBatch,
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFF0F1F3D),
             modifier = Modifier
                 .weight(1f)
-                .testTag("btn_join_with_code"),
-            onClick = onEnterCode
+                .testTag("btn_create_batch")
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                    .heightIn(min = 128.dp)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Key,
-                    contentDescription = null,
-                    tint = DofaatiColors.RoyalBlue,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                AutoSizeText(
-                    text = "ادخل بكود",
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PersonAdd,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "اعمل دفعة",
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
-                    maxFontSize = 15.sp,
-                    minFontSize = 12.sp,
-                    color = DofaatiColors.NavyInk
+                    fontSize = 15.sp,
+                    color = Color.White,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "وأنت المشرف، وابعت الكود لزمايلك",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.8f),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
