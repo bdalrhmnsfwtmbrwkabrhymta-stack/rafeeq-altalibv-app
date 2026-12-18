@@ -1,0 +1,395 @@
+package com.hawas.study.dofaati.data
+
+import android.content.Context
+import com.example.domain.firebase.OperationType
+import com.example.domain.firebase.handleFirestoreError
+import com.example.domain.firebase.resolveFirestoreDatabase
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+
+/** دفعة كما هي على السيرفر: بيانات تعريف بس، من غير أي محتوى. */
+data class CloudBatch(
+    val batchId: String,
+    val title: String,
+    val code: String,
+    val educationalStage: String,
+    val gradeYear: String,
+    val creatorUid: String,
+    val creatorName: String,
+    val studentsCount: Int
+)
+
+/** طلب انضمام بحالته على السيرفر: PENDING أو APPROVED أو REJECTED. */
+data class CloudJoinRequest(
+    val userId: String,
+    val displayName: String,
+    val status: String,
+    val requestedAtMillis: Long,
+    val note: String,
+    val decidedBy: String
+) {
+    val isPending: Boolean get() = status == "PENDING"
+    val isApproved: Boolean get() = status == "APPROVED"
+    val isRejected: Boolean get() = status == "REJECTED"
+}
+
+/**
+ * دفعاتي على Firebase: الدفعة نفسها (cohorts) + فهرس البحث (batch_index) +
+ * كود الدفعة (cohort_codes) + الأعضاء والطلبات. القواعد هي اللي بتمنع:
+ * الفهرس مقروء لأي مستخدم مسجل، والمحتوى للأعضاء المعتمدين بس، وحالة الطلب
+ * على السيرفر مش استنتاج على الجهاز.
+ */
+class DofaatiBatchesCloudRepository(
+    private val dbProvider: () -> FirebaseFirestore?,
+    private val authProvider: () -> FirebaseAuth? = {
+        try {
+            Firebase.auth
+        } catch (_: Throwable) {
+            null
+        }
+    }
+) {
+    constructor(context: Context) : this(
+        dbProvider = {
+            try {
+                resolveFirestoreDatabase(context.applicationContext)
+            } catch (_: Throwable) {
+                null
+            }
+        },
+        authProvider = {
+            try {
+                val appCtx = context.applicationContext
+                if (com.google.firebase.FirebaseApp.getApps(appCtx).isNotEmpty()) Firebase.auth else null
+            } catch (_: Throwable) {
+                null
+            }
+        }
+    )
+
+    private val firestore: FirebaseFirestore?
+        get() = dbProvider()
+
+    private val auth: FirebaseAuth?
+        get() = authProvider()
+
+    val currentUid: String?
+        get() = auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
+
+    val isSignedIn: Boolean
+        get() = currentUid != null
+
+    fun requireUid(): String = currentUid
+        ?: throw IllegalStateException("سجّل الدخول بحساب Google الأول، الدفعات المشتركة بتحتاج حساب.")
+
+    private fun batches(): FirebaseFirestore = firestore
+        ?: throw IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+
+    private fun fs(): FirebaseFirestore? = firestore
+
+    /** توليد كود ٨ أرقام زي اللي في الشاشة. */
+    fun generateCode(): String {
+        val first = (1000..9999).random()
+        val second = (1000..9999).random()
+        return "$first$second"
+    }
+
+    /**
+     * إنشاء دفعة: مستند الدفعة، فهرس البحث، مستند الكود، وعضوية المشرف.
+     */
+    suspend fun createBatch(
+        title: String,
+        code: String,
+        educationalStage: String,
+        gradeYear: String,
+        displayName: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+        )
+        val cleanTitle = title.trim().take(100)
+        if (cleanTitle.isEmpty()) {
+            return@withContext Result.failure(IllegalArgumentException("اكتب اسم الدفعة الأول"))
+        }
+        val cleanCode = code.filter { it.isDigit() }.take(8)
+        if (cleanCode.length != 8) {
+            return@withContext Result.failure(IllegalArgumentException("كود الدفعة لازم ٨ أرقام"))
+        }
+        val cleanName = displayName.trim().take(80).ifBlank { "مشرف الدفعة" }
+        val cleanStage = educationalStage.trim().take(40).ifBlank { "ثانوي" }
+        val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
+        var path = "cohorts"
+        try {
+            val uid = requireUid()
+            val batchId = fs.collection("cohorts").document().id
+            path = "cohorts/$batchId"
+
+            fs.collection("cohorts").document(batchId).set(
+                mapOf(
+                    "cohortId" to batchId,
+                    "title" to cleanTitle,
+                    "educationalStage" to cleanStage,
+                    "gradeYear" to cleanGrade,
+                    "creatorUid" to uid,
+                    "code" to cleanCode,
+                    "pinnedNotice" to "",
+                    "visibility" to "PUBLIC_COHORT",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+
+            fs.collection("batch_index").document(batchId).set(
+                mapOf(
+                    "cohortId" to batchId,
+                    "title" to cleanTitle,
+                    "code" to cleanCode,
+                    "educationalStage" to cleanStage,
+                    "gradeYear" to cleanGrade,
+                    "creatorUid" to uid,
+                    "creatorName" to cleanName,
+                    "studentsCount" to 1
+                )
+            ).await()
+
+            fs.collection("cohort_codes").document(cleanCode).set(
+                mapOf(
+                    "cohortId" to batchId,
+                    "createdBy" to uid,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+
+            fs.collection("cohorts").document(batchId).collection("members").document(uid).set(
+                mapOf(
+                    "userId" to uid,
+                    "cohortId" to batchId,
+                    "displayName" to cleanName,
+                    "gradeYear" to cleanGrade,
+                    "role" to "SUPERVISOR",
+                    "joinedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+
+            Result.success(batchId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    /** البحث بالاسم في فهرس البحث (بيانات تعريف بس). */
+    fun searchByName(rawQuery: String): Flow<List<CloudBatch>> {
+        val q = rawQuery.trim()
+        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(emptyList())
+        if (q.isEmpty()) return kotlinx.coroutines.flow.flowOf(emptyList())
+        return db.collection("batch_index")
+            .orderBy("title")
+            .startAt(q)
+            .endAt(q + "\uf8ff")
+            .limit(20)
+            .snapshots()
+            .map { snapshot -> snapshot.documents.mapNotNull { it.toCloudBatch() } }
+            .catch { emit(emptyList()) }
+    }
+
+    /** فتح دفعة بالكود: cohort_codes بيدي رقم الدفعة، وبعدين الفهرس. */
+    suspend fun findBatchByCode(rawCode: String): Result<CloudBatch> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+        )
+        val code = rawCode.filter { it.isDigit() }.take(8)
+        if (code.length != 8) {
+            return@withContext Result.failure(IllegalArgumentException("الكود ٨ أرقام"))
+        }
+        try {
+            requireUid()
+            val codeSnap = fs.collection("cohort_codes").document(code).get().await()
+            val batchId = codeSnap.getString("cohortId")
+                ?: return@withContext Result.failure(NoSuchElementException("مفيش دفعة بالكود ده"))
+            val indexSnap = fs.collection("batch_index").document(batchId).get().await()
+            val batch = indexSnap.toCloudBatch()
+                ?: return@withContext Result.failure(NoSuchElementException("مفيش دفعة بالكود ده"))
+            Result.success(batch)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, "cohort_codes/$code")
+            Result.failure(e)
+        }
+    }
+
+    /** حالة طلبي أنا في الدفعة دي (PENDING/APPROVED/REJECTED) أو null لو مبعتش. */
+    fun observeMyRequest(batchId: String): Flow<CloudJoinRequest?> {
+        val uid = currentUid ?: return kotlinx.coroutines.flow.flowOf(null)
+        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(null)
+        return db.collection("cohorts").document(batchId)
+            .collection("requests").document(uid)
+            .snapshots()
+            .map { snap -> snap.toCloudRequest() }
+            .catch { emit(null) }
+    }
+
+    /** كل طلبات الدفعة — للمشرف بس، والقواعد هي اللي بتمنع غيره. */
+    fun observeJoinRequests(batchId: String): Flow<List<CloudJoinRequest>> {
+        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(emptyList())
+        return db.collection("cohorts").document(batchId)
+            .collection("requests")
+            .snapshots()
+            .map { snapshot -> snapshot.documents.mapNotNull { it.toCloudRequest() } }
+            .catch { emit(emptyList()) }
+    }
+
+    /** إرسال طلب انضمام بحالة PENDING. */
+    suspend fun requestJoin(
+        batchId: String,
+        displayName: String,
+        note: String = ""
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+        )
+        val path = "cohorts/$batchId/requests"
+        try {
+            val uid = requireUid()
+            val cleanName = displayName.trim().take(80).ifBlank { "طالب" }
+            val payload = mutableMapOf<String, Any>(
+                "userId" to uid,
+                "displayName" to cleanName,
+                "status" to "PENDING",
+                "requestedAt" to FieldValue.serverTimestamp()
+            )
+            if (note.isNotBlank()) payload["note"] = note.trim().take(200)
+            fs.collection("cohorts").document(batchId)
+                .collection("requests").document(uid)
+                .set(payload)
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    /** المشرف بيقبل الطلب، وبعدها العضو نفسه بيكمّل عضويته. */
+    suspend fun decideRequest(
+        batchId: String,
+        requesterUid: String,
+        approve: Boolean
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+        )
+        val path = "cohorts/$batchId/requests/$requesterUid"
+        try {
+            val uid = requireUid()
+            fs.collection("cohorts").document(batchId)
+                .collection("requests").document(requesterUid)
+                .update(
+                    mapOf(
+                        "status" to if (approve) "APPROVED" else "REJECTED",
+                        "decidedAt" to FieldValue.serverTimestamp(),
+                        "decidedBy" to uid
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * الطالب بيكمّل عضويته بعد الموافقة. القواعد بتسمح بيها بس لو الطلب APPROVED.
+     */
+    suspend fun ensureMembership(
+        batchId: String,
+        displayName: String,
+        gradeYear: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+        )
+        val path = "cohorts/$batchId/members"
+        try {
+            val uid = requireUid()
+            fs.collection("cohorts").document(batchId)
+                .collection("members").document(uid)
+                .set(
+                    mapOf(
+                        "userId" to uid,
+                        "cohortId" to batchId,
+                        "displayName" to displayName.trim().take(80).ifBlank { "طالب" },
+                        "gradeYear" to gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" },
+                        "role" to "STUDENT",
+                        "joinedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    /** الدفعات اللي أنا عضو فيها: عضوية المستخدم نفسه في كل دفعة. */
+    fun observeMyMembership(batchId: String): Flow<Boolean> {
+        val uid = currentUid ?: return kotlinx.coroutines.flow.flowOf(false)
+        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(false)
+        return db.collection("cohorts").document(batchId)
+            .collection("members").document(uid)
+            .snapshots()
+            .map { it.exists() }
+            .catch { emit(false) }
+    }
+
+    private fun DocumentSnapshot.toCloudBatch(): CloudBatch? {
+        if (!exists()) return null
+        val id = getString("cohortId") ?: id
+        return CloudBatch(
+            batchId = id,
+            title = getString("title").orEmpty(),
+            code = getString("code").orEmpty(),
+            educationalStage = getString("educationalStage").orEmpty(),
+            gradeYear = getString("gradeYear").orEmpty(),
+            creatorUid = getString("creatorUid").orEmpty(),
+            creatorName = getString("creatorName").orEmpty(),
+            studentsCount = (getLong("studentsCount") ?: 0L).toInt()
+        )
+    }
+
+    private fun DocumentSnapshot.toCloudRequest(): CloudJoinRequest? {
+        if (!exists()) return null
+        val ts = getTimestamp("requestedAt")?.toDate()?.time ?: 0L
+        return CloudJoinRequest(
+            userId = getString("userId") ?: id,
+            displayName = getString("displayName").orEmpty(),
+            status = getString("status").orEmpty(),
+            requestedAtMillis = ts,
+            note = getString("note").orEmpty(),
+            decidedBy = getString("decidedBy").orEmpty()
+        )
+    }
+}
