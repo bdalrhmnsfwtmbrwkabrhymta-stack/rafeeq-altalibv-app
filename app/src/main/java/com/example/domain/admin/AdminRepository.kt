@@ -653,7 +653,7 @@ class AdminRepository(private val context: Context) {
         return when (code) {
             FirebaseFirestoreException.Code.PERMISSION_DENIED -> ADMIN_DENIED_MESSAGE
             FirebaseFirestoreException.Code.UNAVAILABLE ->
-                "تعذر الاتصال بخادم Firebase. تحقق من اتصال الإنترنت وحاول مرة أخرى."
+                "تعذر الاتصال بخادم الحساب السحابي. تحقق من اتصال الإنترنت وحاول مرة أخرى."
             else -> err.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
         }
     }
