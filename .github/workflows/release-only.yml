@@ -23,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '712'
+      MUTAALIM_VERSION_CODE: '713'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-scan-courses-712.apk
-      RELEASE_TAG: scan-courses-2.3-712-r1
+      APK_NAME: mutaalim-2.3-scan-courses-713.apk
+      RELEASE_TAG: scan-courses-2.3-713-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,10 +118,19 @@ jobs:
         run: |
           set -euo pipefail
           VISUAL_TAG="visual-${MUTAALIM_VERSION_CODE}-r1"
-          gh release create "$VISUAL_TAG" walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" \
+          echo "== walk output =="
+          ls -la walk-scan-output || true
+          COUNT=$(ls walk-scan-output/*.png 2>/dev/null | wc -l)
+          echo "png count: $COUNT"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "no screenshots were produced by the walk"
+            exit 1
+          fi
+          gh release create "$VISUAL_TAG" --repo "$GITHUB_REPOSITORY" \
             --title "Scan ${MUTAALIM_VERSION_CODE} | Guest verification screenshots" \
             --notes 'Synthetic guest screenshots from the emulator walk. No app build here.' \
-            || gh release upload "$VISUAL_TAG" walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+            || echo "release already exists, uploading to it"
+          gh release upload "$VISUAL_TAG" walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
 # 703 rerun trigger (barcode tools and courses)
