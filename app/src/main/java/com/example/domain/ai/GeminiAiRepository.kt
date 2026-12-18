@@ -369,7 +369,7 @@ class GeminiAiRepository {
                 )
             }
             return@withContext Result.failure(
-                IllegalStateException("تعذر الاتصال بـ Gemini AI: لم يتم تهيئة Firebase AI Logic ولا يوجد مفتاح GEMINI_API_KEY.")
+                IllegalStateException("تعذر الاتصال بـ Gemini AI: لم يتم تهيئة محرك الذكاء الاصطناعي ولا يوجد مفتاح GEMINI_API_KEY.")
             )
         }
 
