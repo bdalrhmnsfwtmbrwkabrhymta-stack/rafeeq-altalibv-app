@@ -387,7 +387,7 @@ fun FirebaseAuthFirestoreCard(
         AlertDialog(
             onDismissRequest = { showRestoreConfirmDialog = false },
             title = {
-                Text("استرجاع البيانات من Firestore 📥", fontWeight = FontWeight.Bold)
+                Text("استرجاع البيانات من السحابة 📥", fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
