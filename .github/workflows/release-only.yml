@@ -23,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '707'
+      MUTAALIM_VERSION_CODE: '708'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-scan-courses-707.apk
-      RELEASE_TAG: scan-courses-2.3-707-r1
+      APK_NAME: mutaalim-2.3-scan-courses-708.apk
+      RELEASE_TAG: scan-courses-2.3-708-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release create 'visual-scan-703-r1' walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'Scan 707 | Guest verification screenshots' \
+            --verify-tag --draft --title 'Scan 708 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
