@@ -23,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '710'
+      MUTAALIM_VERSION_CODE: '711'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-scan-courses-710.apk
-      RELEASE_TAG: scan-courses-2.3-710-r1
+      APK_NAME: mutaalim-2.3-scan-courses-711.apk
+      RELEASE_TAG: scan-courses-2.3-711-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,7 +71,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'متعلم 2.3 | المسح الضوئي ودوراتي' \
+            --draft --title 'متعلم 2.3 | المسح الضوئي ودوراتي' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release create 'visual-scan-703-r1' walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'Scan 710 | Guest verification screenshots' \
+            --draft --title 'Scan 711 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
