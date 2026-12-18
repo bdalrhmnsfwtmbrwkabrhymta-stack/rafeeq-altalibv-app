@@ -11,6 +11,7 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.preferences.UserPreferencesRepository
+import com.hawas.study.dofaati.data.CloudBatch
 import com.hawas.study.dofaati.data.DofaatiDatabase
 import com.hawas.study.dofaati.data.DofaatiLocalStore
 import com.hawas.study.dofaati.engine.BulkQuestionGeneratorRepository
@@ -56,7 +57,15 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** نتيجة محاولة الانضمام بكود، عشان الشاشة تعرف تقفل ولا تفضل فاتحة برسالة. */
-enum class JoinByCodeResult { JOINED, REQUEST_SENT, ALREADY_IN_BATCH, CODE_NOT_FOUND }
+enum class JoinByCodeResult {
+    JOINED,
+    REQUEST_SENT,
+    ALREADY_IN_BATCH,
+    CODE_NOT_FOUND,
+    INVALID_CODE,
+    NOT_SIGNED_IN,
+    SERVER_ERROR
+}
 
 /** حالة الطالب بالنسبة لدفعة معيّنة: عضو، طلبه عند المشرف، أو مش عضو لسه. */
 enum class BatchAccessState { MEMBER, PENDING, NOT_MEMBER }
@@ -349,7 +358,9 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 code = code,
                 educationalStage = stage,
                 gradeYear = gradeYear,
-                displayName = _currentUserName.value
+                displayName = _currentUserName.value,
+                approvalRequired = requireApproval,
+                subjectNames = subjectNames
             )
             val newId = res.getOrNull()
             withContext(Dispatchers.Main) {
@@ -469,63 +480,146 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         return BatchAccessState.NOT_MEMBER
     }
 
-    /** طلب انضمام لدفعة معيّنة من نتيجة البحث. */
-    fun requestJoinBatch(batchId: String, note: String = ""): JoinByCodeResult {
-        val batch = allBatches.value.firstOrNull { it.id == batchId } ?: return JoinByCodeResult.CODE_NOT_FOUND
-        return requestJoinByCode(batch.code, note)
-    }
-
-    fun requestJoinByCode(rawCode: String, note: String = ""): JoinByCodeResult {
+    /**
+     * الدخول بكود الدفعة: السؤال بيروح للسيرفر الأول (cohort_codes)، والليستة المحلية
+     * بتبقى احتياطي بس. الرسائل بتفرّق بين: مش مسجل دخول، كود غلط، ومشكلة اتصال،
+     * لأن «مفيش دفعة بالكود ده» على مشكلة شبكة أو حساب بتضلّل الطالب.
+     */
+    suspend fun joinBatchByCode(rawCode: String, note: String = ""): JoinByCodeResult {
         val normalized = normalizeBatchCode(rawCode)
-        val existing = allBatches.value.firstOrNull { it.code.replace(" ", "") == normalized }
-        if (existing == null) {
-            _statusBannerMessage.value = "مفيش دفعة بالكود ده. راجع الـ 8 أرقام مع اللي باعتهالك."
-            return JoinByCodeResult.CODE_NOT_FOUND
+        if (normalized.length != 8) {
+            setBanner("الكود ٨ أرقام. اكتبه كامل أو امسحه بالكاميرا.")
+            return JoinByCodeResult.INVALID_CODE
         }
-        val studentName = _currentUserName.value.ifBlank { "طالب" }
-        // الكود بتاع دفعة هو عضو فيها بالفعل: الحالة اللي بيقابلها المشرف كل يوم.
-        // قبل كده كان بيتبعت طلب انضمام لنفسه أو بيتضاف عضو مكرر، والشاشة كانت
-        // بتقفل من غير أي كلمة.
-        val alreadyIn = batchMembers.value.any {
-            it.batchId == existing.id && it.name.trim() == studentName.trim()
+        if (!cloud.isSignedIn) {
+            setBanner("دخول الدفعة بالكود محتاج تسجيل دخول بحساب Google. سجّل دخولك الأول وبعدين جرّب الكود تاني.")
+            return JoinByCodeResult.NOT_SIGNED_IN
         }
-        if (alreadyIn) {
-            _statusBannerMessage.value = "الكود ده بتاع دفعتك «${existing.name}» — انت عضو فيها بالفعل."
-            return JoinByCodeResult.ALREADY_IN_BATCH
-        }
-        val timeLabel = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date())
-        val result = if (existing.requireApproval) JoinByCodeResult.REQUEST_SENT else JoinByCodeResult.JOINED
-        viewModelScope.launch(Dispatchers.IO) {
-            if (existing.requireApproval) {
-                val req = DofaatiJoinRequest(
-                    id = "req_${System.currentTimeMillis()}",
-                    batchId = existing.id,
-                    studentName = studentName,
-                    studentInitial = studentName.take(1).ifBlank { "ط" },
-                    requestedAt = timeLabel,
-                    note = note.trim().ifBlank { "طلب انضمام عبر الكود" }
-                )
-                localStore.addJoinRequest(req)
-                withContext(Dispatchers.Main) {
-                    _statusBannerMessage.value = "تم إرسال طلب انضمامك إلى «${existing.name}» بانتظار موافقة المشرف"
+        val found = cloud.findBatchByCode(normalized)
+        val batch = found.getOrNull()
+        if (batch == null) {
+            val err = found.exceptionOrNull()
+            return when {
+                err is NoSuchElementException -> {
+                    setBanner("مفيش دفعة بالكود ده. راجع الـ 8 أرقام مع اللي باعتهالك.")
+                    JoinByCodeResult.CODE_NOT_FOUND
                 }
-            } else {
-                val member = DofaatiBatchMember(
-                    id = "mem_${System.currentTimeMillis()}",
-                    batchId = existing.id,
-                    name = studentName,
-                    roleLabel = "عضو",
-                    isAdmin = false
-                )
-                localStore.upsertBatchMember(member)
-                localStore.updateBatchStudentsCount(existing.id, existing.studentsCount + 1)
-                withContext(Dispatchers.Main) {
-                    _activeBatchId.value = existing.id
-                    _statusBannerMessage.value = "تم انضمامك إلى «${existing.name}» بنجاح"
+                err?.message?.contains("سجّل الدخول") == true -> {
+                    setBanner("سجّل دخولك بحساب Google الأول، وبعدين جرّب الكود تاني.")
+                    JoinByCodeResult.NOT_SIGNED_IN
+                }
+                else -> {
+                    setBanner("مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.")
+                    JoinByCodeResult.SERVER_ERROR
                 }
             }
         }
-        return result
+        return joinCloudBatch(batch, note)
+    }
+
+    /** طلب انضمام لدفعة ظاهرة في البحث بالاسم. */
+    suspend fun joinBatchById(batchId: String, note: String = ""): JoinByCodeResult {
+        val local = allBatches.value.firstOrNull { it.id == batchId }
+            ?: return JoinByCodeResult.CODE_NOT_FOUND
+        return joinBatchByCode(local.code, note)
+    }
+
+    private suspend fun joinCloudBatch(batch: CloudBatch, note: String): JoinByCodeResult {
+        val studentName = _currentUserName.value.trim().ifBlank { "طالب" }
+        val alreadyMember = runCatching { cloud.isMemberOnce(batch.batchId) }.getOrDefault(false)
+        if (alreadyMember) {
+            mirrorCloudBatch(batch, asMember = true)
+            setBanner("الكود ده بتاع دفعتك «${batch.title}» — انت عضو فيها بالفعل.")
+            return JoinByCodeResult.ALREADY_IN_BATCH
+        }
+        when (runCatching { cloud.getMyRequestOnce(batch.batchId) }.getOrNull()?.status) {
+            "APPROVED" -> {
+                mirrorCloudBatch(batch, asMember = true)
+                setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
+                return JoinByCodeResult.JOINED
+            }
+            "PENDING" -> {
+                mirrorCloudBatch(batch, asMember = false)
+                setBanner("طلبك في «${batch.title}» لسه مستني موافقة المشرف.")
+                return JoinByCodeResult.REQUEST_SENT
+            }
+        }
+        // دفعة مش محتاجة موافقة: العضوية بتتعمل على طول، والقواعد بتسمح بيها للمالك بس.
+        if (!batch.approvalRequired) {
+            val joined = cloud.ensureMembership(
+                batchId = batch.batchId,
+                displayName = studentName,
+                gradeYear = batch.gradeYear.ifBlank { "الصف الثالث الثانوي" }
+            )
+            if (joined.isSuccess) {
+                mirrorCloudBatch(batch, asMember = true)
+                setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
+                return JoinByCodeResult.JOINED
+            }
+        }
+        val requested = cloud.requestJoin(batch.batchId, studentName, note)
+        if (requested.isFailure) {
+            setBanner("مش قادر أبعت طلبك دلوقتي. جرّب تاني.")
+            return JoinByCodeResult.SERVER_ERROR
+        }
+        mirrorCloudBatch(batch, asMember = false)
+        setBanner("تم إرسال طلب انضمامك إلى «${batch.title}» بانتظار موافقة المشرف.")
+        return JoinByCodeResult.REQUEST_SENT
+    }
+
+    /**
+     * نسخة محلية من الدفعة اللي دخلها الطالب، عشان تبان في «دفعاتي».
+     * بياناتها كلها جاية من السيرفر، مفيش حاجة متألفة.
+     */
+    private suspend fun mirrorCloudBatch(batch: CloudBatch, asMember: Boolean) {
+        val studentName = _currentUserName.value.trim().ifBlank { "طالب" }
+        val subjects = batch.subjectNames.mapIndexed { idx, name ->
+            DofaatiSubject(
+                id = "sub_${batch.batchId}_$idx",
+                batchId = batch.batchId,
+                name = name
+            )
+        }
+        val local = DofaatiBatch(
+            id = batch.batchId,
+            name = batch.title,
+            code = batch.code,
+            logoColorHex = 0xFF1E3A8A,
+            adminName = batch.creatorName.ifBlank { "مشرف الدفعة" },
+            studentsCount = batch.studentsCount,
+            subjects = subjects,
+            uploadPermission = UploadPermissionMode.ADMIN_ONLY,
+            requireApproval = batch.approvalRequired,
+            pinnedNotice = ""
+        )
+        val member = if (asMember) {
+            DofaatiBatchMember(
+                id = "mem_cloud_${batch.batchId}",
+                batchId = batch.batchId,
+                name = studentName,
+                roleLabel = "عضو",
+                isAdmin = false
+            )
+        } else {
+            null
+        }
+        localStore.saveJoinedBatch(local, member)
+        if (!asMember) {
+            localStore.addJoinRequest(
+                DofaatiJoinRequest(
+                    id = "req_cloud_${batch.batchId}",
+                    batchId = batch.batchId,
+                    studentName = studentName,
+                    studentInitial = studentName.take(1).ifBlank { "ط" },
+                    requestedAt = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date()),
+                    note = "طلب انضمام عبر الكود"
+                )
+            )
+        }
+    }
+
+    private fun setBanner(text: String) {
+        _statusBannerMessage.value = text
     }
 
     // Screen 3: Real Chat & Admin Actions
