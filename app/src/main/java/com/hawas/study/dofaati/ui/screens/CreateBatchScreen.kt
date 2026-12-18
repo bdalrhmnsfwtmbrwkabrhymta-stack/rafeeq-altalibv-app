@@ -61,11 +61,18 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
     var requireApproval by remember { mutableStateOf(true) }
     var createdBatchDialog by remember { mutableStateOf<DofaatiBatch?>(null) }
     var stageName by remember { mutableStateOf("") }
+    var cloudNotice by remember { mutableStateOf<String?>(null) }
 
     val logoColor = Color(logoPalette[colorIndex])
     val displayChar = batchName.trim().firstOrNull()?.toString() ?: "د"
 
-    val submitBatch = {
+    val submitBatch = submit@{
+        if (!viewModel.cloudSignedIn) {
+            // الدفعات بقت مشتركة على السيرفر، فمن غير تسجيل دخول مفيش دفعة تتعمل.
+            cloudNotice = "إنشاء الدفعة محتاج تسجيل دخول بحساب Google، عشان الدفعة تبقى مشتركة مع طلابك. سجّل دخولك الأول وبعدين اعمل الدفعة."
+            return@submit
+        }
+        cloudNotice = null
         val pendingSubject = newSubjectText.trim()
         if (pendingSubject.isNotEmpty() && !subjects.contains(pendingSubject)) {
             subjects.add(pendingSubject)
@@ -121,6 +128,25 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    cloudNotice?.let { noticeText ->
+                        item {
+                            androidx.compose.material3.Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = Color(0xFFFDECEC),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("create_batch_signin_notice")
+                            ) {
+                                Text(
+                                    text = noticeText,
+                                    fontFamily = ReadexProFontFamily,
+                                    fontSize = 13.sp,
+                                    color = Color(0xFFB42318),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                                )
+                            }
+                        }
+                    }
                     item {
                         BatchLogoPickerSection(
                             logoColor = logoColor,
