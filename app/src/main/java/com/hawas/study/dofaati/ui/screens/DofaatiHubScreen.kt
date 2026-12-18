@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -240,6 +241,7 @@ fun DofaatiHubScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(DofaatiColors.Background)
+                    .statusBarsPadding()
                     .testTag("dofaati_hub_root"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1038,11 +1040,16 @@ fun BatchDashboardCard(
                                 color = if (active) DofaatiColors.RoyalBlue else Color.White.copy(alpha = 0.14f)
                             ) {
                                 Text(
-                                    text = b.name,
+                                    text = if (allBatches.count { it.name == b.name } > 1) {
+                                        "${b.name} • ${b.code.takeLast(4)}"
+                                    } else {
+                                        b.name
+                                    },
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 11.sp,
                                     color = Color.White,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
