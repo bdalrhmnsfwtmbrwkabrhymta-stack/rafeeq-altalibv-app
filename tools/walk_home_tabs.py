@@ -41,8 +41,13 @@ def reach_home():
             return
         print(f"startup {attempt + 1}: focus={focused()} nodes={len(items)} labels={labels[:14]}", flush=True)
         skip = next((n for n in items if "تخطي للتجربة" in n["label"] or "Skip for testing" in n["label"]), None)
+        if skip is None and "تحديد الموقع" in labels:
+            # Set a fixed test city instead of asking Android for the emulator's location.
+            skip = next((n for n in items if n["label"] == "القاهرة"), None)
+        if skip is None and "com.google.android.permissioncontroller" in focused():
+            skip = next((n for n in items if n["label"] in ("Deny", "عدم السماح")), None)
         if skip is None:
-            skip = next((n for n in items if n["label"] in SHEET_BUTTONS), None)
+            skip = next((n for n in items if n["label"] in SHEET_BUTTONS and n["label"] != "تحديد الموقع الآن"), None)
         if skip is not None:
             tap(skip["cx"], skip["cy"])
         elif any("اسأل فهيم" in label or "مُتعل" in label for label in labels):
