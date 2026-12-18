@@ -169,7 +169,7 @@ class FahimAiService(
                 onSuccess = { output ->
                     val parsed = parseStructuredChalkboardReply(
                         rawJson = output.text,
-                        modelUsed = "Firebase AI Logic (${output.modelUsed})",
+                        modelUsed = "محرك الذكاء الاصطناعي (${output.modelUsed})",
                         wantsComparisonTable = wantsComparisonTable
                     )
                     if (parsed != null) {
@@ -185,7 +185,7 @@ class FahimAiService(
                 }
             )
         } else {
-            lastError = IllegalStateException("Firebase AI Logic غير مهيأ على هذا الجهاز.")
+            lastError = IllegalStateException("محرك الذكاء الاصطناعي غير مهيأ على هذا الجهاز.")
         }
 
         // 2. Secondary Real Gemini Key Fallback (ONLY if GEMINI_API_KEY is genuinely configured in Secrets/Dev panel)
@@ -229,7 +229,7 @@ class FahimAiService(
         val userFacingError = buildString {
             append(FirebaseAiLogicClient.formatArabicError(lastError))
             if (resolvedGeminiKey.isBlank() && !FirebaseAiLogicClient.isAvailable()) {
-                append("\nلم يتم العثور على مفتاح GEMINI_API_KEY في Secrets ولم يتم تهيئة Firebase AI Logic.")
+                append("\nلم يتم العثور على مفتاح GEMINI_API_KEY في Secrets ولم يتم تهيئة محرك الذكاء الاصطناعي.")
             }
         }
         FahimChatMessage(
