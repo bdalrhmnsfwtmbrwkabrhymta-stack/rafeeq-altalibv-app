@@ -20,14 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '702'
+      MUTAALIM_VERSION_CODE: '703'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-home-702.apk
-      RELEASE_TAG: home-2.3-702-r1
+      APK_NAME: mutaalim-2.3-scan-courses-703.apk
+      RELEASE_TAG: scan-courses-2.3-703-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +39,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
+      - name: Verify barcode decoding on real generated codes
+        run: gradle :app:testDebugUnitTest --tests "com.example.studytools.files.BarcodeRealCodeDecodeTest" --stacktrace --no-daemon
       - name: Build the sideload release
         run: gradle :app:assembleRelease --stacktrace --no-daemon
       - name: Stage and independently verify the draft download
@@ -66,7 +68,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'متعلم 2.3 | ترتيب الرئيسية' \
+            --verify-tag --draft --title 'متعلم 2.3 | المسح الضوئي ودوراتي' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -103,16 +105,16 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
-            python3 tools/walk_home_tabs.py --out walk-home-output
+            python3 tools/walk_scan_courses.py --out walk-scan-output
       - name: Stage only guest screenshots in a separate unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create 'visual-home-702-r1' walk-home-output/*.png --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'Home 702 | Guest verification screenshots' \
+          gh release create 'visual-scan-703-r1' walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title 'Scan 703 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
-          gh release view 'visual-home-702-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
+          gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft

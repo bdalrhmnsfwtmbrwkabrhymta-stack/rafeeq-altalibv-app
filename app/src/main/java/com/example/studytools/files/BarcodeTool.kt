@@ -8,6 +8,10 @@ import android.graphics.Typeface
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -211,66 +215,32 @@ internal fun BarcodeToolScreen(
         }.getOrNull() ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
 
-    // Persisted user inputs & options via rememberSaveable
     var inputText by rememberSaveable(tool.id) { mutableStateOf("") }
-
     var formatOptionName by rememberSaveable(tool.id) {
-        mutableStateOf(BarcodeFormatOption.QR_CODE.name)
+        mutableStateOf(BarcodeFormatOption.CODE_128.name)
     }
     val formatOption = remember(formatOptionName) {
         runCatching { BarcodeFormatOption.valueOf(formatOptionName) }
-            .getOrDefault(BarcodeFormatOption.QR_CODE)
+            .getOrDefault(BarcodeFormatOption.CODE_128)
     }
 
-    var sizeOptionName by rememberSaveable(tool.id) {
-        mutableStateOf(BarcodeSizeOption.MEDIUM.name)
-    }
-    val sizeOption = remember(sizeOptionName) {
-        runCatching { BarcodeSizeOption.valueOf(sizeOptionName) }
-            .getOrDefault(BarcodeSizeOption.MEDIUM)
-    }
+    // إعدادات ثابتة مناسبة لكل الاستخدامات المعتادة: حجم متوسط، هامش قياسي، تصحيح أخطاء M.
+    val sizeOption = BarcodeSizeOption.MEDIUM
+    val quietMarginUnits = 2
+    val qrEccChoice = QrErrorCorrectionChoice.M
+    val showTextBelowBarcode = true
 
-    var quietMarginUnits by rememberSaveable(tool.id) { mutableFloatStateOf(2f) }
-
-    var qrEccName by rememberSaveable(tool.id) {
-        mutableStateOf(QrErrorCorrectionChoice.M.name)
-    }
-    val qrEccChoice = remember(qrEccName) {
-        runCatching { QrErrorCorrectionChoice.valueOf(qrEccName) }
-            .getOrDefault(QrErrorCorrectionChoice.M)
-    }
-
-    var showTextBelowBarcode by rememberSaveable(tool.id) { mutableStateOf(true) }
-
-    var saveModeName by rememberSaveable(tool.id) {
-        mutableStateOf(BarcodeOutputSaveMode.PNG_IMAGE.name)
-    }
-    val saveMode = remember(saveModeName) {
-        runCatching { BarcodeOutputSaveMode.valueOf(saveModeName) }
-            .getOrDefault(BarcodeOutputSaveMode.PNG_IMAGE)
-    }
-
-    // Immediate validation result
     val validation = remember(inputText, formatOption) {
         validateBarcodeInputForFormat(inputText, formatOption)
     }
 
-    // Live barcode preview bitmap generated on Dispatchers.Default
     var livePreviewBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var liveGenerationError by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
     var saveErrorMessage by remember { mutableStateOf<String?>(null) }
-    var savedOutcome by remember { mutableStateOf<SavedBarcodeOutcome?>(null) }
+    var savedPathText by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(
-        validation.isValid,
-        validation.normalizedPayload,
-        formatOption,
-        sizeOption,
-        quietMarginUnits.roundToInt(),
-        qrEccChoice,
-        showTextBelowBarcode
-    ) {
+    LaunchedEffect(validation.isValid, validation.normalizedPayload, formatOption) {
         if (!validation.isValid || validation.normalizedPayload.isEmpty()) {
             livePreviewBitmap = null
             liveGenerationError = null
@@ -280,7 +250,7 @@ internal fun BarcodeToolScreen(
         val payload = validation.normalizedPayload
         val chosenFormat = formatOption
         val chosenSize = sizeOption
-        val marginInt = quietMarginUnits.roundToInt().coerceIn(1, 6)
+        val marginInt = quietMarginUnits.coerceIn(1, 6)
         val chosenEcc = qrEccChoice
         val drawCaption = showTextBelowBarcode
 
@@ -306,1031 +276,345 @@ internal fun BarcodeToolScreen(
         }
     }
 
-    val isExecuteEnabled = validation.isValid &&
-        livePreviewBitmap != null &&
-        !isSaving
+    val isExecuteEnabled = validation.isValid && livePreviewBitmap != null && !isSaving
 
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    fun saveBarcode(mode: BarcodeOutputSaveMode) {
+        if (!validation.isValid) {
+            saveErrorMessage = validation.errorMessageAr ?: "النص المدخل غير صالح للصيغة المختارة."
+            return
+        }
+        val bmpToSave = livePreviewBitmap
+        if (bmpToSave == null || bmpToSave.isRecycled || isSaving) return
 
-    LaunchedEffect(isSaving, savedOutcome, saveErrorMessage) {
-        if (isSaving || savedOutcome != null || saveErrorMessage != null) {
-            runCatching { listState.animateScrollToItem(0) }
+        coroutineScope.launch {
+            isSaving = true
+            saveErrorMessage = null
+            savedPathText = null
+
+            val result = withContext(Dispatchers.IO) {
+                saveGeneratedBarcodeToResala(
+                    context = context,
+                    barcodeBitmap = bmpToSave,
+                    saveMode = mode
+                )
+            }
+
+            isSaving = false
+            result.onSuccess { outcome ->
+                savedPathText = outcome.primaryFile.displayPath
+                Toast.makeText(
+                    context,
+                    "تم الحفظ في ${outcome.primaryFile.displayPath}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }.onFailure { err ->
+                android.util.Log.e("BarcodeTool", "Barcode save failed", err)
+                saveErrorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: "فشل حفظ ملف الباركود في مجلد رسالة."
+            }
         }
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Scaffold(
-            containerColor = palette.screenBackground,
-            contentWindowInsets = WindowInsets.safeDrawing,
-            bottomBar = {
-                Column(
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.screenBackground)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .testTag("barcode_creator_screen"),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 1) نفس كارت الماسح الضوئي الغامق والعنوان الذهبي الكبير
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFF141E30),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(palette.screenBackground)
-                        .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 10.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
-                        onClick = {
-                            if (!validation.isValid) {
-                                saveErrorMessage = validation.errorMessageAr
-                                    ?: "النص المدخل غير صالح للصيغة المختارة."
-                                return@Button
-                            }
-                            val bmpToSave = livePreviewBitmap
-                            if (bmpToSave == null || bmpToSave.isRecycled || isSaving) return@Button
-
-                            val chosenMode = saveMode
-                            coroutineScope.launch {
-                                isSaving = true
-                                saveErrorMessage = null
-                                savedOutcome = null
-
-                                val result = withContext(Dispatchers.IO) {
-                                    saveGeneratedBarcodeToResala(
-                                        context = context,
-                                        barcodeBitmap = bmpToSave,
-                                        saveMode = chosenMode
-                                    )
-                                }
-
-                                isSaving = false
-                                result.onSuccess { outcome ->
-                                    savedOutcome = outcome
-                                    Toast.makeText(
-                                        context,
-                                        "تم الحفظ في ${outcome.primaryFile.displayPath}",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }.onFailure { err ->
-                                    android.util.Log.e("BarcodeTool", "Barcode save failed", err)
-                                    saveErrorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
-                                        ?: "فشل حفظ ملف الباركود في مجلد رسالة."
-                                }
-                            }
-                        },
-                        enabled = isExecuteEnabled,
-                        shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = palette.primaryBlue,
-                            contentColor = Color.White,
-                            disabledContainerColor = palette.disabledBg,
-                            disabledContentColor = palette.disabledText
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .testTag("filetool_execute_action_button")
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.testTag("barcode_creator_back_button")
                     ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(
-                                color = palette.primaryBlue,
-                                strokeWidth = 2.4.dp,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.SaveAlt,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        val buttonText = when (saveMode) {
-                            BarcodeOutputSaveMode.PNG_IMAGE -> "حفظ الباركود كصورة PNG"
-                            BarcodeOutputSaveMode.PDF_A4 -> "حفظ الباركود كملف PDF (A4)"
-                            BarcodeOutputSaveMode.BOTH -> "حفظ الباركود (PNG + PDF A4)"
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "رجوع",
+                            tint = Color.White
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
-                            text = buttonText,
+                            text = "منشئ الباركود",
                             fontFamily = AlexandriaFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 24.sp,
+                            color = Color(0xFFF5B041),
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "اعمل باركود أو QR واحفظه أو صدّره PDF",
+                            fontFamily = AlexandriaFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.85f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = formatOption.titleAr,
+                            fontFamily = AlexandriaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+
+            // 2) المحتوى
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                FileToolScreenTopBar(
-                    titleAr = tool.titleAr,
-                    palette = palette,
-                    onNavigateBack = onNavigateBack
-                )
-
-                LazyColumn(
-                    state = listState,
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = {
+                        inputText = it
+                        saveErrorMessage = null
+                        savedPathText = null
+                    },
+                    placeholder = {
+                        Text(
+                            text = "المحتوى",
+                            fontFamily = AlexandriaFontFamily,
+                            fontSize = 13.sp,
+                            color = Color(0xFF94A3B8)
+                        )
+                    },
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        fontFamily = AlexandriaFontFamily,
+                        fontSize = 14.sp,
+                        color = Color(0xFF0F172A),
+                        textAlign = TextAlign.Start
+                    ),
+                    singleLine = false,
+                    maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White
+                    ),
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 8.dp)
-                ) {
-                    savedOutcome?.let { outcome ->
-                        item(key = "barcode_success_card") {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = palette.cardSurface,
-                                border = BorderStroke(1.5.dp, Color(0xFF16A34A).copy(alpha = 0.45f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("barcode_success_card")
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(0xFF16A34A).copy(alpha = 0.14f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.CheckCircle,
-                                                contentDescription = null,
-                                                tint = Color(0xFF16A34A),
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "تم إنشاء وحفظ الباركود بنجاح",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.5.sp,
-                                                color = palette.textPrimary
-                                            )
-                                            Text(
-                                                text = outcome.primaryFile.fileName,
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 12.sp,
-                                                color = palette.primaryBlue,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
+                        .fillMaxWidth()
+                        .testTag("barcode_creator_content_field")
+                )
+            }
 
-                                    if (!outcome.barcodeBitmap.isRecycled) {
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = Color.White,
-                                            border = BorderStroke(1.dp, palette.borderSubtle),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(170.dp)
-                                        ) {
-                                            Image(
-                                                bitmap = outcome.barcodeBitmap.asImageBitmap(),
-                                                contentDescription = "معاينة الباركود المحفوظ",
-                                                contentScale = ContentScale.Fit,
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .padding(12.dp)
-                                            )
-                                        }
-                                    }
-
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = palette.chipSurface,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(
-                                                text = "حجم الملف: ${FileStorage.formatBytes(outcome.totalSavedBytes)}",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 12.5.sp,
-                                                color = palette.textPrimary
-                                            )
-                                            Text(
-                                                text = "المسار: ${outcome.primaryFile.displayPath}",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontSize = 11.5.sp,
-                                                color = palette.textSecondary
-                                            )
-                                            outcome.secondaryFile?.let { second ->
-                                                Text(
-                                                    text = "نسخة إضافية: ${second.displayPath}",
-                                                    fontFamily = AlexandriaFontFamily,
-                                                    fontSize = 11.5.sp,
-                                                    color = palette.textSecondary
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Button(
-                                            onClick = {
-                                                if (outcome.primaryIsPdf) {
-                                                    openPdfUri(context, outcome.primaryFile.openUri)
-                                                } else {
-                                                    openSavedImageUri(
-                                                        context = context,
-                                                        uri = outcome.primaryFile.openUri,
-                                                        mimeType = "image/png"
-                                                    )
-                                                }
-                                            },
-                                            shape = RoundedCornerShape(16.dp),
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = palette.primaryBlue,
-                                                contentColor = Color.White
-                                            ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .heightIn(min = 48.dp)
-                                                .testTag("barcode_open_file_btn")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.OpenInNew,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = "فتح الملف",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.5.sp
-                                            )
-                                        }
-
-                                        OutlinedButton(
-                                            onClick = {
-                                                openResalaDownloadsFolder(
-                                                    context = context,
-                                                    firstFileUri = outcome.primaryFile.openUri
-                                                )
-                                            },
-                                            shape = RoundedCornerShape(16.dp),
-                                            border = BorderStroke(1.2.dp, palette.primaryBlue),
-                                            colors = ButtonDefaults.outlinedButtonColors(
-                                                contentColor = palette.primaryBlue
-                                            ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .heightIn(min = 48.dp)
-                                                .testTag("barcode_open_folder_btn")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.FolderOpen,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = "فتح المجلد",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.5.sp
-                                            )
-                                        }
-                                    }
-                                }
+            // 3) Code128 / QR
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 46.dp)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(Color.White)
+                    .border(1.5.dp, Color(0xFF141E30), RoundedCornerShape(99.dp)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(BarcodeFormatOption.CODE_128, BarcodeFormatOption.QR_CODE).forEach { option ->
+                    val selected = formatOption == option
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 46.dp)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (selected) Color(0xFF9E2B25) else Color.White)
+                            .clickable {
+                                formatOptionName = option.name
+                                saveErrorMessage = null
+                                savedPathText = null
                             }
-                        }
-                    }
-
-                    saveErrorMessage?.let { err ->
-                        item(key = "barcode_error_card") {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color(0xFFFEF2F2),
-                                border = BorderStroke(1.dp, Color(0xFFFECACA)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("barcode_error_card")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = Color(0xFFDC2626),
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = err,
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 12.5.sp,
-                                        lineHeight = 19.sp,
-                                        color = Color(0xFF991B1B)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // 1) Hero Card + Text/URL Input Field with Live Validation
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = palette.cardSurface,
-                            shadowElevation = 1.dp,
-                            border = BorderStroke(1.dp, palette.borderSubtle),
-                            modifier = Modifier.fillMaxWidth()
+                            .testTag("barcode_creator_format_${option.name.lowercase()}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(84.dp)
-                                        .clip(CircleShape)
-                                        .background(palette.primaryBlue.copy(alpha = 0.10f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = tool.icon,
-                                        contentDescription = tool.titleAr,
-                                        tint = palette.primaryBlue,
-                                        modifier = Modifier.size(38.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Text(
-                                    text = tool.descriptionAr,
-                                    fontFamily = AlexandriaFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 21.sp,
-                                    color = palette.textSecondary,
-                                    textAlign = TextAlign.Center
+                            Text(
+                                text = if (option == BarcodeFormatOption.CODE_128) "Code128" else "QR",
+                                fontFamily = AlexandriaFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = if (selected) Color.White else Color(0xFF334155)
+                            )
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
                                 )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "النص أو الرابط أو الرقم",
-                                            fontFamily = AlexandriaFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 13.5.sp,
-                                            color = palette.textPrimary
-                                        )
-                                        if (inputText.isNotEmpty()) {
-                                            TextButton(
-                                                onClick = {
-                                                    inputText = ""
-                                                    savedOutcome = null
-                                                    saveErrorMessage = null
-                                                },
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                modifier = Modifier.heightIn(min = 28.dp)
-                                            ) {
-                                                Text(
-                                                    text = "مسح النص",
-                                                    fontFamily = AlexandriaFontFamily,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.5.sp,
-                                                    color = Color(0xFFDC2626)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    OutlinedTextField(
-                                        value = inputText,
-                                        onValueChange = {
-                                            inputText = it
-                                            savedOutcome = null
-                                            saveErrorMessage = null
-                                        },
-                                        enabled = !isSaving,
-                                        placeholder = {
-                                            Text(
-                                                text = formatOption.hintAr,
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontSize = 13.sp,
-                                                color = palette.textSecondary
-                                            )
-                                        },
-                                        textStyle = TextStyle(
-                                            fontFamily = AlexandriaFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp,
-                                            color = palette.textPrimary
-                                        ),
-                                        maxLines = 4,
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = if (validation.isValid) palette.primaryBlue else Color(0xFFDC2626),
-                                            unfocusedBorderColor = if (inputText.isNotEmpty() && !validation.isValid) {
-                                                Color(0xFFDC2626)
-                                            } else {
-                                                palette.borderSubtle
-                                            },
-                                            focusedContainerColor = palette.chipSurface,
-                                            unfocusedContainerColor = palette.chipSurface
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("barcode_text_input")
-                                    )
-
-                                    // Live validation message
-                                    val validationError = validation.errorMessageAr
-                                    if (validationError != null) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(top = 2.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Info,
-                                                contentDescription = null,
-                                                tint = if (inputText.isBlank()) palette.textSecondary else Color(0xFFDC2626),
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = validationError,
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 12.sp,
-                                                lineHeight = 18.sp,
-                                                color = if (inputText.isBlank()) palette.textSecondary else Color(0xFFDC2626)
-                                            )
-                                        }
-                                    } else if (validation.helperNoteAr != null) {
-                                        Text(
-                                            text = validation.helperNoteAr,
-                                            fontFamily = AlexandriaFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.5.sp,
-                                            color = palette.primaryBlue
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 2) Live Preview Card on Pure White Background (or clear Arabic message when invalid)
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = palette.cardSurface,
-                            shadowElevation = 1.dp,
-                            border = BorderStroke(1.dp, palette.borderSubtle),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "معاينة الباركود الحيّة",
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.5.sp,
-                                        color = palette.textPrimary
-                                    )
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = palette.primaryBlue.copy(alpha = 0.12f)
-                                    ) {
-                                        Text(
-                                            text = formatOption.titleAr,
-                                            fontFamily = AlexandriaFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
-                                            color = palette.primaryBlue,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = Color.White,
-                                    border = BorderStroke(1.dp, palette.borderSubtle),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 210.dp)
-                                        .testTag("barcode_live_preview_box")
-                                ) {
-                                    val previewBmp = livePreviewBitmap
-                                    if (validation.isValid && previewBmp != null && !previewBmp.isRecycled) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(16.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Image(
-                                                bitmap = previewBmp.asImageBitmap(),
-                                                contentDescription = "معاينة الباركود",
-                                                contentScale = ContentScale.Fit,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .heightIn(min = 160.dp, max = 260.dp)
-                                            )
-                                        }
-                                    } else {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(24.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = if (inputText.isBlank()) {
-                                                    Icons.Default.QrCode2
-                                                } else {
-                                                    Icons.Default.ErrorOutline
-                                                },
-                                                contentDescription = null,
-                                                tint = if (inputText.isBlank()) {
-                                                    palette.primaryBlue.copy(alpha = 0.55f)
-                                                } else {
-                                                    Color(0xFFDC2626)
-                                                },
-                                                modifier = Modifier.size(44.dp)
-                                            )
-                                            Spacer(modifier = Modifier.height(10.dp))
-                                            val placeholderMessage = liveGenerationError
-                                                ?: validation.errorMessageAr
-                                                ?: "اكتب نصًا أو رابطًا في الحقل أعلاه لتظهر معاينة الباركود فورًا"
-                                            Text(
-                                                text = placeholderMessage,
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 13.sp,
-                                                lineHeight = 20.sp,
-                                                color = if (inputText.isBlank()) {
-                                                    Color(0xFF667085)
-                                                } else {
-                                                    Color(0xFFDC2626)
-                                                },
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 3) Barcode Format Selection Card (QR Code, Code 128, EAN-13, Code 39)
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = palette.cardSurface,
-                            shadowElevation = 1.dp,
-                            border = BorderStroke(1.dp, palette.borderSubtle),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = "صيغة الباركود",
-                                    fontFamily = AlexandriaFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = palette.textPrimary
+                            } else if (option == BarcodeFormatOption.QR_CODE) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCode,
+                                    contentDescription = null,
+                                    tint = Color(0xFF334155),
+                                    modifier = Modifier.size(16.dp)
                                 )
-
-                                BarcodeFormatOption.entries.forEach { option ->
-                                    val isSelected = formatOption == option
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = if (isSelected) {
-                                            palette.primaryBlue.copy(alpha = 0.09f)
-                                        } else {
-                                            palette.chipSurface
-                                        },
-                                        border = BorderStroke(
-                                            width = if (isSelected) 1.5.dp else 1.dp,
-                                            color = if (isSelected) palette.primaryBlue else palette.borderSubtle
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable(enabled = !isSaving) {
-                                                formatOptionName = option.name
-                                                savedOutcome = null
-                                                saveErrorMessage = null
-                                            }
-                                            .testTag("barcode_format_${option.name.lowercase()}")
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            RadioButton(
-                                                selected = isSelected,
-                                                onClick = null,
-                                                colors = RadioButtonDefaults.colors(
-                                                    selectedColor = palette.primaryBlue,
-                                                    unselectedColor = palette.textSecondary
-                                                ),
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(10.dp))
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = option.titleAr,
-                                                    fontFamily = AlexandriaFontFamily,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.5.sp,
-                                                    color = if (isSelected) palette.primaryBlue else palette.textPrimary
-                                                )
-                                                Text(
-                                                    text = option.subtitleAr,
-                                                    fontFamily = AlexandriaFontFamily,
-                                                    fontSize = 11.5.sp,
-                                                    lineHeight = 16.sp,
-                                                    color = palette.textSecondary
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 4) Customization Options Card: Image Size, White Margin, QR Error Correction, Text Below, Output Mode
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = palette.cardSurface,
-                            shadowElevation = 1.dp,
-                            border = BorderStroke(1.dp, palette.borderSubtle),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Text(
-                                    text = "خيارات الحجم والهامش والتخصيص",
-                                    fontFamily = AlexandriaFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = palette.textPrimary
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.ViewWeek,
+                                    contentDescription = null,
+                                    tint = Color(0xFF334155),
+                                    modifier = Modifier.size(16.dp)
                                 )
-
-                                // A) Image Size (صغير / متوسط / كبير)
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        text = "حجم الصورة",
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.5.sp,
-                                        color = palette.textPrimary
-                                    )
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        BarcodeSizeOption.entries.forEach { option ->
-                                            val isSelected = sizeOption == option
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = if (isSelected) {
-                                                    palette.primaryBlue.copy(alpha = 0.09f)
-                                                } else {
-                                                    palette.chipSurface
-                                                },
-                                                border = BorderStroke(
-                                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                                    color = if (isSelected) palette.primaryBlue else palette.borderSubtle
-                                                ),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .clickable(enabled = !isSaving) {
-                                                        sizeOptionName = option.name
-                                                        savedOutcome = null
-                                                    }
-                                                    .testTag("barcode_size_${option.name.lowercase()}")
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                                ) {
-                                                    Text(
-                                                        text = option.titleAr,
-                                                        fontFamily = AlexandriaFontFamily,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 13.sp,
-                                                        color = if (isSelected) palette.primaryBlue else palette.textPrimary
-                                                    )
-                                                    val dimsLabel = if (formatOption.is2D) {
-                                                        "${option.qrDimensionPx}×${option.qrDimensionPx}"
-                                                    } else {
-                                                        "${option.linearWidthPx}×${option.linearHeightPx}"
-                                                    }
-                                                    Text(
-                                                        text = dimsLabel,
-                                                        fontFamily = AlexandriaFontFamily,
-                                                        fontSize = 11.sp,
-                                                        color = palette.textSecondary
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                HorizontalDivider(color = palette.borderSubtle)
-
-                                // B) White Margin Around Barcode (Quiet Zone Slider 1..6)
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "الهامش الأبيض حول الباركود",
-                                            fontFamily = AlexandriaFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.5.sp,
-                                            color = palette.textPrimary
-                                        )
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = palette.primaryBlue.copy(alpha = 0.12f)
-                                        ) {
-                                            Text(
-                                                text = "${quietMarginUnits.roundToInt()} وحدات",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 12.sp,
-                                                color = palette.primaryBlue,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                            )
-                                        }
-                                    }
-
-                                    Slider(
-                                        value = quietMarginUnits,
-                                        onValueChange = {
-                                            quietMarginUnits = it
-                                            savedOutcome = null
-                                        },
-                                        valueRange = 1f..6f,
-                                        steps = 4,
-                                        enabled = !isSaving,
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = palette.primaryBlue,
-                                            activeTrackColor = palette.primaryBlue,
-                                            inactiveTrackColor = palette.chipSurface
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("barcode_margin_slider")
-                                    )
-                                }
-
-                                // C) QR Error Correction Level (L / M / Q / H) when QR Code is selected
-                                if (formatOption == BarcodeFormatOption.QR_CODE) {
-                                    HorizontalDivider(color = palette.borderSubtle)
-
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            text = "مستوى تصحيح الأخطاء للـ QR",
-                                            fontFamily = AlexandriaFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 13.5.sp,
-                                            color = palette.textPrimary
-                                        )
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            QrErrorCorrectionChoice.entries.forEach { ecc ->
-                                                val isSelected = qrEccChoice == ecc
-                                                Surface(
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    color = if (isSelected) {
-                                                        palette.primaryBlue.copy(alpha = 0.09f)
-                                                    } else {
-                                                        palette.chipSurface
-                                                    },
-                                                    border = BorderStroke(
-                                                        width = if (isSelected) 1.5.dp else 1.dp,
-                                                        color = if (isSelected) palette.primaryBlue else palette.borderSubtle
-                                                    ),
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .clip(RoundedCornerShape(12.dp))
-                                                        .clickable(enabled = !isSaving) {
-                                                            qrEccName = ecc.name
-                                                            savedOutcome = null
-                                                        }
-                                                        .testTag("barcode_qr_ecc_${ecc.code.lowercase()}")
-                                                ) {
-                                                    Column(
-                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = ecc.code,
-                                                            fontFamily = AlexandriaFontFamily,
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontSize = 14.sp,
-                                                            color = if (isSelected) palette.primaryBlue else palette.textPrimary
-                                                        )
-                                                        Text(
-                                                            text = ecc.subtitleAr,
-                                                            fontFamily = AlexandriaFontFamily,
-                                                            fontSize = 10.sp,
-                                                            color = palette.textSecondary,
-                                                            textAlign = TextAlign.Center
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                HorizontalDivider(color = palette.borderSubtle)
-
-                                // D) Show Text Below Barcode Toggle
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = palette.chipSurface,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (showTextBelowBarcode) palette.primaryBlue.copy(alpha = 0.45f) else palette.borderSubtle
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable(enabled = !isSaving) {
-                                            showTextBelowBarcode = !showTextBelowBarcode
-                                            savedOutcome = null
-                                        }
-                                        .testTag("barcode_show_text_toggle")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "كتابة النص تحت الباركود",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.5.sp,
-                                                color = palette.textPrimary
-                                            )
-                                            Text(
-                                                text = "إظهار المحتوى أو الرقم بخط صغير واضح أسفل رمز الباركود",
-                                                fontFamily = AlexandriaFontFamily,
-                                                fontSize = 11.5.sp,
-                                                color = palette.textSecondary
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Switch(
-                                            checked = showTextBelowBarcode,
-                                            onCheckedChange = {
-                                                showTextBelowBarcode = it
-                                                savedOutcome = null
-                                            },
-                                            enabled = !isSaving,
-                                            colors = SwitchDefaults.colors(
-                                                checkedThumbColor = Color.White,
-                                                checkedTrackColor = palette.primaryBlue
-                                            )
-                                        )
-                                    }
-                                }
-
-                                HorizontalDivider(color = palette.borderSubtle)
-
-                                // E) Output Save Mode: PNG (default) / PDF A4 / Both
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(
-                                        text = "صيغة الحفظ في مجلد رسالة",
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.5.sp,
-                                        color = palette.textPrimary
-                                    )
-
-                                    BarcodeOutputSaveMode.entries.forEach { mode ->
-                                        val isSelected = saveMode == mode
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = if (isSelected) {
-                                                palette.primaryBlue.copy(alpha = 0.09f)
-                                            } else {
-                                                palette.chipSurface
-                                            },
-                                            border = BorderStroke(
-                                                width = if (isSelected) 1.5.dp else 1.dp,
-                                                color = if (isSelected) palette.primaryBlue else palette.borderSubtle
-                                            ),
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable(enabled = !isSaving) {
-                                                    saveModeName = mode.name
-                                                    savedOutcome = null
-                                                }
-                                                .testTag("barcode_save_mode_${mode.name.lowercase()}")
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                RadioButton(
-                                                    selected = isSelected,
-                                                    onClick = null,
-                                                    colors = RadioButtonDefaults.colors(
-                                                        selectedColor = palette.primaryBlue,
-                                                        unselectedColor = palette.textSecondary
-                                                    ),
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(10.dp))
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = mode.titleAr,
-                                                        fontFamily = AlexandriaFontFamily,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 13.sp,
-                                                        color = if (isSelected) palette.primaryBlue else palette.textPrimary
-                                                    )
-                                                    Text(
-                                                        text = mode.subtitleAr,
-                                                        fontFamily = AlexandriaFontFamily,
-                                                        fontSize = 11.5.sp,
-                                                        color = palette.textSecondary
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
                 }
             }
+
+            // 4) معاينة الباركود
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color.White,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp)
+                    .testTag("barcode_creator_preview_box")
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val preview = livePreviewBitmap
+                    if (preview != null && !preview.isRecycled) {
+                        Image(
+                            bitmap = preview.asImageBitmap(),
+                            contentDescription = "معاينة الباركود",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = "أدخل محتوى لعرض الباركود",
+                            fontFamily = AlexandriaFontFamily,
+                            fontSize = 12.sp,
+                            color = Color(0xFF94A3B8),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+
+            val errorText = saveErrorMessage
+                ?: liveGenerationError
+                ?: validation.errorMessageAr?.takeIf { inputText.isNotBlank() }
+            if (errorText != null) {
+                Text(
+                    text = errorText,
+                    fontFamily = AlexandriaFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFFB91C1C),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            val savedText = savedPathText
+            if (savedText != null) {
+                Text(
+                    text = "تم الحفظ في $savedText",
+                    fontFamily = AlexandriaFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFF105B43),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // 5) حفظ / تصدير
+            OutlinedButton(
+                onClick = { saveBarcode(BarcodeOutputSaveMode.PNG_IMAGE) },
+                enabled = isExecuteEnabled,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, Color(0xFFCBD5E1)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = Color.White,
+                    contentColor = Color(0xFF1851A5)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .testTag("barcode_creator_save_png_button")
+            ) {
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = Color(0xFF1851A5)
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "حفظ في المعرض",
+                    fontFamily = AlexandriaFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+            Button(
+                onClick = { saveBarcode(BarcodeOutputSaveMode.PDF_A4) },
+                enabled = isExecuteEnabled,
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF2C6CD4),
+                    contentColor = Color.White,
+                    disabledContainerColor = palette.disabledBg,
+                    disabledContentColor = palette.disabledText
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .testTag("barcode_creator_export_pdf_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PictureAsPdf,
+                    contentDescription = null,
+                    modifier = Modifier.size(19.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "تصدير كملف PDF",
+                    fontFamily = AlexandriaFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+            Spacer(Modifier.height(6.dp))
         }
     }
 }

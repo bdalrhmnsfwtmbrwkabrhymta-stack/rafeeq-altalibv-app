@@ -37,10 +37,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -228,7 +231,6 @@ internal fun BarcodeReaderToolScreen(
 
     BackHandler(onBack = onNavigateBack)
 
-    // Check if device physically has any camera
     val deviceHasCamera = remember(context) {
         runCatching {
             val pm = context.packageManager
@@ -265,12 +267,8 @@ internal fun BarcodeReaderToolScreen(
         mutableStateOf(false)
     }
 
-    // Persist selected image URI across configuration/screen transitions
     var savedImageUriStrings by rememberSaveable(tool.id) {
         mutableStateOf(FileToolsSelectionStore.getUriStrings(tool.id))
-    }
-    var selectedImagePreview by remember {
-        mutableStateOf<Bitmap?>(null)
     }
     var selectedImageName by rememberSaveable(tool.id) {
         mutableStateOf<String?>(null)
@@ -279,11 +277,20 @@ internal fun BarcodeReaderToolScreen(
         mutableStateOf<String?>(null)
     }
 
-    // Active result from session store so it survives screen transitions
     val currentResult = BarcodeReaderSessionHistory.activeResult
     val recentEntries = BarcodeReaderSessionHistory.entries
 
-    // Re-check camera permission when returning from app settings or lifecycle resume
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        permissionRequestedAtLeastOnce = true
+        hasCameraPermission = isGranted
+        if (isGranted) {
+            cameraErrorText = null
+            isCameraPaused = false
+        }
+    }
+
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -310,14 +317,11 @@ internal fun BarcodeReaderToolScreen(
         }
     }
 
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        permissionRequestedAtLeastOnce = true
-        hasCameraPermission = isGranted
-        if (isGranted) {
-            cameraErrorText = null
-            isCameraPaused = false
+    // المسح هو الغرض من الشاشة: نطلب إذن الكاميرا أول ما تُفتح بدل ما نستنى ضغطة.
+    LaunchedEffect(deviceHasCamera, hasCameraPermission) {
+        if (deviceHasCamera && !hasCameraPermission && !permissionRequestedAtLeastOnce) {
+            permissionRequestedAtLeastOnce = true
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -334,7 +338,6 @@ internal fun BarcodeReaderToolScreen(
                 decodeBarcodeFromImageUri(context, uri)
             }
             isDecodingImage = false
-            selectedImagePreview = decodeOutcome.previewBitmap
 
             decodeOutcome.result.onSuccess { zxingResult ->
                 val text = zxingResult.text?.trim().orEmpty()
@@ -359,7 +362,6 @@ internal fun BarcodeReaderToolScreen(
         }
     }
 
-    // Restore selected image if returning from picker or Smart Notification overlay
     LaunchedEffect(savedImageUriStrings) {
         val currentStore = FileToolsSelectionStore.getUriStrings(tool.id)
         if (currentStore != savedImageUriStrings && currentStore.isNotEmpty()) {
@@ -379,242 +381,371 @@ internal fun BarcodeReaderToolScreen(
         decodeImageFromUri(pickedUri, triggeredByUserPick = true)
     }
 
+    val isScanningActive = hasCameraPermission && !isCameraPaused && isLifecycleResumed
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Scaffold(
-            containerColor = palette.screenBackground,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            topBar = {
-                FileToolScreenTopBar(
-                    titleAr = tool.titleAr,
-                    palette = palette,
-                    onNavigateBack = onNavigateBack
-                )
-            }
-        ) { innerPadding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .testTag("barcode_reader_lazy_column"),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = 28.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.screenBackground)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .testTag("barcode_reader_screen"),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 1) العنوان: نفس كارت الماسح الضوئي الغامق والعنوان الذهبي الكبير
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFF141E30),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                // 1. Header & Quick Pick Image Fallback Card
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = palette.cardSurface,
-                        border = BorderStroke(1.dp, palette.borderSubtle),
-                        modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.testTag("barcode_reader_back_button")
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(palette.primaryBlue.copy(alpha = 0.10f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.QrCodeScanner,
-                                        contentDescription = null,
-                                        tint = palette.primaryBlue,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "قراءة الباركود ورموز QR",
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        color = palette.textPrimary
-                                    )
-                                    Text(
-                                        text = "وجّه الكاميرا نحو الرمز أو اختر صورة من جهازك لقراءة QR Code وCode 128 وEAN-13 وCode 39 فورًا.",
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.Normal,
-                                        fontSize = 12.sp,
-                                        color = palette.textSecondary,
-                                        lineHeight = 18.sp
-                                    )
-                                }
-                            }
-
-                            // Primary always-working fallback button: Read from Image
-                            Button(
-                                onClick = { launchImagePicker() },
-                                enabled = !isDecodingImage,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = palette.primaryBlue,
-                                    contentColor = Color.White,
-                                    disabledContainerColor = palette.disabledBg,
-                                    disabledContentColor = palette.disabledText
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 50.dp)
-                                    .testTag("barcode_reader_pick_image_button")
-                            ) {
-                                if (isDecodingImage) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = Color.White
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "جاري قراءة الباركود من الصورة...",
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.ImageSearch,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "قراءة من صورة",
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    )
-                                }
-                            }
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "رجوع",
+                            tint = Color.White
+                        )
                     }
-                }
-
-                // 2. Image Decoding Error or Selected Image Thumbnail Card
-                if (imageScanErrorText != null || selectedImagePreview != null) {
-                    item {
-                        ImageScanFeedbackCard(
-                            previewBitmap = selectedImagePreview,
-                            imageName = selectedImageName,
-                            errorText = imageScanErrorText,
-                            palette = palette,
-                            onPickAnotherImage = { launchImagePicker() },
-                            onDismissError = {
-                                imageScanErrorText = null
-                                selectedImagePreview = null
-                                selectedImageName = null
-                                FileToolsSelectionStore.clear(tool.id)
-                                savedImageUriStrings = emptyList()
-                            }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "المسح الضوئي",
+                            fontFamily = AlexandriaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 24.sp,
+                            color = Color(0xFFF5B041),
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "QR • Code 128 • EAN-13 • Code 39",
+                            fontFamily = AlexandriaFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.85f),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = "${recentEntries.size} قراءة",
+                            fontFamily = AlexandriaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
                 }
+            }
 
-                // 3. Result Card (shown whenever a barcode was read from Camera or Image)
-                if (currentResult != null) {
-                    item {
-                        BarcodeResultCard(
-                            entry = currentResult,
-                            palette = palette,
-                            onCopy = { textToCopy ->
-                                copyTextToClipboard(context, textToCopy)
-                            },
-                            onOpenUrl = { urlUri ->
-                                openBarcodeLinkSafely(context, urlUri)
-                            },
-                            onNewScan = {
-                                BarcodeReaderSessionHistory.activeResult = null
-                                imageScanErrorText = null
-                                selectedImagePreview = null
-                                selectedImageName = null
-                                FileToolsSelectionStore.clear(tool.id)
-                                savedImageUriStrings = emptyList()
-                                isCameraPaused = false
-                            }
-                        )
-                    }
-                }
-
-                // 4. Camera Scanner Section (Permission explanation / Denied state / Live CameraX View)
-                item {
-                    CameraScannerSectionCard(
-                        deviceHasCamera = deviceHasCamera,
-                        hasCameraPermission = hasCameraPermission,
-                        permissionRequestedAtLeastOnce = permissionRequestedAtLeastOnce,
-                        isCameraActive = !isCameraPaused && isLifecycleResumed,
-                        isCameraPausedByUser = isCameraPaused,
-                        cameraErrorText = cameraErrorText,
-                        palette = palette,
-                        onRequestPermission = {
+            // 2) زرارين: تصوير / اختيار صور
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = {
+                        if (!hasCameraPermission) {
                             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                        },
-                        onOpenAppSettings = {
-                            openAppPermissionSettings(context)
-                        },
-                        onPickImageFallback = {
-                            launchImagePicker()
-                        },
-                        onTogglePauseResume = {
-                            isCameraPaused = !isCameraPaused
-                            if (!isCameraPaused) {
-                                cameraErrorText = null
-                            }
-                        },
-                        onCameraError = { errMessage ->
-                            cameraErrorText = errMessage
-                        },
-                        onBarcodeDetected = { zxingResult ->
-                            val text = zxingResult.text?.trim().orEmpty()
-                            if (text.isNotEmpty() && !isCameraPaused) {
-                                isCameraPaused = true
-                                imageScanErrorText = null
-                                BarcodeReaderSessionHistory.recordRead(
-                                    format = zxingResult.barcodeFormat,
-                                    content = text,
-                                    source = BarcodeScanSource.CAMERA
-                                )
-                                triggerScanSuccessFeedback(context)
-                            }
+                        } else {
+                            isCameraPaused = false
+                            cameraErrorText = null
                         }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF2C6CD4),
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp)
+                        .testTag("barcode_reader_capture_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoCamera,
+                        contentDescription = null,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "تصوير",
+                        fontFamily = AlexandriaFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
                     )
                 }
+                OutlinedButton(
+                    onClick = { launchImagePicker() },
+                    enabled = !isDecodingImage,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.5.dp, Color(0xFFCBD5E1)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF1851A5)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp)
+                        .testTag("barcode_reader_pick_image_button")
+                ) {
+                    if (isDecodingImage) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = Color(0xFF1851A5)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Image,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "اختيار صور",
+                        fontFamily = AlexandriaFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
 
-                // 5. Recent Reads History (Last 10 Reads in Session)
-                item {
-                    BarcodeRecentHistoryCard(
-                        entries = recentEntries,
-                        activeEntryId = currentResult?.id,
-                        palette = palette,
-                        onSelectEntry = { entry ->
-                            BarcodeReaderSessionHistory.activeResult = entry
-                        },
-                        onCopyEntry = { entry ->
-                            copyTextToClipboard(context, entry.content)
-                        },
-                        onClearHistory = {
-                            BarcodeReaderSessionHistory.clearHistory()
+            // 3) الكاميرا المباشرة أو بطاقة طلب الإذن
+            if (hasCameraPermission) {
+                CameraXBarcodeScannerBox(
+                    isScanningActive = isScanningActive,
+                    isPausedByUser = isCameraPaused,
+                    palette = palette,
+                    onTogglePauseResume = {
+                        isCameraPaused = !isCameraPaused
+                        if (!isCameraPaused) {
+                            cameraErrorText = null
                         }
+                    },
+                    onCameraError = { errMessage ->
+                        cameraErrorText = errMessage
+                    },
+                    onBarcodeDetected = { zxingResult ->
+                        val text = zxingResult.text?.trim().orEmpty()
+                        if (text.isNotEmpty() && !isCameraPaused) {
+                            isCameraPaused = true
+                            imageScanErrorText = null
+                            BarcodeReaderSessionHistory.recordRead(
+                                format = zxingResult.barcodeFormat,
+                                content = text,
+                                source = BarcodeScanSource.CAMERA
+                            )
+                            triggerScanSuccessFeedback(context)
+                        }
+                    }
+                )
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xFF0B1220),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(330.dp)
+                        .testTag("barcode_reader_permission_card")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "الكاميرا محتاجة إذن",
+                            fontFamily = AlexandriaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = Color.White
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "افتح الإذن وابدأ المسح، أو اقرا الباركود من صورة.",
+                            fontFamily = AlexandriaFontFamily,
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.75f),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                if (permissionRequestedAtLeastOnce) {
+                                    openAppPermissionSettings(context)
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF2C6CD4),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(
+                                text = "السماح بالكاميرا",
+                                fontFamily = AlexandriaFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (cameraErrorText != null) {
+                Text(
+                    text = cameraErrorText.orEmpty(),
+                    fontFamily = AlexandriaFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFFB91C1C),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (imageScanErrorText != null) {
+                Text(
+                    text = imageScanErrorText.orEmpty(),
+                    fontFamily = AlexandriaFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFFB91C1C),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // 4) نتيجة القراءة
+            if (currentResult != null) {
+                BarcodeScanResultCard(
+                    entry = currentResult,
+                    onCopy = { textToCopy -> copyTextToClipboard(context, textToCopy) },
+                    onOpenUrl = { urlUri -> openBarcodeLinkSafely(context, urlUri) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BarcodeScanResultCard(
+    entry: BarcodeReadEntry,
+    onCopy: (String) -> Unit,
+    onOpenUrl: (Uri) -> Unit
+) {
+    val isLink = remember(entry.content) {
+        runCatching { Patterns.WEB_URL.matcher(entry.content).matches() }.getOrDefault(false)
+    }
+    Surface(
+        shape = RoundedCornerShape(23.dp),
+        color = Color.White,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("barcode_reader_result_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                text = "نتيجة القراءة",
+                fontFamily = AlexandriaFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = Color(0xFF0F172A)
+            )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFF1F5F9),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = entry.content,
+                        fontFamily = AlexandriaFontFamily,
+                        fontSize = 13.sp,
+                        color = Color(0xFF0F172A),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(11.dp)
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { onCopy(entry.content) },
+                    shape = RoundedCornerShape(13.dp),
+                    border = BorderStroke(1.5.dp, Color(0xFFCBD5E1)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF1851A5)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                        .testTag("barcode_reader_copy_button")
+                ) {
+                    Text(
+                        text = "نسخ",
+                        fontFamily = AlexandriaFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+                OutlinedButton(
+                    onClick = { onOpenUrl(Uri.parse(entry.content)) },
+                    enabled = isLink,
+                    shape = RoundedCornerShape(13.dp),
+                    border = BorderStroke(1.5.dp, Color(0xFFCBD5E1)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White,
+                        contentColor = Color(0xFF1851A5)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                        .testTag("barcode_reader_open_link_button")
+                ) {
+                    Text(
+                        text = "فتح الرابط",
+                        fontFamily = AlexandriaFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
                     )
                 }
             }
         }
     }
 }
-
 @Composable
 private fun BarcodeResultCard(
     entry: BarcodeReadEntry,
@@ -1448,8 +1579,8 @@ private fun CameraXBarcodeScannerBox(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(275.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .height(330.dp)
+                .clip(RoundedCornerShape(24.dp))
                 .background(Color(0xFF0F172A))
                 .testTag("barcode_reader_camera_preview_box"),
             contentAlignment = Alignment.Center
@@ -1516,7 +1647,7 @@ private fun CameraXBarcodeScannerBox(
                     style = Stroke(width = 1.5.dp.toPx())
                 )
 
-                val bracketColor = if (isScanningActive) Color(0xFF0C64EA) else Color.White.copy(alpha = 0.55f)
+                val bracketColor = if (isScanningActive) Color(0xFFF5B041) else Color.White.copy(alpha = 0.55f)
                 val cornersPath = Path().apply {
                     // Top-left corner
                     moveTo(left, top + cornerLen)
@@ -1549,7 +1680,7 @@ private fun CameraXBarcodeScannerBox(
                 if (isScanningActive) {
                     val midY = (top + bottom) / 2f
                     drawLine(
-                        color = Color(0xFF0C64EA).copy(alpha = 0.70f),
+                        color = Color(0xFFF5B041).copy(alpha = 0.70f),
                         start = Offset(left + 14.dp.toPx(), midY),
                         end = Offset(right - 14.dp.toPx(), midY),
                         strokeWidth = 2.dp.toPx(),
@@ -1568,7 +1699,7 @@ private fun CameraXBarcodeScannerBox(
             ) {
                 Text(
                     text = if (isScanningActive) {
-                        "ضع الباركود أو رمز QR داخل الإطار المربع"
+                        "وجّه الكاميرا نحو الباركود أو رمز QR"
                     } else {
                         "المعاينة متوقفة"
                     },
@@ -1943,6 +2074,21 @@ internal fun decodeBarcodeFromImageProxy(
             }
         }
     }
+
+    return decodeBarcodeFromYPlane(yBytes, width, height, reader)
+}
+
+/**
+ * يفك الباركود من طبقة الإضاءة Y لإطار الكاميرا كما هو، ثم بعد تدويره ٩٠ درجة،
+ * لأن حساس الكاميرا يسلّم إطارات أفقية في الوضع الرأسي وأكواد 1D محتاجة الاتجاه الصحيح.
+ */
+internal fun decodeBarcodeFromYPlane(
+    yBytes: ByteArray,
+    width: Int,
+    height: Int,
+    reader: MultiFormatReader
+): Result? {
+    if (width <= 0 || height <= 0 || yBytes.size < width * height) return null
 
     // 1. Try direct orientation
     val directSource = PlanarYUVLuminanceSource(
