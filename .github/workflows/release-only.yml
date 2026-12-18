@@ -23,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '709'
+      MUTAALIM_VERSION_CODE: '710'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-scan-courses-709.apk
-      RELEASE_TAG: scan-courses-2.3-709-r1
+      APK_NAME: mutaalim-2.3-scan-courses-710.apk
+      RELEASE_TAG: scan-courses-2.3-710-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release create 'visual-scan-703-r1' walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'Scan 709 | Guest verification screenshots' \
+            --verify-tag --draft --title 'Scan 710 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
@@ -139,7 +139,7 @@ jobs:
       - name: Install the rules test tooling
         run: |
           npm init -y > /dev/null 2>&1 || true
-          npm install --no-audit --no-fund firebase@10.12.2 @firebase/rules-unit-testing@3.0.4
+          npm install --no-audit --no-fund firebase@10.12.2 @firebase/rules-unit-testing@3.0.4 firebase-tools@13.29.1
       - name: Write the emulator config
         run: |
           cat > firebase.emulator.json <<'JSON'
