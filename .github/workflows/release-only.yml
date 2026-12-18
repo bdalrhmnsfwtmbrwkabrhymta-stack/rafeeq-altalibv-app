@@ -6,6 +6,9 @@ name: Release only
 # update. It is not a safe production key or a Play Store signing identity.
 on:
   workflow_dispatch:
+  push:
+    branches: [chore/home-cleanup]
+    paths: ['.github/workflows/release-only.yml']
 
 permissions:
   contents: write
@@ -27,7 +30,7 @@ jobs:
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
       APK_NAME: mutaalim-2.3-home-702.apk
-      RELEASE_TAG: home-2.3-702
+      RELEASE_TAG: home-2.3-702-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -112,7 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create 'visual-home-702' walk-home-output/*.png --repo "$GITHUB_REPOSITORY" \
+          gh release create 'visual-home-702-r1' walk-home-output/*.png --repo "$GITHUB_REPOSITORY" \
             --verify-tag --draft --title 'Home 702 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
-          gh release view 'visual-home-702' --repo "$GITHUB_REPOSITORY" --json url,isDraft
+          gh release view 'visual-home-702-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft

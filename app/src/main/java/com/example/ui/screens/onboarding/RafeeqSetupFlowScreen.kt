@@ -46,10 +46,22 @@ import com.example.domain.prayer.CalculationMethod
 import com.example.domain.prayer.PrayerAlarmScheduler
 import com.example.ui.MainViewModel
 import com.example.ui.components.validateFullName
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+
+data class AppLanguageOption(
+    val code: String,
+    val nameNative: String,
+    val landmarkName: String,
+    val landmarkEmoji: String,
+    val flagEmoji: String,
+    val primaryColor: Color
+)
 
 @Composable
 fun RafeeqSetupFlowScreen(

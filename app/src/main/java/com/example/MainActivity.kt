@@ -44,7 +44,6 @@ import com.example.data.preferences.UserSettings
 import com.example.domain.prayer.PrayerForegroundService
 import com.example.pdfstudio.PdfStudioHubScreen
 import com.example.ui.MainViewModel
-import com.example.ui.components.MandatoryUserSetupDialog
 import com.example.ui.screens.*
 import com.example.ui.theme.RafiqTheme
 
