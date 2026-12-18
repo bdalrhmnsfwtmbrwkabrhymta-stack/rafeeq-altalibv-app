@@ -193,12 +193,23 @@ fun DofaatiHubScreen(
     var showJoinCodeDialog by remember { mutableStateOf(false) }
     var hubQuery by remember { mutableStateOf("") }
     var showAddSubjectDialog by remember { mutableStateOf(false) }
+    var showJoinRequests by remember { mutableStateOf(false) }
 
     if (showJoinCodeDialog) {
         DofaatiJoinBatchScreen(
             viewModel = viewModel,
             onBack = { showJoinCodeDialog = false },
             onJoined = { showJoinCodeDialog = false }
+        )
+        return
+    }
+
+    if (showJoinRequests) {
+        DofaatiJoinRequestsScreen(
+            viewModel = viewModel,
+            batchId = activeBatch?.id.orEmpty(),
+            batchTitle = activeBatch?.name.orEmpty(),
+            onBack = { showJoinRequests = false }
         )
         return
     }
@@ -313,7 +324,7 @@ fun DofaatiHubScreen(
                             HubUpdatesAndAdminCard(
                                 batch = activeBatch,
                                 pendingRequestsCount = activeJoinRequestsCount,
-                                onOpenAdminRequests = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
+                                onOpenAdminRequests = { showJoinRequests = true },
                                 onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
                             )
                         }
@@ -422,7 +433,7 @@ fun DofaatiHubScreen(
                             HubUpdatesAndAdminCard(
                                 batch = activeBatch,
                                 pendingRequestsCount = activeJoinRequestsCount,
-                                onOpenAdminRequests = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
+                                onOpenAdminRequests = { showJoinRequests = true },
                                 onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
                             )
                         }
