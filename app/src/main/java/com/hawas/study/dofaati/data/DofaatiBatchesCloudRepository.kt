@@ -28,7 +28,11 @@ data class CloudBatch(
     val gradeYear: String,
     val creatorUid: String,
     val creatorName: String,
-    val studentsCount: Int
+    val studentsCount: Int,
+    /** مفتاح «الطلبات تتدقق قبل الدخول» — الافتراضي إنه مطلوب. */
+    val approvalRequired: Boolean = true,
+    /** أسماء المواد وقت الإنشاء، عشان العضو الجديد يشوفها على جهازه. */
+    val subjectNames: List<String> = emptyList()
 )
 
 /** طلب انضمام بحالته على السيرفر: PENDING أو APPROVED أو REJECTED. */
@@ -95,7 +99,7 @@ class DofaatiBatchesCloudRepository(
         ?: throw IllegalStateException("سجّل الدخول بحساب Google الأول، الدفعات المشتركة بتحتاج حساب.")
 
     private fun batches(): FirebaseFirestore = firestore
-        ?: throw IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+        ?: throw IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
 
     private fun fs(): FirebaseFirestore? = firestore
 
@@ -114,10 +118,12 @@ class DofaatiBatchesCloudRepository(
         code: String,
         educationalStage: String,
         gradeYear: String,
-        displayName: String
+        displayName: String,
+        approvalRequired: Boolean = true,
+        subjectNames: List<String> = emptyList()
     ): Result<String> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
         val cleanTitle = title.trim().take(100)
         if (cleanTitle.isEmpty()) {
@@ -146,6 +152,8 @@ class DofaatiBatchesCloudRepository(
                     "code" to cleanCode,
                     "pinnedNotice" to "",
                     "visibility" to "PUBLIC_COHORT",
+                    "approvalRequired" to approvalRequired,
+                    "subjectNames" to subjectNames.take(20),
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -210,7 +218,7 @@ class DofaatiBatchesCloudRepository(
     /** فتح دفعة بالكود: cohort_codes بيدي رقم الدفعة، وبعدين الفهرس. */
     suspend fun findBatchByCode(rawCode: String): Result<CloudBatch> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
         val code = rawCode.filter { it.isDigit() }.take(8)
         if (code.length != 8) {
@@ -224,7 +232,16 @@ class DofaatiBatchesCloudRepository(
             val indexSnap = fs.collection("batch_index").document(batchId).get().await()
             val batch = indexSnap.toCloudBatch()
                 ?: return@withContext Result.failure(NoSuchElementException("مفيش دفعة بالكود ده"))
-            Result.success(batch)
+            // إعدادات الدفعة الحقيقية (الموافقة والمواد) على مستند الدفعة نفسه، مش على الفهرس.
+            val cohortSnap = fs.collection("cohorts").document(batchId).get().await()
+            val approvalRequired = cohortSnap.getBoolean("approvalRequired") ?: true
+            val subjectNames = (cohortSnap.get("subjectNames") as? List<*>)
+                ?.mapNotNull { it as? String }
+                ?.filter { it.isNotBlank() }
+                ?: emptyList()
+            Result.success(
+                batch.copy(approvalRequired = approvalRequired, subjectNames = subjectNames)
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -261,7 +278,7 @@ class DofaatiBatchesCloudRepository(
         note: String = ""
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
         val path = "cohorts/$batchId/requests"
         try {
@@ -324,7 +341,7 @@ class DofaatiBatchesCloudRepository(
         approve: Boolean
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
         val path = "cohorts/$batchId/requests/$requesterUid"
         try {
@@ -357,7 +374,7 @@ class DofaatiBatchesCloudRepository(
         gradeYear: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
         val path = "cohorts/$batchId/members"
         try {
