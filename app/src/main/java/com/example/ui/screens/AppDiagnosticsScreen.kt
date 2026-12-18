@@ -104,7 +104,7 @@ fun AppDiagnosticsScreen(onNavigateBack: () -> Unit) {
         mutableStateListOf(
             CheckLine("فايربيز متظبط"),
             CheckLine("توكن App Check"),
-            CheckLine("Firestore: كتابة وقراءة"),
+            CheckLine("السحابة: كتابة وقراءة"),
             CheckLine("محرك الذكاء الاصطناعي"),
             CheckLine("صوت الكلمة من داخل التطبيق"),
             CheckLine("مقاطع الصوت الشايلها التطبيق")
@@ -142,7 +142,7 @@ fun AppDiagnosticsScreen(onNavigateBack: () -> Unit) {
             update(0, CheckState.RUNNING, "بيفحص…")
             val apps = runCatching { FirebaseApp.getApps(context) }.getOrDefault(emptyList())
             if (apps.isEmpty()) {
-                update(0, CheckState.FAIL, "مفيش FirebaseApp — الإعداد مش متحمّل في التطبيق ده")
+                update(0, CheckState.FAIL, "إعداد الخدمة مش متحمّل في التطبيق ده")
             } else {
                 val project = runCatching { apps.first().options.projectId }.getOrNull().orEmpty()
                 update(0, CheckState.OK, "المشروع: $project")
