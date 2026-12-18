@@ -1,10 +1,14 @@
 name: Release only
 
-# Temporary: builds just the release APK on the removal branch and publishes it.
+# Builds just the release APK on this branch and publishes it. Manual dispatch only:
+# a push trigger would publish a file every time the branch is touched.
+#
+# NOTE, and do not lose this: this build signs with the repository debug keystore
+# (CN=Android Debug), which is the key every APK that installed on the user's phone
+# carries. That is why it installs over his app. It also means this file can never go
+# to Play. If publishing is ever decided, he needs one uninstall and a switch to the
+# Mutaallim key, which lives in the private builds repo's SIGNING_BUNDLE secret.
 on:
-  push:
-    branches:
-      - chore/remove-risala-downloader
   workflow_dispatch:
 
 permissions:
