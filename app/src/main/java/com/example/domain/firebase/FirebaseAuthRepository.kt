@@ -216,7 +216,7 @@ class FirebaseAuthRepository(private val context: Context) {
         rememberMe: Boolean
     ): Result<FirebaseUserProfile> = withContext(Dispatchers.IO) {
         val fbAuth = auth
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة تسجيل الدخول غير مهيأة حاليًا."))
         val trimmedIdentifier = identifier.trim()
         if (trimmedIdentifier.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("يرجى إدخال اسم المستخدم أو البريد الإلكتروني."))
@@ -240,7 +240,7 @@ class FirebaseAuthRepository(private val context: Context) {
         try {
             val authResult = fbAuth.signInWithEmailAndPassword(resolvedEmail, password).await()
             val user = authResult.user
-                ?: return@withContext Result.failure(IllegalStateException("تعذر إتمام تسجيل الدخول عبر Firebase Auth."))
+                ?: return@withContext Result.failure(IllegalStateException("تعذر إتمام تسجيل الدخول عبر الحساب."))
             saveRememberMePreference(rememberMe = rememberMe, identifier = trimmedIdentifier)
             registerLocalUsernameAlias(user.displayName, user.email ?: resolvedEmail)
             val profile = user.toDomainModel()
@@ -261,7 +261,7 @@ class FirebaseAuthRepository(private val context: Context) {
         rememberMe: Boolean = true
     ): Result<EmailRegistrationOutcome> = withContext(Dispatchers.IO) {
         val fbAuth = auth
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة تسجيل الدخول غير مهيأة حاليًا."))
         val cleanName = displayName.trim()
         val cleanEmail = email.trim().lowercase()
 
@@ -278,7 +278,7 @@ class FirebaseAuthRepository(private val context: Context) {
         try {
             val authResult = fbAuth.createUserWithEmailAndPassword(cleanEmail, password).await()
             val user = authResult.user
-                ?: return@withContext Result.failure(IllegalStateException("تعذر إنشاء الحساب في Firebase Auth."))
+                ?: return@withContext Result.failure(IllegalStateException("تعذر إنشاء الحساب في الخدمة السحابية Auth."))
 
             runCatching {
                 val profileUpdate = UserProfileChangeRequest.Builder()
@@ -317,7 +317,7 @@ class FirebaseAuthRepository(private val context: Context) {
 
     suspend fun sendPasswordResetEmail(identifierOrEmail: String): Result<String> = withContext(Dispatchers.IO) {
         val fbAuth = auth
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة تسجيل الدخول غير مهيأة حاليًا."))
         val resolvedEmail = resolveEmailForIdentifier(identifierOrEmail.trim())
         if (resolvedEmail.isNullOrBlank() || !Patterns.EMAIL_ADDRESS.matcher(resolvedEmail).matches()) {
             return@withContext Result.failure(
@@ -361,7 +361,7 @@ class FirebaseAuthRepository(private val context: Context) {
             _currentUser.value = profile
             return Result.success(profile)
         }
-        val fbAuth = auth ?: return Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة."))
+        val fbAuth = auth ?: return Result.failure(IllegalStateException("خدمة تسجيل الدخول غير مهيأة."))
         val clientId = resolveDefaultWebClientId()
         if (clientId.isBlank()) {
             return Result.failure(IllegalStateException("معرّف عميل Google (default_web_client_id) غير متاح."))
@@ -386,7 +386,7 @@ class FirebaseAuthRepository(private val context: Context) {
                     ).await()
                 }
                 val user = authResult.user
-                    ?: return Result.failure(IllegalStateException("تعذر استرجاع بيانات مستخدم Firebase."))
+                    ?: return Result.failure(IllegalStateException("تعذر استرجاع بيانات مستخدم الخدمة السحابية."))
                 registerLocalUsernameAlias(user.displayName, user.email)
                 val profile = user.toDomainModel()
                 _currentUser.value = profile
@@ -410,7 +410,7 @@ class FirebaseAuthRepository(private val context: Context) {
         serverClientIdOverride: String = ""
     ): Result<GoogleSignInOutcome> {
         val fbAuth = auth
-            ?: return Result.failure(IllegalStateException("خدمة Firebase Authentication غير مهيأة حاليًا."))
+            ?: return Result.failure(IllegalStateException("خدمة تسجيل الدخول غير مهيأة حاليًا."))
         val resolvedClientId = resolveDefaultWebClientId().ifBlank { serverClientIdOverride.trim() }
         if (resolvedClientId.isBlank()) {
             return Result.failure(
@@ -437,7 +437,7 @@ class FirebaseAuthRepository(private val context: Context) {
                     fbAuth.signInWithCredential(authCredential).await()
                 }
                 val firebaseUser = authResult.user
-                    ?: return Result.failure(IllegalStateException("تعذر إتمام المصادقة عبر Firebase Auth."))
+                    ?: return Result.failure(IllegalStateException("تعذر إتمام المصادقة عبر الحساب."))
                 saveRememberMePreference(rememberMe = true, identifier = firebaseUser.email.orEmpty())
                 registerLocalUsernameAlias(firebaseUser.displayName, firebaseUser.email)
                 val profile = firebaseUser.toDomainModel()
@@ -552,9 +552,9 @@ class FirebaseAuthRepository(private val context: Context) {
             errorCode == "ERROR_OPERATION_NOT_ALLOWED" ||
                 rawMsg.contains("CONFIGURATION_NOT_FOUND", ignoreCase = true) ||
                 rawMsg.contains("OPERATION_NOT_ALLOWED", ignoreCase = true) ->
-                "طريقة الدخول بالبريد وكلمة المرور غير مفعّلة بعد في Firebase Console. يرجى تفعيل (Email/Password) من Authentication -> Sign-in method، أو تسجيل الدخول بحساب Google الآن."
+                "طريقة الدخول بالبريد وكلمة المرور غير مفعّلة بعد في إعدادات الحساب. يرجى تفعيل (Email/Password) من Authentication -> Sign-in method، أو تسجيل الدخول بحساب Google الآن."
             errorCode == "ERROR_TOO_MANY_REQUESTS" -> "تمت محاولات كثيرة متتالية. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى."
-            else -> rawMsg.ifBlank { "حدث خطأ أثناء المصادقة عبر Firebase. حاول مرة أخرى." }
+            else -> rawMsg.ifBlank { "حدث خطأ أثناء المصادقة عبر الخدمة السحابية. حاول مرة أخرى." }
         }
     }
 
