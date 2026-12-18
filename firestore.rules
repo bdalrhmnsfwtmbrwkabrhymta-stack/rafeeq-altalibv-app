@@ -89,6 +89,19 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/cohorts/$(cohortId)/requests/$(uid)).data;
     }
 
+    // دفعة مفتاح «الطلبات تتدقق قبل الدخول» فيها مقفول: العضوية بتبقى بالكود على طول.
+    function cohortData(cohortId) {
+      return get(/databases/$(database)/documents/cohorts/$(cohortId)).data;
+    }
+
+    // الدفعات القديمة مفيهاش المفتاح ده، فبنحسبه «موافقة مطلوبة» من غير ما نقرأ قيمة مش موجودة.
+    function cohortAllowsDirectJoin(cohortId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/cohorts/$(cohortId)) &&
+             'approvalRequired' in cohortData(cohortId) &&
+             cohortData(cohortId).approvalRequired == false;
+    }
+
     function hasApprovedRequest(cohortId, uid) {
       return isSignedIn() &&
              exists(/databases/$(database)/documents/cohorts/$(cohortId)/requests/$(uid)) &&
@@ -98,7 +111,7 @@ service cloud.firestore {
     function isCohortApprovedMember(cohortId) {
       return isSignedIn() &&
              exists(/databases/$(database)/documents/cohorts/$(cohortId)/members/$(request.auth.uid)) &&
-             (isCohortSupervisor(cohortId) || hasApprovedRequest(cohortId, request.auth.uid));
+             (isCohortSupervisor(cohortId) || hasApprovedRequest(cohortId, request.auth.uid) || cohortAllowsDirectJoin(cohortId));
     }
 
     function isDofaatGroupMember(groupId) {
@@ -190,6 +203,8 @@ service cloud.firestore {
              data.creatorUid is string && data.creatorUid.size() >= 1 && data.creatorUid.size() <= 128 &&
              data.visibility == 'PUBLIC_COHORT' &&
              (!('code' in data) || isValidBatchCode(data.code)) &&
+             (!('approvalRequired' in data) || data.approvalRequired is bool) &&
+             (!('subjectNames' in data) || (data.subjectNames is list && data.subjectNames.size() >= 1 && data.subjectNames.size() <= 20)) &&
              (!('pinnedNotice' in data) || data.pinnedNotice == null || (data.pinnedNotice is string && data.pinnedNotice.size() <= 300)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
@@ -534,7 +549,7 @@ service cloud.firestore {
                        isValidId(cohortId) &&
                        incoming().creatorUid == request.auth.uid &&
                        incoming().keys().hasAll(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'visibility', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'pinnedNotice', 'code', 'visibility', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'pinnedNotice', 'code', 'visibility', 'createdAt', 'updatedAt', 'approvalRequired', 'subjectNames']) &&
                        isValidCohortRoom(incoming(), cohortId);
 
       allow update: if isSignedIn() &&
@@ -569,7 +584,7 @@ service cloud.firestore {
                          (!('role' in incoming()) || incoming().role in ['SUPERVISOR', 'STUDENT']) &&
                          isValidCohortMember(incoming(), cohortId, memberUid) &&
                          exists(/databases/$(database)/documents/cohorts/$(cohortId)) &&
-                         (isCohortSupervisor(cohortId) || hasApprovedRequest(cohortId, memberUid));
+                         (isCohortSupervisor(cohortId) || hasApprovedRequest(cohortId, memberUid) || cohortAllowsDirectJoin(cohortId));
 
         allow update: if isOwner(memberUid) &&
                          isValidId(cohortId) &&
