@@ -23,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '713'
+      MUTAALIM_VERSION_CODE: '714'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-scan-courses-713.apk
-      RELEASE_TAG: scan-courses-2.3-713-r1
+      APK_NAME: mutaalim-2.3-scan-courses-714.apk
+      RELEASE_TAG: scan-courses-2.3-714-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,6 +83,8 @@ jobs:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      MUTAALIM_VERSION_CODE: '714'
     steps:
       - uses: actions/checkout@v4
         with:
