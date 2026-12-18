@@ -412,7 +412,7 @@ class EdgeNeuralTtsClient(
             lastFailureReason = "timeout_${TTS_REQUEST_TIMEOUT_MS}ms"
             Log.w(
                 TTS_TAG,
-                "Firebase AI Logic TTS ($TTS_MODEL_NAME) timed out after " +
+                "محرك الذكاء الاصطناعي TTS ($TTS_MODEL_NAME) timed out after " +
                     "${System.currentTimeMillis() - startedAt}ms (limit ${TTS_REQUEST_TIMEOUT_MS}ms, len=${literalText.length})"
             )
         }
