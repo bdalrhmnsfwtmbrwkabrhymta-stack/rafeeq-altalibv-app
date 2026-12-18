@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -56,6 +57,9 @@ import kotlin.random.Random
 
 /** نتيجة محاولة الانضمام بكود، عشان الشاشة تعرف تقفل ولا تفضل فاتحة برسالة. */
 enum class JoinByCodeResult { JOINED, REQUEST_SENT, ALREADY_IN_BATCH, CODE_NOT_FOUND }
+
+/** حالة الطالب بالنسبة لدفعة معيّنة: عضو، طلبه عند المشرف، أو مش عضو لسه. */
+enum class BatchAccessState { MEMBER, PENDING, NOT_MEMBER }
 
 class DofaatiViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -74,7 +78,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     // Room-backed Reactive Streams (Starts 100% Empty — ZERO fake seed rows)
     // Eagerly مش WhileSubscribed: البحث بالكود بيقرا .value، ولو مفيش حد بيجمع
     // الفلو في اللحظة دي القيمة بتبقى فاضية، فالدفعة الموجودة تبان «غير مسجلة».
-    val batches: StateFlow<List<DofaatiBatch>> = localStore.observeBatches()
+    // كل الدفعات الموجودة على الجهاز — للبحث والانضمام بالكود بس، مش للعرض.
+    val allBatches: StateFlow<List<DofaatiBatch>> = localStore.observeBatches()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val questionBankItems: StateFlow<List<DofaatiQuestionItem>> = localStore.observeQuestions()
@@ -120,6 +125,17 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     val currentUserName: StateFlow<String>
         get() = _currentUserName
     private val _currentUserName = MutableStateFlow("الطالب")
+
+    /**
+     * بوابة الوصول على مستوى البيانات: الدفعات اللي المستخدم عضو فيها بس هي اللي
+     * بتوصل لشاشات المحتوى. الطالب اللي طلبه لسه عند المشرف، أو اللي مش عضو،
+     * ما بيشوفش مواد ولا ملفات ولا شات الدفعة حتى لو دخل عليها من البحث.
+     */
+    val batches: StateFlow<List<DofaatiBatch>> = combine(
+        allBatches, batchMembers, _currentUserName
+    ) { all, members, name ->
+        BatchAccessRules.accessibleBatches(all, members, name)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Real Audio Recording & Playback State
     private val _playingAudioId = MutableStateFlow<String?>(null)
@@ -215,6 +231,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         batches.value.firstOrNull { it.id == _activeBatchId.value } ?: batches.value.firstOrNull()
 
     fun selectBatch(batchId: String) {
+        // حد الوصول: الدفعة اللي هو مش عضو فيها ما بتفتحش من أي مسار.
+        if (batches.value.none { it.id == batchId }) {
+            _statusBannerMessage.value = "محتوى الدفعة دي مقفول لحد ما المشرف يقبل طلبك."
+            return
+        }
         _activeBatchId.value = batchId
     }
 
@@ -362,13 +383,42 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     fun previewBatchByCode(rawCode: String): Pair<String, String>? {
         val normalized = normalizeBatchCode(rawCode)
-        val existing = batches.value.firstOrNull { it.code.replace(" ", "") == normalized } ?: return null
+        val existing = allBatches.value.firstOrNull { it.code.replace(" ", "") == normalized } ?: return null
         return existing.name to existing.adminName
+    }
+
+    /** البحث بالاسم أو بكود الدفعة، على الدفعات الموجودة فعلًا. */
+    fun searchBatches(rawQuery: String): List<DofaatiBatch> {
+        val q = rawQuery.trim()
+        if (q.isEmpty()) return emptyList()
+        val digits = normalizeBatchCode(q)
+        return allBatches.value.filter { batch ->
+            batch.name.contains(q, ignoreCase = true) ||
+                batch.adminName.contains(q, ignoreCase = true) ||
+                (digits.isNotEmpty() && batch.code.replace(" ", "").contains(digits))
+        }
+    }
+
+    fun batchAccessState(batchId: String): BatchAccessState {
+        val myName = _currentUserName.value.trim()
+        if (batchMembers.value.any { it.batchId == batchId && it.name.trim() == myName }) {
+            return BatchAccessState.MEMBER
+        }
+        if (joinRequests.value.any { it.batchId == batchId && it.studentName.trim() == myName }) {
+            return BatchAccessState.PENDING
+        }
+        return BatchAccessState.NOT_MEMBER
+    }
+
+    /** طلب انضمام لدفعة معيّنة من نتيجة البحث. */
+    fun requestJoinBatch(batchId: String, note: String = ""): JoinByCodeResult {
+        val batch = allBatches.value.firstOrNull { it.id == batchId } ?: return JoinByCodeResult.CODE_NOT_FOUND
+        return requestJoinByCode(batch.code, note)
     }
 
     fun requestJoinByCode(rawCode: String, note: String = ""): JoinByCodeResult {
         val normalized = normalizeBatchCode(rawCode)
-        val existing = batches.value.firstOrNull { it.code.replace(" ", "") == normalized }
+        val existing = allBatches.value.firstOrNull { it.code.replace(" ", "") == normalized }
         if (existing == null) {
             _statusBannerMessage.value = "مفيش دفعة بالكود ده. راجع الـ 8 أرقام مع اللي باعتهالك."
             return JoinByCodeResult.CODE_NOT_FOUND
@@ -810,7 +860,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 isAdmin = false
             )
             localStore.upsertBatchMember(newMember)
-            val batch = batches.value.firstOrNull { it.id == req.batchId }
+            val batch = allBatches.value.firstOrNull { it.id == req.batchId }
             if (batch != null) {
                 localStore.updateBatchStudentsCount(batch.id, batch.studentsCount + 1)
             }
@@ -836,7 +886,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         if (member.isAdmin) return
         viewModelScope.launch(Dispatchers.IO) {
             localStore.deleteBatchMember(memberId)
-            val batch = batches.value.firstOrNull { it.id == member.batchId }
+            val batch = allBatches.value.firstOrNull { it.id == member.batchId }
             if (batch != null) {
                 localStore.updateBatchStudentsCount(batch.id, (batch.studentsCount - 1).coerceAtLeast(1))
             }
@@ -1337,3 +1387,4 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 }
+

@@ -1,0 +1,28 @@
+package com.hawas.study.dofaati
+
+import com.hawas.study.dofaati.models.DofaatiBatch
+import com.hawas.study.dofaati.models.DofaatiBatchMember
+
+/**
+ * حد الوصول للدفعات على مستوى البيانات، مش على مستوى الشاشة.
+ * الدفعة بتفتح بس لو فيه عضوية مسجّلة باسم المستخدم ده. طالب لسه طلبه عند المشرف،
+ * أو واحد مش عضو، ما بيوصلوش لمواد ولا ملفات ولا شات الدفعة من أي مسار.
+ */
+object BatchAccessRules {
+
+    fun isMember(
+        members: List<DofaatiBatchMember>,
+        batchId: String,
+        userName: String
+    ): Boolean {
+        val me = userName.trim()
+        if (me.isEmpty()) return false
+        return members.any { it.batchId == batchId && it.name.trim() == me }
+    }
+
+    fun accessibleBatches(
+        allBatches: List<DofaatiBatch>,
+        members: List<DofaatiBatchMember>,
+        userName: String
+    ): List<DofaatiBatch> = allBatches.filter { isMember(members, it.id, userName) }
+}
