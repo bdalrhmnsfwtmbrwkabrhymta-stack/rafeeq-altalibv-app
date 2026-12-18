@@ -204,7 +204,7 @@ class DofaatiAiClient(private val context: Context) {
 
         Result.failure(
             IllegalStateException(
-                "خدمة الذكاء الاصطناعي غير متاحة حاليًا لأن Firebase AI Logic غير مهيأ."
+                "خدمة الذكاء الاصطناعي غير متاحة حاليًا لأن محرك الذكاء الاصطناعي غير مهيأ."
             )
         )
     }
