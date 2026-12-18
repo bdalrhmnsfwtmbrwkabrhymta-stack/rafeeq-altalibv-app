@@ -2864,7 +2864,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     authAccountFlowState.value = AuthAccountFlowState.Authenticated(refreshed)
                     onResult(true, "تم التحقق من بريدك الإلكتروني بنجاح!")
                 } else {
-                    onResult(false, "لم يتم تفعيل الرابط بعد. افتح رسالة Firebase في بريدك واضغط على الرابط ثم أعد المحاولة.")
+                    onResult(false, "لم يتم تفعيل الرابط بعد. افتح رسالة الخدمة السحابية في بريدك واضغط على الرابط ثم أعد المحاولة.")
                 }
             }.onFailure { err ->
                 onResult(false, err.localizedMessage ?: "تعذر التحقق من حالة البريد حاليًا.")
@@ -3098,7 +3098,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     isSyncing = false,
                     error = err.localizedMessage
                 )
-                onResult(false, err.localizedMessage ?: "تعذرت المزامنة مع Firestore")
+                onResult(false, err.localizedMessage ?: "تعذرت المزامنة مع السحابة")
             }
         }
     }
@@ -3130,7 +3130,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     isSyncing = false,
                     error = err.localizedMessage
                 )
-                onResult(false, err.localizedMessage ?: "تعذر استرجاع البيانات من Firestore")
+                onResult(false, err.localizedMessage ?: "تعذر استرجاع البيانات من السحابة")
             }
         }
     }
