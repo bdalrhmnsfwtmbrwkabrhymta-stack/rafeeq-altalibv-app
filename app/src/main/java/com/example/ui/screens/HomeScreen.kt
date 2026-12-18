@@ -54,6 +54,7 @@ import com.example.domain.telegram.DailyTelegramReportHelper
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
 import com.example.ui.screens.ai.SecretDeveloperControlDialogs
+import com.example.ui.screens.home.HomeStudySections
 import com.example.ui.screens.home.HomeTab
 import com.example.ui.screens.home.HomeTabStrip
 import com.example.ui.theme.CURATED_ACCENT_CHOICES
@@ -706,6 +707,8 @@ fun HomeScreen(
                             .testTag("home_quick_card_tasks")
                     )
                 }
+
+                HomeStudySections(onNavigate)
 
                 // ----------------------------------------------------------
                 // 5B. STUDY TOOLS HUB FEATURED CARD («أَدَوَاتُ المُذَاكَرَة» - 8 Tools)
