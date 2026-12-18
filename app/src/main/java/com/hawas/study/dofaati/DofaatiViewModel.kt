@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.preferences.UserPreferencesRepository
 import com.hawas.study.dofaati.data.CloudBatch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 import com.hawas.study.dofaati.data.DofaatiDatabase
 import com.hawas.study.dofaati.data.DofaatiLocalStore
 import com.hawas.study.dofaati.engine.BulkQuestionGeneratorRepository
@@ -504,12 +505,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     setBanner("مفيش دفعة بالكود ده. راجع الـ 8 أرقام مع اللي باعتهالك.")
                     JoinByCodeResult.CODE_NOT_FOUND
                 }
-                err?.message?.contains("سجّل الدخول") == true -> {
-                    setBanner("سجّل دخولك بحساب Google الأول، وبعدين جرّب الكود تاني.")
+                !cloud.isSignedIn -> {
+                    setBanner(CloudErrorMessages.NOT_SIGNED_IN)
                     JoinByCodeResult.NOT_SIGNED_IN
                 }
                 else -> {
-                    setBanner("مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني.")
+                    setBanner(err?.message ?: CloudErrorMessages.OFFLINE)
                     JoinByCodeResult.SERVER_ERROR
                 }
             }
