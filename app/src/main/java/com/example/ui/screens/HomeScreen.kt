@@ -1967,7 +1967,7 @@ private fun HomeStatChip(
 }
 
 @Composable
-private fun ExamCountdownManagerDialog(
+internal fun ExamCountdownManagerDialog(
     exams: List<com.example.data.database.ExamCountdownEntity>,
     onAddExam: (String, Long, String) -> Unit,
     onDeleteExam: (com.example.data.database.ExamCountdownEntity) -> Unit,
