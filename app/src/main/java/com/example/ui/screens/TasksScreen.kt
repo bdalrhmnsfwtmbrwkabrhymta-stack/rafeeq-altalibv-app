@@ -512,7 +512,7 @@ private fun TasksTopHeaderBar(
                 )
                 HeaderActionIconButton(
                     icon = if (isCloudConnected) Icons.Default.CloudDone else Icons.Default.CloudQueue,
-                    contentDescription = "مزامنة السحابة Firestore",
+                    contentDescription = "مزامنة السحابة",
                     isActive = isCloudConnected,
                     onClick = onCloudSyncClick
                 )
