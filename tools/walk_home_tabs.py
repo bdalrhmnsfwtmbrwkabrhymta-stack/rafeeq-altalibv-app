@@ -4,7 +4,7 @@ import argparse
 import subprocess
 import time
 
-from walk_dofaati import DEFAULT_PACKAGE, dump_xml, nodes, shot, tap
+from walk_dofaati import DEFAULT_PACKAGE, SHEET_BUTTONS, dump_xml, focused, launch, nodes, shot, tap
 
 
 def adb(*args):
@@ -34,21 +34,28 @@ def farther_down():
 
 
 def reach_home():
-    for _ in range(10):
+    for attempt in range(16):
         items = nodes(dump_xml())
-        for n in items:
-            if n["label"] == "الأهم":
-                return
-        for n in items:
-            if any(s in n["label"] for s in ("تخطي للتجربة", "الدخول كضيف", "الدخول كزائر", "تجربة التطبيق")):
-                tap(n["cx"], n["cy"])
-                break
-        time.sleep(1)
-    raise AssertionError("Local guest home did not open")
+        labels = [n["label"] for n in items]
+        if "الأهم" in labels:
+            return
+        print(f"startup {attempt + 1}: focus={focused()} nodes={len(items)} labels={labels[:14]}", flush=True)
+        skip = next((n for n in items if "تخطي للتجربة" in n["label"] or "Skip for testing" in n["label"]), None)
+        if skip is None:
+            skip = next((n for n in items if n["label"] in SHEET_BUTTONS), None)
+        if skip is not None:
+            tap(skip["cx"], skip["cy"])
+        elif any("اسأل فهيم" in label or "مُتعل" in label for label in labels):
+            farther_down()
+        elif not items:
+            result = adb("shell", "uiautomator", "dump", "/sdcard/home-debug.xml")
+            print(f"accessibility snapshot: {result.strip()}", flush=True)
+        time.sleep(2)
+    raise AssertionError("Local guest home or navigation strip did not become visible")
 
 
 def walk(package, out):
-    adb("shell", "am", "start", "-n", package + "/.MainActivity", "--ez", "walk_mode", "true", "--es", "NAVIGATE_TO", "home")
+    launch(package)
     reach_home()
     home = visible("الأهم", exact=True)
     ask = visible("اسأل فهيم")
@@ -91,6 +98,8 @@ def main():
         walk(args.package, args.out)
     except Exception:
         shot(args.out, "failure")
+        print("failure labels:", [n["label"] for n in nodes(dump_xml())][:30], flush=True)
+        print(adb("logcat", "-d", "-t", "75", "AndroidRuntime:E", "*:S"), flush=True)
         raise
 
 
