@@ -76,6 +76,23 @@ object StudyTimerCoordinator {
         )
     }
 
+    fun selectQuickPreset(minutes: Int, isBreak: Boolean) {
+        val mode = when (minutes) {
+            50 -> StudyTimerMode.DEEP_WORK
+            15 -> StudyTimerMode.QUICK_SPRINT
+            else -> StudyTimerMode.POMODORO
+        }
+        _snapshot.update { state ->
+            if (state.isRunning) state else state.copy(
+                mode = mode,
+                phase = if (isBreak) StudyTimerPhase.BREAK else StudyTimerPhase.FOCUS,
+                totalTargetSeconds = minutes * 60,
+                remainingSeconds = minutes * 60,
+                elapsedSeconds = 0,
+            )
+        }
+    }
+
     fun setCustomMinutes(minutes: Int) {
         val clamped = minutes.coerceIn(1, 180)
         val targetSec = clamped * 60

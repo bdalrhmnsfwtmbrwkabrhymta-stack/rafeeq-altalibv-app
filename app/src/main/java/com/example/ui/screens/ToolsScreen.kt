@@ -1,227 +1,169 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.studytools.files.FileToolItem
+import com.example.studytools.files.StudyFileToolsScreen
+import com.example.studytools.timer.StudyTimerCoordinator
+import com.example.studytools.timer.StudyTimerForegroundService
+import com.example.studytools.timer.StudyTimerPhase
 import com.example.ui.MainViewModel
-import com.example.ui.theme.AlexandriaFontFamily
-import com.example.ui.theme.BackgroundLight
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceWhite
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextPrimary
-import com.example.ui.theme.ToolsOrangePrimary
+import com.example.ui.screens.home.*
+import com.example.ui.theme.*
+import java.util.Locale
 
-data class ToolFeatureItem(
-    val title: String,
-    val description: String,
-    val icon: ImageVector,
-    val route: String,
-    val badge: String,
-    val color: Color
+private val learning = listOf(
+    StudyCard("explain_pdf", "حدد واشرح PDF", "حدد الجزء ويتشرح لك", Icons.Default.PictureAsPdf, PastelPurple, VibrantPurple),
+    StudyCard("cover_recall", "غطي وافتكر", "غطي النص وجرّب تفتكره", Icons.Default.VisibilityOff, PastelMint, EmeraldPrimary),
+    StudyCard("vocabulary", "حفظ الكلمات", "اتدرّب على الكلمات", Icons.Default.Translate, PastelBlue, LibraryBluePrimary, "english_learning"),
+    StudyCard("essay", "التدريب على المقالي", "اكتب إجابتك وراجعها", Icons.Default.FormatListNumbered, PastelPink, GamesCrimsonPrimary),
+)
+private val language = listOf(
+    StudyCard("translator", "الترجمة", "من العربي للإنجليزي والعكس", Icons.Default.Translate, PastelBlue, LibraryBluePrimary, "study_translator"),
+    StudyCard("dictionary", "قاموس الكلمات", "معنى الكلمة ونطقها", Icons.Default.Book, PastelCyan, PlansTealPrimary, "study_dictionary"),
+    StudyCard("grammar", "الإعراب", "خطوة بخطوة", Icons.Default.Spellcheck, PastelPink, GamesCrimsonPrimary, "study_irab"),
+)
+private val calculation = listOf(
+    StudyCard("calculator", "الآلة الحاسبة العلمية", "حاسبة علمية", Icons.Default.Calculate, PastelYellow, ToolsOrangePrimary, "calculator"),
+    StudyCard("inheritance", "حاسبة المواريث", "حساب نصيب كل وارث", Icons.Default.Balance, PastelYellow, ToolsOrangePrimary, "study_inheritance"),
+)
+private val fileOrder = listOf(
+    FileToolItem.MERGE_PDF, FileToolItem.SPLIT_PDF, FileToolItem.EXTRACT_PAGES_PDF,
+    FileToolItem.COMPRESS_PDF, FileToolItem.WATERMARK_PDF, FileToolItem.IMAGES_TO_PDF,
+    FileToolItem.PDF_TO_IMAGES, FileToolItem.MERGE_IMAGES_AND_PDF, FileToolItem.BOARD_ENHANCE,
+    FileToolItem.REMOVE_BG, FileToolItem.BARCODE_READER, FileToolItem.BARCODE_GENERATOR,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToolsScreen(
     viewModel: MainViewModel,
     onNavigate: (String) -> Unit,
-    onOpenDrawer: () -> Unit
+    onOpenDrawer: () -> Unit,
 ) {
-    val tools = listOf(
-        ToolFeatureItem(
-            title = "أدوات المذاكرة الشاملة (٨ أدوات) 🛠️",
-            description = "مؤقت المذاكرة، حاسبة المواريث، الإعراب الذكي، القاموس، الماسح، ملفات PDF، المترجم وحاسبة المعدل والوحدات",
-            icon = Icons.Default.DashboardCustomize,
-            route = "study_tools",
-            badge = "٨ أدوات",
-            color = ToolsOrangePrimary
-        ),
-        ToolFeatureItem(
-            title = "المصحف الشريف والتلاوات 📖",
-            description = "المصحف الإلكتروني الشامل مع التلاوات الصوتية وتفسير الآيات",
-            icon = Icons.Default.MenuBook,
-            route = "quran",
-            badge = "قرآن كريم",
-            color = Color(0xFF2E7D32)
-        ),
-        ToolFeatureItem(
-            title = "القاموس واللغات 🌐",
-            description = "ترجمة الكلمات والمصطلحات والبحث الفوري في قواميس اللغات",
-            icon = Icons.Default.Translate,
-            route = "dictionary",
-            badge = "لغات ومعاجم",
-            color = Color(0xFF673AB7)
-        ),
-        ToolFeatureItem(
-            title = "بومودورو التركيز ⏱️",
-            description = "جلسات تركيز دراسية بنظام 25 دقيقة عمل و5 دقائق راحة",
-            icon = Icons.Default.Timer,
-            route = "pomodoro",
-            badge = "إدارة وقت",
-            color = Color(0xFFE53935)
-        ),
-        ToolFeatureItem(
-            title = "الآلة الحاسبة العلمية (fx-991) 🧮",
-            description = "عمليات حسابية معقدة، دوال مثلثية، وتفاضل وتكامل ومصفوفات",
-            icon = Icons.Default.Calculate,
-            route = "calculator",
-            badge = "علمية متقدمة",
-            color = Color(0xFFFB8C00)
-        ),
-        ToolFeatureItem(
-            title = "المهام والملاحظات الدراسية 📝",
-            description = "تنظيم ومتابعة الواجبات والمذاكرة اليومية وتحديد الأولويات",
-            icon = Icons.Default.CheckCircleOutline,
-            route = "tasks",
-            badge = "إنجاز مهام",
-            color = Color(0xFF00897B)
-        ),
-        ToolFeatureItem(
-            title = "المخزن السحابي وقناة المستندات ☁️",
-            description = "حفظ ومزامنة المذكرات والملخصات وكتب الـ PDF الدراسية",
-            icon = Icons.Default.CloudQueue,
-            route = "documents",
-            badge = "سحابي رقمي",
-            color = Color(0xFF0088CC)
-        )
-    )
-
-    Scaffold(
-        containerColor = BackgroundLight,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "الأدوات الدراسية والإسلامية 🛠️",
-                        fontFamily = AlexandriaFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = TextPrimary
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onOpenDrawer,
-                        modifier = Modifier.testTag("tools_open_drawer_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = "القائمة الجانبية",
-                            tint = TextPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SurfaceWhite
-                )
-            )
+    var fileTool by rememberSaveable { mutableStateOf<String?>(null) }
+    var preview by remember { mutableStateOf<StudyCard?>(null) }
+    val scroll = rememberScrollState()
+    if (fileTool != null) {
+        StudyFileToolsScreen(viewModel, { fileTool = null }, initialToolId = fileTool, backToCaller = true)
+        return
+    }
+    val select: (StudyCard) -> Unit = { card -> card.route?.let(onNavigate) ?: run { preview = card } }
+    val scan = StudyCard("scan", "صور الورق PDF", "حوّل صور الورق لملف", Icons.Default.DocumentScanner,
+        PastelBlue, LibraryBluePrimary, "study_scanner")
+    val lock = StudyCard("focus_lock", "اقفل تليفونك", "وأنت بتذاكر", Icons.Default.PhoneAndroid,
+        PastelMint, EmeraldPrimary, "study_timer")
+    val resume = StudyCard("resume", "كمّل آخر حاجة فتحتها", "لسه مفيش نشاط محفوظ هنا", Icons.Default.PlayArrow,
+        PastelBlue, LibraryBluePrimary)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)
+        .testTag("home_tools_content"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        StudyCardView(resume, { select(resume) }, Modifier.fillMaxWidth(), wide = true)
+        ToolsFocusCard(viewModel, lock, select)
+        StudySectionTitle("افهم واحفظ")
+        StudyCardGrid(learning, 2, select)
+        StudySectionTitle("اللغة")
+        StudyCardGrid(language, 3, select)
+        StudySectionTitle("الحساب")
+        StudyCardGrid(calculation, 2, select)
+        StudySectionTitle("الملفات")
+        StudyCardView(scan, { select(scan) }, Modifier.fillMaxWidth(), wide = true)
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    StudySectionTitle("أدوات الـPDF")
+                    Text("١٢ أداة", fontFamily = AppFontFamily, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                StudyCardGrid(fileOrder.map { StudyCard(it.id, it.titleAr, "", it.icon, PastelPink, GamesCrimsonPrimary) }, 3) {
+                    fileTool = it.id
+                }
+            }
         }
-    ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(tools.size) { index ->
-                val tool = tools[index]
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = SurfaceWhite,
-                    border = BorderStroke(1.dp, SurfaceBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigate(tool.route) }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(tool.color.copy(alpha = 0.12f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = tool.icon,
-                                contentDescription = tool.title,
-                                tint = tool.color,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+        StudySectionTitle("أدوات أخرى")
+        StudyCardGrid(listOf(
+            StudyCard("gpa", "المعدل والوحدات", "النسبة وتحويل الوحدات", Icons.Default.Calculate, PastelBlue, LibraryBluePrimary, "study_gpa"),
+            StudyCard("whiteboard", "السبورة التفاعلية", "ارسم واكتب", Icons.Default.Brush, PastelPurple, VibrantPurple, "whiteboard"),
+            StudyCard("traditional_grammar", "دليل الإعراب", "القواعد والأمثلة", Icons.Default.MenuBook, PastelPink, GamesCrimsonPrimary, "irab"),
+            StudyCard("documents", "المستندات", "ملفاتك ومذكراتك", Icons.Default.Folder, PastelCyan, PlansTealPrimary, "documents"),
+        ), 2, select)
+        TextButton(onClick = onOpenDrawer, modifier = Modifier.testTag("tools_open_drawer_button")) {
+            Text("قائمة التطبيق", fontFamily = AppFontFamily)
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+    InterfaceOnlyDialog(preview) { preview = null }
+}
 
-                        Spacer(modifier = Modifier.width(14.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = tool.title,
-                                    fontFamily = AlexandriaFontFamily,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+@Composable
+private fun ToolsFocusCard(viewModel: MainViewModel, lock: StudyCard, select: (StudyCard) -> Unit) {
+    val context = LocalContext.current
+    val timer by StudyTimerCoordinator.snapshot.collectAsState()
+    val logs by viewModel.pomodoroLogs.collectAsState()
+    val week = System.currentTimeMillis() - 7 * 86_400_000L
+    val sessions = logs.count { it.timestampMillis >= week && it.sessionType == "FOCUS" }
+    val time = if (timer.mode.isCountUp) timer.elapsedSeconds else timer.remainingSeconds
+    LaunchedEffect(timer.pendingCompletedMinutesToLog) {
+        if (timer.pendingCompletedMinutesToLog > 0) {
+            val minutes = StudyTimerCoordinator.consumePendingLoggedMinutes()
+            if (minutes > 0) viewModel.logPomodoroSession(durationMinutes = minutes, subjectName = timer.subjectLabel, sessionType = "FOCUS")
+        }
+    }
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                StudySectionTitle("التركيز")
+                Text(if (sessions == 0) "لسه مفيش جلسات الأسبوع ده" else "جلسات الأسبوع: $sessions",
+                    fontFamily = AppFontFamily, fontSize = 11.sp)
+            }
+            StudyCardView(lock, { select(lock) }, Modifier.fillMaxWidth(), wide = true)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                    val remaining = if (timer.totalTargetSeconds > 0) (timer.remainingSeconds.toFloat() / timer.totalTargetSeconds).coerceIn(0f, 1f) else 0f
+                    CircularProgressIndicator(progress = { remaining }, modifier = Modifier.fillMaxSize())
+                    Text(String.format(Locale.US, "%02d:%02d", time / 60, time % 60),
+                        fontFamily = AppFontFamily, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f)) {
+                    StudySectionTitle("مؤقت المذاكرة")
+                    listOf(listOf(25, 15), listOf(50, 5)).forEach { group ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            group.forEach { minutes ->
+                                FilterChip(
+                                    selected = timer.totalTargetSeconds == minutes * 60 && (timer.phase == StudyTimerPhase.BREAK) == (minutes == 5),
+                                    onClick = { StudyTimerCoordinator.selectQuickPreset(minutes, isBreak = minutes == 5) },
+                                    enabled = !timer.isRunning,
+                                    label = { Text(if (minutes == 5) "راحة ٥ د" else "$minutes د", fontFamily = AppFontFamily, fontSize = 10.sp) },
                                 )
-
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = tool.color.copy(alpha = 0.1f)
-                                ) {
-                                    Text(
-                                        text = tool.badge,
-                                        fontFamily = AlexandriaFontFamily,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = tool.color,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
                             }
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text(
-                                text = tool.description,
-                                fontFamily = AlexandriaFontFamily,
-                                fontSize = 11.5.sp,
-                                color = TextMuted,
-                                lineHeight = 16.sp
-                            )
                         }
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
-                            tint = TextMuted,
-                            modifier = Modifier.size(18.dp)
-                        )
                     }
                 }
+            }
+            Button(onClick = {
+                if (timer.isRunning) StudyTimerForegroundService.pause(context)
+                else StudyTimerForegroundService.startOrResume(context)
+            }, modifier = Modifier.fillMaxWidth().testTag("tools_focus_toggle")) {
+                Text(when {
+                    timer.isRunning -> "وقّف المؤقت مؤقتًا"
+                    timer.phase == StudyTimerPhase.BREAK -> "ابدأ الاستراحة"
+                    else -> "ابدأ جلسة تركيز"
+                }, fontFamily = AppFontFamily)
             }
         }
     }

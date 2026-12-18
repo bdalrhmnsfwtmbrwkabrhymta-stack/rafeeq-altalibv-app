@@ -333,7 +333,9 @@ private fun rememberFileToolsPalette(): FileToolsPalette {
 @Composable
 fun StudyFileToolsScreen(
     viewModel: MainViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    initialToolId: String? = null,
+    backToCaller: Boolean = false,
 ) {
     val context = LocalContext.current
     val palette = rememberFileToolsPalette()
@@ -364,18 +366,15 @@ fun StudyFileToolsScreen(
         return
     }
 
-    var activeToolId by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeToolId by rememberSaveable { mutableStateOf(initialToolId) }
     val activeTool = remember(activeToolId) {
         FileToolItem.entries.firstOrNull { it.id == activeToolId }
     }
 
-    BackHandler {
-        if (activeToolId != null) {
-            activeToolId = null
-        } else {
-            onNavigateBack()
-        }
+    val closeTool: () -> Unit = {
+        if (backToCaller || activeToolId == null) onNavigateBack() else activeToolId = null
     }
+    BackHandler(onBack = closeTool)
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         AnimatedContent(
@@ -392,12 +391,12 @@ fun StudyFileToolsScreen(
             } else {
                 val realToolScreen = resolveImplementedFileToolScreen(selectedTool)
                 if (realToolScreen != null) {
-                    realToolScreen(palette) { activeToolId = null }
+                    realToolScreen(palette, closeTool)
                 } else {
                     UnifiedFileToolTemplateScreen(
                         tool = selectedTool,
                         palette = palette,
-                        onNavigateBack = { activeToolId = null }
+                        onNavigateBack = closeTool
                     )
                 }
             }

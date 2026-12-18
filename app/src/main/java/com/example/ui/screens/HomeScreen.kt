@@ -192,46 +192,17 @@ fun HomeScreen(
     val isThursdayOrFriday = dayOfWeek == Calendar.FRIDAY || dayOfWeek == Calendar.THURSDAY
     val studentTelegram = if (userSettings.telegramNumber.isNotBlank()) userSettings.telegramNumber else userSettings.whatsappNumber
 
-    // Primary 12 Tool Cards in Exact Order (Clean text without dense tashkeel)
-    val primaryToolCards = remember {
-        listOf(
-            // Row 1
-            HomeToolCardSpec("المكتبة الدراسية", "كل الكتب والمناهج", Icons.Default.LocalLibrary, "library", VibrantRoyalBlue),
-            HomeToolCardSpec("فهيم", "اسأل واشرح", Icons.Default.TipsAndUpdates, "ai", VibrantEmerald),
-            // Row 2
-            HomeToolCardSpec("منهج الثانوي", "مواد ومسارات", Icons.Default.School, "grade_selection", VibrantPurple),
-            HomeToolCardSpec("في صيغة الامتحان", "محاكاة أستاذك بالـ AI", Icons.Default.Quiz, "exam_simulator", VibrantAmber),
-            // Row 3
-            HomeToolCardSpec("تركيز", "جلسات مذاكرة", Icons.Default.Timer, "pomodoro", VibrantEmerald),
-            // Row 4
-            HomeToolCardSpec("الآلة الحاسبة", "علمية متقدمة", Icons.Default.Calculate, "calculator", VibrantCoral),
-            HomeToolCardSpec("دليل الإعراب", "قواعد وأمثلة", Icons.Default.MenuBook, "irab", VibrantEmerald),
-            // Row 5
-            HomeToolCardSpec("استرجاع نشط", "كارت المراجعة", Icons.Default.Style, "flashcards", VibrantPurple),
-            HomeToolCardSpec("السبورة التفاعلية", "رسم حر • ألوان • أشكال • ممحاة", Icons.Default.Brush, "whiteboard", VibrantCoral),
-            // Row 6
-            HomeToolCardSpec("المهام", "واجباتك وتذكيراتك", Icons.Default.Checklist, "tasks", VibrantAmber),
-            HomeToolCardSpec("أهداف اليوم", "خطتك النهاردة", Icons.Default.EventNote, "schedule", VibrantPurple)
-        )
-    }
-
     // Preserved Additional Existing Features in matching vibrant style
     val extraFeatureCards = remember {
         listOf(
             HomeToolCardSpec("دفعات", "دفعات وكود انضمام • شات • ملفات • واجبات", Icons.Default.Groups, "dofaati", VibrantRoyalBlue),
             HomeToolCardSpec("أفكار متعلم", "شات عام للأفكار • نص فقط", Icons.Default.Forum, "afkar_mutallim", VibrantPurple),
-            HomeToolCardSpec("مركز الألعاب التعليمية", "ركض المتفوقين • ${com.app.games.TOTAL_GAME_STAGES} مرحلة ومتجر", Icons.Default.SportsEsports, "educational_games_hub", VibrantRoyalBlue),
             HomeToolCardSpec("القرآن الكريم", "المصحف والتلاوة", Icons.Default.AutoStories, "quran", VibrantEmerald),
             HomeToolCardSpec("الإسلاميات", "صلاتك ووردك في مكان واحد", Icons.Default.Mosque, "prayer", VibrantRoyalBlue),
-            HomeToolCardSpec("القاموس واللغات", "ترجمة وحفظ كلمات", Icons.Default.Translate, "dictionary", VibrantPurple),
-            HomeToolCardSpec("استوديو الـ PDF", "تصفح ومذاكرة الكتب", Icons.Default.PictureAsPdf, "pdf_studio", VibrantCoral),
-            HomeToolCardSpec("دورات", "إنجليزي • كمبيوتر • كل الكورسات في مكان واحد", Icons.Default.School, "courses", VibrantRoyalBlue),
             HomeToolCardSpec("الملاحظات", "تدوين سريع وقوائم", Icons.Default.EditNote, "notes", VibrantAmber),
-            HomeToolCardSpec("الماسح الضوئي", "تلخيص من الصور", Icons.Default.DocumentScanner, "image_ocr_summary", VibrantPurple),
             HomeToolCardSpec("بناء العادات", "التزام وتذكير يومي", Icons.Default.Loop, "habits", VibrantEmerald),
             HomeToolCardSpec("ألعاب الذكاء", "تحديات وشطرنج", Icons.Default.SportsEsports, "brain_games", VibrantCoral),
             HomeToolCardSpec("ألعاب المذاكرة", "ألعاب تثبّت المعلومة", Icons.Default.SportsEsports, "games", VibrantCoral),
-            HomeToolCardSpec("خطتي والجداول", "خطة المذاكرة والجدول الأسبوعي", Icons.Default.EventNote, "plans", VibrantPurple),
             HomeToolCardSpec("أسماء الله الحسنى", "المعاني والتدبر", Icons.Default.Favorite, "god_names", VibrantEmerald),
             HomeToolCardSpec("مخزن الأفكار", "احفظ أفكارك", Icons.Default.Lightbulb, "idea_vault", VibrantAmber),
             HomeToolCardSpec("الدفعات والزكاة", "حساب الزكاة والميزانية", Icons.Default.AccountBalanceWallet, "zakat", VibrantRoyalBlue)
@@ -711,126 +682,6 @@ fun HomeScreen(
                 HomeStudySections(onNavigate)
 
                 // ----------------------------------------------------------
-                // 5B. STUDY TOOLS HUB FEATURED CARD («أَدَوَاتُ المُذَاكَرَة» - 8 Tools)
-                // ----------------------------------------------------------
-                // ----------------------------------------------------------
-                // 5B. STUDY TOOLS: square tiles grid (one tile per tool)
-                // ----------------------------------------------------------
-                val studyToolQuickItems = remember {
-                    listOf(
-                        Triple("مؤقت المذاكرة", "study_timer", Icons.Default.Timer),
-                        Triple("حاسبة المواريث", "study_inheritance", Icons.Default.Balance),
-                        Triple("الإعراب الذكي", "study_irab", Icons.Default.AutoAwesome),
-                        Triple("القاموس الشامل", "study_dictionary", Icons.Default.AutoStories),
-                        Triple("الماسح الذكي", "study_scanner", Icons.Default.DocumentScanner),
-                        Triple("ملفات وPDF", "study_files", Icons.Default.PictureAsPdf),
-                        Triple("المترجم", "study_translator", Icons.Default.Translate),
-                        Triple("المعدل والوحدات", "study_gpa", Icons.Default.Calculate)
-                    )
-                }
-                val studyToolTileColors = remember {
-                    listOf(
-                        ToolsOrangePrimary to ToolsOrangeContainer,
-                        LibraryBluePrimary to LibraryBlueContainer,
-                        EmeraldPrimary to EmeraldContainer,
-                        VibrantPurple to PastelPurple
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home_study_tools_card"),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "أدوات المذاكرة",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Surface(
-                            onClick = { onNavigate("study_tools") },
-                            shape = RoundedCornerShape(50),
-                            color = ToolsOrangeContainer
-                        ) {
-                            Text(
-                                text = "افتح الكل",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ToolsOrangePrimary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-
-                    studyToolQuickItems.chunked(4).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            rowItems.forEachIndexed { index, (label, route, icon) ->
-                                val palette = studyToolTileColors[
-                                    (studyToolQuickItems.indexOfFirst { it.second == route }) % studyToolTileColors.size
-                                ]
-                                Surface(
-                                    onClick = { onNavigate(route) },
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = if (isDarkTheme) Color(0xFF13203A) else Color.White,
-                                    border = BorderStroke(1.dp, SurfaceBorder.copy(alpha = 0.7f)),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .aspectRatio(1f)
-                                        .testTag("home_quick_$route")
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(6.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(palette.second),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = icon,
-                                                contentDescription = label,
-                                                tint = palette.first,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(6.dp))
-                                        Text(
-                                            text = label,
-                                            fontSize = 10.5.sp,
-                                            lineHeight = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = TextPrimary,
-                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                            maxLines = 2,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                            repeat(4 - rowItems.size) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-
-                // ----------------------------------------------------------
                 // 5C. EDUCATIONAL GAMES HUB ENTRY CARD («مركز الألعاب التعليمية»)
                 // ----------------------------------------------------------
                 Surface(
@@ -1093,54 +944,6 @@ fun HomeScreen(
                 }
 
                 // ----------------------------------------------------------
-                // 7. SECTION: «قسم الأدوات» (All 12 Vibrant Cards Preserved)
-                // ----------------------------------------------------------
-                Column(modifier = Modifier.padding(top = 4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .width(5.dp)
-                                .height(22.dp)
-                                .clip(CircleShape)
-                                .background(zajilHeroBlue)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "قسم الأدوات",
-                            fontFamily = com.example.ui.theme.BrandTitleFontFamily,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = textMain
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "المكتبة الدراسية وكل أدوات متعلم على بُعد ضغطة واحدة",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = textSub
-                    )
-                }
-
-                primaryToolCards.chunked(toolColumns).forEach { rowCards ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        rowCards.forEach { card ->
-                            VibrantSideNotchCard(
-                                spec = card,
-                                onClick = { onNavigate(card.route) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        repeat(toolColumns - rowCards.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-
-                // ----------------------------------------------------------
                 // 8. PRESERVED SECONDARY TOOLS & ISLAMIC FEATURES
                 // ----------------------------------------------------------
                 Column(modifier = Modifier.padding(top = 6.dp)) {
@@ -1154,7 +957,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "أدوات إضافية وعبادات",
+                            text = "مزايا إضافية وعبادات",
                             fontFamily = com.example.ui.theme.BrandTitleFontFamily,
                             fontSize = 21.sp,
                             fontWeight = FontWeight.ExtraBold,
