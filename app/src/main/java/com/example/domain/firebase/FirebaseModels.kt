@@ -116,6 +116,7 @@ data class CloudCohortMessage(
     val attachmentName: String? = null,
     val attachmentPreviewBase64: String? = null,
     val attachmentUrl: String? = null,
+    val audioDurationSec: Int = 0,
     val reactions: Map<String, Long> = emptyMap(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
