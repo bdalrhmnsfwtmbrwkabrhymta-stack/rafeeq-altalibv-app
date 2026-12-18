@@ -142,22 +142,35 @@ class DofaatiBatchesCloudRepository(
             val batchId = fs.collection("cohorts").document().id
             path = "cohorts/$batchId"
 
-            fs.collection("cohorts").document(batchId).set(
-                mapOf(
-                    "cohortId" to batchId,
-                    "title" to cleanTitle,
-                    "educationalStage" to cleanStage,
-                    "gradeYear" to cleanGrade,
-                    "creatorUid" to uid,
-                    "code" to cleanCode,
-                    "pinnedNotice" to "",
-                    "visibility" to "PUBLIC_COHORT",
-                    "approvalRequired" to approvalRequired,
-                    "subjectNames" to subjectNames.take(20),
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            val cohortPayload = mapOf(
+                "cohortId" to batchId,
+                "title" to cleanTitle,
+                "educationalStage" to cleanStage,
+                "gradeYear" to cleanGrade,
+                "creatorUid" to uid,
+                "code" to cleanCode,
+                "pinnedNotice" to "",
+                "visibility" to "PUBLIC_COHORT",
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            val extendedPayload = cohortPayload + mapOf(
+                "approvalRequired" to approvalRequired,
+                "subjectNames" to subjectNames.take(20)
+            )
+            try {
+                fs.collection("cohorts").document(batchId).set(extendedPayload).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // لو السيرفر لسه على نسخة قديمة من القواعد، بنكتب الحقول الأساسية بس
+                // عشان المستخدم ما يتقفلش، والدفعة بتبقى «موافقة مطلوبة» زي القديم.
+                if (CloudErrorMessages.isPermissionDenied(e.message)) {
+                    fs.collection("cohorts").document(batchId).set(cohortPayload).await()
+                } else {
+                    throw e
+                }
+            }
 
             fs.collection("batch_index").document(batchId).set(
                 mapOf(
@@ -196,7 +209,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
-            Result.failure(e)
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
         }
     }
 
@@ -246,7 +259,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.GET, "cohort_codes/$code")
-            Result.failure(e)
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
         }
     }
 
@@ -300,7 +313,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
-            Result.failure(e)
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
         }
     }
 
@@ -361,7 +374,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, path)
-            Result.failure(e)
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
         }
     }
 
@@ -397,7 +410,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
-            Result.failure(e)
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
         }
     }
 
