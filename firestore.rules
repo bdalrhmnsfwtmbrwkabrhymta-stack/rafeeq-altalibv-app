@@ -537,7 +537,10 @@ service cloud.firestore {
                        incoming().cohortId is string && isValidId(incoming().cohortId) &&
                        !exists(/databases/$(database)/documents/cohort_codes/$(code));
 
-      allow update, delete: if false;
+      allow update: if false;
+
+      // صاحب الكود بس يقدر يلغيه (تنضيف الأكواد الغلط).
+      allow delete: if isSignedIn() && existing().createdBy == request.auth.uid;
     }
 
     match /cohorts/{cohortId} {
@@ -595,7 +598,9 @@ service cloud.firestore {
                          incoming().joinedAt == existing().joinedAt &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gradeYear']);
 
-        allow delete: if isOwner(memberUid) && isValidId(cohortId) && isValidId(memberUid);
+        // العضو يقدر يمشي، والمشرف يقدر يشيل عضو.
+        allow delete: if isSignedIn() && isValidId(cohortId) && isValidId(memberUid) &&
+                         (isOwner(memberUid) || isCohortSupervisor(cohortId));
       }
 
       // Join Requests Subcollection — الحالة على السيرفر: PENDING / APPROVED / REJECTED
