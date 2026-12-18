@@ -1,5 +1,7 @@
 package com.example.ui.screens.courses
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -358,14 +360,63 @@ fun CoursesHubScreen(
 
         Column(modifier = Modifier.onGloballyPositioned { toolsSectionY = it.positionInParent().y }) {
             ReferencePanel {
-                StudyCardGrid(
-                    cards = courseTools,
-                    columns = 4,
-                    onCard = { card -> card.route?.let(onOpenCourse) }
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    courseTools.chunked(4).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            row.forEach { card ->
+                                CourseToolTile(
+                                    card = card,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { card.route?.let(onOpenCourse) }
+                                )
+                            }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun CourseToolTile(card: StudyCard, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp)
+            .testTag("course_tool_${card.id}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(card.tint, RoundedCornerShape(15.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = card.icon,
+                contentDescription = null,
+                tint = card.accent,
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        Text(
+            text = card.title,
+            fontFamily = AlexandriaFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 10.5.sp,
+            lineHeight = 14.sp,
+            color = Color(0xFF0F172A),
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
     }
 }
