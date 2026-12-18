@@ -60,6 +60,7 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
     var uploadPermission by remember { mutableStateOf(UploadPermissionMode.ADMIN_ONLY) }
     var requireApproval by remember { mutableStateOf(true) }
     var createdBatchDialog by remember { mutableStateOf<DofaatiBatch?>(null) }
+    var stageName by remember { mutableStateOf("") }
 
     val logoColor = Color(logoPalette[colorIndex])
     val displayChar = batchName.trim().firstOrNull()?.toString() ?: "د"
@@ -76,7 +77,15 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
             subjectNames = subjects.toList(),
             uploadPermission = uploadPermission,
             requireApproval = requireApproval,
-            onCreated = { created -> createdBatchDialog = created }
+            onCreated = { created ->
+                if (stageName.isNotBlank()) {
+                    context.getSharedPreferences("dofaati_batch_meta", android.content.Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("stage_${'$'}{created.id}", stageName)
+                        .apply()
+                }
+                createdBatchDialog = created
+            }
         )
     }
 
@@ -87,7 +96,7 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
             .testTag("create_batch_screen")
     ) {
         DofaatiRoyalBlueHeader(
-            title = "إنشاء دفعة جديدة",
+            title = "دفعة جديدة",
             onNavigateBack = { viewModel.navigateBack() },
             testTag = "create_batch_header"
         )
@@ -127,6 +136,12 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
                         )
                     }
                     item {
+                        BatchStageSection(
+                            selected = stageName,
+                            onSelect = { stageName = it }
+                        )
+                    }
+                    item {
                         BatchPermissionsSection(
                             uploadPermission = uploadPermission,
                             onPermissionChange = { uploadPermission = it },
@@ -145,7 +160,7 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
                                 .testTag("btn_submit_create_batch")
                         ) {
                             Text(
-                                text = "إنشاء الدفعة",
+                                text = "اعمل الدفعة",
                                 fontFamily = ReadexProFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
@@ -172,7 +187,7 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
                             .fillMaxWidth()
                             .height(50.dp)
                     ) {
-                        Text("إنشاء الدفعة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+                        Text("اعمل الدفعة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -542,6 +557,55 @@ private fun BatchPermissionsSection(
                     ),
                     modifier = Modifier.testTag("switch_require_approval")
                 )
+            }
+        }
+    }
+}
+
+private val batchStages = listOf("جامعة", "ثانوي", "بكالوريا", "إعدادي", "أزهر", "فني", "تمريض", "تجاري")
+
+@Composable
+private fun BatchStageSection(selected: String, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "الدفعة دي لأنھي مرحلة؟",
+            fontFamily = ReadexProFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            color = DofaatiColors.NavyInk
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            batchStages.chunked(4).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { stage ->
+                        val isSelected = stage == selected
+                        Surface(
+                            onClick = { onSelect(stage) },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isSelected) DofaatiColors.EmeraldGreen else Color.White,
+                            border = BorderStroke(1.dp, if (isSelected) DofaatiColors.EmeraldGreen else DofaatiColors.BorderSoft),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("batch_stage_${'$'}stage")
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stage,
+                                    fontFamily = ReadexProFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = if (isSelected) Color.White else DofaatiColors.NavyInk
+                                )
+                            }
+                        }
+                    }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }

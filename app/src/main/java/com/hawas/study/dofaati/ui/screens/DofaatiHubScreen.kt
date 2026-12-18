@@ -983,10 +983,16 @@ fun BatchDashboardCard(
                             shape = RoundedCornerShape(8.dp),
                             color = Color.White
                         ) {
-                            BatchJoinQr(
-                                code = batch.code,
-                                modifier = Modifier.padding(4.dp)
-                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                BatchJoinQr(
+                                    code = batch.code,
+                                    modifier = Modifier.padding(4.dp)
+                                )
+                                BatchJoinBarcode(
+                                    code = batch.code,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -1555,6 +1561,37 @@ private fun BatchJoinQr(code: String, modifier: Modifier = Modifier) {
             bitmap = bitmap,
             contentDescription = "QR كود الدفعة $code",
             modifier = modifier.size(96.dp)
+        )
+    }
+}
+
+/**
+ * نفس كود الدفعة كباركود Code 128 تحت الـ QR، عشان أي ماسح ضوئي عادي يقراه.
+ */
+@Composable
+private fun BatchJoinBarcode(code: String, modifier: Modifier = Modifier) {
+    val payload = remember(code) { code.replace(" ", "") }
+    val bitmap = remember(payload) {
+        runCatching {
+            val width = 600
+            val height = 200
+            val matrix = MultiFormatWriter().encode(payload, BarcodeFormat.CODE_128, width, height)
+            val pixels = IntArray(width * height)
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    pixels[y * width + x] = if (matrix[x, y]) 0xFF0B1324.toInt() else 0xFFFFFFFF.toInt()
+                }
+            }
+            Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
+        }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = "باركود كود الدفعة " + code,
+            modifier = modifier
+                .width(120.dp)
+                .height(40.dp)
         )
     }
 }
