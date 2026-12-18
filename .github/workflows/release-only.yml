@@ -6,9 +6,6 @@ name: Release only
 # update. It is not a safe production key or a Play Store signing identity.
 on:
   workflow_dispatch:
-  push:
-    branches: [chore/remove-risala-downloader]
-    paths: ['.github/workflows/release-only.yml']
 
 permissions:
   contents: write
