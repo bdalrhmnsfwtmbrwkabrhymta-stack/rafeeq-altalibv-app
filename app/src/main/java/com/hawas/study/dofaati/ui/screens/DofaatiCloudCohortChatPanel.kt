@@ -75,7 +75,7 @@ fun DofaatiCloudCohortChatPanel(
         // Strict Google Sign-In Gate (never anonymous auth)
         Column(
             modifier = modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -265,7 +265,7 @@ private fun SignedInCloudCohortChatContent(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         // Room Switcher & Live Member Count Strip
         Surface(
             color = Color(0xFF0F172A),
@@ -384,7 +384,9 @@ private fun SignedInCloudCohortChatContent(
                     state = listState,
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
                 ) {
                     items(messages, key = { it.id.ifBlank { "${it.senderUid}_${it.createdAt}" } }) { msg ->
                         val isMe = msg.senderUid == uid
@@ -692,7 +694,7 @@ private fun CloudChatMessageBubble(
                         )
                     }
                     Text(
-                        text = message.senderName,
+                        text = if (isMe) "أنت" else message.senderName,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isMe) Color(0xFFE0E7FF) else Color(0xFF4F46E5),
