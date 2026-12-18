@@ -96,7 +96,7 @@ fun DofaatiCloudCohortChatPanel(
             }
             Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = "شات دفعتي المباشر (Firebase) 💬",
+                text = "شات دفعتي المباشر 💬",
                 fontWeight = FontWeight.Black,
                 fontSize = 20.sp,
                 textAlign = TextAlign.Center
@@ -287,7 +287,7 @@ private fun SignedInCloudCohortChatContent(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "🟢 $memberCount طالب في الدفعة • مزامنة Firebase فورية",
+                            text = "🟢 $memberCount طالب في الدفعة • تحديث فوري",
                             color = Color(0xFF86EFAC),
                             fontSize = 11.sp
                         )
@@ -831,3 +831,4 @@ private fun CloudChatMessageBubble(
         }
     }
 }
+
