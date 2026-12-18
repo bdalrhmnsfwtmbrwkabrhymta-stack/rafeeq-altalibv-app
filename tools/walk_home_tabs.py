@@ -61,6 +61,38 @@ def reach_home():
     raise AssertionError("Local guest home or navigation strip did not become visible")
 
 
+
+def audit_home(out):
+    forbidden = ("رسالة تيليجرام", "متابعة شرب الماء", "إرسال التقرير", "فتح البوت", "مزايا إضافية وعبادات", "القرآن الكريم", "دفعات وكود انضمام")
+    seen = set()
+    for idx in range(9):
+        labels = [item["label"] for item in nodes(dump_xml())]
+        print(f"home section {idx + 1}: {labels}", flush=True)
+        assert not any(bad in item for bad in forbidden for item in labels), "A retired Home tile is still visible"
+        seen.update(labels)
+        shot(out, f"home-clean-{idx + 1:02d}")
+        if any("سنن يوم الجمعة" in v for v in labels):
+            break
+        farther_down()
+    for label in ("الأقسام", "الإسلاميات", "الدورات", "المعمل", "القرآن", "دفعات"):
+        assert label in seen, f"Retained entry not seen: {label}"
+    assert any("سنن يوم الجمعة" in label for label in seen), "Friday Sunnah card not seen"
+    print("PASS: full Home scrolled; no retired cards or lower duplicate entries; Quran and batches remain in bottom navigation", flush=True)
+    for _ in range(10):
+        try:
+            n = visible("الإسلاميات", exact=True, tries=1)
+            tap(n["cx"], n["cy"])
+            visible("مواقيت الصلاة")
+            shot(out, "home-islamiyat-destination")
+            print("PASS: relocated Islamiyat opens the unchanged prayer hub", flush=True)
+            return
+        except AssertionError:
+            size = adb("shell", "wm", "size").strip().split()[-1]
+            w, h = map(int, size.split("x"))
+            adb("shell", "input", "swipe", str(w // 2), str(h // 3), str(w // 2), str(h * 3 // 4), "380")
+            time.sleep(1)
+    raise AssertionError("Could not prove the Islamiyat route")
+
 def walk(package, out):
     launch(package)
     reach_home()
@@ -93,6 +125,7 @@ def walk(package, out):
     shot(out, "06-honest-preview")
     press("الأهم", exact=True)
     visible("اسأل فهيم")
+    audit_home(out)
     print("PASS: home strip order; Tools, direct PDF tool and Back; Plans; Challenges; honest voice-room preview; return to home", flush=True)
 
 

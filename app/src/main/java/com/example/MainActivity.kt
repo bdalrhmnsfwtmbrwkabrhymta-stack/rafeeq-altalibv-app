@@ -241,11 +241,7 @@ class MainActivity : FragmentActivity() {
                         android.util.Log.w("MainActivity", "AzkarRecitationEngine.warmUpAssetsAsync skipped", t)
                     }
 
-                    try {
-                        com.example.domain.whatsapp.DailyWhatsAppReminderScheduler.scheduleDailyReminder(applicationContext)
-                    } catch (t: Throwable) {
-                        android.util.Log.e("MainActivity", "DailyWhatsAppReminderScheduler failed", t)
-                    }
+                    com.example.domain.whatsapp.RetiredDailyReport.cancel(applicationContext)
 
                     try {
                         com.example.domain.notification.NotificationReliabilityManager.scheduleWatchdog(applicationContext)

@@ -44,72 +44,12 @@ import com.example.data.preferences.UserSettings
 import com.example.domain.localization.AppLanguageManager
 import com.example.domain.prayer.CalculationMethod
 import com.example.domain.prayer.PrayerAlarmScheduler
-import com.example.domain.telegram.DailyTelegramReportHelper
 import com.example.ui.MainViewModel
-import com.example.ui.TelegramLinkState
-import com.example.ui.components.validateEgyptianPhone
 import com.example.ui.components.validateFullName
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-
-private val TELEGRAM_USERNAME_REGEX = Regex("^@[A-Za-z][A-Za-z0-9_]{4,31}$")
-
-fun validatePhoneOrTelegramContact(value: String): Pair<Boolean, String> {
-    val trimmed = value.trim()
-    if (trimmed.isBlank()) {
-        return Pair(false, "يرجى كتابة رقم الهاتف (11 رقمًا) أو معرف تليجرام يبدأ بـ @")
-    }
-    return if (trimmed.startsWith("@")) {
-        if (TELEGRAM_USERNAME_REGEX.matches(trimmed)) {
-            Pair(true, "✓ معرف تليجرام صحيح")
-        } else {
-            Pair(false, "❌ خطأ: معرف التليجرام يجب أن يبدأ بحرف بعد @، ويتكون من 5 أحرف على الأقل.")
-        }
-    } else {
-        validateEgyptianPhone(trimmed)
-    }
-}
-
-/**
- * MODULE 1: Onboarding & Step-by-Step Setup Flow (تدفق التهيئة)
- * Includes a top progress step bar across all onboarding screens.
- *
- * Step 1: Language Selection (اختيار اللغة)
- *         - Header with greeting character illustration and bubble text "السلام عليكم".
- *         - 7 Language options with custom landmark icons:
- *           * العربية (Kaaba Icon)
- *           * English (Big Ben Icon)
- *           * Indonesia (Indonesian Temple Icon)
- *           * Français (Eiffel Tower Icon)
- *           * Russian (Kremlin Icon)
- *           * Türk (Sultan Ahmed Mosque Icon)
- *           * Duits (Brandenburg Gate Icon)
- *         - Store selected locale globally across the app.
- *
- * Step 2: GPS Location & Auto-Qibla Calibration (تحديد الموقع والقبلة)
- *         - Request GPS permissions to calculate millisecond-accurate prayer schedules and Qibla.
- *         - Auto-detected location confirmation screen (e.g. المحمودية - مصر).
- *         - Buttons: Primary "الموقع صحيح", and text link "موقعك غير صحيح؟ اضغط هنا" for manual search.
- *
- * Step 3: Gamified Student Account & Competition Flow (تسجيل الدخول والتنافس)
- *         - Registration highlights: Sync progress, student global leaderboards, points system, and rewards.
- *         - Terms and Conditions consent note.
- *         - Buttons: Primary "سجل دخول الآن" and Secondary "تخطي".
- */
-
-data class AppLanguageOption(
-    val code: String,
-    val nameNative: String,
-    val landmarkName: String,
-    val landmarkEmoji: String,
-    val flagEmoji: String,
-    val primaryColor: Color
-)
 
 @Composable
 fun RafeeqSetupFlowScreen(
@@ -153,7 +93,6 @@ private fun LegacyRafeeqSetupFlowScreen(
     var educationalStageInput by remember { mutableStateOf(userSettings.educationalStage.ifBlank { "HIGH_SCHOOL" }) }
     var gradeYearInput by remember { mutableStateOf(userSettings.studentGradeYear.ifBlank { "الصف الثالث الثانوي" }) }
     var studentGmailInput by remember { mutableStateOf(userSettings.userGmail) }
-    var studentTelegramInput by remember { mutableStateOf(userSettings.telegramNumber.ifBlank { userSettings.whatsappNumber }) }
     var agreedToTerms by remember { mutableStateOf(true) }
 
     val languages = remember {
@@ -376,18 +315,12 @@ private fun LegacyRafeeqSetupFlowScreen(
                         1 -> {
                             val nameValidation = validateFullName(studentNameInput)
                             val isNameValid = nameValidation.first
-                            val telegramValidation = validatePhoneOrTelegramContact(studentTelegramInput)
-                            val isTelegramValid = telegramValidation.first
-                            val isFormValid = isNameValid && isTelegramValid
+                            val isFormValid = isNameValid
 
                             Button(
                                 onClick = {
                                     if (!isNameValid) {
                                         Toast.makeText(context, nameValidation.second, Toast.LENGTH_LONG).show()
-                                        return@Button
-                                    }
-                                    if (!isTelegramValid) {
-                                        Toast.makeText(context, telegramValidation.second, Toast.LENGTH_LONG).show()
                                         return@Button
                                     }
                                     viewModel.updateComprehensiveStudentProfile(
@@ -397,7 +330,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                                         gradeYear = gradeYearInput,
                                         branch = "SCIENCE",
                                         gmail = studentGmailInput.trim(),
-                                        whatsapp = studentTelegramInput.trim(),
+                                        whatsapp = userSettings.phoneNumber.ifBlank { userSettings.whatsappNumber },
                                         password = ""
                                     )
                                     currentStep = 2
@@ -454,16 +387,6 @@ private fun LegacyRafeeqSetupFlowScreen(
                             Button(
                                 onClick = {
                                     viewModel.completeOnboarding()
-                                    val firebaseUid = runCatching {
-                                        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                                    }.getOrNull() ?: ""
-                                    if (studentTelegramInput.isNotBlank()) {
-                                        DailyTelegramReportHelper.openTelegramBotForAccountLinking(
-                                            context = context,
-                                            phone = studentTelegramInput.trim(),
-                                            appUserId = firebaseUid
-                                        )
-                                    }
                                     onFinishSetup()
                                 },
                                 shape = RoundedCornerShape(12.dp),
@@ -508,21 +431,13 @@ private fun LegacyRafeeqSetupFlowScreen(
                     onGradeYearChange = { gradeYearInput = it },
                     gmail = studentGmailInput,
                     onGmailChange = { studentGmailInput = it },
-                    telegram = studentTelegramInput,
-                    onTelegramChange = { studentTelegramInput = it },
                     agreedToTerms = agreedToTerms,
                     onAgreedChange = { agreedToTerms = it },
                     onComplete = {
                         val nameValidation = validateFullName(studentNameInput)
                         val isNameValid = nameValidation.first
-                        val telegramValidation = validatePhoneOrTelegramContact(studentTelegramInput)
-                        val isTelegramValid = telegramValidation.first
                         if (!isNameValid) {
                             Toast.makeText(context, nameValidation.second, Toast.LENGTH_LONG).show()
-                            return@StudentAccountGamificationStep
-                        }
-                        if (!isTelegramValid) {
-                            Toast.makeText(context, telegramValidation.second, Toast.LENGTH_LONG).show()
                             return@StudentAccountGamificationStep
                         }
                         viewModel.updateComprehensiveStudentProfile(
@@ -532,7 +447,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                             gradeYear = gradeYearInput,
                             branch = "SCIENCE",
                             gmail = studentGmailInput.trim(),
-                            whatsapp = studentTelegramInput.trim(),
+                            whatsapp = userSettings.phoneNumber.ifBlank { userSettings.whatsappNumber },
                             password = ""
                         )
                         currentStep = 2
@@ -567,19 +482,8 @@ private fun LegacyRafeeqSetupFlowScreen(
                     studentName = studentNameInput,
                     gradeYear = gradeYearInput,
                     city = detectedCity,
-                    telegram = studentTelegramInput,
                     onStart = {
                         viewModel.completeOnboarding()
-                        val firebaseUid = runCatching {
-                            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                        }.getOrNull() ?: ""
-                        if (studentTelegramInput.isNotBlank()) {
-                            DailyTelegramReportHelper.openTelegramBotForAccountLinking(
-                                context = context,
-                                phone = studentTelegramInput.trim(),
-                                appUserId = firebaseUid
-                            )
-                        }
                         onFinishSetup()
                     }
                 )
@@ -1010,45 +914,12 @@ private fun StudentAccountGamificationStep(
     onGradeYearChange: (String) -> Unit,
     gmail: String,
     onGmailChange: (String) -> Unit,
-    telegram: String,
-    onTelegramChange: (String) -> Unit,
     agreedToTerms: Boolean,
     onAgreedChange: (Boolean) -> Unit,
     onComplete: () -> Unit
 ) {
     val nameValidation = validateFullName(studentName)
     val isNameValid = nameValidation.first
-    val telegramValidation = validatePhoneOrTelegramContact(telegram)
-    val isTelegramValid = telegramValidation.first
-
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val telegramLinkState by viewModel.telegramLinkVerificationState.collectAsState()
-    val isTelegramLinked = userSettings.isTelegramLinked || telegramLinkState is TelegramLinkState.Linked
-    val firebaseUid = remember {
-        runCatching {
-            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-        }.getOrNull() ?: ""
-    }
-
-    var hasAttemptedOpenBot by remember { mutableStateOf(false) }
-
-    // Auto-check linking status when returning from Telegram app to the application
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val cleanTel = telegram.trim()
-                if (hasAttemptedOpenBot && cleanTel.isNotBlank()) {
-                    viewModel.verifyTelegramLinkStatus(cleanTel, firebaseUid)
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1120,144 +991,6 @@ private fun StudentAccountGamificationStep(
         )
 
         Spacer(modifier = Modifier.height(10.dp))
-
-        // 2. Telegram Number / Username Field (MANDATORY)
-        OutlinedTextField(
-            value = telegram,
-            onValueChange = onTelegramChange,
-            label = { Text("رقم أو معرف التليجرام (إجباري) 🔴 *") },
-            placeholder = { Text("أدخل رقم الموبايل (11 رقمًا) أو معرف @username") },
-            leadingIcon = { Icon(Icons.Default.Send, contentDescription = null, tint = if (isTelegramValid) Color(0xFF0284C7) else MaterialTheme.colorScheme.error) },
-            isError = telegram.isNotBlank() && !isTelegramValid,
-            supportingText = {
-                if (telegram.isNotBlank() && !isTelegramValid) {
-                    Text(telegramValidation.second, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
-                } else if (!isTelegramValid) {
-                    Text(telegramValidation.second, color = Color(0xFFE65100), fontSize = 11.sp)
-                } else {
-                    Text(telegramValidation.second, color = Color(0xFF10B981), fontSize = 11.sp)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            singleLine = true
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Direct Telegram App Launch Button
-        Button(
-            onClick = {
-                if (isTelegramValid) {
-                    hasAttemptedOpenBot = true
-                    DailyTelegramReportHelper.openTelegramBotForAccountLinking(
-                        context = context,
-                        phone = telegram.trim(),
-                        appUserId = firebaseUid
-                    )
-                } else {
-                    Toast.makeText(context, telegramValidation.second, Toast.LENGTH_SHORT).show()
-                }
-            },
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isTelegramLinked) Color(0xFF10B981) else Color(0xFF0284C7)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = if (isTelegramLinked) "تطبيق Telegram مربوط ومفعل ✅" else "ربط Telegram (فتح التطبيق مباشرة) ✈️",
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.5.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Telegram Connection Status & Backend Verification Box
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = if (isTelegramLinked) Color(0xFF10B981).copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            border = BorderStroke(
-                1.dp,
-                if (isTelegramLinked) Color(0xFF10B981).copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = if (isTelegramLinked) Icons.Default.CheckCircle else Icons.Default.Info,
-                            contentDescription = null,
-                            tint = if (isTelegramLinked) Color(0xFF10B981) else Color(0xFFF59E0B),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = if (isTelegramLinked) "🟢 Telegram Connected" else "🟡 Telegram Not Linked Yet",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.5.sp,
-                                color = if (isTelegramLinked) Color(0xFF047857) else Color(0xFFB45309)
-                            )
-                            val chatId = (telegramLinkState as? TelegramLinkState.Linked)?.chatId
-                                ?: userSettings.telegramChatId.takeIf { it != 0L }
-                            Text(
-                                text = if (isTelegramLinked) {
-                                    if (chatId != null && chatId != 0L) {
-                                        "تم تأكيد الربط السحابي (Chat ID: $chatId) ✅"
-                                    } else {
-                                        "تم التحقق وتفعيل إشعارات وتذكيرات البوت بنجاح ✅"
-                                    }
-                                } else {
-                                    "اضغط على الزر أعلاه، ثم اضغط Start في البوت وعد للتحقق"
-                                },
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    TextButton(
-                        onClick = {
-                            val cleanTel = telegram.trim()
-                            if (cleanTel.isNotBlank()) {
-                                viewModel.verifyTelegramLinkStatus(cleanTel, firebaseUid) { _, msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                }
-                            } else {
-                                Toast.makeText(context, "يرجى كتابة رقم الهاتف أو معرف تليجرام أولًا", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        enabled = telegramLinkState !is TelegramLinkState.Checking
-                    ) {
-                        if (telegramLinkState is TelegramLinkState.Checking) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("تحقق 🔄", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
 
         // 3. Student Age Stepper
         Surface(
@@ -1858,7 +1591,6 @@ private fun ReadyToStartStep(
     studentName: String,
     gradeYear: String,
     city: String,
-    telegram: String,
     onStart: () -> Unit
 ) {
     Column(
@@ -1944,17 +1676,6 @@ private fun ReadyToStartStep(
                     }
                 }
 
-                if (telegram.isNotBlank()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🤖", fontSize = 22.sp)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text("ربط تليجرام وبوت المتابعة", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                            Text(telegram, fontSize = 11.5.sp, color = Color(0xFF0284C7))
-                        }
-                    }
-                }
             }
         }
 

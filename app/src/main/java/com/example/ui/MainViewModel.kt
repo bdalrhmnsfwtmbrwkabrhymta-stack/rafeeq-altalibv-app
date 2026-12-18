@@ -3146,47 +3146,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun decrementWaterCup() {
-        viewModelScope.launch {
-            val current = userSettings.value.dailyWaterCups
-            prefsRepo.updateWaterCups(maxOf(0, current - 1))
-        }
-    }
-
-    fun incrementWaterCup() {
-        viewModelScope.launch {
-            val current = userSettings.value.dailyWaterCups
-            prefsRepo.updateWaterCups(current + 1)
-        }
-    }
-
     fun setFridaySurahStatus(kahf: Boolean, jumuah: Boolean) {
         viewModelScope.launch {
             prefsRepo.updateFridaySurahs(kahf, jumuah)
         }
-    }
-
-    fun sendCompletedTasksSummaryToWhatsApp(context: Context, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
-        com.example.domain.telegram.DailyTelegramReportHelper.sendCompletedTasksSummaryViaTelegram(context, userSettings.value, tasks.value)
-        onResult(true, "تم إرسال التقرير وتنبيهات الإنجاز بنجاح 🚀")
-    }
-
-    fun sendAthkarToWhatsApp(context: Context) {
-        val phone = userSettings.value.telegramNumber.ifBlank { userSettings.value.whatsappNumber }
-        val msg = com.example.domain.telegram.DailyTelegramReportHelper.generateAthkarMessage(userSettings.value)
-        com.example.domain.telegram.DailyTelegramReportHelper.sendReportViaTelegram(context, phone, msg)
-    }
-
-    fun sendWaterReminderToWhatsApp(context: Context) {
-        val phone = userSettings.value.telegramNumber.ifBlank { userSettings.value.whatsappNumber }
-        val msg = com.example.domain.telegram.DailyTelegramReportHelper.generateWaterReminderMessage(userSettings.value)
-        com.example.domain.telegram.DailyTelegramReportHelper.sendReportViaTelegram(context, phone, msg)
-    }
-
-    fun sendFridayReminderToWhatsApp(context: Context) {
-        val phone = userSettings.value.telegramNumber.ifBlank { userSettings.value.whatsappNumber }
-        val msg = com.example.domain.telegram.DailyTelegramReportHelper.generateFridaySurahsReminderMessage(userSettings.value)
-        com.example.domain.telegram.DailyTelegramReportHelper.sendReportViaTelegram(context, phone, msg)
     }
 
     fun exportLocalBackupToFile(context: Context, onResult: (java.io.File?, String) -> Unit) {
@@ -3263,21 +3226,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         durationSeconds: Int = 0
     ) {
         insertVoiceNote(title, transcribedText, subjectId, subjectName, durationSeconds)
-    }
-
-    val telegramLinkVerificationState = MutableStateFlow<com.example.ui.TelegramLinkState>(com.example.ui.TelegramLinkState.Idle)
-
-    fun verifyTelegramLinkStatus(
-        telegramContact: String,
-        firebaseUid: String = "",
-        onResult: ((Boolean, String) -> Unit)? = null
-    ) {
-        viewModelScope.launch {
-            telegramLinkVerificationState.value = com.example.ui.TelegramLinkState.Checking
-            kotlinx.coroutines.delay(400)
-            telegramLinkVerificationState.value = com.example.ui.TelegramLinkState.Linked(0L)
-            onResult?.invoke(true, "تم التحقق وتأكيد ربط الحساب بنجاح ✅")
-        }
     }
 
     fun updateLocation(city: String, country: String, lat: Double, lng: Double) {

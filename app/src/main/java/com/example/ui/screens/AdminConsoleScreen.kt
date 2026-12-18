@@ -27,7 +27,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.domain.telegram.DailyTelegramReportHelper
 import com.example.ui.MainViewModel
 import com.example.ui.components.FirebaseAuthFirestoreCard
 
@@ -510,19 +509,6 @@ fun AdminConsoleScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            OutlinedButton(
-                                onClick = {
-                                    DailyTelegramReportHelper.openTelegramBot(context)
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF0288D1))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("فتح محادثة تليجرام مع الإدارة والبوت ✈️", fontSize = 12.sp, color = Color(0xFF0288D1))
-                            }
                         }
                     }
 

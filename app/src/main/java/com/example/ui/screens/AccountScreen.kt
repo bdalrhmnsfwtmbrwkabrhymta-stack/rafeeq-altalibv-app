@@ -187,7 +187,7 @@ fun AccountScreen(
             item {
                 AccountOptionCard(
                     title = "تعديل بيانات الطالب والمرحلة",
-                    subtitle = "الاسم، العمر، السنة الدراسية، ورقم التليجرام",
+                    subtitle = "الاسم، العمر، والسنة الدراسية",
                     icon = Icons.Default.Person,
                     color = EmeraldPrimary,
                     onClick = { onNavigate("onboarding") }
@@ -201,23 +201,6 @@ fun AccountScreen(
                     icon = Icons.Default.LocationOn,
                     color = Color(0xFF0284C7),
                     onClick = { onNavigate("prayer") }
-                )
-            }
-
-            item {
-                AccountOptionCard(
-                    title = "ربط بوت التليجرام والتقارير 🤖",
-                    subtitle = if (userSettings.isTelegramLinked) "تم ربط الحساب بنجاح ✓" else "ربط البوت لتلقي التقارير اليومية",
-                    icon = Icons.Default.Send,
-                    color = Color(0xFF0088CC),
-                    onClick = {
-                        val uid = viewModel.firebaseAuthRepo.currentUidOrNull() ?: ""
-                        com.example.domain.telegram.DailyTelegramReportHelper.openTelegramBotForAccountLinking(
-                            context = viewModel.getApplication(),
-                            phone = userSettings.telegramNumber,
-                            appUserId = uid
-                        )
-                    }
                 )
             }
 

@@ -106,6 +106,9 @@ fun HomeStudySections(onNavigate: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().testTag("home_study_sections"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StudySectionTitle("الأقسام")
         StudyCardGrid(homeSections, 2, select)
+        val islamiyat = StudyCard("islamiyat", "الإسلاميات", "صلاتك ووردك في مكان واحد", Icons.Default.Mosque,
+            PastelMint, EmeraldPrimary, "prayer")
+        StudyCardView(islamiyat, { select(islamiyat) }, Modifier.fillMaxWidth(), wide = true)
         val courses = StudyCard("courses", "الدورات", "كورسات خطوة بخطوة", Icons.Default.School,
             PastelBlue, LibraryBluePrimary, "courses")
         val lab = StudyCard("lab", "المعمل", "معاينة القسم", Icons.Default.Science, PastelMint, EmeraldPrimary)

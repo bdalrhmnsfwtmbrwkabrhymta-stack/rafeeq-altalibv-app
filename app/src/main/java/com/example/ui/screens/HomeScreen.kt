@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.domain.telegram.DailyTelegramReportHelper
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
 import com.example.ui.screens.ai.SecretDeveloperControlDialogs
@@ -82,14 +81,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
-
-private data class HomeToolCardSpec(
-    val title: String,
-    val subtitle: String,
-    val icon: ImageVector,
-    val route: String,
-    val backgroundColor: Color
-)
 
 @Composable
 fun HomeScreen(
@@ -127,8 +118,6 @@ fun HomeScreen(
     }
     val streakDays = userSettings.currentGlobalStreak
 
-    val waterCups = userSettings.dailyWaterCups
-    val waterGoal = userSettings.dailyWaterGoalCups.coerceAtLeast(8)
     val points = userSettings.studentPoints
 
     var showAccentPickerBar by remember { mutableStateOf(false) }
@@ -190,24 +179,6 @@ fun HomeScreen(
 
     val dayOfWeek = remember { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
     val isThursdayOrFriday = dayOfWeek == Calendar.FRIDAY || dayOfWeek == Calendar.THURSDAY
-    val studentTelegram = if (userSettings.telegramNumber.isNotBlank()) userSettings.telegramNumber else userSettings.whatsappNumber
-
-    // Preserved Additional Existing Features in matching vibrant style
-    val extraFeatureCards = remember {
-        listOf(
-            HomeToolCardSpec("دفعات", "دفعات وكود انضمام • شات • ملفات • واجبات", Icons.Default.Groups, "dofaati", VibrantRoyalBlue),
-            HomeToolCardSpec("أفكار متعلم", "شات عام للأفكار • نص فقط", Icons.Default.Forum, "afkar_mutallim", VibrantPurple),
-            HomeToolCardSpec("القرآن الكريم", "المصحف والتلاوة", Icons.Default.AutoStories, "quran", VibrantEmerald),
-            HomeToolCardSpec("الإسلاميات", "صلاتك ووردك في مكان واحد", Icons.Default.Mosque, "prayer", VibrantRoyalBlue),
-            HomeToolCardSpec("الملاحظات", "تدوين سريع وقوائم", Icons.Default.EditNote, "notes", VibrantAmber),
-            HomeToolCardSpec("بناء العادات", "التزام وتذكير يومي", Icons.Default.Loop, "habits", VibrantEmerald),
-            HomeToolCardSpec("ألعاب الذكاء", "تحديات وشطرنج", Icons.Default.SportsEsports, "brain_games", VibrantCoral),
-            HomeToolCardSpec("ألعاب المذاكرة", "ألعاب تثبّت المعلومة", Icons.Default.SportsEsports, "games", VibrantCoral),
-            HomeToolCardSpec("أسماء الله الحسنى", "المعاني والتدبر", Icons.Default.Favorite, "god_names", VibrantEmerald),
-            HomeToolCardSpec("مخزن الأفكار", "احفظ أفكارك", Icons.Default.Lightbulb, "idea_vault", VibrantAmber),
-            HomeToolCardSpec("الدفعات والزكاة", "حساب الزكاة والميزانية", Icons.Default.AccountBalanceWallet, "zakat", VibrantRoyalBlue)
-        )
-    }
 
     val canvasBg = MaterialTheme.colorScheme.background
     val cardSurface = MaterialTheme.colorScheme.surface
@@ -226,12 +197,6 @@ fun HomeScreen(
                 .background(canvasBg)
         ) {
             val isLandscape = maxWidth > maxHeight
-            val toolColumns = when {
-                maxWidth >= 840.dp -> 4
-                isLandscape -> 3
-                else -> 2
-            }
-
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
@@ -944,249 +909,6 @@ fun HomeScreen(
                 }
 
                 // ----------------------------------------------------------
-                // 8. PRESERVED SECONDARY TOOLS & ISLAMIC FEATURES
-                // ----------------------------------------------------------
-                Column(modifier = Modifier.padding(top = 6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .width(5.dp)
-                                .height(22.dp)
-                                .clip(CircleShape)
-                                .background(VibrantEmerald)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "مزايا إضافية وعبادات",
-                            fontFamily = com.example.ui.theme.BrandTitleFontFamily,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = textMain
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "المصحف، القاموس، الملاحظات، الألعاب التعليمية وكل المزايا المحفوظة",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = textSub
-                    )
-                }
-
-                extraFeatureCards.chunked(toolColumns).forEach { rowCards ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        rowCards.forEach { card ->
-                            VibrantSideNotchCard(
-                                spec = card,
-                                onClick = { onNavigate(card.route) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        repeat(toolColumns - rowCards.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-
-                // ----------------------------------------------------------
-                // 9. PRESERVED TELEGRAM DAILY REPORT CARD
-                // ----------------------------------------------------------
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = cardSurface,
-                    shadowElevation = 3.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFF0088CC)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Send,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = "تقرير الإنجاز عبر Telegram",
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.sp,
-                                        color = textMain
-                                    )
-                                    Text(
-                                        text = if (studentTelegram.isNotBlank()) studentTelegram else "إرسال التنبيهات والتقارير اليومية آليًا",
-                                        fontSize = 11.sp,
-                                        color = textSub
-                                    )
-                                }
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = VibrantRoyalBlue.copy(alpha = 0.12f)
-                            ) {
-                                Text(
-                                    text = "$points نقطة",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = VibrantRoyalBlue,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            HomeStatChip(
-                                label = "المهام المنجزة",
-                                value = "$completedTasksCount من $totalTasksCount",
-                                accent = VibrantEmerald,
-                                modifier = Modifier.weight(1f)
-                            )
-                            HomeStatChip(
-                                label = "شرب الماء",
-                                value = "$waterCups / $waterGoal أكواب",
-                                accent = VibrantRoyalBlue,
-                                modifier = Modifier.weight(1f)
-                            )
-                            HomeStatChip(
-                                label = "الامتحانات",
-                                value = "${upcomingExams.size} قادمة",
-                                accent = VibrantPurple,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    DailyTelegramReportHelper.sendCompletedTasksSummaryViaTelegram(
-                                        context = context,
-                                        userSettings = userSettings,
-                                        tasks = tasks
-                                    )
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0088CC))
-                            ) {
-                                Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("إرسال التقرير", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            OutlinedButton(
-                                onClick = { DailyTelegramReportHelper.openTelegramBot(context) },
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Default.SmartToy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("فتح البوت", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-                }
-
-                // ----------------------------------------------------------
-                // 10. PRESERVED WATER TRACKER CARD
-                // ----------------------------------------------------------
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = cardSurface,
-                    shadowElevation = 2.dp,
-                    border = BorderStroke(1.dp, VibrantRoyalBlue.copy(alpha = 0.25f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.WaterDrop,
-                                    contentDescription = null,
-                                    tint = VibrantRoyalBlue,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "متابعة شرب الماء",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.5.sp,
-                                    color = textMain
-                                )
-                            }
-                            Text(
-                                text = "${waterCups * 250} مل / ${waterGoal * 250} مل",
-                                fontWeight = FontWeight.SemiBold,
-                                color = VibrantRoyalBlue,
-                                fontSize = 12.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                repeat(8) { index ->
-                                    Icon(
-                                        imageVector = Icons.Default.LocalDrink,
-                                        contentDescription = null,
-                                        tint = if (index < waterCups) VibrantRoyalBlue else MaterialTheme.colorScheme.outlineVariant,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = { viewModel.decrementWaterCup() },
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(Icons.Default.RemoveCircleOutline, contentDescription = "إنقاص كوب", tint = textSub)
-                            }
-                            IconButton(
-                                onClick = {
-                                    viewModel.incrementWaterCup()
-                                    Toast.makeText(context, "تم تسجيل كوب ماء بنجاح", Toast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(Icons.Default.AddCircle, contentDescription = "زيادة كوب", tint = VibrantRoyalBlue)
-                            }
-                        }
-                    }
-                }
-
-                // ----------------------------------------------------------
                 // 11. PRESERVED FRIDAY SUNNAH CARD
                 // ----------------------------------------------------------
                 if (isThursdayOrFriday || true) {
@@ -1817,150 +1539,6 @@ private fun HeaderCircleActionButton(
                     .clip(CircleShape)
                     .background(badgeColor)
                     .border(1.dp, Color.White, CircleShape)
-            )
-        }
-    }
-}
-
-@Composable
-private fun VibrantSideNotchCard(
-    spec: HomeToolCardSpec,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val cardShape = RoundedCornerShape(20.dp)
-
-    Surface(
-        onClick = onClick,
-        shape = cardShape,
-        color = spec.backgroundColor,
-        shadowElevation = 6.dp,
-        modifier = modifier
-            .height(144.dp)
-            .shadow(
-                elevation = 8.dp,
-                shape = cardShape,
-                spotColor = spec.backgroundColor.copy(alpha = 0.32f)
-            )
-            .testTag("home_card_${spec.route}")
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.14f),
-                    radius = size.minDimension * 0.46f,
-                    center = Offset(size.width * 0.14f, size.height * 0.18f)
-                )
-                drawArc(
-                    color = Color.White.copy(alpha = 0.18f),
-                    startAngle = -90f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                    topLeft = Offset(-size.height * 0.18f, size.height * 0.28f),
-                    size = Size(size.height * 0.36f, size.height * 0.44f)
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.10f),
-                    radius = size.minDimension * 0.26f,
-                    center = Offset(size.width * 0.88f, size.height * 0.88f)
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = spec.icon,
-                            contentDescription = spec.title,
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    AutoSizeText(
-                        text = spec.title,
-                        fontFamily = DisplayArabicFontFamily,
-                        maxFontSize = 17.sp,
-                        minFontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
-                        overflowToTwoLinesAtMinSize = false,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    AutoSizeText(
-                        text = spec.subtitle,
-                        maxFontSize = 13.sp,
-                        minFontSize = 9.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.White.copy(alpha = 0.95f),
-                        overflowToTwoLinesAtMinSize = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeStatChip(
-    label: String,
-    value: String,
-    accent: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = accent.copy(alpha = 0.10f),
-        modifier = modifier
-    ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Text(
-                text = label,
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = value,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
             )
         }
     }

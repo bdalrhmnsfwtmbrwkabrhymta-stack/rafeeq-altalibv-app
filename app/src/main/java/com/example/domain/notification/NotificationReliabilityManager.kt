@@ -29,7 +29,6 @@ import com.example.data.notification.AzanNotificationHelper
 import com.example.domain.prayer.AzkarScheduler
 import com.example.domain.prayer.PrayerAlarmScheduler
 import com.example.domain.prayer.PrayerForegroundService
-import com.example.domain.whatsapp.DailyWhatsAppReminderScheduler
 import java.util.concurrent.TimeUnit
 
 object NotificationReliabilityManager {
@@ -444,7 +443,6 @@ object NotificationReliabilityManager {
         val appContext = context.applicationContext
         PrayerAlarmScheduler.rescheduleAll(appContext)
         AzkarScheduler.rescheduleAzkar(appContext)
-        DailyWhatsAppReminderScheduler.scheduleDailyReminder(appContext)
         try {
             PrayerForegroundService.start(appContext)
         } catch (e: Exception) {

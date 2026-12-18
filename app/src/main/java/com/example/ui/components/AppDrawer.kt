@@ -49,6 +49,9 @@ private val DRAWER_PRIMARY_ROWS = listOf(
 )
 
 private val DRAWER_SECONDARY_ROWS = listOf(
+    DrawerRowSpec("idea_vault", "مخزن الأفكار", Icons.Default.Lightbulb, ToolsOrangePrimary, PastelYellow),
+    DrawerRowSpec("god_names", "أسماء الله الحسنى", Icons.Default.Favorite, EmeraldPrimary, EmeraldContainer),
+    DrawerRowSpec("zakat", "الدفعات والزكاة", Icons.Default.AccountBalanceWallet, LibraryBluePrimary, LibraryBlueContainer),
     DrawerRowSpec("settings", "الإعدادات", Icons.Default.Tune, EmeraldPrimary, EmeraldContainer),
     DrawerRowSpec("feedback", "مشكلة أو اقتراح", Icons.Default.ChatBubbleOutline, VibrantPurple, PastelPurple),
     DrawerRowSpec("subscription", "الباقات والاشتراك", Icons.Default.WorkspacePremium, ToolsOrangePrimary, PastelYellow),

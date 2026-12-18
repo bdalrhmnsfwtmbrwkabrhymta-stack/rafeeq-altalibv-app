@@ -131,16 +131,12 @@ fun StudyScheduleGeneratorScreen(
                                     append("📲 صادر من تطبيق *متعلم* 🎓")
                                 }.toString()
 
-                                com.example.domain.telegram.DailyTelegramReportHelper.shareStudyPlanViaIntent(
-                                    context = context,
-                                    targetPhone = userSettings.telegramNumber.ifBlank { userSettings.whatsappNumber },
-                                    studyPlanMessage = msg
-                                )
+                                com.example.domain.whatsapp.StudyPlanShare.open(context, msg)
                             }
                         ) {
                             Icon(
                                 Icons.Default.Send,
-                                contentDescription = "مشاركة الخطة عبر تليجرام",
+                                contentDescription = "مشاركة الخطة الدراسية",
                                 tint = Color(0xFF0288D1)
                             )
                         }

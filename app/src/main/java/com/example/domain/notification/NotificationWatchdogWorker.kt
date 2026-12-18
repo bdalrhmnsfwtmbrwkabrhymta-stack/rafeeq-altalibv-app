@@ -16,7 +16,6 @@ import com.example.domain.prayer.PrayerAlarmScheduler
 import com.example.domain.prayer.PrayerDirectBootStore
 import com.example.domain.prayer.PrayerForegroundService
 import com.example.domain.schedule.StudyReminderScheduler
-import com.example.domain.whatsapp.DailyWhatsAppReminderScheduler
 
 /**
  * High-reliability watchdog worker that runs periodically (every 15 minutes)
@@ -69,13 +68,6 @@ class NotificationWatchdogWorker(
                 // 2. Ensure Ayat Al-Kursi & morning birdsong assets stay cached locally
                 runCatching {
                     AzkarRecitationEngine.warmUpAssetsAsync(context)
-                }
-
-                // 3. Reschedule Daily WhatsApp reports
-                runCatching {
-                    DailyWhatsAppReminderScheduler.scheduleDailyReminder(context)
-                }.onFailure {
-                    Log.w(TAG, "Watchdog: error rescheduling WhatsApp reminder", it)
                 }
 
                 // 4. Reschedule Study Sessions / Lectures from Room DB

@@ -274,7 +274,6 @@ fun UserProfileTabSection(
 
     var name by remember { mutableStateOf(userSettings.userName) }
     var whatsapp by remember { mutableStateOf(userSettings.whatsappNumber) }
-    var telegram by remember { mutableStateOf(userSettings.telegramNumber) }
     var goal by remember { mutableStateOf(userSettings.dailyGoal) }
 
     Card(
@@ -343,7 +342,6 @@ fun UserProfileTabSection(
                     title = "رقم الموبايل",
                     value = userSettings.phoneNumber.ifBlank { userSettings.whatsappNumber }.ifBlank { "غير مسجل" }
                 )
-                ProfileInfoRow(icon = Icons.Default.Send, title = "معرف التليجرام", value = userSettings.telegramNumber.ifBlank { "غير مسجل" })
                 ProfileInfoRow(icon = Icons.Default.Flag, title = "الهدف اليومي", value = userSettings.dailyGoal.ifBlank { "غير محدد" })
 
                 Button(
@@ -377,15 +375,6 @@ fun UserProfileTabSection(
                 )
 
                 OutlinedTextField(
-                    value = telegram,
-                    onValueChange = { telegram = it },
-                    label = { Text("معرف التليجرام") },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
-                )
-
-                OutlinedTextField(
                     value = goal,
                     onValueChange = { goal = it },
                     label = { Text("الهدف اليومي") },
@@ -408,7 +397,7 @@ fun UserProfileTabSection(
 
                     Button(
                         onClick = {
-                            viewModel.updateProfile(name = name, whatsapp = whatsapp, telegram = telegram, goal = goal)
+                            viewModel.updateProfile(name = name, whatsapp = whatsapp, goal = goal)
                             isEditing = false
                             Toast.makeText(context, "تم حفظ بيانات الملف الشخصي بنجاح ✅", Toast.LENGTH_SHORT).show()
                         },
@@ -512,7 +501,7 @@ fun UserProfileTabSection(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text("تعديل بيانات الحساب والتهيئة (Onboarding) 🎓", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = MaterialTheme.colorScheme.primary)
-                            Text("إعادة كتابة الاسم، العمر، السنة، رقم التليجرام، وضبط الموقع والإشعارات", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("إعادة كتابة الاسم، العمر، السنة، وضبط الموقع والإشعارات", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))

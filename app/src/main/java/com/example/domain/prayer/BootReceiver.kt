@@ -123,13 +123,6 @@ class BootReceiver : BroadcastReceiver() {
                 }
 
                 if (unlocked) {
-                    // 4. Reschedule Daily WhatsApp report & health reminders
-                    runCatching {
-                        com.example.domain.whatsapp.DailyWhatsAppReminderScheduler.scheduleDailyReminder(appCtx)
-                    }.onFailure {
-                        Log.w(TAG, "Error rescheduling WhatsApp reminder on boot", it)
-                    }
-
                     // 5. Reschedule Study Sessions / Lectures Reminders from local Room DB
                     runCatching {
                         val db = com.example.data.database.AppDatabase.getInstance(appCtx)

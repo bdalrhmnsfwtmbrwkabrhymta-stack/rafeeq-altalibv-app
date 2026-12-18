@@ -449,12 +449,8 @@ private fun RichHealthSection(
     primaryColor: Color,
     textColor: Color
 ) {
-    var selectedHealthSubTab by remember { mutableStateOf("WATER") }
+    var selectedHealthSubTab by remember { mutableStateOf("BMI") }
     
-    // Water tracker state
-    var waterCups by remember { mutableIntStateOf(4) }
-    val dailyWaterTargetCups = 8
-
     // BMI Calculator state
     var heightInput by remember { mutableStateOf("175") }
     var weightInput by remember { mutableStateOf("70") }
@@ -482,12 +478,6 @@ private fun RichHealthSection(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             FilterChip(
-                selected = selectedHealthSubTab == "WATER",
-                onClick = { selectedHealthSubTab = "WATER" },
-                label = { Text("متتبع الماء 💧", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                modifier = Modifier.weight(1f)
-            )
-            FilterChip(
                 selected = selectedHealthSubTab == "BMI",
                 onClick = { selectedHealthSubTab = "BMI" },
                 label = { Text("حاسبة الوزن BMI ⚖️", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
@@ -502,95 +492,6 @@ private fun RichHealthSection(
         }
 
         when (selectedHealthSubTab) {
-            "WATER" -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "💧 متتبع شرب الماء اليومي",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = Color(0xFF0288D1)
-                            )
-                            Text(
-                                text = "${waterCups * 250} مل / ${dailyWaterTargetCups * 250} مل",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = textColor
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Progress Bar
-                        LinearProgressIndicator(
-                            progress = { (waterCups.toFloat() / dailyWaterTargetCups).coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .clip(RoundedCornerShape(5.dp)),
-                            color = Color(0xFF0288D1),
-                            trackColor = Color(0xFFE1F5FE)
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Cup icons grid
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            for (i in 1..dailyWaterTargetCups) {
-                                val isFilled = i <= waterCups
-                                IconButton(
-                                    onClick = {
-                                        waterCups = if (waterCups == i) i - 1 else i
-                                    },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Text(
-                                        text = if (isFilled) "🥛" else "🫙",
-                                        fontSize = 20.sp
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            FilledTonalButton(
-                                onClick = { if (waterCups > 0) waterCups-- },
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("- كوب (250 مل)", fontSize = 11.sp)
-                            }
-                            Button(
-                                onClick = { if (waterCups < 16) waterCups++ },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0288D1))
-                            ) {
-                                Text("+ كوب ماء 🥛", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-
             "BMI" -> {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
