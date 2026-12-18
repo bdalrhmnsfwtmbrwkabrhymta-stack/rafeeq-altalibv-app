@@ -80,13 +80,13 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     // الفلو في اللحظة دي القيمة بتبقى فاضية، فالدفعة الموجودة تبان «غير مسجلة».
     // كل الدفعات الموجودة على الجهاز — للبحث والانضمام بالكود بس، مش للعرض.
     val allBatches: StateFlow<List<DofaatiBatch>> = localStore.observeBatches()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // دفعاتي المشتركة: نفس كوليكشن cohorts اللي الشات شغال عليه، والقواعد هي اللي بتحمي الوصول.
     val cloud: com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository =
         com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository(appContext)
 
     val cloudSignedIn: Boolean get() = cloud.isSignedIn
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val questionBankItems: StateFlow<List<DofaatiQuestionItem>> = localStore.observeQuestions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
