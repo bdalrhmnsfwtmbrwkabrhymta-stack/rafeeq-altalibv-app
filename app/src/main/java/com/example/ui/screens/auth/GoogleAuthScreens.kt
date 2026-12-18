@@ -1345,7 +1345,7 @@ private fun ForgotPasswordDialog(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "أدخل بريدك الإلكتروني وسنرسل لك رابطًا فوريًا من Firebase لإعادة تعيين كلمة المرور.",
+                        text = "أدخل بريدك الإلكتروني وسنرسل لك رابطًا فوريًا من الخدمة السحابية لإعادة تعيين كلمة المرور.",
                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                         color = AuthSubtitleColor
                     )
@@ -1472,9 +1472,9 @@ fun EmailVerificationPromptScreen(
 
                         Text(
                             text = if (verificationEmailSent) {
-                                "أرسلنا رابط تحقق مجاني من Firebase إلى بريدك الإلكتروني:"
+                                "أرسلنا رابط تحقق مجاني من الخدمة السحابية إلى بريدك الإلكتروني:"
                             } else {
-                                "تم حفظ حسابك في Firebase بنجاح. يمكنك إرسال رابط التحقق إلى بريدك:"
+                                "تم حفظ حسابك في الخدمة السحابية بنجاح. يمكنك إرسال رابط التحقق إلى بريدك:"
                             },
                             style = typography.bodySmall.copy(lineHeight = 20.sp),
                             color = AuthSubtitleColor,
