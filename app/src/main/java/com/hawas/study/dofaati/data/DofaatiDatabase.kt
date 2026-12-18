@@ -843,6 +843,28 @@ class DofaatiLocalStore(private val dao: DofaatiDao) {
         dao.updateBatchPinnedNotice(batchId, notice)
     }
 
+    /**
+     * نسخة محلية من دفعة موجودة على السيرفر، عشان الدفعة اللي الطالب دخلها بكودها
+     * تبان في «دفعاتي» على جهازه. العضو بيتبعت بس لو الدخول تم فعلًا.
+     */
+    suspend fun saveJoinedBatch(batch: DofaatiBatch, member: DofaatiBatchMember? = null) {
+        val now = System.currentTimeMillis()
+        dao.upsertBatch(DofaatiBatchEntity.fromDomain(batch, now))
+        if (batch.subjects.isNotEmpty()) {
+            dao.insertSubjects(
+                batch.subjects.mapIndexed { idx, sub ->
+                    DofaatiSubjectEntity(
+                        id = sub.id,
+                        batchId = batch.id,
+                        name = sub.name,
+                        createdAtMillis = now + idx
+                    )
+                }
+            )
+        }
+        member?.let { dao.upsertBatchMember(DofaatiBatchMemberEntity.fromDomain(it)) }
+    }
+
     suspend fun updateBatchStudentsCount(batchId: String, count: Int) {
         dao.updateBatchStudentsCount(batchId, count)
     }
