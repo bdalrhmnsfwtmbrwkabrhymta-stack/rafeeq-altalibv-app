@@ -120,7 +120,7 @@ fun DofaatiCloudCohortChatPanel(
                             val msg = if (err is androidx.credentials.exceptions.GetCredentialCancellationException) {
                                 "تم إلغاء تسجيل الدخول"
                             } else {
-                                err.localizedMessage ?: "تعذر تسجيل الدخول بـ Google"
+                                com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, false)
                             }
                             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
@@ -224,7 +224,7 @@ private fun SignedInCloudCohortChatContent(
         )
         isJoiningRoom = false
         joinRes.onFailure { err ->
-            streamError = err.localizedMessage ?: "تعذر الانضمام لغرفة الدفعة"
+            streamError = com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true)
         }
     }
 
@@ -244,7 +244,7 @@ private fun SignedInCloudCohortChatContent(
                 cohortRepo.observeCohortMessages(activeCohortId)
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        streamError = e.localizedMessage ?: "تعذر تحميل رسائل الدفعة"
+                        streamError = com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(e.message, true)
                     }
                     .collect { list ->
                         messages = list
@@ -537,7 +537,7 @@ private fun SignedInCloudCohortChatContent(
                             )
                             isSending = false
                             res.onFailure { err ->
-                                Toast.makeText(context, err.localizedMessage ?: "تعذر إرسال الرسالة", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true), Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
