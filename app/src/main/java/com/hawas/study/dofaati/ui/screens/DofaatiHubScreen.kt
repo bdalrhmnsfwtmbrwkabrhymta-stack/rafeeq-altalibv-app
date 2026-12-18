@@ -458,8 +458,8 @@ fun DofaatiHubScreen(
 
 @Composable
 private fun DofaatiHubTopHeader(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    query: String = "",
+    onQueryChange: (String) -> Unit = {},
     onNavigateBackToApp: () -> Unit
 ) {
     Box(
