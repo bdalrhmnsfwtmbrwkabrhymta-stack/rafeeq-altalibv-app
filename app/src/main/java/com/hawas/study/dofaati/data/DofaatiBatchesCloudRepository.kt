@@ -287,6 +287,36 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
+    /** قراءة واحدة لحالة طلبي (للشاشات اللي بتعرض نتيجة بحث). */
+    suspend fun getMyRequestOnce(batchId: String): CloudJoinRequest? = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext null
+        val uid = currentUid ?: return@withContext null
+        try {
+            fs.collection("cohorts").document(batchId)
+                .collection("requests").document(uid)
+                .get().await().toCloudRequest()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** هل أنا عضو في الدفعة دي؟ (قراءة واحدة) */
+    suspend fun isMemberOnce(batchId: String): Boolean = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext false
+        val uid = currentUid ?: return@withContext false
+        try {
+            fs.collection("cohorts").document(batchId)
+                .collection("members").document(uid)
+                .get().await().exists()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /** المشرف بيقبل الطلب، وبعدها العضو نفسه بيكمّل عضويته. */
     suspend fun decideRequest(
         batchId: String,
