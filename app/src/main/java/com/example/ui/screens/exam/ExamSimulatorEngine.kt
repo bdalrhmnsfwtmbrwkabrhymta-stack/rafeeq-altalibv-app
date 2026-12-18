@@ -229,7 +229,7 @@ class ExamSimulatorEngine {
                 Log.w(TAG, "Firebase AI Logic exam generation failed: ${err.message}")
             }
         } else {
-            primaryFailure = IllegalStateException("لم يتم تهيئة Firebase AI Logic على هذا الجهاز.")
+            primaryFailure = IllegalStateException("لم يتم تهيئة محرك الذكاء الاصطناعي على هذا الجهاز.")
         }
 
         // 2) Secondary fallback ONLY if Firebase AI Logic failed AND a real GEMINI_API_KEY is configured in Secrets
