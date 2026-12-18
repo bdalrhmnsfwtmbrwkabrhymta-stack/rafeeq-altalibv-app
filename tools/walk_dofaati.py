@@ -163,6 +163,26 @@ def main():
     log("الرئيسية جاهزة: %s" % ready)
     log("صورة الرئيسية: %s" % shot(args.out, "B00_home"))
 
+    # شاشة «ادخل بكود» — بتتصوّر على طول قبل أي إنشاء، عشان تفضل مرجع بصري.
+    try:
+        early_join = None
+        xml0 = dump_xml()
+        for _ in range(3):
+            early_join = find(xml0, "ادخل بكود")
+            if early_join:
+                break
+            sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
+            time.sleep(1.2)
+            xml0 = dump_xml()
+        if early_join:
+            tap(early_join["cx"], early_join["cy"])
+            time.sleep(4)
+            log("صورة شاشة ادخل بكود: %s" % shot(args.out, "B01_join_by_code"))
+            sh("adb shell input keyevent 4", timeout=30)
+            time.sleep(2)
+    except Exception as exc:  # المشي ما يقفش لو الشاشة اتأخرت
+        log("تعذّر تصوير شاشة ادخل بكود: %s" % exc)
+
     # 1) كارت «دفعات» من الرئيسية
     xml = dump_xml()
     card = find(xml, "دفعات")
@@ -238,7 +258,7 @@ def main():
                 # clickable في شجرة الوصول، فبنقبل أي عنصر تحته بالاسم ده.
                 cands = [n for n in nodes(xml_now)
                          if n["cy"] > 500
-                         and any(k in n["label"] for k in ("إنشاء الدفعة", "حفظ", "تأكيد", "إنشاء"))]
+                         and any(k in n["label"] for k in ("اعمل الدفعة", "إنشاء الدفعة", "حفظ", "تأكيد", "إنشاء"))]
                 if cands:
                     cands.sort(key=lambda n: -n["cy"])
                     save = cands[0]
