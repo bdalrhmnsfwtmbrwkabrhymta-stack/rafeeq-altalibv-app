@@ -3,6 +3,7 @@ name: Release only
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
 # trigger 720 rebuild
+# fix 722 rebuild
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
