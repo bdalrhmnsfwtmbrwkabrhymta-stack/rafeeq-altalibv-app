@@ -163,26 +163,6 @@ def main():
     log("الرئيسية جاهزة: %s" % ready)
     log("صورة الرئيسية: %s" % shot(args.out, "B00_home"))
 
-    # شاشة «ادخل بكود» — بتتصوّر على طول قبل أي إنشاء، عشان تفضل مرجع بصري.
-    try:
-        early_join = None
-        xml0 = dump_xml()
-        for _ in range(3):
-            early_join = find(xml0, "ادخل بكود")
-            if early_join:
-                break
-            sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
-            time.sleep(1.2)
-            xml0 = dump_xml()
-        if early_join:
-            tap(early_join["cx"], early_join["cy"])
-            time.sleep(4)
-            log("صورة شاشة ادخل بكود: %s" % shot(args.out, "B01_join_by_code"))
-            sh("adb shell input keyevent 4", timeout=30)
-            time.sleep(2)
-    except Exception as exc:  # المشي ما يقفش لو الشاشة اتأخرت
-        log("تعذّر تصوير شاشة ادخل بكود: %s" % exc)
-
     # 1) كارت «دفعات» من الرئيسية
     xml = dump_xml()
     card = find(xml, "دفعات")
@@ -202,6 +182,19 @@ def main():
         tap(card["cx"], card["cy"])
         time.sleep(5)
         log("صورة بعد كارت الدفعات: %s" % shot(args.out, "B02_dofaati_from_card"))
+        # شاشة «ادخل بكود» من الhub — مرجع بصري للثمان خانات وزرار الكاميرا.
+        try:
+            join_btn = find(dump_xml(), "ادخل بكود")
+            if join_btn:
+                tap(join_btn["cx"], join_btn["cy"])
+                time.sleep(4)
+                log("صورة شاشة ادخل بكود: %s" % shot(args.out, "B02b_join_by_code"))
+                sh("adb shell input keyevent 4", timeout=30)
+                time.sleep(2.5)
+            else:
+                log("مفيش زرار «ادخل بكود» في الhub")
+        except Exception as exc:
+            log("تعذّر تصوير شاشة ادخل بكود: %s" % exc)
         xml = dump_xml()
         labels = [n["label"] for n in nodes(xml)][:18]
         log("اللي ظاهر: %s" % " | ".join(labels))
