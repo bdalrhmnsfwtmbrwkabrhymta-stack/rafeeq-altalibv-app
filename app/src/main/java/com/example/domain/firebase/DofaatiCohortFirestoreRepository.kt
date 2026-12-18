@@ -91,7 +91,7 @@ class DofaatiCohortFirestoreRepository(
         displayName: String
     ): Result<String> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Firestore غير متاحة حاليًا.")
+            IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         )
         val cohortId = sanitizeCohortId(rawCohortId)
         var activePath = "cohorts/$cohortId"
@@ -155,7 +155,7 @@ class DofaatiCohortFirestoreRepository(
      * Real-time list of available public cohort rooms (aligned with visibility == PUBLIC_COHORT rule).
      */
     fun observeCohortRooms(): Flow<List<CloudCohortRoom>> = flow {
-        val fs = firestore ?: throw IllegalStateException("Firestore غير مهيأ.")
+        val fs = firestore ?: throw IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         val uid = requireUid()
         val path = "cohorts"
         emitAll(
@@ -187,7 +187,7 @@ class DofaatiCohortFirestoreRepository(
      * Real-time messages stream for a cohort room (query filter aligned 1:1 with allow list rule).
      */
     fun observeCohortMessages(rawCohortId: String): Flow<List<CloudCohortMessage>> = flow {
-        val fs = firestore ?: throw IllegalStateException("Firestore غير مهيأ.")
+        val fs = firestore ?: throw IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         val uid = requireUid()
         val cohortId = sanitizeCohortId(rawCohortId)
         val path = "cohorts/$cohortId/messages"
@@ -222,7 +222,7 @@ class DofaatiCohortFirestoreRepository(
      * Real-time member count stream for a cohort room.
      */
     fun observeCohortMemberCount(rawCohortId: String): Flow<Int> = flow {
-        val fs = firestore ?: throw IllegalStateException("Firestore غير مهيأ.")
+        val fs = firestore ?: throw IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         val uid = requireUid()
         val cohortId = sanitizeCohortId(rawCohortId)
         val path = "cohorts/$cohortId/members"
@@ -262,7 +262,7 @@ class DofaatiCohortFirestoreRepository(
         attachmentUrl: String? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("Firestore غير مهيأ.")
+            IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         )
         val cohortId = sanitizeCohortId(rawCohortId)
         val cleanText = text.trim().take(2000)
@@ -320,7 +320,7 @@ class DofaatiCohortFirestoreRepository(
         emoji: String,
         currentReactions: Map<String, Long>
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
         val cohortId = sanitizeCohortId(rawCohortId)
         val path = "cohorts/$cohortId/messages/$messageId"
         try {
@@ -349,7 +349,7 @@ class DofaatiCohortFirestoreRepository(
 
     suspend fun deleteOwnMessage(rawCohortId: String, messageId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
             val cohortId = sanitizeCohortId(rawCohortId)
             val path = "cohorts/$cohortId/messages/$messageId"
             try {
@@ -368,7 +368,7 @@ class DofaatiCohortFirestoreRepository(
 
     suspend fun updatePinnedNotice(rawCohortId: String, notice: String): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
             val cohortId = sanitizeCohortId(rawCohortId)
             val path = "cohorts/$cohortId"
             try {
@@ -430,3 +430,4 @@ class DofaatiCohortFirestoreRepository(
             }
     }
 }
+
