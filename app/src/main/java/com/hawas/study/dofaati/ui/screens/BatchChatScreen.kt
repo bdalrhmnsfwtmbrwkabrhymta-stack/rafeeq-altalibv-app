@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -127,7 +128,7 @@ fun BatchChatScreen(
             .testTag("batch_chat_screen")
     ) {
         DofaatiRoyalBlueHeader(
-            title = if (isCloudCohortMode) "شات دفعتي السحابي ☁️" else if (batch != null) "شات الدفعة - ${batch.name}" else "شات الدفعة",
+            title = "شات الدفعة",
             onNavigateBack = { viewModel.navigateBack() },
             trailingContent = {
                 TextButton(
@@ -167,10 +168,12 @@ fun BatchChatScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = "شات دفعتي المباشر (Firebase) ☁️",
+                        text = "شات الدفعة المشترك",
                         color = Color.White,
                         fontWeight = if (isCloudCohortMode) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -185,10 +188,12 @@ fun BatchChatScreen(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text = "شات الدفعة المحلي 🎙️",
+                        text = "شات الدفعة على الجهاز",
                         color = Color.White,
                         fontWeight = if (!isCloudCohortMode) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
