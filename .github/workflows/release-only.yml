@@ -23,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '708'
+      MUTAALIM_VERSION_CODE: '709'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-scan-courses-708.apk
-      RELEASE_TAG: scan-courses-2.3-708-r1
+      APK_NAME: mutaalim-2.3-scan-courses-709.apk
+      RELEASE_TAG: scan-courses-2.3-709-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,9 +118,36 @@ jobs:
         run: |
           set -euo pipefail
           gh release create 'visual-scan-703-r1' walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'Scan 708 | Guest verification screenshots' \
+            --verify-tag --draft --title 'Scan 709 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
 # 703 rerun trigger (barcode tools and courses)
 
+  # اختبار قواعد Firestore على الemulator (مش على المشروع الحقيقي)
+  rules:
+    if: github.ref == 'refs/heads/chore/home-cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the rules test tooling
+        run: |
+          npm init -y > /dev/null 2>&1 || true
+          npm install --no-audit --no-fund firebase@10.12.2 @firebase/rules-unit-testing@3.0.4
+      - name: Write the emulator config
+        run: |
+          cat > firebase.emulator.json <<'JSON'
+          {
+            "firestore": { "rules": "firestore.rules" },
+            "emulators": { "firestore": { "host": "127.0.0.1", "port": 8085 } }
+          }
+          JSON
+      - name: Run the Firestore rules tests
+        run: |
+          npx firebase emulators:exec --config firebase.emulator.json --only firestore --project demo-mutaalim "node --test tools/rules_test.mjs"
