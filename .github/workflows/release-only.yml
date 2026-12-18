@@ -24,14 +24,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '721'
+      MUTAALIM_VERSION_CODE: '722'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-errors-721.apk
-      RELEASE_TAG: errors-2.3-721-r1
+      APK_NAME: mutaalim-2.3-voice-722.apk
+      RELEASE_TAG: voice-2.3-722-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '721'
+      MUTAALIM_VERSION_CODE: '722'
     steps:
       - uses: actions/checkout@v4
         with:
