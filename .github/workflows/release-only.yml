@@ -6,6 +6,9 @@ name: Release only
 # update. It is not a safe production key or a Play Store signing identity.
 on:
   workflow_dispatch:
+  push:
+    branches: [chore/remove-risala-downloader]
+    paths: ['.github/workflows/release-only.yml']
 
 permissions:
   contents: write
@@ -20,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '700'
+      MUTAALIM_VERSION_CODE: '701'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-design-700.apk
-      RELEASE_TAG: design-2.3-700
+      APK_NAME: mutaalim-2.3-design-701.apk
+      RELEASE_TAG: design-2.3-701
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,10 +56,10 @@ jobs:
             signatures="$("$BT/apksigner" verify --verbose --print-certs "$apk")"
             printf '%s\n' "$signatures"
             grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$signatures"
-            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9ad1f7dd9115620d75af0bb1bc8535700218ac47042bf24070640bab92fe79bc' <<< "$signatures"
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9ad1f7dd9115620d75af0bb1bc8535701218ac47042bf24070640bab92fe79bc' <<< "$signatures"
             grep -Fxq 'Number of signers: 1' <<< "$signatures"
             badging="$("$BT/aapt2" dump badging "$apk")"
-            grep -Fq "package: name='com.aistudio.rafiqaltalib.app.tlzqbp' versionCode='700' versionName='2.3'" <<< "$badging"
+            grep -Fq "package: name='com.aistudio.rafiqaltalib.app.tlzqbp' versionCode='701' versionName='2.3'" <<< "$badging"
             grep -Fxq "native-code: 'arm64-v8a'" <<< "$badging"
             grep -Fxq "minSdkVersion:'26'" <<< "$badging"
             stat -c 'Size: %s bytes' "$apk"
@@ -112,7 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create 'visual-design-700' walk-home-output/*.png --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title 'Design 700 | Guest verification screenshots' \
+          gh release create 'visual-design-701' walk-home-output/*.png --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title 'Design 701 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
-          gh release view 'visual-design-700' --repo "$GITHUB_REPOSITORY" --json url,isDraft
+          gh release view 'visual-design-701' --repo "$GITHUB_REPOSITORY" --json url,isDraft

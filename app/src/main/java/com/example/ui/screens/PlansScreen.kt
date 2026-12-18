@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -11,6 +13,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,21 +96,48 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)
         .testTag("home_plans_content"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ReferencePanel {
-            ReferenceCopy("الميدتيرم والفاينال")
-            StudySectionTitle(upcoming.firstOrNull()?.examTitle ?: "ضيف مواعيد امتحاناتك")
-            upcoming.firstOrNull()?.let { exam ->
-                ReferenceCopy(DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.forLanguageTag("ar-EG")).format(Date(exam.examTimestampMillis)))
-            } ?: ReferenceCopy("وهنعدّ لك الأيام لحد ما ييجي الامتحان")
-            ReferenceButton("حط ميعاد امتحان", { showExam = true }, Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Surface(color = referenceTint(HomePlanCream), shape = RoundedCornerShape(12.dp)) {
+                        Text("الميدتيرم والفاينال", Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            fontFamily = AppFontFamily, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    StudySectionTitle(upcoming.firstOrNull()?.examTitle ?: "ضيف مواعيد امتحاناتك")
+                    upcoming.firstOrNull()?.let { exam ->
+                        ReferenceCopy(DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.forLanguageTag("ar-EG"))
+                            .format(Date(exam.examTimestampMillis)))
+                    } ?: ReferenceCopy("وهنعدّ لك الأيام لحد ما ييجي الامتحان")
+                }
+                Surface(onClick = { showExam = true }, color = referenceTint(HomePlanCream),
+                    shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.width(84.dp).padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(Icons.Default.Schedule, null, tint = ToolsOrangePrimary, modifier = Modifier.size(25.dp))
+                        Text("حط ميعاد امتحان", fontFamily = AppFontFamily, fontSize = 11.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             HorizontalDivider()
-            ReferenceCopy("إنجاز مهام النهارده: ${todaysTasks.count { it.isCompleted }} من ${todaysTasks.size}")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                ReferenceCopy("إنجاز مهام النهارده")
+                Text("${todaysTasks.count { it.isCompleted }} / ${todaysTasks.size}", fontFamily = AppFontFamily,
+                    color = HomePlanChart, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
             LinearProgressIndicator(progress = { if (todaysTasks.isEmpty()) 0f else todaysTasks.count { it.isCompleted }.toFloat() / todaysTasks.size },
-                modifier = Modifier.fillMaxWidth())
+                modifier = Modifier.fillMaxWidth(), color = HomePlanChart)
         }
-        ReferencePanel(color = MaterialTheme.colorScheme.tertiaryContainer) {
-            StudySectionTitle("رفيق المذاكرة")
-            ReferenceCopy("يلا نذاكر سوا؟ · معاينة")
-            ReferenceButton("ابدأ معاه", { detail = "buddy" })
+        ReferencePanel(color = referenceTint(HomePlanCream)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ReferenceCopy("يلا نذاكر سوا؟ · معاينة")
+                    StudySectionTitle("رفيق المذاكرة")
+                    ReferenceCopy("يذاكر معاك ويشجّعك")
+                    ReferenceButton("ابدأ معاه", { detail = "buddy" }, fill = HomePlanHoney, ink = HomeChallengeNight)
+                }
+                Image(painterResource(R.drawable.study_buddy_robot), contentDescription = null,
+                    modifier = Modifier.size(96.dp), contentScale = ContentScale.Fit)
+            }
         }
         StudyCardGrid(listOf(
             StudyCard("better_self", "نسخة أفضل", "أحسن من امبارح", Icons.Default.Spa, PastelMint, EmeraldPrimary),
@@ -114,19 +147,29 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
             StudySectionTitle("مهام النهارده")
             TextButton(onClick = { onNavigate("tasks") }) { Text("مهامي", fontFamily = AppFontFamily) }
         }
-        ReferencePanel(color = MaterialTheme.colorScheme.secondaryContainer) {
+        ReferencePanel(color = referenceTint(HomePlanToday)) {
             if (todaysTasks.isEmpty()) {
-                StudySectionTitle("مفيش مهام النهارده")
-                ReferenceCopy("رتّب يومك من مهامي.")
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Surface(color = HomePlanChart, shape = RoundedCornerShape(14.dp)) {
+                        Icon(Icons.Default.Checklist, null, Modifier.padding(10.dp).size(21.dp), tint = Color.White)
+                    }
+                    StudySectionTitle("مفيش مهام النهارده")
+                    ReferenceCopy("رتّب يومك من مهامي.")
+                }
             } else todaysTasks.take(3).forEach { task ->
                 ReferenceCopy(if (task.isCompleted) "تم: ${task.title}" else task.title)
             }
-            ReferenceButton("ضيف مهمة", { onNavigate("tasks") }, Modifier.fillMaxWidth())
+            OutlinedButton(onClick = { onNavigate("tasks") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                Text("ضيف مهمة +", fontFamily = AppFontFamily, fontWeight = FontWeight.Bold)
+            }
         }
-        StudyCardGrid(listOf(
-            StudyCard("review_today", "مراجعة اليوم", "افتح بطاقات المراجعة", Icons.Default.Refresh, PastelMint, EmeraldPrimary, "flashcards"),
-            StudyCard("focus_plan", "مؤقت المذاكرة", "ابدأ جلسة تركيز", Icons.Default.Timer, PastelPurple, VibrantPurple, "pomodoro"),
-        ), 2, select)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            PlanActionCard("مراجعة اليوم", "افتح بطاقات المراجعة", "افتح المراجعة", Icons.Default.Refresh,
+                PastelMint, EmeraldPrimary, Modifier.weight(1f)) { onNavigate("flashcards") }
+            PlanActionCard("مؤقت المذاكرة", "ابدأ جلسة تركيز", "ابدأ", Icons.Default.Timer,
+                PastelPurple, VibrantPurple, Modifier.weight(1f)) { onNavigate("pomodoro") }
+        }
         WeekPanel(week, focusPerDay)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             StudySectionTitle("نظّم مذاكرتك")
@@ -162,5 +205,19 @@ private fun WeekPanel(week: List<LocalDate>, focus: Map<LocalDate, Int>) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlanActionCard(title: String, subtitle: String, action: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, accent: Color,
+    modifier: Modifier, onOpen: () -> Unit) {
+    ReferencePanel(modifier = modifier, color = referenceTint(tint)) {
+        Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.surface) {
+            Icon(icon, null, modifier = Modifier.padding(9.dp).size(21.dp), tint = accent)
+        }
+        StudySectionTitle(title)
+        ReferenceCopy(subtitle)
+        ReferenceButton(action, onOpen, Modifier.fillMaxWidth(), accent, Color.White)
     }
 }

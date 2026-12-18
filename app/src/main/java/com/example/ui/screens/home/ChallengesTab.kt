@@ -1,6 +1,8 @@
 package com.example.ui.screens.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,7 +14,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import com.app.games.GameShopRepository
@@ -67,8 +74,22 @@ internal fun ReferenceCopy(text: String) {
 }
 
 @Composable
-internal fun ReferenceButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier) { Text(label, fontFamily = AppFontFamily, fontWeight = FontWeight.Bold) }
+internal fun referenceTint(light: Color): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.25f) MaterialTheme.colorScheme.surfaceVariant else light
+
+@Composable
+internal fun ReferenceButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fill: Color = MaterialTheme.colorScheme.primary,
+    ink: Color = MaterialTheme.colorScheme.onPrimary,
+) {
+    Button(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = ink)) {
+        Text(label, fontFamily = AppFontFamily, fontWeight = FontWeight.Bold)
+    }
 }
 
 private val challengePreviews = mapOf(
@@ -120,22 +141,22 @@ fun ChallengesTab(viewModel: MainViewModel, onNavigate: (String) -> Unit) {
             ChallengeBadges(badges)
             return@Column
         }
-        ReferencePanel(color = MaterialTheme.colorScheme.tertiaryContainer) {
-            ReferenceCopy("تحدي اليوم")
-            StudySectionTitle("تحدّي نفسك")
-            ReferenceCopy("اعمل امتحان من مادة بتذاكرها، أو كمّل مهام التحدي اليومية.")
-            ReferenceButton("اعمل امتحان", { onNavigate("exam_simulator") }, Modifier.fillMaxWidth())
+        ReferencePanel(color = referenceTint(HomeChallengeLavender)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ReferenceCopy("تحدي اليوم")
+                    StudySectionTitle("تحدّي نفسك")
+                    ReferenceCopy("اعمل امتحان من مادة بتذاكرها، أو كمّل مهام التحدي اليومية.")
+                }
+                Surface(color = HomeChallengeViolet, shape = RoundedCornerShape(18.dp)) {
+                    Icon(Icons.Default.Quiz, contentDescription = null, tint = Color.White,
+                        modifier = Modifier.padding(13.dp).size(25.dp))
+                }
+            }
+            ReferenceButton("اعمل امتحان", { onNavigate("exam_simulator") }, Modifier.fillMaxWidth(), HomeChallengeViolet, Color.White)
             TextButton(onClick = { detail = "quests" }) { Text("مهام التحدي اليومية", fontFamily = AppFontFamily) }
         }
-        ReferencePanel(color = MaterialTheme.colorScheme.inverseSurface) {
-            Text("مذاكرة جماعية", color = MaterialTheme.colorScheme.inverseOnSurface,
-                fontFamily = AppFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text("بالصوت مع أصحابك · معاينة", color = MaterialTheme.colorScheme.inverseOnSurface, fontFamily = AppFontFamily)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ReferenceButton("اعمل قعدة", { detail = "room" }, Modifier.weight(1f))
-                ReferenceButton("ادخل بكود", { detail = "room" }, Modifier.weight(1f))
-            }
-        }
+        GroupStudyBanner(onRoom = { detail = "room" })
         ReferencePanel {
             StudyCardGrid(listOf(
                 StudyCard("points", "${settings.studentPoints}", "نقطة", Icons.Default.Star, PastelYellow, ToolsOrangePrimary),
@@ -148,12 +169,12 @@ fun ChallengesTab(viewModel: MainViewModel, onNavigate: (String) -> Unit) {
             }, modifier = Modifier.fillMaxWidth())
         }
         StudySectionTitle("مع صحابك")
-        ReferencePanel(color = MaterialTheme.colorScheme.errorContainer) {
+        ReferencePanel(color = referenceTint(HomeChallengeRose)) {
             StudySectionTitle("تحدّى أصحابك")
             ReferenceCopy("لسه مفيش مباريات أصحاب. تقدر تفتح مسابقات دفعتك دلوقتي.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ReferenceButton("اعمل تحدي", { detail = "friends" }, Modifier.weight(1f))
-                ReferenceButton("ادخل بكود", { detail = "friends" }, Modifier.weight(1f))
+                ReferenceButton("اعمل تحدي", { detail = "friends" }, Modifier.weight(1f), HomeChallengeBerry, Color.White)
+                ReferenceButton("ادخل بكود", { detail = "friends" }, Modifier.weight(1f), MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface)
             }
             TextButton(onClick = { onNavigate("dofaati") }) { Text("مسابقات الدفعة", fontFamily = AppFontFamily) }
         }
@@ -191,6 +212,29 @@ private fun ChallengeBadges(earned: List<Boolean>) {
                     Text(title, fontFamily = AppFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     ReferenceCopy(if (earned[idx]) "اتحقق" else "لسه")
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupStudyBanner(onRoom: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 222.dp).clip(RoundedCornerShape(23.dp))
+        .background(HomeChallengeNight).testTag("group_study_banner")) {
+        Image(painterResource(R.drawable.study_rooftop_banner), contentDescription = null,
+            modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Surface(color = HomeChallengeNight.copy(alpha = 0.88f), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("مذاكرة جماعية", color = Color.White, fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Text("بالصوت مع أصحابك · معاينة", color = Color.White, fontFamily = AppFontFamily, fontSize = 12.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ReferenceButton("اعمل قعدة", onRoom, Modifier.weight(1f), HomeChallengeAmber, HomeChallengeNight)
+                ReferenceButton("ادخل بكود", onRoom, Modifier.weight(1f), HomeChallengeNight, Color.White)
             }
         }
     }

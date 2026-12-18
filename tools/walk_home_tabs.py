@@ -33,6 +33,15 @@ def farther_down():
     time.sleep(1)
 
 
+
+def find_down(text, tries=12):
+    for _ in range(tries):
+        try:
+            return visible(text, tries=1)
+        except AssertionError:
+            farther_down()
+    return visible(text, tries=1)
+
 def reach_home():
     for attempt in range(16):
         items = nodes(dump_xml())
@@ -85,12 +94,18 @@ def walk(package, out):
     press("خططي", exact=True)
     visible("رفيق المذاكرة")
     shot(out, "04-plans")
+    find_down("نظّم مذاكرتك")
+    shot(out, "07-plans-grid")
     press("تحدياتي", exact=True)
     visible("مذاكرة جماعية")
     shot(out, "05-challenges")
     press("اعمل قعدة")
     visible("لسه مفيش قعدة صوتية")
     shot(out, "06-honest-preview")
+    press("رجوع", exact=True)
+    find_down("المتصدرين")
+    shot(out, "08-challenges-leaderboard")
+    visible("لسه مفيش ترتيب متاح")
     press("الأهم", exact=True)
     visible("اسأل فهيم")
     print("PASS: home strip order; Tools, direct PDF tool and Back; Plans; Challenges; honest voice-room preview; return to home", flush=True)
