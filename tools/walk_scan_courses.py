@@ -4,7 +4,7 @@ import argparse
 import subprocess
 import time
 
-from walk_dofaati import DEFAULT_PACKAGE, dump_xml, launch, nodes, shot, tap
+from walk_dofaati import DEFAULT_PACKAGE, launch, shot, tap
 from walk_home_tabs import farther_down, reach_home, visible
 
 
@@ -19,11 +19,10 @@ def press(text, exact=False):
     tap(node["cx"], node["cy"])
 
 
-def scroll_until(text, tries=14, exact=False):
+def scroll_until(text, tries=16, exact=False):
     for _ in range(tries):
         try:
-            node = visible(text, exact=exact, tries=1)
-            return node
+            return visible(text, exact=exact, tries=1)
         except AssertionError:
             farther_down()
     return visible(text, exact=exact, tries=3)
@@ -34,27 +33,19 @@ def back():
     time.sleep(1.2)
 
 
-def open_file_tools():
-    press("الأدوات", exact=True)
-    scroll_until("أدوات الملفات وPDF")
-    press("أدوات الملفات وPDF")
-    scroll_until("باركود")
-    press("باركود")
-
-
 def walk(package, out):
     adb("shell", "pm", "grant", package, "android.permission.CAMERA")
     launch(package)
     reach_home()
 
-    # 1) المسح الضوئي (قارئ الباركود)
-    open_file_tools()
+    # 1) المسح الضوئي (قارئ الباركود) من تبويب الأدوات
+    press("الأدوات", exact=True)
     scroll_until("قارئ الباركود")
     press("قارئ الباركود")
     visible("المسح الضوئي")
     visible("اختيار صور")
     shot(out, "01-scan-reader")
-    print("PASS: reader opens with the big المسح الضوئي title and live camera area", flush=True)
+    print("PASS: reader opens with the big المسح الضوئي title and the live camera area", flush=True)
 
     # 2) منشئ الباركود
     back()
@@ -66,7 +57,6 @@ def walk(package, out):
     print("PASS: creator opens with the same header and the Code128/QR switch", flush=True)
 
     # 3) دوراتي
-    back()
     back()
     press("الأهم", exact=True)
     scroll_until("الدورات", exact=True)
