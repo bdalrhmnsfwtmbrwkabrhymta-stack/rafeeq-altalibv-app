@@ -97,14 +97,14 @@ class AdminAuthManager(private val context: Context) {
         }
 
         val auth = getAuth()
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firebase Auth غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة الخدمة السحابية Auth غير مهيأة حاليًا."))
         val db = getFirestore()
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
 
         try {
             val authResult = auth.signInWithEmailAndPassword(cleanEmail, password).await()
             val user = authResult.user
-                ?: return@withContext Result.failure(IllegalStateException("تعذر التحقق من حساب Firebase Auth."))
+                ?: return@withContext Result.failure(IllegalStateException("تعذر التحقق من حساب الدخول."))
 
             val uid = user.uid
             val adminDoc = try {
@@ -148,7 +148,7 @@ class AdminAuthManager(private val context: Context) {
         } catch (e: FirebaseAuthException) {
             val msg = when (e.errorCode) {
                 "ERROR_OPERATION_NOT_ALLOWED" ->
-                    "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في إعدادات Firebase Auth."
+                    "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في إعدادات تسجيل الدخول."
                 "ERROR_TOO_MANY_REQUESTS" ->
                     "تم تجاوز عدد المحاولات المسموح بها مؤقتًا. انتظر قليلًا ثم حاول مجددًا."
                 "ERROR_USER_DISABLED" ->
