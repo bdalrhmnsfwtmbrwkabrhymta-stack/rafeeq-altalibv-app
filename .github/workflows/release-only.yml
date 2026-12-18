@@ -23,14 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '717'
+      MUTAALIM_VERSION_CODE: '718'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-scan-courses-717.apk
-      RELEASE_TAG: scan-courses-2.3-717-r1
+      APK_NAME: mutaalim-2.3-scan-courses-718.apk
+      RELEASE_TAG: scan-courses-2.3-718-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '717'
+      MUTAALIM_VERSION_CODE: '718'
     steps:
       - uses: actions/checkout@v4
         with:
