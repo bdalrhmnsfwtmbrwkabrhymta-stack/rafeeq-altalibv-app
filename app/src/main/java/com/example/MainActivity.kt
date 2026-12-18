@@ -17,6 +17,8 @@ import androidx.compose.animation.*
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
+import com.example.ui.screens.home.HomeTab
+import com.example.ui.screens.home.HomeTabDestination
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -783,19 +785,25 @@ fun MainAppContent(
                                     onOpenBrainGames = { currentRoute = "brain_games" },
                                     onOpenClassicGames = { currentRoute = "games" }
                                 )
-                                com.example.ui.navigation.AppDestination.PLANS -> PlansScreen(
-                                    viewModel = mainViewModel,
-                                    onNavigate = { currentRoute = it },
-                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
-                                )
-                                com.example.ui.navigation.AppDestination.TOOLS -> ToolsScreen(
-                                    viewModel = mainViewModel,
-                                    onNavigate = { next ->
-                                        if (next == "calculator") calculatorOriginRoute = "tools"
-                                        currentRoute = next
-                                    },
-                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
-                                )
+                                com.example.ui.navigation.AppDestination.PLANS ->
+                                    HomeTabDestination(HomeTab.PLANS, userSettings.isDarkMode ?: isSystemInDarkTheme(), safeSetRoute) {
+                                        PlansScreen(
+                                            viewModel = mainViewModel,
+                                            onNavigate = safeSetRoute,
+                                            onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                        )
+                                    }
+                                com.example.ui.navigation.AppDestination.TOOLS ->
+                                    HomeTabDestination(HomeTab.TOOLS, userSettings.isDarkMode ?: isSystemInDarkTheme(), safeSetRoute) {
+                                        ToolsScreen(
+                                            viewModel = mainViewModel,
+                                            onNavigate = { next ->
+                                                if (next == "calculator") calculatorOriginRoute = "tools"
+                                                safeSetRoute(next)
+                                            },
+                                            onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                        )
+                                    }
                                 com.example.ui.navigation.AppDestination.ACCOUNT -> AccountScreen(
                                     viewModel = mainViewModel,
                                     onNavigate = { currentRoute = it },
@@ -809,7 +817,10 @@ fun MainAppContent(
                                     viewModel = mainViewModel,
                                     onNavigateBack = { currentRoute = "home" }
                                 )
-                                com.example.ui.navigation.AppDestination.QUESTS -> QuestsScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "games" })
+                                com.example.ui.navigation.AppDestination.QUESTS ->
+                                    HomeTabDestination(HomeTab.CHALLENGES, userSettings.isDarkMode ?: isSystemInDarkTheme(), safeSetRoute) {
+                                        QuestsScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "games" })
+                                    }
                                 com.example.ui.navigation.AppDestination.SCHEDULE -> ScheduleScreen(viewModel = mainViewModel, onNavigateToAiSchedule = { currentRoute = "study_schedule_ai" })
                                 com.example.ui.navigation.AppDestination.STUDY_SCHEDULE_AI -> StudyScheduleGeneratorScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "plans" })
                                 com.example.ui.navigation.AppDestination.POMODORO -> PomodoroScreen(viewModel = mainViewModel)

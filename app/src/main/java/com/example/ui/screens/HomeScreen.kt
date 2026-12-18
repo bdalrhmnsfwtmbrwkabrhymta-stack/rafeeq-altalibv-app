@@ -54,6 +54,8 @@ import com.example.domain.telegram.DailyTelegramReportHelper
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
 import com.example.ui.screens.ai.SecretDeveloperControlDialogs
+import com.example.ui.screens.home.HomeTab
+import com.example.ui.screens.home.HomeTabStrip
 import com.example.ui.theme.CURATED_ACCENT_CHOICES
 import com.example.ui.theme.SurfaceBorder
 import com.example.ui.theme.ToolsOrangePrimary
@@ -73,6 +75,7 @@ import com.example.ui.theme.VibrantEmerald
 import com.example.ui.theme.VibrantPurple
 import com.example.ui.theme.VibrantRoyalBlue
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -480,10 +483,23 @@ fun HomeScreen(
             // ==========================================================
             // SCROLLABLE BODY (Portrait & Landscape Adaptive Layout)
             // ==========================================================
+            val homeScrollState = rememberScrollState()
+            val homeScope = rememberCoroutineScope()
+            val navigationStrip: @Composable () -> Unit = {
+                HomeTabStrip(
+                    activeTab = HomeTab.MOST_IMPORTANT,
+                    isDarkTheme = isDarkTheme,
+                    onSelect = { tab ->
+                        if (tab == HomeTab.MOST_IMPORTANT) {
+                            homeScope.launch { homeScrollState.animateScrollTo(0) }
+                        } else onNavigate(tab.route)
+                    }
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(homeScrollState)
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -623,6 +639,7 @@ fun HomeScreen(
                             dailyStatsPills()
                         }
                     }
+                    navigationStrip()
                 } else {
                     ZajilStackedHeroCard(
                         heroBlueColor = zajilHeroBlue,
@@ -633,6 +650,7 @@ fun HomeScreen(
                         onPrayerClick = { onNavigate("prayer") },
                         onBookClick = { onNavigate("library") }
                     )
+                    navigationStrip()
                     quickAskBar()
                     dailyStatsPills()
                 }

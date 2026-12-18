@@ -1,0 +1,28 @@
+name: Removal branch compile check
+
+# No APK is published or uploaded by this check.
+on:
+  push:
+    branches: [chore/remove-risala-downloader]
+    paths:
+      - '.github/workflows/removal-check.yml'
+      - 'app/src/main/java/**'
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - run: gradle :app:compileDebugKotlin --stacktrace --no-daemon
