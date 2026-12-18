@@ -225,11 +225,15 @@ service cloud.firestore {
              data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
              data.senderInitial is string && data.senderInitial.size() >= 1 && data.senderInitial.size() <= 4 &&
              data.text is string && data.text.size() <= 2000 &&
-             data.attachmentType in ['NONE', 'IMAGE', 'FILE', 'LINK'] &&
+             data.attachmentType in ['NONE', 'IMAGE', 'FILE', 'LINK', 'AUDIO'] &&
+             (!('audioDurationSec' in data) || data.audioDurationSec == null || (data.audioDurationSec is int && data.audioDurationSec >= 0 && data.audioDurationSec <= 600)) &&
              data.reactions is map && data.reactions.size() <= 10 &&
              (!('replyToPreview' in data) || data.replyToPreview == null || (data.replyToPreview is string && data.replyToPreview.size() <= 200)) &&
              (!('attachmentName' in data) || data.attachmentName == null || (data.attachmentName is string && data.attachmentName.size() <= 140)) &&
-             (!('attachmentPreviewBase64' in data) || data.attachmentPreviewBase64 == null || (data.attachmentPreviewBase64 is string && data.attachmentPreviewBase64.size() <= 180000)) &&
+             (!('attachmentPreviewBase64' in data) || data.attachmentPreviewBase64 == null ||
+               (data.attachmentPreviewBase64 is string &&
+                 ((data.attachmentType == 'AUDIO' && data.attachmentPreviewBase64.size() <= 700000) ||
+                  (data.attachmentType != 'AUDIO' && data.attachmentPreviewBase64.size() <= 180000)))) &&
              (!('attachmentUrl' in data) || data.attachmentUrl == null || (data.attachmentUrl is string && data.attachmentUrl.size() <= 500)) &&
              (data.text.size() > 0 || data.attachmentType != 'NONE') &&
              isValidTimestamp(data.createdAt) &&
@@ -676,8 +680,8 @@ service cloud.firestore {
                          incoming().keys().hasOnly([
                            'cohortId', 'senderUid', 'senderName', 'senderInitial',
                            'text', 'replyToPreview', 'attachmentType', 'attachmentName',
-                           'attachmentPreviewBase64', 'attachmentUrl', 'reactions',
-                           'createdAt', 'updatedAt'
+                           'attachmentPreviewBase64', 'attachmentUrl', 'audioDurationSec',
+                           'reactions', 'createdAt', 'updatedAt'
                          ]) &&
                          isValidCohortMessage(incoming(), cohortId) &&
                          isCohortMember(cohortId);
