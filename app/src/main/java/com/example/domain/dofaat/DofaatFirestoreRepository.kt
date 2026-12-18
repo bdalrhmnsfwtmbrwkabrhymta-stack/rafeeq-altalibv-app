@@ -135,7 +135,7 @@ class DofaatFirestoreRepository(
         creatorName: String
     ): Result<DofaatGroup> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         var targetPath = "groups"
         try {
             val uid = requireUid()
@@ -227,7 +227,7 @@ class DofaatFirestoreRepository(
         memberName: String
     ): Result<DofaatGroup> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val normalizedCode = rawInviteCode.trim().uppercase()
         if (!Regex("^[A-Z0-9]{6}$").matches(normalizedCode)) {
             return@withContext Result.failure(
@@ -300,7 +300,7 @@ class DofaatFirestoreRepository(
         text: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val cleanText = text.trim()
         if (cleanText.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("اكتب رسالة قبل الإرسال."))
@@ -379,7 +379,7 @@ class DofaatFirestoreRepository(
         durationMs: Long
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         if (audioBase64.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("التسجيل الصوتي فارغ، حاول التسجيل مرة أخرى."))
         }
@@ -455,7 +455,7 @@ class DofaatFirestoreRepository(
 
     override suspend fun deleteMessage(groupId: String, messageId: String): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val path = "groups/$groupId/messages/$messageId"
         try {
             requireUid()
@@ -482,7 +482,7 @@ class DofaatFirestoreRepository(
         reason: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val uid = try {
             requireUid()
         } catch (e: Exception) {
@@ -510,7 +510,7 @@ class DofaatFirestoreRepository(
 
     override suspend fun leaveGroup(groupId: String): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val path = "groups/$groupId"
         try {
             val uid = requireUid()
@@ -627,7 +627,7 @@ class DofaatFirestoreRepository(
             FirebaseFirestoreException.Code.PERMISSION_DENIED ->
                 "ليس لديك صلاحية تنفيذ هذا الإجراء. تأكد من تسجيل الدخول والانضمام للجروب."
             FirebaseFirestoreException.Code.UNAVAILABLE ->
-                "تعذر الاتصال بخادم Firebase. تحقق من اتصال الإنترنت وحاول مرة أخرى."
+                "تعذر الاتصال بخادم الحساب السحابي. تحقق من اتصال الإنترنت وحاول مرة أخرى."
             FirebaseFirestoreException.Code.INVALID_ARGUMENT ->
                 "حجم البيانات أو صيغة الرسالة غير صالحة (تأكد ألا تتجاوز 800 كيلوبايت)."
             else -> err.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
