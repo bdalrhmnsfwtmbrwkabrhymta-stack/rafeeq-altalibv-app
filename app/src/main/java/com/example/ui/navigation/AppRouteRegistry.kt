@@ -22,6 +22,7 @@ enum class AppDestination {
     CALCULATOR,
     TASKS,
     QUESTS,
+    HOME_CHALLENGES,
     SCHEDULE,
     STUDY_SCHEDULE_AI,
     POMODORO,
@@ -99,6 +100,7 @@ object AppRouteRegistry {
             "irab" -> AppDestination.IRAB
             "calculator" -> AppDestination.CALCULATOR
             "tasks" -> AppDestination.TASKS
+            "home_challenges" -> AppDestination.HOME_CHALLENGES
             "quests" -> AppDestination.QUESTS
             "schedule" -> AppDestination.SCHEDULE
             "study_schedule_ai" -> AppDestination.STUDY_SCHEDULE_AI
@@ -179,6 +181,7 @@ object AppRouteRegistry {
     fun selectedTabForRoute(currentRoute: String): RafiqTab? {
         return when (resolveDestination(currentRoute)) {
             AppDestination.HOME,
+            AppDestination.HOME_CHALLENGES,
             AppDestination.LIBRARY,
             AppDestination.PLANS,
             AppDestination.TOOLS,
@@ -211,6 +214,7 @@ object AppRouteRegistry {
      */
     val mainNavRoutes: Set<String> = setOf(
         "home",
+        "home_challenges",
         "account",
         "exam_simulator",
         "exam",

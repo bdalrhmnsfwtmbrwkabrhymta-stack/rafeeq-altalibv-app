@@ -43,7 +43,7 @@ enum class HomeTab(val label: String, val route: String, val testTag: String) {
     MOST_IMPORTANT("الأهم", "home", "home_tab_most_important"),
     TOOLS("الأدوات", "tools", "home_tab_tools"),
     PLANS("خططي", "plans", "home_tab_plans"),
-    CHALLENGES("تحدياتي", "quests", "home_tab_challenges");
+    CHALLENGES("تحدياتي", "home_challenges", "home_tab_challenges");
 
     val icon: ImageVector
         get() = when (this) {

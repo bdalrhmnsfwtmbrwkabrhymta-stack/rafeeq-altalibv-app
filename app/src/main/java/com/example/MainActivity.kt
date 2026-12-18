@@ -17,6 +17,7 @@ import androidx.compose.animation.*
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
+import com.example.ui.screens.home.ChallengesTab
 import com.example.ui.screens.home.HomeTab
 import com.example.ui.screens.home.HomeTabDestination
 import androidx.compose.foundation.layout.*
@@ -817,9 +818,12 @@ fun MainAppContent(
                                     viewModel = mainViewModel,
                                     onNavigateBack = { currentRoute = "home" }
                                 )
-                                com.example.ui.navigation.AppDestination.QUESTS ->
+                                com.example.ui.navigation.AppDestination.QUESTS -> QuestsScreen(
+                                    viewModel = mainViewModel, onNavigateBack = { currentRoute = "games" }
+                                )
+                                com.example.ui.navigation.AppDestination.HOME_CHALLENGES ->
                                     HomeTabDestination(HomeTab.CHALLENGES, userSettings.isDarkMode ?: isSystemInDarkTheme(), safeSetRoute) {
-                                        QuestsScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "games" })
+                                        ChallengesTab(mainViewModel, safeSetRoute)
                                     }
                                 com.example.ui.navigation.AppDestination.SCHEDULE -> ScheduleScreen(viewModel = mainViewModel, onNavigateToAiSchedule = { currentRoute = "study_schedule_ai" })
                                 com.example.ui.navigation.AppDestination.STUDY_SCHEDULE_AI -> StudyScheduleGeneratorScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "plans" })
