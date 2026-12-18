@@ -259,7 +259,8 @@ class DofaatiCohortFirestoreRepository(
         attachmentType: String = "NONE",
         attachmentName: String? = null,
         attachmentPreviewBase64: String? = null,
-        attachmentUrl: String? = null
+        attachmentUrl: String? = null,
+        audioDurationSec: Int = 0
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
@@ -267,7 +268,7 @@ class DofaatiCohortFirestoreRepository(
         val cohortId = sanitizeCohortId(rawCohortId)
         val cleanText = text.trim().take(2000)
         val validType = when (attachmentType.uppercase()) {
-            "IMAGE", "FILE", "LINK" -> attachmentType.uppercase()
+            "IMAGE", "FILE", "LINK", "AUDIO" -> attachmentType.uppercase()
             else -> "NONE"
         }
         if (cleanText.isEmpty() && validType == "NONE") {
@@ -293,7 +294,10 @@ class DofaatiCohortFirestoreRepository(
                 "replyToPreview" to replyToPreview?.trim()?.take(200)?.ifBlank { null },
                 "attachmentType" to validType,
                 "attachmentName" to attachmentName?.trim()?.take(140)?.ifBlank { null },
-                "attachmentPreviewBase64" to attachmentPreviewBase64?.take(175_000)?.ifBlank { null },
+                "attachmentPreviewBase64" to attachmentPreviewBase64
+                    ?.take(if (validType == "AUDIO") 700_000 else 175_000)
+                    ?.ifBlank { null },
+                "audioDurationSec" to audioDurationSec.takeIf { validType == "AUDIO" && it > 0 },
                 "attachmentUrl" to attachmentUrl?.trim()?.take(500)?.ifBlank { null },
                 "reactions" to emptyMap<String, Long>(),
                 "createdAt" to FieldValue.serverTimestamp(),
