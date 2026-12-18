@@ -6,6 +6,9 @@ name: Release only
 # update. It is not a safe production key or a Play Store signing identity.
 on:
   workflow_dispatch:
+  push:
+    branches: [chore/remove-risala-downloader]
+    paths: ['.github/workflows/release-only.yml']
 
 permissions:
   contents: write
@@ -46,7 +49,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BT="$(find "${ANDROID_HOME}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$BT/apksigner" ]; then sdkmanager 'build-tools;36.0.0'; fi
           check_apk() {
             local apk="$1" signatures badging
             signatures="$("$BT/apksigner" verify --verbose --print-certs "$apk")"
@@ -111,12 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p screenshots
-          for src in walk-home-output/*.png; do
-            name="$(basename "$src" .png)"
-            ffmpeg -hide_banner -loglevel error -i "$src" -vf 'scale=540:-1' -q:v 5 "screenshots/$name.jpg"
-          done
-          gh release create 'visual-design-700' screenshots/*.jpg --repo "$GITHUB_REPOSITORY" \
+          gh release create 'visual-design-700' walk-home-output/*.png --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --draft --title 'Design 700 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
           gh release view 'visual-design-700' --repo "$GITHUB_REPOSITORY" --json url,isDraft
