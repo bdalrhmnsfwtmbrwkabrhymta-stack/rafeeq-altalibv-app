@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -97,6 +98,46 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository(appContext)
 
     val cloudSignedIn: Boolean get() = cloud.isSignedIn
+
+    /** عدد طلبات الانضمام المستنية على الدفعة اللي أنا مشرف عليها، من السيرفر. */
+    private val _pendingCloudRequests = MutableStateFlow(0)
+    val pendingCloudRequests: StateFlow<Int> = _pendingCloudRequests.asStateFlow()
+    private var pendingWatchJob: Job? = null
+
+    /**
+     * بيراقب طلبات الدفعة على السيرفر طول ما الشاشة مفتوحة، عشان المشرف
+     * يشوف العدد فورًا أول ما يفتح التطبيق من غير ما يدور.
+     */
+    /** حالة طلبي أنا في الدفعة: PENDING / APPROVED / REJECTED، من السيرفر. */
+    private val _myRequestStatus = MutableStateFlow<String?>(null)
+    val myRequestStatus: StateFlow<String?> = _myRequestStatus.asStateFlow()
+    private var myRequestJob: Job? = null
+
+    fun watchMyRequestStatus(batchId: String?) {
+        myRequestJob?.cancel()
+        if (batchId.isNullOrBlank() || !cloud.isSignedIn) {
+            _myRequestStatus.value = null
+            return
+        }
+        myRequestJob = viewModelScope.launch {
+            cloud.observeMyRequest(batchId)
+                .catch { emit(null) }
+                .collect { request -> _myRequestStatus.value = request?.status }
+        }
+    }
+
+    fun watchPendingRequests(batchId: String?) {
+        pendingWatchJob?.cancel()
+        if (batchId.isNullOrBlank() || !cloud.isSignedIn) {
+            _pendingCloudRequests.value = 0
+            return
+        }
+        pendingWatchJob = viewModelScope.launch {
+            cloud.observeJoinRequests(batchId)
+                .catch { emit(emptyList()) }
+                .collect { list -> _pendingCloudRequests.value = list.count { it.isPending } }
+        }
+    }
 
     val questionBankItems: StateFlow<List<DofaatiQuestionItem>> = localStore.observeQuestions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
