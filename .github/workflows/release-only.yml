@@ -6,6 +6,9 @@ name: Release only
 # update. It is not a safe production key or a Play Store signing identity.
 on:
   workflow_dispatch:
+  push:
+    branches: [chore/remove-risala-downloader]
+    paths: ['.github/workflows/release-only.yml']
 
 permissions:
   contents: write
@@ -66,7 +69,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --draft --title 'متعلم 2.3 | معاينة التصميم' \
+            --verify-tag --draft --title 'متعلم 2.3 | معاينة التصميم' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -113,6 +116,6 @@ jobs:
         run: |
           set -euo pipefail
           gh release create 'visual-design-700' walk-home-output/*.png --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --draft --title 'Design 700 | Guest verification screenshots' \
+            --verify-tag --draft --title 'Design 700 | Guest verification screenshots' \
             --notes 'Synthetic guest screenshots. Review only; do not publish.'
           gh release view 'visual-design-700' --repo "$GITHUB_REPOSITORY" --json url,isDraft
