@@ -220,3 +220,95 @@ test('only the batch owner can write the search index', async () => {
     setDoc(doc(db('admin1'), 'batch_index', BATCH), { ...indexDoc('admin1'), studentsCount: 2 })
   );
 });
+
+
+async function seedOpenBatch(adminUid) {
+  const id = 'b2';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const fs = ctx.firestore();
+    await setDoc(doc(fs, 'cohorts', id), {
+      cohortId: id,
+      title: 'دفعة مفتوحة',
+      educationalStage: 'ثانوي',
+      gradeYear: 'الصف الثالث الثانوي',
+      creatorUid: adminUid,
+      code: '87654321',
+      visibility: 'PUBLIC_COHORT',
+      approvalRequired: false,
+      subjectNames: ['فيزياء'],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await setDoc(doc(fs, 'batch_index', id), {
+      cohortId: id,
+      title: 'دفعة مفتوحة',
+      code: '87654321',
+      creatorUid: adminUid,
+      creatorName: 'المشرف',
+      studentsCount: 1,
+    });
+    await setDoc(doc(fs, `cohorts/${id}/members/${adminUid}`), {
+      userId: adminUid,
+      cohortId: id,
+      displayName: 'المشرف',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'SUPERVISOR',
+      joinedAt: new Date(),
+    });
+    await setDoc(doc(fs, `cohorts/${id}/subjects/s1`), {
+      subjectId: 's1',
+      cohortId: id,
+      name: 'فيزياء',
+      order: 0,
+    });
+  });
+  return id;
+}
+
+test('a batch with approval off lets a signed-in student join by code', async () => {
+  const id = await seedOpenBatch('admin1');
+  await assertSucceeds(
+    setDoc(doc(db('student3'), `cohorts/${id}/members/student3`), {
+      userId: 'student3',
+      cohortId: id,
+      displayName: 'طالب تالت',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'STUDENT',
+      joinedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(getDoc(doc(db('student3'), 'cohorts', id, 'subjects', 's1')));
+});
+
+test('a batch with approval on refuses a direct join', async () => {
+  await assertFails(
+    setDoc(doc(db('student4'), `cohorts/${BATCH}/members/student4`), {
+      userId: 'student4',
+      cohortId: BATCH,
+      displayName: 'طالب رابع',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'STUDENT',
+      joinedAt: serverTimestamp(),
+    })
+  );
+});
+
+test('cohort create accepts approvalRequired and subjectNames, and rejects a wrong type', async () => {
+  await assertSucceeds(
+    setDoc(doc(db('admin1'), 'cohorts', 'b3'), {
+      ...cohortDoc('admin1'),
+      approvalRequired: false,
+      subjectNames: ['فيزياء', 'كيمياء'],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    setDoc(doc(db('admin1'), 'cohorts', 'b4'), {
+      ...cohortDoc('admin1'),
+      subjectNames: 'فيزياء',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
