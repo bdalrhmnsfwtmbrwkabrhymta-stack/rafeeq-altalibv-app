@@ -12,7 +12,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,8 +40,8 @@ import com.hawas.study.dofaati.ui.theme.DofaatiColors
 
 /**
  * البحث عن دفعة بالاسم أو الكود. النتيجة بتظهر باسمها ومشرفها، والضغط عليها
- * بيفتحها لو الطالب عضو، أو يقول له إنه مستني موافقة المشرف أو إن المشرف رفضه،
- * من غير أي وصول للمحتوى قبل الموافقة.
+ * بيفتحها لو الطالب عضو. اللي لسه طلبه عند المشرف أو مش عضو ما بيدخلش المحتوى،
+ * والمنع نفسه في طبقة البيانات مش في الشاشة.
  */
 @Composable
 fun DofaatiBatchSearchScreen(
@@ -52,10 +51,8 @@ fun DofaatiBatchSearchScreen(
     onBack: () -> Unit,
     onOpenBatch: (String) -> Unit
 ) {
-    val batches by viewModel.batches.collectAsStateWithLifecycle()
     val members by viewModel.batchMembers.collectAsStateWithLifecycle()
     val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
-    val attempted by viewModel.joinAttemptedBatchIds.collectAsStateWithLifecycle()
     val myName by viewModel.currentUserName.collectAsStateWithLifecycle()
 
     var notice by remember { mutableStateOf<String?>(null) }
@@ -67,13 +64,12 @@ fun DofaatiBatchSearchScreen(
     }
 
     val cleaned = myName.trim()
-    val results = remember(batches, query) { viewModel.searchBatches(query) }
+    val results = remember(query, members, joinRequests) { viewModel.searchBatches(query) }
 
     fun stateOf(batch: DofaatiBatch): BatchAccessState {
         if (members.any { it.batchId == batch.id && it.name.trim() == cleaned }) return BatchAccessState.MEMBER
         if (joinRequests.any { it.batchId == batch.id && it.studentName.trim() == cleaned }) return BatchAccessState.PENDING
-        if (attempted.contains(batch.id)) return BatchAccessState.REFUSED
-        return BatchAccessState.NONE
+        return BatchAccessState.NOT_MEMBER
     }
 
     fun openOrExplain(batch: DofaatiBatch) {
@@ -84,17 +80,13 @@ fun DofaatiBatchSearchScreen(
             }
             BatchAccessState.PENDING -> {
                 noticeIsError = false
-                notice = "طلبك في «${batch.name}» لسه عند المشرف. استنى موافقته قبل ما تشوف المحتوى."
+                notice = "طلبك في «${batch.name}» لسه عند المشرف. المحتوى بيفتح بعد موافقته."
             }
-            BatchAccessState.REFUSED -> {
-                noticeIsError = true
-                notice = "المشرف بتاع «${batch.name}» ما قبلش طلبك، فمش هتقدر تشوف محتوى الدفعة."
-            }
-            BatchAccessState.NONE -> {
+            BatchAccessState.NOT_MEMBER -> {
                 when (viewModel.requestJoinBatch(batch.id)) {
                     JoinByCodeResult.REQUEST_SENT -> {
                         noticeIsError = false
-                        notice = "بعتنالك طلب انضمام لـ«${batch.name}». استنى موافقة المشرف."
+                        notice = "بعتنالك طلب انضمام لـ«${batch.name}». استنى موافقة المشرف قبل ما يفتح المحتوى."
                     }
                     JoinByCodeResult.JOINED -> {
                         noticeIsError = false
@@ -238,10 +230,9 @@ fun DofaatiBatchSearchScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(results, key = { it.id }) { batch ->
-                    val state = stateOf(batch)
                     BatchSearchResultRow(
                         batch = batch,
-                        state = state,
+                        state = stateOf(batch),
                         onClick = { openOrExplain(batch) }
                     )
                 }
@@ -277,20 +268,17 @@ private fun BatchSearchResultRow(
     val label = when (state) {
         BatchAccessState.MEMBER -> "عضو"
         BatchAccessState.PENDING -> "مستني موافقة المشرف"
-        BatchAccessState.REFUSED -> "المشرف ما قبلش"
-        BatchAccessState.NONE -> "اطلب الانضمام"
+        BatchAccessState.NOT_MEMBER -> "اطلب الانضمام"
     }
     val tint = when (state) {
         BatchAccessState.MEMBER -> Color(0xFF15803D)
         BatchAccessState.PENDING -> Color(0xFFB45309)
-        BatchAccessState.REFUSED -> Color(0xFFB42318)
-        BatchAccessState.NONE -> DofaatiColors.RoyalBlue
+        BatchAccessState.NOT_MEMBER -> DofaatiColors.RoyalBlue
     }
     val icon = when (state) {
         BatchAccessState.MEMBER -> Icons.Default.CheckCircle
         BatchAccessState.PENDING -> Icons.Default.HourglassTop
-        BatchAccessState.REFUSED -> Icons.Default.Lock
-        BatchAccessState.NONE -> Icons.Default.Groups
+        BatchAccessState.NOT_MEMBER -> Icons.Default.Groups
     }
 
     Surface(
