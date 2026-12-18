@@ -545,7 +545,7 @@ service cloud.firestore {
 
     match /cohorts/{cohortId} {
       allow get: if isSignedIn() && isValidId(cohortId) && (existing().visibility == 'PUBLIC_COHORT' || isAdmin());
-      allow list: if isSignedIn() && (existing().visibility == 'PUBLIC_COHORT' || isAdmin());
+      allow list: if isSignedIn();
 
       allow create: if isSignedIn() &&
                        isNotBanned() &&
@@ -575,7 +575,8 @@ service cloud.firestore {
       // Cohort Members Subcollection (Scalable Membership Gate)
       match /members/{memberUid} {
         allow get: if isSignedIn() && isValidId(cohortId) && isValidId(memberUid) && (existing().cohortId == cohortId || isAdmin());
-        allow list: if isSignedIn() && (existing().cohortId == cohortId || isAdmin());
+        // الاستعلامات (list) ماينفعش فيها existing()، فبنستخدم العضوية المعتمدة.
+        allow list: if isSignedIn() && isValidId(cohortId) && (isCohortApprovedMember(cohortId) || isAdmin());
 
         // العضوية مش بتبقى بمجرد ما الطالب يطلب: لازم يكون المشرف، أو طلبه اتعمد.
         allow create: if isOwner(memberUid) &&
@@ -660,7 +661,8 @@ service cloud.firestore {
       // Cohort Messages Subcollection
       match /messages/{messageId} {
         allow get: if isSignedIn() && isValidId(cohortId) && isValidId(messageId) && (existing().cohortId == cohortId || isAdmin());
-        allow list: if isSignedIn() && (existing().cohortId == cohortId || isAdmin());
+        // الاستعلامات (list) ماينفعش فيها existing()، فبنستخدم العضوية المعتمدة.
+        allow list: if isSignedIn() && isValidId(cohortId) && (isCohortApprovedMember(cohortId) || isAdmin());
 
         allow create: if isSignedIn() &&
                          isNotBanned() &&
