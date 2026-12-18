@@ -102,7 +102,7 @@ class PublicChatFirestoreRepository(
         text: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val cleanText = text.trim()
         if (cleanText.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("اكتب فكرتك أو رسالتك قبل الإرسال."))
@@ -165,7 +165,7 @@ class PublicChatFirestoreRepository(
         newText: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val cleanText = newText.trim()
         if (cleanText.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("لا يمكن حفظ رسالة فارغة."))
@@ -208,7 +208,7 @@ class PublicChatFirestoreRepository(
      */
     override suspend fun deleteMessage(messageId: String): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val path = "$PUBLIC_CHAT_COLLECTION/$messageId"
         try {
             requireUid()
@@ -233,7 +233,7 @@ class PublicChatFirestoreRepository(
         reason: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
-            ?: return@withContext Result.failure(IllegalStateException("خدمة Firestore غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
         val uid = try {
             requireUid()
         } catch (e: Exception) {
@@ -293,7 +293,7 @@ class PublicChatFirestoreRepository(
             FirebaseFirestoreException.Code.PERMISSION_DENIED ->
                 "ليس لديك صلاحية تنفيذ هذا الإجراء. تأكد من تسجيل الدخول."
             FirebaseFirestoreException.Code.UNAVAILABLE ->
-                "تعذر الاتصال بخادم Firebase. تحقق من اتصال الإنترنت وحاول مرة أخرى."
+                "تعذر الاتصال بخادم الحساب السحابي. تحقق من اتصال الإنترنت وحاول مرة أخرى."
             FirebaseFirestoreException.Code.INVALID_ARGUMENT ->
                 "صيغة البيانات غير صالحة (تأكد أن النص لا يتجاوز 1000 حرف)."
             else -> err.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
