@@ -157,7 +157,7 @@ fun DofaatHostScreen(
             .catch { err ->
                 isLoadingGroups = false
                 groupsError = err.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "تعذر تحميل جروباتك من Firebase حاليًا."
+                    ?: "تعذر تحميل جروباتك من الخدمة السحابية حاليًا."
             }
             .collect { latest ->
                 groups = latest
