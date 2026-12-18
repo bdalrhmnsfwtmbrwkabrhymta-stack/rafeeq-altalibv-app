@@ -76,34 +76,55 @@ fun DofaatiJoinBatchScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
     var showScanner by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
 
     val digits = code.filter { it.isDigit() }.take(8)
 
+    // الكود بيتراجع على السيرفر، فالزر بيقفل لحد ما الرد يرجع.
     fun submit() {
         if (digits.length < 8) {
             message = "الكود ٨ أرقام. اكتبه كامل أو امسحه بالكاميرا."
             isError = true
             return
         }
-        when (val result = viewModel.requestJoinByCode(digits)) {
-            JoinByCodeResult.JOINED -> {
-                message = "تم الدخول على الدفعة."
-                isError = false
-                onJoined()
-            }
-            JoinByCodeResult.REQUEST_SENT -> {
-                message = "طلبك وصل للمشرف. استنى موافقته قبل ما تشوف المحتوى."
-                isError = false
-            }
-            JoinByCodeResult.ALREADY_IN_BATCH -> {
-                message = "أنت داخل الدفعة بالفعل."
-                isError = false
-                onJoined()
-            }
-            JoinByCodeResult.CODE_NOT_FOUND -> {
-                message = "مفيش دفعة بالكود ده. اتأكد من الأرقام أو جرّب تمسحه بالكاميرا."
-                isError = true
+        if (checking) return
+        checking = true
+        message = null
+        scope.launch {
+            val result = viewModel.joinBatchByCode(digits)
+            checking = false
+            when (result) {
+                JoinByCodeResult.JOINED -> {
+                    message = "تم الدخول على الدفعة."
+                    isError = false
+                    onJoined()
+                }
+                JoinByCodeResult.REQUEST_SENT -> {
+                    message = "طلبك وصل للمشرف. استنى موافقته قبل ما تشوف المحتوى."
+                    isError = false
+                }
+                JoinByCodeResult.ALREADY_IN_BATCH -> {
+                    message = "أنت داخل الدفعة بالفعل."
+                    isError = false
+                    onJoined()
+                }
+                JoinByCodeResult.CODE_NOT_FOUND -> {
+                    message = "مفيش دفعة بالكود ده. اتأكد من الأرقام أو جرّب تمسحه بالكاميرا."
+                    isError = true
+                }
+                JoinByCodeResult.INVALID_CODE -> {
+                    message = "الكود ٨ أرقام. اكتبه كامل أو امسحه بالكاميرا."
+                    isError = true
+                }
+                JoinByCodeResult.NOT_SIGNED_IN -> {
+                    message = "دخول الدفعة بالكود محتاج تسجيل دخول بحساب Google. سجّل دخولك وبعدين جرّب تاني."
+                    isError = true
+                }
+                JoinByCodeResult.SERVER_ERROR -> {
+                    message = "مش قادر أوصل للسيرفر دلوقتي. اتأكد من النت وجرّب تاني."
+                    isError = true
+                }
             }
         }
     }
@@ -376,8 +397,9 @@ fun DofaatiJoinBatchScreen(
 
                 Surface(
                     onClick = { submit() },
+                    enabled = !checking,
                     shape = RoundedCornerShape(16.dp),
-                    color = if (digits.length == 8) DofaatiColors.RoyalBlue else Color(0xFF94A3B8),
+                    color = if (digits.length == 8 && !checking) DofaatiColors.RoyalBlue else Color(0xFF94A3B8),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
@@ -411,7 +433,7 @@ fun DofaatiJoinBatchScreen(
                     code = scannedDigits
                     showScanner = false
                     message = null
-                    scope.launch { submit() }
+                    submit()
                 }
             }
         )
