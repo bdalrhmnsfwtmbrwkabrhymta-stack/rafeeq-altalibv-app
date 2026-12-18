@@ -65,7 +65,7 @@ class FirestorePersistenceRepository(
 
     private fun requireAuthenticatedUid(): String {
         return auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("يرجى تسجيل الدخول بحساب Google أولًا قبل الوصول إلى سحابة Firestore.")
+            ?: throw IllegalStateException("يرجى تسجيل الدخول بحساب Google أولًا قبل الوصول إلى السحابة.")
     }
 
     /**
@@ -74,7 +74,7 @@ class FirestorePersistenceRepository(
     suspend fun saveStudentOnboardingProfile(profile: StudentCloudProfile): Result<Unit> =
         withContext(Dispatchers.IO) {
             val fs = firestore ?: return@withContext Result.failure(
-                IllegalStateException("خدمة Firestore غير مهيأة حاليًا.")
+                IllegalStateException("خدمة السحابة غير مهيأة حاليًا.")
             )
             var docPath = "users/unauthenticated"
             try {
@@ -168,7 +168,7 @@ class FirestorePersistenceRepository(
     suspend fun fetchStudentOnboardingProfile(): Result<StudentCloudProfile?> =
         withContext(Dispatchers.IO) {
             val fs = firestore ?: return@withContext Result.failure(
-                IllegalStateException("Firestore غير مهيأ.")
+                IllegalStateException("السحابة غير مهيأة.")
             )
             var docPath = "users/unauthenticated"
             try {
@@ -197,7 +197,7 @@ class FirestorePersistenceRepository(
     suspend fun saveExamAttempt(attempt: CloudExamAttempt): Result<String> =
         withContext(Dispatchers.IO) {
             val fs = firestore ?: return@withContext Result.failure(
-                IllegalStateException("Firestore غير مهيأ.")
+                IllegalStateException("السحابة غير مهيأة.")
             )
             var docPath = "users/unauthenticated/exam_attempts"
             try {
@@ -236,7 +236,7 @@ class FirestorePersistenceRepository(
      * Observe the authenticated user's exam attempts in real time.
      */
     fun observeExamAttempts(userId: String): Flow<List<CloudExamAttempt>> = flow {
-        val fs = firestore ?: throw IllegalStateException("Firestore غير مهيأ.")
+        val fs = firestore ?: throw IllegalStateException("السحابة غير مهيأة.")
         require(userId.isNotBlank()) { "userId must not be blank" }
         val path = "users/$userId/exam_attempts"
         emitAll(
@@ -268,7 +268,7 @@ class FirestorePersistenceRepository(
      */
     suspend fun saveTask(userId: String, task: TaskEntity): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("السحابة غير مهيأة."))
             val docId = "task_${task.id}"
             val path = "users/$userId/tasks/$docId"
             try {
@@ -312,7 +312,7 @@ class FirestorePersistenceRepository(
 
     suspend fun deleteTask(userId: String, taskId: Long): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("السحابة غير مهيأة."))
             val docId = "task_$taskId"
             val path = "users/$userId/tasks/$docId"
             try {
@@ -330,7 +330,7 @@ class FirestorePersistenceRepository(
 
     suspend fun saveNote(userId: String, note: NoteEntity): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("السحابة غير مهيأة."))
             val docId = "note_${note.id}"
             val path = "users/$userId/notes/$docId"
             try {
@@ -370,7 +370,7 @@ class FirestorePersistenceRepository(
 
     suspend fun deleteNote(userId: String, noteId: Long): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("السحابة غير مهيأة."))
             val docId = "note_$noteId"
             val path = "users/$userId/notes/$docId"
             try {
@@ -392,7 +392,7 @@ class FirestorePersistenceRepository(
         userSettings: UserSettings
     ): Result<FirestoreSyncResult> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة Cloud Firestore غير مهيأة.")
+            IllegalStateException("خدمة السحابة غير مهيأة.")
         )
         try {
             val uid = requireAuthenticatedUid()
@@ -442,7 +442,7 @@ class FirestorePersistenceRepository(
                     tasksSynced = syncedTasks,
                     notesSynced = syncedNotes,
                     timestamp = System.currentTimeMillis(),
-                    message = "تمت مزامنة ملفك و $syncedTasks مهمة و $syncedNotes ملخص في سحابة Firestore بنجاح ☁️"
+                    message = "تمت مزامنة ملفك و $syncedTasks مهمة و $syncedNotes ملخص في السحابة بنجاح ☁️"
                 )
             )
         } catch (e: CancellationException) {
@@ -457,7 +457,7 @@ class FirestorePersistenceRepository(
         userId: String,
         db: AppDatabase
     ): Result<FirestoreSyncResult> = withContext(Dispatchers.IO) {
-        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("Firestore غير مهيأ."))
+        val fs = firestore ?: return@withContext Result.failure(IllegalStateException("السحابة غير مهيأة."))
         try {
             val uid = requireAuthenticatedUid()
             check(uid == userId) { "Refusing cross-user restore." }
@@ -513,7 +513,7 @@ class FirestorePersistenceRepository(
                     tasksSynced = restoredTasks,
                     notesSynced = restoredNotes,
                     timestamp = System.currentTimeMillis(),
-                    message = "تم استرجاع $restoredTasks مهمة و $restoredNotes ملخص من Cloud Firestore بنجاح 📥"
+                    message = "تم استرجاع $restoredTasks مهمة و $restoredNotes ملخص من السحابة بنجاح 📥"
                 )
             )
         } catch (e: CancellationException) {
