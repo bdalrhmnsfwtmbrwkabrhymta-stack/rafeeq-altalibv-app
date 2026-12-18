@@ -1,0 +1,224 @@
+// اختبارات قواعد Firestore لدفعاتي — بتشتغل على الemulator مش على المشروع الحقيقي.
+// التشغيل: firebase emulators:exec --only firestore --project demo-mutaalim "node --test tools/rules_test.mjs"
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} from '@firebase/rules-unit-testing';
+import {
+  doc,
+  setDoc,
+  getDoc,
+  updateDoc,
+  serverTimestamp,
+  collection,
+  getDocs,
+} from 'firebase/firestore';
+
+const BATCH = 'b1';
+const CODE = '12345678';
+
+let env;
+
+test.before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-mutaalim',
+    firestore: {
+      host: '127.0.0.1',
+      port: 8085,
+      rules: readFileSync('firestore.rules', 'utf8'),
+    },
+  });
+});
+
+test.after(async () => {
+  if (env) await env.cleanup();
+});
+
+function db(uid) {
+  return uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore();
+}
+
+const cohortDoc = (uid) => ({
+  cohortId: BATCH,
+  title: 'دفعة تجريبية',
+  educationalStage: 'ثانوي',
+  gradeYear: 'الصف الثالث الثانوي',
+  creatorUid: uid,
+  code: CODE,
+  pinnedNotice: '',
+  visibility: 'PUBLIC_COHORT',
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+});
+
+const indexDoc = (uid) => ({
+  cohortId: BATCH,
+  title: 'دفعة تجريبية',
+  code: CODE,
+  educationalStage: 'ثانوي',
+  gradeYear: 'الصف الثالث الثانوي',
+  creatorUid: uid,
+  creatorName: 'المشرف',
+  studentsCount: 1,
+});
+
+async function seedBatch(adminUid) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const fs = ctx.firestore();
+    await setDoc(doc(fs, 'cohorts', BATCH), {
+      ...cohortDoc(adminUid),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await setDoc(doc(fs, 'batch_index', BATCH), indexDoc(adminUid));
+    await setDoc(doc(fs, 'cohort_codes', CODE), {
+      cohortId: BATCH,
+      createdBy: adminUid,
+      createdAt: new Date(),
+    });
+    await setDoc(doc(fs, `cohorts/${BATCH}/members/${adminUid}`), {
+      userId: adminUid,
+      cohortId: BATCH,
+      displayName: 'المشرف',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'SUPERVISOR',
+      joinedAt: new Date(),
+    });
+    await setDoc(doc(fs, `cohorts/${BATCH}/subjects/sub1`), {
+      subjectId: 'sub1',
+      cohortId: BATCH,
+      name: 'فيزياء',
+      order: 0,
+    });
+  });
+}
+
+test('a signed-out user cannot read the search index', async () => {
+  await seedBatch('admin1');
+  await assertFails(getDoc(doc(db(null), 'batch_index', BATCH)));
+});
+
+test('any signed-in user can search the index and look up a code', async () => {
+  await seedBatch('admin1');
+  await assertSucceeds(getDoc(doc(db('student1'), 'batch_index', BATCH)));
+  await assertSucceeds(getDoc(doc(db('student1'), 'cohort_codes', CODE)));
+});
+
+test('a non-member cannot read batch subjects or chat', async () => {
+  await seedBatch('admin1');
+  await assertFails(getDoc(doc(db('student1'), 'cohorts', BATCH, 'subjects', 'sub1')));
+  await assertFails(getDocs(collection(db('student1'), 'cohorts', BATCH, 'messages')));
+});
+
+test('a student can file a PENDING request but cannot approve himself', async () => {
+  await seedBatch('admin1');
+  const fs = db('student1');
+  await assertSucceeds(
+    setDoc(doc(fs, `cohorts/${BATCH}/requests/student1`), {
+      userId: 'student1',
+      displayName: 'طالب',
+      status: 'PENDING',
+      requestedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    updateDoc(doc(fs, `cohorts/${BATCH}/requests/student1`), {
+      status: 'APPROVED',
+      decidedBy: 'student1',
+      decidedAt: serverTimestamp(),
+    })
+  );
+});
+
+test('membership is refused before approval and allowed after it', async () => {
+  await seedBatch('admin1');
+
+  // قبل الموافقة: الطالب مش قادر يضيف نفسه عضو
+  await assertFails(
+    setDoc(doc(db('student1'), `cohorts/${BATCH}/members/student1`), {
+      userId: 'student1',
+      cohortId: BATCH,
+      displayName: 'طالب',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'STUDENT',
+      joinedAt: serverTimestamp(),
+    })
+  );
+
+  // الطلب
+  await assertSucceeds(
+    setDoc(doc(db('student1'), `cohorts/${BATCH}/requests/student1`), {
+      userId: 'student1',
+      displayName: 'طالب',
+      status: 'PENDING',
+      requestedAt: serverTimestamp(),
+    })
+  );
+
+  // المشرف بيوافق
+  await assertSucceeds(
+    updateDoc(doc(db('admin1'), `cohorts/${BATCH}/requests/student1`), {
+      status: 'APPROVED',
+      decidedBy: 'admin1',
+      decidedAt: serverTimestamp(),
+    })
+  );
+
+  // بعد الموافقة: العضوية تبقى مسموحة للطالب نفسه
+  await assertSucceeds(
+    setDoc(doc(db('student1'), `cohorts/${BATCH}/members/student1`), {
+      userId: 'student1',
+      cohortId: BATCH,
+      displayName: 'طالب',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'STUDENT',
+      joinedAt: serverTimestamp(),
+    })
+  );
+
+  // وبعد العضوية: يقدر يقرا المحتوى
+  await assertSucceeds(getDoc(doc(db('student1'), 'cohorts', BATCH, 'subjects', 'sub1')));
+});
+
+test('a rejected student stays out of the content', async () => {
+  await seedBatch('admin1');
+  await assertSucceeds(
+    setDoc(doc(db('student2'), `cohorts/${BATCH}/requests/student2`), {
+      userId: 'student2',
+      displayName: 'طالب تاني',
+      status: 'PENDING',
+      requestedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    updateDoc(doc(db('admin1'), `cohorts/${BATCH}/requests/student2`), {
+      status: 'REJECTED',
+      decidedBy: 'admin1',
+      decidedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    setDoc(doc(db('student2'), `cohorts/${BATCH}/members/student2`), {
+      userId: 'student2',
+      cohortId: BATCH,
+      displayName: 'طالب تاني',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'STUDENT',
+      joinedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(getDoc(doc(db('student2'), 'cohorts', BATCH, 'subjects', 'sub1')));
+});
+
+test('only the batch owner can write the search index', async () => {
+  await seedBatch('admin1');
+  await assertFails(
+    setDoc(doc(db('student1'), 'batch_index', BATCH), indexDoc('student1'))
+  );
+  await assertSucceeds(
+    setDoc(doc(db('admin1'), 'batch_index', BATCH), { ...indexDoc('admin1'), studentsCount: 2 })
+  );
+});
