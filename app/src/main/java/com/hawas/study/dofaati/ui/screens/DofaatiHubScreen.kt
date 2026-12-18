@@ -232,7 +232,9 @@ fun DofaatiHubScreen(
     val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
     LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
         viewModel.watchPendingRequests(activeBatch?.id)
+        viewModel.watchMyRequestStatus(activeBatch?.id)
     }
+    val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
 
     // العدد من السيرفر أولًا (ده اللي بيشوفه المشرف فورًا)، والنسخة المحلية احتياطي.
     val activeJoinRequestsCount = remember(joinRequests, activeBatch, cloudPendingRequests) {
