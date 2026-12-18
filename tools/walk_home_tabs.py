@@ -41,6 +41,8 @@ def reach_home():
             return
         print(f"startup {attempt + 1}: focus={focused()} nodes={len(items)} labels={labels[:14]}", flush=True)
         skip = next((n for n in items if "تخطي للتجربة" in n["label"] or "Skip for testing" in n["label"]), None)
+        if skip is None:
+            skip = next((n for n in items if n["label"] == "تخطي الآن والمتابعة"), None)
         if skip is None and "تحديد الموقع" in labels:
             # Set a fixed test city instead of asking Android for the emulator's location.
             skip = next((n for n in items if n["label"] == "القاهرة"), None)
