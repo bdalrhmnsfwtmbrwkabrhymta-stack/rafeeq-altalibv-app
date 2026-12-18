@@ -16,8 +16,10 @@ android {
     applicationId = "com.aistudio.rafiqaltalib.app.tlzqbp"
     minSdk = 26
     targetSdk = 36
-    versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) + 210
-    versionName = "2.1"
+    // A dedicated workflow can set these directly; otherwise the usual CI numbering applies.
+    versionCode = System.getenv("MUTAALIM_VERSION_CODE")?.toIntOrNull()
+      ?: ((System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) + 210)
+    versionName = System.getenv("MUTAALIM_VERSION_NAME") ?: "2.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

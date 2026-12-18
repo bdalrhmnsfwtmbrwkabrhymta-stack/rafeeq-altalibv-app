@@ -18,6 +18,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
+      MUTAALIM_VERSION_CODE: "600"
+      MUTAALIM_VERSION_NAME: "2.3"
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
@@ -53,6 +55,7 @@ jobs:
           BT="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
           "$BT/apksigner" verify --verbose --print-certs "$APK" | head -20
           "$BT/aapt2" dump badging "$APK" | grep -E "^package:|minSdkVersion|native-code" || true
+          echo "versionCode must be 600 and versionName 2.3 above"
 
       - name: Publish the APK as a release
         env:
@@ -66,6 +69,6 @@ jobs:
           TAG="release-apk-build-${GITHUB_RUN_NUMBER}-1"
           gh release create "$TAG" "${RUNNER_TEMP}/${NAME}" \
             --title "Release APK Build #${GITHUB_RUN_NUMBER}" \
-            --notes "Removal branch build, signed with the repository keystore, versionCode $((GITHUB_RUN_NUMBER + 210))." \
+            --notes "Removal branch build, signed with the repository keystore, versionCode 600, versionName 2.3." \
             --target "$GITHUB_SHA" \
             --repo "$GITHUB_REPOSITORY"
