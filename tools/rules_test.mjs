@@ -15,6 +15,7 @@ import {
   serverTimestamp,
   collection,
   getDocs,
+  deleteDoc,
 } from 'firebase/firestore';
 
 const BATCH = 'b1';
@@ -313,4 +314,36 @@ test('cohort create accepts approvalRequired and subjectNames, and rejects a wro
       updatedAt: serverTimestamp(),
     })
   );
+});
+
+
+test('a supervisor can remove a member, and the code owner can delete their code', async () => {
+  await assertSucceeds(
+    setDoc(doc(db('student5'), `cohorts/${BATCH}/requests/student5`), {
+      userId: 'student5',
+      displayName: 'طالب خامس',
+      status: 'PENDING',
+      requestedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    updateDoc(doc(db('admin1'), `cohorts/${BATCH}/requests/student5`), {
+      status: 'APPROVED',
+      decidedBy: 'admin1',
+      decidedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(db('student5'), `cohorts/${BATCH}/members/student5`), {
+      userId: 'student5',
+      cohortId: BATCH,
+      displayName: 'طالب خامس',
+      gradeYear: 'الصف الثالث الثانوي',
+      role: 'STUDENT',
+      joinedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(deleteDoc(doc(db('admin1'), `cohorts/${BATCH}/members/student5`)));
+  await assertFails(deleteDoc(doc(db('student1'), 'cohort_codes', CODE)));
+  await assertSucceeds(deleteDoc(doc(db('admin1'), 'cohort_codes', CODE)));
 });
