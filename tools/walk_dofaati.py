@@ -159,6 +159,35 @@ LECTURE_TOOLS = (
 )
 
 
+def seed_walk_lecture(log):
+    """بيحط محاضرة تجريبية في مخزن التطبيق على الجهاز قبل المشي.
+
+    الاختبار الآلي مش بيقدر يكتب ملفه على الجهاز في الـCI، فبنكتب المحاضرة
+    من هنا عشان شاشة «المحاضرة» وأدواتها تتجرّب على نص حقيقي بالصور.
+    """
+    try:
+        import json as _json
+        lecture = {
+            "id": "walk-demo",
+            "title": "محاضرة الاختبار",
+            "subject": "أحياء",
+            "mode": "أدق",
+            "transcript": "الميتوكوندريا هي مصنع الطاقة في الخلية، وفيها بيحصل التنفس الخلوي اللي بينتج جزيئات الطاقة. "
+                          "ودي أهم نقطة في المحاضرة، وقال الدكتور إنها هتيجي في الامتحان.",
+            "createdAtMillis": 1766000000000,
+            "audioPath": ""
+        }
+        with open('/tmp/walk_lecture_seed.json', 'w', encoding='utf-8') as f:
+            _json.dump(lecture, f, ensure_ascii=False)
+        log("محاضرات/seed push: " + sh("adb push /tmp/walk_lecture_seed.json /data/local/tmp/walk_lecture_seed.json", timeout=90).strip()[:120])
+        sh("adb shell run-as " + DEFAULT_PACKAGE + " mkdir -p files/lectures", timeout=60)
+        out = sh("adb shell run-as " + DEFAULT_PACKAGE + " cp /data/local/tmp/walk_lecture_seed.json files/lectures/walk-demo.json", timeout=60)
+        log("محاضرات/seed cp: " + out.strip()[:120])
+        log("محاضرات/seed ls: " + sh("adb shell run-as " + DEFAULT_PACKAGE + " ls files/lectures", timeout=60).strip()[:120])
+    except Exception as err:
+        log("محاضرات/seed وقع: %s" % err)
+
+
 def open_lectures_section(out, log):
     """يدخل قسم المحاضرات من كارت «محاضراتي» في الرئيسية. يرجّع True لو دخل."""
     card = None
@@ -186,6 +215,7 @@ def walk_lectures(out, log):
             launch(DEFAULT_PACKAGE)
             time.sleep(6)
         log("محاضرات/صورة الرئيسية: %s" % shot(out, "L00_home"))
+        seed_walk_lecture(log)
         if not open_lectures_section(out, log):
             log("محاضرات: مالقيتش كارت «محاضراتي» في الرئيسية")
             log("محاضرات/صورة: %s" % shot(out, "L01_no_card"))
