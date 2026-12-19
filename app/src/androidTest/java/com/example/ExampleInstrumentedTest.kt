@@ -177,6 +177,32 @@ class LectureTranscribeRealTest {
     }
 
     @Test
+    fun noiseIsolationActuallyCleansTheRecording() {
+        report("TEST>>> noiseIsolationActuallyCleansTheRecording")
+        val dir = File(context.cacheDir, "noise-test")
+        dir.mkdirs()
+        val src = File(dir, "noise-src.m4a")
+        src.writeBytes(spokenAudio())
+        val clean = LectureAudioTools.cleanNoise(src, dir, strength = 1, fast = false)
+        report(
+            "NOISE>>> clean=" + (clean?.file?.length() ?: -1) +
+                " from=" + (clean?.beforeBytes ?: -1) +
+                " durationMs=" + (clean?.durationMs ?: -1) +
+                " quieted=" + (clean?.quietedPercent ?: -1) +
+                " waveBefore=" + (clean?.beforeWave?.size ?: -1) +
+                " waveAfter=" + (clean?.afterWave?.size ?: -1)
+        )
+        assertNotNull("التنقية مارجّعتش ملف", clean)
+        val out = clean!!.file
+        assertTrue("ملف التنقية مش موجود", out.exists())
+        assertTrue("ملف التنقية صغير جدًا: " + out.length(), out.length() > 50_000L)
+        val head = out.readBytes().copyOfRange(0, 12).toString(Charsets.US_ASCII)
+        assertTrue("الناتج مش WAV سليم: " + head, head.startsWith("RIFF") && head.contains("WAVE"))
+        assertTrue("مفيش موجات للعرض", clean.beforeWave.isNotEmpty() && clean.afterWave.isNotEmpty())
+        assertTrue("المدة غلط: " + clean.durationMs, clean.durationMs > 3_000L)
+    }
+
+    @Test
     fun toolsRefuseAJunkFileInsteadOfWritingFakeOutput() {
         report("TEST>>> toolsRefuseAJunkFileInsteadOfWritingFakeOutput")
         val dir = File(context.cacheDir, "media-tools-test")
