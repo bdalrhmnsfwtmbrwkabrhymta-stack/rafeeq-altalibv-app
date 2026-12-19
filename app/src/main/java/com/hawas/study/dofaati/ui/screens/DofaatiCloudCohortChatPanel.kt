@@ -198,6 +198,7 @@ private fun SignedInCloudCohortChatContent(
     var pendingImageBase64 by remember { mutableStateOf<String?>(null) }
     var pendingFileTitle by remember { mutableStateOf<String?>(null) }
     var pendingFileUrl by remember { mutableStateOf<String?>(null) }
+    var pendingFileBase64 by remember { mutableStateOf<String?>(null) }
     var isSending by remember { mutableStateOf(false) }
 
     var isRecordingVoice by remember { mutableStateOf(false) }
@@ -319,6 +320,35 @@ private fun SignedInCloudCohortChatContent(
         }
     }
 
+    // إرسال ملف من التليفون: بنقراه ونبعته مرفق جوه الرسالة (مفيش تخزين خارجي).
+    val filePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val read = runCatching {
+                    var name: String? = null
+                    context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                        val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (c.moveToFirst() && idx >= 0) name = c.getString(idx)
+                    }
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    name to bytes
+                }.getOrNull()
+                val bytes = read?.second
+                when {
+                    bytes == null || bytes.isEmpty() -> Toast.makeText(context, "مش قادر أقرا الملف ده", Toast.LENGTH_SHORT).show()
+                    bytes.size > 500_000 -> Toast.makeText(context, "الملف كبير أوي — اختار ملف أصغر من ٥٠٠ كيلو", Toast.LENGTH_LONG).show()
+                    else -> {
+                        pendingFileBase64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                        pendingFileTitle = read?.first?.take(140) ?: "ملف"
+                        Toast.makeText(context, "الملف جاهز — دوس إرسال", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
     var showCreateRoomDialog by remember { mutableStateOf(false) }
     var showAttachLinkDialog by remember { mutableStateOf(false) }
     var reactionMenuForId by remember { mutableStateOf<String?>(null) }
@@ -376,8 +406,13 @@ private fun SignedInCloudCohortChatContent(
                 streamError = "الدفعة دي مش موجودة على السيرفر. راجع الكود مع المشرف."
             }
             else -> {
+                // لو أنا صاحب الدفعة وعندي عضوية ناقصة، بتتصلّح هنا.
+                val repaired = cohortRepo.ensureSupervisorMembershipIfCreator(activeCohortId)
                 isJoiningRoom = false
-                streamError = "انت مش عضو في الدفعة دي. اطلب الانضمام بكود الدفعة الأول."
+                isConfirmedMember = repaired
+                if (!repaired) {
+                    streamError = "انت مش عضو في الدفعة دي. اطلب الانضمام بكود الدفعة الأول."
+                }
             }
         }
     }
@@ -563,6 +598,8 @@ private fun SignedInCloudCohortChatContent(
                 ) {
                     items(messages, key = { it.id.ifBlank { "${it.senderUid}_${it.createdAt}" } }) { msg ->
                         val isMe = msg.senderUid == uid
+                        val roomCreator = rooms.firstOrNull { it.cohortId == activeCohortId }?.creatorUid
+                        val iAmSupervisor = !roomCreator.isNullOrBlank() && roomCreator == uid
                         CloudChatMessageBubble(
                             message = msg,
                             isMe = isMe,
@@ -581,9 +618,39 @@ private fun SignedInCloudCohortChatContent(
                             onReply = {
                                 replyPreview = "${msg.senderName}: ${msg.text.ifBlank { msg.attachmentName ?: "مرفق" }}".take(120)
                             },
+                            canDelete = isMe || iAmSupervisor,
                             onDelete = {
                                 scope.launch {
-                                    cohortRepo.deleteOwnMessage(activeCohortId, msg.id)
+                                    val res = cohortRepo.deleteMessage(activeCohortId, msg.id)
+                                    res.onFailure { err ->
+                                        Toast.makeText(
+                                            context,
+                                            com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            },
+                            onOpenFile = {
+                                val b64 = msg.attachmentPreviewBase64
+                                if (b64.isNullOrBlank()) {
+                                    Toast.makeText(context, "الملف مش موجود", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    runCatching {
+                                        val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                                        val f = java.io.File(context.cacheDir, (msg.attachmentName ?: "file").replace('/', '_').take(60))
+                                        f.writeBytes(bytes)
+                                        val fileUri = androidx.core.content.FileProvider.getUriForFile(
+                                            context, context.packageName + ".fileprovider", f
+                                        )
+                                        val view = Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(fileUri, "*/*")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(Intent.createChooser(view, "افتح الملف"))
+                                    }.onFailure {
+                                        Toast.makeText(context, "مش قادر أفتح الملف ده على الجهاز", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             },
                             onOpenLink = { url ->
@@ -674,6 +741,14 @@ private fun SignedInCloudCohortChatContent(
                     Icon(Icons.Default.Photo, contentDescription = "إرفاق صورة", tint = Color(0xFF4F46E5))
                 }
                 IconButton(
+                    onClick = { runCatching { filePicker.launch("*/*") } },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("cloud_chat_attach_file_btn")
+                ) {
+                    Icon(Icons.Default.AttachFile, contentDescription = "إرفاق ملف", tint = Color(0xFF4F46E5))
+                }
+                IconButton(
                     onClick = { showAttachLinkDialog = true },
                     modifier = Modifier
                         .size(48.dp)
@@ -699,6 +774,7 @@ private fun SignedInCloudCohortChatContent(
                         val textToSend = messageInput.trim()
                         val attType = when {
                             pendingImageBase64 != null -> "IMAGE"
+                            pendingFileBase64 != null -> "FILE"
                             pendingFileUrl != null -> "LINK"
                             else -> "NONE"
                         }
@@ -708,9 +784,11 @@ private fun SignedInCloudCohortChatContent(
                         val imgSnapshot = pendingImageBase64
                         val fileTitleSnapshot = pendingFileTitle
                         val fileUrlSnapshot = pendingFileUrl
+                        val fileB64Snapshot = pendingFileBase64
                         messageInput = ""
                         replyPreview = null
                         pendingImageBase64 = null
+                        pendingFileBase64 = null
                         pendingFileTitle = null
                         pendingFileUrl = null
                         scope.launch {
@@ -721,7 +799,7 @@ private fun SignedInCloudCohortChatContent(
                                 replyToPreview = replySnapshot,
                                 attachmentType = attType,
                                 attachmentName = fileTitleSnapshot,
-                                attachmentPreviewBase64 = imgSnapshot,
+                                attachmentPreviewBase64 = imgSnapshot ?: fileB64Snapshot,
                                 attachmentUrl = fileUrlSnapshot
                             )
                             isSending = false
@@ -833,7 +911,9 @@ private fun CloudChatMessageBubble(
     onReact: (String) -> Unit,
     onReply: () -> Unit,
     onDelete: () -> Unit,
-    onOpenLink: (String) -> Unit
+    onOpenLink: (String) -> Unit,
+    canDelete: Boolean = false,
+    onOpenFile: () -> Unit = {}
 ) {
     val timeText = remember(message.createdAt) {
         val date = message.createdAt?.toDate()
@@ -956,6 +1036,37 @@ private fun CloudChatMessageBubble(
                     }
                 }
 
+                if (message.attachmentType == "FILE" && !message.attachmentName.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isMe) Color.White.copy(alpha = 0.18f) else Color(0xFFE0E7FF),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenFile() }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.AttachFile,
+                                contentDescription = "فتح الملف",
+                                tint = if (isMe) Color.White else Color(0xFF4F46E5),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = message.attachmentName ?: "ملف",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isMe) Color.White else Color(0xFF1E1B4B),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
                 if (message.attachmentType == "AUDIO") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1037,7 +1148,7 @@ private fun CloudChatMessageBubble(
                     IconButton(onClick = onReply, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = "رد", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
-                    if (isMe) {
+                    if (canDelete) {
                         IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                             Icon(Icons.Default.DeleteOutline, contentDescription = "حذف", tint = Color(0xFFFCA5A5), modifier = Modifier.size(18.dp))
                         }
