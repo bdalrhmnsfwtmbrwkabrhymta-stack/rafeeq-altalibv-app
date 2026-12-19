@@ -78,6 +78,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compare
@@ -1367,26 +1369,86 @@ fun LectureBranchScreen(
             .background(LectureColors.Bg)
             .testTag("lecture_branch")
     ) {
-        LectureHeader(
-            title = "فرع المحاضرة",
-            onNavigateBack = onBack,
-            testTag = "lecture_branch_header",
-            warm = true
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(LectureColors.BgTop)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .testTag("lecture_branch_header"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LectureSquareButton(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                onBack,
+                "lecture_branch_back",
+                tint = LectureColors.TealDark
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                "فرع المحاضرة",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                color = LectureColors.TealDark
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE5443B)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = "شرح", tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(Icons.Default.AccessTime, contentDescription = null, tint = LectureColors.TealDark, modifier = Modifier.size(20.dp))
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                LectureCardBox(containerColor = LectureColors.BlueSoft, testTag = "lecture_branch_hero") {
+                LectureCardBox(containerColor = Color(0xFFE7EDF9), testTag = "lecture_branch_hero") {
                     Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.End) {
+                        // رسمة المرجع: موجة صوت + أسطر + سهم
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                listOf(14, 26, 34, 22, 30, 16, 24).forEach { h ->
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(horizontal = 1.dp)
+                                            .width(3.dp)
+                                            .height(h.dp)
+                                            .background(Color(0xFF3B5B9E), RoundedCornerShape(2.dp))
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF3B5B9E), modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.weight(1f))
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                listOf(150, 110, 170, 90).forEach { w ->
+                                    Box(
+                                        modifier = Modifier
+                                            .width(w.dp)
+                                            .height(7.dp)
+                                            .background(Color(0xFF3B5B9E).copy(alpha = 0.75f), RoundedCornerShape(4.dp))
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             "كلام الدكتور ← نص تذاكر منه",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = LectureColors.TealDark,
+                            color = Color(0xFF1F3358),
                             textAlign = TextAlign.End,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -1394,7 +1456,7 @@ fun LectureBranchScreen(
                             "منسق ومتقسم فقرات، وتطلع منه ملخص وأسئلة",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 12.sp,
-                            color = LectureColors.Muted,
+                            color = Color(0xFF5B6B95),
                             textAlign = TextAlign.End,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -1404,12 +1466,6 @@ fun LectureBranchScreen(
             item {
                 LectureCardBox {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            value = title, onValueChange = { title = it },
-                            label = { Text("اسم المحاضرة", fontFamily = ReadexProFontFamily) },
-                            modifier = Modifier.fillMaxWidth().testTag("lecture_title_input"),
-                            singleLine = true
-                        )
                         OutlinedTextField(
                             value = subject, onValueChange = { subject = it },
                             label = { Text("المادة — مثال: أحياء", fontFamily = ReadexProFontFamily) },
@@ -1532,6 +1588,53 @@ fun LectureBranchScreen(
                                 fontSize = 14.sp,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 11.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                LectureCardBox(testTag = "lecture_english_env") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xFFE6F1EB)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFF1E6B4F), modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Text(
+                                "قم بإعداد بيئة تفريغ الإنجليزي",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End
+                            )
+                            Text(
+                                "تفريغ أدق، ومن غير نت، ومن غير حد يومي",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.5.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF1E6B4F)) {
+                            Text(
+                                "إعداد",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
                             )
                         }
                     }
