@@ -48,7 +48,7 @@ class LectureTranscribeRealTest {
 
     /** بيطبع السطر وبيكتبه في ملف على الجهاز عشان أقدر أقرا النص الحقيقي بعد الاختبار. */
     private fun report(line: String) {
-        report(line)
+        android.util.Log.i("INSTR", line)
         runCatching { reportFile.appendText(line + "\n") }
     }
 
