@@ -222,6 +222,41 @@ class DofaatiCohortFirestoreRepository(
     }
 
     /**
+     * تصليح للمشرف اللي اتعملت دفعته قبل كده من غير مستند عضوية:
+     * لو أنا صاحب الدفعة ومفيش عضوية ليا، بتتعمل هنا (القواعد بتسمح للمالك).
+     */
+    suspend fun ensureSupervisorMembershipIfCreator(rawCohortId: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val fs = firestore ?: return@withContext false
+            val cohortId = sanitizeCohortId(rawCohortId)
+            if (cohortId.isBlank()) return@withContext false
+            try {
+                val uid = requireUid()
+                val roomRef = fs.collection("cohorts").document(cohortId)
+                val room = roomRef.get().await()
+                if (!room.exists()) return@withContext false
+                if (room.getString("creatorUid") != uid) return@withContext false
+                val memberRef = roomRef.collection("members").document(uid)
+                if (memberRef.get().await().exists()) return@withContext true
+                memberRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "cohortId" to cohortId,
+                        "displayName" to (auth?.currentUser?.displayName?.take(80) ?: "مشرف الدفعة"),
+                        "gradeYear" to (room.getString("gradeYear")?.take(80) ?: "الصف الثالث الثانوي"),
+                        "role" to "SUPERVISOR",
+                        "joinedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+    /**
      * Real-time list of available public cohort rooms (aligned with visibility == PUBLIC_COHORT rule).
      */
     fun observeCohortRooms(): Flow<List<CloudCohortRoom>> = flow {
@@ -439,6 +474,13 @@ class DofaatiCohortFirestoreRepository(
                 Result.failure(e)
             }
         }
+
+    /**
+     * حذف رسالة: صاحب الرسالة أو مشرف الدفعة. القواعد هي اللي بتفرض ده على السيرفر،
+     * والواجهة بتخفي الزرار لغير المسموح لهم.
+     */
+    suspend fun deleteMessage(rawCohortId: String, messageId: String): Result<Unit> =
+        deleteOwnMessage(rawCohortId, messageId)
 
     suspend fun updatePinnedNotice(rawCohortId: String, notice: String): Result<Unit> =
         withContext(Dispatchers.IO) {
