@@ -398,6 +398,9 @@ def main():
 
     log("بداية مشي الدفعات")
     launch(args.package)
+    # إذن المايك: من غير كده شاشة التسجيل بتقول «مش قادر أبدأ التسجيل» واللفة بتضيع
+    grant_out = sh("adb shell pm grant %s android.permission.RECORD_AUDIO" % args.package, timeout=60)
+    log("إذن المايك: %s" % (grant_out or "تم"))
     ready = reach_home(args.package, log)
     log("الرئيسية جاهزة: %s" % ready)
     log("صورة الرئيسية: %s" % shot(args.out, "B00_home"))
