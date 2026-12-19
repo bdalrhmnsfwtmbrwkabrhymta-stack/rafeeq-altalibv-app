@@ -235,4 +235,20 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import traceback
+    try:
+        raise SystemExit(main())
+    except SystemExit:
+        raise
+    except Exception:
+        err = traceback.format_exc()
+        print(err, flush=True)
+        try:
+            import os as _os
+            out_dir = "walk-scan-output"
+            _os.makedirs(out_dir, exist_ok=True)
+            with open(_os.path.join(out_dir, "walk_lectures.log"), "a", encoding="utf-8") as f:
+                f.write("CRASH\n" + err + "\n")
+        except Exception:
+            pass
+        raise SystemExit(1)
