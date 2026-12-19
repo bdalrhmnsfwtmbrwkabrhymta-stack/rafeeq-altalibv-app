@@ -54,14 +54,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '751'
-      MUTAALIM_VERSION_NAME: '2.8'
+      MUTAALIM_VERSION_CODE: '752'
+      MUTAALIM_VERSION_NAME: '2.9'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.8-lectures-751.apk
-      RELEASE_TAG: lectures-2.8-751-r1
+      APK_NAME: mutaalim-2.9-lectures-752.apk
+      RELEASE_TAG: lectures-2.9-752-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -124,7 +124,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --title 'متعلم 2.8 | المحاضرات + إصلاح الدفعات' \
+            --draft --title 'متعلم 2.9 | المحاضرات + إصلاح الدفعات' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -137,7 +137,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '751'
+      MUTAALIM_VERSION_CODE: '752'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -217,6 +217,8 @@ jobs:
             --notes 'Synthetic guest screenshots from the emulator walk. No app build here.' \
             || echo "release already exists, uploading to it"
           gh release upload "$VISUAL_TAG" walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+          # سجل مشي المحاضرات كمان عشان النتيجة تبقى مقروءة مش مخمّنة
+          gh release upload "$VISUAL_TAG" walk-scan-output/walk_lectures.log --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$VISUAL_TAG" walk-scan-output/*.txt --repo "$GITHUB_REPOSITORY" --clobber 2>/dev/null || true
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
