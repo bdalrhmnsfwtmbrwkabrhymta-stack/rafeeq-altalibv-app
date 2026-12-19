@@ -13,6 +13,7 @@ name: Release only
 # 729: surface the real Kotlin compile error in the job summary and annotations
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
 # 731: print the APK size and sha256 as annotations, and walk the lectures section on the emulator
+# 732: real on-device transcription test (Arabic audio -> text, corrupt audio -> clear failure, tool on the transcript, generated PDF opens)
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -34,14 +35,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '731'
+      MUTAALIM_VERSION_CODE: '732'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-731.apk
-      RELEASE_TAG: lectures-2.3-731-r1
+      APK_NAME: mutaalim-2.3-lectures-732.apk
+      RELEASE_TAG: lectures-2.3-732-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,7 +111,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '731'
+      MUTAALIM_VERSION_CODE: '732'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -142,6 +143,21 @@ jobs:
             python3 tools/walk_scan_courses.py --out walk-scan-output
             # مشي دفعاتي: الشاشات اللي هو طالبها بالملي (hub / اعمل دفعة / ادخل بكود / البحث)
             python3 tools/walk_dofaati.py --out walk-scan-output || true
+            # اختبار حقيقي على الجهاز: صوت عربي حقيقي -> نص فيه نفس الجملة،
+            # وملف تالف -> فشل واضح مش نص مختلق، وأداة على النص، وPDF يتفتح.
+            set +e
+            gradle :app:connectedDebugAndroidTest -PwithX86_64 --stacktrace --no-daemon > /tmp/androidtest.log 2>&1
+            AT=$?
+            echo "androidTest exit=$AT"
+            for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do
+              [ -f "$f" ] || continue
+              for key in TRANSCRIPT CORRUPT TOOL PDF; do
+                grep -o "$key>>>[^<]*" "$f" | head -3 | while IFS= read -r line; do echo "::notice::$line"; done
+              done
+              grep -o '<failure[^>]*message="[^"]*"' "$f" | head -6 | while IFS= read -r line; do echo "::error::$line"; done
+            done
+            grep -E "^e: |FAILURE:" /tmp/androidtest.log | head -10 | while IFS= read -r line; do echo "::error::$line"; done
+            echo "::notice::androidTest exit=$AT"
       - name: Stage only guest screenshots in a separate unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
