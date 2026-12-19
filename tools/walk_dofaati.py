@@ -261,6 +261,32 @@ def walk_lectures(out, log):
                 tap(rec_card["cx"], rec_card["cy"])
                 time.sleep(2.2)
                 log("محاضرات/فرع المحاضرة: %s" % shot(out, "L20_branch"))
+                # شاشة التسجيل نفسها: من كارت «سجل المحاضرة دلوقتي» في الفرع
+                start_card = find(dump_xml(), "سجل المحاضرة دلوقتي")
+                if not start_card:
+                    sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
+                    time.sleep(1.2)
+                    start_card = find(dump_xml(), "سجل المحاضرة دلوقتي")
+                if start_card:
+                    tap(start_card["cx"], start_card["cy"])
+                    time.sleep(2.0)
+                    log("محاضرات/شاشة التسجيل: %s" % shot(out, "L21_record"))
+                    begin = find(dump_xml(), "ابدأ التسجيل")
+                    if begin:
+                        tap(begin["cx"], begin["cy"])
+                        time.sleep(5.0)
+                        log("محاضرات/التسجيل شغال: %s" % shot(out, "L22_recording"))
+                        stop = find(dump_xml(), "ستوب")
+                        if stop:
+                            tap(stop["cx"], stop["cy"])
+                            time.sleep(12.0)
+                            log("محاضرات/المحاضرة المحفوظة: %s" % shot(out, "L23_saved"))
+                        else:
+                            log("محاضرات: زرار «ستوب» مش ظاهر")
+                    else:
+                        log("محاضرات: زرار «ابدأ التسجيل» مش ظاهر")
+                else:
+                    log("محاضرات: كارت «سجل المحاضرة دلوقتي» مش ظاهر في الفرع")
             else:
                 log("محاضرات: كارت «تسجيل المحاضرة» مش ظاهر")
             sh("adb shell input keyevent 4", timeout=30)
