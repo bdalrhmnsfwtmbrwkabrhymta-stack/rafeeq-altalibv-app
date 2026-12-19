@@ -225,6 +225,9 @@ def main():
     log("الرئيسية جاهزة: %s" % ready)
     log("صورة الرئيسية: %s" % shot(args.out, "B00_home"))
 
+    # قسم المحاضرات أول حاجة: مشي الدفعات اللي بعده ممكن يقع، والصور لازم تتاخد
+    walk_lectures(args.out, log)
+
     # 1) كارت «دفعات» من الرئيسية
     xml = dump_xml()
     card = find(xml, "دفعات")
@@ -513,8 +516,6 @@ def main():
         time.sleep(5)
         log("صورة من التاب: %s" % shot(args.out, "B10_dofaati_from_tab"))
         log("اللي ظاهر: %s" % " | ".join([n["label"] for n in nodes(dump_xml())][:18]))
-
-    walk_lectures(args.out, log)
 
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "walk_dofaati.log"), "w", encoding="utf-8") as f:
