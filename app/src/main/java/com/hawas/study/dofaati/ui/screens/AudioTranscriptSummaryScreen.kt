@@ -1771,28 +1771,36 @@ fun LectureRecordScreen(
         busy = true
         errorText = null
         scope.launch {
-            val bytes = withContext(Dispatchers.IO) { recorded.readBytes() }
-            val res = LectureAi(context).transcribe(bytes, "audio/mp4", mode, title.ifBlank { "محاضرة" }, subject.ifBlank { "عام" })
-            busy = false
-            res.onSuccess { transcript ->
-                val id = "lec_" + System.currentTimeMillis()
-                val target = LectureStore.audioFile(context, id)
+            // التسجيل بيتحفظ في الجهاز مهما حصل للتفريغ — الصوت مش بيضيع لو النت
+            // أو حصة الـAI خلصت. التفريغ يتعمل بعدين من شاشة المحاضرة.
+            val id = "lec_" + System.currentTimeMillis()
+            val target = LectureStore.audioFile(context, id)
+            val bytes = withContext(Dispatchers.IO) {
                 runCatching { recorded.copyTo(target, overwrite = true) }
-                val lecture = Lecture(
-                    id = id,
-                    title = title.ifBlank { "محاضرة" },
-                    subject = subject.ifBlank { "عام" },
-                    mode = mode,
-                    transcript = transcript,
-                    createdAtMillis = System.currentTimeMillis(),
-                    audioPath = target.absolutePath
-                )
-                LectureStore.save(context, lecture)
-                runCatching { recorded.delete() }
-                onSaved(lecture)
-            }.onFailure { err ->
-                errorText = err.message ?: "التفريغ فشل. جرّب تاني."
+                runCatching { recorded.readBytes() }.getOrDefault(ByteArray(0))
             }
+            val res = if (bytes.isEmpty()) {
+                Result.failure<Lecture>(IllegalStateException("ملف التسجيل فاضي"))
+            } else {
+                LectureAi(context).transcribe(bytes, "audio/mp4", mode, title.ifBlank { "محاضرة" }, subject.ifBlank { "عام" })
+            }
+            busy = false
+            val lecture = Lecture(
+                id = id,
+                title = title.ifBlank { "محاضرة" },
+                subject = subject.ifBlank { "عام" },
+                mode = mode,
+                transcript = res.getOrNull().orEmpty(),
+                createdAtMillis = System.currentTimeMillis(),
+                audioPath = target.absolutePath
+            )
+            LectureStore.save(context, lecture)
+            runCatching { recorded.delete() }
+            if (res.isFailure) {
+                errorText = "التسجيل اتحفظ على جهازك، بس التفريغ ماحصلش: " +
+                    (res.exceptionOrNull()?.message ?: "جرّب تفرغه بعدين من شاشة المحاضرة.")
+            }
+            onSaved(lecture)
         }
     }
 
@@ -1993,18 +2001,32 @@ fun LectureRecordScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(if (paused) "كمل" else "إيقاف", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.SlateMuted)
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFFA93123),
-                    shadowElevation = 6.dp,
-                    modifier = Modifier
-                        .size(86.dp)
-                        .clickable(enabled = isRecording && !busy) { stopAndTranscribe() }
-                        .testTag("lecture_record_toggle")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(modifier = Modifier.size(24.dp).background(Color.White, RoundedCornerShape(5.dp)))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFFA93123),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .size(86.dp)
+                            .clickable(enabled = !busy) { if (isRecording) stopAndTranscribe() else startRecording() }
+                            .testTag("lecture_record_toggle")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (isRecording) {
+                                Box(modifier = Modifier.size(24.dp).background(Color.White, RoundedCornerShape(5.dp)))
+                            } else {
+                                Icon(Icons.Default.Mic, contentDescription = "ابدأ التسجيل", tint = Color.White, modifier = Modifier.size(34.dp))
+                            }
+                        }
                     }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        if (isRecording) "ستوب" else "ابدأ التسجيل",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.5.sp,
+                        color = DofaatiColors.SlateMuted
+                    )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(
