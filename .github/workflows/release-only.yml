@@ -10,6 +10,7 @@ name: Release only
 # 726: in-app attachment viewer (image/pdf) + lectures section with real audio transcription
 # 727: lectures section reached from the home 'المحاضرات' card + the empty-state 'تسجيل' chip
 # 728: fix Kotlin syntax in the lectures record screen
+# 729: surface the real Kotlin compile error in the job summary and annotations
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -31,14 +32,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '728'
+      MUTAALIM_VERSION_CODE: '729'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-728.apk
-      RELEASE_TAG: lectures-2.3-728-r1
+      APK_NAME: mutaalim-2.3-lectures-729.apk
+      RELEASE_TAG: lectures-2.3-729-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,6 +51,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
+      - name: Surface Kotlin compile errors
+        continue-on-error: true
+        run: |
+          set +e
+          gradle :app:compileDebugKotlin --no-daemon --stacktrace > /tmp/kc.log 2>&1
+          code=$?
+          echo "compile_exit=$code"
+          {
+            echo "### Kotlin compile diagnostics (exit $code)"
+            echo '```'
+            grep -E "^e: " /tmp/kc.log | head -40
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: " /tmp/kc.log | head -20 | while IFS= read -r l; do echo "::error::$l"; done
       - name: Verify barcode decoding on real generated codes
         run: gradle :app:testDebugUnitTest --tests "com.example.studytools.files.BarcodeRealCodeDecodeTest" --tests "com.hawas.study.dofaati.BatchAccessRulesTest" --stacktrace --no-daemon
       - name: Build the sideload release
@@ -92,7 +107,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '728'
+      MUTAALIM_VERSION_CODE: '729'
     steps:
       - uses: actions/checkout@v4
         with:
