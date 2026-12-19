@@ -153,9 +153,10 @@ LECTURE_TOOLS = (
     "كروت من المحاضرة",
     "امتحان من المحاضرة",
     "اسأل المحاضرة",
+    "عزل الضوضاء",
     "قارن بين محاضرتين",
-    "ضغط التسجيل",
-    "تحويل الصيغة",
+    "ضغط المحاضرات",
+    "حول لـ Opus",
 )
 
 
@@ -258,35 +259,24 @@ def walk_lectures(out, log):
                 time.sleep(1.2)
                 rec_card = find(dump_xml(), "تسجيل المحاضرة")
             if rec_card:
+                # كارت «تسجيل المحاضرة» بيفتح شاشة التسجيل نفسها
                 tap(rec_card["cx"], rec_card["cy"])
-                time.sleep(2.2)
-                log("محاضرات/فرع المحاضرة: %s" % shot(out, "L20_branch"))
-                # شاشة التسجيل نفسها: من كارت «سجل المحاضرة دلوقتي» في الفرع
-                start_card = find(dump_xml(), "سجل المحاضرة دلوقتي")
-                if not start_card:
-                    sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
-                    time.sleep(1.2)
-                    start_card = find(dump_xml(), "سجل المحاضرة دلوقتي")
-                if start_card:
-                    tap(start_card["cx"], start_card["cy"])
-                    time.sleep(2.0)
-                    log("محاضرات/شاشة التسجيل: %s" % shot(out, "L21_record"))
-                    begin = find(dump_xml(), "ابدأ التسجيل")
-                    if begin:
-                        tap(begin["cx"], begin["cy"])
-                        time.sleep(5.0)
-                        log("محاضرات/التسجيل شغال: %s" % shot(out, "L22_recording"))
-                        stop = find(dump_xml(), "ستوب")
-                        if stop:
-                            tap(stop["cx"], stop["cy"])
-                            time.sleep(12.0)
-                            log("محاضرات/المحاضرة المحفوظة: %s" % shot(out, "L23_saved"))
-                        else:
-                            log("محاضرات: زرار «ستوب» مش ظاهر")
+                time.sleep(2.4)
+                log("محاضرات/شاشة التسجيل: %s" % shot(out, "L21_record"))
+                begin = find(dump_xml(), "ابدأ التسجيل")
+                if begin:
+                    tap(begin["cx"], begin["cy"])
+                    time.sleep(5.0)
+                    log("محاضرات/التسجيل شغال: %s" % shot(out, "L22_recording"))
+                    stop = find(dump_xml(), "ستوب")
+                    if stop:
+                        tap(stop["cx"], stop["cy"])
+                        time.sleep(14.0)
+                        log("محاضرات/المحاضرة المحفوظة: %s" % shot(out, "L23_saved"))
                     else:
-                        log("محاضرات: زرار «ابدأ التسجيل» مش ظاهر")
+                        log("محاضرات: زرار «ستوب» مش ظاهر")
                 else:
-                    log("محاضرات: كارت «سجل المحاضرة دلوقتي» مش ظاهر في الفرع")
+                    log("محاضرات: زرار «ابدأ التسجيل» مش ظاهر")
             else:
                 log("محاضرات: كارت «تسجيل المحاضرة» مش ظاهر")
             sh("adb shell input keyevent 4", timeout=30)
@@ -295,7 +285,7 @@ def walk_lectures(out, log):
         # أدوات الملفات على ملف صوت حقيقي: ضغط + تحويل، مع صورة للنتيجة
         sh("adb push app/src/androidTest/assets/mux_sound.m4a /sdcard/Download/mutaalim_test_audio.m4a", timeout=120)
         sh("adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/mutaalim_test_audio.m4a", timeout=60)
-        for tool_name, tag in (("ضغط التسجيل", "L41_compress"), ("تحويل الصيغة", "L43_convert")):
+        for tool_name, tag in (("ضغط المحاضرات", "L41_compress"), ("حول لـ Opus", "L43_convert")):
             if not open_lectures_section(out, log):
                 break
             card = find(dump_xml(), tool_name)
