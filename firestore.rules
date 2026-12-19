@@ -240,7 +240,7 @@ service cloud.firestore {
              (!('attachmentPreviewBase64' in data) || data.attachmentPreviewBase64 == null ||
                (data.attachmentPreviewBase64 is string &&
                  ((data.attachmentType == 'AUDIO' && data.attachmentPreviewBase64.size() <= 700000) ||
-                  (data.attachmentType != 'AUDIO' && data.attachmentPreviewBase64.size() <= 180000)))) &&
+                  (data.attachmentType != 'AUDIO' && data.attachmentPreviewBase64.size() <= 700000)))) &&
              (!('attachmentUrl' in data) || data.attachmentUrl == null || (data.attachmentUrl is string && data.attachmentUrl.size() <= 500)) &&
              (data.text.size() > 0 || data.attachmentType != 'NONE') &&
              isValidTimestamp(data.createdAt) &&
