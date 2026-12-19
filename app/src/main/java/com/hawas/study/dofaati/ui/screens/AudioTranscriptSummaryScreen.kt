@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.FormatListBulleted
@@ -944,7 +946,14 @@ private sealed interface LectureNav {
     data object Home : LectureNav
     data class Tool(val tool: LectureTool) : LectureNav
     data class Branch(val tool: LectureTool?) : LectureNav
-    data class Record(val title: String, val subject: String, val mode: String) : LectureNav
+    data class RecordSetup(val title: String, val subject: String, val mode: String, val language: String) : LectureNav
+    data class Record(
+        val title: String,
+        val subject: String,
+        val mode: String,
+        val language: String,
+        val place: String
+    ) : LectureNav
     data class Detail(val lectureId: String, val tool: LectureTool?) : LectureNav
     data object Compare : LectureNav
     data object Noise : LectureNav
@@ -981,10 +990,23 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
         is LectureNav.Branch -> LectureBranchScreen(
             tool = current.tool,
             onBack = { nav = LectureNav.Home },
-            onRecord = { title, subject, mode -> nav = LectureNav.Record(title, subject, mode) },
+            onRecord = { title, subject, mode, language ->
+                nav = LectureNav.RecordSetup(title, subject, mode, language)
+            },
             onSaved = { lecture ->
                 refresh()
                 nav = LectureNav.Detail(lecture.id, current.tool)
+            }
+        )
+
+        is LectureNav.RecordSetup -> LectureRecordSetupScreen(
+            title = current.title,
+            subject = current.subject,
+            mode = current.mode,
+            language = current.language,
+            onBack = { nav = LectureNav.Branch(null) },
+            onStart = { place, chosenLanguage ->
+                nav = LectureNav.Record(current.title, current.subject, current.mode, chosenLanguage, place)
             }
         )
 
@@ -992,6 +1014,8 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
             title = current.title,
             subject = current.subject,
             mode = current.mode,
+            language = current.language,
+            place = current.place,
             onBack = { nav = LectureNav.Branch(null) },
             onSaved = { lecture ->
                 refresh()
@@ -1274,7 +1298,7 @@ private fun LecturePickScreen(
 fun LectureBranchScreen(
     tool: LectureTool?,
     onBack: () -> Unit,
-    onRecord: (String, String, String) -> Unit,
+    onRecord: (String, String, String, String) -> Unit,
     onSaved: (Lecture) -> Unit
 ) {
     val context = LocalContext.current
@@ -1372,16 +1396,19 @@ fun LectureBranchScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(LectureColors.BgTop)
+                .background(Color(0xFFFDFBF6))
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .testTag("lecture_branch_header"),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LectureSquareButton(
+            Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                onBack,
-                "lecture_branch_back",
-                tint = LectureColors.TealDark
+                contentDescription = "رجوع",
+                tint = Color(0xFF1F262C),
+                modifier = Modifier
+                    .size(26.dp)
+                    .clickable { onBack() }
+                    .testTag("lecture_branch_back")
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
@@ -1389,7 +1416,7 @@ fun LectureBranchScreen(
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
-                color = LectureColors.TealDark
+                color = Color(0xFF1F262C)
             )
             Spacer(modifier = Modifier.weight(1f))
             Box(
@@ -1410,7 +1437,20 @@ fun LectureBranchScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                LectureCardBox(containerColor = Color(0xFFE7EDF9), testTag = "lecture_branch_hero") {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xFFE7EDF9),
+                    modifier = Modifier.fillMaxWidth().testTag("lecture_branch_hero")
+                ) {
+                  Box {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = (-44).dp, y = 54.dp)
+                            .size(160.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFD3E0F7))
+                    )
                     Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.End) {
                         // رسمة المرجع: موجة صوت + أسطر + سهم
                         Row(
@@ -1444,7 +1484,7 @@ fun LectureBranchScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            "كلام الدكتور ← نص تذاكر منه",
+                            "كلام الدكتور — نص تذاكر منه",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
@@ -1461,6 +1501,7 @@ fun LectureBranchScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+                  }
                 }
             }
             item {
@@ -1469,6 +1510,14 @@ fun LectureBranchScreen(
                         OutlinedTextField(
                             value = subject, onValueChange = { subject = it },
                             label = { Text("المادة — مثال: أحياء", fontFamily = ReadexProFontFamily) },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.MenuBook,
+                                    contentDescription = null,
+                                    tint = LectureColors.Muted,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth().testTag("lecture_subject_input"),
                             singleLine = true
                         )
@@ -1478,15 +1527,26 @@ fun LectureBranchScreen(
             item {
                 LectureCardBox {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "طريقة التفريغ",
-                            fontFamily = ReadexProFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = LectureColors.Ink,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = null,
+                                tint = LectureColors.Muted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                "طريقة التفريغ",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1514,41 +1574,16 @@ fun LectureBranchScreen(
                 }
             }
             item {
-                LectureCardBox {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            "لغة المحاضرة",
-                            fontFamily = ReadexProFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = LectureColors.Ink,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf("عربي", "إنجليزي", "عربي+إنجليزي").forEach { option ->
-                                LecturePill(
-                                    text = option,
-                                    selected = language == option,
-                                    onClick = { language = option },
-                                    testTag = "lecture_lang_$option",
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            item {
                 LectureCardBox(testTag = "lecture_ready_card") {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LectureIconSquare(Icons.Default.FactCheck, LectureColors.GreenSoft, LectureColors.Green)
+                        Surface(shape = CircleShape, color = LectureColors.GreenSoft, modifier = Modifier.size(40.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Bolt, contentDescription = null, tint = LectureColors.Green, modifier = Modifier.size(20.dp))
+                            }
+                        }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                             Text(
@@ -1602,7 +1637,7 @@ fun LectureBranchScreen(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(CircleShape)
                                 .background(Color(0xFFE6F1EB)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1641,12 +1676,12 @@ fun LectureBranchScreen(
                 }
             }
             item {
-                LectureCardBox(onClick = { onRecord(title, subject, mode) }, testTag = "lecture_start_record") {
+                LectureCardBox(onClick = { onRecord(title, subject, mode, language) }, testTag = "lecture_start_record") {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(shape = RoundedCornerShape(18.dp), color = LectureColors.Maroon, modifier = Modifier.size(56.dp)) {
+                        Surface(shape = CircleShape, color = Color(0xFFB12D44), modifier = Modifier.size(56.dp)) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
                             }
@@ -1824,10 +1859,333 @@ fun LectureBranchScreen(
 }
 
 @Composable
+fun LectureRecordSetupScreen(
+    title: String,
+    subject: String,
+    mode: String,
+    language: String,
+    onBack: () -> Unit,
+    onStart: (String, String) -> Unit
+) {
+    val context = LocalContext.current
+    var chosenLanguage by remember { mutableStateOf(language) }
+    var place by remember { mutableStateOf("مدرج أو قاعة") }
+    var dictate by remember { mutableStateOf(false) }
+    var micBlocked by remember { mutableStateOf(false) }
+    var pendingStart by remember { mutableStateOf(false) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            micBlocked = false
+            if (pendingStart) {
+                pendingStart = false
+                onStart(place, chosenLanguage)
+            }
+        } else {
+            pendingStart = false
+            micBlocked = true
+        }
+    }
+
+    fun begin() {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            onStart(place, chosenLanguage)
+        } else {
+            pendingStart = true
+            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LectureColors.Bg)
+            .testTag("lecture_record_setup")
+    ) {
+        LectureHeader(
+            title = "سجل المحاضرة",
+            subtitle = "جودة عالية، وبيكمل والشاشة مقفولة",
+            onNavigateBack = onBack,
+            testTag = "lecture_setup_header",
+            warm = true
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFFCF3CC), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(shape = RoundedCornerShape(50), color = Color(0xFFEA9F44)) {
+                        Text(
+                            "رقي",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text(
+                            "إنت في الخطة المجانية",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color(0xFF7A4E10),
+                            textAlign = TextAlign.End
+                        )
+                        Text(
+                            "رقي لخطة مدفوعة عشان تسجل محاضراتك وتتكتب وهي بتتنقل",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.5.sp,
+                            color = Color(0xFF7A4E10),
+                            textAlign = TextAlign.End
+                        )
+                    }
+                }
+            }
+            Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFFB12D44), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.2f), modifier = Modifier.size(58.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text(
+                            "سجل محاضراتك كاملة",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = Color.White,
+                            textAlign = TextAlign.End
+                        )
+                        Text("🔒 بيكمل والشاشة مقفولة", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = Color.White.copy(alpha = 0.95f), textAlign = TextAlign.End)
+                        Text("🎙 بيقرّب صوت الدكتور لو بعيد", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = Color.White.copy(alpha = 0.95f), textAlign = TextAlign.End)
+                        Text("💾 بيتحفظ في شغانك ومكتبتك", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = Color.White.copy(alpha = 0.95f), textAlign = TextAlign.End)
+                    }
+                }
+            }
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.AccessTime, contentDescription = null, tint = LectureColors.Muted, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("اسم المحاضرة", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = LectureColors.Muted, textAlign = TextAlign.End)
+                        Text(title, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = LectureColors.Ink, textAlign = TextAlign.End)
+                    }
+                }
+            }
+            Text(
+                "مكان التسجيل",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = LectureColors.Ink,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LecturePlaceCard(
+                    label = "سكني أو معمل",
+                    hint = "المعيد قريب منك",
+                    emoji = "🧑‍🏫",
+                    selected = place == "سكني أو معمل",
+                    onClick = { place = "سكني أو معمل" },
+                    modifier = Modifier.weight(1f)
+                )
+                LecturePlaceCard(
+                    label = "مدرج أو قاعة",
+                    hint = "الدكتور بعيد — بيقرّب صوته",
+                    emoji = "🏛",
+                    selected = place == "مدرج أو قاعة",
+                    onClick = { place = "مدرج أو قاعة" },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFE6F1EB), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Mic, contentDescription = null, tint = Color(0xFF1E6B4F), modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        "مايك الموبايل — حطه ناحية الدكتور",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = Color(0xFF1E6B4F),
+                        textAlign = TextAlign.End
+                    )
+                }
+            }
+            LectureCardBox(testTag = "lecture_setup_language") {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "لغة المحاضرة",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = LectureColors.Ink,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("عربي", "إنجليزي", "عربي+إنجليزي").forEach { option ->
+                            LecturePill(
+                                text = option,
+                                selected = chosenLanguage == option,
+                                onClick = { chosenLanguage = option },
+                                testTag = "lecture_setup_lang_$option",
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+            LectureCardBox(testTag = "lecture_setup_dictate") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Switch(
+                        checked = dictate,
+                        onCheckedChange = { dictate = it },
+                        modifier = Modifier.testTag("lecture_setup_dictate_switch")
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text(
+                            "اكتب الكلام وهو بيتقال",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = LectureColors.Ink,
+                            textAlign = TextAlign.End
+                        )
+                        Text(
+                            "على موبايلك من غير نت — يظهر كل حوالي ١٠ ثانية. مقفول افتراضيًا لأنه بيستهلك من حصة Gemini اليومية (٢٠ طلب فري تير).",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.sp,
+                            color = LectureColors.Muted,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                }
+            }
+            LectureCardBox {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "عشان أحسن صوت",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = LectureColors.Ink,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    listOf(
+                        "اقعد قريب من الدكتور على قد ما تقدر، وسيب الموبايل على الترابيزة.",
+                        "ما تحطش الموبايل في جيبك أو تحت كشك — المايك لازم يبقى مكشوف.",
+                        "تقدر تقفل الشاشة وتكمل — إشعار التسجيل هيفضل فوق.",
+                        "دوس النجمة لما الدكتور يقول «ده مهم» وهتلاقيها في الكلام المكتوب."
+                    ).forEach { line ->
+                        Text(
+                            "• $line",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.5.sp,
+                            color = LectureColors.Muted,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            if (micBlocked) {
+                Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFFDECEC), modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "إذن المايك مقفول، فمش هقدر أسجل. افتح إعدادات التطبيق واسمح بالميكروفون وبعدها دوس «ابدأ التسجيل» تاني.",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = Color(0xFF991B1B),
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.padding(14.dp).fillMaxWidth()
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFFA93123),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { begin() }
+                    .testTag("lecture_setup_start")
+            ) {
+                Text(
+                    "ابدأ التسجيل",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LecturePlaceCard(
+    label: String,
+    hint: String,
+    emoji: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) Color(0xFFFDECEC) else Color.White,
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) Color(0xFFA93123) else LectureColors.Border),
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(emoji, fontSize = 22.sp)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(label, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = LectureColors.Ink, textAlign = TextAlign.Center)
+            Text(hint, fontFamily = ReadexProFontFamily, fontSize = 10.5.sp, color = LectureColors.Muted, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
 fun LectureRecordScreen(
     title: String,
     subject: String,
     mode: String,
+    language: String = "عربي",
+    place: String = "مدرج أو قاعة",
     onBack: () -> Unit,
     onSaved: (Lecture) -> Unit
 ) {
@@ -1907,7 +2265,25 @@ fun LectureRecordScreen(
         }
     }
 
+    var pendingStart by remember { mutableStateOf(false) }
+    var micBlocked by remember { mutableStateOf(false) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            micBlocked = false
+            pendingStart = true
+        } else {
+            micBlocked = true
+        }
+    }
+
     fun startRecording() {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            return
+        }
         val out = File(context.cacheDir, "lecture_rec.m4a")
         runCatching { out.delete() }
         val ok = runCatching {
@@ -1933,7 +2309,19 @@ fun LectureRecordScreen(
             // وده الطريق المتاح مع MediaRecorder (مفيش audio session id نوصله منه).
             true
         }.getOrDefault(false)
-        if (!ok) errorText = "مش قادر أبدأ التسجيل. اتأكد من إذن المايك."
+        if (!ok) errorText = "مش قادر أبدأ التسجيل. اتأكد من إذن المايك من إعدادات التطبيق."
+    }
+
+    LaunchedEffect(pendingStart) {
+        if (pendingStart) {
+            pendingStart = false
+            startRecording()
+        }
+    }
+
+    // جاي من شاشة الإعداد: الإذن اتأكد هناك والتسجيل يبدأ على طول
+    LaunchedEffect(Unit) {
+        if (!isRecording && !busy) startRecording()
     }
 
     fun togglePause() {
@@ -1967,7 +2355,7 @@ fun LectureRecordScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // كارت التسجيل العنّابي (زي المرجع)
-            Surface(shape = RoundedCornerShape(22.dp), color = LectureColors.Maroon, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFFB12D44), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1988,7 +2376,7 @@ fun LectureRecordScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(shape = RoundedCornerShape(12.dp), color = Color.White.copy(alpha = 0.18f)) {
                             Text(
-                                "مدرج 🏛",
+                                place,
                                 color = Color.White,
                                 fontFamily = ReadexProFontFamily,
                                 fontSize = 11.sp,
@@ -2079,7 +2467,46 @@ fun LectureRecordScreen(
                 }
             }
 
-            // الشريط السفلي: إيقاف مؤقت / ستوب / مهم
+            if (micBlocked) {
+                Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFFDECEC), modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(14.dp), horizontalAlignment = Alignment.End) {
+                        Text(
+                            "إذن المايك مقفول، فمش قادر أسجل. افتح إعدادات التطبيق واسمح بالميكروفون.",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 12.5.sp,
+                            color = Color(0xFF991B1B),
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFF991B1B),
+                            modifier = Modifier.clickable {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(
+                                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            android.net.Uri.parse("package:" + context.packageName)
+                                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            }
+                        ) {
+                            Text(
+                                "افتح الإعدادات",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // الشريط السفلي: مهم / ستوب / إيقاف (زي المرجع: إيقاف شمال، ستوب في النص، مهم يمين)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2090,19 +2517,26 @@ fun LectureRecordScreen(
                         shape = CircleShape,
                         color = Color.White,
                         shadowElevation = 1.dp,
-                        modifier = Modifier.size(54.dp).clickable(enabled = isRecording && !busy) { togglePause() }
+                        modifier = Modifier.size(54.dp).clickable(enabled = isRecording) {
+                            marks.add(seconds)
+                        }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                contentDescription = if (paused) "كمل" else "إيقاف مؤقت",
-                                tint = DofaatiColors.NavyInk,
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "مهم",
+                                tint = Color(0xFFF59E0B),
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(if (paused) "كمل" else "إيقاف", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.SlateMuted)
+                    Text(
+                        if (marks.isEmpty()) "مهم" else "مهم (${marks.size})",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 11.sp,
+                        color = DofaatiColors.SlateMuted
+                    )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(
@@ -2136,26 +2570,19 @@ fun LectureRecordScreen(
                         shape = CircleShape,
                         color = Color.White,
                         shadowElevation = 1.dp,
-                        modifier = Modifier.size(54.dp).clickable(enabled = isRecording) {
-                            marks.add(seconds)
-                        }
+                        modifier = Modifier.size(54.dp).clickable(enabled = isRecording && !busy) { togglePause() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = "مهم",
-                                tint = Color(0xFFF59E0B),
+                                imageVector = if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (paused) "كمل" else "إيقاف مؤقت",
+                                tint = DofaatiColors.NavyInk,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        if (marks.isEmpty()) "مهم" else "مهم (${marks.size})",
-                        fontFamily = ReadexProFontFamily,
-                        fontSize = 11.sp,
-                        color = DofaatiColors.SlateMuted
-                    )
+                    Text(if (paused) "كمل" else "إيقاف", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.SlateMuted)
                 }
             }
         }
