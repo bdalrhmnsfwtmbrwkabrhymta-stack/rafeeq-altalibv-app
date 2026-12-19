@@ -122,7 +122,42 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         myRequestJob = viewModelScope.launch {
             cloud.observeMyRequest(batchId)
                 .catch { emit(null) }
-                .collect { request -> _myRequestStatus.value = request?.status }
+                .collect { request ->
+                    _myRequestStatus.value = request?.status
+                    // أول ما المشرف يوافق: العضوية بتتعمل على السيرفر والدفعة بتتفتح لوحدها.
+                    if (request?.status == "APPROVED") completeMembershipIfApproved(batchId)
+                }
+        }
+    }
+
+    /**
+     * بعد موافقة المشرف بس: بيكمّل العضوية على السيرفر (القواعد بتسمح بيها للحالة APPROVED)،
+     * وبيسجّل الدفعة كدفعة عضو فيها على الجهاز، عشان تبان في «دفعاتي» والشات يفتح.
+     */
+    private fun completeMembershipIfApproved(batchId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (runCatching { cloud.isMemberOnce(batchId) }.getOrDefault(false)) return@launch
+            val name = _currentUserName.value.trim().ifBlank { "طالب" }
+            val joined = cloud.ensureMembership(
+                batchId = batchId,
+                displayName = name,
+                gradeYear = "الصف الثالث الثانوي"
+            )
+            if (joined.isFailure) return@launch
+            val batch = allBatches.value.firstOrNull { it.id == batchId } ?: return@launch
+            localStore.saveJoinedBatch(
+                batch,
+                DofaatiBatchMember(
+                    id = "mem_cloud_$batchId",
+                    batchId = batchId,
+                    name = name,
+                    roleLabel = "عضو",
+                    isAdmin = false
+                )
+            )
+            localStore.deleteJoinRequest("req_cloud_$batchId")
+            _activeBatchId.value = batchId
+            setBanner("تمت الموافقة على طلبك — دخلت دفعة «${batch.name}».")
         }
     }
 
