@@ -32,7 +32,9 @@ data class CloudBatch(
     /** مفتاح «الطلبات تتدقق قبل الدخول» — الافتراضي إنه مطلوب. */
     val approvalRequired: Boolean = true,
     /** أسماء المواد وقت الإنشاء، عشان العضو الجديد يشوفها على جهازه. */
-    val subjectNames: List<String> = emptyList()
+    val subjectNames: List<String> = emptyList(),
+    /** صورة الدفعة (base64 مضغوط) — اختيارية. */
+    val imageBase64: String = ""
 )
 
 /** طلب انضمام بحالته على السيرفر: PENDING أو APPROVED أو REJECTED. */
@@ -120,7 +122,8 @@ class DofaatiBatchesCloudRepository(
         gradeYear: String,
         displayName: String,
         approvalRequired: Boolean = true,
-        subjectNames: List<String> = emptyList()
+        subjectNames: List<String> = emptyList(),
+        imageBase64: String = ""
     ): Result<String> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
@@ -157,7 +160,7 @@ class DofaatiBatchesCloudRepository(
             val extendedPayload = cohortPayload + mapOf(
                 "approvalRequired" to approvalRequired,
                 "subjectNames" to subjectNames.take(20)
-            )
+            ) + (if (imageBase64.isNotBlank()) mapOf("imageBase64" to imageBase64) else emptyMap())
             try {
                 fs.collection("cohorts").document(batchId).set(extendedPayload).await()
             } catch (e: CancellationException) {
@@ -253,7 +256,11 @@ class DofaatiBatchesCloudRepository(
                 ?.filter { it.isNotBlank() }
                 ?: emptyList()
             Result.success(
-                batch.copy(approvalRequired = approvalRequired, subjectNames = subjectNames)
+                batch.copy(
+                    approvalRequired = approvalRequired,
+                    subjectNames = subjectNames,
+                    imageBase64 = cohortSnap.getString("imageBase64").orEmpty()
+                )
             )
         } catch (e: CancellationException) {
             throw e
@@ -438,6 +445,40 @@ class DofaatiBatchesCloudRepository(
             creatorName = getString("creatorName").orEmpty(),
             studentsCount = (getLong("studentsCount") ?: 0L).toInt()
         )
+    }
+
+    /** صورة الدفعة: بتتكتب على مستند الدفعة (المشرف/المالك بس، والقواعد هي اللي بتمنع غيره). */
+    suspend fun updateBatchImage(batchId: String, imageBase64: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val fs = firestore ?: return@withContext Result.failure(
+                IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
+            )
+            val path = "cohorts/$batchId"
+            try {
+                requireUid()
+                fs.collection("cohorts").document(batchId).update(
+                    mapOf(
+                        "imageBase64" to imageBase64,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.UPDATE, path)
+                Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
+            }
+        }
+
+    /** صورة الدفعة لحظيًا: أول ما تتغير على السيرفر بتظهر على كل الأجهزة. */
+    fun observeBatchImage(batchId: String): Flow<String> {
+        val db = firestore ?: return kotlinx.coroutines.flow.flowOf("")
+        if (batchId.isBlank()) return kotlinx.coroutines.flow.flowOf("")
+        return db.collection("cohorts").document(batchId)
+            .snapshots()
+            .map { snap -> snap.getString("imageBase64").orEmpty() }
+            .catch { emit("") }
     }
 
     private fun DocumentSnapshot.toCloudRequest(): CloudJoinRequest? {
