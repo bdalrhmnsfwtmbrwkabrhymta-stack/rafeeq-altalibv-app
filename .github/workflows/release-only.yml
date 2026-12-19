@@ -23,6 +23,7 @@ name: Release only
 # 739: read the test report with run-as, and the lectures walk re-opens the section for every tool
 # 740: lecture PDF opens inside the app, and the on-device test seeds a demo lecture so the walk can prove it with pixels
 # 741: read the test output from logcat and list the lecture store so the seeded lecture mystery is settled
+# 742: upload the raw instrument log as a release asset (annotations are capped, files are not)
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -44,14 +45,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '741'
+      MUTAALIM_VERSION_CODE: '742'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-741.apk
-      RELEASE_TAG: lectures-2.3-741-r1
+      APK_NAME: mutaalim-2.3-lectures-742.apk
+      RELEASE_TAG: lectures-2.3-742-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,7 +128,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '741'
+      MUTAALIM_VERSION_CODE: '742'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -171,6 +172,9 @@ jobs:
             grep -E "OK \(|FAILURES|Tests run|INSTRUMENTATION_FAILED|shortMsg|Process crashed" /tmp/instr.log | head -10 | sed "s/^/::notice::INSTR /"
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt 2>/dev/null | tr -d "\r" > /tmp/instr_report.txt; echo "::notice::report lines=$(wc -l < /tmp/instr_report.txt)"
             head -45 /tmp/instr_report.txt | sed "s/^/::notice::R /"
+            cp /tmp/instr.log walk-scan-output/instr_log.txt 2>/dev/null; echo "::notice::copied instr log $?"
+            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp ls -la files 2>&1 | head -8 | sed "s/^/::notice::FILES /"
+            adb logcat -d | grep -a "TRANSCRIPT>>>" | head -3 | sed "s/^/::notice::LOG /"
             adb logcat -d | grep -a "TRANSCRIPT>>>\|TOOL>>>\|MEDIA>>>\|SEED>>>\|PDF>>>\|TEST>>>" | head -14 | sed "s/^/::notice::LOG /"
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp ls -la files/lectures 2>&1 | head -6 | sed "s/^/::notice::LEC /"
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt 2>&1 | head -6 | sed "s/^/::notice::RERR /"
@@ -199,6 +203,7 @@ jobs:
             --notes 'Synthetic guest screenshots from the emulator walk. No app build here.' \
             || echo "release already exists, uploading to it"
           gh release upload "$VISUAL_TAG" walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$VISUAL_TAG" walk-scan-output/*.txt --repo "$GITHUB_REPOSITORY" --clobber 2>/dev/null || true
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
 # 703 rerun trigger (barcode tools and courses)
