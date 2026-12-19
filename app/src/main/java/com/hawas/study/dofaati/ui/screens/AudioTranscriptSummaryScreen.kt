@@ -1120,7 +1120,7 @@ private fun LecturesHomeScreen(
                             .padding(horizontal = 14.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LectureIconSquare(Icons.Default.GraphicEq, LectureBlue.Primary, Color.White, size = 56.dp, iconSize = 28.dp)
+                        LectureIconSquare(Icons.Default.GraphicEq, LectureBlue.Primary, Color.White, size = 62.dp, iconSize = 30.dp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                             Text(
@@ -1142,7 +1142,7 @@ private fun LecturesHomeScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Surface(shape = CircleShape, color = LectureBlue.Primary, modifier = Modifier.size(52.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
                             }
                         }
                     }
