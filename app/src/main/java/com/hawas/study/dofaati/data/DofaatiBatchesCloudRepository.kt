@@ -181,12 +181,19 @@ class DofaatiBatchesCloudRepository(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // لو السيرفر لسه على نسخة قديمة من القواعد، بنكتب الحقول الأساسية بس
-                // عشان المستخدم ما يتقفلش، والدفعة بتبقى «موافقة مطلوبة» زي القديم.
-                if (CloudErrorMessages.isPermissionDenied(e.message)) {
+                // القواعد القديمة ممكن ترفض حقول إضافية (زي الصورة). بننزل بالكتابة
+                // خطوة خطوة: كل الحقول → كل الحقول من غير الصورة → الحقول الأساسية بس.
+                // المهم إن الدفعة نفسها تتعمل من أي حساب مهما كانت نسخة القواعد.
+                if (!CloudErrorMessages.isPermissionDenied(e.message)) throw e
+                val withoutImage = cohortPayload + mapOf(
+                    "approvalRequired" to approvalRequired,
+                    "subjectNames" to subjectNames.take(20)
+                )
+                val stepped = runCatching {
+                    fs.collection("cohorts").document(batchId).set(withoutImage).await()
+                }
+                if (stepped.isFailure) {
                     fs.collection("cohorts").document(batchId).set(cohortPayload).await()
-                } else {
-                    throw e
                 }
             }
 
