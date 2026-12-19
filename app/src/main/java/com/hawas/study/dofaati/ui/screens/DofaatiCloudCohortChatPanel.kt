@@ -431,6 +431,27 @@ private fun SignedInCloudCohortChatContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    val roomImage = rooms.firstOrNull { it.cohortId == activeCohortId }?.imageBase64.orEmpty()
+                    val roomBitmap = remember(roomImage) {
+                        runCatching {
+                            if (roomImage.isBlank()) null else {
+                                val bytes = android.util.Base64.decode(roomImage, android.util.Base64.DEFAULT)
+                                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            }
+                        }.getOrNull()
+                    }
+                    if (roomBitmap != null) {
+                        Image(
+                            bitmap = roomBitmap.asImageBitmap(),
+                            contentDescription = "صورة الدفعة",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .testTag("chat_batch_image")
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = rooms.firstOrNull { it.cohortId == activeCohortId }?.title ?: activeRoomTitle,
