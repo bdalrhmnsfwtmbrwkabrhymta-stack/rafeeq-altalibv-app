@@ -1620,15 +1620,18 @@ fun LectureDetailScreen(
     var errorText by remember { mutableStateOf<String?>(null) }
     var askText by remember { mutableStateOf("") }
 
+    var pdfPreview by remember { mutableStateOf<File?>(null) }
+
     fun runTool(tool: LectureTool, extra: String = "") {
         if (busy) return
         if (tool == LectureTool.PDF) {
             val saved = exportLecturePdf(context, lecture)
-            Toast.makeText(
-                context,
-                if (saved != null) "الـPDF اتحفظ في: ${saved.absolutePath}" else "مش قادر أعمل PDF",
-                Toast.LENGTH_LONG
-            ).show()
+            if (saved != null) {
+                // بنفتح الملف جوه التطبيق فورًا بدل ما نقوله «اتحفظ في مسار»
+                pdfPreview = saved
+            } else {
+                Toast.makeText(context, "مش قادر أعمل PDF", Toast.LENGTH_LONG).show()
+            }
             return
         }
         if (tool == LectureTool.COMPARE) {
@@ -1668,6 +1671,13 @@ fun LectureDetailScreen(
             .background(DofaatiColors.Background)
             .testTag("lecture_detail")
     ) {
+        pdfPreview?.let { file ->
+            CloudAttachmentViewerDialog(
+                bytes = runCatching { file.readBytes() }.getOrDefault(ByteArray(0)),
+                fileName = file.name,
+                onClose = { pdfPreview = null }
+            )
+        }
         DofaatiRoyalBlueHeader(title = lecture.title, onNavigateBack = onBack, testTag = "lecture_detail_header")
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
