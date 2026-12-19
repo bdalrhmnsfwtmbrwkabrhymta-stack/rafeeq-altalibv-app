@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة شفافة تمامًا: شاشة نظام أندرويد 12 تبقى لون الخلفية بس،
+     فما فيش شكل بيقطع الصورة اللي بعدها. الشرارة بتيجي مع الصورة نفسها بالحجم الكامل. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#00000000" />
+</shape>

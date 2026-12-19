@@ -1,0 +1,366 @@
+package com.hawas.study.dofaati.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ui.theme.ReadexProFontFamily
+import com.hawas.study.dofaati.DofaatiViewModel
+import com.hawas.study.dofaati.data.CloudBatch
+import com.hawas.study.dofaati.ui.theme.DofaatiColors
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+
+/**
+ * البحث عن دفعة بالاسم أو الكود. البيانات بتيجي من فهرس البحث على السيرفر،
+ * والحالة (مستني الموافقة / مرفوض / عضو) بتيجي من حالة الطلب على السيرفر،
+ * مش من تخمين على الجهاز. المحتوى نفسه مقفول بالقواعد لحد الموافقة.
+ */
+@Composable
+fun DofaatiBatchSearchScreen(
+    viewModel: DofaatiViewModel,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onBack: () -> Unit,
+    onOpenBatch: (String) -> Unit
+) {
+    val cloud = viewModel.cloud
+    val signedIn = cloud.isSignedIn
+    val myName by viewModel.currentUserName.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+
+    var notice by remember { mutableStateOf<String?>(null) }
+    var noticeIsError by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var statuses by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val focusRequester = remember { FocusRequester() }
+
+    val resultsFlow = remember(query, signedIn) {
+        if (signedIn) cloud.searchByName(query) else flowOf(emptyList())
+    }
+    val results by resultsFlow.collectAsStateWithLifecycle(initialValue = emptyList<CloudBatch>())
+
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
+    // حالة كل نتيجة من السيرفر: MEMBER أو PENDING أو APPROVED أو REJECTED أو NONE
+    LaunchedEffect(results.map { it.batchId }, signedIn) {
+        if (!signedIn) return@LaunchedEffect
+        val map = mutableMapOf<String, String>()
+        results.forEach { batch ->
+            map[batch.batchId] = if (cloud.isMemberOnce(batch.batchId)) {
+                "MEMBER"
+            } else {
+                cloud.getMyRequestOnce(batch.batchId)?.status ?: "NONE"
+            }
+        }
+        statuses = map
+    }
+
+    fun openOrExplain(batch: CloudBatch) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                val state = if (cloud.isMemberOnce(batch.batchId)) "MEMBER" else cloud.getMyRequestOnce(batch.batchId)?.status ?: "NONE"
+                when (state) {
+                    "MEMBER" -> {
+                        notice = null
+                        onOpenBatch(batch.batchId)
+                    }
+                    "APPROVED" -> {
+                        cloud.ensureMembership(batch.batchId, myName, batch.gradeYear)
+                        noticeIsError = false
+                        notice = "طلبك في «${batch.title}» اتعمد. جاري فتح الدفعة."
+                        onOpenBatch(batch.batchId)
+                    }
+                    "PENDING" -> {
+                        noticeIsError = false
+                        notice = "طلبك في «${batch.title}» لسه عند المشرف. المحتوى بيفتح بعد موافقته."
+                    }
+                    "REJECTED" -> {
+                        noticeIsError = true
+                        notice = "المشرف رفض طلبك في «${batch.title}»، فمش هتقدر تشوف محتواها."
+                    }
+                    else -> {
+                        val res = cloud.requestJoin(batch.batchId, myName)
+                        if (res.isSuccess) {
+                            statuses = statuses + (batch.batchId to "PENDING")
+                            noticeIsError = false
+                            notice = "بعتنالك طلب انضمام لـ«${batch.title}». استنى موافقة المشرف قبل ما يفتح المحتوى."
+                        } else {
+                            noticeIsError = true
+                            notice = res.exceptionOrNull()?.message ?: "مش قادر أبعت الطلب دلوقتي. جرّب تاني."
+                        }
+                    }
+                }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DofaatiColors.Background)
+            .testTag("dofaati_batch_search_screen")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                .background(DofaatiColors.HeroGradient)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 22.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "رجوع",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Text(
+                        text = "ابحث عن دفعة",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        color = Color.White
+                    )
+                }
+                Text(
+                    text = "اكتب اسم الدفعة أو كودها",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = Color.White,
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = DofaatiColors.RoyalBlue,
+                    modifier = Modifier.size(20.dp)
+                )
+                Box(modifier = Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = "اسم الدفعة",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 14.sp,
+                            color = DofaatiColors.SlateMuted
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        textStyle = TextStyle(
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 15.sp,
+                            color = DofaatiColors.NavyInk
+                        ),
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                            .testTag("batch_search_input")
+                    )
+                }
+            }
+        }
+
+        notice?.let { text ->
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (noticeIsError) Color(0xFFFDECEC) else Color(0xFFEFF6FF),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp)
+                    .testTag("batch_search_notice")
+            ) {
+                Text(
+                    text = text,
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 13.sp,
+                    color = if (noticeIsError) Color(0xFFB42318) else DofaatiColors.RoyalBlue,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                )
+            }
+        }
+
+        when {
+            !signedIn -> SearchHint("البحث في الدفعات المشتركة محتاج تسجيل دخول بحساب Google.")
+            query.isBlank() -> SearchHint("اكتب أول حروف من اسم الدفعة، أو الـ ٨ أرقام بتاع الكود.")
+            results.isEmpty() -> SearchHint("مفيش دفعة بالاسم ده. اتأكد من الاسم أو جرّب الكود.")
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("batch_search_results"),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(results, key = { it.batchId }) { batch ->
+                        BatchSearchResultRow(
+                            batch = batch,
+                            status = statuses[batch.batchId] ?: "",
+                            onClick = { openOrExplain(batch) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHint(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 28.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontFamily = ReadexProFontFamily,
+            fontSize = 13.sp,
+            color = DofaatiColors.SlateMuted,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun BatchSearchResultRow(
+    batch: CloudBatch,
+    status: String,
+    onClick: () -> Unit
+) {
+    val label = when (status) {
+        "MEMBER" -> "عضو"
+        "PENDING" -> "مستني موافقة المشرف"
+        "APPROVED" -> "تمت الموافقة"
+        "REJECTED" -> "الطلب مرفوض"
+        else -> "اطلب الانضمام"
+    }
+    val tint = when (status) {
+        "MEMBER" -> Color(0xFF15803D)
+        "PENDING" -> Color(0xFFB45309)
+        "APPROVED" -> Color(0xFF15803D)
+        "REJECTED" -> Color(0xFFB42318)
+        else -> DofaatiColors.RoyalBlue
+    }
+    val icon = when (status) {
+        "MEMBER", "APPROVED" -> Icons.Default.CheckCircle
+        "PENDING" -> Icons.Default.HourglassTop
+        "REJECTED" -> Icons.Default.Lock
+        else -> Icons.Default.Groups
+    }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .testTag("batch_search_result_${batch.batchId}")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(tint.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = batch.title,
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = DofaatiColors.NavyInk
+                )
+                Text(
+                    text = "المشرف: ${batch.creatorName} · ${batch.studentsCount} طالب",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 11.sp,
+                    color = DofaatiColors.SlateMuted
+                )
+            }
+            Text(
+                text = label,
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = tint
+            )
+        }
+    }
+}

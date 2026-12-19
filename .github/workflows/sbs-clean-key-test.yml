@@ -1,0 +1,150 @@
+name: Side-by-side clean-key test build
+
+# نسخة اختبار جانبية: نفس كود main (بلا زاجِل)، بمفتاح توقيع جديد يُولَّد داخل
+# التشغيل ولا يُحفظ في المستودع، وبمعرّف تطبيق مختلف حتى تُثبَّت جنب نسخته
+# الحالية (275) من غير ما تلمس بياناتها.
+# مفيش نشر ولا أصل إصدار. المخرَج: صورة واسم الحزمة وبصمة المفتاح.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - stage/zajil-bridge-proof
+
+permissions:
+  contents: read
+
+jobs:
+  sbs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Take main's tree (no Zajil) and drop the branch-only files
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin main
+          git checkout origin/main -- .
+          # ملفات الفرع اللي مش في main (محوّل زاجِل، اختباراته، سكربتاته) تتشال
+          # وإلا الكومبايلر بيدوّر على تعريفات uniffi اللي مش موجودة هنا.
+          # سكربت المشي بتاعنا لازم يفضل: هو اللي بيقود التحميل من الشاشة.
+          for f in $(git diff --name-status origin/main HEAD | awk '$1=="A"{print $2}'); do
+            rm -f "$f"
+          done
+          grep -n 'applicationId' app/build.gradle.kts
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Make a fresh signing key for this build only
+        run: |
+          set -euo pipefail
+          PASS="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -keystore /tmp/sbs.jks -alias sbs -keyalg RSA -keysize 4096 \
+            -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Mutallim side-by-side test, O=Mutallim, C=EG"
+          echo "SBS_PASS=$PASS" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PATH=/tmp/sbs.jks" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=sbs" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          keytool -list -v -keystore /tmp/sbs.jks -storepass "$PASS" | grep -E "SHA1:|SHA256:" || true
+
+      - name: Point this build at the second registered package
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          p = "app/build.gradle.kts"
+          s = open(p, encoding="utf-8").read()
+          old = 'applicationId = "com.aistudio.rafiqaltalib.app.tlzqbp"'
+          new = 'applicationId = "com.aistudio.rafiqaltalib.app.chvazy"'
+          assert old in s, "applicationId line not found"
+          open(p, "w", encoding="utf-8").write(s.replace(old, new, 1))
+          print("applicationId -> com.aistudio.rafiqaltalib.app.chvazy")
+          PY
+          grep -n 'applicationId' app/build.gradle.kts
+
+      - name: Build the release APK with the new key
+        run: |
+          set -euo pipefail
+          gradle :app:assembleRelease -PwithX86_64 --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-sbs.log || {
+            echo "SBS BUILD: FAIL"
+            grep -E "^e: |error:|What went wrong|Execution failed|> Task .*FAILED|Caused by:|R8|Missing class" /tmp/gradle-sbs.log | head -60 || true
+            exit 1
+          }
+          ls -l app/build/outputs/apk/release/
+          echo "SBS BUILD: PASS"
+
+      - name: Check the APK is signed by the new key, not the old one
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/sbs-certs.txt
+          echo "--- package in the APK"
+          AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
+          "$AAPT" dump badging "$APK" | head -3
+          if grep -qi "9A:D1:F7:DD:91:15:62:0D" /tmp/sbs-certs.txt; then
+            echo "SBS KEY: FAIL - still the exposed certificate"
+            exit 1
+          fi
+          echo "SBS KEY: PASS - a different certificate"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install beside his build and walk it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -u
+            mkdir -p sbs-output
+            # أولًا نسخته الحالية 275، بالحزمة الأصلية، زي ما هي عند الجمهور
+            curl -sL -o /tmp/build275.apk "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/release-apk-build-275-1/rafeeq-altalibv-app-release-build-275.apk"
+            adb install -r /tmp/build275.apk || echo "SBS INSTALL: his build failed to install"
+            adb install -r app/build/outputs/apk/release/app-release.apk || echo "SBS INSTALL: the test build failed to install"
+            adb shell pm list packages | grep -E "rafiqaltalib" | tee sbs-output/packages.txt
+            grep -q "com.aistudio.rafiqaltalib.app.tlzqbp" sbs-output/packages.txt && echo "SBS SIDE-BY-SIDE: his build present"
+            grep -q "com.aistudio.rafiqaltalib.app.chvazy" sbs-output/packages.txt && echo "SBS SIDE-BY-SIDE: test build present"
+            adb logcat -c
+            adb shell monkey -p com.aistudio.rafiqaltalib.app.chvazy -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+            sleep 12
+            adb exec-out screencap -p > sbs-output/S01_launch.png
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -3 | tee sbs-output/focused.txt
+            adb logcat -d | grep -iE "AppCheck|FirebaseApp|FATAL|AndroidRuntime" | head -40 | tee sbs-output/logcat.txt || true
+            for PERM in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION android.permission.POST_NOTIFICATIONS android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.READ_EXTERNAL_STORAGE android.permission.WRITE_EXTERNAL_STORAGE; do adb shell pm grant com.aistudio.rafiqaltalib.app.chvazy $PERM || true; done
+
+      - name: Fingerprint the APK without exposing it
+        if: always()
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ -f "$APK" ]; then
+            sha256sum "$APK" | tee sbs-output/apk-sha256.txt
+            stat -c '%s bytes' "$APK" | tee sbs-output/apk-size.txt
+          fi
+
+      # الـAPK نفسه مايترفعش: المستودع عام، وأي ملف في صفحة التشغيل يبقى متاح
+      # لأي حد يقدر يقرا المستودع. اللي بيترفع الصور واللوجات والبصمة بس.
+      - name: Upload the frames and the logs (never the APK)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbs-build
+          path: sbs-output
+          if-no-files-found: warn
