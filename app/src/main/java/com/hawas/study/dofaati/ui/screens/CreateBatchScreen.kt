@@ -4,8 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +42,7 @@ import com.hawas.study.dofaati.ui.theme.DofaatiCard
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
 import com.hawas.study.dofaati.ui.theme.DofaatiLtrText
 import com.hawas.study.dofaati.ui.theme.DofaatiRoyalBlueHeader
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -58,6 +63,22 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
     var newSubjectText by remember { mutableStateOf("") }
     val subjects = remember { mutableStateListOf<String>() }
     var uploadPermission by remember { mutableStateOf(UploadPermissionMode.ADMIN_ONLY) }
+    var batchImageBase64 by remember { mutableStateOf("") }
+    val imageScope = rememberCoroutineScope()
+    val batchImagePicker = com.example.studytools.files.rememberSingleImagePickerWithFallback { uri: Uri? ->
+        if (uri != null) {
+            imageScope.launch {
+                val encoded = com.example.domain.firebase.DofaatiCohortFirestoreRepository
+                    .compressImageUriForFirestore(context, uri)
+                if (encoded != null) {
+                    batchImageBase64 = encoded
+                    Toast.makeText(context, "تم تجهيز صورة الدفعة", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "تعذر تجهيز الصورة، جرّب صورة تانية", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
     var requireApproval by remember { mutableStateOf(true) }
     var createdBatchDialog by remember { mutableStateOf<DofaatiBatch?>(null) }
     var stageName by remember { mutableStateOf("") }
@@ -86,6 +107,7 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
             requireApproval = requireApproval,
             stage = stageName,
             gradeYear = stageName,
+            imageBase64 = batchImageBase64,
             onResult = { ok, err, created ->
                 if (ok && created != null) {
                     if (stageName.isNotBlank()) {
@@ -152,6 +174,13 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
                             logoColor = logoColor,
                             displayChar = displayChar,
                             onCycleColor = { colorIndex = (colorIndex + 1) % logoPalette.size }
+                        )
+                    }
+                    item {
+                        BatchImagePickerCard(
+                            imageBase64 = batchImageBase64,
+                            onPick = { batchImagePicker() },
+                            onClear = { batchImageBase64 = "" }
                         )
                     }
                     item {
@@ -647,3 +676,76 @@ private fun BatchStageSection(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
+/** اختيار صورة للدفعة (من المعرض)، مضغوطة قبل الرفع، وبتتخزن على مستند الدفعة نفسه. */
+@Composable
+private fun BatchImagePickerCard(
+    imageBase64: String,
+    onPick: () -> Unit,
+    onClear: () -> Unit
+) {
+    val bitmap = remember(imageBase64) {
+        runCatching {
+            if (imageBase64.isBlank()) null else {
+                val bytes = android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT)
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
+        }.getOrNull()
+    }
+    DofaatiCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(DofaatiColors.RoyalBlue.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "صورة الدفعة",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.CloudUpload,
+                        contentDescription = null,
+                        tint = DofaatiColors.RoyalBlue
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "صورة الدفعة",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = DofaatiColors.NavyInk
+                )
+                Text(
+                    text = if (bitmap != null) "الصورة جاهزة — هتظهر في كارت الدفعة والشات." else "اختيارية. اختار صورة من المعرض.",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = DofaatiColors.SlateMuted
+                )
+            }
+            TextButton(onClick = onPick, modifier = Modifier.testTag("pick_batch_image")) {
+                Text("اختيار", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp)
+            }
+            if (bitmap != null) {
+                TextButton(onClick = onClear, modifier = Modifier.testTag("clear_batch_image")) {
+                    Text("حذف", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp, color = Color(0xFFB91C1C))
+                }
+            }
+        }
+    }
+}
