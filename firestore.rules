@@ -650,7 +650,10 @@ service cloud.firestore {
 
       // Subjects Subcollection — محتوى الدفعة، للأعضاء المعتمدين والمشرف بس.
       match /subjects/{subjectId} {
-        allow get, list: if isSignedIn() && isValidId(cohortId) && isValidId(subjectId) &&
+        allow get: if isSignedIn() && isValidId(cohortId) && isValidId(subjectId) &&
+                            (isCohortApprovedMember(cohortId) || isAdmin());
+        // الاستعلامات: الـwildcard بتاع المستند مش قيمة نصية في الـlist، فمن غير isValidId(subjectId).
+        allow list: if isSignedIn() && isValidId(cohortId) &&
                             (isCohortApprovedMember(cohortId) || isAdmin());
 
         allow create, update: if isSignedIn() &&
@@ -739,7 +742,8 @@ service cloud.firestore {
       // Members-only read/list for normal users; verified admins can inspect all groups
       allow get: if isSignedIn() && isValidId(groupId) && (isDofaatGroupMember(groupId) || isAdmin());
       // الاستعلامات ماينفعش فيها existing()
-      allow list: if isSignedIn() && isValidId(groupId) && (isDofaatGroupMember(groupId) || isAdmin());
+      // استعلامات: الـwildcard مش قيمة حقيقية، فمن غير exists()/get() — resource.data لكل مستند.
+      allow list: if isSignedIn() && ((('memberUids' in resource.data) && request.auth.uid in resource.data.memberUids) || isAdmin());
 
       // Any non-banned signed-in user can create a group and becomes its owner + initial member
       allow create: if isSignedIn() &&
@@ -797,7 +801,7 @@ service cloud.firestore {
       // Group Messages Subcollection (Members + Verified Admins; Banned Blocked; Admin Soft-Delete)
       match /messages/{messageId} {
         allow get: if isSignedIn() && isValidId(groupId) && isValidId(messageId) && (isDofaatGroupMember(groupId) || isAdmin());
-        allow list: if isSignedIn() && isValidId(groupId) && (isDofaatGroupMember(groupId) || isAdmin());
+        allow list: if isSignedIn() && (isDofaatGroupMember(groupId) || isAdmin());
 
         allow create: if isSignedIn() &&
                          isValidId(groupId) &&
@@ -885,7 +889,7 @@ service cloud.firestore {
     match /chats/{chatId} {
       allow get: if isSignedIn() && isValidId(chatId) && (isChatMember(chatId) || isAdmin());
       // الاستعلامات ماينفعش فيها existing()
-      allow list: if isSignedIn() && isValidId(chatId) && (isChatMember(chatId) || isAdmin());
+      allow list: if isSignedIn() && ((('memberUids' in resource.data) && request.auth.uid in resource.data.memberUids) || isAdmin());
 
       allow create: if isSignedIn() &&
                        isNotBanned() &&
@@ -909,7 +913,7 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow get: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && (isChatMember(chatId) || isAdmin());
-        allow list: if isSignedIn() && isValidId(chatId) && (isChatMember(chatId) || isAdmin());
+        allow list: if isSignedIn() && (isChatMember(chatId) || isAdmin());
 
         allow create: if isSignedIn() &&
                          isValidId(chatId) &&
@@ -952,7 +956,7 @@ service cloud.firestore {
     match /reports/{reportId} {
       // Reporter can read their own reports; verified admins can read/list all reports.
       allow get: if isSignedIn() && isValidId(reportId) && (isAdmin() || existing().reporterUid == request.auth.uid);
-      allow list: if isSignedIn() && isValidId(reportId) && (isAdmin() || isReportOwner(reportId));
+      allow list: if isSignedIn() && (isAdmin() || (('reporterUid' in resource.data) && resource.data.reporterUid == request.auth.uid));
 
       // Duplicate reports for the same (chatId, messageId, reporterUid) are blocked by deterministic doc ID
       // because create fails if the document already exists and normal users cannot update reports.
