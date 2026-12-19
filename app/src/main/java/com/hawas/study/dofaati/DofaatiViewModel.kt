@@ -183,6 +183,32 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** صورة الدفعة الحالية، من السيرفر، وبتتحدّث لحظيًا. */
+    private val _batchImage = MutableStateFlow("")
+    val batchImage: StateFlow<String> = _batchImage.asStateFlow()
+    private var batchImageJob: Job? = null
+
+    fun watchBatchImage(batchId: String?) {
+        batchImageJob?.cancel()
+        if (batchId.isNullOrBlank() || !cloud.isSignedIn) {
+            _batchImage.value = ""
+            return
+        }
+        batchImageJob = viewModelScope.launch {
+            cloud.observeBatchImage(batchId).collect { _batchImage.value = it }
+        }
+    }
+
+    /** تغيير صورة الدفعة: مضغوطة ومحفوظة على مستند الدفعة نفسه. */
+    fun setBatchImage(batchId: String, imageBase64: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val res = cloud.updateBatchImage(batchId, imageBase64)
+            setBanner(
+                if (res.isSuccess) "تم تحديث صورة الدفعة." else "مش قادر أحفظ الصورة دلوقتي. جرّب تاني."
+            )
+        }
+    }
+
     /** قرار المشرف على طلب انضمام: بيتكتب على السيرفر، والقايمة بتتحدّث لوحدها. */
     fun decideCloudRequest(requesterUid: String, approve: Boolean) {
         val batchId = _activeBatchId.value ?: return
@@ -444,6 +470,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         requireApproval: Boolean,
         stage: String = "",
         gradeYear: String = "",
+        imageBase64: String = "",
         onResult: (Boolean, String?, DofaatiBatch?) -> Unit = { _, _, _ -> }
     ) {
         val cleanName = batchName.trim()
@@ -461,7 +488,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 gradeYear = gradeYear,
                 displayName = _currentUserName.value,
                 approvalRequired = requireApproval,
-                subjectNames = subjectNames
+                subjectNames = subjectNames,
+                imageBase64 = imageBase64
             )
             val newId = res.getOrNull()
             withContext(Dispatchers.Main) {
