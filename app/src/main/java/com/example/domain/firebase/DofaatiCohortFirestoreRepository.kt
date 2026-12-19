@@ -152,6 +152,76 @@ class DofaatiCohortFirestoreRepository(
     }
 
     /**
+     * حالة العضوية الحقيقية على السيرفر: MEMBER / APPROVED / PENDING / REJECTED / NONE / NO_ROOM.
+     * بتُستخدم قبل ما الشات يفتح: مفيش قراءة ولا كتابة قبل ما العضوية تبقى موجودة.
+     */
+    suspend fun cohortJoinState(rawCohortId: String): String = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext "NO_ROOM"
+        val cohortId = sanitizeCohortId(rawCohortId)
+        if (cohortId.isBlank()) return@withContext "NO_ROOM"
+        try {
+            val uid = requireUid()
+            val roomRef = fs.collection("cohorts").document(cohortId)
+            if (!roomRef.get().await().exists()) return@withContext "NO_ROOM"
+            if (roomRef.collection("members").document(uid).get().await().exists()) {
+                return@withContext "MEMBER"
+            }
+            when (roomRef.collection("requests").document(uid).get().await().getString("status")) {
+                "APPROVED" -> "APPROVED"
+                "PENDING" -> "PENDING"
+                "REJECTED" -> "REJECTED"
+                else -> "NONE"
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            "NONE"
+        }
+    }
+
+    /**
+     * إنشاء عضويتي بعد موافقة المشرف بس. مش بتنشئ غرفة ومش بتغيّر بيانات الدفعة،
+     * عشان مايبقاش فيه أي مسار بيعمل دفعة جديدة من غير قصد.
+     */
+    suspend fun ensureMembershipOnly(
+        rawCohortId: String,
+        displayName: String,
+        gradeYear: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
+        )
+        val cohortId = sanitizeCohortId(rawCohortId)
+        val path = "cohorts/$cohortId/members"
+        try {
+            val uid = requireUid()
+            val cleanName = displayName.trim().take(80).ifBlank {
+                auth?.currentUser?.displayName?.take(80) ?: "طالب"
+            }
+            val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
+            fs.collection("cohorts").document(cohortId)
+                .collection("members").document(uid)
+                .set(
+                    mapOf(
+                        "userId" to uid,
+                        "cohortId" to cohortId,
+                        "displayName" to cleanName,
+                        "gradeYear" to cleanGrade,
+                        "role" to "STUDENT",
+                        "joinedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Real-time list of available public cohort rooms (aligned with visibility == PUBLIC_COHORT rule).
      */
     fun observeCohortRooms(): Flow<List<CloudCohortRoom>> = flow {
