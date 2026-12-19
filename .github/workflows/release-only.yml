@@ -27,6 +27,7 @@ name: Release only
 # 743: retry the test APK build once, since the failures were transient dependency downloads
 # 744: walk captures the lecture branch screen and a tool result on the real transcript
 # 745: the walk seeds a real lecture into the app store so the detail screen and a tool run can be photographed
+# 746: prove the compress/convert tools on a real audio file (instrumented numbers + a screenshot of the result)
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -48,14 +49,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '745'
+      MUTAALIM_VERSION_CODE: '746'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-745.apk
-      RELEASE_TAG: lectures-2.3-745-r1
+      APK_NAME: mutaalim-2.3-lectures-746.apk
+      RELEASE_TAG: lectures-2.3-746-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,7 +132,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '745'
+      MUTAALIM_VERSION_CODE: '746'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -172,7 +173,9 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk; echo "::notice::install app exit=$?"
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk; echo "::notice::install test exit=$?"
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp rm -f files/instr_report.txt
-            adb shell am instrument -w -r -e class com.example.LectureTranscribeRealTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1; echo "::notice::instrument exit=$?"
+            adb shell pm list instrumentation | head -5 | sed "s/^/::notice::INSTLIST /"
+            adb shell am instrument -w -r com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1; echo "::notice::instrument exit=$?"
+            grep -a -E "OK \(|Tests run|FAILURES" /tmp/instr.log | head -4 | sed "s/^/::notice::INSTR /"
             grep -E "OK \(|FAILURES|Tests run|INSTRUMENTATION_FAILED|shortMsg|Process crashed" /tmp/instr.log | head -10 | sed "s/^/::notice::INSTR /"
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt 2>/dev/null | tr -d "\r" > /tmp/instr_report.txt; echo "::notice::report lines=$(wc -l < /tmp/instr_report.txt)"
             head -45 /tmp/instr_report.txt | sed "s/^/::notice::R /"
