@@ -112,6 +112,9 @@ fun DofaatiNavigation(
                 DofaatiRoute.CHAT_AND_ADMIN -> BatchChatAndAdminContainerScreen(viewModel = viewModel)
                 DofaatiRoute.SUBJECT_DETAILS -> SubjectResourcesScreen(viewModel = viewModel)
                 DofaatiRoute.AUDIO_TRANSCRIPT -> AudioTranscriptSummaryScreen(viewModel = viewModel)
+                DofaatiRoute.LECTURES -> LecturesSectionScreen(
+                    onBack = { viewModel.navigateBack() }
+                )
                 DofaatiRoute.MIND_MAP_FLASHCARDS -> MindMapAndFlashcardsScreen(viewModel = viewModel)
                 DofaatiRoute.BULK_AI_GENERATOR -> BulkAiQuestionGeneratorScreen(viewModel = viewModel)
                 DofaatiRoute.QUESTION_BANK -> ComprehensiveQuestionBankScreen(viewModel = viewModel)
@@ -288,6 +291,45 @@ fun DofaatiHubScreen(
                             onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
                             onEnterCode = { showJoinCodeDialog = true }
                         )
+                    }
+                }
+                item {
+                    DofaatiCard {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.navigateTo(DofaatiRoute.LECTURES) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                                .testTag("hub_lectures_entry"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = DofaatiColors.RoyalBlue.copy(alpha = 0.12f)) {
+                                Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.GraphicEq,
+                                        contentDescription = null,
+                                        tint = DofaatiColors.RoyalBlue,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "محاضراتي",
+                                    fontFamily = ReadexProFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = DofaatiColors.NavyInk
+                                )
+                                Text(
+                                    "سجّل المحاضرة، حوّلها نص، وذاكر منها بأدوات جاهزة",
+                                    fontFamily = ReadexProFontFamily,
+                                    fontSize = 11.5.sp,
+                                    color = DofaatiColors.SlateMuted
+                                )
+                            }
+                        }
                     }
                 }
                 item {
