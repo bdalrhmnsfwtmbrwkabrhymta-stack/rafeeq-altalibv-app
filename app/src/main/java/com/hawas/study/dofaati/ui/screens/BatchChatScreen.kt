@@ -121,7 +121,8 @@ fun BatchChatScreen(
 
     var inputMessage by remember { mutableStateOf("") }
     var showEditNoticeDialog by remember { mutableStateOf(false) }
-    var isCloudCohortMode by remember { mutableStateOf(true) }
+    // تاب واحد بس: شات الدفعة المشترك. الشات المحلي اتشال خلاص.
+    val isCloudCohortMode = true
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -157,56 +158,6 @@ fun BatchChatScreen(
             },
             testTag = "batch_chat_header"
         )
-
-        // Cloud Firebase Cohort Chat vs Local Batch Chat Switcher
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF1E293B))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isCloudCohortMode) Color(0xFF4F46E5) else Color.Transparent,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .clickable { isCloudCohortMode = true }
-                    .testTag("tab_cloud_cohort_chat")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "شات الدفعة المشترك",
-                        color = Color.White,
-                        fontWeight = if (isCloudCohortMode) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (!isCloudCohortMode) Color(0xFF4F46E5) else Color.Transparent,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .clickable { isCloudCohortMode = false }
-                    .testTag("tab_local_batch_chat")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "شات الدفعة على الجهاز",
-                        color = Color.White,
-                        fontWeight = if (!isCloudCohortMode) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
 
         if (isCloudCohortMode) {
             DofaatiCloudCohortChatPanel(
