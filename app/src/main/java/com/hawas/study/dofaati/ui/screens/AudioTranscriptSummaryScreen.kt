@@ -3,12 +3,19 @@ package com.hawas.study.dofaati.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.QuestionAnswer
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.GraphicEq
@@ -810,7 +817,8 @@ class LectureAi(private val context: Context) {
         mimeType: String,
         mode: String,
         title: String,
-        subject: String
+        subject: String,
+        language: String = "عربي"
     ): Result<String> = withContext(Dispatchers.IO) {
         if (!isReady()) return@withContext Result.failure(notReady())
         if (bytes.isEmpty()) return@withContext Result.failure(IllegalArgumentException("التسجيل فاضي."))
@@ -827,6 +835,7 @@ class LectureAi(private val context: Context) {
             }
             val prompt = buildString {
                 append("فرّغ هذا التسجيل الصوتي لمحاضرة «$title» في مادة $subject.\n")
+                append("لغة المحاضرة: $language — اكتب التفريغ بنفس اللغة دي.\n")
                 append("$accuracy\n")
                 append("اكتب النص العربي المنظم (مش ترجمة، ومش تعليق على الصوت).\n")
                 append("لو الصوت مش واضح في جزء، اكتب [غير واضح] بدل ما تخترع كلام.\n")
@@ -933,6 +942,7 @@ private sealed interface LectureNav {
     data class Record(val title: String, val subject: String, val mode: String) : LectureNav
     data class Detail(val lectureId: String, val tool: LectureTool?) : LectureNav
     data object Compare : LectureNav
+    data object Noise : LectureNav
     data class FileTool(val tool: LectureFileTool) : LectureNav
 }
 
@@ -951,7 +961,8 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
             onBack = onBack,
             onTool = { nav = LectureNav.Tool(it) },
             onRecord = { nav = LectureNav.Branch(null) },
-            onFileTool = { nav = LectureNav.FileTool(it) }
+            onFileTool = { nav = LectureNav.FileTool(it) },
+            onNoise = { nav = LectureNav.Noise }
         )
 
         is LectureNav.Tool -> LecturePickScreen(
@@ -1006,6 +1017,11 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
             onBack = { nav = LectureNav.Home }
         )
 
+        is LectureNav.Noise -> NoiseIsolationScreen(
+            lectures = lectures,
+            onBack = { nav = LectureNav.Home }
+        )
+
     }
 }
 
@@ -1014,139 +1030,167 @@ private fun LecturesHomeScreen(
     onBack: () -> Unit,
     onTool: (LectureTool) -> Unit,
     onRecord: () -> Unit,
-    onFileTool: (LectureFileTool) -> Unit
+    onFileTool: (LectureFileTool) -> Unit,
+    onNoise: () -> Unit
 ) {
+    var query by remember { mutableStateOf("") }
+    var searchOpen by remember { mutableStateOf(false) }
+
+    val tools = listOf(
+        LectureHomeItem("المحاضرة PDF", "اتكتبت مرتبة بعناوين ونقط وتعريفات واتحفظت", Icons.Default.Description, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_PDF") { onTool(LectureTool.PDF) },
+        LectureHomeItem("أسئلة من المحاضرة", "أسئلة بإجاباتها من كلام الدكتور", Icons.Default.Quiz, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_QUESTIONS") { onTool(LectureTool.QUESTIONS) },
+        LectureHomeItem("المهم في المحاضرة", "اللي الدكتور قال عليه مهم وهييجي في الامتحان", Icons.Default.Campaign, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_IMPORTANT") { onTool(LectureTool.IMPORTANT) },
+        LectureHomeItem("أجزاء المحاضرة", "كل موضوع بوقته واسمعه من الدكتور", Icons.Default.FormatListBulleted, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_PARTS") { onTool(LectureTool.PARTS) },
+        LectureHomeItem("لخص المحاضرة", "ملخص مرتب تراجع منه بسرعة", Icons.Default.Summarize, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_SUMMARY") { onTool(LectureTool.SUMMARY) },
+        LectureHomeItem("كروت من المحاضرة", "سؤال وجواب وتقليب وتحمّل منها", Icons.Default.Style, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_CARDS") { onTool(LectureTool.CARDS) },
+        LectureHomeItem("امتحان من المحاضرة", "امتحان قصير من كلام الدكتور", Icons.Default.Quiz, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_EXAM") { onTool(LectureTool.EXAM) },
+        LectureHomeItem("اسأل المحاضرة", "اسأل عن أي حاجة في المحاضرة", Icons.Default.QuestionAnswer, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_ASK") { onTool(LectureTool.ASK) },
+        LectureHomeItem("عزل الضوضاء", "نظّف التسجيل من الدوشة قبل ما تفرّغه", Icons.Default.GraphicEq, LectureColors.PurpleSoft, LectureColors.Purple, "lecture_tool_NOISE") { onNoise() },
+        LectureHomeItem("قارن بين محاضرتين", "شوف المشترك والمختلف بين محاضرتين", Icons.Default.Compare, LectureColors.PurpleSoft, LectureColors.Purple, "lecture_tool_COMPARE") { onTool(LectureTool.COMPARE) },
+        LectureHomeItem("ضغط التسجيل", "نفس المحاضرة بحجم أصغر", Icons.Default.Compress, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_compress_card") { onFileTool(LectureFileTool.COMPRESS) },
+        LectureHomeItem("تحويل الصيغة", "من m4a لـwav يشتغل على أي مشغل", Icons.Default.SwapHoriz, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_convert_card") { onFileTool(LectureFileTool.CONVERT) },
+        LectureHomeItem("تسجيل المحاضرة", "سجّل المحاضرة بجودة عالية", Icons.Default.Mic, LectureColors.MaroonSoft, LectureColors.Maroon, "lecture_record_card") { onRecord() }
+    )
+    val visible = if (query.isBlank()) tools else tools.filter { it.title.contains(query, ignoreCase = true) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DofaatiColors.Background)
+            .background(LectureColors.Bg)
             .testTag("lectures_home")
     ) {
-        DofaatiRoyalBlueHeader(title = "محاضراتي", onNavigateBack = onBack, testTag = "lectures_header")
+        LectureHeader(
+            title = "المحاضرات",
+            subtitle = "سجل المحاضرة وفرغها واسمعلها تاني",
+            onNavigateBack = onBack,
+            onSearch = { searchOpen = !searchOpen },
+            onMic = onRecord,
+            testTag = "lectures_header"
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(14.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (searchOpen) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LectureColors.Border),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 14.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp)
+                                .testTag("lectures_search_field"),
+                            decorationBox = { inner ->
+                                if (query.isBlank()) {
+                                    Text(
+                                        "دوّر على أداة",
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 14.sp,
+                                        color = LectureColors.Muted,
+                                        textAlign = TextAlign.End,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                                inner()
+                            }
+                        )
+                    }
+                }
+            }
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = DofaatiColors.RoyalBlue,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onRecord() }
-                        .testTag("lecture_transcribe_hero")
-                ) {
+                LectureCardBox(containerColor = LectureColors.Mint, onClick = onRecord, testTag = "lecture_transcribe_hero") {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
+                        LectureIconSquare(Icons.Default.GraphicEq, LectureColors.Teal, Color.White, size = 52.dp, iconSize = 26.dp)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("تفريغ المحاضرة", color = Color.White, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("التسجيل يبقى كلام مكتوب تذاكر منه", color = Color.White.copy(alpha = 0.9f), fontFamily = ReadexProFontFamily, fontSize = 12.sp)
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Text(
+                                "تفريغ المحاضرة",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                color = LectureColors.TealDark,
+                                textAlign = TextAlign.End
+                            )
+                            Text(
+                                "التسجيل يبقى كلام مكتوب",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 12.sp,
+                                color = LectureColors.Teal,
+                                textAlign = TextAlign.End
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Surface(shape = CircleShape, color = LectureColors.Teal, modifier = Modifier.size(44.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+                            }
                         }
                     }
                 }
             }
-            item { SectionTitle("١", "اشتغل على محاضراتك") }
-            items(LectureTool.entries.filter { it != LectureTool.COMPARE }) { tool ->
-                LectureToolCard(tool = tool, onClick = { onTool(tool) })
-            }
             item {
-                LectureToolCard(
-                    tool = LectureTool.COMPARE,
-                    onClick = { onTool(LectureTool.COMPARE) }
+                LectureSectionHeader(
+                    number = "١",
+                    title = "اشتغل على محاضرتك",
+                    subtitle = "اختار المحاضرة واعمل منها اللي محتاجه"
                 )
             }
-            item { SectionTitle("٢", "التسجيلات") }
-            item { LectureToolCard(tool = null, title = "تسجيل المحاضرة", hint = "سجّل المحاضرة بجودة عالية", onClick = onRecord, testTag = "lecture_record_card") }
-            item { SectionTitle("٣", "أدوات الملفات") }
-            item {
-                LectureToolCard(
-                    tool = null,
-                    title = "ضغط التسجيل",
-                    hint = "نفس المحاضرة بحجم أصغر (إعادة ترميز حقيقية)",
-                    testTag = "lecture_compress_card",
-                    onClick = { onFileTool(LectureFileTool.COMPRESS) }
+            items(visible.size) { index ->
+                val item = visible[index]
+                LectureRowCard(
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    icon = item.icon,
+                    iconBg = item.iconBg,
+                    iconTint = item.iconTint,
+                    onClick = item.onClick,
+                    testTag = item.testTag
                 )
             }
-            item {
-                LectureToolCard(
-                    tool = null,
-                    title = "تحويل الصيغة",
-                    hint = "من m4a لـwav يشتغل على أي مشغل",
-                    testTag = "lecture_convert_card",
-                    onClick = { onFileTool(LectureFileTool.CONVERT) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(number: String, title: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End
-    ) {
-        Text(title, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DofaatiColors.NavyInk)
-        Spacer(modifier = Modifier.width(8.dp))
-        Surface(shape = CircleShape, color = DofaatiColors.RoyalBlue) {
-            Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                Text(number, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun LectureToolCard(
-    tool: LectureTool?,
-    onClick: () -> Unit,
-    title: String = tool?.label.orEmpty(),
-    hint: String = tool?.hint.orEmpty(),
-    testTag: String = "lecture_tool_${tool?.name ?: title}"
-) {
-    DofaatiCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onClick() }
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                .testTag(testTag),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(shape = RoundedCornerShape(12.dp), color = DofaatiColors.RoyalBlue.copy(alpha = 0.10f)) {
-                Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                    Icon(iconFor(tool), contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(22.dp))
+            if (visible.isEmpty()) {
+                item {
+                    Text(
+                        "مفيش أداة بالاسم ده",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 13.sp,
+                        color = LectureColors.Muted,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DofaatiColors.NavyInk)
-                Text(hint, fontFamily = ReadexProFontFamily, fontSize = 11.5.sp, color = DofaatiColors.SlateMuted)
-            }
         }
     }
 }
 
-private fun iconFor(tool: LectureTool?) = when (tool) {
-    LectureTool.PDF -> Icons.Default.Description
-    LectureTool.QUESTIONS -> Icons.Default.Quiz
-    LectureTool.IMPORTANT -> Icons.Default.School
-    LectureTool.PARTS -> Icons.Default.Summarize
-    LectureTool.SUMMARY -> Icons.Default.Summarize
-    LectureTool.CARDS -> Icons.Default.Style
-    LectureTool.EXAM -> Icons.Default.Quiz
-    LectureTool.ASK -> Icons.Default.Search
-    LectureTool.COMPARE -> Icons.Default.Compare
-    null -> Icons.Default.RecordVoiceOver
-}
+private data class LectureHomeItem(
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val iconBg: Color,
+    val iconTint: Color,
+    val testTag: String,
+    val onClick: () -> Unit
+)
 
 @Composable
 private fun LecturePickScreen(
@@ -1159,56 +1203,62 @@ private fun LecturePickScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DofaatiColors.Background)
+            .background(LectureColors.Bg)
             .testTag("lecture_pick_${tool.name}")
     ) {
-        DofaatiRoyalBlueHeader(title = "اختار المحاضرة", onNavigateBack = onBack, testTag = "lecture_pick_header")
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = RoundedCornerShape(18.dp), color = DofaatiColors.RoyalBlue.copy(alpha = 0.10f)) {
-                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(iconFor(tool), contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(30.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(tool.label, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DofaatiColors.NavyInk)
-                        Text(tool.hint, fontFamily = ReadexProFontFamily, fontSize = 11.5.sp, color = DofaatiColors.SlateMuted)
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onNewBranch, modifier = Modifier.weight(1f).testTag("lecture_new_branch")) {
-                    Text("فرع تسجيل جديد", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp)
-                }
-                OutlinedButton(onClick = onNewBranch, modifier = Modifier.weight(1f).testTag("lecture_record_shortcut")) {
-                    Text("سجل محاضرة", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp)
-                }
-            }
+        LectureHeader(
+            title = tool.label,
+            subtitle = tool.hint,
+            onNavigateBack = onBack,
+            testTag = "lecture_pick_header"
+        )
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
+            LecturePrimaryButton(
+                text = "فرع تسجيل جديد",
+                onClick = onNewBranch,
+                testTag = "lecture_new_branch",
+                color = LectureColors.Teal,
+                icon = Icons.Default.Mic
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             if (lectures.isEmpty()) {
-                Surface(shape = RoundedCornerShape(18.dp), color = DofaatiColors.RoyalBlue.copy(alpha = 0.08f), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("لسه مفيش محاضرات", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DofaatiColors.NavyInk)
-                        Text("سجل محاضرة أو ارفع تسجيل، وهتلاقيها هنا على طول.", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = DofaatiColors.SlateMuted)
+                item {
+                    LectureCardBox {
+                        Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "لسه مفيش محاضرات",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = LectureColors.Ink
+                            )
+                            Text(
+                                "سجل محاضرة أو ارفع تسجيل، وهتلاقيها هنا على طول.",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 12.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(lectures) { lecture ->
-                        DofaatiCard {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onPick(lecture) }
-                                    .padding(14.dp)
-                            ) {
-                                Text(lecture.title, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DofaatiColors.NavyInk)
-                                Text(
-                                    text = "${lecture.subject} · ${lecture.mode} · ${lecture.transcript.length} حرف",
-                                    fontFamily = ReadexProFontFamily,
-                                    fontSize = 11.sp,
-                                    color = DofaatiColors.SlateMuted
-                                )
-                            }
-                        }
-                    }
+                items(lectures) { lecture ->
+                    LectureRowCard(
+                        title = lecture.title,
+                        subtitle = "${lecture.subject} · ${lecture.mode} · ${lecture.transcript.length} حرف",
+                        icon = Icons.Default.RecordVoiceOver,
+                        iconBg = LectureColors.BlueSoft,
+                        iconTint = LectureColors.BlueIcon,
+                        onClick = { onPick(lecture) },
+                        testTag = "lecture_pick_item_${lecture.id}"
+                    )
                 }
             }
         }
@@ -1229,10 +1279,39 @@ fun LectureBranchScreen(
     }
     var subject by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf("أدق") }
+    var language by remember { mutableStateOf("عربي") }
     var busy by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var youtubeLink by remember { mutableStateOf("") }
     var showYoutube by remember { mutableStateOf(false) }
+    var readyPercent by remember { mutableIntStateOf(0) }
+    var readyNote by remember { mutableStateOf("") }
+
+    fun micGranted(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(
+        context, android.Manifest.permission.RECORD_AUDIO
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    fun computeReadiness() {
+        val checks = listOf(
+            micGranted(),
+            FirebaseApp.getApps(context).isNotEmpty(),
+            runCatching { context.filesDir.canWrite() }.getOrDefault(false)
+        )
+        val done = checks.count { it }
+        readyPercent = (done * 100) / checks.size
+        readyNote = when {
+            readyPercent == 100 -> "جاهز — التفريغ شغال على الجهاز ده"
+            !checks[0] -> "ناقص إذن المايك"
+            !checks[1] -> "ناقص الاتصال بمحرك التفريغ"
+            else -> "ناقص مساحة على الجهاز"
+        }
+    }
+
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        computeReadiness()
+    }
+
+    LaunchedEffect(Unit) { computeReadiness() }
 
     fun startTranscription(uriString: String) {
         if (busy) return
@@ -1250,7 +1329,8 @@ fun LectureBranchScreen(
                 mimeType = read.second,
                 mode = mode,
                 title = title.ifBlank { "محاضرة" },
-                subject = subject.ifBlank { "عام" }
+                subject = subject.ifBlank { "عام" },
+                language = language
             )
             busy = false
             res.onSuccess { transcript ->
@@ -1281,19 +1361,45 @@ fun LectureBranchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DofaatiColors.Background)
+            .background(LectureColors.Bg)
             .testTag("lecture_branch")
     ) {
-        DofaatiRoyalBlueHeader(title = "فرع المحاضرة", onNavigateBack = onBack, testTag = "lecture_branch_header")
+        LectureHeader(
+            title = "فرع المحاضرة",
+            onNavigateBack = onBack,
+            testTag = "lecture_branch_header"
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(14.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                DofaatiCard {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("كلام الدكتور ← نص تذاكر منه", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DofaatiColors.NavyInk)
+                LectureCardBox(containerColor = LectureColors.BlueSoft, testTag = "lecture_branch_hero") {
+                    Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.End) {
+                        Text(
+                            "كلام الدكتور ← نص تذاكر منه",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = LectureColors.TealDark,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            "منسق ومتقسم فقرات، وتطلع منه ملخص وأسئلة",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 12.sp,
+                            color = LectureColors.Muted,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            item {
+                LectureCardBox {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = title, onValueChange = { title = it },
                             label = { Text("اسم المحاضرة", fontFamily = ReadexProFontFamily) },
@@ -1302,7 +1408,7 @@ fun LectureBranchScreen(
                         )
                         OutlinedTextField(
                             value = subject, onValueChange = { subject = it },
-                            label = { Text("المادة", fontFamily = ReadexProFontFamily) },
+                            label = { Text("المادة — مثال: أحياء", fontFamily = ReadexProFontFamily) },
                             modifier = Modifier.fillMaxWidth().testTag("lecture_subject_input"),
                             singleLine = true
                         )
@@ -1310,101 +1416,268 @@ fun LectureBranchScreen(
                 }
             }
             item {
-                DofaatiCard {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("طريقة التفريغ", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DofaatiColors.NavyInk)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LectureCardBox {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "طريقة التفريغ",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = LectureColors.Ink,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             listOf("أدق", "أسرع", "أونلاين").forEach { option ->
-                                FilterChip(
+                                LecturePill(
+                                    text = option,
                                     selected = mode == option,
                                     onClick = { mode = option },
-                                    label = { Text(option, fontFamily = ReadexProFontFamily, fontSize = 12.sp) },
-                                    modifier = Modifier.testTag("lecture_mode_$option")
+                                    testTag = "lecture_mode_$option",
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
                         Text(
                             text = when (mode) {
-                                "أسرع" -> "تفريغ أسرع ومركّز على الكلام الأساسي."
+                                "أسرع" -> "بيخلص بسرعة ويركّز على الكلام الأساسي."
                                 "أونلاين" -> "تفريغ كامل منظم بعناوين."
-                                else -> "تفريغ دقيق — بياخد وقت أطول شوية."
+                                else -> "بياخد وقت أطول شوية والنتيجة أدق"
                             },
-                            fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.SlateMuted
+                            fontFamily = ReadexProFontFamily, fontSize = 11.5.sp, color = LectureColors.Muted,
+                            textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
             item {
-                DofaatiCard {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onRecord(title, subject, mode) }
-                            .padding(14.dp)
-                            .testTag("lecture_start_record"),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Mic, contentDescription = null, tint = Color(0xFFB91C1C))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text("سجل المحاضرة دلوقتي", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DofaatiColors.NavyInk)
-                            Text("بيتسجل وتتفّرغ بعد ما تخلص", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.SlateMuted)
+                LectureCardBox {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "لغة المحاضرة",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = LectureColors.Ink,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf("عربي", "إنجليزي", "عربي+إنجليزي").forEach { option ->
+                                LecturePill(
+                                    text = option,
+                                    selected = language == option,
+                                    onClick = { language = option },
+                                    testTag = "lecture_lang_$option",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
             }
             item {
-                DofaatiCard {
+                LectureCardBox(testTag = "lecture_ready_card") {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { if (!busy) audioPicker.launch("audio/*") }
-                            .padding(14.dp)
-                            .testTag("lecture_upload_audio"),
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Mic, contentDescription = null, tint = DofaatiColors.RoyalBlue)
+                        LectureIconSquare(Icons.Default.FactCheck, LectureColors.GreenSoft, LectureColors.Green)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Text(
+                                "كمل إعداد التفريغ",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End
+                            )
+                            Text(
+                                "الإعداد وصل $readyPercent٪ — $readyNote",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.5.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End
+                            )
+                        }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text("ارفع تسجيل المحاضرة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DofaatiColors.NavyInk)
-                            Text("تسجيل الموبايل، فوس، أو أي ملف صوت", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.SlateMuted)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = LectureColors.Green,
+                            modifier = Modifier
+                                .clickable {
+                                    if (!micGranted()) {
+                                        micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                    } else {
+                                        computeReadiness()
+                                    }
+                                }
+                                .testTag("lecture_ready_button")
+                        ) {
+                            Text(
+                                "كمل",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 11.dp)
+                            )
                         }
                     }
                 }
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
+                LectureCardBox(onClick = { onRecord(title, subject, mode) }, testTag = "lecture_start_record") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(shape = RoundedCornerShape(18.dp), color = LectureColors.Maroon, modifier = Modifier.size(56.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Text(
+                                "سجل المحاضرة دلوقتي",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End
+                            )
+                            Text(
+                                "جودة عالية، بيقرّب صوت الدكتور، وبيتكتب الكلام وهو بيتقال",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.5.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color(0xFF9AA6A4), modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+            item {
+                LectureCardBox(
+                    onClick = { if (!busy) audioPicker.launch("audio/*") },
+                    testTag = "lecture_upload_audio"
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(shape = RoundedCornerShape(18.dp), color = LectureColors.Purple, modifier = Modifier.size(56.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Upload, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Text(
+                                "ارفع تسجيل المحاضرة",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End
+                            )
+                            Text(
+                                "تسجيل الموبايل، فيوس واتساب، أو أي ملف صوت",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.5.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color(0xFF9AA6A4), modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+            item {
+                Text(
+                    "— أو —",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 13.sp,
+                    color = LectureColors.Muted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                )
+            }
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LectureCardBox(
+                        modifier = Modifier.weight(1f),
                         onClick = { showYoutube = true },
-                        modifier = Modifier.weight(1f).testTag("lecture_youtube")
-                    ) { Text("يوتيوب", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp) }
-                    OutlinedButton(
+                        testTag = "lecture_youtube"
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            LectureIconSquare(Icons.Default.PlayArrow, LectureColors.PinkSoft, LectureColors.PinkIcon, size = 48.dp)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("يوتيوب", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = LectureColors.Ink)
+                            Text("رابط", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = LectureColors.Muted)
+                        }
+                    }
+                    LectureCardBox(
+                        modifier = Modifier.weight(1f),
                         onClick = { if (!busy) videoPicker.launch("video/*") },
-                        modifier = Modifier.weight(1f).testTag("lecture_pick_video")
-                    ) { Text("فيديو", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp) }
+                        testTag = "lecture_pick_video"
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            LectureIconSquare(Icons.Default.PlayArrow, LectureColors.BlueSoft, LectureColors.BlueIcon, size = 48.dp)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("فيديو", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = LectureColors.Ink)
+                            Text("أي فيديو على موبايلك", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = LectureColors.Muted)
+                        }
+                    }
                 }
             }
             if (busy) {
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = LectureColors.Teal)
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("بيتفّرغ دلوقتي…", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp, color = DofaatiColors.RoyalBlue)
+                        Text("بيتفّرغ دلوقتي…", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp, color = LectureColors.Teal)
                     }
                 }
             }
             errorText?.let { message ->
                 item {
-                    Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFFEE2E2), modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFFDECEC), modifier = Modifier.fillMaxWidth()) {
                         Text(
                             message,
                             fontFamily = ReadexProFontFamily,
                             fontSize = 12.5.sp,
                             color = Color(0xFF991B1B),
-                            modifier = Modifier.padding(12.dp)
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.padding(14.dp).fillMaxWidth()
                         )
                     }
                 }
+            }
+            item {
+                LectureNoteCard(
+                    "عشان التفريغ يطلع مظبوط لازم الصوت يكون واضح: سجّل قريب من الدكتور وبعيد عن الدوشة، ويفضّل بمسجل الموبايل نفسه. التسجيل البعيد أو اللي حواليه دوشة ممكن يطلع فيه كلام مش مظبوط."
+                )
             }
         }
     }
@@ -1424,10 +1697,10 @@ fun LectureBranchScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        "تحميل الفيديو من يوتيوب جوه التطبيق مش مدعوم على الجهاز دلوقتي. نزّل الفيديو أو الصوت من يوتيوب وارفعه هنا، وهيتفرغ عادي.",
+                        "تحميل الفيديو من يوتيوب جوه التطبيق مش مدعوم. نزّل الصوت من يوتيوب وارفعه هنا، وهيتفرغ عادي.",
                         fontFamily = ReadexProFontFamily,
                         fontSize = 12.sp,
-                        color = DofaatiColors.SlateMuted
+                        color = LectureColors.Muted
                     )
                 }
             },
@@ -1538,10 +1811,10 @@ fun LectureRecordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DofaatiColors.Background)
+            .background(LectureColors.Bg)
             .testTag("lecture_record")
     ) {
-        DofaatiRoyalBlueHeader(title = "سجل المحاضرة", onNavigateBack = onBack, testTag = "lecture_record_header")
+        LectureHeader(title = "سجل المحاضرة", onNavigateBack = onBack, testTag = "lecture_record_header")
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -1549,7 +1822,7 @@ fun LectureRecordScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Color(0xFF9F1239), modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(20.dp), color = LectureColors.Maroon, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("سجل محاضرتك كاملة", color = Color.White, fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
@@ -1571,8 +1844,8 @@ fun LectureRecordScreen(
                 text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60),
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 40.sp,
-                color = if (isRecording) Color(0xFFB91C1C) else DofaatiColors.NavyInk
+                fontSize = 46.sp,
+                color = if (isRecording) LectureColors.Maroon else LectureColors.Ink
             )
             if (busy) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1591,7 +1864,8 @@ fun LectureRecordScreen(
                     .fillMaxWidth()
                     .height(54.dp)
                     .testTag("lecture_record_toggle"),
-                colors = ButtonDefaults.buttonColors(containerColor = if (isRecording) Color(0xFF7F1D1D) else Color(0xFFB91C1C))
+                colors = ButtonDefaults.buttonColors(containerColor = if (isRecording) Color(0xFF7F1D1D) else LectureColors.Maroon),
+                shape = RoundedCornerShape(18.dp)
             ) {
                 Icon(if (isRecording) Icons.Default.Stop else Icons.Default.Mic, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1678,7 +1952,7 @@ fun LectureDetailScreen(
                 onClose = { pdfPreview = null }
             )
         }
-        DofaatiRoyalBlueHeader(title = lecture.title, onNavigateBack = onBack, testTag = "lecture_detail_header")
+        LectureHeader(title = lecture.title, onNavigateBack = onBack, testTag = "lecture_detail_header")
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(14.dp),
@@ -1811,7 +2085,7 @@ fun LectureCompareScreen(lectures: List<Lecture>, onBack: () -> Unit) {
             .background(DofaatiColors.Background)
             .testTag("lecture_compare")
     ) {
-        DofaatiRoyalBlueHeader(title = "قارن بين محاضرتين", onNavigateBack = onBack, testTag = "lecture_compare_header")
+        LectureHeader(title = "قارن بين محاضرتين", onNavigateBack = onBack, testTag = "lecture_compare_header")
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (lectures.size < 2) {
                 Surface(shape = RoundedCornerShape(18.dp), color = DofaatiColors.RoyalBlue.copy(alpha = 0.08f), modifier = Modifier.fillMaxWidth()) {
@@ -1899,6 +2173,472 @@ private fun LectureChoiceList(lectures: List<Lecture>, selected: Lecture?, onSel
  * نكتب WAV خام، أو نعيد ترميزه AAC بجودة أقل ونحفظه في m4a.
  * مفيش أي تغيير امتداد ولا تلاعب بالاسم — البايتات نفسها بتتغير.
  */
+@Composable
+private fun LectureWaveRow(values: FloatArray, color: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth().height(56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        if (values.isEmpty()) {
+            Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(color.copy(alpha = 0.3f)))
+        } else {
+            values.forEach { value ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height((6 + value * 44).dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(color)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoiseIsolationScreen(
+    lectures: List<Lecture>,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var strength by remember { mutableIntStateOf(1) }
+    var fast by remember { mutableStateOf(false) }
+    var pickedFile by remember { mutableStateOf<File?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var progress by remember { mutableIntStateOf(0) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf<LectureAudioTools.CleanResult?>(null) }
+    var playingLabel by remember { mutableStateOf<String?>(null) }
+    var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+
+    fun stopPlayer() {
+        runCatching { player?.stop() }
+        runCatching { player?.release() }
+        player = null
+        playingLabel = null
+    }
+
+    fun play(file: File, label: String) {
+        if (playingLabel == label) {
+            stopPlayer()
+            return
+        }
+        stopPlayer()
+        runCatching {
+            val mp = android.media.MediaPlayer()
+            mp.setDataSource(file.absolutePath)
+            mp.setOnCompletionListener { stopPlayer() }
+            mp.prepare()
+            mp.start()
+            player = mp
+            playingLabel = label
+        }.onFailure { errorText = "مش قادر أشغّل الملف ده." }
+    }
+
+    DisposableEffect(Unit) { onDispose { stopPlayer() } }
+
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val copied = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val target = File(context.cacheDir, "noise_in_" + System.currentTimeMillis() + ".m4a")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            target.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        if (target.exists() && target.length() > 0) target else null
+                    }.getOrNull()
+                }
+                if (copied == null) {
+                    errorText = "مش قادر أقرا الملف ده."
+                } else {
+                    pickedFile = copied
+                    result = null
+                }
+            }
+        }
+    }
+
+    fun runCleaning() {
+        val input = pickedFile ?: return
+        busy = true
+        progress = 0
+        errorText = null
+        result = null
+        scope.launch {
+            val out = withContext(Dispatchers.IO) {
+                val dir = File(context.filesDir, "lectures/clean")
+                LectureAudioTools.cleanNoise(input, dir, strength, fast) { pct ->
+                    progress = pct
+                }
+            }
+            busy = false
+            if (out == null) {
+                errorText = "التنقية مافيهاش نتيجة. الملف يمكن مش صوت مدعوم."
+            } else {
+                result = out
+                progress = 100
+            }
+        }
+    }
+
+    val withAudio = lectures.filter { it.audioPath.isNotBlank() && File(it.audioPath).exists() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LectureColors.Bg)
+            .testTag("lecture_noise")
+    ) {
+        LectureHeader(
+            title = "عزل الضوضاء",
+            subtitle = "نظّف التسجيل من الدوشة قبل ما تفرّغه",
+            onNavigateBack = onBack,
+            testTag = "lecture_noise_header"
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                LectureCardBox {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "اختار تسجيل المحاضرة",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = LectureColors.Ink,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (withAudio.isEmpty()) {
+                            Text(
+                                "مفيش تسجيلات محفوظة على الجهاز لسه. سجّل محاضرة أو اختار ملف من موبايلك.",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 12.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        withAudio.take(6).forEach { lecture ->
+                            val file = File(lecture.audioPath)
+                            val selected = pickedFile?.absolutePath == file.absolutePath
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (selected) LectureColors.GreenSoft else LectureColors.Cream,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (selected) LectureColors.Green else LectureColors.Border
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        pickedFile = file
+                                        result = null
+                                    }
+                                    .testTag("noise_pick_${lecture.id}")
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    LectureIconSquare(Icons.Default.GraphicEq, LectureColors.BlueSoft, LectureColors.BlueIcon, size = 38.dp, iconSize = 18.dp)
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            lecture.title,
+                                            fontFamily = ReadexProFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = LectureColors.Ink,
+                                            textAlign = TextAlign.End
+                                        )
+                                        Text(
+                                            "${file.length() / 1024} ك.ب",
+                                            fontFamily = ReadexProFontFamily,
+                                            fontSize = 11.sp,
+                                            color = LectureColors.Muted,
+                                            textAlign = TextAlign.End
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = LectureColors.PurpleSoft,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { filePicker.launch("audio/*") }
+                                .testTag("noise_pick_file")
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                LectureIconSquare(Icons.Default.Upload, LectureColors.Purple, Color.White, size = 38.dp, iconSize = 18.dp)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    "اختار ملف صوت من الموبايل",
+                                    fontFamily = ReadexProFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = LectureColors.Purple,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        pickedFile?.let { file ->
+                            Text(
+                                "المختار: ${file.name} — ${file.length() / 1024} ك.ب",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.5.sp,
+                                color = LectureColors.Teal,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                LectureCardBox {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "قوة التنظيف",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = LectureColors.Ink,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("خفيف" to 0, "متوازن" to 1, "قوي" to 2).forEach { (label, value) ->
+                                LecturePill(
+                                    text = label,
+                                    selected = strength == value,
+                                    onClick = { strength = value },
+                                    testTag = "noise_strength_$label",
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        Text(
+                            text = when (strength) {
+                                0 -> "بيشيل الدوشة الخفيفة ويسيب الصوت طبيعي."
+                                2 -> "بيشيل أكبر قدر من الدوشة، وممكن يبان الصوت أهدى."
+                                else -> "توازن بين شيل الدوشة ووضوح الكلام."
+                            },
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.5.sp,
+                            color = LectureColors.Muted,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            item {
+                LectureCardBox {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                            Text(
+                                "أشغّلها بسرعة",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End
+                            )
+                            Text(
+                                "تمريرة واحدة بدل اتنين — أسرع، وبينظف أقل شوية",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Switch(
+                            checked = fast,
+                            onCheckedChange = { fast = it },
+                            modifier = Modifier.testTag("noise_fast_toggle"),
+                            colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFFE08A2E))
+                        )
+                    }
+                }
+            }
+            if (busy) {
+                item {
+                    LectureCardBox {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "التنظيف شغال $progress٪",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            LinearProgressIndicator(
+                                progress = { progress / 100f },
+                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+                                color = LectureColors.Teal,
+                                trackColor = LectureColors.MintDeep
+                            )
+                            Text(
+                                "بيتنظف على الجهاز، من غير نت",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.5.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+            result?.let { clean ->
+                item {
+                    LectureCardBox(testTag = "noise_result") {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "الصوت النظيف",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                color = LectureColors.Ink,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                "المدة: ${formatDurationLtr((clean.durationMs / 1000L).toInt())} · الحجم: ${clean.beforeBytes / 1024} ك.ب ← ${clean.afterBytes / 1024} ك.ب",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 12.sp,
+                                color = LectureColors.Muted,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                "اتشال الضوضاء من ${clean.quietedPercent}٪ من التسجيل",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 12.sp,
+                                color = LectureColors.Teal,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("قبل", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = LectureColors.Muted, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                            LectureWaveRow(clean.beforeWave, Color(0xFFB9C6C3))
+                            Text("بعد", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = LectureColors.Teal, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                            LectureWaveRow(clean.afterWave, LectureColors.Teal)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = LectureColors.Cream,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LectureColors.Border),
+                                    modifier = Modifier.weight(1f).clickable {
+                                        pickedFile?.let { play(it, "before") }
+                                    }.testTag("noise_play_before")
+                                ) {
+                                    Text(
+                                        if (playingLabel == "before") "وقّف" else "اسمع قبل",
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = LectureColors.Ink,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = LectureColors.GreenSoft,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LectureColors.Green),
+                                    modifier = Modifier.weight(1f).clickable {
+                                        play(clean.file, "after")
+                                    }.testTag("noise_play_after")
+                                ) {
+                                    Text(
+                                        if (playingLabel == "after") "وقّف" else "اسمع بعد",
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = LectureColors.Green,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
+                    LecturePrimaryButton(
+                        text = "حفظ ومشاركة",
+                        onClick = {
+                            runCatching {
+                                val uri = androidx.core.content.FileProvider.getUriForFile(
+                                    context,
+                                    context.packageName + ".fileprovider",
+                                    clean.file
+                                )
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "audio/wav"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(share, "مشاركة الملف النظيف"))
+                            }.onFailure { errorText = "مش قادر أشارك الملف." }
+                        },
+                        testTag = "noise_share",
+                        icon = Icons.Default.Save
+                    )
+                }
+            }
+            if (!busy && result == null) {
+                item {
+                    LecturePrimaryButton(
+                        text = "نظّف الملف",
+                        onClick = { if (pickedFile != null) runCleaning() },
+                        enabled = pickedFile != null,
+                        testTag = "noise_clean_button"
+                    )
+                }
+            }
+            errorText?.let { message ->
+                item {
+                    Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFFDECEC), modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            message,
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 12.5.sp,
+                            color = Color(0xFF991B1B),
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.padding(14.dp).fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            item {
+                LectureNoteCard(
+                    "التنقية بتشتغل على الجهاز: بتشيل الدوشة الثابتة والترددات الواطية، وبتحافظ على الكلام. لو التسجيل فيه دوشة عالية جدًا، ارفع القوة لـ«قوي»."
+                )
+            }
+        }
+    }
+}
+
 object LectureAudioTools {
 
     data class Output(val file: File, val inputBytes: Long, val outputBytes: Long)
@@ -2034,6 +2774,187 @@ object LectureAudioTools {
         raf.write(wavHeader(dataBytes, sampleRate, channels, 16))
         raf.close()
         Output(out, input.length(), out.length())
+    }.getOrNull()
+
+    data class CleanResult(
+        val file: File,
+        val beforeBytes: Long,
+        val afterBytes: Long,
+        val durationMs: Long,
+        val beforeWave: FloatArray,
+        val afterWave: FloatArray,
+        val quietedPercent: Int
+    )
+
+    private fun buckets(values: List<Float>, count: Int = 56): FloatArray {
+        if (values.isEmpty()) return FloatArray(0)
+        val out = FloatArray(count)
+        val per = values.size.toFloat() / count
+        for (i in 0 until count) {
+            val from = (i * per).toInt().coerceIn(0, values.size - 1)
+            val to = (((i + 1) * per).toInt()).coerceIn(from + 1, values.size)
+            var sum = 0f
+            for (j in from until to) sum += values[j]
+            out[i] = sum / (to - from)
+        }
+        val max = out.maxOrNull() ?: 0f
+        if (max > 0f) for (i in out.indices) out[i] = (out[i] / max).coerceIn(0f, 1f)
+        return out
+    }
+
+    /**
+     * تنقية صوت حقيقية على الجهاز:
+     * فك ترميز → قياس مستوى كل إطار → تقدير أرضية الدوشة (الشريحة ٢٠٪) →
+     * بوابة ضوضاء بمستوى القوة المختار + قطع الترددات الواطية (٨٠ هرتز) + تسوية الذروة → WAV.
+     * المرور السريع بيعمل تمريرة واحدة بس بدل اتنين.
+     */
+    fun cleanNoise(
+        input: File,
+        outDir: File,
+        strength: Int,
+        fast: Boolean,
+        onProgress: (Int) -> Unit = {}
+    ): CleanResult? = runCatching {
+        if (!outDir.exists()) outDir.mkdirs()
+        val out = File(outDir, input.nameWithoutExtension + "_نظيف.wav")
+        runCatching { out.delete() }
+        val minGain = when (strength) { 0 -> 0.5f; 2 -> 0.12f; else -> 0.25f }
+        val factor = when (strength) { 0 -> 1.5f; 2 -> 3.0f; else -> 2.1f }
+        val frameSize = 1024
+
+        var sampleRate = 44_100
+        var channels = 1
+        var peakBefore = 0f
+        val pass1 = ArrayList<Float>(8192)
+
+        if (!fast) {
+            var sum = 0.0
+            var n = 0
+            decode(input) { chunk, format ->
+                sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                val pcm = pcm16(chunk, format)
+                var i = 0
+                while (i + 1 < pcm.size) {
+                    val v = (((pcm[i].toInt() and 0xFF) or (pcm[i + 1].toInt() shl 8)).toShort()).toInt()
+                    val abs = if (v < 0) -v else v
+                    if (abs > peakBefore) peakBefore = abs.toFloat()
+                    sum += v.toDouble() * v
+                    n++
+                    i += 2
+                    if (n == frameSize) {
+                        pass1.add((kotlin.math.sqrt(sum / frameSize) / 32768.0).toFloat())
+                        sum = 0.0
+                        n = 0
+                    }
+                }
+            } ?: throw IllegalStateException("مش قادر أقرا الصوت ده.")
+            if (n > 0) pass1.add((kotlin.math.sqrt(sum / n) / 32768.0).toFloat())
+            onProgress(45)
+        } else {
+            onProgress(10)
+        }
+
+        val floor = if (pass1.isNotEmpty()) {
+            val sorted = pass1.sorted()
+            sorted[((sorted.size - 1) * 0.2).toInt().coerceIn(0, sorted.size - 1)]
+        } else 0.0f
+        val makeup = if (peakBefore > 0f) (0.92f / (peakBefore / 32768f)).coerceIn(1f, 4f) else 1f
+        val hpCoef = kotlin.math.exp(-2.0 * Math.PI * 80.0 / sampleRate).toFloat()
+
+        val stream = java.io.BufferedOutputStream(out.outputStream())
+        stream.write(ByteArray(44))
+        var dataBytes = 0L
+        val pre = ArrayList<Float>(8192)
+        val post = ArrayList<Float>(8192)
+        val frame = ShortArray(frameSize)
+        var frameFill = 0
+        var smoothGain = 1f
+        var quieted = 0
+        var frames = 0
+        var prevX = 0f
+        var prevY = 0f
+        var fastFloor = if (fast) -1f else floor
+        var fastSum = 0.0
+        var fastFrames = 0
+
+        fun flushFrame(count: Int) {
+            if (count <= 0) return
+            var sum = 0.0
+            for (k in 0 until count) {
+                val v = frame[k].toInt()
+                sum += v.toDouble() * v
+            }
+            val rms = (kotlin.math.sqrt(sum / count) / 32768.0).toFloat()
+            pre.add(rms)
+            if (fast && fastFloor <= 0f) {
+                fastSum += rms
+                fastFrames++
+                if (fastFrames >= 60) fastFloor = (fastSum / fastFrames).toFloat()
+            }
+            val floorNow = if (fastFloor > 0f) fastFloor else 0.008f
+            val threshold = (floorNow * factor).coerceAtLeast(0.0015f)
+            val target = if (rms < threshold) minGain else 1f
+            val gain: Float
+            if (fast) {
+                gain = target
+            } else {
+                smoothGain = smoothGain * 0.6f + target * 0.4f
+                gain = smoothGain
+            }
+            if (gain < 0.9f) quieted++
+            frames++
+            post.add(rms * gain)
+            val bytes = ByteArray(count * 2)
+            var j = 0
+            for (k in 0 until count) {
+                val x = frame[k].toInt() / 32768f
+                val y = hpCoef * (prevY + x - prevX)
+                prevX = x
+                prevY = y
+                val scaled = (y * gain * makeup * 32767f).toInt().coerceIn(-32768, 32767)
+                bytes[j++] = (scaled and 0xFF).toByte()
+                bytes[j++] = ((scaled shr 8) and 0xFF).toByte()
+            }
+            stream.write(bytes)
+            dataBytes += bytes.size
+        }
+
+        decode(input) { chunk, format ->
+            sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val pcm = pcm16(chunk, format)
+            var i = 0
+            while (i + 1 < pcm.size) {
+                frame[frameFill++] = (((pcm[i].toInt() and 0xFF) or (pcm[i + 1].toInt() shl 8)).toShort())
+                i += 2
+                if (frameFill == frameSize) {
+                    flushFrame(frameSize)
+                    frameFill = 0
+                }
+            }
+        } ?: throw IllegalStateException("مش قادر أقرا الصوت ده.")
+        flushFrame(frameFill)
+        stream.flush()
+        stream.close()
+
+        val raf = java.io.RandomAccessFile(out, "rw")
+        raf.seek(0)
+        raf.write(wavHeader(dataBytes, sampleRate, channels, 16))
+        raf.close()
+        if (!out.exists() || out.length() < 512L) throw IllegalStateException("التنقية مارجّعتش ملف سليم.")
+        onProgress(100)
+        val totalFrames = frames.coerceAtLeast(1)
+        val beforeList = if (pass1.isNotEmpty()) pass1 else pre
+        CleanResult(
+            file = out,
+            beforeBytes = input.length(),
+            afterBytes = out.length(),
+            durationMs = (pre.size.toLong() * frameSize * 1000L) / sampleRate.coerceAtLeast(1),
+            beforeWave = buckets(beforeList),
+            afterWave = buckets(post),
+            quietedPercent = (quieted * 100) / totalFrames
+        )
     }.getOrNull()
 
     /** ضغط حقيقي: إعادة ترميز AAC بمعدل بتات أقل (افتراضي ٣٢ ك.ب/ث). */
@@ -2197,7 +3118,7 @@ private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
             .background(DofaatiColors.Background)
             .testTag("lecture_file_tool")
     ) {
-        DofaatiRoyalBlueHeader(title = tool.title, onNavigateBack = onBack, testTag = "lecture_file_tool_header")
+        LectureHeader(title = tool.title, onNavigateBack = onBack, testTag = "lecture_file_tool_header")
         Column(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
