@@ -41,8 +41,9 @@ class LectureTranscribeRealTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
 
+    // ملف داخلي (filesDir) عشان نقدر نقراه بـadb shell run-as بعد الاختبار
     private val reportFile: File
-        get() = File(context.getExternalFilesDir(null) ?: context.filesDir, "instr_report.txt")
+        get() = File(context.filesDir, "instr_report.txt")
 
     /** بيطبع السطر وبيكتبه في ملف على الجهاز عشان أقدر أقرا النص الحقيقي بعد الاختبار. */
     private fun report(line: String) {
