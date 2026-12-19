@@ -156,6 +156,24 @@ class LectureTranscribeRealTest {
         report("MEDIA>>> compressed=" + (comp?.file?.length() ?: -1) + " from=" + (comp?.inputBytes ?: -1))
         assertNotNull("الضغط فشل", comp)
         assertTrue("الملف المضغوط مش أصغر", comp!!.file.length() < wav.file.length() / 2)
+        // الملف المضغوط لازم يتقري بمستخرج الوسائط: مسار صوت + مدة قريبة من الأصل
+        val extractor = android.media.MediaExtractor()
+        extractor.setDataSource(comp.file.absolutePath)
+        var audioTrack = -1
+        var durationUs = 0L
+        for (i in 0 until extractor.trackCount) {
+            val f = extractor.getTrackFormat(i)
+            val mime = f.getString(android.media.MediaFormat.KEY_MIME) ?: continue
+            if (mime.startsWith("audio/")) {
+                audioTrack = i
+                durationUs = if (f.containsKey(android.media.MediaFormat.KEY_DURATION)) f.getLong(android.media.MediaFormat.KEY_DURATION) else 0L
+                break
+            }
+        }
+        extractor.release()
+        report("MEDIA>>> compressed track=" + audioTrack + " durationMs=" + (durationUs / 1000))
+        assertTrue("الملف المضغوط مش فيه مسار صوت", audioTrack >= 0)
+        assertTrue("مدة الملف المضغوط غلط: " + durationUs, durationUs > 3_000_000L)
     }
 
     @Test
