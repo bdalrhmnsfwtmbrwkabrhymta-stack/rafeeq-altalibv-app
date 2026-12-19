@@ -118,23 +118,28 @@ fun LectureHeader(
             // RTL: أول عنصر في الصف على اليمين. المرجع: البحث شمال، والرجوع والمايك جنب بعض في عمود واحد على اليمين.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalAlignment = Alignment.Top
             ) {
-                if (onSearch != null) {
-                    LectureSquareButton(Icons.Default.Search, onSearch, "${testTag}_search", tint = buttonTint)
+                // RTL: أول عمود على اليمين — الرجوع والمايك في نفس العمود، والبحث على الشمال.
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (onNavigateBack != null) {
+                        LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back", tint = buttonTint)
+                    }
+                    if (onMic != null) {
+                        LectureSquareButton(
+                            icon = Icons.Default.Mic,
+                            onClick = onMic,
+                            testTag = "${testTag}_mic",
+                            tint = buttonTint
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                if (onMic != null) {
-                    LectureSquareButton(
-                        icon = Icons.Default.Mic,
-                        onClick = onMic,
-                        testTag = "${testTag}_mic",
-                        tint = buttonTint
-                    )
-                }
-                if (onNavigateBack != null) {
-                    LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back", tint = buttonTint)
+                if (onSearch != null) {
+                    LectureSquareButton(Icons.Default.Search, onSearch, "${testTag}_search", tint = buttonTint)
                 }
             }
             if (subtitle != null) {
