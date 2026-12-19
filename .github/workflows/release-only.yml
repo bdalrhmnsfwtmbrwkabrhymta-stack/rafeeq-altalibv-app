@@ -16,6 +16,8 @@ name: Release only
 # 732: real on-device transcription test (Arabic audio -> text, corrupt audio -> clear failure, tool on the transcript, generated PDF opens)
 # 733: every emulator sub-step reports its exit code and log tail as annotations so failures are readable
 # 734: run the on-device test first and bound each emulator walk with timeout so one hang cannot eat the job
+# 735: emulator script uses single-line commands only (the runner does not keep shell state across lines)
+# 736: build the test APK in a normal step, then adb install + am instrument inside the emulator script so the test output is readable
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -37,14 +39,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '734'
+      MUTAALIM_VERSION_CODE: '736'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-734.apk
-      RELEASE_TAG: lectures-2.3-734-r1
+      APK_NAME: mutaalim-2.3-lectures-736.apk
+      RELEASE_TAG: lectures-2.3-736-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -113,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '734'
+      MUTAALIM_VERSION_CODE: '736'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,6 +133,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Build the on-device test APK
+        run: |
+          set +e
+          gradle :app:assembleDebugAndroidTest -PwithX86_64 --stacktrace --no-daemon > /tmp/at-build.log 2>&1
+          code=$?
+          echo "::notice::androidTest apk build exit=$code"
+          grep -E "^e: |FAILURE:|Unresolved" /tmp/at-build.log | head -12 | while IFS= read -r l; do echo "::error::ATB $l"; done
+          tail -15 /tmp/at-build.log | while IFS= read -r l; do echo "::notice::ATB $l"; done
       - name: Capture the guest walkthrough
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -142,28 +152,18 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           script: |
             set +e
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            echo "::notice::install exit=$?"
-            gradle :app:connectedDebugAndroidTest -PwithX86_64 --stacktrace --no-daemon > /tmp/androidtest.log 2>&1
-            AT=$?
-            echo "::notice::androidTest exit=$AT"
-            for f in app/build/outputs/androidTest-results/connected/debug/*.xml; do
-              [ -f "$f" ] || continue
-              for key in TRANSCRIPT CORRUPT TOOL PDF; do
-                grep -o "$key>>>[^<]*" "$f" | head -3 | while IFS= read -r line; do echo "::notice::$line"; done
-              done
-              grep -o '<failure[^>]*message="[^"]*"' "$f" | head -6 | while IFS= read -r line; do echo "::error::$line"; done
-            done
-            grep -E "^e: |FAILURE:|Unresolved" /tmp/androidtest.log | head -12 | while IFS= read -r line; do echo "::error::AT $line"; done
-            tail -25 /tmp/androidtest.log | while IFS= read -r l; do echo "::notice::ATLOG $l"; done
-            timeout 420 python3 tools/walk_scan_courses.py --out walk-scan-output
-            echo "::notice::walk_scan_courses exit=$?"
-            timeout 480 python3 tools/walk_dofaati.py --out walk-scan-output
-            echo "::notice::walk_dofaati exit=$?"
-            echo "::notice::png count=$(ls walk-scan-output/*.png 2>/dev/null | wc -l)"
-            ls walk-scan-output/*.png 2>/dev/null | head -30 | while IFS= read -r f; do echo "::notice::shot $(basename "$f")"; done
-            tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | while IFS= read -r l; do echo "::notice::WD $l"; done
-            exit 0
+            adb install -r app/build/outputs/apk/debug/app-debug.apk; echo "::notice::install app exit=$?"
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk; echo "::notice::install test exit=$?"
+            adb shell am instrument -w -r -e class com.example.LectureTranscribeRealTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1; echo "::notice::instrument exit=$?"
+            grep -E "TRANSCRIPT>>>|CORRUPT>>>|TOOL>>>|PDF>>>" /tmp/instr.log | head -20 | sed "s/^/::notice::/"
+            grep -E "OK \(|FAILURES|Tests run|INSTRUMENTATION_FAILED|shortMsg|Process crashed" /tmp/instr.log | head -20 | sed "s/^/::notice::INSTR /"
+            tail -25 /tmp/instr.log | sed "s/^/::notice::ILOG /"
+            timeout 420 python3 tools/walk_scan_courses.py --out walk-scan-output; echo "::notice::walk_scan_courses exit=$?"
+            timeout 480 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
+            ls walk-scan-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
+            ls walk-scan-output/*.png 2>/dev/null | head -30 | xargs -r -n1 basename | sed "s/^/::notice::shot /"
+            tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | sed "s/^/::notice::WD /"
+            echo "::notice::emulator script finished"
       - name: Stage only guest screenshots in a separate unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
