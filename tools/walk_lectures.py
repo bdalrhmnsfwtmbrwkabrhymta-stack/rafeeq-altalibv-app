@@ -181,7 +181,15 @@ def main():
     sh("adb shell am force-stop %s" % args.package, timeout=60)
     time.sleep(1.5)
     sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % args.package, timeout=90)
-    time.sleep(6)
+    time.sleep(8)
+    # أحيانًا dumpsys بترجع شجرة فاضية أول ثانية بعد الإقلاع — بنستنى لحد ما الشجرة تبقى فيها نصوص
+    for attempt in range(6):
+        tree = nodes(dump_xml())
+        texts = [n.get("text", "") for n in tree if n.get("text")]
+        log("محاولة قراءة الشاشة %d: عناصر=%d نصوص=%d" % (attempt + 1, len(tree), len(texts)))
+        if len(texts) >= 3:
+            break
+        time.sleep(3)
     if not reach_home(args.package, log):
         log("مش قادر أوصل للرئيسية")
         log("صورة: %s" % shot(args.out, "L00_no_home"))
