@@ -12,6 +12,7 @@ name: Release only
 # 728: fix Kotlin syntax in the lectures record screen
 # 729: surface the real Kotlin compile error in the job summary and annotations
 # 747: lectures section rebuilt to match the reference (teal/mint palette, real noise isolation)
+# 748: any account can create a batch (index write best-effort, image allowed in rules) + batch image crop banner
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
 # 731: print the APK size and sha256 as annotations, and walk the lectures section on the emulator
 # 732: real on-device transcription test (Arabic audio -> text, corrupt audio -> clear failure, tool on the transcript, generated PDF opens)
@@ -50,14 +51,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '747'
-      MUTAALIM_VERSION_NAME: '2.4'
+      MUTAALIM_VERSION_CODE: '748'
+      MUTAALIM_VERSION_NAME: '2.5'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.4-lectures-747.apk
-      RELEASE_TAG: lectures-2.4-747-r1
+      APK_NAME: mutaalim-2.5-batches-748.apk
+      RELEASE_TAG: batches-2.5-748-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -120,7 +121,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --title 'متعلم 2.4 | المحاضرات' \
+            --draft --title 'متعلم 2.5 | المحاضرات + إصلاح الدفعات' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -133,7 +134,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '747'
+      MUTAALIM_VERSION_CODE: '748'
     steps:
       - uses: actions/checkout@v4
         with:
