@@ -767,6 +767,9 @@ fun MainAppContent(
                                     onNavigate = { currentRoute = it },
                                     onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
                                 )
+                                com.example.ui.navigation.AppDestination.LECTURES_SECTION -> com.hawas.study.dofaati.ui.screens.LecturesSectionScreen(
+                                    onBack = { currentRoute = "home" }
+                                )
                                 com.example.ui.navigation.AppDestination.SHANTATY -> com.example.shantaty.ShantatyScreen(
                                     onNavigateBack = { currentRoute = "home" },
                                     onNavigateToRoute = { currentRoute = it }
