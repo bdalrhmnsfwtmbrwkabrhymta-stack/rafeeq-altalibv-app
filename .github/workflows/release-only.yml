@@ -188,9 +188,11 @@ jobs:
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt 2>&1 | head -6 | sed "s/^/::notice::RERR /"
             timeout 420 python3 tools/walk_scan_courses.py --out walk-scan-output; echo "::notice::walk_scan_courses exit=$?"
             timeout 600 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
+            timeout 600 python3 tools/walk_lectures.py --out walk-scan-output; echo "::notice::walk_lectures exit=$?"
             ls walk-scan-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
             ls walk-scan-output/*.png 2>/dev/null | head -40 | xargs -r -n1 basename | sed "s/^/::notice::shot /"
             tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | sed "s/^/::notice::WD /"
+            tail -60 walk-scan-output/walk_lectures.log 2>/dev/null | sed "s/^/::notice::WL /"
             echo "::notice::emulator script finished"
       - name: Stage only guest screenshots in a separate unpublished draft
         env:
