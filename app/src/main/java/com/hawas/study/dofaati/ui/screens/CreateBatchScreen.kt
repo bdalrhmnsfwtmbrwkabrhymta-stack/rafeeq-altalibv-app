@@ -9,6 +9,13 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -65,16 +72,17 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
     var uploadPermission by remember { mutableStateOf(UploadPermissionMode.ADMIN_ONLY) }
     var batchImageBase64 by remember { mutableStateOf("") }
     val imageScope = rememberCoroutineScope()
+    var cropSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val batchImagePicker = com.example.studytools.files.rememberSingleImagePickerWithFallback { uri: Uri? ->
         if (uri != null) {
             imageScope.launch {
-                val encoded = com.example.domain.firebase.DofaatiCohortFirestoreRepository
-                    .compressImageUriForFirestore(context, uri)
-                if (encoded != null) {
-                    batchImageBase64 = encoded
-                    Toast.makeText(context, "تم تجهيز صورة الدفعة", Toast.LENGTH_SHORT).show()
+                val decoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    decodeImageForCrop(context, uri)
+                }
+                if (decoded != null) {
+                    cropSource = decoded
                 } else {
-                    Toast.makeText(context, "تعذر تجهيز الصورة، جرّب صورة تانية", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "تعذر فتح الصورة، جرّب صورة تانية", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -170,17 +178,17 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
                         }
                     }
                     item {
+                        BatchImageBanner(
+                            imageBase64 = batchImageBase64,
+                            onPick = { batchImagePicker() },
+                            onClear = { batchImageBase64 = "" }
+                        )
+                    }
+                    item {
                         BatchLogoPickerSection(
                             logoColor = logoColor,
                             displayChar = displayChar,
                             onCycleColor = { colorIndex = (colorIndex + 1) % logoPalette.size }
-                        )
-                    }
-                    item {
-                        BatchImagePickerCard(
-                            imageBase64 = batchImageBase64,
-                            onPick = { batchImagePicker() },
-                            onClear = { batchImageBase64 = "" }
                         )
                     }
                     item {
@@ -287,6 +295,18 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
                         )
                     }
                 }
+            }
+        )
+    }
+
+    cropSource?.let { source ->
+        BatchImageCropDialog(
+            bitmap = source,
+            onCancel = { cropSource = null },
+            onCropped = { cropped ->
+                batchImageBase64 = encodeBatchBanner(cropped)
+                cropSource = null
+                Toast.makeText(context, "تم تجهيز صورة الدفعة", Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -676,9 +696,9 @@ private fun BatchStageSection(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-/** اختيار صورة للدفعة (من المعرض)، مضغوطة قبل الرفع، وبتتخزن على مستند الدفعة نفسه. */
+/** بانر صورة الدفعة في أعلى الشاشة: بيختار صورة، بتتفتح في شاشة قص، وبعدها بتظهر فوق. */
 @Composable
-private fun BatchImagePickerCard(
+private fun BatchImageBanner(
     imageBase64: String,
     onPick: () -> Unit,
     onClear: () -> Unit
@@ -691,39 +711,28 @@ private fun BatchImagePickerCard(
             }
         }.getOrNull()
     }
-    DofaatiCard {
-        Row(
+    if (bitmap == null) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .height(150.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(DofaatiColors.RoyalBlueSoft)
+                .clickable { onPick() }
+                .testTag("pick_batch_image")
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(DofaatiColors.RoyalBlue.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "صورة الدفعة",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.CloudUpload,
-                        contentDescription = null,
-                        tint = DofaatiColors.RoyalBlue
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+                Icon(
+                    imageVector = Icons.Default.CloudUpload,
+                    contentDescription = null,
+                    tint = DofaatiColors.RoyalBlue,
+                    modifier = Modifier.size(30.dp)
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "صورة الدفعة",
                     fontFamily = ReadexProFontFamily,
@@ -732,20 +741,212 @@ private fun BatchImagePickerCard(
                     color = DofaatiColors.NavyInk
                 )
                 Text(
-                    text = if (bitmap != null) "الصورة جاهزة — هتظهر في كارت الدفعة والشات." else "اختيارية. اختار صورة من المعرض.",
+                    text = "اختار صورة من المعرض — هتقصها وتظبطها قبل ما تتحفظ",
                     fontFamily = ReadexProFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
                     color = DofaatiColors.SlateMuted
                 )
             }
-            TextButton(onClick = onPick, modifier = Modifier.testTag("pick_batch_image")) {
-                Text("اختيار", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp)
-            }
-            if (bitmap != null) {
-                TextButton(onClick = onClear, modifier = Modifier.testTag("clear_batch_image")) {
-                    Text("حذف", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp, color = Color(0xFFB91C1C))
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color.Black)
+        ) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "صورة الدفعة",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("batch_image_banner")
+            )
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier
+                        .clickable { onPick() }
+                        .testTag("pick_batch_image")
+                ) {
+                    Text(
+                        text = "تغيير",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = DofaatiColors.RoyalBlueDark,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier
+                        .clickable { onClear() }
+                        .testTag("clear_batch_image")
+                ) {
+                    Text(
+                        text = "حذف",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = Color(0xFFB91C1C),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
                 }
             }
         }
     }
 }
+
+/** قص الصورة: تزويم وتصغير وسحب، والإطار اللي في النص هو اللي بيتقص. */
+@Composable
+private fun BatchImageCropDialog(
+    bitmap: android.graphics.Bitmap,
+    onCancel: () -> Unit,
+    onCropped: (android.graphics.Bitmap) -> Unit
+) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var boxW by remember { mutableIntStateOf(0) }
+    var boxH by remember { mutableIntStateOf(0) }
+
+    Dialog(onDismissRequest = onCancel) {
+        Surface(shape = RoundedCornerShape(26.dp), color = Color.White) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "ظبط صورة الدفعة",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = DofaatiColors.NavyInk,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "زوّم بإصبعين واسحب عشان تحدد الجزء اللي عايزه.",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = DofaatiColors.SlateMuted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color.Black)
+                        .onSizeChanged { size ->
+                            boxW = size.width
+                            boxH = size.height
+                        }
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(1f, 6f)
+                                offset += pan
+                            }
+                        }
+                        .testTag("batch_image_crop_box")
+                ) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(
+                                scaleX = scale,
+                                scaleY = scale,
+                                translationX = offset.x,
+                                translationY = offset.y
+                            )
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(10.dp)
+                            .border(2.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(14.dp))
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+                        Text("إلغاء", fontFamily = ReadexProFontFamily)
+                    }
+                    Button(
+                        onClick = {
+                            val bw = bitmap.width.toFloat()
+                            val bh = bitmap.height.toFloat()
+                            if (boxW <= 0 || boxH <= 0) {
+                                onCancel()
+                            } else {
+                                val baseScale = maxOf(boxW / bw, boxH / bh)
+                                val eff = baseScale * scale
+                                val visW = (boxW / eff).toInt().coerceIn(1, bitmap.width)
+                                val visH = (boxH / eff).toInt().coerceIn(1, bitmap.height)
+                                val centerX = bw / 2f - offset.x / eff
+                                val centerY = bh / 2f - offset.y / eff
+                                val left = (centerX - visW / 2f).toInt().coerceIn(0, bitmap.width - visW)
+                                val top = (centerY - visH / 2f).toInt().coerceIn(0, bitmap.height - visH)
+                                val cropped = runCatching {
+                                    android.graphics.Bitmap.createBitmap(bitmap, left, top, visW, visH)
+                                }.getOrNull()
+                                if (cropped == null) onCancel() else onCropped(cropped)
+                            }
+                        },
+                        modifier = Modifier.weight(1f).testTag("batch_image_crop_confirm"),
+                        colors = ButtonDefaults.buttonColors(containerColor = DofaatiColors.RoyalBlue)
+                    ) {
+                        Text("قص", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** تحويل صورة مقصوصة لـbase64 بحجم مناسب للتخزين على مستند الدفعة. */
+private fun encodeBatchBanner(bitmap: android.graphics.Bitmap): String {
+    val maxWidth = 1000
+    val scaled = if (bitmap.width > maxWidth) {
+        android.graphics.Bitmap.createScaledBitmap(
+            bitmap,
+            maxWidth,
+            (bitmap.height * maxWidth / bitmap.width).coerceAtLeast(1),
+            true
+        )
+    } else {
+        bitmap
+    }
+    val out = java.io.ByteArrayOutputStream()
+    scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, out)
+    return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+}
+
+/** فك الصورة من الـURI مع تصغير مبدئي عشان شاشة القص تبقى سريعة. */
+private fun decodeImageForCrop(context: Context, uri: Uri): android.graphics.Bitmap? = runCatching {
+    val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        android.graphics.BitmapFactory.decodeStream(input, null, opts)
+    }
+    var sample = 1
+    while (opts.outWidth / sample > 2400) sample *= 2
+    val decodeOpts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        android.graphics.BitmapFactory.decodeStream(input, null, decodeOpts)
+    }
+}.getOrNull()
+
