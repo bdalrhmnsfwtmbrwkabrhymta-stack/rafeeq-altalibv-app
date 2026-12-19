@@ -185,6 +185,9 @@ def main():
     if not reach_home(args.package, log):
         log("مش قادر أوصل للرئيسية")
         log("صورة: %s" % shot(args.out, "L00_no_home"))
+        focus = sh("adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus", timeout=90).strip()
+        log("النافذة الحالية: " + focus[:160])
+        log("آخر عناصر الشاشة: " + " | ".join(n.get("text", "") for n in nodes(dump_xml())[:12]))
         return 1
     log("صورة الرئيسية: %s" % shot(args.out, "L00_home"))
 
