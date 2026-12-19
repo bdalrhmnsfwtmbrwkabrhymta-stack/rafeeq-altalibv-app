@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -106,7 +108,7 @@ fun LectureHeader(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Spacer(modifier = Modifier.weight(1f))
                     LectureSquareButton(
-                        icon = androidx.compose.material.icons.Icons.Default.Mic,
+                        icon = Icons.Default.Mic,
                         onClick = onMic,
                         testTag = "${testTag}_mic"
                     )
@@ -311,7 +313,7 @@ fun LecturePill(
 }
 
 @Composable
-fun LectureNoteCard(text: String, icon: ImageVector = androidx.compose.material.icons.Icons.Default.Hearing) {
+fun LectureNoteCard(text: String, icon: ImageVector = Icons.Default.GraphicEq) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = LectureColors.Note,

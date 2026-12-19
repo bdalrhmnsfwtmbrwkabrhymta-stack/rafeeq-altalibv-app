@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Compress
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.QuestionAnswer
