@@ -111,7 +111,7 @@ fun LectureHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
+                .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 22.dp)
                 .testTag(testTag)
         ) {
             // RTL: أول عنصر في الصف بيقع على اليمين. الرجوع يمين (زي المرجع)، والبحث على الشمال.
@@ -143,7 +143,7 @@ fun LectureHeader(
                     text = subtitle,
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     color = subtitleColor,
                     textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
@@ -153,7 +153,7 @@ fun LectureHeader(
                 text = title,
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
+                fontSize = 32.sp,
                 color = titleColor,
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth()
@@ -213,8 +213,8 @@ fun LectureIconSquare(
     icon: ImageVector,
     background: Color,
     tint: Color,
-    size: Dp = 52.dp,
-    iconSize: Dp = 24.dp
+    size: Dp = 58.dp,
+    iconSize: Dp = 26.dp
 ) {
     Surface(shape = RoundedCornerShape(16.dp), color = background, modifier = Modifier.size(size)) {
         Box(contentAlignment = Alignment.Center) {
@@ -239,7 +239,7 @@ fun LectureRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 13.dp),
+                .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LectureIconSquare(icon, iconBg, iconTint)
@@ -249,7 +249,7 @@ fun LectureRowCard(
                     text = title,
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     color = LectureBlue.Title,
                     textAlign = TextAlign.End
                 )
@@ -257,7 +257,7 @@ fun LectureRowCard(
                     Text(
                         text = subtitle,
                         fontFamily = ReadexProFontFamily,
-                        fontSize = 12.sp,
+                        fontSize = 12.5.sp,
                         color = LectureBlue.Muted,
                         textAlign = TextAlign.End
                     )
