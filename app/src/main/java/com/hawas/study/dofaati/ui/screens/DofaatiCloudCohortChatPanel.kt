@@ -57,7 +57,8 @@ private val QUICK_REACTION_EMOJIS = listOf("❤️", "👍", "🔥", "😂", "�
 
 @Composable
 fun DofaatiCloudCohortChatPanel(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    cohortId: String = ""
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -153,7 +154,8 @@ fun DofaatiCloudCohortChatPanel(
             displayName = userSettings.userName.ifBlank { currentUser?.displayName ?: "طالب" },
             userSettings = userSettings,
             cohortRepo = cohortRepo,
-            modifier = modifier
+            modifier = modifier,
+            batchCohortId = cohortId
         )
     }
 }
@@ -164,14 +166,18 @@ private fun SignedInCloudCohortChatContent(
     displayName: String,
     userSettings: UserSettings,
     cohortRepo: DofaatiCohortFirestoreRepository,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    batchCohortId: String = ""
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    val defaultCohortId = remember(userSettings.cohortId) {
-        cohortRepo.sanitizeCohortId(userSettings.cohortId)
+    // الدفعة اللي اتفتح شاتها هي المصدر الأول. الإعداد العام بيبقى احتياطي بس،
+    // عشان مايتفتحش شات دفعة تانية غير اللي الطالب دخلها.
+    val defaultCohortId = remember(batchCohortId, userSettings.cohortId) {
+        val fromBatch = cohortRepo.sanitizeCohortId(batchCohortId)
+        if (fromBatch.isNotBlank()) fromBatch else cohortRepo.sanitizeCohortId(userSettings.cohortId)
     }
     var activeCohortId by remember(defaultCohortId) { mutableStateOf(defaultCohortId) }
     var activeRoomTitle by remember(userSettings.studentGradeYear, userSettings.highSchoolBranch) {
@@ -182,6 +188,8 @@ private fun SignedInCloudCohortChatContent(
     var messages by remember { mutableStateOf<List<CloudCohortMessage>>(emptyList()) }
     var memberCount by remember { mutableIntStateOf(1) }
     var isJoiningRoom by remember { mutableStateOf(true) }
+    var isConfirmedMember by remember { mutableStateOf(false) }
+    var membershipRetry by remember { mutableIntStateOf(0) }
     var streamError by remember { mutableStateOf<String?>(null) }
 
     // Composer state
@@ -330,20 +338,47 @@ private fun SignedInCloudCohortChatContent(
         }
     }
 
-    // 1. Ensure cohort room exists and join member doc before attaching message stream
-    LaunchedEffect(activeCohortId, uid) {
+    // 1. العضوية على السيرفر هي البوابة: مفيش قراءة ولا كتابة قبلها، ومفيش إنشاء غرفة من هنا.
+    LaunchedEffect(activeCohortId, uid, membershipRetry) {
         isJoiningRoom = true
         streamError = null
-        val joinRes = cohortRepo.ensureCohortRoomAndJoin(
-            rawCohortId = activeCohortId,
-            title = activeRoomTitle,
-            educationalStage = userSettings.educationalStage,
-            gradeYear = userSettings.studentGradeYear,
-            displayName = displayName
-        )
-        isJoiningRoom = false
-        joinRes.onFailure { err ->
-            streamError = com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true)
+        val grade = userSettings.studentGradeYear.ifBlank { "الصف الثالث الثانوي" }
+        when (cohortRepo.cohortJoinState(activeCohortId)) {
+            "MEMBER" -> {
+                isJoiningRoom = false
+                isConfirmedMember = true
+            }
+            "APPROVED" -> {
+                val joined = cohortRepo.ensureMembershipOnly(
+                    rawCohortId = activeCohortId,
+                    displayName = displayName,
+                    gradeYear = grade
+                )
+                isJoiningRoom = false
+                isConfirmedMember = joined.isSuccess
+                joined.onFailure { err ->
+                    streamError = com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true)
+                }
+            }
+            "PENDING" -> {
+                isJoiningRoom = false
+                streamError = "طلبك في الدفعة دي لسه مستني موافقة المشرف. أول ما يوافق هتدخل الشات لوحده."
+                // إعادة فحص خفيفة كل ١٠ ثواني طول ما الطلب مستني، عشان الدخول يحصل لوحده.
+                kotlinx.coroutines.delay(10_000)
+                membershipRetry++
+            }
+            "REJECTED" -> {
+                isJoiningRoom = false
+                streamError = "طلب انضمامك للدفعة دي اترفض. كلّم المشرف لو ده غلط."
+            }
+            "NO_ROOM" -> {
+                isJoiningRoom = false
+                streamError = "الدفعة دي مش موجودة على السيرفر. راجع الكود مع المشرف."
+            }
+            else -> {
+                isJoiningRoom = false
+                streamError = "انت مش عضو في الدفعة دي. اطلب الانضمام بكود الدفعة الأول."
+            }
         }
     }
 
@@ -357,8 +392,8 @@ private fun SignedInCloudCohortChatContent(
     }
 
     // 3. Observe live messages & member count once joined
-    LaunchedEffect(activeCohortId, isJoiningRoom) {
-        if (!isJoiningRoom) {
+    LaunchedEffect(activeCohortId, isJoiningRoom, isConfirmedMember) {
+        if (!isJoiningRoom && isConfirmedMember) {
             launch {
                 cohortRepo.observeCohortMessages(activeCohortId)
                     .catch { e ->
