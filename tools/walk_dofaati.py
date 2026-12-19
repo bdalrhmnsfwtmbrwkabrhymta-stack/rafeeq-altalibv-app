@@ -159,36 +159,51 @@ LECTURE_TOOLS = (
 )
 
 
-def walk_lectures(out, log):
-    """قسم المحاضرات: من كارت «محاضراتي» في الرئيسية، وبعدين كل أداة تفتح شاشتها.
+def open_lectures_section(out, log):
+    """يدخل قسم المحاضرات من كارت «محاضراتي» في الرئيسية. يرجّع True لو دخل."""
+    card = None
+    for _ in range(4):
+        card = find(dump_xml(), "محاضراتي")
+        if card:
+            break
+        sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
+        time.sleep(1.2)
+    if not card:
+        return False
+    tap(card["cx"], card["cy"])
+    time.sleep(2.2)
+    return True
 
-    الغرض إثبات بالصورة إن القسم بيتفتح من الكارت وإن كل أداة من التسعة
-    بتوصل لشاشة حقيقية، مش زرار شكله شغال ومش بيعمل حاجة.
+
+def walk_lectures(out, log):
+    """قسم المحاضرات: الكارت من الرئيسية، ثم كل أداة تفتح شاشتها.
+
+    الرجوع من أي أداة بيرجّع للرئيسية (زر الرجوع في النظام بيقفل القسم كله)،
+    فبندخل القسم من الأول كل مرة — ده أبطأ بس مضمون ومش بيعتمد على إحداثيات.
     """
     try:
-        # المتصل (main) وصل للرئيسية قبل كده. مش بنعيد reach_home هنا:
-        # كانت بتلف ٢٠ محاولة × مهلة adb فتعلّق الجوب كله.
         if focused() not in ("", DEFAULT_PACKAGE):
             launch(DEFAULT_PACKAGE)
             time.sleep(6)
         log("محاضرات/صورة الرئيسية: %s" % shot(out, "L00_home"))
-        card = None
-        for _ in range(4):
-            card = find(dump_xml(), "محاضراتي")
-            if card:
-                break
-            sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
-            time.sleep(1.2)
-        if not card:
+        if not open_lectures_section(out, log):
             log("محاضرات: مالقيتش كارت «محاضراتي» في الرئيسية")
             log("محاضرات/صورة: %s" % shot(out, "L01_no_card"))
             return
-        tap(card["cx"], card["cy"])
-        time.sleep(2.5)
         log("محاضرات/القسم: %s" % shot(out, "L02_lectures_home"))
         log("محاضرات/اللي ظاهر: %s" % " | ".join([n["label"] for n in nodes(dump_xml())][:20]))
+        # صورة تانية بعد التمرير لتحت عشان تبان أدوات الملفات
+        sh("adb shell input swipe 540 1500 540 700 300", timeout=60)
+        time.sleep(1.2)
+        log("محاضرات/تحت: %s" % shot(out, "L02b_lectures_bottom"))
+        sh("adb shell input keyevent 4", timeout=30)
+        time.sleep(1.5)
+
         opened = 0
         for index, tool in enumerate(LECTURE_TOOLS, start=1):
+            if not open_lectures_section(out, log):
+                log("محاضرات: مش قادر أدخل القسم تاني للأداة %s" % tool)
+                break
             node = find(dump_xml(), tool)
             if not node:
                 sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
@@ -196,14 +211,15 @@ def walk_lectures(out, log):
                 node = find(dump_xml(), tool)
             if not node:
                 log("محاضرات: الأداة مش ظاهرة: %s" % tool)
+                sh("adb shell input keyevent 4", timeout=30)
+                time.sleep(1.2)
                 continue
             tap(node["cx"], node["cy"])
             time.sleep(2.0)
             opened += 1
             log("محاضرات/أداة %s: %s" % (tool, shot(out, "L%02d_tool_%d" % (2 + index, index))))
-            # الرجوع بسهم الهيدر: زر الرجوع في النظام بيقفل القسم كله ويرجّع للرئيسية
-            sh("adb shell input tap 645 105", timeout=30)
-            time.sleep(1.8)
+            sh("adb shell input keyevent 4", timeout=30)
+            time.sleep(1.6)
         log("محاضرات: الأدوات اللي اتفتحت %d من %d" % (opened, len(LECTURE_TOOLS)))
         log("محاضرات/آخر صورة: %s" % shot(out, "L99_last"))
     except Exception as err:
