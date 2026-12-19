@@ -21,6 +21,7 @@ name: Release only
 # 737: audio compress + format convert (real MediaCodec), and unit-test failures surfaced as annotations
 # 738: on-device test writes its output to a file the runner prints, and the lectures walk returns via the header arrow
 # 739: read the test report with run-as, and the lectures walk re-opens the section for every tool
+# 740: lecture PDF opens inside the app, and the on-device test seeds a demo lecture so the walk can prove it with pixels
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -42,14 +43,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '739'
+      MUTAALIM_VERSION_CODE: '740'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-739.apk
-      RELEASE_TAG: lectures-2.3-739-r1
+      APK_NAME: mutaalim-2.3-lectures-740.apk
+      RELEASE_TAG: lectures-2.3-740-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -125,7 +126,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '739'
+      MUTAALIM_VERSION_CODE: '740'
     steps:
       - uses: actions/checkout@v4
         with:
