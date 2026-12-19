@@ -262,9 +262,16 @@ def walk_lectures(out, log):
         if open_lectures_section(out, log):
             rec_card = find_scrolling("تسجيل المحاضرة")
             if rec_card:
-                # كارت «تسجيل المحاضرة» بيفتح شاشة التسجيل نفسها
+                # كارت «تسجيل المحاضرة» بيفتح فرع المحاضرة، ومنه كارت «سجل المحاضرة دلوقتي»
                 tap(rec_card["cx"], rec_card["cy"])
                 time.sleep(2.4)
+                log("محاضرات/فرع المحاضرة: %s" % shot(out, "L20_branch"))
+                go_record = find_scrolling("سجل المحاضرة دلوقتي", tries=3)
+                if go_record:
+                    tap(go_record["cx"], go_record["cy"])
+                    time.sleep(2.6)
+                else:
+                    log("محاضرات: كارت «سجل المحاضرة دلوقتي» مش ظاهر في الفرع")
                 log("محاضرات/شاشة التسجيل: %s" % shot(out, "L21_record"))
                 begin = find(dump_xml(), "ابدأ التسجيل")
                 if begin:
