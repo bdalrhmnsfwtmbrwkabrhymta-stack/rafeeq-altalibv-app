@@ -47,8 +47,6 @@ import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaRecorder
-import android.media.audiofx.AcousticEchoCanceler
-import android.media.audiofx.NoiseSuppressor
 import android.net.Uri
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -1425,8 +1423,6 @@ fun LectureRecordScreen(
     var seconds by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
-    var noiseSuppressor by remember { mutableStateOf<NoiseSuppressor?>(null) }
-    var echoCanceler by remember { mutableStateOf<AcousticEchoCanceler?>(null) }
 
     LaunchedEffect(isRecording) {
         while (isRecording) {
@@ -1437,15 +1433,10 @@ fun LectureRecordScreen(
 
     fun stopAndTranscribe() {
         val rec = recorder ?: return
-        val audioSessionId = runCatching { rec.audioSessionId }.getOrDefault(0)
         runCatching { rec.stop() }
         runCatching { rec.release() }
         recorder = null
         isRecording = false
-        runCatching { noiseSuppressor?.release() }
-        runCatching { echoCanceler?.release() }
-        noiseSuppressor = null
-        echoCanceler = null
         // الملف اللي سجله MediaRecorder محفوظ في نفس المسار اللي إحنا حددناه وقت البدء
         val recorded = File(context.cacheDir, "lecture_rec.m4a")
         if (!recorded.exists() || recorded.length() == 0L) {
@@ -1502,16 +1493,8 @@ fun LectureRecordScreen(
             recorder = rec
             seconds = 0
             isRecording = true
-            // تنقية وقت التسجيل: إلغاء الصدى وكتم الضوضاء من نظام أندرويد نفسه
-            runCatching {
-                val session = rec.audioSessionId
-                if (NoiseSuppressor.isAvailable()) {
-                    noiseSuppressor = NoiseSuppressor.create(session)?.also { it.enabled = true }
-                }
-                if (AcousticEchoCanceler.isAvailable()) {
-                    echoCanceler = AcousticEchoCanceler.create(session)?.also { it.enabled = true }
-                }
-            }
+            // VOICE_RECOGNITION بيخلّي نظام أندرويد نفسه يشتغل على كتم الضوضاء وإلغاء الصدى،
+            // وده الطريق المتاح مع MediaRecorder (مفيش audio session id نوصله منه).
             true
         }.getOrDefault(false)
         if (!ok) errorText = "مش قادر أبدأ التسجيل. اتأكد من إذن المايك."
