@@ -347,3 +347,81 @@ test('a supervisor can remove a member, and the code owner can delete their code
   await assertFails(deleteDoc(doc(db('student1'), 'cohort_codes', CODE)));
   await assertSucceeds(deleteDoc(doc(db('admin1'), 'cohort_codes', CODE)));
 });
+
+// أي حساب مسجّل لازم يقدر يعمل دفعة — مش حساب واحد بس.
+// ده اللي المستخدم اشتكى منه: «مش مسموح بالعملية دي على حسابك دلوقتي» من أي حساب تاني.
+test('any signed-in account can create a batch, including with an image', async () => {
+  for (const uid of ['student21', 'student22']) {
+    const id = 'nb_' + uid;
+    await assertSucceeds(
+      setDoc(doc(db(uid), 'cohorts', id), {
+        ...cohortDoc(uid),
+        cohortId: id,
+        approvalRequired: true,
+        subjectNames: ['أحياء'],
+        imageBase64: 'A'.repeat(4096),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    );
+    // والفهرس لازم يقبل الكتابة من صاحب الدفعة نفسه (مش من admin بس).
+    await assertSucceeds(
+      setDoc(doc(db(uid), 'batch_index', id), {
+        cohortId: id,
+        title: 'دفعة تجريبية',
+        code: CODE,
+        educationalStage: 'ثانوي',
+        gradeYear: 'الصف الثالث الثانوي',
+        creatorUid: uid,
+        creatorName: 'المشرف',
+        studentsCount: 1,
+      })
+    );
+  }
+  // وممنوع حد يعمل دفعة باسم حد تاني
+  await assertFails(
+    setDoc(doc(db('student23'), 'cohorts', 'nb_wrong'), {
+      ...cohortDoc('student21'),
+      cohortId: 'nb_wrong',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
+
+// اختبار قبول الدفعات بحسابين: صاحب الدفعة بس اللي بيتصرف فيها، وأي حساب تاني بيتقفل.
+test('a non-supervisor cannot act as a supervisor on someone elses batch', async () => {
+  // student31 مش عضو ومش مشرف في BATCH
+  await assertFails(
+    updateDoc(doc(db('student31'), 'cohorts', BATCH), {
+      pinnedNotice: 'أنا المشرف هنا',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // ومالكش حق يعدّل عنوان الدفعة كمان
+  await assertFails(
+    updateDoc(doc(db('student31'), 'cohorts', BATCH), {
+      title: 'اسم جديد',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // المشرف الحقيقي يقدر يعدّل الإشعار
+  await assertSucceeds(
+    updateDoc(doc(db('admin1'), 'cohorts', BATCH), {
+      pinnedNotice: 'إشعار من المشرف',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // وحساب تاني يقدر يعمل دفعة بتاعته هو (مش دفعة حد تاني)
+  await assertSucceeds(
+    setDoc(doc(db('student31'), 'cohorts', 'nb31'), {
+      ...cohortDoc('student31'),
+      cohortId: 'nb31',
+      approvalRequired: true,
+      subjectNames: ['فيزياء'],
+      imageBase64: 'A'.repeat(2048),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
