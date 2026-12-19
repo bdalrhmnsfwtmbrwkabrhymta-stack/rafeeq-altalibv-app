@@ -217,10 +217,10 @@ fun LectureIconSquare(
     icon: ImageVector,
     background: Color,
     tint: Color,
-    size: Dp = 58.dp,
-    iconSize: Dp = 26.dp
+    size: Dp = 64.dp,
+    iconSize: Dp = 30.dp
 ) {
-    Surface(shape = RoundedCornerShape(16.dp), color = background, modifier = Modifier.size(size)) {
+    Surface(shape = RoundedCornerShape(18.dp), color = background, modifier = Modifier.size(size)) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
         }
@@ -243,7 +243,7 @@ fun LectureRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 18.dp),
+                .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             LectureIconSquare(icon, iconBg, iconTint)
@@ -253,7 +253,7 @@ fun LectureRowCard(
                     text = title,
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     color = LectureBlue.Title,
                     textAlign = TextAlign.End
                 )
@@ -261,7 +261,7 @@ fun LectureRowCard(
                     Text(
                         text = subtitle,
                         fontFamily = ReadexProFontFamily,
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         color = LectureBlue.Muted,
                         textAlign = TextAlign.End
                     )
