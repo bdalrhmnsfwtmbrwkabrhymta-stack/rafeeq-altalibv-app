@@ -12,6 +12,7 @@ name: Release only
 # 728: fix Kotlin syntax in the lectures record screen
 # 729: surface the real Kotlin compile error in the job summary and annotations
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 731: print the APK size and sha256 as annotations, and walk the lectures section on the emulator
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -33,14 +34,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '730'
+      MUTAALIM_VERSION_CODE: '731'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-730.apk
-      RELEASE_TAG: lectures-2.3-730-r1
+      APK_NAME: mutaalim-2.3-lectures-731.apk
+      RELEASE_TAG: lectures-2.3-731-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,6 +91,7 @@ jobs:
             grep -Fxq "minSdkVersion:'26'" <<< "$badging"
             stat -c 'Size: %s bytes' "$apk"
             sha256sum "$apk"
+            echo "::notice::APK $apk size=$(stat -c %s "$apk") bytes sha256=$(sha256sum "$apk" | cut -d' ' -f1)"
           }
           src=app/build/outputs/apk/release/app-release.apk
           check_apk "$src"
@@ -108,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '730'
+      MUTAALIM_VERSION_CODE: '731'
     steps:
       - uses: actions/checkout@v4
         with:
