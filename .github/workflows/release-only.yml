@@ -5,6 +5,7 @@ name: Release only
 # trigger 720 rebuild
 # fix 722 rebuild
 # 723: shared chat tied to the batch, cloud approvals, auto-join after approval
+# 724: batch image (compressed base64 on the batch document) + picker in create screen
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -26,14 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '723'
+      MUTAALIM_VERSION_CODE: '724'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-chat-723.apk
-      RELEASE_TAG: chat-2.3-723-r1
+      APK_NAME: mutaalim-2.3-image-724.apk
+      RELEASE_TAG: image-2.3-724-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '723'
+      MUTAALIM_VERSION_CODE: '724'
     steps:
       - uses: actions/checkout@v4
         with:
