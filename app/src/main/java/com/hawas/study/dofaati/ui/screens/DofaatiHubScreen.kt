@@ -233,9 +233,11 @@ fun DofaatiHubScreen(
     LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
         viewModel.watchPendingRequests(activeBatch?.id)
         viewModel.watchMyRequestStatus(activeBatch?.id)
+        viewModel.watchBatchImage(activeBatch?.id)
     }
     val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
     val pendingRequestList by viewModel.pendingRequestList.collectAsStateWithLifecycle()
+    val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
 
     // العدد من السيرفر أولًا (ده اللي بيشوفه المشرف فورًا)، والنسخة المحلية احتياطي.
     val activeJoinRequestsCount = remember(joinRequests, activeBatch, cloudPendingRequests) {
@@ -276,6 +278,7 @@ fun DofaatiHubScreen(
                     if (activeBatch != null) {
                         BatchDashboardCard(
                             batch = activeBatch,
+                            imageBase64 = batchImage,
                             allBatches = batches,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
                             onSwitchBatch = { nextId -> viewModel.selectBatch(nextId) }
@@ -412,6 +415,7 @@ fun DofaatiHubScreen(
                     if (activeBatch != null) {
                         BatchDashboardCard(
                             batch = activeBatch,
+                            imageBase64 = batchImage,
                             allBatches = batches,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
                             onSwitchBatch = { viewModel.selectBatch(it) }
@@ -979,6 +983,7 @@ private fun QuickBatchActionsRow(
 fun BatchDashboardCard(
     batch: DofaatiBatch,
     allBatches: List<DofaatiBatch>,
+    imageBase64: String = "",
     onOpenChat: () -> Unit,
     onSwitchBatch: (String) -> Unit
 ) {
@@ -1002,6 +1007,14 @@ fun BatchDashboardCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val batchBitmap = remember(imageBase64) {
+                        runCatching {
+                            if (imageBase64.isBlank()) null else {
+                                val bytes = android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT)
+                                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            }
+                        }.getOrNull()
+                    }
                     Box(
                         modifier = Modifier
                             .size(44.dp)
@@ -1009,13 +1022,25 @@ fun BatchDashboardCard(
                             .background(Color(batch.logoColorHex)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = batch.name.take(1).ifBlank { "د" },
-                            fontFamily = ReadexProFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = Color.White
-                        )
+                        if (batchBitmap != null) {
+                            Image(
+                                bitmap = batchBitmap.asImageBitmap(),
+                                contentDescription = "صورة الدفعة",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .testTag("batch_image_avatar")
+                            )
+                        } else {
+                            Text(
+                                text = batch.name.take(1).ifBlank { "د" },
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = Color.White
+                            )
+                        }
                     }
 
                     Column(
