@@ -41,6 +41,7 @@ enum class AppDestination {
     AFKAR_MUTALLIM,
     DOFAATI,
     STUDY_TOOLS,
+    LECTURES_SECTION,
     STUDY_TIMER,
     STUDY_INHERITANCE,
     STUDY_IRAB,
@@ -91,6 +92,7 @@ object AppRouteRegistry {
             "home" -> AppDestination.HOME
             "library" -> AppDestination.LIBRARY
             "shantaty" -> AppDestination.SHANTATY
+            "lectures_section" -> AppDestination.LECTURES_SECTION
             "book_trainer" -> AppDestination.BOOK_TRAINER
             "games" -> AppDestination.GAMES
             "educational_games_hub" -> AppDestination.EDUCATIONAL_GAMES_HUB
