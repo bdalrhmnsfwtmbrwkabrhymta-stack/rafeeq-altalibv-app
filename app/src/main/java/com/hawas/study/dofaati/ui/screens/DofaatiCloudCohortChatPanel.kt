@@ -199,6 +199,8 @@ private fun SignedInCloudCohortChatContent(
     var pendingFileTitle by remember { mutableStateOf<String?>(null) }
     var pendingFileUrl by remember { mutableStateOf<String?>(null) }
     var pendingFileBase64 by remember { mutableStateOf<String?>(null) }
+    var viewerBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var viewerName by remember { mutableStateOf("") }
     var isSending by remember { mutableStateOf(false) }
 
     var isRecordingVoice by remember { mutableStateOf(false) }
@@ -454,6 +456,14 @@ private fun SignedInCloudCohortChatContent(
         }
     }
 
+    viewerBytes?.let { bytes ->
+        CloudAttachmentViewerDialog(
+            bytes = bytes,
+            fileName = viewerName,
+            onClose = { viewerBytes = null }
+        )
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         // Room Switcher & Live Member Count Strip
         Surface(
@@ -633,23 +643,25 @@ private fun SignedInCloudCohortChatContent(
                             },
                             onOpenFile = {
                                 val b64 = msg.attachmentPreviewBase64
-                                if (b64.isNullOrBlank()) {
+                                if (b64.isNullOrBlank() && msg.attachmentUrl.isNullOrBlank()) {
                                     Toast.makeText(context, "الملف مش موجود", Toast.LENGTH_SHORT).show()
+                                } else if (!b64.isNullOrBlank()) {
+                                    val bytes = runCatching {
+                                        android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                                    }.getOrNull()
+                                    if (bytes == null) {
+                                        Toast.makeText(context, "مش قادر أقرا الملف ده", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        viewerBytes = bytes
+                                        viewerName = msg.attachmentName ?: "ملف"
+                                    }
                                 } else {
                                     runCatching {
-                                        val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
-                                        val f = java.io.File(context.cacheDir, (msg.attachmentName ?: "file").replace('/', '_').take(60))
-                                        f.writeBytes(bytes)
-                                        val fileUri = androidx.core.content.FileProvider.getUriForFile(
-                                            context, context.packageName + ".fileprovider", f
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(msg.attachmentUrl))
                                         )
-                                        val view = Intent(Intent.ACTION_VIEW).apply {
-                                            setDataAndType(fileUri, "*/*")
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
-                                        context.startActivity(Intent.createChooser(view, "افتح الملف"))
                                     }.onFailure {
-                                        Toast.makeText(context, "مش قادر أفتح الملف ده على الجهاز", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "الرابط غير صالح", Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             },
@@ -1002,6 +1014,7 @@ private fun CloudChatMessageBubble(
                             .fillMaxWidth()
                             .heightIn(max = 210.dp)
                             .clip(RoundedCornerShape(12.dp))
+                            .clickable { onOpenFile() }
                     )
                 }
 
