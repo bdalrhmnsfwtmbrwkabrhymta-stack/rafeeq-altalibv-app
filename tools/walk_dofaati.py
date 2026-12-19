@@ -273,15 +273,16 @@ def walk_lectures(out, log):
                 else:
                     log("محاضرات: كارت «سجل المحاضرة دلوقتي» مش ظاهر في الفرع")
                 log("محاضرات/شاشة التسجيل: %s" % shot(out, "L21_record"))
-                begin = find(dump_xml(), "ابدأ التسجيل")
+                # شاشة الإعداد طويلة وزر «ابدأ التسجيل» تحت الطية، فالتمرير مطلوب
+                begin = find_scrolling("ابدأ التسجيل", tries=5)
                 if begin:
                     tap(begin["cx"], begin["cy"])
-                    time.sleep(5.0)
+                    time.sleep(6.0)
                     log("محاضرات/التسجيل شغال: %s" % shot(out, "L22_recording"))
-                    stop = find(dump_xml(), "ستوب")
+                    stop = find_scrolling("ستوب", tries=3)
                     if stop:
                         tap(stop["cx"], stop["cy"])
-                        time.sleep(14.0)
+                        time.sleep(20.0)
                         log("محاضرات/المحاضرة المحفوظة: %s" % shot(out, "L23_saved"))
                     else:
                         log("محاضرات: زرار «ستوب» مش ظاهر")
