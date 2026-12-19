@@ -80,8 +80,8 @@ object LectureColors {
 object LectureBlue {
     val Header = Color(0xFFE4F3F6)
     val Page = Color(0xFFF8F8F8)
-    val Card = Color(0xFFEFF4F7)
-    val IconSquare = Color(0xFFFFFFFF)
+    val Card = Color(0xFFFFFFFF)
+    val IconSquare = Color(0xFFE3EDF1)
     val Primary = Color(0xFF35728E)
     val Title = Color(0xFF1E4854)
     val Muted = Color(0xFF5B7A85)
@@ -153,7 +153,7 @@ fun LectureHeader(
                 text = title,
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
+                fontSize = 30.sp,
                 color = titleColor,
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth()
@@ -187,13 +187,13 @@ fun LectureSquareButton(
 @Composable
 fun LectureCardBox(
     modifier: Modifier = Modifier,
-    containerColor: Color = LectureColors.Card,
+    containerColor: Color = LectureBlue.Card,
     border: Color? = null,
     onClick: (() -> Unit)? = null,
     testTag: String = "",
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Surface(
         shape = shape,
         color = containerColor,
@@ -213,10 +213,10 @@ fun LectureIconSquare(
     icon: ImageVector,
     background: Color,
     tint: Color,
-    size: Dp = 46.dp,
-    iconSize: Dp = 22.dp
+    size: Dp = 52.dp,
+    iconSize: Dp = 24.dp
 ) {
-    Surface(shape = RoundedCornerShape(14.dp), color = background, modifier = Modifier.size(size)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = background, modifier = Modifier.size(size)) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
         }
@@ -249,7 +249,7 @@ fun LectureRowCard(
                     text = title,
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     color = LectureBlue.Title,
                     textAlign = TextAlign.End
                 )
@@ -257,7 +257,7 @@ fun LectureRowCard(
                     Text(
                         text = subtitle,
                         fontFamily = ReadexProFontFamily,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = LectureBlue.Muted,
                         textAlign = TextAlign.End
                     )

@@ -1070,7 +1070,7 @@ private fun LecturesHomeScreen(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (searchOpen) {
@@ -1120,7 +1120,7 @@ private fun LecturesHomeScreen(
                             .padding(horizontal = 14.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LectureIconSquare(Icons.Default.GraphicEq, LectureBlue.Primary, Color.White, size = 52.dp, iconSize = 26.dp)
+                        LectureIconSquare(Icons.Default.GraphicEq, LectureBlue.Primary, Color.White, size = 56.dp, iconSize = 28.dp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                             Text(
@@ -1140,7 +1140,7 @@ private fun LecturesHomeScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Surface(shape = CircleShape, color = LectureBlue.Primary, modifier = Modifier.size(44.dp)) {
+                        Surface(shape = CircleShape, color = LectureBlue.Primary, modifier = Modifier.size(52.dp)) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
                             }
