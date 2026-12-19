@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ContentPaste
@@ -272,10 +274,35 @@ fun DofaatiHubScreen(
                     )
                 }
                 item {
-                    QuickBatchActionsRow(
-                        onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
-                        onEnterCode = { showJoinCodeDialog = true }
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Text(
+                            text = "دفعاتك",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = DofaatiColors.NavyInk
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE2E8F0)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = batches.size.toString(),
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = DofaatiColors.SlateBody
+                            )
+                        }
+                    }
                 }
                 item {
                     if (activeBatch != null) {
@@ -293,6 +320,12 @@ fun DofaatiHubScreen(
                             onOpenLectures = { viewModel.navigateTo(DofaatiRoute.LECTURES) }
                         )
                     }
+                }
+                item {
+                    QuickBatchActionsRow(
+                        onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
+                        onEnterCode = { showJoinCodeDialog = true }
+                    )
                 }
                 item {
                     DofaatiCard {
@@ -584,6 +617,20 @@ private fun DofaatiHubTopHeader(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFD62828)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "شرح دفعاتي",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
                 IconButton(
                     onClick = onNavigateBackToApp,
                     modifier = Modifier
@@ -617,7 +664,8 @@ private fun DofaatiHubTopHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.18f))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
