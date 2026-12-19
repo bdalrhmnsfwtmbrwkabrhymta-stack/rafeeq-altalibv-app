@@ -163,6 +163,21 @@ class DofaatiBatchesCloudRepository(
             ) + (if (imageBase64.isNotBlank()) mapOf("imageBase64" to imageBase64) else emptyMap())
             try {
                 fs.collection("cohorts").document(batchId).set(extendedPayload).await()
+                // المشرف لازم يكون عضو في دفعته، وإلا القواعد هتمنعه يكتب في الشات.
+                runCatching {
+                    fs.collection("cohorts").document(batchId)
+                        .collection("members").document(uid)
+                        .set(
+                            mapOf(
+                                "userId" to uid,
+                                "cohortId" to batchId,
+                                "displayName" to cleanName,
+                                "gradeYear" to cleanGrade,
+                                "role" to "SUPERVISOR",
+                                "joinedAt" to FieldValue.serverTimestamp()
+                            )
+                        ).await()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
