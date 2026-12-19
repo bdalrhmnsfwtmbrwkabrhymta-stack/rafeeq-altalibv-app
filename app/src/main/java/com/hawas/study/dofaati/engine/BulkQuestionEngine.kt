@@ -197,7 +197,20 @@ class DofaatiAiClient(private val context: Context) {
                     },
                     systemInstruction = content { text(systemInstruction) }
                 )
-                model.generateContent(prompt).text
+                // الصوت/الصورة بيتبعتوا للموديل فعليًا. قبل كده كانوا بيتجاهلوا
+                // والنتيجة كانت «تفريغ» متألّف من غير ما الموديل يسمع حاجة.
+                val audioBytes = inlineDataBase64?.let {
+                    runCatching { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }.getOrNull()
+                }
+                val request = if (audioBytes != null && !inlineMimeType.isNullOrBlank()) {
+                    content {
+                        inlineData(audioBytes, inlineMimeType)
+                        text(prompt)
+                    }
+                } else {
+                    content { text(prompt) }
+                }
+                model.generateContent(request).text
                     ?: throw IllegalStateException("لم يُرجع الخادم الذكي استجابة صالحة.")
             }
         }
