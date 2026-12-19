@@ -1446,7 +1446,6 @@ fun LectureRecordScreen(
         runCatching { echoCanceler?.release() }
         noiseSuppressor = null
         echoCanceler = null
-        val file = LectureStore.audioFile(context, "rec_${System.currentTimeMillis()}")
         // الملف اللي سجله MediaRecorder محفوظ في نفس المسار اللي إحنا حددناه وقت البدء
         val recorded = File(context.cacheDir, "lecture_rec.m4a")
         if (!recorded.exists() || recorded.length() == 0L) {
@@ -1485,7 +1484,12 @@ fun LectureRecordScreen(
         val out = File(context.cacheDir, "lecture_rec.m4a")
         runCatching { out.delete() }
         val ok = runCatching {
-            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                MediaRecorder(context)
+            } else {
+                @Suppress("DEPRECATION")
+                MediaRecorder()
+            }
             rec.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
