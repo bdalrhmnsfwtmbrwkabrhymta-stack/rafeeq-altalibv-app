@@ -266,6 +266,56 @@ def walk_lectures(out, log):
             sh("adb shell input keyevent 4", timeout=30)
             time.sleep(1.2)
 
+        # أدوات الملفات على ملف صوت حقيقي: ضغط + تحويل، مع صورة للنتيجة
+        sh("adb push app/src/androidTest/assets/mux_sound.m4a /sdcard/Download/mutaalim_test_audio.m4a", timeout=120)
+        sh("adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/mutaalim_test_audio.m4a", timeout=60)
+        for tool_name, tag in (("ضغط التسجيل", "L41_compress"), ("تحويل الصيغة", "L43_convert")):
+            if not open_lectures_section(out, log):
+                break
+            card = find(dump_xml(), tool_name)
+            if not card:
+                sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
+                time.sleep(1.2)
+                card = find(dump_xml(), tool_name)
+            if not card:
+                log("محاضرات: أداة الملفات مش ظاهرة: %s" % tool_name)
+                continue
+            tap(card["cx"], card["cy"])
+            time.sleep(2.0)
+            pick = find(dump_xml(), "اختار ملف صوت")
+            if not pick:
+                log("محاضرات: زرار اختيار الملف مش ظاهر في %s" % tool_name)
+                sh("adb shell input keyevent 4", timeout=30)
+                time.sleep(1.2)
+                continue
+            tap(pick["cx"], pick["cy"])
+            time.sleep(3.5)
+            log("محاضرات/منتقي الملفات: %s" % shot(out, "L40_picker"))
+            target = find(dump_xml(), "mutaalim_test_audio")
+            if not target:
+                menu = find(dump_xml(), "Show roots")
+                if menu:
+                    tap(menu["cx"], menu["cy"])
+                    time.sleep(1.5)
+                for label in ("Downloads", "التنزيلات"):
+                    roots = find(dump_xml(), label)
+                    if roots:
+                        tap(roots["cx"], roots["cy"])
+                        time.sleep(2.0)
+                        break
+                target = find(dump_xml(), "mutaalim_test_audio")
+            if target:
+                tap(target["cx"], target["cy"])
+                time.sleep(9.0)
+                log("محاضرات/%s نتيجة: %s" % (tool_name, shot(out, tag + "_result")))
+            else:
+                log("محاضرات: مالقيتش الملف في المنتقي (%s)" % tool_name)
+                log("محاضرات/منتقي: %s" % shot(out, tag + "_picker_stuck"))
+                sh("adb shell input keyevent 4", timeout=30)
+                time.sleep(1.5)
+            sh("adb shell input keyevent 4", timeout=30)
+            time.sleep(1.2)
+
         # محاضرة حقيقية (بيكتبها الاختبار) + PDF بيتفتح جوه التطبيق
         if open_lectures_section(out, log):
             pdf_tool = find(dump_xml(), "المحاضرة PDF")
