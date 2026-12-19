@@ -54,14 +54,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '753'
-      MUTAALIM_VERSION_NAME: '3.0'
+      MUTAALIM_VERSION_CODE: '754'
+      MUTAALIM_VERSION_NAME: '3.1'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.0-lectures-753.apk
-      RELEASE_TAG: lectures-3.0-753-r1
+      APK_NAME: mutaalim-3.1-lectures-754.apk
+      RELEASE_TAG: lectures-3.1-754-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -142,7 +142,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --title 'متعلم 3.0 | المحاضرات + إصلاح الدفعات' \
+            --draft --title 'متعلم 3.1 | المحاضرات + إصلاح الدفعات' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -155,7 +155,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '753'
+      MUTAALIM_VERSION_CODE: '754'
     steps:
       - uses: actions/checkout@v4
         with:
