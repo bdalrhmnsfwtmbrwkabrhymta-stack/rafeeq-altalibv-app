@@ -72,6 +72,22 @@ object LectureColors {
     val Border = Color(0xFFE7E4DC)
 }
 
+/**
+ * بالِت شاشة المحاضرات الرئيسية — مقاس بالبيكسل من صورة المرجع (1280×2800 = 360dp عرضًا):
+ * هيدر وكارت الهيرو #E4F3F6، خلفية #F8F8F8، اللون الغامق #35728E، كارت الأداة #EFF4F7،
+ * مربع الأيقونة #FFFFFF.
+ */
+object LectureBlue {
+    val Header = Color(0xFFE4F3F6)
+    val Page = Color(0xFFF8F8F8)
+    val Card = Color(0xFFEFF4F7)
+    val IconSquare = Color(0xFFFFFFFF)
+    val Primary = Color(0xFF35728E)
+    val Title = Color(0xFF1E4854)
+    val Muted = Color(0xFF5B7A85)
+    val Border = Color(0xFFE3EBEF)
+}
+
 @Composable
 fun LectureHeader(
     title: String,
@@ -79,12 +95,17 @@ fun LectureHeader(
     onNavigateBack: (() -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
     onMic: (() -> Unit)? = null,
-    testTag: String = "lecture_header"
+    testTag: String = "lecture_header",
+    warm: Boolean = false
 ) {
+    val headerBg = if (warm) LectureColors.BgTop else LectureBlue.Header
+    val titleColor = if (warm) LectureColors.TealDark else LectureBlue.Title
+    val subtitleColor = if (warm) LectureColors.Teal else LectureBlue.Primary
+    val buttonTint = if (warm) LectureColors.Teal else LectureBlue.Primary
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(LectureColors.BgTop, Color(0xFFF4F7F5), Color.White)))
+            .background(if (warm) Brush.verticalGradient(listOf(headerBg, Color(0xFFF4F7F5), Color.White)) else Brush.verticalGradient(listOf(headerBg, headerBg, Color(0xFFF8F8F8))))
     ) {
         Column(
             modifier = Modifier
@@ -96,13 +117,13 @@ fun LectureHeader(
             // RTL: أول عنصر في الصف بيقع على اليمين. الرجوع يمين (زي المرجع)، والبحث على الشمال.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (onNavigateBack != null) {
-                    LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back")
+                    LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back", tint = buttonTint)
                 } else {
                     Spacer(modifier = Modifier.size(44.dp))
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 if (onSearch != null) {
-                    LectureSquareButton(Icons.Default.Search, onSearch, "${testTag}_search")
+                    LectureSquareButton(Icons.Default.Search, onSearch, "${testTag}_search", tint = buttonTint)
                 }
             }
             if (onMic != null) {
@@ -110,7 +131,8 @@ fun LectureHeader(
                     LectureSquareButton(
                         icon = Icons.Default.Mic,
                         onClick = onMic,
-                        testTag = "${testTag}_mic"
+                        testTag = "${testTag}_mic",
+                        tint = buttonTint
                     )
                     Spacer(modifier = Modifier.weight(1f))
                 }
@@ -122,7 +144,7 @@ fun LectureHeader(
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
-                    color = LectureColors.Teal,
+                    color = subtitleColor,
                     textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -132,7 +154,7 @@ fun LectureHeader(
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 28.sp,
-                color = LectureColors.TealDark,
+                color = titleColor,
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -144,7 +166,8 @@ fun LectureHeader(
 fun LectureSquareButton(
     icon: ImageVector,
     onClick: () -> Unit,
-    testTag: String
+    testTag: String,
+    tint: Color = LectureColors.Teal
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -156,7 +179,7 @@ fun LectureSquareButton(
             .testTag(testTag)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = LectureColors.Teal, modifier = Modifier.size(21.dp))
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
         }
     }
 }
@@ -210,7 +233,7 @@ fun LectureRowCard(
     iconTint: Color,
     onClick: () -> Unit,
     testTag: String,
-    containerColor: Color = LectureColors.Card
+    containerColor: Color = LectureBlue.Card
 ) {
     LectureCardBox(containerColor = containerColor, onClick = onClick, testTag = testTag) {
         Row(
@@ -227,7 +250,7 @@ fun LectureRowCard(
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = LectureColors.Ink,
+                    color = LectureBlue.Title,
                     textAlign = TextAlign.End
                 )
                 if (subtitle.isNotBlank()) {
@@ -235,7 +258,7 @@ fun LectureRowCard(
                         text = subtitle,
                         fontFamily = ReadexProFontFamily,
                         fontSize = 11.5.sp,
-                        color = LectureColors.Muted,
+                        color = LectureBlue.Muted,
                         textAlign = TextAlign.End
                     )
                 }
@@ -244,7 +267,7 @@ fun LectureRowCard(
             Icon(
                 imageVector = Icons.Default.ChevronLeft,
                 contentDescription = null,
-                tint = Color(0xFF9AA6A4),
+                tint = LectureBlue.Muted,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -259,7 +282,7 @@ fun LectureSectionHeader(number: String, title: String, subtitle: String) {
             .padding(top = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(shape = CircleShape, color = LectureColors.Teal) {
+        Surface(shape = CircleShape, color = LectureBlue.Primary) {
             Box(modifier = Modifier.size(26.dp), contentAlignment = Alignment.Center) {
                 Text(number, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = ReadexProFontFamily)
             }
@@ -271,14 +294,14 @@ fun LectureSectionHeader(number: String, title: String, subtitle: String) {
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = LectureColors.Ink,
+                color = LectureBlue.Title,
                 textAlign = TextAlign.End
             )
             Text(
                 text = subtitle,
                 fontFamily = ReadexProFontFamily,
                 fontSize = 11.5.sp,
-                color = LectureColors.Muted,
+                color = LectureBlue.Muted,
                 textAlign = TextAlign.End
             )
         }

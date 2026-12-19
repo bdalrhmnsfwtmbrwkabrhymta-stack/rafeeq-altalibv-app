@@ -1038,18 +1038,18 @@ private fun LecturesHomeScreen(
     var searchOpen by remember { mutableStateOf(false) }
 
     val tools = listOf(
-        LectureHomeItem("المحاضرة PDF", "اتكتبت مرتبة بعناوين ونقط وتعريفات واتحفظت", Icons.Default.Description, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_PDF") { onTool(LectureTool.PDF) },
-        LectureHomeItem("أسئلة من المحاضرة", "أسئلة بإجاباتها من كلام الدكتور", Icons.Default.Quiz, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_QUESTIONS") { onTool(LectureTool.QUESTIONS) },
-        LectureHomeItem("المهم في المحاضرة", "اللي الدكتور قال عليه مهم وهييجي في الامتحان", Icons.Default.Campaign, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_IMPORTANT") { onTool(LectureTool.IMPORTANT) },
-        LectureHomeItem("أجزاء المحاضرة", "كل موضوع بوقته واسمعه من الدكتور", Icons.Default.FormatListBulleted, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_PARTS") { onTool(LectureTool.PARTS) },
-        LectureHomeItem("لخص المحاضرة", "ملخص مرتب تراجع منه بسرعة", Icons.Default.Summarize, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_SUMMARY") { onTool(LectureTool.SUMMARY) },
-        LectureHomeItem("كروت من المحاضرة", "سؤال وجواب وتقليب وتحمّل منها", Icons.Default.Style, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_CARDS") { onTool(LectureTool.CARDS) },
-        LectureHomeItem("امتحان من المحاضرة", "امتحان قصير من كلام الدكتور", Icons.Default.Quiz, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_EXAM") { onTool(LectureTool.EXAM) },
-        LectureHomeItem("اسأل المحاضرة", "اسأل عن أي حاجة في المحاضرة", Icons.Default.QuestionAnswer, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_tool_ASK") { onTool(LectureTool.ASK) },
+        LectureHomeItem("المحاضرة PDF", "اتكتبت مرتبة بعناوين ونقط وتعريفات واتحفظت", Icons.Default.Description, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_PDF") { onTool(LectureTool.PDF) },
+        LectureHomeItem("أسئلة من المحاضرة", "أسئلة بإجاباتها من كلام الدكتور", Icons.Default.Quiz, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_QUESTIONS") { onTool(LectureTool.QUESTIONS) },
+        LectureHomeItem("المهم في المحاضرة", "اللي الدكتور قال عليه مهم وهييجي في الامتحان", Icons.Default.Campaign, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_IMPORTANT") { onTool(LectureTool.IMPORTANT) },
+        LectureHomeItem("أجزاء المحاضرة", "كل موضوع بوقته واسمعه من الدكتور", Icons.Default.FormatListBulleted, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_PARTS") { onTool(LectureTool.PARTS) },
+        LectureHomeItem("لخص المحاضرة", "ملخص مرتب تراجع منه بسرعة", Icons.Default.Summarize, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_SUMMARY") { onTool(LectureTool.SUMMARY) },
+        LectureHomeItem("كروت من المحاضرة", "سؤال وجواب وتقليب وتحمّل منها", Icons.Default.Style, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_CARDS") { onTool(LectureTool.CARDS) },
+        LectureHomeItem("امتحان من المحاضرة", "امتحان قصير من كلام الدكتور", Icons.Default.Quiz, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_EXAM") { onTool(LectureTool.EXAM) },
+        LectureHomeItem("اسأل المحاضرة", "اسأل عن أي حاجة في المحاضرة", Icons.Default.QuestionAnswer, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_ASK") { onTool(LectureTool.ASK) },
         LectureHomeItem("عزل الضوضاء", "نظّف التسجيل من الدوشة قبل ما تفرّغه", Icons.Default.GraphicEq, LectureColors.PurpleSoft, LectureColors.Purple, "lecture_tool_NOISE") { onNoise() },
         LectureHomeItem("قارن بين محاضرتين", "شوف المشترك والمختلف بين محاضرتين", Icons.Default.Compare, LectureColors.PurpleSoft, LectureColors.Purple, "lecture_tool_COMPARE") { onTool(LectureTool.COMPARE) },
-        LectureHomeItem("ضغط التسجيل", "نفس المحاضرة بحجم أصغر", Icons.Default.Compress, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_compress_card") { onFileTool(LectureFileTool.COMPRESS) },
-        LectureHomeItem("تحويل الصيغة", "من m4a لـwav يشتغل على أي مشغل", Icons.Default.SwapHoriz, LectureColors.BlueSoft, LectureColors.BlueIcon, "lecture_convert_card") { onFileTool(LectureFileTool.CONVERT) },
+        LectureHomeItem("ضغط التسجيل", "نفس المحاضرة بحجم أصغر", Icons.Default.Compress, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_compress_card") { onFileTool(LectureFileTool.COMPRESS) },
+        LectureHomeItem("تحويل الصيغة", "من m4a لـwav يشتغل على أي مشغل", Icons.Default.SwapHoriz, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_convert_card") { onFileTool(LectureFileTool.CONVERT) },
         LectureHomeItem("تسجيل المحاضرة", "سجّل المحاضرة بجودة عالية", Icons.Default.Mic, LectureColors.MaroonSoft, LectureColors.Maroon, "lecture_record_card") { onRecord() }
     )
     val visible = if (query.isBlank()) tools else tools.filter { it.title.contains(query, ignoreCase = true) }
@@ -1057,7 +1057,7 @@ private fun LecturesHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LectureColors.Bg)
+            .background(LectureBlue.Page)
             .testTag("lectures_home")
     ) {
         LectureHeader(
@@ -1113,14 +1113,14 @@ private fun LecturesHomeScreen(
                 }
             }
             item {
-                LectureCardBox(containerColor = LectureColors.Mint, onClick = onRecord, testTag = "lecture_transcribe_hero") {
+                LectureCardBox(containerColor = LectureBlue.Header, onClick = onRecord, testTag = "lecture_transcribe_hero") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LectureIconSquare(Icons.Default.GraphicEq, LectureColors.Teal, Color.White, size = 52.dp, iconSize = 26.dp)
+                        LectureIconSquare(Icons.Default.GraphicEq, LectureBlue.Primary, Color.White, size = 52.dp, iconSize = 26.dp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                             Text(
@@ -1128,19 +1128,19 @@ private fun LecturesHomeScreen(
                                 fontFamily = ReadexProFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp,
-                                color = LectureColors.TealDark,
+                                color = LectureBlue.Title,
                                 textAlign = TextAlign.End
                             )
                             Text(
                                 "التسجيل يبقى كلام مكتوب",
                                 fontFamily = ReadexProFontFamily,
                                 fontSize = 12.sp,
-                                color = LectureColors.Teal,
+                                color = LectureBlue.Primary,
                                 textAlign = TextAlign.End
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Surface(shape = CircleShape, color = LectureColors.Teal, modifier = Modifier.size(44.dp)) {
+                        Surface(shape = CircleShape, color = LectureBlue.Primary, modifier = Modifier.size(44.dp)) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
                             }
@@ -1368,7 +1368,8 @@ fun LectureBranchScreen(
         LectureHeader(
             title = "فرع المحاضرة",
             onNavigateBack = onBack,
-            testTag = "lecture_branch_header"
+            testTag = "lecture_branch_header",
+            warm = true
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -1815,7 +1816,7 @@ fun LectureRecordScreen(
             .background(LectureColors.Bg)
             .testTag("lecture_record")
     ) {
-        LectureHeader(title = "سجل المحاضرة", onNavigateBack = onBack, testTag = "lecture_record_header")
+        LectureHeader(title = "سجل المحاضرة", onNavigateBack = onBack, testTag = "lecture_record_header", warm = true)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -2297,7 +2298,8 @@ private fun NoiseIsolationScreen(
             title = "عزل الضوضاء",
             subtitle = "نظّف التسجيل من الدوشة قبل ما تفرّغه",
             onNavigateBack = onBack,
-            testTag = "lecture_noise_header"
+            testTag = "lecture_noise_header",
+            warm = true
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
