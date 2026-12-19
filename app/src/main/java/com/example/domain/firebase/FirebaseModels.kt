@@ -98,6 +98,8 @@ data class CloudCohortRoom(
     val creatorUid: String = "",
     val pinnedNotice: String? = null,
     val visibility: String = "PUBLIC_COHORT",
+    /** صورة الدفعة كـ base64 مضغوط (مش تخزين خارجي). */
+    val imageBase64: String? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
