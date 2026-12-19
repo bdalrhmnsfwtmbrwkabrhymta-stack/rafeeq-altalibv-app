@@ -47,6 +47,15 @@ import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.media.MediaRecorder
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
+import java.io.BufferedOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import android.net.Uri
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -924,6 +933,7 @@ private sealed interface LectureNav {
     data class Record(val title: String, val subject: String, val mode: String) : LectureNav
     data class Detail(val lectureId: String, val tool: LectureTool?) : LectureNav
     data object Compare : LectureNav
+    data class FileTool(val tool: LectureFileTool) : LectureNav
 }
 
 @Composable
@@ -940,7 +950,8 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
         is LectureNav.Home -> LecturesHomeScreen(
             onBack = onBack,
             onTool = { nav = LectureNav.Tool(it) },
-            onRecord = { nav = LectureNav.Branch(null) }
+            onRecord = { nav = LectureNav.Branch(null) },
+            onFileTool = { nav = LectureNav.FileTool(it) }
         )
 
         is LectureNav.Tool -> LecturePickScreen(
@@ -990,6 +1001,10 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
             lectures = lectures,
             onBack = { nav = LectureNav.Home }
         )
+        is LectureNav.FileTool -> LectureFileToolScreen(
+            tool = current.tool,
+            onBack = { nav = LectureNav.Home }
+        )
 
     }
 }
@@ -998,7 +1013,8 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
 private fun LecturesHomeScreen(
     onBack: () -> Unit,
     onTool: (LectureTool) -> Unit,
-    onRecord: () -> Unit
+    onRecord: () -> Unit,
+    onFileTool: (LectureFileTool) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1046,6 +1062,25 @@ private fun LecturesHomeScreen(
             }
             item { SectionTitle("٢", "التسجيلات") }
             item { LectureToolCard(tool = null, title = "تسجيل المحاضرة", hint = "سجّل المحاضرة بجودة عالية", onClick = onRecord, testTag = "lecture_record_card") }
+            item { SectionTitle("٣", "أدوات الملفات") }
+            item {
+                LectureToolCard(
+                    tool = null,
+                    title = "ضغط التسجيل",
+                    hint = "نفس المحاضرة بحجم أصغر (إعادة ترميز حقيقية)",
+                    testTag = "lecture_compress_card",
+                    onClick = { onFileTool(LectureFileTool.COMPRESS) }
+                )
+            }
+            item {
+                LectureToolCard(
+                    tool = null,
+                    title = "تحويل الصيغة",
+                    hint = "من m4a لـwav يشتغل على أي مشغل",
+                    testTag = "lecture_convert_card",
+                    onClick = { onFileTool(LectureFileTool.CONVERT) }
+                )
+            }
         }
     }
 }
@@ -1849,6 +1884,337 @@ private fun LectureChoiceList(lectures: List<Lecture>, selected: Lecture?, onSel
 }
 
 /** تصدير المحاضرة PDF حقيقي (PdfDocument) في مجلد التطبيق. */
+/**
+ * ضغط وتحويل الصوت بشكل حقيقي: بنفك ترميز الملف بـMediaCodec، وبعدها إما
+ * نكتب WAV خام، أو نعيد ترميزه AAC بجودة أقل ونحفظه في m4a.
+ * مفيش أي تغيير امتداد ولا تلاعب بالاسم — البايتات نفسها بتتغير.
+ */
+object LectureAudioTools {
+
+    data class Output(val file: File, val inputBytes: Long, val outputBytes: Long)
+
+    private fun audioTrack(extractor: MediaExtractor): Pair<Int, MediaFormat>? {
+        for (i in 0 until extractor.trackCount) {
+            val format = extractor.getTrackFormat(i)
+            val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+            if (mime.startsWith("audio/")) return i to format
+        }
+        return null
+    }
+
+    /** يفك الترميز ويبعت الـPCM (١٦ بت) للـcallback مع مواصفات الصوت. */
+    private fun decode(input: File, onPcm: (ByteArray, MediaFormat) -> Unit): MediaFormat? {
+        var extractor: MediaExtractor? = null
+        var decoder: MediaCodec? = null
+        val format = runCatching {
+            val ex = MediaExtractor()
+            extractor = ex
+            ex.setDataSource(input.absolutePath)
+            val track = audioTrack(ex) ?: throw IllegalStateException("مفيش مسار صوت في الملف ده.")
+            ex.selectTrack(track.first)
+            val inFormat = track.second
+            val mime = inFormat.getString(MediaFormat.KEY_MIME)
+                ?: throw IllegalStateException("نوع الصوت مش معروف.")
+            val dec = MediaCodec.createDecoderByType(mime)
+            decoder = dec
+            dec.configure(inFormat, null, null, 0)
+            dec.start()
+            var pcmFormat: MediaFormat? = null
+            val info = MediaCodec.BufferInfo()
+            var inputDone = false
+            var outputDone = false
+            while (!outputDone) {
+                if (!inputDone) {
+                    val inIndex = dec.dequeueInputBuffer(10_000)
+                    if (inIndex >= 0) {
+                        val buffer = dec.getInputBuffer(inIndex)!!
+                        val size = ex.readSampleData(buffer, 0)
+                        if (size < 0) {
+                            dec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            dec.queueInputBuffer(inIndex, 0, size, ex.sampleTime, 0)
+                            ex.advance()
+                        }
+                    }
+                }
+                val outIndex = dec.dequeueOutputBuffer(info, 10_000)
+                if (outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    pcmFormat = dec.outputFormat
+                } else if (outIndex >= 0) {
+                    val buffer = dec.getOutputBuffer(outIndex)!!
+                    if (info.size > 0) {
+                        buffer.position(info.offset)
+                        buffer.limit(info.offset + info.size)
+                        val chunk = ByteArray(info.size)
+                        buffer.get(chunk)
+                        onPcm(chunk, pcmFormat ?: inFormat)
+                    }
+                    dec.releaseOutputBuffer(outIndex, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
+                }
+            }
+            pcmFormat ?: inFormat
+        }.getOrNull()
+        runCatching { decoder?.stop() }
+        runCatching { decoder?.release() }
+        runCatching { extractor?.release() }
+        return format
+    }
+
+    /** يحوّل أي ترميز PCM (float أو 8 بت) لـ١٦ بت little-endian عشان الـWAV والترميز. */
+    private fun pcm16(chunk: ByteArray, format: MediaFormat): ByteArray {
+        val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+            format.getInteger(MediaFormat.KEY_PCM_ENCODING)
+        } else {
+            AudioFormat.ENCODING_PCM_16BIT
+        }
+        if (encoding != AudioFormat.ENCODING_PCM_FLOAT) return chunk
+        val floats = ByteBuffer.wrap(chunk).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+        val out = ByteArray(floats.remaining() * 2)
+        var i = 0
+        while (floats.hasRemaining()) {
+            val sample = (floats.get().coerceIn(-1f, 1f) * 32767f).toInt()
+            out[i++] = (sample and 0xFF).toByte()
+            out[i++] = ((sample shr 8) and 0xFF).toByte()
+        }
+        return out
+    }
+
+    private fun wavHeader(dataBytes: Long, sampleRate: Int, channels: Int, bits: Int): ByteArray {
+        val byteRate = sampleRate * channels * bits / 8
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        header.put("RIFF".toByteArray(Charsets.US_ASCII))
+        header.putInt((36 + dataBytes).toInt())
+        header.put("WAVE".toByteArray(Charsets.US_ASCII))
+        header.put("fmt ".toByteArray(Charsets.US_ASCII))
+        header.putInt(16)
+        header.putShort(1)
+        header.putShort(channels.toShort())
+        header.putInt(sampleRate)
+        header.putInt(byteRate)
+        header.putShort((channels * bits / 8).toShort())
+        header.putShort(bits.toShort())
+        header.put("data".toByteArray(Charsets.US_ASCII))
+        header.putInt(dataBytes.toInt())
+        return header.array()
+    }
+
+    /** تحويل حقيقي: M4A/AAC → WAV (PCM ١٦ بت). */
+    fun toWav(input: File, outDir: File): Output? = runCatching {
+        if (!outDir.exists()) outDir.mkdirs()
+        val out = File(outDir, input.nameWithoutExtension + ".wav")
+        runCatching { out.delete() }
+        var dataBytes = 0L
+        var sampleRate = 44_100
+        var channels = 1
+        val stream = java.io.BufferedOutputStream(out.outputStream())
+        stream.write(ByteArray(44))
+        decode(input) { chunk, format ->
+            sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val pcm = pcm16(chunk, format)
+            stream.write(pcm)
+            dataBytes += pcm.size
+        } ?: throw IllegalStateException("مش قادر أقرا الصوت ده.")
+        stream.flush()
+        stream.close()
+        val raf = java.io.RandomAccessFile(out, "rw")
+        raf.seek(0)
+        raf.write(wavHeader(dataBytes, sampleRate, channels, 16))
+        raf.close()
+        Output(out, input.length(), out.length())
+    }.getOrNull()
+
+    /** ضغط حقيقي: إعادة ترميز AAC بمعدل بتات أقل (افتراضي ٣٢ ك.ب/ث). */
+    fun compress(input: File, outDir: File, bitrate: Int = 32_000): Output? = runCatching {
+        if (!outDir.exists()) outDir.mkdirs()
+        val out = File(outDir, input.nameWithoutExtension + "_مضغوط.m4a")
+        runCatching { out.delete() }
+        var encoder: MediaCodec? = null
+        var muxer: MediaMuxer? = null
+        var trackIndex = -1
+        var presentationUs = 0L
+        val info = MediaCodec.BufferInfo()
+
+        fun startEncoder(format: MediaFormat) {
+            if (encoder != null) return
+            val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val encFormat = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channels).apply {
+                setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 65536)
+            }
+            val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+            enc.configure(encFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            enc.start()
+            encoder = enc
+        }
+
+        fun drain(waitMs: Long): Boolean {
+            val enc = encoder ?: return false
+            while (true) {
+                val index = enc.dequeueOutputBuffer(info, waitMs)
+                if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return false
+                if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    if (muxer == null) {
+                        val mux = MediaMuxer(out.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+                        trackIndex = mux.addTrack(enc.outputFormat)
+                        mux.start()
+                        muxer = mux
+                    }
+                    continue
+                }
+                if (index < 0) continue
+                val buffer = enc.getOutputBuffer(index)!!
+                if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) info.size = 0
+                if (info.size > 0 && muxer != null && trackIndex >= 0) {
+                    buffer.position(info.offset)
+                    buffer.limit(info.offset + info.size)
+                    muxer!!.writeSampleData(trackIndex, buffer, info)
+                }
+                val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                enc.releaseOutputBuffer(index, false)
+                if (eos) return true
+            }
+        }
+
+        decode(input) { chunk, format ->
+            startEncoder(format)
+            val enc = encoder ?: return@decode
+            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val pcm = pcm16(chunk, format)
+            var offset = 0
+            while (offset < pcm.size) {
+                val inIndex = enc.dequeueInputBuffer(10_000)
+                if (inIndex < 0) {
+                    drain(0)
+                    continue
+                }
+                val buffer = enc.getInputBuffer(inIndex)!!
+                buffer.clear()
+                val size = minOf(buffer.remaining(), pcm.size - offset)
+                buffer.put(pcm, offset, size)
+                enc.queueInputBuffer(inIndex, 0, size, presentationUs, 0)
+                presentationUs += (size / (2L * channels)) * 1_000_000L / sampleRate
+                offset += size
+                drain(0)
+            }
+        } ?: throw IllegalStateException("مش قادر أقرا الصوت ده.")
+
+        val enc = encoder ?: throw IllegalStateException("الترميز ماابتداش.")
+        val endIndex = enc.dequeueInputBuffer(20_000)
+        if (endIndex >= 0) {
+            enc.queueInputBuffer(endIndex, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+        }
+        var guard = 0
+        while (guard < 500 && !drain(20_000)) guard++
+        runCatching { enc.stop() }
+        runCatching { enc.release() }
+        runCatching { muxer?.stop() }
+        runCatching { muxer?.release() }
+        if (!out.exists() || out.length() < 512L) throw IllegalStateException("الضغط مارجّعش ملف سليم.")
+        Output(out, input.length(), out.length())
+    }.getOrNull()
+}
+
+private enum class LectureFileTool(val title: String, val hint: String) {
+    COMPRESS("ضغط التسجيل", "إعادة ترميز AAC بجودة أقل — الملف بيصغر فعلًا"),
+    CONVERT("تحويل الصيغة", "من m4a/aac لـwav (PCM) يشتغل على أي مشغل")
+}
+
+private fun mimeForFile(file: File): String = when (file.extension.lowercase()) {
+    "wav" -> "audio/wav"
+    "m4a" -> "audio/mp4"
+    "pdf" -> "application/pdf"
+    else -> "*/*"
+}
+
+private fun openFileExternally(context: Context, file: File): Boolean = runCatching {
+    val uri: Uri = androidx.core.content.FileProvider.getUriForFile(
+        context, context.packageName + ".fileprovider", file
+    )
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mimeForFile(file))
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, "افتح الملف بـ"))
+    true
+}.getOrDefault(false)
+
+@Composable
+private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var output by remember { mutableStateOf<File?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        result = null
+        output = null
+        scope.launch {
+            val done = withContext(Dispatchers.IO) {
+                runCatching {
+                    val input = File(context.cacheDir, "lecture_tool_${System.currentTimeMillis()}.in")
+                    context.contentResolver.openInputStream(uri)?.use { ins ->
+                        input.outputStream().use { outs -> ins.copyTo(outs) }
+                    } ?: throw IllegalStateException("مش قادر أقرا الملف المختار.")
+                    val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "mutaalim/lectures")
+                    when (tool) {
+                        LectureFileTool.COMPRESS -> LectureAudioTools.compress(input, dir)
+                        LectureFileTool.CONVERT -> LectureAudioTools.toWav(input, dir)
+                    }
+                }.getOrNull()
+            }
+            busy = false
+            if (done == null) {
+                result = "مش قادر أعملها على الملف ده. اتأكد إنه ملف صوت سليم (m4a أو aac أو wav)."
+            } else {
+                output = done.file
+                result = "تم: " + done.file.name + "\nقبل: " + (done.inputBytes / 1024) + " ك.ب · بعد: " + (done.outputBytes / 1024) + " ك.ب"
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DofaatiColors.Background)
+            .testTag("lecture_file_tool")
+    ) {
+        DofaatiRoyalBlueHeader(title = tool.title, onNavigateBack = onBack, testTag = "lecture_file_tool_header")
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(tool.hint, fontFamily = ReadexProFontFamily, fontSize = 13.sp, color = DofaatiColors.SlateMuted)
+            Button(
+                onClick = { picker.launch(arrayOf("audio/*")) },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().testTag("lecture_file_tool_pick")
+            ) {
+                Text(if (busy) "بشتغل…" else "اختار ملف صوت", fontFamily = ReadexProFontFamily)
+            }
+            result?.let {
+                Text(it, fontFamily = ReadexProFontFamily, fontSize = 13.sp, color = DofaatiColors.NavyInk)
+            }
+            output?.let { file ->
+                OutlinedButton(
+                    onClick = { openFileExternally(context, file) },
+                    modifier = Modifier.fillMaxWidth().testTag("lecture_file_tool_open")
+                ) {
+                    Text("افتح الملف", fontFamily = ReadexProFontFamily)
+                }
+            }
+        }
+    }
+}
+
 fun exportLecturePdf(context: Context, lecture: Lecture): File? = runCatching {
     val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "mutaalim/lectures")
     if (!dir.exists()) dir.mkdirs()
