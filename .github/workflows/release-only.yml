@@ -8,6 +8,7 @@ name: Release only
 # 724: batch image (compressed base64 on the batch document) + picker in create screen
 # 725: single shared chat (local tab removed), file sending, delete for author/supervisor, supervisor membership repair
 # 726: in-app attachment viewer (image/pdf) + lectures section with real audio transcription
+# 727: lectures section reached from the home 'المحاضرات' card + the empty-state 'تسجيل' chip
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -29,14 +30,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '726'
+      MUTAALIM_VERSION_CODE: '727'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-726.apk
-      RELEASE_TAG: lectures-2.3-726-r1
+      APK_NAME: mutaalim-2.3-lectures-727.apk
+      RELEASE_TAG: lectures-2.3-727-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '726'
+      MUTAALIM_VERSION_CODE: '727'
     steps:
       - uses: actions/checkout@v4
         with:
