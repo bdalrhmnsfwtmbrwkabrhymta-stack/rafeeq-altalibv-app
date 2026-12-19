@@ -54,14 +54,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '756'
-      MUTAALIM_VERSION_NAME: '3.3'
+      MUTAALIM_VERSION_CODE: '757'
+      MUTAALIM_VERSION_NAME: '3.4'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.3-lectures-756.apk
-      RELEASE_TAG: lectures-3.3-756-r1
+      APK_NAME: mutaalim-3.4-lectures-757.apk
+      RELEASE_TAG: lectures-3.4-757-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -142,7 +142,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --title 'متعلم 3.3 | المحاضرات + إصلاح الدفعات' \
+            --draft --title 'متعلم 3.4 | المحاضرات + إصلاح الدفعات' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -155,7 +155,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '756'
+      MUTAALIM_VERSION_CODE: '757'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -209,8 +209,9 @@ jobs:
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp ls -la files/lectures 2>&1 | head -6 | sed "s/^/::notice::LEC /"
             adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt 2>&1 | head -6 | sed "s/^/::notice::RERR /"
             timeout 420 python3 tools/walk_scan_courses.py --out walk-scan-output; echo "::notice::walk_scan_courses exit=$?"
-            timeout 600 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
+            # مشي المحاضرات الأول: قسم المحاضرات بيتفتح من الرئيسية، والمشي التاني بيسيب التطبيق في مكان تاني
             timeout 600 python3 tools/walk_lectures.py --out walk-scan-output; echo "::notice::walk_lectures exit=$?"
+            timeout 600 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
             ls walk-scan-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
             ls walk-scan-output/*.png 2>/dev/null | head -40 | xargs -r -n1 basename | sed "s/^/::notice::shot /"
             tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | sed "s/^/::notice::WD /"
