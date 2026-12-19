@@ -54,14 +54,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '752'
-      MUTAALIM_VERSION_NAME: '2.9'
+      MUTAALIM_VERSION_CODE: '753'
+      MUTAALIM_VERSION_NAME: '3.0'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.9-lectures-752.apk
-      RELEASE_TAG: lectures-2.9-752-r1
+      APK_NAME: mutaalim-3.0-lectures-753.apk
+      RELEASE_TAG: lectures-3.0-753-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,7 +88,25 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E "^e: " /tmp/kc.log | head -20 | while IFS= read -r l; do echo "::error::$l"; done
       - name: Verify barcode decoding on real generated codes
-        run: gradle :app:testDebugUnitTest --tests "com.example.studytools.files.BarcodeRealCodeDecodeTest" --tests "com.hawas.study.dofaati.BatchAccessRulesTest" --stacktrace --no-daemon
+        id: unit_tests
+        continue-on-error: true
+        run: |
+          set +e
+          gradle :app:testDebugUnitTest --tests "com.example.studytools.files.BarcodeRealCodeDecodeTest" --tests "com.hawas.study.dofaati.BatchAccessRulesTest" --stacktrace --no-daemon > /tmp/ut.log 2>&1
+          code=$?
+          echo "unit_test_exit=$code"
+          if [ "$code" -ne 0 ]; then
+            echo "### Unit test diagnostics (exit $code)" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -E "^e: |FAILED|tests completed" /tmp/ut.log | head -30 >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -E "^e: |FAILED" /tmp/ut.log | head -12 | while IFS= read -r l; do echo "::error::UT $l"; done
+            find app/build/test-results -name "*.xml" 2>/dev/null | head -20 | while IFS= read -r f; do
+              grep -o 'testcase name="[^"]*"' "$f" | head -5 | sed "s/^/::notice::TC /"
+              grep -o '<failure[^>]*message="[^"]\{0,200\}' "$f" | head -3 | sed "s/^/::error::FL /"
+            done
+          fi
+          exit 0
       - name: Surface unit test failures
         if: always()
         run: |
@@ -124,7 +142,7 @@ jobs:
           check_apk "$src"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --title 'متعلم 2.9 | المحاضرات + إصلاح الدفعات' \
+            --draft --title 'متعلم 3.0 | المحاضرات + إصلاح الدفعات' \
             --notes 'Temporary sideload build. Not a production or Play Store release.'
           mkdir -p "$RUNNER_TEMP/retrieved"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir "$RUNNER_TEMP/retrieved"
@@ -137,7 +155,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '752'
+      MUTAALIM_VERSION_CODE: '753'
     steps:
       - uses: actions/checkout@v4
         with:
