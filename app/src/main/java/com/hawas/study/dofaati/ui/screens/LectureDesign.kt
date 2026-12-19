@@ -93,25 +93,26 @@ fun LectureHeader(
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
                 .testTag(testTag)
         ) {
+            // RTL: أول عنصر في الصف بيقع على اليمين. الرجوع يمين (زي المرجع)، والبحث على الشمال.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (onSearch != null) {
-                    LectureSquareButton(Icons.Default.Search, onSearch, "${testTag}_search")
+                if (onNavigateBack != null) {
+                    LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back")
                 } else {
                     Spacer(modifier = Modifier.size(44.dp))
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                if (onNavigateBack != null) {
-                    LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back")
+                if (onSearch != null) {
+                    LectureSquareButton(Icons.Default.Search, onSearch, "${testTag}_search")
                 }
             }
             if (onMic != null) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(modifier = Modifier.weight(1f))
                     LectureSquareButton(
                         icon = Icons.Default.Mic,
                         onClick = onMic,
                         testTag = "${testTag}_mic"
                     )
+                    Spacer(modifier = Modifier.weight(1f))
                 }
                 Spacer(modifier = Modifier.height(2.dp))
             }
