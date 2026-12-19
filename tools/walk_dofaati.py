@@ -164,9 +164,11 @@ def walk_lectures(out, log):
     بتوصل لشاشة حقيقية، مش زرار شكله شغال ومش بيعمل حاجة.
     """
     try:
+        # المتصل (main) وصل للرئيسية قبل كده. مش بنعيد reach_home هنا:
+        # كانت بتلف ٢٠ محاولة × مهلة adb فتعلّق الجوب كله.
         if focused() not in ("", DEFAULT_PACKAGE):
             launch(DEFAULT_PACKAGE)
-        reach_home(DEFAULT_PACKAGE, log)
+            time.sleep(6)
         log("محاضرات/صورة الرئيسية: %s" % shot(out, "L00_home"))
         card = None
         for _ in range(4):
