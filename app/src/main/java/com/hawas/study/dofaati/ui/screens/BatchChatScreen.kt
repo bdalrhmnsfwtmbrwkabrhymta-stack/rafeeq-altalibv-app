@@ -52,6 +52,11 @@ import com.hawas.study.dofaati.ui.theme.formatDurationLtr
 @Composable
 fun BatchChatAndAdminContainerScreen(viewModel: DofaatiViewModel) {
     var selectedSubPane by remember { mutableIntStateOf(0) } // 0 = Chat, 1 = Admin Requests
+    val batches by viewModel.batches.collectAsStateWithLifecycle()
+    val activeBatchId by viewModel.activeBatchId.collectAsStateWithLifecycle()
+    val activeBatch = remember(batches, activeBatchId) {
+        batches.firstOrNull { it.id == activeBatchId } ?: batches.firstOrNull()
+    }
 
     DofaatiAdaptiveScreenContainer(
         useSafeDrawing = false,
@@ -64,9 +69,11 @@ fun BatchChatAndAdminContainerScreen(viewModel: DofaatiViewModel) {
                         onSwitchToAdmin = { selectedSubPane = 1 }
                     )
                 } else {
-                    JoinRequestsAdminScreen(
+                    DofaatiJoinRequestsScreen(
                         viewModel = viewModel,
-                        onSwitchToChat = { selectedSubPane = 0 }
+                        batchId = activeBatch?.id.orEmpty(),
+                        batchTitle = activeBatch?.name.orEmpty(),
+                        onBack = { selectedSubPane = 0 }
                     )
                 }
             }
@@ -78,9 +85,11 @@ fun BatchChatAndAdminContainerScreen(viewModel: DofaatiViewModel) {
             )
         },
         landscapeRightPane = {
-            JoinRequestsAdminScreen(
+            DofaatiJoinRequestsScreen(
                 viewModel = viewModel,
-                onSwitchToChat = { selectedSubPane = 0 }
+                batchId = activeBatch?.id.orEmpty(),
+                batchTitle = activeBatch?.name.orEmpty(),
+                onBack = { selectedSubPane = 0 }
             )
         }
     )
@@ -203,7 +212,8 @@ fun BatchChatScreen(
             DofaatiCloudCohortChatPanel(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxWidth(),
+                cohortId = batch?.id.orEmpty()
             )
             return@Column
         }
