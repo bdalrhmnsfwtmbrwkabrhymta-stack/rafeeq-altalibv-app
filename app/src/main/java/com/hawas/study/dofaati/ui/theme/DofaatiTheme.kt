@@ -50,8 +50,9 @@ object DofaatiColors {
     val EmeraldGreen = Color(0xFF10B981)
     val RedAlert = Color(0xFFEF4444)
     val PurpleNode = Color(0xFF8B5CF6)
-    val HeroGradient = Brush.linearGradient(
-        colors = listOf(Color(0xFF1A6FE3), Color(0xFF155BC0))
+    // التدرّج مقيس من صورة المرجع (146073): #234779 ← #244C80 ← #275183
+    val HeroGradient = Brush.verticalGradient(
+        colors = listOf(Color(0xFF234779), Color(0xFF244C80), Color(0xFF275183))
     )
     val QuizDarkGradient = Brush.verticalGradient(
         colors = listOf(Color(0xFF0A1628), Color(0xFF132F66), Color(0xFF0F172A))
