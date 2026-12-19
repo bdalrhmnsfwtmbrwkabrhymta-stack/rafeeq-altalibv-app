@@ -220,6 +220,32 @@ def walk_lectures(out, log):
             log("محاضرات/أداة %s: %s" % (tool, shot(out, "L%02d_tool_%d" % (2 + index, index))))
             sh("adb shell input keyevent 4", timeout=30)
             time.sleep(1.6)
+        # محاضرة حقيقية (بيكتبها الاختبار) + PDF بيتفتح جوه التطبيق
+        if open_lectures_section(out, log):
+            pdf_tool = find(dump_xml(), "المحاضرة PDF")
+            if pdf_tool:
+                tap(pdf_tool["cx"], pdf_tool["cy"])
+                time.sleep(2.0)
+                lecture = find(dump_xml(), "محاضرة الاختبار")
+                if lecture:
+                    tap(lecture["cx"], lecture["cy"])
+                    time.sleep(2.2)
+                    log("محاضرات/تفاصيل المحاضرة: %s" % shot(out, "L30_lecture_detail"))
+                    export = find(dump_xml(), "حفظ PDF")
+                    if export:
+                        tap(export["cx"], export["cy"])
+                        time.sleep(3.0)
+                        log("محاضرات/PDF جوه التطبيق: %s" % shot(out, "L31_pdf_in_app"))
+                    else:
+                        log("محاضرات: زرار «حفظ PDF» مش ظاهر")
+                        log("محاضرات/صورة: %s" % shot(out, "L31_no_pdf_button"))
+                else:
+                    log("محاضرات: مالقيتش «محاضرة الاختبار» في قايمة المحاضرات")
+                    log("محاضرات/صورة: %s" % shot(out, "L30_no_demo_lecture"))
+            else:
+                log("محاضرات: أداة «المحاضرة PDF» مش ظاهرة")
+            sh("adb shell input keyevent 4", timeout=30)
+            time.sleep(1.2)
         log("محاضرات: الأدوات اللي اتفتحت %d من %d" % (opened, len(LECTURE_TOOLS)))
         log("محاضرات/آخر صورة: %s" % shot(out, "L99_last"))
     except Exception as err:
