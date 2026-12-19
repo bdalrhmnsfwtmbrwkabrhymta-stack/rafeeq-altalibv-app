@@ -144,7 +144,69 @@ def reach_home(package, log, tries=20):
     return False
 
 
+LECTURE_TOOLS = (
+    "المحاضرة PDF",
+    "أسئلة من المحاضرة",
+    "المهم في المحاضرة",
+    "أجزاء المحاضرة",
+    "لخص المحاضرة",
+    "كروت من المحاضرة",
+    "امتحان من المحاضرة",
+    "اسأل المحاضرة",
+    "قارن بين محاضرتين",
+)
+
+
+def walk_lectures(out, log):
+    """قسم المحاضرات: من كارت «محاضراتي» في الرئيسية، وبعدين كل أداة تفتح شاشتها.
+
+    الغرض إثبات بالصورة إن القسم بيتفتح من الكارت وإن كل أداة من التسعة
+    بتوصل لشاشة حقيقية، مش زرار شكله شغال ومش بيعمل حاجة.
+    """
+    try:
+        if focused() not in ("", DEFAULT_PACKAGE):
+            launch(DEFAULT_PACKAGE)
+        reach_home(DEFAULT_PACKAGE, log)
+        log("محاضرات/صورة الرئيسية: %s" % shot(out, "L00_home"))
+        card = None
+        for _ in range(4):
+            card = find(dump_xml(), "محاضراتي")
+            if card:
+                break
+            sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
+            time.sleep(1.2)
+        if not card:
+            log("محاضرات: مالقيتش كارت «محاضراتي» في الرئيسية")
+            log("محاضرات/صورة: %s" % shot(out, "L01_no_card"))
+            return
+        tap(card["cx"], card["cy"])
+        time.sleep(2.5)
+        log("محاضرات/القسم: %s" % shot(out, "L02_lectures_home"))
+        log("محاضرات/اللي ظاهر: %s" % " | ".join([n["label"] for n in nodes(dump_xml())][:20]))
+        opened = 0
+        for index, tool in enumerate(LECTURE_TOOLS, start=1):
+            node = find(dump_xml(), tool)
+            if not node:
+                sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
+                time.sleep(1.2)
+                node = find(dump_xml(), tool)
+            if not node:
+                log("محاضرات: الأداة مش ظاهرة: %s" % tool)
+                continue
+            tap(node["cx"], node["cy"])
+            time.sleep(2.0)
+            opened += 1
+            log("محاضرات/أداة %s: %s" % (tool, shot(out, "L%02d_tool_%d" % (2 + index, index))))
+            sh("adb shell input keyevent 4", timeout=30)
+            time.sleep(1.5)
+        log("محاضرات: الأدوات اللي اتفتحت %d من %d" % (opened, len(LECTURE_TOOLS)))
+        log("محاضرات/آخر صورة: %s" % shot(out, "L99_last"))
+    except Exception as err:
+        log("محاضرات: المشي وقع (%s)" % err)
+
+
 def main():
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", default=DEFAULT_PACKAGE)
     ap.add_argument("--out", default="walk-output")
@@ -451,6 +513,8 @@ def main():
         time.sleep(5)
         log("صورة من التاب: %s" % shot(args.out, "B10_dofaati_from_tab"))
         log("اللي ظاهر: %s" % " | ".join([n["label"] for n in nodes(dump_xml())][:18]))
+
+    walk_lectures(args.out, log)
 
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "walk_dofaati.log"), "w", encoding="utf-8") as f:
