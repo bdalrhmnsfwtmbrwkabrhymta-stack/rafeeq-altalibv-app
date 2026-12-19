@@ -115,28 +115,27 @@ fun LectureHeader(
                 .testTag(testTag)
         ) {
             // RTL: أول عنصر في الصف بيقع على اليمين. الرجوع يمين (زي المرجع)، والبحث على الشمال.
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (onNavigateBack != null) {
-                    LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back", tint = buttonTint)
-                } else {
-                    Spacer(modifier = Modifier.size(44.dp))
-                }
-                Spacer(modifier = Modifier.weight(1f))
+            // RTL: أول عنصر في الصف على اليمين. المرجع: البحث شمال، والرجوع والمايك جنب بعض في عمود واحد على اليمين.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (onSearch != null) {
                     LectureSquareButton(Icons.Default.Search, onSearch, "${testTag}_search", tint = buttonTint)
                 }
-            }
-            if (onMic != null) {
-                Row(modifier = Modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.weight(1f))
+                if (onMic != null) {
                     LectureSquareButton(
                         icon = Icons.Default.Mic,
                         onClick = onMic,
                         testTag = "${testTag}_mic",
                         tint = buttonTint
                     )
-                    Spacer(modifier = Modifier.weight(1f))
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                if (onNavigateBack != null) {
+                    LectureSquareButton(Icons.AutoMirrored.Filled.ArrowBack, onNavigateBack, "${testTag}_back", tint = buttonTint)
+                }
             }
             if (subtitle != null) {
                 Text(

@@ -1048,8 +1048,8 @@ private fun LecturesHomeScreen(
         LectureHomeItem("اسأل المحاضرة", "اسأل عن أي حاجة في المحاضرة", Icons.Default.QuestionAnswer, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_tool_ASK") { onTool(LectureTool.ASK) },
         LectureHomeItem("عزل الضوضاء", "نظّف التسجيل من الدوشة قبل ما تفرّغه", Icons.Default.GraphicEq, LectureColors.PurpleSoft, LectureColors.Purple, "lecture_tool_NOISE") { onNoise() },
         LectureHomeItem("قارن بين محاضرتين", "شوف المشترك والمختلف بين محاضرتين", Icons.Default.Compare, LectureColors.PurpleSoft, LectureColors.Purple, "lecture_tool_COMPARE") { onTool(LectureTool.COMPARE) },
-        LectureHomeItem("ضغط التسجيل", "نفس المحاضرة بحجم أصغر", Icons.Default.Compress, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_compress_card") { onFileTool(LectureFileTool.COMPRESS) },
-        LectureHomeItem("تحويل الصيغة", "من m4a لـwav يشتغل على أي مشغل", Icons.Default.SwapHoriz, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_convert_card") { onFileTool(LectureFileTool.CONVERT) },
+        LectureHomeItem("ضغط المحاضرات", "نفس المحاضرة بحجم أصغر بكتير", Icons.Default.Compress, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_compress_card") { onFileTool(LectureFileTool.COMPRESS) },
+        LectureHomeItem("حول لـ Opus", "نفس صيغة ريكوردات الواتس", Icons.Default.SwapHoriz, LectureBlue.IconSquare, LectureBlue.Primary, "lecture_convert_card") { onFileTool(LectureFileTool.CONVERT) },
         LectureHomeItem("تسجيل المحاضرة", "سجّل المحاضرة بجودة عالية", Icons.Default.Mic, LectureColors.MaroonSoft, LectureColors.Maroon, "lecture_record_card") { onRecord() }
     )
     val visible = if (query.isBlank()) tools else tools.filter { it.title.contains(query, ignoreCase = true) }
@@ -2960,6 +2960,101 @@ object LectureAudioTools {
         )
     }.getOrNull()
 
+    /** تحويل حقيقي لـOpus: ترميز Opus على الجهاز + تغليف Ogg (أندرويد ١٠+) أو WebM. */
+    fun toOpus(input: File, outDir: File, bitrate: Int = 32_000): Output? = runCatching {
+        if (!outDir.exists()) outDir.mkdirs()
+        val useOgg = android.os.Build.VERSION.SDK_INT >= 29
+        val out = File(outDir, input.nameWithoutExtension + if (useOgg) ".opus" else ".webm")
+        runCatching { out.delete() }
+        var encoder: MediaCodec? = null
+        var muxer: MediaMuxer? = null
+        var trackIndex = -1
+        var presentationUs = 0L
+        val info = MediaCodec.BufferInfo()
+
+        fun startEncoder(format: MediaFormat) {
+            if (encoder != null) return
+            val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val encFormat = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, sampleRate, channels).apply {
+                setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 65536)
+            }
+            val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS)
+            enc.configure(encFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            enc.start()
+            encoder = enc
+        }
+
+        fun drain(waitMs: Long): Boolean {
+            val enc = encoder ?: return false
+            while (true) {
+                val index = enc.dequeueOutputBuffer(info, waitMs)
+                if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return false
+                if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    if (muxer == null) {
+                        val fmt = if (useOgg) MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG
+                        else MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM
+                        val mux = MediaMuxer(out.absolutePath, fmt)
+                        trackIndex = mux.addTrack(enc.outputFormat)
+                        mux.start()
+                        muxer = mux
+                    }
+                    continue
+                }
+                if (index < 0) continue
+                val buffer = enc.getOutputBuffer(index)!!
+                if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) info.size = 0
+                if (info.size > 0 && muxer != null && trackIndex >= 0) {
+                    buffer.position(info.offset)
+                    buffer.limit(info.offset + info.size)
+                    muxer!!.writeSampleData(trackIndex, buffer, info)
+                }
+                val eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                enc.releaseOutputBuffer(index, false)
+                if (eos) return true
+            }
+        }
+
+        decode(input) { chunk, format ->
+            startEncoder(format)
+            val enc = encoder ?: return@decode
+            val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val pcm = pcm16(chunk, format)
+            var offset = 0
+            while (offset < pcm.size) {
+                val inIndex = enc.dequeueInputBuffer(10_000)
+                if (inIndex < 0) {
+                    drain(0)
+                    continue
+                }
+                val buffer = enc.getInputBuffer(inIndex)!!
+                buffer.clear()
+                val size = minOf(buffer.remaining(), pcm.size - offset)
+                buffer.put(pcm, offset, size)
+                enc.queueInputBuffer(inIndex, 0, size, presentationUs, 0)
+                presentationUs += (size / (2L * channels)) * 1_000_000L / sampleRate
+                offset += size
+                drain(0)
+            }
+        } ?: throw IllegalStateException("مش قادر أقرا الصوت ده.")
+
+        val enc = encoder ?: throw IllegalStateException("الجهاز مش بيدعم ترميز Opus.")
+        val endIndex = enc.dequeueInputBuffer(20_000)
+        if (endIndex >= 0) {
+            enc.queueInputBuffer(endIndex, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+        }
+        var guard = 0
+        while (guard < 500 && !drain(20_000)) guard++
+        runCatching { enc.stop() }
+        runCatching { enc.release() }
+        runCatching { muxer?.stop() }
+        runCatching { muxer?.release() }
+        if (!out.exists() || out.length() < 512L) throw IllegalStateException("التحويل مارجّعش ملف سليم.")
+        Output(out, input.length(), out.length())
+    }.getOrNull()
+
     /** ضغط حقيقي: إعادة ترميز AAC بمعدل بتات أقل (افتراضي ٣٢ ك.ب/ث). */
     fun compress(input: File, outDir: File, bitrate: Int = 32_000): Output? = runCatching {
         if (!outDir.exists()) outDir.mkdirs()
@@ -3055,8 +3150,8 @@ object LectureAudioTools {
 }
 
 private enum class LectureFileTool(val title: String, val hint: String) {
-    COMPRESS("ضغط التسجيل", "إعادة ترميز AAC بجودة أقل — الملف بيصغر فعلًا"),
-    CONVERT("تحويل الصيغة", "من m4a/aac لـwav (PCM) يشتغل على أي مشغل")
+    COMPRESS("ضغط المحاضرات", "نفس المحاضرة بحجم أصغر بكتير"),
+    CONVERT("حول لـ Opus", "نفس صيغة ريكوردات الواتس — ملف صغير وواضح")
 }
 
 private fun mimeForFile(file: File): String = when (file.extension.lowercase()) {
@@ -3086,6 +3181,7 @@ private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
     var result by remember { mutableStateOf<String?>(null) }
     var output by remember { mutableStateOf<File?>(null) }
 
+    val mimeTypes = if (tool == LectureFileTool.CONVERT) arrayOf("audio/*", "video/*") else arrayOf("audio/*", "video/*")
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
@@ -3101,16 +3197,21 @@ private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
                     val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "mutaalim/lectures")
                     when (tool) {
                         LectureFileTool.COMPRESS -> LectureAudioTools.compress(input, dir)
-                        LectureFileTool.CONVERT -> LectureAudioTools.toWav(input, dir)
+                        LectureFileTool.CONVERT -> LectureAudioTools.toOpus(input, dir)
                     }
                 }.getOrNull()
             }
             busy = false
             if (done == null) {
-                result = "مش قادر أعملها على الملف ده. اتأكد إنه ملف صوت سليم (m4a أو aac أو wav)."
+                result = if (tool == LectureFileTool.CONVERT) {
+                    "مش قادر أحوّل الملف ده لـOpus على الجهاز. اتأكد إنه ملف صوت سليم (m4a/aac/wav/mp3)، وإن ترميز Opus متاح على الجهاز ده."
+                } else {
+                    "مش قادر أضغط الملف ده. اتأكد إنه ملف صوت أو فيديو سليم."
+                }
             } else {
                 output = done.file
-                result = "تم: " + done.file.name + "\nقبل: " + (done.inputBytes / 1024) + " ك.ب · بعد: " + (done.outputBytes / 1024) + " ك.ب"
+                val percent = if (done.inputBytes > 0) (100 - (done.outputBytes * 100 / done.inputBytes)) else 0
+                result = "تم: " + done.file.name + "\nقبل: " + (done.inputBytes / 1024) + " ك.ب · بعد: " + (done.outputBytes / 1024) + " ك.ب (−" + percent + "٪)"
             }
         }
     }
@@ -3118,31 +3219,176 @@ private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DofaatiColors.Background)
+            .background(Color.White)
             .testTag("lecture_file_tool")
     ) {
-        LectureHeader(title = tool.title, onNavigateBack = onBack, testTag = "lecture_file_tool_header")
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
+        LectureHeader(
+            title = tool.title,
+            onNavigateBack = onBack,
+            testTag = "lecture_file_tool_header",
+            warm = true
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(tool.hint, fontFamily = ReadexProFontFamily, fontSize = 13.sp, color = DofaatiColors.SlateMuted)
-            Button(
-                onClick = { picker.launch(arrayOf("audio/*")) },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth().testTag("lecture_file_tool_pick")
-            ) {
-                Text(if (busy) "بشتغل…" else "اختار ملف صوت", fontFamily = ReadexProFontFamily)
+            if (tool == LectureFileTool.CONVERT) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(230.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xFFE8F3EC))
+                    ) {
+                        Row(
+                            modifier = Modifier.align(Alignment.Center),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Surface(shape = RoundedCornerShape(18.dp), color = LectureColors.Green) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Opus", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color.White)
+                                    Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = LectureColors.Green, modifier = Modifier.size(26.dp))
+                            Surface(shape = RoundedCornerShape(18.dp), color = Color.White) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("MP3", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = LectureColors.Ink)
+                                    Text("ملف", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = LectureColors.Muted)
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            result?.let {
-                Text(it, fontFamily = ReadexProFontFamily, fontSize = 13.sp, color = DofaatiColors.NavyInk)
+            item {
+                Text(
+                    text = if (tool == LectureFileTool.CONVERT) "حول محاضرتك لـ Opus" else "اضغط محاضرتك",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    color = LectureColors.Ink,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                Text(
+                    text = if (tool == LectureFileTool.CONVERT) {
+                        "نفس صيغة ريكوردات الواتس — ابعت أي صوت أو فيديو من أي صيغة، ونحوله لك ملف صغير جدًا في الحجم وواضح في الصوت، تبعته لصحابك على الواتس براحتك."
+                    } else {
+                        "مساحة التليفون مليانة؟ ابعت أي ملف صوت أو فيديو — مهما كان حجمه، بنصغره لك مع الحفاظ على الجودة."
+                    },
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                    color = LectureColors.Muted,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (tool == LectureFileTool.CONVERT) {
+                item {
+                    LectureRowCard(
+                        title = "حجم أصغر بكتير",
+                        subtitle = "تسجيل ساعة ممكن ينزل لأقل من ١٥ ميجا",
+                        icon = Icons.Default.Compress,
+                        iconBg = Color(0xFFF6E7D2),
+                        iconTint = Color(0xFFB4761F),
+                        onClick = {},
+                        testTag = "opus_info_size",
+                        containerColor = Color.White
+                    )
+                }
+                item {
+                    LectureRowCard(
+                        title = "كلام واضح",
+                        subtitle = "الصيغة دي معمولة أصلًا للصوت البشري",
+                        icon = Icons.Default.RecordVoiceOver,
+                        iconBg = LectureColors.BlueSoft,
+                        iconTint = LectureColors.BlueIcon,
+                        onClick = {},
+                        testTag = "opus_info_clear",
+                        containerColor = Color.White
+                    )
+                }
+                item {
+                    LectureRowCard(
+                        title = "تتبعت في أي مكان",
+                        subtitle = "واتس وتيليجرام وأي تطبيق — زي الريكورد العادي",
+                        icon = Icons.Default.Upload,
+                        iconBg = Color(0xFFFBEFE2),
+                        iconTint = Color(0xFFC2762A),
+                        onClick = {},
+                        testTag = "opus_info_share",
+                        containerColor = Color.White
+                    )
+                }
+            } else {
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LectureCardBox(modifier = Modifier.weight(1f), containerColor = Color(0xFFEDE9FE)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.Mic, contentDescription = null, tint = Color(0xFF6D5BD0), modifier = Modifier.size(30.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("تسجيل صوتي", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = LectureColors.Ink)
+                                Text("MP3 / WAV / M4A", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = LectureColors.Muted, textAlign = TextAlign.Center)
+                                Text("الكلام يفضل واضح", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = LectureColors.Muted, textAlign = TextAlign.Center)
+                            }
+                        }
+                        LectureCardBox(modifier = Modifier.weight(1f), containerColor = Color(0xFFDBEAFE)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFF2563A8), modifier = Modifier.size(30.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("فيديو المحاضرة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = LectureColors.Ink)
+                                Text("MP4 / MKV / MOV", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = LectureColors.Muted, textAlign = TextAlign.Center)
+                                Text("بنصغره جامد", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = LectureColors.Muted, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                LecturePrimaryButton(
+                    text = if (busy) "بشتغل…" else if (tool == LectureFileTool.CONVERT) "اختار صوت أو فيديو" else "اختار الملف",
+                    onClick = { picker.launch(mimeTypes) },
+                    enabled = !busy,
+                    testTag = "lecture_file_tool_pick",
+                    color = if (tool == LectureFileTool.CONVERT) LectureColors.Green else Color(0xFF1E5FBF),
+                    icon = Icons.Default.Upload
+                )
+            }
+            result?.let { text ->
+                item {
+                    Surface(shape = RoundedCornerShape(18.dp), color = LectureColors.GreenSoft, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text,
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 13.sp,
+                            color = LectureColors.Ink,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.padding(14.dp).fillMaxWidth()
+                        )
+                    }
+                }
             }
             output?.let { file ->
-                OutlinedButton(
-                    onClick = { openFileExternally(context, file) },
-                    modifier = Modifier.fillMaxWidth().testTag("lecture_file_tool_open")
-                ) {
-                    Text("افتح الملف", fontFamily = ReadexProFontFamily)
+                item {
+                    LecturePrimaryButton(
+                        text = "افتح الملف",
+                        onClick = { openFileExternally(context, file) },
+                        testTag = "lecture_file_tool_open",
+                        color = LectureColors.Teal
+                    )
                 }
             }
         }
