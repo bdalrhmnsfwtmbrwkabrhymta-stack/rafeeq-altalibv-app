@@ -177,7 +177,11 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     seeded = seed_lecture_with_audio(args.package, log)
 
-    launch(args.package)
+    # المشي اللي قبله بيسيب التطبيق على شاشة داخلية، فبنقفله ونفتحه من الأول.
+    sh("adb shell am force-stop %s" % args.package, timeout=60)
+    time.sleep(1.5)
+    sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % args.package, timeout=90)
+    time.sleep(6)
     if not reach_home(args.package, log):
         log("مش قادر أوصل للرئيسية")
         log("صورة: %s" % shot(args.out, "L00_no_home"))
