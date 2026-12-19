@@ -26,6 +26,7 @@ name: Release only
 # 742: upload the raw instrument log as a release asset (annotations are capped, files are not)
 # 743: retry the test APK build once, since the failures were transient dependency downloads
 # 744: walk captures the lecture branch screen and a tool result on the real transcript
+# 745: the walk seeds a real lecture into the app store so the detail screen and a tool run can be photographed
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -47,14 +48,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '744'
+      MUTAALIM_VERSION_CODE: '745'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-744.apk
-      RELEASE_TAG: lectures-2.3-744-r1
+      APK_NAME: mutaalim-2.3-lectures-745.apk
+      RELEASE_TAG: lectures-2.3-745-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,7 +131,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '744'
+      MUTAALIM_VERSION_CODE: '745'
     steps:
       - uses: actions/checkout@v4
         with:
