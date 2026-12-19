@@ -224,23 +224,38 @@ class DofaatiBatchesCloudRepository(
                 ).await()
             }
 
-            fs.collection("cohorts").document(batchId).collection("members").document(uid).set(
-                mapOf(
-                    "userId" to uid,
-                    "cohortId" to batchId,
-                    "displayName" to cleanName,
-                    "gradeYear" to cleanGrade,
-                    "role" to "SUPERVISOR",
-                    "joinedAt" to FieldValue.serverTimestamp()
+            runCatching {
+                fs.collection("cohorts").document(batchId).collection("members").document(uid).set(
+                    mapOf(
+                        "userId" to uid,
+                        "cohortId" to batchId,
+                        "displayName" to cleanName,
+                        "gradeYear" to cleanGrade,
+                        "role" to "SUPERVISOR",
+                        "joinedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }.onFailure { e ->
+                // الدفعة نفسها اتعملت خلاص. العضوية بتتعالج لاحقًا بـensureMembership،
+                // ومش صح إن المستخدم يشوف خطأ صلاحيات على دفعة موجودة فعلاً.
+                android.util.Log.e(
+                    "DOFAATI_WRITE",
+                    "members write failed path=cohorts/$batchId/members/$uid raw=" + (e.message ?: ""),
+                    e
                 )
-            ).await()
+            }
 
             Result.success(batchId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            val raw = e.message ?: ""
+            android.util.Log.e("DOFAATI_WRITE", "createBatch failed path=$path raw=$raw", e)
             handleFirestoreError(e, OperationType.WRITE, path)
-            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
+            val friendly = CloudErrorMessages.fromRaw(e.message, isSignedIn)
+            Result.failure(
+                IllegalStateException(friendly + " · " + path + " · " + raw.take(140))
+            )
         }
     }
 
