@@ -220,6 +220,22 @@ def walk_lectures(out, log):
             log("محاضرات/أداة %s: %s" % (tool, shot(out, "L%02d_tool_%d" % (2 + index, index))))
             sh("adb shell input keyevent 4", timeout=30)
             time.sleep(1.6)
+        # شاشة فرع المحاضرة: من كارت «تسجيل المحاضرة»
+        if open_lectures_section(out, log):
+            rec_card = find(dump_xml(), "تسجيل المحاضرة")
+            if not rec_card:
+                sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
+                time.sleep(1.2)
+                rec_card = find(dump_xml(), "تسجيل المحاضرة")
+            if rec_card:
+                tap(rec_card["cx"], rec_card["cy"])
+                time.sleep(2.2)
+                log("محاضرات/فرع المحاضرة: %s" % shot(out, "L20_branch"))
+            else:
+                log("محاضرات: كارت «تسجيل المحاضرة» مش ظاهر")
+            sh("adb shell input keyevent 4", timeout=30)
+            time.sleep(1.2)
+
         # محاضرة حقيقية (بيكتبها الاختبار) + PDF بيتفتح جوه التطبيق
         if open_lectures_section(out, log):
             pdf_tool = find(dump_xml(), "المحاضرة PDF")
@@ -231,6 +247,14 @@ def walk_lectures(out, log):
                     tap(lecture["cx"], lecture["cy"])
                     time.sleep(2.2)
                     log("محاضرات/تفاصيل المحاضرة: %s" % shot(out, "L30_lecture_detail"))
+                    # تشغيل أداة على النص المفرّغ نفسه
+                    summary_chip = find(dump_xml(), "لخص المحاضرة")
+                    if summary_chip:
+                        tap(summary_chip["cx"], summary_chip["cy"])
+                        time.sleep(14)
+                        log("محاضرات/ملخص على النص: %s" % shot(out, "L32_tool_on_transcript"))
+                    else:
+                        log("محاضرات: شريحة «لخص المحاضرة» مش ظاهرة")
                     export = find(dump_xml(), "حفظ PDF")
                     if export:
                         tap(export["cx"], export["cy"])
