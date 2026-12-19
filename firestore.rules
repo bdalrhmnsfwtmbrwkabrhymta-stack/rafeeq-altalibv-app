@@ -210,7 +210,8 @@ service cloud.firestore {
              data.visibility == 'PUBLIC_COHORT' &&
              (!('code' in data) || isValidBatchCode(data.code)) &&
              (!('approvalRequired' in data) || data.approvalRequired is bool) &&
-             (!('subjectNames' in data) || (data.subjectNames is list && data.subjectNames.size() >= 1 && data.subjectNames.size() <= 20)) &&
+             (!('subjectNames' in data) || (data.subjectNames is list && data.subjectNames.size() <= 20)) &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 700000)) &&
              (!('pinnedNotice' in data) || data.pinnedNotice == null || (data.pinnedNotice is string && data.pinnedNotice.size() <= 300)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
@@ -562,7 +563,7 @@ service cloud.firestore {
                        isValidId(cohortId) &&
                        incoming().creatorUid == request.auth.uid &&
                        incoming().keys().hasAll(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'visibility', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'pinnedNotice', 'code', 'visibility', 'createdAt', 'updatedAt', 'approvalRequired', 'subjectNames']) &&
+                       incoming().keys().hasOnly(['cohortId', 'title', 'educationalStage', 'gradeYear', 'creatorUid', 'pinnedNotice', 'code', 'visibility', 'createdAt', 'updatedAt', 'approvalRequired', 'subjectNames', 'imageBase64']) &&
                        isValidCohortRoom(incoming(), cohortId);
 
       allow update: if isSignedIn() &&
