@@ -1780,7 +1780,7 @@ fun LectureRecordScreen(
                 runCatching { recorded.readBytes() }.getOrDefault(ByteArray(0))
             }
             val res = if (bytes.isEmpty()) {
-                Result.failure<Lecture>(IllegalStateException("ملف التسجيل فاضي"))
+                Result.failure<String>(IllegalStateException("ملف التسجيل فاضي"))
             } else {
                 LectureAi(context).transcribe(bytes, "audio/mp4", mode, title.ifBlank { "محاضرة" }, subject.ifBlank { "عام" })
             }
