@@ -92,7 +92,7 @@ private val homeSections = listOf(
     StudyCard("understand", "الشرح والفهم", "اسأل فهيم عن أي جزء في المادة", Icons.Default.Lightbulb, PastelMint, EmeraldPrimary, "ai"),
     StudyCard("book", "درب على كتابك", "ارفع كتابك وقسّمه دروس", Icons.Default.MenuBook, PastelBlue, LibraryBluePrimary, "book_trainer"),
     StudyCard("exams", "الامتحانات والشيتات", "اتدرّب مع محاكي الامتحان", Icons.Default.Assignment, PastelPink, GamesCrimsonPrimary, "exam_simulator"),
-    StudyCard("lectures", "المحاضرات", "احفظ روابط المحاضرات مع ملفاتك", Icons.Default.Mic, PastelCyan, PlansTealPrimary, "shantaty"),
+    StudyCard("lectures", "محاضراتي", "سجّل المحاضرة وحوّلها نص وذاكر منها", Icons.Default.Mic, PastelCyan, PlansTealPrimary, "lectures_section"),
     StudyCard("summary", "التلخيص والمراجعة", "لخّص النص من الصور", Icons.Default.Summarize, PastelBlue, LibraryBluePrimary, "image_ocr_summary"),
     StudyCard("research", "البحث والمشاريع", "معاينة القسم", Icons.Default.ManageSearch, PastelYellow, ToolsOrangePrimary),
     StudyCard("review", "الحفظ والمراجعة", "راجع باستخدام البطاقات", Icons.Default.Style, PastelPurple, VibrantPurple, "flashcards"),
