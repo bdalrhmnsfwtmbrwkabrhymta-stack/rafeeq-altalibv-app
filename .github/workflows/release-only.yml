@@ -54,14 +54,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '766'
+      MUTAALIM_VERSION_CODE: '767'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-766.apk
-      RELEASE_TAG: lectures-3.7-766-r1
+      APK_NAME: mutaalim-3.7-lectures-767.apk
+      RELEASE_TAG: lectures-3.7-767-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -156,7 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '766'
+      MUTAALIM_VERSION_CODE: '767'
     steps:
       - uses: actions/checkout@v4
         with:
