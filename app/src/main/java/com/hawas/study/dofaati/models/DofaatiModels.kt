@@ -201,5 +201,6 @@ enum class DofaatiRoute(val isFullScreen: Boolean) {
     ADMIN_EXAM_CREATOR(true),
     LIVE_CHALLENGE(true),
     LEADERBOARD_RESULTS(true),
-    SCHEDULE_COUNTDOWN(false)
+    SCHEDULE_COUNTDOWN(false),
+    LECTURES(true)
 }
