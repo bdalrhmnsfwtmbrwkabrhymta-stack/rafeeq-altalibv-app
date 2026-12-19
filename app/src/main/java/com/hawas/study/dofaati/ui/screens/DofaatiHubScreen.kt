@@ -289,7 +289,8 @@ fun DofaatiHubScreen(
                     } else {
                         EmptyBatchWelcomeCard(
                             onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
-                            onEnterCode = { showJoinCodeDialog = true }
+                            onEnterCode = { showJoinCodeDialog = true },
+                            onOpenLectures = { viewModel.navigateTo(DofaatiRoute.LECTURES) }
                         )
                     }
                 }
@@ -659,7 +660,8 @@ private fun DofaatiHubTopHeader(
 @Composable
 private fun EmptyBatchWelcomeCard(
     onCreateBatch: () -> Unit,
-    onEnterCode: () -> Unit
+    onEnterCode: () -> Unit,
+    onOpenLectures: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -690,7 +692,14 @@ private fun EmptyBatchWelcomeCard(
                     )
                 }
             }
-            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, shadowElevation = 2.dp) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .clickable { onOpenLectures() }
+                    .testTag("empty_state_lectures_chip")
+            ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
