@@ -154,6 +154,8 @@ LECTURE_TOOLS = (
     "امتحان من المحاضرة",
     "اسأل المحاضرة",
     "قارن بين محاضرتين",
+    "ضغط التسجيل",
+    "تحويل الصيغة",
 )
 
 
@@ -199,8 +201,9 @@ def walk_lectures(out, log):
             time.sleep(2.0)
             opened += 1
             log("محاضرات/أداة %s: %s" % (tool, shot(out, "L%02d_tool_%d" % (2 + index, index))))
-            sh("adb shell input keyevent 4", timeout=30)
-            time.sleep(1.5)
+            # الرجوع بسهم الهيدر: زر الرجوع في النظام بيقفل القسم كله ويرجّع للرئيسية
+            sh("adb shell input tap 645 105", timeout=30)
+            time.sleep(1.8)
         log("محاضرات: الأدوات اللي اتفتحت %d من %d" % (opened, len(LECTURE_TOOLS)))
         log("محاضرات/آخر صورة: %s" % shot(out, "L99_last"))
     except Exception as err:
