@@ -190,26 +190,32 @@ class DofaatiBatchesCloudRepository(
                 }
             }
 
-            fs.collection("batch_index").document(batchId).set(
-                mapOf(
-                    "cohortId" to batchId,
-                    "title" to cleanTitle,
-                    "code" to cleanCode,
-                    "educationalStage" to cleanStage,
-                    "gradeYear" to cleanGrade,
-                    "creatorUid" to uid,
-                    "creatorName" to cleanName,
-                    "studentsCount" to 1
-                )
-            ).await()
+            // الفهرس والكود مساعدين للبحث والدخول بالكود، مش شرط لوجود الدفعة.
+            // لو قواعد السيرفر رفضتهم، الدفعة نفسها لازم تفضل ناجحة والمستخدم ما يتقفلش.
+            runCatching {
+                fs.collection("batch_index").document(batchId).set(
+                    mapOf(
+                        "cohortId" to batchId,
+                        "title" to cleanTitle,
+                        "code" to cleanCode,
+                        "educationalStage" to cleanStage,
+                        "gradeYear" to cleanGrade,
+                        "creatorUid" to uid,
+                        "creatorName" to cleanName,
+                        "studentsCount" to 1
+                    )
+                ).await()
+            }
 
-            fs.collection("cohort_codes").document(cleanCode).set(
-                mapOf(
-                    "cohortId" to batchId,
-                    "createdBy" to uid,
-                    "createdAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            runCatching {
+                fs.collection("cohort_codes").document(cleanCode).set(
+                    mapOf(
+                        "cohortId" to batchId,
+                        "createdBy" to uid,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
 
             fs.collection("cohorts").document(batchId).collection("members").document(uid).set(
                 mapOf(
