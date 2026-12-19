@@ -102,6 +102,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     /** عدد طلبات الانضمام المستنية على الدفعة اللي أنا مشرف عليها، من السيرفر. */
     private val _pendingCloudRequests = MutableStateFlow(0)
     val pendingCloudRequests: StateFlow<Int> = _pendingCloudRequests.asStateFlow()
+
+    /** نفس الطلبات بس بالتفاصيل، عشان كارت الإشعار في «دفعاتي» يعرض الاسم والأزرار. */
+    private val _pendingRequestList = MutableStateFlow<List<com.hawas.study.dofaati.data.CloudJoinRequest>>(emptyList())
+    val pendingRequestList: StateFlow<List<com.hawas.study.dofaati.data.CloudJoinRequest>> = _pendingRequestList.asStateFlow()
     private var pendingWatchJob: Job? = null
 
     /**
@@ -165,12 +169,32 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         pendingWatchJob?.cancel()
         if (batchId.isNullOrBlank() || !cloud.isSignedIn) {
             _pendingCloudRequests.value = 0
+            _pendingRequestList.value = emptyList()
             return
         }
         pendingWatchJob = viewModelScope.launch {
             cloud.observeJoinRequests(batchId)
                 .catch { emit(emptyList()) }
-                .collect { list -> _pendingCloudRequests.value = list.count { it.isPending } }
+                .collect { list ->
+                    val pending = list.filter { it.isPending }
+                    _pendingCloudRequests.value = pending.size
+                    _pendingRequestList.value = pending
+                }
+        }
+    }
+
+    /** قرار المشرف على طلب انضمام: بيتكتب على السيرفر، والقايمة بتتحدّث لوحدها. */
+    fun decideCloudRequest(requesterUid: String, approve: Boolean) {
+        val batchId = _activeBatchId.value ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val res = cloud.decideRequest(batchId, requesterUid, approve)
+            setBanner(
+                if (res.isSuccess) {
+                    if (approve) "تم قبول الطلب — الطالب هيدخل الدفعة لوحده." else "تم رفض الطلب."
+                } else {
+                    "مش قادر أنفّذ القرار دلوقتي. جرّب تاني."
+                }
+            )
         }
     }
 
