@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.hawas.study.dofaati.ui.screens.Lecture
 import com.hawas.study.dofaati.ui.screens.LectureAudioTools
 import com.hawas.study.dofaati.ui.screens.LectureAi
+import com.hawas.study.dofaati.ui.screens.LectureStore
 import com.hawas.study.dofaati.ui.screens.exportLecturePdf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -94,6 +95,23 @@ class LectureTranscribeRealTest {
             "الملخص مش مبني على كلام المحاضرة: $out",
             out!!.contains("ميتوكوندريا") || out.contains("الطاقة") || out.contains("الخلية")
         )
+    }
+
+    @Test
+    fun seedADemoLectureForTheUiWalk() {
+        report("TEST>>> seedADemoLectureForTheUiWalk")
+        val lecture = Lecture(
+            id = "walk-demo",
+            title = "محاضرة الاختبار",
+            subject = "أحياء",
+            mode = "أدق",
+            transcript = "الميتوكوندريا هي مصنع الطاقة في الخلية، وفيها بيحصل التنفس الخلوي اللي بينتج جزيئات الطاقة.",
+            createdAtMillis = System.currentTimeMillis()
+        )
+        LectureStore.save(context, lecture)
+        val titles = LectureStore.list(context).map { it.title }
+        report("SEED>>> " + titles.joinToString(" | "))
+        assertTrue("المحاضرة التجريبية ماتحفظتش", titles.contains("محاضرة الاختبار"))
     }
 
     @Test
