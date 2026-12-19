@@ -89,6 +89,17 @@ def swipe_up(times=1):
         time.sleep(1.2)
 
 
+def find_scrolling(xml_needle, tries=6):
+    """بندور على النص وبنكبّر السحب لحد ما يظهر."""
+    for _ in range(tries):
+        node = find(dump_xml(), xml_needle)
+        if node:
+            return node
+        sh("adb shell input swipe 540 1700 540 700 280", timeout=60)
+        time.sleep(1.3)
+    return None
+
+
 def close_keyboard():
     """يقفل الكيبورد بعد الكتابة: زر الرجوع مرة، ولو لسه ظاهر مرة تانية.
     الدالة دي كانت ناقصة خالص، والمشي كان بيقع بـNameError عند أول كتابة."""
@@ -235,11 +246,7 @@ def walk_lectures(out, log):
             if not open_lectures_section(out, log):
                 log("محاضرات: مش قادر أدخل القسم تاني للأداة %s" % tool)
                 break
-            node = find(dump_xml(), tool)
-            if not node:
-                sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
-                time.sleep(1.2)
-                node = find(dump_xml(), tool)
+            node = find_scrolling(tool)
             if not node:
                 log("محاضرات: الأداة مش ظاهرة: %s" % tool)
                 sh("adb shell input keyevent 4", timeout=30)
@@ -253,11 +260,7 @@ def walk_lectures(out, log):
             time.sleep(1.6)
         # شاشة فرع المحاضرة: من كارت «تسجيل المحاضرة»
         if open_lectures_section(out, log):
-            rec_card = find(dump_xml(), "تسجيل المحاضرة")
-            if not rec_card:
-                sh("adb shell input swipe 540 1650 540 850 300", timeout=60)
-                time.sleep(1.2)
-                rec_card = find(dump_xml(), "تسجيل المحاضرة")
+            rec_card = find_scrolling("تسجيل المحاضرة")
             if rec_card:
                 # كارت «تسجيل المحاضرة» بيفتح شاشة التسجيل نفسها
                 tap(rec_card["cx"], rec_card["cy"])
