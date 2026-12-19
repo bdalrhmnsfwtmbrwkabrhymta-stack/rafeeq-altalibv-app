@@ -235,6 +235,7 @@ fun DofaatiHubScreen(
         viewModel.watchMyRequestStatus(activeBatch?.id)
     }
     val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
+    val pendingRequestList by viewModel.pendingRequestList.collectAsStateWithLifecycle()
 
     // العدد من السيرفر أولًا (ده اللي بيشوفه المشرف فورًا)، والنسخة المحلية احتياطي.
     val activeJoinRequestsCount = remember(joinRequests, activeBatch, cloudPendingRequests) {
@@ -283,6 +284,15 @@ fun DofaatiHubScreen(
                         EmptyBatchWelcomeCard(
                             onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
                             onEnterCode = { showJoinCodeDialog = true }
+                        )
+                    }
+                }
+                item {
+                    if (pendingRequestList.isNotEmpty()) {
+                        PendingJoinRequestsNoticeCard(
+                            requests = pendingRequestList,
+                            onApprove = { uid -> viewModel.decideCloudRequest(uid, approve = true) },
+                            onReject = { uid -> viewModel.decideCloudRequest(uid, approve = false) }
                         )
                     }
                 }
@@ -1685,3 +1695,91 @@ private fun BatchJoinBarcode(code: String, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * إشعار واضح أعلى «دفعاتي»: مين طلب ينضم، وزر موافقة وزر رفض.
+ * الحالة والقرار كله على السيرفر، فالكارت بيختفي لوحده بعد القرار.
+ */
+@Composable
+private fun PendingJoinRequestsNoticeCard(
+    requests: List<com.hawas.study.dofaati.data.CloudJoinRequest>,
+    onApprove: (String) -> Unit,
+    onReject: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFFFFF7ED),
+        border = BorderStroke(1.dp, Color(0xFFFDBA74)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("pending_join_requests_notice")
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.PersonAdd,
+                    contentDescription = null,
+                    tint = Color(0xFFC2410C),
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (requests.size == 1) "فيه طلب انضمام جديد لدفعتك" else "فيه ${requests.size} طلبات انضمام لدفعتك",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = Color(0xFF7C2D12)
+                )
+            }
+            requests.take(5).forEach { req ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = req.displayName.ifBlank { "طالب" },
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.5.sp,
+                        color = Color(0xFF431407),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Button(
+                        onClick = { onApprove(req.userId) },
+                        modifier = Modifier
+                            .height(38.dp)
+                            .testTag("approve_request_${req.userId}"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15803D))
+                    ) {
+                        Text("موافقة", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp, color = Color.White)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = { onReject(req.userId) },
+                        modifier = Modifier
+                            .height(38.dp)
+                            .testTag("reject_request_${req.userId}"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color(0xFFB91C1C))
+                    ) {
+                        Text("رفض", fontFamily = ReadexProFontFamily, fontSize = 12.5.sp, color = Color(0xFFB91C1C))
+                    }
+                }
+            }
+            if (requests.size > 5) {
+                Text(
+                    text = "وفيه ${requests.size - 5} طلبات تانية — افتح شاشة الطلبات.",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFF7C2D12)
+                )
+            }
+        }
+    }
+}
