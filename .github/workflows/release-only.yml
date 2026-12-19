@@ -20,6 +20,7 @@ name: Release only
 # 736: build the test APK in a normal step, then adb install + am instrument inside the emulator script so the test output is readable
 # 737: audio compress + format convert (real MediaCodec), and unit-test failures surfaced as annotations
 # 738: on-device test writes its output to a file the runner prints, and the lectures walk returns via the header arrow
+# 739: read the test report with run-as, and the lectures walk re-opens the section for every tool
 # This round expressly uses the exposed repository debug signer for an in-place
 # update. It is not a safe production key or a Play Store signing identity.
 on:
@@ -41,14 +42,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '738'
+      MUTAALIM_VERSION_CODE: '739'
       MUTAALIM_VERSION_NAME: '2.3'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-2.3-lectures-738.apk
-      RELEASE_TAG: lectures-2.3-738-r1
+      APK_NAME: mutaalim-2.3-lectures-739.apk
+      RELEASE_TAG: lectures-2.3-739-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -124,7 +125,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '738'
+      MUTAALIM_VERSION_CODE: '739'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -163,10 +164,10 @@ jobs:
             set +e
             adb install -r app/build/outputs/apk/debug/app-debug.apk; echo "::notice::install app exit=$?"
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk; echo "::notice::install test exit=$?"
-            adb shell rm -f /sdcard/Android/data/com.aistudio.rafiqaltalib.app.tlzqbp/files/instr_report.txt
+            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp rm -f files/instr_report.txt
             adb shell am instrument -w -r -e class com.example.LectureTranscribeRealTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1; echo "::notice::instrument exit=$?"
             grep -E "OK \(|FAILURES|Tests run|INSTRUMENTATION_FAILED|shortMsg|Process crashed" /tmp/instr.log | head -10 | sed "s/^/::notice::INSTR /"
-            adb shell cat /sdcard/Android/data/com.aistudio.rafiqaltalib.app.tlzqbp/files/instr_report.txt 2>/dev/null | tr -d "\r" > /tmp/instr_report.txt; echo "::notice::report lines=$(wc -l < /tmp/instr_report.txt)"
+            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt 2>/dev/null | tr -d "\r" > /tmp/instr_report.txt; echo "::notice::report lines=$(wc -l < /tmp/instr_report.txt)"
             head -45 /tmp/instr_report.txt | sed "s/^/::notice::R /"
             timeout 420 python3 tools/walk_scan_courses.py --out walk-scan-output; echo "::notice::walk_scan_courses exit=$?"
             timeout 600 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
