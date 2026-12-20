@@ -1434,7 +1434,7 @@ fun LectureBranchScreen(
                 LectureStore.save(context, lecture)
                 onSaved(lecture)
             }.onFailure { err ->
-                errorText = err.message ?: "التفريغ فشل. جرّب تاني."
+                errorText = friendlyTranscribeError(err.message)
             }
         }
     }
@@ -2200,7 +2200,7 @@ fun LectureSavedScreen(
                 LectureStore.save(context, updated)
                 onUpdated(updated)
             }.onFailure { err ->
-                errorText = "التفريغ ماحصلش: " + (err.message ?: "جرّب تاني.")
+                errorText = friendlyTranscribeError(err.message)
             }
         }
     }
@@ -5144,6 +5144,30 @@ private fun OpenExternallyFallback(bytes: ByteArray, fileName: String, modifier:
     }
 }
 
+
+/**
+ * رسالة التفريغ للمستخدم: من غير أي اسم مزوّد أو رابط أو نص إنجليزي خام.
+ * التسجيل محفوظ على الجهاز دايمًا، فالرسالة بتطمّن وتقول يعمل إيه.
+ */
+private fun friendlyTranscribeError(raw: String?): String {
+    val text = raw.orEmpty()
+    val lower = text.lowercase()
+    return when {
+        lower.contains("quota") || lower.contains("rate limit") || lower.contains("exceeded") ||
+            lower.contains("429") ->
+            "حصة التفريغ اليومية خلصت. التسجيل محفوظ على جهازك — تقدر تفرغه تاني بعد شوية أو بكرة."
+        lower.contains("permission") || lower.contains("unauthorized") || lower.contains("api key") ||
+            lower.contains("403") ->
+            "محرك التفريغ مش متاح دلوقتي. التسجيل محفوظ، جرّب تفرغه تاني بعد شوية."
+        lower.contains("network") || lower.contains("timeout") || lower.contains("unable to resolve") ||
+            lower.contains("connect") ->
+            "النت فصل. التسجيل محفوظ على جهازك — جرّب تفرغه لما النت يرجع."
+        text.isBlank() || text.any { it in 'a'..'z' || it in 'A'..'Z' } || text.contains("http") ->
+            "التفريغ ماحصلش دلوقتي. التسجيل محفوظ على جهازك وتقدر تفرغه تاني من المحاضرة."
+        else -> text
+    }
+}
+
 object LectureJobs {
     data class State(
         val lectureId: String,
@@ -5183,7 +5207,7 @@ object LectureJobs {
             }.onFailure { err ->
                 _state.value = _state.value?.copy(
                     running = false,
-                    error = err.message ?: "التفريغ ماحصلش. التسجيل محفوظ وتقدر تفرغه تاني من المحاضرة."
+                    error = friendlyTranscribeError(err.message)
                 )
             }
         }
