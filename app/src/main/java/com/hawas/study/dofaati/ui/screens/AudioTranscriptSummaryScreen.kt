@@ -5260,7 +5260,7 @@ fun LectureTranscribingScreen(
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Text(
-                            active?.fileName ?: (lecture?.title ?: ""),
+                            lecture?.title?.takeIf { it.isNotBlank() } ?: active?.fileName ?: "",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 11.sp,
                             color = LectureColors.Muted,
