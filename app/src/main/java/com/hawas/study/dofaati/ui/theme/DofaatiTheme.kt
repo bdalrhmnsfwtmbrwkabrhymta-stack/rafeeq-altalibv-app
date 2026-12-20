@@ -47,7 +47,8 @@ object DofaatiColors {
     val PinnedOrange = Color(0xFFF97316)
     val AmberGold = Color(0xFFD97706)
     val BrightGold = Color(0xFFF59E0B)
-    val EmeraldGreen = Color(0xFF10B981)
+    // اللون الأساسي أزرق (قرار المستخدم 4:26 م) — نفس قيمة RoyalBlue عشان يبقى توكن واحد.
+    val EmeraldGreen = Color(0xFF1A6FE3)
     val RedAlert = Color(0xFFEF4444)
     val PurpleNode = Color(0xFF8B5CF6)
     // التدرّج مقيس من صورة المرجع (146073): #234779 ← #244C80 ← #275183
