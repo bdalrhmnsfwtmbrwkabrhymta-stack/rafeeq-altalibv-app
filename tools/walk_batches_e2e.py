@@ -46,16 +46,28 @@ def wait_any(needles, tries=12, delay=1.5):
     return None, None
 
 
-def type_into(label, value, log):
-    n = find(dump_xml(), label)
-    if not n:
-        log("مش لاقي خانة: %s" % label)
-        return False
-    tap(n["cx"], n["cy"])
-    time.sleep(0.6)
-    sh('adb shell input text "%s"' % value.replace(" ", "%s"), timeout=60)
-    time.sleep(0.6)
-    return True
+def hide_keyboard():
+    sh("adb shell input keyevent 111", timeout=30)
+    time.sleep(0.4)
+
+
+def type_into(label, value, log, tries=3):
+    probe = value[:6]
+    for _ in range(tries):
+        xml = dump_xml()
+        n = find(xml, label)
+        if not n:
+            log("مش لاقي خانة: %s" % label)
+            return False
+        tap(n["cx"], n["cy"])
+        time.sleep(0.7)
+        sh('adb shell input text "%s"' % value.replace(" ", "%s"), timeout=60)
+        time.sleep(0.5)
+        hide_keyboard()
+        if probe in dump_xml():
+            return True
+        log("الكتابة في «%s» ماوصلتش، بحاول تاني" % label)
+    return False
 
 
 def dismiss_system_dialogs(log):
@@ -114,9 +126,9 @@ def main():
         if reg:
             tap(reg["cx"], reg["cy"])
             time.sleep(1.5)
-        type_into("الاسم بالكامل", name, log) or type_into("الاسم", name, log)
+        type_into("الاسم", name, log)
         type_into("البريد الإلكتروني", email, log)
-        type_into("رقم الهاتف", phone, log)
+        type_into("رقم الموبايل", phone, log) or type_into("رقم الهاتف", phone, log)
         type_into("كلمة المرور", pwd, log)
         type_into("تأكيد كلمة المرور", pwd, log)
         swipe_up(2)
