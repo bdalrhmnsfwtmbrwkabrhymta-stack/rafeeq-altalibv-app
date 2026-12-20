@@ -173,41 +173,49 @@ def main():
         log("مالقيتش «كل المهام»")
         log_labels(log)
 
-    # 3) نكمّل المهمة المفتوحة (العداد قبل)
-    open_task = find(dump_xml(), "مهمة مفتوحة")
-    if open_task:
-        tap(open_task["cx"], open_task["cy"])
-        time.sleep(1.6)
-        log("تفاصيل المهمة: " + shot(args.out, "M03_task_details"))
+    # 3) نكمّل مهمة العدّاد ونصوّر قبل/بعد على نفس الشاشة
+    counter_task = find(dump_xml(), "مهمة العدّاد")
+    if counter_task:
+        tap(counter_task["cx"], counter_task["cy"])
+        time.sleep(2.2)
+        log("شيت المهمة: " + shot(args.out, "M03_task_details"))
         done_btn = find(dump_xml(), "علّمها خلصت")
         if done_btn:
             tap(done_btn["cx"], done_btn["cy"])
-            time.sleep(2.0)
-            log("بعد الإكمال: " + shot(args.out, "M04_task_completed"))
+            time.sleep(2.5)
+            still_open = find(dump_xml(), "علّمها خلصت")
+            if still_open:
+                log("الشيت لسه مفتوح بعد الدوس — بندوس تاني")
+                tap(still_open["cx"], still_open["cy"])
+                time.sleep(2.5)
+                still_open = find(dump_xml(), "علّمها خلصت")
+            log("الشيت اتقفل: " + ("لأ" if still_open else "أيوه"))
+            log("مهامي بعد الإكمال: " + shot(args.out, "M04_task_completed"))
         else:
             log("مالقيتش زرار «علّمها خلصت»")
             log_labels(log)
     else:
-        log("مالقيتش «مهمة مفتوحة» في مهامي")
+        log("مالقيتش «مهمة العدّاد» في مهامي")
         log_labels(log)
 
-    # 3ب) المهمة اللي الاختبار كمّلها
-    test_task = find(dump_xml(), "مهمة تجربة")
-    if test_task:
-        tap(test_task["cx"], test_task["cy"])
-        time.sleep(1.6)
-        log("تفاصيل المهمة: " + shot(args.out, "M03_task_details"))
-        done_btn = find(dump_xml(), "علّمها خلصت")
-        if done_btn:
-            tap(done_btn["cx"], done_btn["cy"])
-            time.sleep(2.0)
-            log("بعد الإكمال: " + shot(args.out, "M04_task_completed"))
-        else:
-            log("مالقيتش زرار «علّمها خلصت»")
-            log_labels(log)
-    else:
-        log("مالقيتش «مهمة تجربة» في مهامي")
+    # 3ب) يومي بعد الإكمال (نفس الشاشة اللي اتاخدت قبل)
+    back()
+    time.sleep(1.2)
+    log("يومي بعد: " + shot(args.out, "M09_day_after"))
+    log_labels(log)
+
+    # 3ج) الرئيسية: صفر مهمة مستنية
+    home_tab = find(dump_xml(), "الرئيسية")
+    if home_tab:
+        tap(home_tab["cx"], home_tab["cy"])
+        time.sleep(2.0)
+        log("الرئيسية: " + shot(args.out, "M09b_home"))
         log_labels(log)
+        if open_from_home("رتب مهام يومك", "tasks_card_again"):
+            all_tasks = find(dump_xml(), "كل المهام")
+            if all_tasks:
+                tap(all_tasks["cx"], all_tasks["cy"])
+                time.sleep(2.0)
 
     # 4) عاداتي
     habits_entry = find(dump_xml(), "ضيف عادة جاهزة")
@@ -238,10 +246,6 @@ def main():
         back()
     else:
         log("مالقيتش مدخل تقويمي")
-
-    # 6) يومي بعد الإكمال
-    back()
-    log("يومي بعد: " + shot(args.out, "M09_day_after"))
 
     # 7) إعادة تشغيل: المهمة لسه محفوظة
     sh("adb shell am force-stop %s" % args.package, timeout=90)

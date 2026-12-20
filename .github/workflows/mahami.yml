@@ -21,14 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '800'
+      MUTAALIM_VERSION_CODE: '801'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.8-mahami-800.apk
-      RELEASE_TAG: mahami-3.8-800-r1
+      APK_NAME: mutaalim-3.8-mahami-801.apk
+      RELEASE_TAG: mahami-3.8-801-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '800'
+      MUTAALIM_VERSION_CODE: '801'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -137,6 +137,7 @@ jobs:
             head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /" || true
             timeout 1200 python3 tools/walk_mahami.py --out walk-mahami-output || true
             ls walk-mahami-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/" || true
+            md5sum walk-mahami-output/*.png 2>/dev/null | sed "s/^/::notice::MD5 /" || true
             tail -70 walk-mahami-output/walk_mahami.log 2>/dev/null | sed "s/^/::notice::WM /" || true
       - name: Publish the screenshots
         env:

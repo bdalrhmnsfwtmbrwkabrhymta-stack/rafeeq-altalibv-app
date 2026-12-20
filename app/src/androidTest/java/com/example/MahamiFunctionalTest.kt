@@ -43,35 +43,30 @@ class MahamiFunctionalTest {
     fun tasksHabitsAndBagAreReal() = runBlocking {
         report("TEST>>> MahamiFunctionalTest start")
 
-        // ---------- 1) مهمة: إنشاء + إكمال + قراءة من قاعدة البيانات ----------
-        val stamp = SimpleDateFormat("HHmmss", Locale.US).format(Date())
-        val taskTitle = "مهمة تجربة $stamp"
-        val taskId = runCatching {
-            db.taskDao().insertTask(TaskEntity(title = taskTitle, tag = "مذاكرة", priority = "HIGH"))
-        }.getOrElse {
-            report("FAIL task.insert: ${it.message}")
-            -1L
+        // ---------- 0) تنظيف: المحاكي بس، عشان العدّاد يبدأ من صفر ----------
+        runCatching {
+            db.taskDao().getAllActiveTasksList().forEach { db.taskDao().deleteTask(it) }
+            db.habitDao().getAllHabitsList().forEach { db.habitDao().deleteHabit(it) }
         }
-        val active = db.taskDao().getAllActiveTasksList()
-        val created = active.firstOrNull { it.id == taskId }
-        report(if (created != null) "PASS task.created id=$taskId title=$taskTitle" else "FAIL task.created")
+        report("CLEAN tasks_left=" + db.taskDao().getAllActiveTasksList().size)
 
-        db.taskDao().setTaskCompleted(taskId, true)
-        val afterComplete = db.taskDao().getAllActiveTasksList().firstOrNull { it.id == taskId }
-        report(
-            if (afterComplete?.isCompleted == true) "PASS task.completed id=$taskId"
-            else "FAIL task.completed id=$taskId state=${afterComplete?.isCompleted}"
-        )
-
-        // مهمة مفتوحة (مش مكتملة) عشان المشي يكملها ويصوّر العدّاد بيتغير
-        val openTitle = "مهمة مفتوحة $stamp"
+        // ---------- 1) مهمة واحدة مفتوحة (اللي المشي هيكمّلها) ----------
+        val stamp = SimpleDateFormat("HHmmss", Locale.US).format(Date())
+        val openTitle = "مهمة العدّاد $stamp"
         val openId = db.taskDao().insertTask(
             TaskEntity(
                 title = openTitle,
                 tag = "مذاكرة",
+                priority = "HIGH",
                 dueDateMillis = java.time.LocalDate.now()
                     .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
             )
+        )
+        val activeTasks = db.taskDao().getAllActiveTasksList()
+        report(
+            if (activeTasks.size == 1 && activeTasks.first().id == openId)
+                "PASS task.created id=$openId title=$openTitle open=1"
+            else "FAIL task.created count=${activeTasks.size} id=$openId"
         )
         report("OPEN_TASK_ID=$openId OPEN_TASK_TITLE=$openTitle")
 
@@ -183,7 +178,7 @@ class MahamiFunctionalTest {
             else "FAIL bag.persisted items_in_state=$persisted size=${stateFile.length()}"
         )
 
-        report("TASK_ID=$taskId TASK_TITLE=$taskTitle")
+        report("OPEN_TASK_ID=$openId OPEN_TASK_TITLE=$openTitle")
         report("HABIT_ID=$habitId HABIT_TITLE=$habitTitle")
         report("ALARM_TITLE=$alarmHabitTitle ALARM_TIME=$reminder")
         report("TEST>>> MahamiFunctionalTest end")
