@@ -1717,6 +1717,28 @@ internal fun saveImageFileToResalaFolder(
     mimeType: String,
     defaultExtension: String
 ): Result<SavedMergedPdfOutcome> {
+    val result = saveImageFileToResalaFolderRaw(context, sourceFile, desiredFileName, mimeType, defaultExtension)
+    if (result.isSuccess) {
+        runCatching {
+            com.example.shantaty.BagAutoCapture.captureFile(
+                context = context,
+                title = desiredFileName.substringBeforeLast('.').ifBlank { "صورة" },
+                file = sourceFile,
+                type = com.example.shantaty.BagPocketType.BOARD,
+                summary = "صورة طالعة من أدوات الملفات"
+            )
+        }
+    }
+    return result
+}
+
+internal fun saveImageFileToResalaFolderRaw(
+    context: Context,
+    sourceFile: File,
+    desiredFileName: String,
+    mimeType: String,
+    defaultExtension: String
+): Result<SavedMergedPdfOutcome> {
     val relativeFolder = "${Environment.DIRECTORY_DOWNLOADS}/${FileStorage.APP_FOLDER_NAME}"
     val fileSize = sourceFile.length()
     val flatDesired = desiredFileName

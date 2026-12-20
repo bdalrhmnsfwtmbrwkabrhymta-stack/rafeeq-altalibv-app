@@ -7,11 +7,11 @@ import androidx.compose.ui.graphics.Color
 // ==========================================
 
 // Primary Emerald (الشاشة الرئيسية)
-val EmeraldDark = Color(0xFF0B4633)
-val EmeraldPrimary = Color(0xFF105B43)
-val EmeraldMedium = Color(0xFF167254)
-val EmeraldLight = Color(0xFF238E6B)
-val EmeraldContainer = Color(0xFFD8F2E7)
+val EmeraldDark = Color(0xFF0B2E6B)
+val EmeraldPrimary = Color(0xFF1454B8)
+val EmeraldMedium = Color(0xFF1A6FE3)
+val EmeraldLight = Color(0xFF2C86F0)
+val EmeraldContainer = Color(0xFFE3EDFD)
 
 // Library Blue (مكتبتي)
 val LibraryBlueDark = Color(0xFF133E7E)

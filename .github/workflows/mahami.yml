@@ -1,0 +1,127 @@
+name: Mahami section build
+
+# بناء فرع قسم «مهام» + «الشنطة»: نسخة release للتسليم + مشي على المحاكي
+# بيصوّر الأربع شاشات (يومي / مهامي / عاداتي / تقويمي) عشان تتقارن بالمرجع بالصورة.
+on:
+  push:
+    branches: [feature/mahami]
+    paths: ['.github/workflows/mahami.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mahami-preview
+  cancel-in-progress: true
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/feature/mahami'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MUTAALIM_VERSION_CODE: '790'
+      MUTAALIM_VERSION_NAME: '3.8'
+      KEYSTORE_PATH: ./debug.keystore
+      APK_NAME: mutaalim-3.8-mahami-790.apk
+      RELEASE_TAG: mahami-3.8-790-r1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Surface Kotlin compile errors
+        continue-on-error: true
+        run: |
+          set +e
+          gradle :app:compileDebugKotlin --no-daemon --stacktrace > /tmp/kc.log 2>&1
+          code=$?
+          echo "compile_exit=$code"
+          {
+            echo "### Kotlin compile diagnostics (exit $code)"
+            echo '```'
+            grep -E "^e: " /tmp/kc.log | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: " /tmp/kc.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done
+          exit 0
+      - name: Build the sideload release
+        run: gradle :app:assembleRelease --stacktrace --no-daemon
+      - name: Stage and verify the draft download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$BT/apksigner" ]; then sdkmanager 'build-tools;36.0.0'; fi
+          src=app/build/outputs/apk/release/app-release.apk
+          "$BT/apksigner" verify --verbose --print-certs "$src" | head -20
+          "$BT/aapt2" dump badging "$src" | grep -E "package:|native-code|minSdkVersion" | head -5
+          stat -c 'Size: %s bytes' "$src"
+          sha256sum "$src"
+          echo "::notice::APK size=$(stat -c %s "$src") bytes sha256=$(sha256sum "$src" | cut -d' ' -f1)"
+          cp "$src" "$RUNNER_TEMP/$APK_NAME"
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
+            --draft --title 'متعلم 3.8 | قسم مهام + الشنطة' \
+            --notes 'Temporary sideload build for the tasks section. Not a production or Play Store release.'
+
+  visual:
+    if: github.ref == 'refs/heads/feature/mahami'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MUTAALIM_VERSION_CODE: '790'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - run: gradle :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk the tasks section
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set +e
+            adb install -r app/build/outputs/apk/debug/app-debug.apk; echo "::notice::install exit=$?"
+            timeout 900 python3 tools/walk_mahami.py --out walk-mahami-output; echo "::notice::walk exit=$?"
+            ls walk-mahami-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
+            tail -60 walk-mahami-output/walk_mahami.log 2>/dev/null | sed "s/^/::notice::WM /"
+      - name: Publish the screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="visual-mahami-${MUTAALIM_VERSION_CODE}-r1"
+          COUNT=$(ls walk-mahami-output/*.png 2>/dev/null | wc -l)
+          echo "png count: $COUNT"
+          if [ "$COUNT" -eq 0 ]; then echo "no screenshots"; exit 1; fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "مهام ${MUTAALIM_VERSION_CODE} | صور من الجهاز" \
+            --notes 'Screenshots from the emulator walk of the tasks section.' \
+            || echo "release exists"
+          gh release upload "$TAG" walk-mahami-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" walk-mahami-output/walk_mahami.log --repo "$GITHUB_REPOSITORY" --clobber || true

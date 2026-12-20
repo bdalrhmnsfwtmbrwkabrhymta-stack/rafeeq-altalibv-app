@@ -818,9 +818,10 @@ fun MainAppContent(
                                 com.example.ui.navigation.AppDestination.CALCULATOR -> com.example.calculator.ScientificCalculatorScreen(
                                     onNavigateBack = { currentRoute = calculatorOriginRoute }
                                 )
-                                com.example.ui.navigation.AppDestination.TASKS -> TasksScreen(
+                                com.example.ui.navigation.AppDestination.TASKS -> com.example.mahami.MahamiSection(
                                     viewModel = mainViewModel,
-                                    onNavigateBack = { currentRoute = "home" }
+                                    onNavigateBack = { currentRoute = "home" },
+                                    onNavigateToRoute = { currentRoute = it }
                                 )
                                 com.example.ui.navigation.AppDestination.QUESTS -> QuestsScreen(
                                     viewModel = mainViewModel, onNavigateBack = { currentRoute = "games" }

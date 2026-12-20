@@ -788,6 +788,18 @@ object LectureStore {
                 put("marksMillis", org.json.JSONArray(lecture.marksMillis))
             }
             File(dir(context), "${lecture.id}.json").writeText(obj.toString())
+            if (lecture.audioPath.isNotBlank()) {
+                val audio = File(lecture.audioPath)
+                if (audio.exists()) {
+                    com.example.shantaty.BagAutoCapture.captureFile(
+                        context = context,
+                        title = lecture.title.ifBlank { "ريكورد محاضرة" },
+                        file = audio,
+                        type = com.example.shantaty.BagPocketType.RECORDS,
+                        summary = "تسجيل محاضرة: " + lecture.subject
+                    )
+                }
+            }
         }
     }
 

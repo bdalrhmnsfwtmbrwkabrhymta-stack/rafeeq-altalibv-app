@@ -586,6 +586,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 checklistJson = checklistJson
             )
             db.noteDao().insertNote(note)
+            com.example.shantaty.BagAutoCapture.captureText(
+                context = getApplication(),
+                title = "ملاحظة: " + title.ifBlank { "بدون عنوان" },
+                content = if (content.isBlank()) title else title + "\n\n" + content,
+                type = com.example.shantaty.BagPocketType.CUSTOM,
+                summary = "ملاحظة اتكتبت في التطبيق"
+            )
             soundManager.playSuccess()
         }
     }

@@ -1871,6 +1871,26 @@ internal fun savePdfFileToResalaFolder(
     sourceFile: File,
     desiredFileName: String
 ): Result<SavedMergedPdfOutcome> {
+    val result = savePdfFileToResalaFolderRaw(context, sourceFile, desiredFileName)
+    if (result.isSuccess) {
+        runCatching {
+            com.example.shantaty.BagAutoCapture.captureFile(
+                context = context,
+                title = desiredFileName.substringBeforeLast('.').ifBlank { "ملف PDF" },
+                file = sourceFile,
+                type = com.example.shantaty.BagPocketType.PDF,
+                summary = "ملف طالع من أدوات الملفات"
+            )
+        }
+    }
+    return result
+}
+
+internal fun savePdfFileToResalaFolderRaw(
+    context: Context,
+    sourceFile: File,
+    desiredFileName: String
+): Result<SavedMergedPdfOutcome> {
     val mimeType = "application/pdf"
     val relativeFolder = "${Environment.DIRECTORY_DOWNLOADS}/${FileStorage.APP_FOLDER_NAME}"
     val fileSize = sourceFile.length()
