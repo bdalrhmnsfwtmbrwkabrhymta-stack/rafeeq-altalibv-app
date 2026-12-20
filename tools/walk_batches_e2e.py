@@ -85,6 +85,18 @@ def hide_keyboard():
     time.sleep(0.4)
 
 
+def focused_rect(xml):
+    import re
+    for m in re.finditer(r"<node\b[^>]*>", xml):
+        tag = m.group(0)
+        if 'focused="true"' not in tag:
+            continue
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            return tuple(int(x) for x in b.groups())
+    return None
+
+
 def type_into(label, value, log, tries=3):
     probe = value[:6]
     for _ in range(tries):
@@ -93,11 +105,25 @@ def type_into(label, value, log, tries=3):
         if not n:
             log("مش لاقي خانة: %s" % label)
             return False
-        tap(n["cx"], n["cy"])
-        time.sleep(0.7)
+        focused_ok = False
+        for _attempt in range(4):
+            tap(n["cx"], n["cy"])
+            time.sleep(0.9)
+            rect = focused_rect(dump_xml())
+            if rect and rect[0] <= n["cx"] <= rect[2] and rect[1] <= n["cy"] <= rect[3]:
+                focused_ok = True
+                break
+            tap(n["cx"], n["cy"] + 12)
+            time.sleep(0.8)
+            rect = focused_rect(dump_xml())
+            if rect and rect[0] <= n["cx"] <= rect[2] and rect[1] <= (n["cy"] + 12) <= rect[3]:
+                focused_ok = True
+                break
+        if not focused_ok:
+            log("التركيز مارضيش يروح على «%s»" % label)
+            continue
         sh('adb shell input text "%s"' % value.replace(" ", "%s"), timeout=60)
-        time.sleep(0.5)
-        hide_keyboard()
+        time.sleep(0.6)
         if probe in dump_xml():
             return True
         log("الكتابة في «%s» ماوصلتش، بحاول تاني" % label)
