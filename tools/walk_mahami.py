@@ -76,6 +76,18 @@ def ensure_home(package, log, tries=18):
     return False
 
 
+def log_labels(log, limit=30):
+    xml = dump_xml()
+    seen = []
+    for line in xml.split("text=\""):
+        label = line.split("\"")[0].strip()
+        if label and label not in seen:
+            seen.append(label)
+        if len(seen) >= limit:
+            break
+    log("نصوص الشاشة: " + " | ".join(seen))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="walk-mahami-output")
@@ -118,11 +130,13 @@ def main():
         swipe_up()
     if not card:
         log("مالقيتش كارت «مهامي» في الرئيسية")
+        log_labels(log)
         log("صورة: " + shot(args.out, "M00_no_tasks_card"))
         return
     tap(card["cx"], card["cy"])
     time.sleep(2.2)
     log("شاشة يومي: " + shot(args.out, "M01_day"))
+    log_labels(log)
 
     # 2) شيت إضافة مهمة من شاشة يومي
     add = find(dump_xml(), "مهمة")
@@ -143,6 +157,7 @@ def main():
         log("شاشة مهامي: " + shot(args.out, "M03_tasks"))
     else:
         log("مالقيتش «كل المهام» في شاشة يومي")
+        log_labels(log)
         log("صورة: " + shot(args.out, "M03_no_all_tasks"))
 
     # 4) اقتراحات سريعة (إضافة مهمة من غير كتابة)
@@ -181,6 +196,7 @@ def main():
             log("مالقيتش عادة «ذاكر ساعة»")
     else:
         log("مالقيتش مدخل «عاداتي»")
+        log_labels(log)
 
     # 6) تقويمي
     back()
