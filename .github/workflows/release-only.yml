@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 781: walk بيصوّر شاشة التفريغ ومودال بيئة التفريغ + ترتيب مراحل الدفعة
 # 780: شاشة التفريغ (146067) + مودال بيئة التفريغ (146066)
 # 779: the walk returns to دفعاتي from the bottom bar so the create-batch flow runs
 # 778: the walk relaunches the app before the دفعاتي pass so the hub card is on screen
@@ -65,14 +66,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '780'
+      MUTAALIM_VERSION_CODE: '781'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-780.apk
-      RELEASE_TAG: lectures-3.7-780-r1
+      APK_NAME: mutaalim-3.7-lectures-781.apk
+      RELEASE_TAG: lectures-3.7-781-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -167,7 +168,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '780'
+      MUTAALIM_VERSION_CODE: '781'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -225,10 +226,12 @@ jobs:
             # مشي المحاضرات الأول: قسم المحاضرات بيتفتح من الرئيسية، والمشي التاني بيسيب التطبيق في مكان تاني
             timeout 600 python3 tools/walk_lectures.py --out walk-scan-output; echo "::notice::walk_lectures exit=$?"
             timeout 1500 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
+            timeout 600 python3 tools/walk_lecture_transcribe.py --out walk-scan-output; echo "::notice::walk_transcribe exit=$?"
             ls walk-scan-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
             ls walk-scan-output/*.png 2>/dev/null | head -40 | xargs -r -n1 basename | sed "s/^/::notice::shot /"
             tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | sed "s/^/::notice::WD /"
             tail -60 walk-scan-output/walk_lectures.log 2>/dev/null | sed "s/^/::notice::WL /"
+            tail -40 walk-scan-output/walk_transcribe.log 2>/dev/null | sed "s/^/::notice::WT /"
             echo "::notice::emulator script finished"
       - name: Stage only guest screenshots in a separate unpublished draft
         env:
