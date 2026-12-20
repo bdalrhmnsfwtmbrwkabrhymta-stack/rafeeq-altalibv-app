@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 788: walk دفعاتي بحسابين — المرحلة ١: تسجيل حساب وإنشاء دفعة
 # 786: رسالة فشل التفريغ بالعربي من غير اسم مزوّد أو رابط
 # 785: شيل الأخضر المثبّت في كارت/مودال التفريغ واستخدم التوكن
 # 784: اللون الأساسي أزرق بدل الأخضر (توكن واحد في LectureColors وDofaatiColors)
@@ -71,14 +72,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '787'
+      MUTAALIM_VERSION_CODE: '788'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-787.apk
-      RELEASE_TAG: lectures-3.7-787-r1
+      APK_NAME: mutaalim-3.7-lectures-788.apk
+      RELEASE_TAG: lectures-3.7-788-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -173,7 +174,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '787'
+      MUTAALIM_VERSION_CODE: '788'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -232,11 +233,13 @@ jobs:
             timeout 600 python3 tools/walk_lectures.py --out walk-scan-output; echo "::notice::walk_lectures exit=$?"
             timeout 1500 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
             timeout 600 python3 tools/walk_lecture_transcribe.py --out walk-scan-output; echo "::notice::walk_transcribe exit=$?"
+            timeout 900 python3 tools/walk_batches_e2e.py --out walk-scan-output; echo "::notice::walk_batches exit=$?"
             ls walk-scan-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
             ls walk-scan-output/*.png 2>/dev/null | head -40 | xargs -r -n1 basename | sed "s/^/::notice::shot /"
             tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | sed "s/^/::notice::WD /"
             tail -60 walk-scan-output/walk_lectures.log 2>/dev/null | sed "s/^/::notice::WL /"
             tail -40 walk-scan-output/walk_transcribe.log 2>/dev/null | sed "s/^/::notice::WT /"
+            tail -60 walk-scan-output/walk_batches.log 2>/dev/null | sed "s/^/::notice::WB /"
             echo "::notice::emulator script finished"
       - name: Stage only guest screenshots in a separate unpublished draft
         env:
@@ -260,6 +263,7 @@ jobs:
           # سجل مشي المحاضرات كمان عشان النتيجة تبقى مقروءة مش مخمّنة
           gh release upload "$VISUAL_TAG" walk-scan-output/walk_lectures.log --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$VISUAL_TAG" walk-scan-output/walk_transcribe.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$VISUAL_TAG" walk-scan-output/walk_batches.log --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$VISUAL_TAG" walk-scan-output/*.txt --repo "$GITHUB_REPOSITORY" --clobber 2>/dev/null || true
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
