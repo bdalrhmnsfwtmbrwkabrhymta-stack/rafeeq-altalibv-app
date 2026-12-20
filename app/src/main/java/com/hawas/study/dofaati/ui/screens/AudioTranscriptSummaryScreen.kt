@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -1043,6 +1045,7 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
                 LectureSavedScreen(
                     lecture = lecture,
                     onBack = { refresh(); nav = LectureNav.Detail(lecture.id, null) },
+                    onOpenLibrary = { refresh(); nav = LectureNav.Home },
                     onUpdated = { updated ->
                         refresh()
                         nav = LectureNav.Detail(updated.id, null)
@@ -1999,6 +2002,7 @@ private fun LectureSavedSegment(text: String, selected: Boolean, onClick: () -> 
 fun LectureSavedScreen(
     lecture: Lecture,
     onBack: () -> Unit,
+    onOpenLibrary: () -> Unit,
     onUpdated: (Lecture) -> Unit
 ) {
     val context = LocalContext.current
@@ -2018,6 +2022,9 @@ fun LectureSavedScreen(
     var errorText by remember { mutableStateOf<String?>(null) }
     var transcript by remember { mutableStateOf(lecture.transcript) }
     var exportedUri by remember { mutableStateOf<Uri?>(null) }
+    var volume by remember { mutableFloatStateOf(1f) }
+    var muted by remember { mutableStateOf(false) }
+    var speed by remember { mutableFloatStateOf(1f) }
 
     val source = if (useClean && cleanFile != null) cleanFile else audioFile
     val player = remember { MediaPlayer() }
@@ -2291,6 +2298,61 @@ fun LectureSavedScreen(
                             }
                         }
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            if (muted) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
+                            contentDescription = if (muted) "شغّل الصوت" else "اكتم",
+                            tint = Color(0xFFA93123),
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clickable {
+                                    muted = !muted
+                                    runCatching { player.setVolume(if (muted) 0f else volume, if (muted) 0f else volume) }
+                                }
+                                .testTag("lecture_saved_mute")
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Slider(
+                            value = if (muted) 0f else volume,
+                            onValueChange = { v ->
+                                volume = v
+                                muted = v <= 0.01f
+                                runCatching { player.setVolume(v, v) }
+                            },
+                            valueRange = 0f..1f,
+                            modifier = Modifier.weight(1f).testTag("lecture_saved_volume")
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFF3F5FB),
+                            modifier = Modifier
+                                .clickable {
+                                    speed = when (speed) {
+                                        1f -> 1.25f
+                                        1.25f -> 1.5f
+                                        1.5f -> 2f
+                                        else -> 1f
+                                    }
+                                    runCatching {
+                                        player.playbackParams = player.playbackParams.setSpeed(speed)
+                                    }
+                                }
+                                .testTag("lecture_saved_speed")
+                        ) {
+                            Text(
+                                if (speed == 1f) "×١" else "×" + String.format(Locale.US, "%.2f", speed).trimEnd('0').trimEnd('.'),
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = LectureColors.Ink,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                     if (source == null) {
                         Text(
                             "مفيش ملف صوت محفوظ للمحاضرة دي.",
@@ -2303,6 +2365,47 @@ fun LectureSavedScreen(
                     }
                 }
             }
+            if (lecture.marksMillis.isNotEmpty()) {
+                Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF7E0), modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "⭐ الحاجات المهمة — دوس تروحلها",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color(0xFF7A4E10),
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            lecture.marksMillis.forEach { mark ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = Color.White,
+                                    border = BorderStroke(1.dp, Color(0xFFE9CB8C)),
+                                    modifier = Modifier.clickable {
+                                        positionMs = mark.toInt()
+                                        runCatching { player.seekTo(mark.toInt()) }
+                                    }
+                                ) {
+                                    Text(
+                                        lectureClock(mark.toInt()) + " ⭐",
+                                        fontFamily = ReadexProFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = Color(0xFF7A4E10),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (transcript.isBlank()) {
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -2363,10 +2466,10 @@ fun LectureSavedScreen(
                     shape = RoundedCornerShape(50),
                     color = Color.White,
                     border = BorderStroke(1.dp, LectureColors.Border),
-                    modifier = Modifier.weight(1f).clickable { shareRecording() }.testTag("lecture_saved_share")
+                    modifier = Modifier.weight(1f).clickable { onOpenLibrary() }.testTag("lecture_saved_library")
                 ) {
                     Text(
-                        "🔗 شارك التسجيل",
+                        "📁 افتح شطتي",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -2375,6 +2478,22 @@ fun LectureSavedScreen(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp)
                     )
                 }
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.White,
+                border = BorderStroke(1.dp, LectureColors.Border),
+                modifier = Modifier.fillMaxWidth().clickable { shareRecording() }.testTag("lecture_saved_share")
+            ) {
+                Text(
+                    "🔗 شارك التسجيل",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = LectureColors.Ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp)
+                )
             }
             errorText?.let { message ->
                 Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFFDECEC), modifier = Modifier.fillMaxWidth()) {
@@ -2388,8 +2507,20 @@ fun LectureSavedScreen(
                     )
                 }
             }
-            TextButton(onClick = onBack, modifier = Modifier.testTag("lecture_saved_done")) {
-                Text("خلص", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = LectureColors.Muted)
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, Color(0xFFD9D3C7)),
+                modifier = Modifier.clickable { onBack() }.testTag("lecture_saved_done")
+            ) {
+                Text(
+                    "خلص",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = LectureColors.Muted,
+                    modifier = Modifier.padding(horizontal = 34.dp, vertical = 10.dp)
+                )
             }
         }
     }
