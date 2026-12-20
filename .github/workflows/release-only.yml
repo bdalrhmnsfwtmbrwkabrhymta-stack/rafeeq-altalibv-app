@@ -71,14 +71,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '786'
+      MUTAALIM_VERSION_CODE: '787'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-786.apk
-      RELEASE_TAG: lectures-3.7-786-r1
+      APK_NAME: mutaalim-3.7-lectures-787.apk
+      RELEASE_TAG: lectures-3.7-787-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -173,7 +173,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '786'
+      MUTAALIM_VERSION_CODE: '787'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -259,6 +259,7 @@ jobs:
           gh release upload "$VISUAL_TAG" walk-scan-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
           # سجل مشي المحاضرات كمان عشان النتيجة تبقى مقروءة مش مخمّنة
           gh release upload "$VISUAL_TAG" walk-scan-output/walk_lectures.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$VISUAL_TAG" walk-scan-output/walk_transcribe.log --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$VISUAL_TAG" walk-scan-output/*.txt --repo "$GITHUB_REPOSITORY" --clobber 2>/dev/null || true
           gh release view 'visual-scan-703-r1' --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
