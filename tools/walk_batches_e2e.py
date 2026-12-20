@@ -15,6 +15,40 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from walk_dofaati import DEFAULT_PACKAGE, dump_xml, find, launch, nodes, sh, shot, tap  # noqa: E402
 
 
+
+KEY = "AIzaSyCDqhTdK6s-9xLDBfiGAkKrjJJz3xfqIiY"
+
+
+def ensure_account(email, password, log):
+    """بيعمل حساب الإيميل/كلمة السر عن طريق Identity Toolkit (نفس مزوّد التطبيق)."""
+    import json as _json
+    import urllib.error
+    import urllib.request
+
+    def call(ep, body):
+        req = urllib.request.Request(
+            "https://identitytoolkit.googleapis.com/v1/%s?key=%s" % (ep, KEY),
+            data=_json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, r.read().decode()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+
+    status, body = call("accounts:signUp", {"email": email, "password": password, "returnSecureToken": True})
+    if status == 200:
+        log("اتعمل حساب جديد: %s" % email)
+        return True
+    if "EMAIL_EXISTS" in body:
+        status2, _ = call("accounts:signInWithPassword", {"email": email, "password": password, "returnSecureToken": True})
+        log("الحساب موجود بالفعل (%s): %s" % (email, status2))
+        return status2 == 200
+    log("فشل إنشاء الحساب %s: %s" % (email, body[:120]))
+    return False
+
+
 def back():
     sh("adb shell input keyevent 4", timeout=30)
     time.sleep(1.2)
@@ -120,48 +154,38 @@ def main():
     dismiss_system_dialogs(log)
     log("بداية: %s" % shot(args.out, "E00_start"))
 
-    def register(email, name, phone):
-        xml = dump_xml()
-        reg = find(xml, "إنشاء حساب جديد") or find(xml, "إنشاء حساب")
-        if reg:
-            tap(reg["cx"], reg["cy"])
-            time.sleep(1.5)
-        type_into("الاسم", name, log)
-        type_into("البريد الإلكتروني", email, log)
-        type_into("رقم الموبايل", phone, log) or type_into("رقم الهاتف", phone, log)
+    def login_with(email):
+        for label in ("اسم المستخدم أو البريد", "البريد الإلكتروني"):
+            if type_into(label, email, log):
+                break
         type_into("كلمة المرور", pwd, log)
-        type_into("تأكيد كلمة المرور", pwd, log)
-        swipe_up(2)
-        btn = find(dump_xml(), "إنشاء الحساب")
+        hide_keyboard()
+        btn = find(dump_xml(), "تسجيل الدخول")
         if not btn:
-            log("مالقيتش زرار إنشاء الحساب")
+            log("مالقيتش زرار تسجيل الدخول")
             return False
         tap(btn["cx"], btn["cy"])
-        time.sleep(4)
+        time.sleep(6)
         dismiss_system_dialogs(log)
-        verify, node = wait_any(["المتابعة إلى متعلم", "لقد فعّلت الرابط", "تم إنشاء حسابك"], tries=8)
-        if verify and node:
-            log("شاشة التحقق: %s" % verify)
-            tap(node["cx"], node["cy"])
-            time.sleep(3)
         for label in ("المرحلة الدراسية", "الصف الدراسي"):
             n = find(dump_xml(), label)
             if n:
                 tap(n["cx"], n["cy"])
                 time.sleep(1.2)
-                xml = dump_xml()
-                options = [x for x in nodes(xml) if x["clickable"] and x["label"] and x["label"] != label]
-                if options:
-                    tap(options[0]["cx"], options[0]["cy"])
-                    time.sleep(1.2)
-        submit = find(dump_xml(), "حفظ") or find(dump_xml(), "متابعة") or find(dump_xml(), "ابدأ")
+                opts = [x for x in nodes(dump_xml()) if x["clickable"] and x["label"] and x["label"] != label]
+                if opts:
+                    tap(opts[0]["cx"], opts[0]["cy"])
+                    time.sleep(1.0)
+        submit = find(dump_xml(), "حفظ") or find(dump_xml(), "متابعة")
         if submit:
             tap(submit["cx"], submit["cy"])
-            time.sleep(4)
+            time.sleep(5)
         dismiss_system_dialogs(log)
         return True
 
-    register(email_a, "مشرف اختبار", "01000000001")
+    ok_a = ensure_account(email_a, pwd, log)
+    result("إنشاء حساب المشرف (REST)", ok_a)
+    login_with(email_a)
     log("بعد تسجيل A: %s" % shot(args.out, "E01_account_a"))
     home = wait_text("محاضراتي", tries=10)
     result("تسجيل حساب المشرف والوصول للرئيسية", home is not None)
