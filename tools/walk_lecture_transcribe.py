@@ -75,11 +75,21 @@ def main():
     if not reach_home(args.package, log):
         log("ماوصلتش للرئيسية")
 
+    # منبه الصلاة بيغطي التطبيق وقت الأذان — نقفله الأول
+    for _ in range(2):
+        alarm = find(dump_xml(), "إيقاف الأذان")
+        if alarm:
+            tap(alarm["cx"], alarm["cy"])
+            log("قفلت تنبيه الأذان")
+            time.sleep(1.5)
+        else:
+            break
+
     if not open_branch(args.package, args.out, log):
         return 1
 
     # ١) مودال «قم بإعداد بيئة التفريغ»
-    env_card = find_scrolling("قم بإعداد بيئة التفريغ")
+    env_card = find_scrolling("بيئة تفريغ الإنجليزي")
     if env_card:
         tap(env_card["cx"], env_card["cy"])
         time.sleep(2.0)
@@ -108,7 +118,7 @@ def main():
     tap(start_card["cx"], start_card["cy"])
     time.sleep(2.2)
 
-    begin = find(dump_xml(), "ابدأ التسجيل")
+    begin = find_scrolling("ابدأ التسجيل")
     if not begin:
         log("مالقيتش زرار «ابدأ التسجيل»")
         log("صورة: %s" % shot(args.out, "T13_no_record_button"))
@@ -116,16 +126,23 @@ def main():
     tap(begin["cx"], begin["cy"])
     time.sleep(2.5)
     # لو ظهر حوار إذن المايك، نوافق عليه
-    allow = find(dump_xml(), "While using the app") or find(dump_xml(), "أثناء استخدام التطبيق")
+    allow = (find(dump_xml(), "While using the app") or find(dump_xml(), "أثناء استخدام التطبيق")
+             or find(dump_xml(), "أثناء الاستخدام") or find(dump_xml(), "Allow"))
     if allow:
         tap(allow["cx"], allow["cy"])
+        log("وافقت على إذن المايك")
         time.sleep(1.5)
-        begin = find(dump_xml(), "ابدأ التسجيل")
+        begin = find_scrolling("ابدأ التسجيل")
         if begin:
             tap(begin["cx"], begin["cy"])
-            time.sleep(2.0)
+            time.sleep(2.5)
     time.sleep(5.0)
     log("تسجيل شغال: %s" % shot(args.out, "T14_recording"))
+
+    alarm2 = find(dump_xml(), "إيقاف الأذان")
+    if alarm2:
+        tap(alarm2["cx"], alarm2["cy"])
+        time.sleep(1.0)
 
     stop = find(dump_xml(), "ستوب")
     if not stop:
