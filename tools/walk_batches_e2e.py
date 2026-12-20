@@ -97,8 +97,14 @@ def main():
     log("الحسابات: A=%s B=%s" % (email_a, email_b))
 
     sh("adb shell pm clear %s" % args.package, timeout=90)
-    sh("adb shell am start -n %s/.MainActivity --ez walk_mode true" % args.package, timeout=120)
-    time.sleep(9)
+    launch(args.package)
+    time.sleep(4)
+    for _ in range(12):
+        xml = dump_xml()
+        if find(xml, "تسجيل الدخول") or find(xml, "إنشاء حساب جديد"):
+            break
+        time.sleep(2)
+    log("الشاشة الحالية: %s" % shot(args.out, "E00b_after_launch"))
     dismiss_system_dialogs(log)
     log("بداية: %s" % shot(args.out, "E00_start"))
 
