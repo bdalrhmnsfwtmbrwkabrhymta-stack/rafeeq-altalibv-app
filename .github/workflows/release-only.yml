@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 775: the دفعاتي walk gets its own 25-minute budget so its screenshots are actually captured
 # 774: crimson sliders on the saved screen, the walk marks a moment and photographs the bottom
 # 773: saved screen volume/speed, important-marks strip, library + share layout like 146065
 # 772: the record screen labels are part of the buttons so a tap on «ستوب» stops for real
@@ -59,14 +60,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '774'
+      MUTAALIM_VERSION_CODE: '775'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-774.apk
-      RELEASE_TAG: lectures-3.7-774-r1
+      APK_NAME: mutaalim-3.7-lectures-775.apk
+      RELEASE_TAG: lectures-3.7-775-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -161,7 +162,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '774'
+      MUTAALIM_VERSION_CODE: '775'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -218,7 +219,7 @@ jobs:
             timeout 420 python3 tools/walk_scan_courses.py --out walk-scan-output; echo "::notice::walk_scan_courses exit=$?"
             # مشي المحاضرات الأول: قسم المحاضرات بيتفتح من الرئيسية، والمشي التاني بيسيب التطبيق في مكان تاني
             timeout 600 python3 tools/walk_lectures.py --out walk-scan-output; echo "::notice::walk_lectures exit=$?"
-            timeout 600 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
+            timeout 1500 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
             ls walk-scan-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
             ls walk-scan-output/*.png 2>/dev/null | head -40 | xargs -r -n1 basename | sed "s/^/::notice::shot /"
             tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | sed "s/^/::notice::WD /"
