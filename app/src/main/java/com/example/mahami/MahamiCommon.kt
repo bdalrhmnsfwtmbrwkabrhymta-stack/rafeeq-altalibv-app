@@ -270,7 +270,7 @@ fun MahamiSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
 }
 
 @Composable
-fun MahamiPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun MahamiPrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .fillMaxWidth()

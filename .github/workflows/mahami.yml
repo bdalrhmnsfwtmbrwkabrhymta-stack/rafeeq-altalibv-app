@@ -21,11 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '790'
+      MUTAALIM_VERSION_CODE: '791'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
-      APK_NAME: mutaalim-3.8-mahami-790.apk
-      RELEASE_TAG: mahami-3.8-790-r1
+      APK_NAME: mutaalim-3.8-mahami-791.apk
+      RELEASE_TAG: mahami-3.8-791-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '790'
+      MUTAALIM_VERSION_CODE: '791'
     steps:
       - uses: actions/checkout@v4
         with:

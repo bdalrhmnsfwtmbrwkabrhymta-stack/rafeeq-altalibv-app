@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -480,12 +479,6 @@ internal fun MahamiAddTaskSheet(
             maxLines = 3,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MahamiColors.Page,
-                unfocusedContainerColor = MahamiColors.Page,
-                focusedIndicatorColor = MahamiColors.Primary,
-                unfocusedIndicatorColor = Color.Transparent
-            )
         )
         Spacer(Modifier.height(14.dp))
         Row(
@@ -551,12 +544,6 @@ internal fun MahamiAddTaskSheet(
                 maxLines = 3,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MahamiColors.Page,
-                    unfocusedContainerColor = MahamiColors.Page,
-                    focusedIndicatorColor = MahamiColors.Primary,
-                    unfocusedIndicatorColor = Color.Transparent
-                )
             )
             Spacer(Modifier.height(12.dp))
             Text(
