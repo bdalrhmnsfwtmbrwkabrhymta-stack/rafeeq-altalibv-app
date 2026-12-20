@@ -97,25 +97,22 @@ def main():
     log("الحسابات: A=%s B=%s" % (email_a, email_b))
 
     sh("adb shell pm clear %s" % args.package, timeout=90)
-    launch(args.package)
+    sh("adb shell am start -n %s/.MainActivity --ez walk_mode true" % args.package, timeout=120)
+    time.sleep(9)
     dismiss_system_dialogs(log)
     log("بداية: %s" % shot(args.out, "E00_start"))
 
     def register(email, name, phone):
         xml = dump_xml()
-        skip = find(xml, "تخطي")
-        if skip:
-            tap(skip["cx"], skip["cy"])
-            time.sleep(1.5)
-            xml = dump_xml()
         reg = find(xml, "إنشاء حساب جديد") or find(xml, "إنشاء حساب")
         if reg:
             tap(reg["cx"], reg["cy"])
             time.sleep(1.5)
-        type_into("الاسم", name, log)
+        type_into("الاسم بالكامل", name, log) or type_into("الاسم", name, log)
         type_into("البريد الإلكتروني", email, log)
         type_into("رقم الهاتف", phone, log)
         type_into("كلمة المرور", pwd, log)
+        type_into("تأكيد كلمة المرور", pwd, log)
         swipe_up(2)
         btn = find(dump_xml(), "إنشاء الحساب")
         if not btn:
