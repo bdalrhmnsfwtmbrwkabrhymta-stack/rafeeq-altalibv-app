@@ -100,6 +100,15 @@ class DofaatiBatchesCloudRepository(
     fun requireUid(): String = currentUid
         ?: throw IllegalStateException("سجّل الدخول بحساب Google الأول، الدفعات المشتركة بتحتاج حساب.")
 
+    /**
+     * قبل أي كتابة: لو التوكن قديم أو الجلسة مش متجددة، بنجدده الأول.
+     * كده لو السيرفر رفض بعد كده، الرفض حقيقي مش توكن بايت.
+     */
+    private suspend fun refreshTokenIfSignedIn() {
+        val user = auth?.currentUser ?: return
+        runCatching { user.getIdToken(true).await() }
+    }
+
     private fun batches(): FirebaseFirestore = firestore
         ?: throw IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
 
@@ -142,6 +151,7 @@ class DofaatiBatchesCloudRepository(
         var path = "cohorts"
         try {
             val uid = requireUid()
+            refreshTokenIfSignedIn()
             val batchId = fs.collection("cohorts").document().id
             path = "cohorts/$batchId"
 
@@ -252,7 +262,7 @@ class DofaatiBatchesCloudRepository(
             val raw = e.message ?: ""
             android.util.Log.e("DOFAATI_WRITE", "createBatch failed path=$path raw=$raw", e)
             handleFirestoreError(e, OperationType.WRITE, path)
-            val friendly = CloudErrorMessages.fromRaw(e.message, isSignedIn)
+            val friendly = CloudErrorMessages.forWrite(e.message, isSignedIn)
             Result.failure(
                 IllegalStateException(friendly + " · " + path + " · " + raw.take(140))
             )
@@ -285,6 +295,7 @@ class DofaatiBatchesCloudRepository(
         }
         try {
             requireUid()
+            refreshTokenIfSignedIn()
             val codeSnap = fs.collection("cohort_codes").document(code).get().await()
             val batchId = codeSnap.getString("cohortId")
                 ?: return@withContext Result.failure(NoSuchElementException("مفيش دفعة بالكود ده"))
@@ -309,7 +320,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.GET, "cohort_codes/$code")
-            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
+            Result.failure(IllegalStateException(CloudErrorMessages.forWrite(e.message, isSignedIn)))
         }
     }
 
@@ -346,6 +357,7 @@ class DofaatiBatchesCloudRepository(
         val path = "cohorts/$batchId/requests"
         try {
             val uid = requireUid()
+            refreshTokenIfSignedIn()
             val cleanName = displayName.trim().take(80).ifBlank { "طالب" }
             val payload = mutableMapOf<String, Any>(
                 "userId" to uid,
@@ -363,7 +375,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
-            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
+            Result.failure(IllegalStateException(CloudErrorMessages.forWrite(e.message, isSignedIn)))
         }
     }
 
@@ -409,6 +421,7 @@ class DofaatiBatchesCloudRepository(
         val path = "cohorts/$batchId/requests/$requesterUid"
         try {
             val uid = requireUid()
+            refreshTokenIfSignedIn()
             fs.collection("cohorts").document(batchId)
                 .collection("requests").document(requesterUid)
                 .update(
@@ -424,7 +437,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, path)
-            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
+            Result.failure(IllegalStateException(CloudErrorMessages.forWrite(e.message, isSignedIn)))
         }
     }
 
@@ -442,6 +455,7 @@ class DofaatiBatchesCloudRepository(
         val path = "cohorts/$batchId/members"
         try {
             val uid = requireUid()
+            refreshTokenIfSignedIn()
             fs.collection("cohorts").document(batchId)
                 .collection("members").document(uid)
                 .set(
@@ -460,7 +474,7 @@ class DofaatiBatchesCloudRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
-            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
+            Result.failure(IllegalStateException(CloudErrorMessages.forWrite(e.message, isSignedIn)))
         }
     }
 
@@ -499,6 +513,7 @@ class DofaatiBatchesCloudRepository(
             val path = "cohorts/$batchId"
             try {
                 requireUid()
+                refreshTokenIfSignedIn()
                 fs.collection("cohorts").document(batchId).update(
                     mapOf(
                         "imageBase64" to imageBase64,
@@ -510,7 +525,7 @@ class DofaatiBatchesCloudRepository(
                 throw e
             } catch (e: Exception) {
                 handleFirestoreError(e, OperationType.UPDATE, path)
-                Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, isSignedIn)))
+                Result.failure(IllegalStateException(CloudErrorMessages.forWrite(e.message, isSignedIn)))
             }
         }
 
