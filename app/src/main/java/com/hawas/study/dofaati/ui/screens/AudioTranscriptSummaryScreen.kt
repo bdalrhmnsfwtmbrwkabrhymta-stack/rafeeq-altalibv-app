@@ -3059,14 +3059,17 @@ fun LectureRecordScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clickable(enabled = isRecording) { marks.add(seconds) }
+                        .testTag("lecture_record_mark")
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = Color.White,
                         shadowElevation = 1.dp,
-                        modifier = Modifier.size(54.dp).clickable(enabled = isRecording) {
-                            marks.add(seconds)
-                        }
+                        modifier = Modifier.size(54.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -3085,15 +3088,17 @@ fun LectureRecordScreen(
                         color = DofaatiColors.SlateMuted
                     )
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clickable(enabled = !busy) { if (isRecording) stopAndTranscribe() else startRecording() }
+                        .testTag("lecture_record_toggle")
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = Color(0xFFA93123),
                         shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .size(86.dp)
-                            .clickable(enabled = !busy) { if (isRecording) stopAndTranscribe() else startRecording() }
-                            .testTag("lecture_record_toggle")
+                        modifier = Modifier.size(86.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (isRecording) {
@@ -3112,12 +3117,17 @@ fun LectureRecordScreen(
                         color = DofaatiColors.SlateMuted
                     )
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clickable(enabled = isRecording && !busy) { togglePause() }
+                        .testTag("lecture_record_pause")
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = Color.White,
                         shadowElevation = 1.dp,
-                        modifier = Modifier.size(54.dp).clickable(enabled = isRecording && !busy) { togglePause() }
+                        modifier = Modifier.size(54.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
