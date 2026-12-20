@@ -268,7 +268,7 @@ fun MahamiHabitsScreen(
                                 .fillMaxWidth()
                                 .padding(top = 14.dp, bottom = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.End
+                            horizontalArrangement = Arrangement.Start
                         ) {
                             Text(
                                 text = category.name,
