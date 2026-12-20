@@ -2262,6 +2262,11 @@ fun LectureSavedScreen(
                             runCatching { player.seekTo(value.toInt()) }
                         },
                         valueRange = 0f..durationMs.coerceAtLeast(1).toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color(0xFFA93123),
+                            activeTrackColor = Color(0xFFA93123),
+                            inactiveTrackColor = Color(0xFFF0D5D2)
+                        ),
                         modifier = Modifier.testTag("lecture_saved_seek")
                     )
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -2323,6 +2328,11 @@ fun LectureSavedScreen(
                                 runCatching { player.setVolume(v, v) }
                             },
                             valueRange = 0f..1f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFFA93123),
+                                activeTrackColor = Color(0xFFA93123),
+                                inactiveTrackColor = Color(0xFFF0D5D2)
+                            ),
                             modifier = Modifier.weight(1f).testTag("lecture_saved_volume")
                         )
                         Spacer(modifier = Modifier.width(8.dp))
