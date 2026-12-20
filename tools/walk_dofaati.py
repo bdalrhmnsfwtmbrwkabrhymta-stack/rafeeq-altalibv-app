@@ -279,11 +279,22 @@ def walk_lectures(out, log):
                     tap(begin["cx"], begin["cy"])
                     time.sleep(6.0)
                     log("محاضرات/التسجيل شغال: %s" % shot(out, "L22_recording"))
+                    # دوسة على «مهم» عشان العلامة تتحفظ فعلًا وتظهر في شاشة المحاضرة المحفوظة
+                    mark = find(dump_xml(), "مهم")
+                    if mark:
+                        tap(mark["cx"], mark["cy"])
+                        time.sleep(1.5)
+                        log("محاضرات/علامة مهمة اتحطت")
+                    else:
+                        log("محاضرات: زرار «مهم» مش ظاهر")
                     stop = find_scrolling("ستوب", tries=3)
                     if stop:
                         tap(stop["cx"], stop["cy"])
                         time.sleep(20.0)
                         log("محاضرات/المحاضرة المحفوظة: %s" % shot(out, "L23_saved"))
+                        sh("adb shell input swipe 540 1600 540 800 320", timeout=60)
+                        time.sleep(1.4)
+                        log("محاضرات/المحاضرة المحفوظة (تحت): %s" % shot(out, "L23b_saved_bottom"))
                     else:
                         log("محاضرات: زرار «ستوب» مش ظاهر")
                 else:
