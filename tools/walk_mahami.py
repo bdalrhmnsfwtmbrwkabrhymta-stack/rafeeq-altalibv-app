@@ -45,9 +45,17 @@ def grant_permissions(package, log):
     log("منحت أذونات الجهاز قبل التشغيل")
 
 
-def ensure_home(package, log, tries=18):
-    """يوصل للرئيسية من غير ما يعلّق في حوارات الأذونات."""
+def ensure_home(package, log, tries=24):
+    """يوصل للرئيسية من غير ما يعلّق في حوارات الأذونات أو شيت تحديد الموقع."""
     for _ in range(tries):
+        xml_now = dump_xml()
+        if "تحديد الموقع" in xml_now:
+            city = find(xml_now, "القاهرة") or find(xml_now, "الجيزة")
+            if city:
+                log("بنختار المدينة عشان نقفل شيت الموقع")
+                tap(city["cx"], city["cy"])
+                time.sleep(2.0)
+                continue
         focused = sh("adb shell dumpsys window | grep -E 'mCurrentFocus'", timeout=60)
         if package not in focused:
             dialog = "permissioncontroller" in focused or "permission" in focused
