@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 773: saved screen volume/speed, important-marks strip, library + share layout like 146065
 # 772: the record screen labels are part of the buttons so a tap on «ستوب» stops for real
 # 771: saved-lecture screen (146065), place-card check, scroll-to-start in the walk
 # 770: lecture setup screen + mic permission + reference-matched branch, control row and crimson card
@@ -57,14 +58,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '772'
+      MUTAALIM_VERSION_CODE: '773'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-772.apk
-      RELEASE_TAG: lectures-3.7-772-r1
+      APK_NAME: mutaalim-3.7-lectures-773.apk
+      RELEASE_TAG: lectures-3.7-773-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -159,7 +160,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
-      MUTAALIM_VERSION_CODE: '772'
+      MUTAALIM_VERSION_CODE: '773'
     steps:
       - uses: actions/checkout@v4
         with:
