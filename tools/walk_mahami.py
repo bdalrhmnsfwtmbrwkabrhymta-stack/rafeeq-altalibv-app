@@ -22,6 +22,60 @@ from walk_dofaati import (  # noqa: E402
 )
 
 
+PERMISSIONS = (
+    "android.permission.CAMERA",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.RECORD_AUDIO",
+)
+
+PERMISSION_BUTTONS = (
+    "أثناء استخدام التطبيق",
+    "السماح",
+    "موافق",
+    "Allow",
+    "While using the app",
+)
+
+
+def grant_permissions(package, log):
+    for permission in PERMISSIONS:
+        sh("adb shell pm grant %s %s" % (package, permission), timeout=60)
+    log("منحت أذونات الجهاز قبل التشغيل")
+
+
+def ensure_home(package, log, tries=18):
+    """يوصل للرئيسية من غير ما يعلّق في حوارات الأذونات."""
+    for _ in range(tries):
+        focused = sh("adb shell dumpsys window | grep -E 'mCurrentFocus'", timeout=60)
+        if package not in focused:
+            dialog = "permissioncontroller" in focused or "permission" in focused
+            if dialog:
+                node = None
+                for label in PERMISSION_BUTTONS:
+                    node = find(dump_xml(), label)
+                    if node:
+                        break
+                if node:
+                    log("بنقفل حوار إذن: " + label)
+                    tap(node["cx"], node["cy"])
+                    time.sleep(1.2)
+                    continue
+            launch(package)
+            continue
+        xml = dump_xml()
+        node = find(xml, "تخطي")
+        if node:
+            log("بندوس: تخطي")
+            tap(node["cx"], node["cy"])
+            continue
+        if find(xml, "فهيم") or find(xml, "مهامي") or find(xml, "رتب مهام يومك"):
+            return True
+        time.sleep(1.5)
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="walk-mahami-output")
@@ -51,8 +105,9 @@ def main():
         sh("adb shell input keyevent 4", timeout=30)
         time.sleep(1.4)
 
+    grant_permissions(args.package, log)
     launch(args.package)
-    reach_home(args.package, log)
+    ensure_home(args.package, log)
 
     # 1) من الرئيسية لكارت «مهامي»
     card = None
@@ -142,7 +197,7 @@ def main():
     sh("adb shell am force-stop %s" % args.package, timeout=90)
     time.sleep(1)
     launch(args.package)
-    reach_home(args.package, log)
+    ensure_home(args.package, log)
     bag = None
     for _ in range(6):
         bag = find(dump_xml(), "شنطة كل مادة")
