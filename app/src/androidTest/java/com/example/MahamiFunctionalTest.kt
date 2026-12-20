@@ -63,6 +63,18 @@ class MahamiFunctionalTest {
             else "FAIL task.completed id=$taskId state=${afterComplete?.isCompleted}"
         )
 
+        // مهمة مفتوحة (مش مكتملة) عشان المشي يكملها ويصوّر العدّاد بيتغير
+        val openTitle = "مهمة مفتوحة $stamp"
+        val openId = db.taskDao().insertTask(
+            TaskEntity(
+                title = openTitle,
+                tag = "مذاكرة",
+                dueDateMillis = java.time.LocalDate.now()
+                    .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            )
+        )
+        report("OPEN_TASK_ID=$openId OPEN_TASK_TITLE=$openTitle")
+
         // ---------- 2) عادة + سجل اليوم ----------
         val habitTitle = "عادة تجربة $stamp"
         val habitId = runCatching {

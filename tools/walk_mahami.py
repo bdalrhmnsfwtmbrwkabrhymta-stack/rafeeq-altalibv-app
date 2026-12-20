@@ -173,7 +173,25 @@ def main():
         log("مالقيتش «كل المهام»")
         log_labels(log)
 
-    # 3) نكمّل المهمة التجريبية
+    # 3) نكمّل المهمة المفتوحة (العداد قبل)
+    open_task = find(dump_xml(), "مهمة مفتوحة")
+    if open_task:
+        tap(open_task["cx"], open_task["cy"])
+        time.sleep(1.6)
+        log("تفاصيل المهمة: " + shot(args.out, "M03_task_details"))
+        done_btn = find(dump_xml(), "علّمها خلصت")
+        if done_btn:
+            tap(done_btn["cx"], done_btn["cy"])
+            time.sleep(2.0)
+            log("بعد الإكمال: " + shot(args.out, "M04_task_completed"))
+        else:
+            log("مالقيتش زرار «علّمها خلصت»")
+            log_labels(log)
+    else:
+        log("مالقيتش «مهمة مفتوحة» في مهامي")
+        log_labels(log)
+
+    # 3ب) المهمة اللي الاختبار كمّلها
     test_task = find(dump_xml(), "مهمة تجربة")
     if test_task:
         tap(test_task["cx"], test_task["cy"])
