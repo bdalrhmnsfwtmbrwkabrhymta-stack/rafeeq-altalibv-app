@@ -124,6 +124,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import androidx.compose.ui.text.style.TextOverflow
 import org.json.JSONObject
 
 @Composable
@@ -968,6 +974,7 @@ private sealed interface LectureNav {
         val place: String
     ) : LectureNav
     data class Saved(val lectureId: String) : LectureNav
+    data class Transcribing(val lectureId: String) : LectureNav
     data class Detail(val lectureId: String, val tool: LectureTool?) : LectureNav
     data object Compare : LectureNav
     data object Noise : LectureNav
@@ -1033,7 +1040,16 @@ fun LecturesSectionScreen(onBack: () -> Unit) {
             onBack = { nav = LectureNav.Branch(null) },
             onSaved = { lecture ->
                 refresh()
-                nav = LectureNav.Saved(lecture.id)
+                nav = LectureNav.Transcribing(lecture.id)
+            }
+        )
+
+        is LectureNav.Transcribing -> LectureTranscribingScreen(
+            lectureId = current.lectureId,
+            onBack = { refresh(); nav = LectureNav.Saved(current.lectureId) },
+            onFinished = { updated ->
+                refresh()
+                nav = LectureNav.Saved(updated.id)
             }
         )
 
@@ -1346,6 +1362,7 @@ fun LectureBranchScreen(
     var showYoutube by remember { mutableStateOf(false) }
     var readyPercent by remember { mutableIntStateOf(0) }
     var readyNote by remember { mutableStateOf("") }
+    var showEnv by remember { mutableStateOf(false) }
 
     fun micGranted(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(
         context, android.Manifest.permission.RECORD_AUDIO
@@ -1372,6 +1389,17 @@ fun LectureBranchScreen(
     }
 
     LaunchedEffect(Unit) { computeReadiness() }
+
+    if (showEnv) {
+        LectureEnvSheet(
+            percent = readyPercent,
+            micOk = micGranted(),
+            engineOk = FirebaseApp.getApps(context).isNotEmpty(),
+            spaceOk = runCatching { context.filesDir.canWrite() }.getOrDefault(false),
+            onMic = { micPermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+            onClose = { showEnv = false }
+        )
+    }
 
     fun startTranscription(uriString: String) {
         if (busy) return
@@ -1660,7 +1688,7 @@ fun LectureBranchScreen(
                 }
             }
             item {
-                LectureCardBox(testTag = "lecture_english_env") {
+                LectureCardBox(onClick = { showEnv = true }, testTag = "lecture_english_env") {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -1685,7 +1713,7 @@ fun LectureBranchScreen(
                                 textAlign = TextAlign.End
                             )
                             Text(
-                                "تفريغ أدق، ومن غير نت، ومن غير حد يومي",
+                                "إعداد مرة واحدة: إذن المايك + محرك التفريغ + المساحة",
                                 fontFamily = ReadexProFontFamily,
                                 fontSize = 11.5.sp,
                                 color = LectureColors.Muted,
@@ -2919,36 +2947,30 @@ fun LectureRecordScreen(
         busy = true
         errorText = null
         scope.launch {
-            // التسجيل بيتحفظ في الجهاز مهما حصل للتفريغ — الصوت مش بيضيع لو النت
-            // أو حصة الـAI خلصت. التفريغ يتعمل بعدين من شاشة المحاضرة.
+            // التسجيل بيتحفظ على الجهاز الأول وبعدها التفريغ يبدأ في الخلفية.
             val id = "lec_" + System.currentTimeMillis()
             val target = LectureStore.audioFile(context, id)
-            val bytes = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 runCatching { recorded.copyTo(target, overwrite = true) }
-                runCatching { recorded.readBytes() }.getOrDefault(ByteArray(0))
             }
-            val res = if (bytes.isEmpty()) {
-                Result.failure<String>(IllegalStateException("ملف التسجيل فاضي"))
-            } else {
-                LectureAi(context).transcribe(bytes, "audio/mp4", mode, title.ifBlank { "محاضرة" }, subject.ifBlank { "عام" })
-            }
+            runCatching { recorded.delete() }
             busy = false
+            if (!target.exists() || target.length() == 0L) {
+                errorText = "التسجيل اتحفظ غلط. جرّب تاني."
+                return@launch
+            }
             val lecture = Lecture(
                 id = id,
                 title = title.ifBlank { "محاضرة" },
                 subject = subject.ifBlank { "عام" },
                 mode = mode,
-                transcript = res.getOrNull().orEmpty(),
+                transcript = "",
                 createdAtMillis = System.currentTimeMillis(),
                 audioPath = target.absolutePath,
                 marksMillis = marks.map { it.toLong() * 1000L }
             )
             LectureStore.save(context, lecture)
-            runCatching { recorded.delete() }
-            if (res.isFailure) {
-                errorText = "التسجيل اتحفظ على جهازك، بس التفريغ ماحصلش: " +
-                    (res.exceptionOrNull()?.message ?: "جرّب تفرغه بعدين من شاشة المحاضرة.")
-            }
+            LectureJobs.start(context, lecture, target)
             onSaved(lecture)
         }
     }
@@ -5118,6 +5140,368 @@ private fun OpenExternallyFallback(bytes: ByteArray, fileName: String, modifier:
         message?.let {
             Spacer(modifier = Modifier.height(10.dp))
             Text(it, color = Color(0xFFFCA5A5), fontFamily = ReadexProFontFamily, fontSize = 12.sp)
+        }
+    }
+}
+
+object LectureJobs {
+    data class State(
+        val lectureId: String,
+        val title: String,
+        val fileName: String,
+        val startedAt: Long = System.currentTimeMillis(),
+        val running: Boolean = true,
+        val error: String? = null,
+        val transcript: String = ""
+    )
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _state = MutableStateFlow<State?>(null)
+    val state: StateFlow<State?> = _state
+    private var job: Job? = null
+
+    fun start(context: Context, lecture: Lecture, file: File) {
+        cancel()
+        _state.value = State(lecture.id, lecture.title, file.name)
+        job = scope.launch {
+            val bytes = runCatching { file.readBytes() }.getOrDefault(ByteArray(0))
+            if (bytes.isEmpty()) {
+                _state.value = _state.value?.copy(running = false, error = "ملف التسجيل فاضي.")
+                return@launch
+            }
+            val mime = if (file.extension.equals("wav", true)) "audio/wav" else "audio/mp4"
+            LectureAi(context).transcribe(
+                bytes = bytes,
+                mimeType = mime,
+                mode = lecture.mode,
+                title = lecture.title,
+                subject = lecture.subject,
+                language = "عربي"
+            ).onSuccess { text ->
+                LectureStore.save(context, lecture.copy(transcript = text))
+                _state.value = _state.value?.copy(running = false, transcript = text)
+            }.onFailure { err ->
+                _state.value = _state.value?.copy(
+                    running = false,
+                    error = err.message ?: "التفريغ ماحصلش. التسجيل محفوظ وتقدر تفرغه تاني من المحاضرة."
+                )
+            }
+        }
+    }
+
+    fun cancel() {
+        runCatching { job?.cancel() }
+        job = null
+        val current = _state.value
+        if (current != null && current.running) {
+            _state.value = current.copy(
+                running = false,
+                error = "التفريغ اتوقف. التسجيل محفوظ وتقدر تفرغه بعدين من المحاضرة."
+            )
+        }
+    }
+}
+
+@Composable
+fun LectureTranscribingScreen(
+    lectureId: String,
+    onBack: () -> Unit,
+    onFinished: (Lecture) -> Unit
+) {
+    val context = LocalContext.current
+    val lecture = remember(lectureId) { LectureStore.get(context, lectureId) }
+    val jobState by LectureJobs.state.collectAsStateWithLifecycle()
+    var elapsed by remember { mutableIntStateOf(0) }
+
+    val active = jobState?.takeIf { it.lectureId == lectureId }
+    val running = active?.running ?: false
+
+    LaunchedEffect(running) {
+        while (running) {
+            delay(1000)
+            elapsed += 1
+        }
+    }
+
+    LaunchedEffect(active?.running, active?.transcript) {
+        val done = active != null && !active.running && active.transcript.isNotBlank()
+        if (done && lecture != null) {
+            onFinished(lecture.copy(transcript = active.transcript))
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LectureColors.Bg)
+            .testTag("lecture_transcribing")
+    ) {
+        LectureCompactHeader(
+            title = "فرع المحاضرة",
+            subtitle = null,
+            onBack = onBack,
+            testTag = "lecture_transcribing_header"
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(shape = RoundedCornerShape(22.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "الجزء ١ من ١",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = LectureColors.Ink
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            active?.fileName ?: (lecture?.title ?: ""),
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.sp,
+                            color = LectureColors.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 190.dp)
+                        )
+                    }
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = Color(0xFF3C5EA6),
+                        trackColor = Color(0xFFE3E7F1)
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            lectureClock(elapsed * 1000),
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.sp,
+                            color = LectureColors.Muted
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            if (running) "بيتفّرغ دلوقتي…" else "اتوقف",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.5.sp,
+                            color = if (running) Color(0xFF3C5EA6) else LectureColors.Muted
+                        )
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = RoundedCornerShape(50), color = Color(0xFFE7EDF9)) {
+                    Text(
+                        "تكتب الكلام",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = Color(0xFF3C5EA6),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+            Text(
+                "الجزء ١ من ١ — جاري التفريغ… المدة على حسب طول المحاضرة",
+                fontFamily = ReadexProFontFamily,
+                fontSize = 12.5.sp,
+                color = LectureColors.Ink,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "التفريغ بيكمل لو خرجت من الشاشة. الصوت محفوظ على جهازك مهما حصل، فلو التفريغ فشل تقدر تفرغه تاني من المحاضرة.",
+                fontFamily = ReadexProFontFamily,
+                fontSize = 11.5.sp,
+                color = LectureColors.Muted,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
+            )
+            active?.error?.let { message ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFFDECEC),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        message,
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = Color(0xFF991B1B),
+                        textAlign = TextAlign.End,
+                        modifier = Modifier
+                            .padding(14.dp)
+                            .fillMaxWidth()
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFE0B4B0)),
+                    modifier = Modifier
+                        .clickable { LectureJobs.cancel() }
+                        .testTag("lecture_transcribing_stop")
+                ) {
+                    Text(
+                        "إيقاف",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = Color(0xFFA93123),
+                        modifier = Modifier.padding(horizontal = 34.dp, vertical = 12.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LectureEnvSheet(
+    percent: Int,
+    micOk: Boolean,
+    engineOk: Boolean,
+    spaceOk: Boolean,
+    onMic: () -> Unit,
+    onClose: () -> Unit
+) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x66000000))
+                    .clickable { onClose() }
+            )
+            Surface(
+                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                color = Color.White,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("lecture_env_sheet")
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE6F1EB)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFF1E6B4F), modifier = Modifier.size(30.dp))
+                    }
+                    Text(
+                        "قم بإعداد بيئة التفريغ",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = LectureColors.Ink,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        "التفريغ في النسخة دي بيشتغل بالإنترنت وبيستهلك من حصة المحرك اليومية، فبنشوف الأول كل حاجة جاهزة قبل ما تسجل.",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = LectureColors.Muted,
+                        textAlign = TextAlign.Center
+                    )
+                    LinearProgressIndicator(
+                        progress = { percent / 100f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = Color(0xFF1E6B4F),
+                        trackColor = Color(0xFFE3E7F1)
+                    )
+                    Text(
+                        "جاري إعداد بيئة التفريغ… $percent٪",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = LectureColors.Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    listOf(
+                        Triple("إذن المايك", micOk, "الميكروفون"),
+                        Triple("محرك التفريغ متصل", engineOk, "المحرك"),
+                        Triple("مساحة على الجهاز", spaceOk, "المساحة")
+                    ).forEach { (label, ok, _) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            Text(
+                                label,
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 13.sp,
+                                color = LectureColors.Ink
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(if (ok) Color(0xFF1E6B4F) else Color(0xFFF0E4E2)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    if (ok) Icons.Default.Check else Icons.Default.Close,
+                                    contentDescription = null,
+                                    tint = if (ok) Color.White else Color(0xFFA93123),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (!micOk) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFF1E6B4F),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onMic() }
+                                .testTag("lecture_env_mic")
+                        ) {
+                            Text(
+                                "فعّل المايك",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth()
+                            )
+                        }
+                    }
+                    Text(
+                        "تمام",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = LectureColors.Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onClose() }
+                            .padding(vertical = 8.dp)
+                            .testTag("lecture_env_close")
+                    )
+                }
+            }
         }
     }
 }
