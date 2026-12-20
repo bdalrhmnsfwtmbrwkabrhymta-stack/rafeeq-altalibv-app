@@ -14,6 +14,7 @@ from walk_dofaati import (  # noqa: E402
     dump_xml,
     find,
     launch,
+    nodes,
     sh,
     shot,
     tap,
@@ -35,6 +36,14 @@ PERMISSION_BUTTONS = (
     "Allow",
     "While using the app",
 )
+
+
+def find_exact(xml, label):
+    """بندور على عنصر نصه بالظبط كذا (مش بيحتوي عليه)."""
+    for node in nodes(xml):
+        if node["label"].strip() == label:
+            return node
+    return None
 
 
 def log_labels(log, limit=25):
@@ -59,9 +68,15 @@ def ensure_home(package, log, tries=24):
     for _ in range(tries):
         xml_now = dump_xml()
         if "تحديد الموقع" in xml_now:
-            log("بنقفل شيت تحديد الموقع بزرار الرجوع")
+            city = find_exact(xml_now, "القاهرة") or find_exact(xml_now, "الجيزة")
+            if city:
+                log("بنختار مدينة القاهرة من الكارت نفسه")
+                tap(city["cx"], city["cy"])
+                time.sleep(2.5)
+                continue
+            log("شيت الموقع مفتوح بس مالقيتش كارت المدينة")
             sh("adb shell input keyevent 4", timeout=30)
-            time.sleep(1.6)
+            time.sleep(1.5)
             continue
         focused = sh("adb shell dumpsys window | grep -E 'mCurrentFocus'", timeout=60)
         if package not in focused:
