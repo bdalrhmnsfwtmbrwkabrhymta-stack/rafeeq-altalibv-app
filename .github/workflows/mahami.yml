@@ -72,7 +72,7 @@ jobs:
           echo "::notice::APK size=$(stat -c %s "$src") bytes sha256=$(sha256sum "$src" | cut -d' ' -f1)"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --title 'متعلم 3.8 | قسم مهام + الشنطة' \
+            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 | قسم مهام + الشنطة' \
             --notes 'Temporary sideload build for the tasks section. Not a production or Play Store release.'
 
   visual:
