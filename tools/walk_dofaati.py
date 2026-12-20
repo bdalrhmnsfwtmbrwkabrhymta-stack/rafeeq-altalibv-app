@@ -171,6 +171,20 @@ LECTURE_TOOLS = (
 )
 
 
+def dismiss_alarm(log=None):
+    """شاشة الأذان بتطلع فوق التطبيق في وقت الصلاة وبتغطي اللفة كلها — بنقفلها لو ظهرت."""
+    for _ in range(3):
+        xml = dump_xml()
+        node = find(xml, "إيقاف الأذان") or find(xml, "إيقاف الآن")
+        if not node:
+            return False
+        if log:
+            log("شاشة الأذان ظهرت — بقفلها")
+        tap(node["cx"], node["cy"])
+        time.sleep(1.6)
+    return True
+
+
 def seed_walk_lecture(log):
     """بيحط محاضرة تجريبية في مخزن التطبيق على الجهاز قبل المشي.
 
@@ -420,11 +434,15 @@ def main():
     # قسم المحاضرات أول حاجة: مشي الدفعات اللي بعده ممكن يقع، والصور لازم تتاخد
     walk_lectures(args.out, log)
 
+    # شاشة الأذان ممكن تكون ظهرت فوق التطبيق وقت الصلاة
+    dismiss_alarm(log)
+
     # 1) كارت «دفعات» من الرئيسية
     xml = dump_xml()
     card = find(xml, "دفعات")
     if not card:
         for _ in range(4):
+            dismiss_alarm(log)
             sh("adb shell input swipe 540 1300 540 600 320", timeout=60)
             time.sleep(1.2)
             xml = dump_xml()
