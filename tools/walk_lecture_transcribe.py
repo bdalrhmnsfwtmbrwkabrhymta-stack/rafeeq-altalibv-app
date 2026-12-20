@@ -85,6 +85,7 @@ def main():
         else:
             break
 
+    log("بداية المشي: %s" % shot(args.out, "T00_start"))
     if not open_branch(args.package, args.out, log):
         return 1
 
@@ -182,6 +183,10 @@ if __name__ == "__main__":
         raise
     except Exception:
         err = traceback.format_exc()
+        try:
+            shot("walk-scan-output", "T99_crash")
+        except Exception:
+            pass
         print(err, flush=True)
         try:
             out_dir = "walk-scan-output"
