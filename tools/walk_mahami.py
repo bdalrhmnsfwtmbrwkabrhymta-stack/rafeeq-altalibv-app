@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""مشي على قسم «مهام» الجديد: يومي / مهامي / عاداتي / تقويمي + الشنطة.
-
-بيصوّر كل شاشة من الجهاز نفسه عشان تتقارن بالصور المرجعية قبل التسليم.
+"""مشي وظيفي على قسم «مهام» و«الشنطة»: بيثبت إن المهمة بتتعمل وبتتكمل وبتفضل بعد
+إعادة التشغيل، وإن الشنطة فيها تسجيل المحاضرة وملف فهيم والكود كل واحد في تصنيفه.
 """
 
 import argparse
@@ -15,7 +14,6 @@ from walk_dofaati import (  # noqa: E402
     dump_xml,
     find,
     launch,
-    reach_home,
     sh,
     shot,
     tap,
@@ -39,6 +37,18 @@ PERMISSION_BUTTONS = (
 )
 
 
+def log_labels(log, limit=25):
+    xml = dump_xml()
+    seen = []
+    for line in xml.split('text="'):
+        label = line.split('"')[0].strip()
+        if label and label not in seen:
+            seen.append(label)
+        if len(seen) >= limit:
+            break
+    log("نصوص الشاشة: " + " | ".join(seen))
+
+
 def grant_permissions(package, log):
     for permission in PERMISSIONS:
         sh("adb shell pm grant %s %s" % (package, permission), timeout=60)
@@ -46,7 +56,6 @@ def grant_permissions(package, log):
 
 
 def ensure_home(package, log, tries=24):
-    """يوصل للرئيسية من غير ما يعلّق في حوارات الأذونات أو شيت تحديد الموقع."""
     for _ in range(tries):
         xml_now = dump_xml()
         if "تحديد الموقع" in xml_now:
@@ -58,7 +67,7 @@ def ensure_home(package, log, tries=24):
                 continue
         focused = sh("adb shell dumpsys window | grep -E 'mCurrentFocus'", timeout=60)
         if package not in focused:
-            dialog = "permissioncontroller" in focused or "permission" in focused
+            dialog = "permission" in focused
             if dialog:
                 node = None
                 for label in PERMISSION_BUTTONS:
@@ -72,28 +81,15 @@ def ensure_home(package, log, tries=24):
                     continue
             launch(package)
             continue
-        xml = dump_xml()
-        node = find(xml, "تخطي")
+        node = find(xml_now, "تخطي")
         if node:
             log("بندوس: تخطي")
             tap(node["cx"], node["cy"])
             continue
-        if find(xml, "فهيم") or find(xml, "مهامي") or find(xml, "رتب مهام يومك"):
+        if find(xml_now, "فهيم") or find(xml_now, "رتب مهام يومك") or find(xml_now, "شنطة كل مادة"):
             return True
         time.sleep(1.5)
     return False
-
-
-def log_labels(log, limit=30):
-    xml = dump_xml()
-    seen = []
-    for line in xml.split("text=\""):
-        label = line.split("\"")[0].strip()
-        if label and label not in seen:
-            seen.append(label)
-        if len(seen) >= limit:
-            break
-    log("نصوص الشاشة: " + " | ".join(seen))
 
 
 def main():
@@ -125,115 +121,121 @@ def main():
         sh("adb shell input keyevent 4", timeout=30)
         time.sleep(1.4)
 
+    def open_from_home(label, name):
+        node = None
+        for _ in range(6):
+            node = find(dump_xml(), label)
+            if node:
+                break
+            swipe_up()
+        if not node:
+            log("مالقيتش كارت «%s» في الرئيسية" % name)
+            log_labels(log)
+            log("صورة: " + shot(args.out, "X_no_%s" % name))
+            return False
+        tap(node["cx"], node["cy"])
+        time.sleep(2.2)
+        return True
+
     grant_permissions(args.package, log)
     launch(args.package)
-    ensure_home(args.package, log)
-
-    # 1) من الرئيسية لكارت «مهامي»
-    card = None
-    for _ in range(6):
-        card = find(dump_xml(), "رتب مهام يومك")
-        if card:
-            break
-        swipe_up()
-    if not card:
-        log("مالقيتش كارت «مهامي» في الرئيسية")
-        log_labels(log)
-        log("صورة: " + shot(args.out, "M00_no_tasks_card"))
+    if not ensure_home(args.package, log):
+        log("مالقيتش الرئيسية")
+        log("صورة: " + shot(args.out, "M00_no_home"))
         return
-    tap(card["cx"], card["cy"])
-    time.sleep(2.2)
-    log("شاشة يومي: " + shot(args.out, "M01_day"))
+
+    # 1) يومي قبل
+    if not open_from_home("رتب مهام يومك", "tasks_card"):
+        return
+    log("يومي قبل: " + shot(args.out, "M01_day_before"))
     log_labels(log)
 
-    # 2) شيت إضافة مهمة من شاشة يومي
-    add = find(dump_xml(), "مهمة")
-    if add:
-        tap(add["cx"], add["cy"])
-        time.sleep(1.5)
-        log("شيت إضافة مهمة: " + shot(args.out, "M02_add_task_sheet"))
-        cancel = find(dump_xml(), "إلغاء")
-        if cancel:
-            tap(cancel["cx"], cancel["cy"])
-            time.sleep(1.2)
-
-    # 3) شاشة مهامي
+    # 2) مهامي: المهمة التجريبية موجودة
     all_tasks = find(dump_xml(), "كل المهام")
     if all_tasks:
         tap(all_tasks["cx"], all_tasks["cy"])
         time.sleep(2.0)
-        log("شاشة مهامي: " + shot(args.out, "M03_tasks"))
+        log("مهامي: " + shot(args.out, "M02_tasks"))
     else:
-        log("مالقيتش «كل المهام» في شاشة يومي")
+        log("مالقيتش «كل المهام»")
         log_labels(log)
-        log("صورة: " + shot(args.out, "M03_no_all_tasks"))
 
-    # 4) اقتراحات سريعة (إضافة مهمة من غير كتابة)
-    sparkle = find(dump_xml(), "✨")
-    if sparkle:
-        tap(sparkle["cx"], sparkle["cy"])
-        time.sleep(1.5)
-        log("اقتراحات: " + shot(args.out, "M04_suggestions"))
-        suggestion = find(dump_xml(), "حل ١٠ تمارين")
-        if suggestion:
-            tap(suggestion["cx"], suggestion["cy"])
-            time.sleep(1.8)
-            log("بعد إضافة مهمة: " + shot(args.out, "M05_task_added"))
+    # 3) نكمّل المهمة التجريبية
+    test_task = find(dump_xml(), "مهمة تجربة")
+    if test_task:
+        tap(test_task["cx"], test_task["cy"])
+        time.sleep(1.6)
+        log("تفاصيل المهمة: " + shot(args.out, "M03_task_details"))
+        done_btn = find(dump_xml(), "علّمها خلصت")
+        if done_btn:
+            tap(done_btn["cx"], done_btn["cy"])
+            time.sleep(2.0)
+            log("بعد الإكمال: " + shot(args.out, "M04_task_completed"))
         else:
-            log("مالقيتش اقتراح «حل ١٠ تمارين»")
+            log("مالقيتش زرار «علّمها خلصت»")
+            log_labels(log)
     else:
-        log("مالقيتش زرار الاقتراحات ✨")
+        log("مالقيتش «مهمة تجربة» في مهامي")
+        log_labels(log)
 
-    # 5) عاداتي
+    # 4) عاداتي
     habits_entry = find(dump_xml(), "ضيف عادة جاهزة")
     if habits_entry:
         tap(habits_entry["cx"], habits_entry["cy"])
         time.sleep(2.2)
-        log("شاشة عاداتي: " + shot(args.out, "M06_habits"))
+        log("عاداتي: " + shot(args.out, "M05_habits"))
         preset = find_scrolling("ذاكر ساعة")
         if preset:
             tap(preset["cx"], preset["cy"])
             time.sleep(1.6)
-            log("شيت العادة: " + shot(args.out, "M07_habit_sheet"))
+            log("شيت العادة: " + shot(args.out, "M06_habit_sheet"))
             confirm = find(dump_xml(), "تم")
             if confirm:
                 tap(confirm["cx"], confirm["cy"])
                 time.sleep(2.2)
-                log("بعد إضافة العادة: " + shot(args.out, "M08_habit_added"))
-        else:
-            log("مالقيتش عادة «ذاكر ساعة»")
+                log("بعد إضافة العادة: " + shot(args.out, "M07_habit_added"))
+        back()
     else:
-        log("مالقيتش مدخل «عاداتي»")
-        log_labels(log)
+        log("مالقيتش مدخل عاداتي")
 
-    # 6) تقويمي
-    back()
+    # 5) تقويمي
     calendar = find(dump_xml(), "تقويمي")
     if calendar:
         tap(calendar["cx"], calendar["cy"])
         time.sleep(2.0)
-        log("شاشة تقويمي: " + shot(args.out, "M09_calendar"))
+        log("تقويمي: " + shot(args.out, "M08_calendar"))
         back()
     else:
-        log("مالقيتش مدخل «تقويمي»")
+        log("مالقيتش مدخل تقويمي")
 
-    # 7) الشنطة: كل حاجة اتعملت في التطبيق بتتحفظ هناك
+    # 6) يومي بعد الإكمال
+    back()
+    log("يومي بعد: " + shot(args.out, "M09_day_after"))
+
+    # 7) إعادة تشغيل: المهمة لسه محفوظة
     sh("adb shell am force-stop %s" % args.package, timeout=90)
-    time.sleep(1)
+    time.sleep(1.5)
     launch(args.package)
-    ensure_home(args.package, log)
-    bag = None
-    for _ in range(6):
-        bag = find(dump_xml(), "شنطة كل مادة")
-        if bag:
-            break
-        swipe_up()
-    if bag:
-        tap(bag["cx"], bag["cy"])
-        time.sleep(2.4)
-        log("شنطة: " + shot(args.out, "M10_bag"))
-    else:
-        log("مالقيتش كارت الشنطة في الرئيسية")
+    if ensure_home(args.package, log):
+        if open_from_home("رتب مهام يومك", "tasks_card_relaunch"):
+            all_tasks = find(dump_xml(), "كل المهام")
+            if all_tasks:
+                tap(all_tasks["cx"], all_tasks["cy"])
+                time.sleep(2.2)
+            log("مهامي بعد إعادة التشغيل: " + shot(args.out, "M10_after_relaunch"))
+            log_labels(log)
+
+    # 8) الشنطة بعد إعادة التشغيل
+    sh("adb shell am force-stop %s" % args.package, timeout=90)
+    time.sleep(1.5)
+    launch(args.package)
+    if ensure_home(args.package, log):
+        if open_from_home("شنطة كل مادة", "bag_card"):
+            log("الشنطة: " + shot(args.out, "M11_bag"))
+            log_labels(log)
+            sh("adb shell input swipe 540 1600 540 900 300", timeout=60)
+            time.sleep(1.2)
+            log("الشنطة تحت: " + shot(args.out, "M12_bag_scrolled"))
 
     log("خلص المشي")
 

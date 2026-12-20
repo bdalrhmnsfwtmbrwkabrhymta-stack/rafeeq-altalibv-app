@@ -1238,12 +1238,40 @@ fun AiScreen(
                             }
                         },
                         onExportPdf = {
+                            val exportTitle = msg.bookPage?.title?.ifBlank { "شرح $tutorName الدراسي" } ?: "شرح $tutorName الدراسي"
+                            val exportContent = msg.bookPage?.toPlainReadableText()?.ifBlank { msg.text } ?: msg.text
                             AiChatStudyHelper.exportToPdf(
                                 context = context,
-                                title = msg.bookPage?.title?.ifBlank { "شرح $tutorName الدراسي" } ?: "شرح $tutorName الدراسي",
-                                content = msg.bookPage?.toPlainReadableText()?.ifBlank { msg.text } ?: msg.text
+                                title = exportTitle,
+                                content = exportContent
                             ) { success, statusMsg, uri ->
                                 pdfExportStatus = statusMsg
+                                if (success) {
+                                    // كل ملف بيطلع من فهيم بيتحفظ في «الشنطة بتاعتي» أوتوماتيك
+                                    com.example.shantaty.BagAutoCapture.captureText(
+                                        context = context,
+                                        title = exportTitle,
+                                        content = exportContent,
+                                        extension = "txt",
+                                        type = com.example.shantaty.BagPocketType.CUSTOM,
+                                        summary = "ملف فهيم — شرح دراسي"
+                                    )
+                                    val codeBlocks = Regex("```[a-zA-Z]*\\n([\\s\\S]*?)```")
+                                        .findAll(exportContent)
+                                        .map { it.groupValues[1].trim() }
+                                        .filter { it.isNotBlank() }
+                                        .toList()
+                                    if (codeBlocks.isNotEmpty()) {
+                                        com.example.shantaty.BagAutoCapture.captureText(
+                                            context = context,
+                                            title = "كود من فهيم: " + exportTitle.take(40),
+                                            content = codeBlocks.joinToString("\n\n"),
+                                            extension = "kt",
+                                            type = com.example.shantaty.BagPocketType.CUSTOM,
+                                            summary = "كود اتكتب في شرح فهيم"
+                                        )
+                                    }
+                                }
                                 if (success && uri != null) AiChatStudyHelper.sharePdf(context, uri)
                             }
                         },
