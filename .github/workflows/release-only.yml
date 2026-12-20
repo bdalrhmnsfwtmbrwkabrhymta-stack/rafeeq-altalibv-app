@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 794: مهلة الـvisual بقت 60 دقيقة عشان تستوعب مشي دفعاتي
 # 793: walk دفعاتي بيتأكد من التركيز على الخانة قبل الكتابة (focus + bounds)
 # 792: walk دفعاتي بيدخل بحساب جاهز (REST) من شاشة الدخول بدل فورم التسجيل
 # 791: walk دفعاتي بيقفل الكيبورد بين الخانات ويتحقق إن النص وصل
@@ -77,14 +78,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '793'
+      MUTAALIM_VERSION_CODE: '794'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-793.apk
-      RELEASE_TAG: lectures-3.7-793-r1
+      APK_NAME: mutaalim-3.7-lectures-794.apk
+      RELEASE_TAG: lectures-3.7-794-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -177,9 +178,9 @@ jobs:
   visual:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '793'
+      MUTAALIM_VERSION_CODE: '794'
     steps:
       - uses: actions/checkout@v4
         with:
