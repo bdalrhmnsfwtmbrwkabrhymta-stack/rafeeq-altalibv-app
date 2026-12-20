@@ -47,6 +47,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import com.google.zxing.BarcodeFormat
@@ -1090,9 +1093,10 @@ fun BatchDashboardCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("active_batch_card"),
-        shape = RoundedCornerShape(18.dp),
-        color = DofaatiColors.NavyInk,
-        shadowElevation = 4.dp
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE9EDF4)),
+        shadowElevation = 3.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -1116,9 +1120,9 @@ fun BatchDashboardCard(
                     }
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color(batch.logoColorHex)),
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFFA289E5), Color(0xFF8A64DB)))),
                         contentAlignment = Alignment.Center
                     ) {
                         if (batchBitmap != null) {
@@ -1127,17 +1131,14 @@ fun BatchDashboardCard(
                                 contentDescription = "صورة الدفعة",
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
+                                    .size(58.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .testTag("batch_image_avatar")
                             )
                         } else {
                             Text(
-                                text = batch.name.take(1).ifBlank { "د" },
-                                fontFamily = ReadexProFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = Color.White
+                                text = "🎁",
+                                fontSize = 26.sp
                             )
                         }
                     }
@@ -1152,35 +1153,35 @@ fun BatchDashboardCard(
                             text = batch.name,
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
-                            maxFontSize = 18.sp,
-                            minFontSize = 14.sp,
-                            color = Color.White
+                            maxFontSize = 17.sp,
+                            minFontSize = 13.sp,
+                            color = Color(0xFF1F262C)
                         )
                         Text(
                             text = "${batch.studentsCount} عضو · ${batch.subjects.size} مادة",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.8f)
+                            fontSize = 12.5.sp,
+                            color = DofaatiColors.SlateMuted
                         )
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = Color.White.copy(alpha = 0.14f)
+                            color = Color(0xFFF3F5FB)
                         ) {
                             DofaatiLtrText(
                                 text = batch.code,
                                 fontSize = 12.sp,
-                                color = Color.White,
+                                color = DofaatiColors.NavyInk,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = Color.White
+                            color = Color(0xFFF8FAFD)
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 BatchJoinQr(
@@ -1191,6 +1192,42 @@ fun BatchDashboardCard(
                                     code = batch.code,
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                                 )
+                            }
+                        }
+                    }
+                }
+
+                if (batch.subjects.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val dotColors = listOf(
+                            Color(0xFF2A45D2), Color(0xFF37726E), Color(0xFFB84820), Color(0xFF6C4BC4)
+                        )
+                        batch.subjects.take(6).forEachIndexed { index, subject ->
+                            Surface(shape = RoundedCornerShape(50), color = Color(0xFFF3F5FB)) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(dotColors[index % dotColors.size])
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = subject.name,
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 11.sp,
+                                        color = DofaatiColors.SlateBody
+                                    )
+                                }
                             }
                         }
                     }
@@ -1209,7 +1246,7 @@ fun BatchDashboardCard(
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable { onSwitchBatch(b.id) },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (active) DofaatiColors.RoyalBlue else Color.White.copy(alpha = 0.14f)
+                                color = if (active) DofaatiColors.RoyalBlue else Color(0xFFF3F5FB)
                             ) {
                                 Text(
                                     text = if (allBatches.count { it.name == b.name } > 1) {
@@ -1219,7 +1256,7 @@ fun BatchDashboardCard(
                                     },
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 11.sp,
-                                    color = Color.White,
+                                    color = if (active) Color.White else DofaatiColors.NavyInk,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
