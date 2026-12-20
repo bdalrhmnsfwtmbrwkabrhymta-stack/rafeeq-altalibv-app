@@ -45,19 +45,20 @@ import com.example.ui.theme.ReadexProFontFamily
  * منتي/فيروزي فاتح، أبيض وكريمي للكروت، أخضر للأزرار الأساسية،
  * عنّابي للتسجيل، بنفسجي للرفع، وأصفر للملاحظات.
  */
+// اللون الأساسي أزرق (قرار المستخدم 4:26 م). القرمزي والكريمي والكحلي بتوع المراجع مكانهم.
 object LectureColors {
     val BgTop = Color(0xFFE8F1EE)
     val Bg = Color(0xFFF7F6F2)
     val Card = Color(0xFFFFFFFF)
     val Cream = Color(0xFFF9F7F2)
-    val Mint = Color(0xFFE7F0ED)
-    val MintDeep = Color(0xFFDCE9E5)
-    val Teal = Color(0xFF2F6F6B)
-    val TealDark = Color(0xFF1E4F4B)
+    val Mint = Color(0xFFEFF6FF)
+    val MintDeep = Color(0xFFDBEAFE)
+    val Teal = Color(0xFF1A6FE3)
+    val TealDark = Color(0xFF1E40AF)
     val Ink = Color(0xFF1B2B2A)
     val Muted = Color(0xFF6E807E)
-    val Green = Color(0xFF2F6B4F)
-    val GreenSoft = Color(0xFFE6F0E9)
+    val Green = Color(0xFF1A6FE3)
+    val GreenSoft = Color(0xFFEFF6FF)
     val Maroon = Color(0xFF9E2B25)
     val MaroonSoft = Color(0xFFF7E8E6)
     val Purple = Color(0xFF6C4BC4)
