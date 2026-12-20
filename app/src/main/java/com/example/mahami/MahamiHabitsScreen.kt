@@ -305,6 +305,17 @@ fun MahamiHabitsScreen(
                                 )
                             )
                             MahamiStore.saveHabitMeta(context, id, days, if (notify) times else emptyList())
+                            // العادة بتبقى مهمة متكررة في «يومي» زي المرجع
+                            viewModel.db.taskDao().insertTask(
+                                com.example.data.database.TaskEntity(
+                                    title = title,
+                                    description = preset.subtitle,
+                                    tag = "عادات",
+                                    isRecurring = true,
+                                    recurrenceFrequency = "DAILY",
+                                    dueDateMillis = MahamiDates.startOfDayMillis(MahamiDates.today())
+                                )
+                            )
                             if (notify && times.isNotEmpty()) {
                                 HabitAlarmScheduler.scheduleHabitReminders(
                                     context = context,

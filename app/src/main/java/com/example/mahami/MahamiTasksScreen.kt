@@ -686,6 +686,8 @@ private fun dueAt(hour: Int): Long {
 }
 
 internal fun isTodayTask(task: TaskEntity, today: LocalDate): Boolean {
+    // العادات مهمة متكررة كل يوم، فبتظهر في «يومي» طول ما هي مش مكتملة.
+    if (task.isRecurring) return true
     if (task.dueDateMillis > 0L) return MahamiDates.dateOfMillis(task.dueDateMillis) == today
     val created = MahamiDates.dateOfMillis(task.createdAtMillis)
     return created == today
