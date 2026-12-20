@@ -11,6 +11,7 @@ import com.example.shantaty.BagAutoCapture
 import com.example.shantaty.ShantatyRepository
 import com.hawas.study.dofaati.ui.screens.Lecture
 import com.hawas.study.dofaati.ui.screens.LectureStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,7 +73,7 @@ class MahamiFunctionalTest {
         }
         val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         db.habitDao().insertHabitLog(HabitLogEntity(habitId = habitId, dateString = todayKey))
-        val logsToday = kotlinx.coroutines.flow.first(db.habitDao().getLogsForDate(todayKey))
+        val logsToday = db.habitDao().getLogsForDate(todayKey).first()
         report(
             if (logsToday.any { it.habitId == habitId }) "PASS habit.log id=$habitId day=$todayKey"
             else "FAIL habit.log id=$habitId"

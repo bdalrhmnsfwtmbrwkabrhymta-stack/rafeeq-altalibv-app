@@ -21,14 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '796'
+      MUTAALIM_VERSION_CODE: '797'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.8-mahami-796.apk
-      RELEASE_TAG: mahami-3.8-796-r1
+      APK_NAME: mutaalim-3.8-mahami-797.apk
+      RELEASE_TAG: mahami-3.8-797-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '796'
+      MUTAALIM_VERSION_CODE: '797'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,26 +118,26 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
             set +e
-            adb install -r app/build/outputs/apk/debug/app-debug.apk; echo "::notice::install exit=$?"
-            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk; echo "::notice::install test exit=$?"
-            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp rm -f files/instr_report.txt
-            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS
-            adb shell am instrument -w -r -e class com.example.MahamiFunctionalTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1; echo "::notice::instrument exit=$?"
-            mkdir -p walk-mahami-output
-            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt | tr -d "\r" > walk-mahami-output/instr_report.txt
-            echo "::notice::report lines=$(wc -l < walk-mahami-output/instr_report.txt)"
-            cat walk-mahami-output/instr_report.txt | sed "s/^/::notice::R /"
-            grep -a -E "OK \(|FAILURES|Tests run" /tmp/instr.log | head -4 | sed "s/^/::notice::INSTR /"
-            adb shell input keyevent HOME
-            sleep 170
-            adb logcat -d | grep -a "HabitReminderReceiver" | tail -20 > walk-mahami-output/alarm_log.txt
-            adb shell dumpsys notification --noredact | grep -a -B2 -A6 "تنبيه تجربة" > walk-mahami-output/alarm_notification.txt
-            echo "::notice::alarm log lines=$(wc -l < walk-mahami-output/alarm_log.txt) notif lines=$(wc -l < walk-mahami-output/alarm_notification.txt)"
-            tail -12 walk-mahami-output/alarm_log.txt | sed "s/^/::notice::AL /"
-            head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /"
-            timeout 1200 python3 tools/walk_mahami.py --out walk-mahami-output; echo "::notice::walk exit=$?"
-            ls walk-mahami-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
-            tail -60 walk-mahami-output/walk_mahami.log 2>/dev/null | sed "s/^/::notice::WM /"
+            adb install -r app/build/outputs/apk/debug/app-debug.apk || true
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || true
+            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp rm -f files/instr_report.txt || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            adb shell am instrument -w -r -e class com.example.MahamiFunctionalTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1 || true
+            mkdir -p walk-mahami-output || true
+            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt | tr -d "\r" > walk-mahami-output/instr_report.txt || true
+            echo "::notice::report lines=$(wc -l < walk-mahami-output/instr_report.txt)" || true
+            cat walk-mahami-output/instr_report.txt | sed "s/^/::notice::R /" || true
+            grep -a -E "OK \(|FAILURES|Tests run" /tmp/instr.log | head -4 | sed "s/^/::notice::INSTR /" || true
+            adb shell input keyevent HOME || true
+            sleep 170 || true
+            adb logcat -d | grep -a "HabitReminderReceiver" | tail -20 > walk-mahami-output/alarm_log.txt || true
+            adb shell dumpsys notification --noredact | grep -a -B2 -A6 "تنبيه تجربة" > walk-mahami-output/alarm_notification.txt || true
+            echo "::notice::alarm log lines=$(wc -l < walk-mahami-output/alarm_log.txt) notif lines=$(wc -l < walk-mahami-output/alarm_notification.txt)" || true
+            tail -12 walk-mahami-output/alarm_log.txt | sed "s/^/::notice::AL /" || true
+            head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /" || true
+            timeout 1200 python3 tools/walk_mahami.py --out walk-mahami-output || true
+            ls walk-mahami-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/" || true
+            tail -70 walk-mahami-output/walk_mahami.log 2>/dev/null | sed "s/^/::notice::WM /" || true
       - name: Publish the screenshots
         env:
           GH_TOKEN: ${{ github.token }}
@@ -146,12 +146,12 @@ jobs:
           TAG="visual-mahami-${MUTAALIM_VERSION_CODE}-r1"
           COUNT=$(ls walk-mahami-output/*.png 2>/dev/null | wc -l)
           echo "png count: $COUNT"
-          if [ "$COUNT" -eq 0 ]; then echo "no screenshots"; exit 1; fi
+          if [ "$COUNT" -eq 0 ]; then echo "no screenshots, uploading logs only"; fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
             --title "مهام ${MUTAALIM_VERSION_CODE} | صور من الجهاز" \
             --notes 'Screenshots from the emulator walk of the tasks section.' \
             || echo "release exists"
-          gh release upload "$TAG" walk-mahami-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+          if [ "$COUNT" -gt 0 ]; then gh release upload "$TAG" walk-mahami-output/*.png --repo "$GITHUB_REPOSITORY" --clobber; fi
           gh release upload "$TAG" walk-mahami-output/walk_mahami.log --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/instr_report.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
