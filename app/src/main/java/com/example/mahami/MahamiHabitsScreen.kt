@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -280,8 +281,18 @@ fun MahamiHabitsScreen(
                             Text(text = category.emoji, fontSize = 17.sp)
                         }
                     }
-                    items(category.presets, key = { "${category.name}-${it.title}" }) { preset ->
-                        HabitPresetCard(preset = preset) { selectedPreset = preset }
+                    items(category.presets.chunked(2), key = { "${category.name}-${it.first().title}" }) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            pair.forEach { preset ->
+                                HabitPresetCard(preset = preset, modifier = Modifier.weight(1f)) {
+                                    selectedPreset = preset
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -339,43 +350,45 @@ fun MahamiHabitsScreen(
 }
 
 @Composable
-private fun HabitPresetCard(preset: HabitPreset, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
+private fun HabitPresetCard(preset: HabitPreset, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 136.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Color.White)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(Color(0xFFF1F3F7)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text = "+", fontSize = 18.sp, color = MahamiColors.TextMuted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = preset.emoji, fontSize = 22.sp)
+            Spacer(Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFF1F3F7)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "+", fontSize = 15.sp, color = MahamiColors.TextMuted)
+            }
         }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = preset.title,
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = MahamiColors.TextPrimary
-            )
-            Text(
-                text = preset.subtitle,
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 11.sp,
-                color = MahamiColors.TextMuted
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(text = preset.emoji, fontSize = 22.sp)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = preset.title,
+            fontFamily = AlexandriaFontFamily,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = MahamiColors.TextPrimary,
+            maxLines = 2
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = preset.subtitle,
+            fontFamily = AlexandriaFontFamily,
+            fontSize = 11.sp,
+            color = MahamiColors.TextMuted,
+            maxLines = 3
+        )
     }
 }
 

@@ -203,22 +203,6 @@ fun MahamiDayScreen(
                             .padding(horizontal = 16.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = MahamiDates.longDate(today),
-                                fontFamily = AlexandriaFontFamily,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MahamiColors.TextPrimary
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = if (remaining == 0) "خلصت كل حاجة النهارده" else "فاضل ${MahamiDates.digits(remaining)} حاجة.",
-                                fontFamily = AlexandriaFontFamily,
-                                fontSize = 13.sp,
-                                color = MahamiColors.TextMuted
-                            )
-                        }
                         Box(contentAlignment = Alignment.Center) {
                             Canvas(modifier = Modifier.size(64.dp)) {
                                 val stroke = 7.dp.toPx()
@@ -257,6 +241,22 @@ fun MahamiDayScreen(
                                     color = MahamiColors.TextMuted
                                 )
                             }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = MahamiDates.longDate(today),
+                                fontFamily = AlexandriaFontFamily,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MahamiColors.TextPrimary
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (remaining == 0) "خلصت كل حاجة النهارده" else "فاضل ${MahamiDates.digits(remaining)} حاجة.",
+                                fontFamily = AlexandriaFontFamily,
+                                fontSize = 13.sp,
+                                color = MahamiColors.TextMuted
+                            )
                         }
                     }
                 }

@@ -227,7 +227,7 @@ fun MahamiTasksScreen(
         // أزرار تحت
         Column(
             modifier = Modifier
-                .align(Alignment.BottomStart)
+                .align(Alignment.BottomEnd)
                 .padding(start = 18.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
