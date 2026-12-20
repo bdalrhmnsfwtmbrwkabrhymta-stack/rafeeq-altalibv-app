@@ -647,13 +647,13 @@ private fun BatchPermissionsSection(
     }
 }
 
-private val batchStages = listOf("جامعة", "ثانوي", "بكالوريا", "إعدادي", "أزهر", "فني", "تمريض", "تجاري")
+private val batchStages = listOf("جامعة", "ثانوي", "بكالوريا", "إعدادي", "تجاري", "تمريض", "فني", "أزهر")
 
 @Composable
 private fun BatchStageSection(selected: String, onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "الدفعة دي لأنھي مرحلة؟",
+            text = "الدفعة دي لإنهي مرحلة؟",
             fontFamily = ReadexProFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
@@ -671,7 +671,7 @@ private fun BatchStageSection(selected: String, onSelect: (String) -> Unit) {
                             border = BorderStroke(1.dp, if (isSelected) DofaatiColors.EmeraldGreen else DofaatiColors.BorderSoft),
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("batch_stage_${'$'}stage")
+                                .testTag("batch_stage_" + stage)
                         ) {
                             Box(
                                 modifier = Modifier
