@@ -1697,10 +1697,10 @@ fun LectureBranchScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE6F1EB)),
+                                .background(LectureColors.GreenSoft),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFF1E6B4F), modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.Bolt, contentDescription = null, tint = LectureColors.Green, modifier = Modifier.size(22.dp))
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
@@ -1721,7 +1721,7 @@ fun LectureBranchScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF1E6B4F)) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = LectureColors.Green) {
                             Text(
                                 "إعداد",
                                 fontFamily = ReadexProFontFamily,
@@ -2226,7 +2226,7 @@ fun LectureSavedScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
-                modifier = Modifier.size(84.dp).clip(CircleShape).background(Color(0xFFE6F1EB)),
+                modifier = Modifier.size(84.dp).clip(CircleShape).background(LectureColors.GreenSoft),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF2F6B4F), modifier = Modifier.size(40.dp))
@@ -2724,19 +2724,19 @@ fun LectureRecordSetupScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFFE6F1EB), modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(14.dp), color = LectureColors.GreenSoft, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Mic, contentDescription = null, tint = Color(0xFF1E6B4F), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Mic, contentDescription = null, tint = LectureColors.Green, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
                         "مايك الموبايل — حطه ناحية الدكتور",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp,
-                        color = Color(0xFF1E6B4F),
+                        color = LectureColors.Green,
                         textAlign = TextAlign.End
                     )
                 }
@@ -5397,10 +5397,10 @@ private fun LectureEnvSheet(
                         modifier = Modifier
                             .size(58.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFE6F1EB)),
+                            .background(LectureColors.GreenSoft),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFF1E6B4F), modifier = Modifier.size(30.dp))
+                        Icon(Icons.Default.Bolt, contentDescription = null, tint = LectureColors.Green, modifier = Modifier.size(30.dp))
                     }
                     Text(
                         "قم بإعداد بيئة التفريغ",
@@ -5423,7 +5423,7 @@ private fun LectureEnvSheet(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(50)),
-                        color = Color(0xFF1E6B4F),
+                        color = LectureColors.Green,
                         trackColor = Color(0xFFE3E7F1)
                     )
                     Text(
@@ -5455,7 +5455,7 @@ private fun LectureEnvSheet(
                                 modifier = Modifier
                                     .size(22.dp)
                                     .clip(CircleShape)
-                                    .background(if (ok) Color(0xFF1E6B4F) else Color(0xFFF0E4E2)),
+                                    .background(if (ok) LectureColors.Green else Color(0xFFF0E4E2)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -5470,7 +5470,7 @@ private fun LectureEnvSheet(
                     if (!micOk) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFF1E6B4F),
+                            color = LectureColors.Green,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onMic() }
