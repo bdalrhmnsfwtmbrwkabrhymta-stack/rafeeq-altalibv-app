@@ -473,6 +473,13 @@ def main():
                 log("مفيش زرار «ادخل بكود» في الhub")
         except Exception as exc:
             log("تعذّر تصوير شاشة ادخل بكود: %s" % exc)
+        # الرجوع من شاشة «ادخل بكود» بيرجّع للرئيسية، فبندوس «دفعات» تاني لو الزر مش ظاهر
+        if not find(dump_xml(), "اعمل دفعة"):
+            nav_item = find(dump_xml(), "دفعات")
+            if nav_item:
+                log("بنرجع لقسم دفعاتي من الشريط السفلي")
+                tap(nav_item["cx"], nav_item["cy"])
+                time.sleep(4)
         xml = dump_xml()
         labels = [n["label"] for n in nodes(xml)][:18]
         log("اللي ظاهر: %s" % " | ".join(labels))
