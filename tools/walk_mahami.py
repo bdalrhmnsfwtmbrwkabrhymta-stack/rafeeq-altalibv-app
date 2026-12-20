@@ -59,12 +59,10 @@ def ensure_home(package, log, tries=24):
     for _ in range(tries):
         xml_now = dump_xml()
         if "تحديد الموقع" in xml_now:
-            city = find(xml_now, "القاهرة") or find(xml_now, "الجيزة")
-            if city:
-                log("بنختار المدينة عشان نقفل شيت الموقع")
-                tap(city["cx"], city["cy"])
-                time.sleep(2.0)
-                continue
+            log("بنقفل شيت تحديد الموقع بزرار الرجوع")
+            sh("adb shell input keyevent 4", timeout=30)
+            time.sleep(1.6)
+            continue
         focused = sh("adb shell dumpsys window | grep -E 'mCurrentFocus'", timeout=60)
         if package not in focused:
             dialog = "permission" in focused

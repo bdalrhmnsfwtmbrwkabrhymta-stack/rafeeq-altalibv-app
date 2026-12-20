@@ -85,7 +85,8 @@ class MahamiFunctionalTest {
         val hour = calendar.get(Calendar.HOUR_OF_DAY)
         val hour12 = if (hour % 12 == 0) 12 else hour % 12
         val suffix = if (hour < 12) "ص" else "م"
-        val reminder = String.format(Locale.US, "%02d:00 %s", hour12, suffix)
+        val minute = calendar.get(Calendar.MINUTE)
+        val reminder = String.format(Locale.US, "%02d:%02d %s", hour12, minute, suffix)
         val alarmHabitTitle = "تنبيه تجربة $stamp"
         val alarmHabitId = db.habitDao().insertHabit(
             HabitEntity(title = alarmHabitTitle, description = "اختبار التنبيه", targetFrequencyPerWeek = 7)
