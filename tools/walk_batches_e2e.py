@@ -2,20 +2,25 @@
 """اختبار وظيفي حقيقي لدفعاتي على المحاكي بحسابين: إنشاء دفعة، انضمام بكود،
 قبول من المشرف، دخول تلقائي للطالب، شات في الاتجاهين، وبحث بالاسم.
 كل خطوة بتتصور وبتتسجل PASS/FAIL في walk_batches.log.
+
+الملاحظات اللي بنى عليها الكود:
+- خانات Compose ما بتبلّغش focused="true" في uiautomator dump، فالكتابة بتتحقق
+  بالنتيجة: بعد input text بنقرأ الخانة نفسها ونتأكد إن النص وصلها (794 فشل
+  بسبب التحقق بحالة التركيز).
+- إحداثيات الخانة بتتقرأ من جديد بعد ما الكيبورد يفتح، لأن الشاشة بتتحرك.
 """
 
 import argparse
 import os
 import random
+import re
 import string
 import sys
 import time
-import re
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from walk_dofaati import DEFAULT_PACKAGE, dump_xml, find, launch, nodes, sh, shot, tap  # noqa: E402
-
+from walk_dofaati import DEFAULT_PACKAGE, dump_xml, find, nodes, sh, shot, tap  # noqa: E402
 
 
 KEY = "AIzaSyCDqhTdK6s-9xLDBfiGAkKrjJJz3xfqIiY"
@@ -34,56 +39,37 @@ def ensure_account(email, password, log):
             headers={"Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
-                return r.status, r.read().decode()
+            with urllib.request.urlopen(req, timeout=45) as r:
+                return r.status, _json.loads(r.read().decode() or "{}")
         except urllib.error.HTTPError as e:
-            return e.code, e.read().decode()
+            return e.code, _json.loads(e.read().decode() or "{}")
+        except Exception as e:  # noqa: BLE001
+            return 0, {"error": str(e)}
 
-    status, body = call("accounts:signUp", {"email": email, "password": password, "returnSecureToken": True})
-    if status == 200:
-        log("اتعمل حساب جديد: %s" % email)
+    status, data = call("accounts:signUp", {"email": email, "password": password, "returnSecureToken": True})
+    if status == 200 and data.get("idToken"):
         return True
-    if "EMAIL_EXISTS" in body:
-        status2, _ = call("accounts:signInWithPassword", {"email": email, "password": password, "returnSecureToken": True})
-        log("الحساب موجود بالفعل (%s): %s" % (email, status2))
-        return status2 == 200
-    log("فشل إنشاء الحساب %s: %s" % (email, body[:120]))
+    if "EMAIL_EXISTS" in str(data):
+        status, data = call("accounts:signInWithPassword",
+                            {"email": email, "password": password, "returnSecureToken": True})
+        return status == 200 and bool(data.get("idToken"))
+    log("فشل إنشاء الحساب %s: %s %s" % (email, status, str(data)[:160]))
     return False
 
 
-def back():
-    sh("adb shell input keyevent 4", timeout=30)
-    time.sleep(1.2)
-
-
-def swipe_up(times=1):
-    for _ in range(times):
-        sh("adb shell input swipe 540 1600 540 700 300", timeout=60)
-        time.sleep(0.8)
-
-
-def wait_text(needle, tries=12, delay=1.5):
-    for _ in range(tries):
-        n = find(dump_xml(), needle)
-        if n:
-            return n
-        time.sleep(delay)
-    return None
-
-
-def wait_any(needles, tries=12, delay=1.5):
-    for _ in range(tries):
-        xml = dump_xml()
-        for needle in needles:
-            n = find(xml, needle)
-            if n:
-                return needle, n
-        time.sleep(delay)
-    return None, None
+def start_app(package):
+    """يشغّل التطبيق من غير --ez walk_mode: ده اللي كان بيحوّل المشي لوضع الضيف (788)."""
+    sh("adb shell am force-stop %s" % package, timeout=90)
+    time.sleep(1)
+    out = sh("adb shell am start -n %s/.MainActivity" % package, timeout=120)
+    if "Error" in out:
+        sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % package, timeout=180)
+    time.sleep(5)
+    return out
 
 
 def hide_keyboard():
-    """يقفل الكيبورد بس لو مفتوح فعلاً (الرجوع بيقفل الكيبورد، ومش بيخرج من الشاشة)."""
+    """يقفل الكيبورد بس لو مفتوح فعلاً."""
     out = sh("adb shell dumpsys input_method 2>/dev/null | grep -m1 mInputShown", timeout=60)
     if "mInputShown=true" in out:
         sh("adb shell input keyevent 4", timeout=30)
@@ -97,7 +83,7 @@ def edit_nodes(xml):
         return out
     try:
         root = ET.fromstring(xml)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return out
     for n in root.iter("node"):
         if "EditText" not in (n.get("class") or ""):
@@ -122,11 +108,7 @@ def clear_edits():
 
 
 def type_at(idx, value, log, tries=3):
-    """يكتب في خانة الكتابة رقم idx ويتأكد إن النص وصل لنفس الخانة.
-
-    التحقق بالنتيجة مش بحالة التركيز: خانات Compose ما بتبلّغش focused="true"
-    في الـdump، فالتحقق القديم (793) كان بيفشل دايمًا ويمنع الكتابة خالص (794).
-    """
+    """يكتب في خانة الكتابة رقم idx ويتأكد إن النص وصل لنفس الخانة."""
     probe = value[:6]
     for _ in range(tries):
         fields = edit_nodes(dump_xml())
@@ -153,40 +135,69 @@ def type_at(idx, value, log, tries=3):
     return False
 
 
-def type_into(label, value, log, tries=3):
-    """يكتب في الخانة اللي عليها النص label، ويتأكد إن النص ظهر في خانة كتابة."""
-    probe = value[:6]
-    for _ in range(tries):
-        xml = dump_xml()
-        n = find(xml, label)
-        if not n:
-            log("مش لاقي خانة: %s" % label)
-            return False
-        tap(n["cx"], n["cy"])
-        sh('adb shell input text "%s"' % value.replace(" ", "%s"), timeout=60)
-        time.sleep(0.7)
-        if [x for x in edit_nodes(dump_xml()) if probe in x["text"]]:
-            return True
-        log("الكتابة في «%s» ماوصلتش" % label)
-    return False
+def field_index_for(label, log):
+    """رقم خانة الكتابة اللي النص label جواها."""
+    xml = dump_xml()
+    n = find(xml, label)
+    if not n:
+        log("مش لاقي «%s» على الشاشة" % label)
+        return None
+    for i, f in enumerate(edit_nodes(xml)):
+        x1, y1, x2, y2 = f["rect"]
+        if x1 <= n["cx"] <= x2 and y1 <= n["cy"] <= y2:
+            return i
+    log("«%s» مش جوه أي خانة كتابة" % label)
+    return None
 
 
-def screen_labels(limit=12):
+def type_label(label, value, log):
+    """يكتب في الخانة اللي عليها النص label، ويتأكد إن النص وصلها."""
+    idx = field_index_for(label, log)
+    if idx is None:
+        return False
+    return type_at(idx, value, log)
+
+
+def screen_labels(limit=25):
     """أول نصوص الشاشة — للتشخيص لما خطوة تفشل."""
     try:
         labels = [n["label"] for n in nodes(dump_xml())]
-    except Exception:
+    except Exception:  # noqa: BLE001
         return ""
     return " | ".join(labels[:limit])
 
 
 def dismiss_system_dialogs(log):
-    for label in ("إيقاف الأذان", "Allow", "أثناء الاستخدام", "While using the app", "OK"):
+    for label in ("إيقاف الأذان", "Allow", "أثناء الاستخدام", "While using the app", "OK",
+                  "السماح", "ليس الآن"):
         n = find(dump_xml(), label)
         if n:
             tap(n["cx"], n["cy"])
             log("قفلت نافذة نظام: %s" % label)
             time.sleep(1.0)
+
+
+def wait_text(needle, tries=12, delay=1.5):
+    for _ in range(tries):
+        if find(dump_xml(), needle):
+            return True
+        time.sleep(delay)
+    return False
+
+
+def find_code(xml):
+    """كود الدفعة ٨ أرقام من نص الشاشة (ممكن يظهر «1234 5678» أو «كود الدفعة: 12345678»)."""
+    items = nodes(xml)
+    for n in items:  # الأولوية لنص جنبه كلمة كود
+        if "كود" in n["label"]:
+            m = re.search(r"(\d{4}\s?\d{4})", n["label"])
+            if m:
+                return re.sub(r"\D", "", m.group(1))
+    for n in items:
+        m = re.search(r"(?<!\d)(\d{4}\s?\d{4})(?!\d)", n["label"])
+        if m:
+            return re.sub(r"\D", "", m.group(1))
+    return None
 
 
 def main():
@@ -204,10 +215,13 @@ def main():
         try:
             with open(os.path.join(args.out, "walk_batches.log"), "w", encoding="utf-8") as f:
                 f.write("\n".join(lines) + "\n")
-        except Exception:
+        except Exception:  # noqa: BLE001
             pass
 
+    verdicts = []
+
     def result(name, ok, note=""):
+        verdicts.append("%s: %s %s" % ("PASS" if ok else "FAIL", name, note))
         log("%s: %s %s" % ("PASS" if ok else "FAIL", name, note))
 
     os.makedirs(args.out, exist_ok=True)
@@ -216,19 +230,7 @@ def main():
     email_a = "bat-e2e-a-%s@example.com" % rnd
     email_b = "bat-e2e-b-%s@example.com" % rnd
     batch_name = "دفعة اختبار %s" % rnd[:4]
-    log("الحسابات: A=%s B=%s" % (email_a, email_b))
-
-    sh("adb shell pm clear %s" % args.package, timeout=90)
-    launch(args.package)
-    time.sleep(4)
-    for _ in range(12):
-        xml = dump_xml()
-        if find(xml, "تسجيل الدخول") or find(xml, "إنشاء حساب جديد"):
-            break
-        time.sleep(2)
-    log("الشاشة الحالية: %s" % shot(args.out, "E00b_after_launch"))
-    dismiss_system_dialogs(log)
-    log("بداية: %s" % shot(args.out, "E00_start"))
+    log("الحسابات: A=%s B=%s | الدفعة=%s" % (email_a, email_b, batch_name))
 
     def login_with(email):
         ok_user = type_at(0, email, log)
@@ -237,7 +239,7 @@ def main():
         hide_keyboard()
         btn = find(dump_xml(), "تسجيل الدخول")
         if not btn:
-            log("مالقيتش زرار تسجيل الدخول")
+            log("مالقيتش زرار تسجيل الدخول — %s" % screen_labels())
             return False
         tap(btn["cx"], btn["cy"])
         time.sleep(6)
@@ -258,66 +260,226 @@ def main():
         dismiss_system_dialogs(log)
         return True
 
-    ok_a = ensure_account(email_a, pwd, log)
-    result("إنشاء حساب المشرف (REST)", ok_a)
-    login_with(email_a)
-    log("بعد تسجيل A: %s" % shot(args.out, "E01_account_a"))
-    home = wait_text("محاضراتي", tries=10)
-    if home is None:
-        log("الشاشة بعد الدخول: %s" % screen_labels())
-        log("صورة الفشل: %s" % shot(args.out, "E01b_login_failed"))
-    result("تسجيل حساب المشرف والوصول للرئيسية", home is not None)
+    def open_app_as(email, tag):
+        """بيمسح بيانات التطبيق ويدخل بالحساب المطلوب ويرجع للرئيسية."""
+        sh("adb shell pm clear %s" % args.package, timeout=90)
+        start_app(args.package)
+        for _ in range(15):
+            if find(dump_xml(), "تسجيل الدخول") or find(dump_xml(), "كلمة المرور"):
+                break
+            time.sleep(2)
+        dismiss_system_dialogs(log)
+        login_with(email)
+        time.sleep(2)
+        home = wait_text("محاضراتي", tries=12)
+        log("دخول %s: %s | %s" % (tag, "PASS" if home else "FAIL", screen_labels()))
+        log("صورة دخول %s: %s" % (tag, shot(args.out, "E10_login_%s" % tag)))
+        return home
 
-    def open_dofaati():
+    def open_dofaati(tag):
         n = find(dump_xml(), "دفعاتي")
         if not n:
             swipe_up(2)
             n = find(dump_xml(), "دفعاتي")
-        if n:
-            tap(n["cx"], n["cy"])
-            time.sleep(2.5)
-            return True
-        return False
+        if not n:
+            log("مالقيتش تبويب دفعاتي (%s) — %s" % (tag, screen_labels()))
+            return False
+        tap(n["cx"], n["cy"])
+        time.sleep(3)
+        log("دفعاتي (%s): %s | %s" % (tag, shot(args.out, "E11_dofaati_%s" % tag), screen_labels(15)))
+        return True
 
-    if open_dofaati():
-        log("دفعاتي مفتوحة: %s" % shot(args.out, "E02_dofaati"))
-        create = find(dump_xml(), "اعمل دفعة") or find(dump_xml(), "دفعة جديدة") or find(dump_xml(), "أنشئ دفعة")
-        if create:
-            tap(create["cx"], create["cy"])
-            time.sleep(2.5)
-            log("شاشة إنشاء الدفعة: %s" % shot(args.out, "E03_create_screen"))
-            type_into("اسم الدفعة", batch_name, log)
-            stage = find(dump_xml(), "جامعة")
-            if stage:
-                tap(stage["cx"], stage["cy"])
+    def tap_label(label, log_note=""):
+        n = find(dump_xml(), label)
+        if not n:
+            log("مش لاقي «%s» %s" % (label, log_note))
+            return False
+        tap(n["cx"], n["cy"])
+        return True
+
+    code = None
+
+    # ---------- 1) المشرف بيعمل الدفعة ----------
+    ok_a = ensure_account(email_a, pwd, log)
+    result("إنشاء حساب المشرف (REST)", ok_a)
+    ok_b = ensure_account(email_b, pwd, log)
+    result("إنشاء حساب الطالب (REST)", ok_b)
+
+    home_a = open_app_as(email_a, "a")
+    result("تسجيل دخول المشرف والوصول للرئيسية", bool(home_a))
+
+    if home_a and open_dofaati("a"):
+        if tap_label("اعمل دفعة"):
+            time.sleep(3)
+            log("شاشة إنشاء الدفعة: %s | %s" % (shot(args.out, "E20_create_screen"), screen_labels(15)))
+            ok_name = type_label("اكتب اسم دفعتك", batch_name, log)
+            if not ok_name:
+                ok_name = type_at(0, batch_name, log)
+            log("اسم الدفعة اتكتب: %s" % ok_name)
+            if tap_label("جامعة"):
                 time.sleep(0.8)
-            type_into("أضف مادة", "أحياء", log)
-            swipe_up(2)
-            go = find(dump_xml(), "اعمل الدفعة")
-            if go:
-                tap(go["cx"], go["cy"])
-                time.sleep(6)
+            if tap_label("أضف مادة"):
+                time.sleep(0.8)
+                ok_subj = type_label("اكتب اسم المادة", "أحياء", log)
+                log("المادة اتكتبت: %s" % ok_subj)
+                tap_label("إضافة")
+                time.sleep(1.0)
+            log("قبل الإنشاء: %s | %s" % (shot(args.out, "E21_create_filled"), screen_labels(18)))
+            if tap_label("اعمل الدفعة"):
+                time.sleep(7)
                 dismiss_system_dialogs(log)
-                log("بعد الإنشاء: %s" % shot(args.out, "E04_after_create"))
                 xml = dump_xml()
-                ok = batch_name in xml or "الدفعة اتعملت" in xml or "تم إنشاء" in xml
-                result("إنشاء الدفعة", ok)
-                code = None
-                for token in nodes(xml):
-                    label = token["label"].strip()
-                    if label.isdigit() and len(label) == 8:
-                        code = label
-                        break
-                log("كود الدفعة من الشاشة: %s" % code)
+                log("بعد الإنشاء: %s | %s" % (shot(args.out, "E22_after_create"), screen_labels(20)))
+                made = "تم إنشاء الدفعة" in xml or batch_name[:10] in xml
+                code = find_code(xml)
+                result("إنشاء الدفعة من داخل التطبيق", made, "كود=%s" % code)
+                tap_label("فتح الدفعة")
+                time.sleep(3)
             else:
-                result("إنشاء الدفعة", False, "زرار اعمل الدفعة مش ظاهر")
+                result("إنشاء الدفعة من داخل التطبيق", False, "زرار اعمل الدفعة مش ظاهر")
         else:
-            result("إنشاء الدفعة", False, "زرار إنشاء الدفعة مش ظاهر في دفعاتي")
+            result("إنشاء الدفعة من داخل التطبيق", False, "زرار اعمل دفعة مش ظاهر في دفعاتي")
+
+    # ---------- 2) الطالب بينضم بكود ----------
+    if code:
+        home_b = open_app_as(email_b, "b")
+        if home_b and open_dofaati("b"):
+            if tap_label("ادخل بكود"):
+                time.sleep(2.5)
+                log("شاشة الانضمام: %s | %s" % (shot(args.out, "E30_join_screen"), screen_labels(15)))
+                ok_code = type_label("اكتب كود الدفعة", code, log) or type_at(0, code, log)
+                log("الكود اتكتب: %s" % ok_code)
+                hide_keyboard()
+                log("قبل الإرسال: %s" % shot(args.out, "E31_join_filled"))
+                if tap_label("ادخل الدفعة"):
+                    time.sleep(7)
+                    xml = dump_xml()
+                    pending = ("استنى" in xml or "طلبك وصل" in xml or "مستني" in xml)
+                    log("بعد الانضمام: %s | %s" % (shot(args.out, "E32_join_after"), screen_labels(18)))
+                    result("الطالب انضم بكود الدفعة", pending)
+                else:
+                    result("الطالب انضم بكود الدفعة", False, "زرار ادخل الدفعة مش ظاهر")
+            else:
+                result("الطالب انضم بكود الدفعة", False, "زرار ادخل بكود مش ظاهر")
     else:
-        result("فتح دفعاتي", False)
+        result("الطالب انضم بكود الدفعة", False, "مفيش كود اتقرأ من شاشة الإنشاء")
+
+    # ---------- 3) المشرف بيوافق ----------
+    approved = False
+    if code:
+        home_a2 = open_app_as(email_a, "a2")
+        if home_a2 and open_dofaati("a2"):
+            card = find(dump_xml(), batch_name[:12]) or find(dump_xml(), "دفعة اختبار")
+            if card:
+                tap(card["cx"], card["cy"])
+                time.sleep(3)
+                log("الدفعة عند المشرف: %s | %s" % (shot(args.out, "E40_batch_admin"), screen_labels(18)))
+                tap_label("شات الدفعة")
+                time.sleep(3)
+                log("شات/إدارة الدفعة: %s | %s" % (shot(args.out, "E41_admin_container"), screen_labels(18)))
+                if tap_label("الطلبات"):
+                    time.sleep(3)
+                    log("طلبات الانضمام: %s | %s" % (shot(args.out, "E42_requests"), screen_labels(18)))
+                    if tap_label("قبول"):
+                        time.sleep(5)
+                        xml = dump_xml()
+                        log("بعد القبول: %s | %s" % (shot(args.out, "E43_after_approve"), screen_labels(18)))
+                        approved = ("اتقبل" in xml) or ("مستني قرارك" in xml) or ("قرارات اتاخدت" in xml)
+                        result("موافقة المشرف على الطلب", approved)
+                    else:
+                        result("موافقة المشرف على الطلب", False, "زرار قبول مش ظاهر")
+                else:
+                    result("موافقة المشرف على الطلب", False, "تاب الطلبات مش ظاهر")
+            else:
+                result("موافقة المشرف على الطلب", False, "كارت الدفعة مش ظاهر للمشرف")
+    else:
+        result("موافقة المشرف على الطلب", False, "متخطّى: مفيش كود")
+
+    # ---------- 4) الطالب بيدخل من غير كود + شات ----------
+    chat_b_sent = False
+    if approved:
+        home_b2 = open_app_as(email_b, "b2")
+        if home_b2 and open_dofaati("b2"):
+            xml = dump_xml()
+            inside = batch_name[:12] in xml
+            log("دفعاتي عند الطالب: %s | %s" % (shot(args.out, "E50_student_batches"), screen_labels(18)))
+            result("الطالب شاف الدفعة من غير ما يكتب الكود", inside)
+            card = find(xml, batch_name[:12])
+            if card:
+                tap(card["cx"], card["cy"])
+                time.sleep(3)
+                if tap_label("شات الدفعة"):
+                    time.sleep(3)
+                    log("شات الطالب: %s | %s" % (shot(args.out, "E51_student_chat"), screen_labels(18)))
+                    ok_msg = type_label("اكتب رسالة", "رسالة من الطالب ب", log) or type_at(0, "رسالة من الطالب ب", log)
+                    hide_keyboard()
+                    if ok_msg and tap_label("إرسال"):
+                        time.sleep(4)
+                        chat_b_sent = True
+                        log("بعد إرسال الطالب: %s" % shot(args.out, "E52_student_sent"))
+                    result("الطالب بعت رسالة في شات الدفعة", chat_b_sent)
+    else:
+        result("الطالب شاف الدفعة من غير ما يكتب الكود", False, "متخطّى: الموافقة ما تمتش")
+
+    # ---------- 5) المشرف يستقبل ويرد ----------
+    if chat_b_sent:
+        home_a3 = open_app_as(email_a, "a3")
+        if home_a3 and open_dofaati("a3"):
+            card = find(dump_xml(), batch_name[:12])
+            if card:
+                tap(card["cx"], card["cy"])
+                time.sleep(3)
+                if tap_label("شات الدفعة"):
+                    time.sleep(4)
+                    xml = dump_xml()
+                    log("شات المشرف: %s | %s" % (shot(args.out, "E60_admin_chat"), screen_labels(18)))
+                    got = "رسالة من الطالب" in xml
+                    result("المشرف استقبل رسالة الطالب", got)
+                    ok_msg = type_label("اكتب رسالة", "رد من المشرف أ", log) or type_at(0, "رد من المشرف أ", log)
+                    hide_keyboard()
+                    if ok_msg and tap_label("إرسال"):
+                        time.sleep(4)
+                        log("بعد رد المشرف: %s" % shot(args.out, "E61_admin_reply"))
+
+    # ---------- 6) الطالب يستقبل الرد + البحث بالاسم ----------
+    if chat_b_sent:
+        home_b3 = open_app_as(email_b, "b3")
+        if home_b3 and open_dofaati("b3"):
+            card = find(dump_xml(), batch_name[:12])
+            if card:
+                tap(card["cx"], card["cy"])
+                time.sleep(3)
+                if tap_label("شات الدفعة"):
+                    time.sleep(4)
+                    xml = dump_xml()
+                    log("شات الطالب تاني: %s | %s" % (shot(args.out, "E70_student_chat2"), screen_labels(18)))
+                    result("الطالب استقبل رد المشرف", "رد من المشرف" in xml)
+            # البحث بالاسم من دفعاتي
+            back()
+            back()
+            time.sleep(2)
+            ok_search = type_label("دور على دفعتك", batch_name.split()[2], log)
+            time.sleep(3)
+            xml = dump_xml()
+            log("نتيجة البحث: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
+            result("البحث بالاسم لاقى الدفعة", bool(ok_search) and batch_name[:8] in xml)
 
     log("آخر صورة: %s" % shot(args.out, "E99_last"))
+    log("======= الملخص =======")
+    for v in verdicts:
+        log(v)
     return 0
+
+
+def back():
+    sh("adb shell input keyevent 4", timeout=30)
+    time.sleep(1.2)
+
+
+def swipe_up(times=1):
+    for _ in range(times):
+        sh("adb shell input swipe 540 1600 540 700 300", timeout=60)
+        time.sleep(1.2)
 
 
 if __name__ == "__main__":
@@ -326,14 +488,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except SystemExit:
         raise
-    except Exception:
+    except Exception:  # noqa: BLE001
         err = traceback.format_exc()
         print(err, flush=True)
-        try:
-            os.makedirs("walk-scan-output", exist_ok=True)
-            shot("walk-scan-output", "E98_crash")
-            with open("walk-scan-output/walk_batches.log", "a", encoding="utf-8") as f:
-                f.write("CRASH\n" + err + "\n")
-        except Exception:
-            pass
-        raise SystemExit(1)
+        raise
