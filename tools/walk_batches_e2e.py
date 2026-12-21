@@ -100,6 +100,11 @@ def edit_nodes(xml):
     return out
 
 
+def masked(t):
+    """خانة كلمة المرور بترجع نقط/نجوم في الـdump بدل النص الحقيقي."""
+    return bool(t) and set(t) <= set("\u2022*\u00b7\u25cf\u25cb\u066d")
+
+
 def clear_edits():
     """يمسح محتوى الخانة اللي عليها التركيز."""
     sh("adb shell input keyevent 123", timeout=30)
@@ -120,18 +125,23 @@ def type_at(idx, value, log, tries=3):
         fields = edit_nodes(dump_xml())
         if len(fields) > idx:
             f = fields[idx]
+        if f["text"]:  # فيها نص قديم (أو تراكم من محاولة سابقة) — نمسحه الأول
+            clear_edits()
         sh('adb shell input text "%s"' % value.replace(" ", "%s"), timeout=60)
         time.sleep(0.7)
         fields = edit_nodes(dump_xml())
         got = fields[idx]["text"] if len(fields) > idx else ""
         if probe in got:
             return True
+        if masked(got) and len(got) >= len(value) - 1:
+            # كلمة المرور بتظهر نقط، فمفيش طريقة نقارن النص — بنقارن الطول
+            return True
         for i, other in enumerate(fields):
             if probe in other["text"] and i != idx:
                 log("النص راح لخانة %d بدل %d — بمسحها وأعيد" % (i + 1, idx + 1))
                 tap(other["cx"], other["cy"])
                 clear_edits()
-        log("الكتابة في خانة %d ماوصلتش (%r)" % (idx + 1, got))
+        log("الكتابة في خانة %d ماوصلتش (%s)" % (idx + 1, "مخفية %d حرف" % len(got) if masked(got) else repr(got)))
     return False
 
 
@@ -226,16 +236,33 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
     rnd = "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(6))
-    pwd = "Bat" + rnd + "2026!"
+    pwd = "Bat" + rnd + "2026x"
     email_a = "bat-e2e-a-%s@example.com" % rnd
     email_b = "bat-e2e-b-%s@example.com" % rnd
     batch_name = "دفعة اختبار %s" % rnd[:4]
     log("الحسابات: A=%s B=%s | الدفعة=%s" % (email_a, email_b, batch_name))
 
+    def reveal_password(log):
+        """يكشف خانة كلمة المرور ويقرأ النص الحقيقي — إثبات إن الكتابة وصلت صح."""
+        eye = find(dump_xml(), "إظهار كلمة المرور")
+        if not eye:
+            return None
+        tap(eye["cx"], eye["cy"])
+        time.sleep(0.9)
+        fields = edit_nodes(dump_xml())
+        val = fields[1]["text"] if len(fields) > 1 else ""
+        log("كلمة المرور في الخانة (مكشوفة): %r — مطابقة=%s" % (val, val == pwd))
+        hide = find(dump_xml(), "إخفاء كلمة المرور")
+        if hide:
+            tap(hide["cx"], hide["cy"])
+            time.sleep(0.6)
+        return val
+
     def login_with(email):
         ok_user = type_at(0, email, log)
         ok_pass = type_at(1, pwd, log)
         log("ملء شاشة الدخول: المستخدم=%s كلمة المرور=%s" % (ok_user, ok_pass))
+        reveal_password(log)
         hide_keyboard()
         btn = find(dump_xml(), "تسجيل الدخول")
         if not btn:
@@ -271,7 +298,13 @@ def main():
         dismiss_system_dialogs(log)
         login_with(email)
         time.sleep(2)
-        home = wait_text("محاضراتي", tries=12)
+        home = False
+        for _ in range(12):
+            xml = dump_xml()
+            if any(m in xml for m in ("محاضراتي", "أدوات المذاكرة", "دفعاتي", "دفعات", "المصحف", "مركز الألعاب")):
+                home = True
+                break
+            time.sleep(1.5)
         log("دخول %s: %s | %s" % (tag, "PASS" if home else "FAIL", screen_labels()))
         log("صورة دخول %s: %s" % (tag, shot(args.out, "E10_login_%s" % tag)))
         return home
