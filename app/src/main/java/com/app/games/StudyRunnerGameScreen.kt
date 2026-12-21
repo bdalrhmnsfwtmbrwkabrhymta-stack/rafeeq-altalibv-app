@@ -178,7 +178,14 @@ fun StudyRunnerGameScreen(
 
     // Core Gameplay State (keyed by stageNumber AND runSessionId so Retry resets 100% cleanly!)
     var isPaused by remember(stageNumber, runSessionId) { mutableStateOf(false) }
-    var hearts by remember(stageNumber, runSessionId) { mutableIntStateOf(3) }
+    // في نسخة الـdebug بس: لو فيه ملف debug_invincible في مجلد التطبيق، القلوب تبقى كتير
+    // عشان المشي الآلي على المحاكي يوصل لبوابة السؤال ويصوّرها. مفيش أي أثر في نسخة المستخدم.
+    val debugHearts = remember(stageNumber, runSessionId) {
+        val debuggable =
+            (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (debuggable && java.io.File(context.filesDir, "debug_invincible").exists()) 99 else 3
+    }
+    var hearts by remember(stageNumber, runSessionId) { mutableIntStateOf(debugHearts) }
     var currentLane by remember(stageNumber, runSessionId) { mutableIntStateOf(1) } // 0 = Left, 1 = Center, 2 = Right
 
     // True 60 FPS Kinematic Physics State (100% synced between visual & collision!)

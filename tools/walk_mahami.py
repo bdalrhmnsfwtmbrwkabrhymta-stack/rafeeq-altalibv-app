@@ -459,6 +459,8 @@ def main():
         log_labels(log)
         play = find(dump_xml(), "العب المرحلة") or find(dump_xml(), "ابدأ المرحلة")
         if play:
+            # قلوب كتير للمشي الآلي عشان يوصل لبوابة السؤال (ملف موجود في نسخة debug بس)
+            sh("adb shell run-as %s touch files/debug_invincible" % args.package, timeout=60)
             tap(play["cx"], play["cy"])
             time.sleep(9.0)
             log("المرحلة بدأت (البيلد المدمج): " + shot(args.out, "G3_stage"))
