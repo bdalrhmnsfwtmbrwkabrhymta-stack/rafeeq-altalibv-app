@@ -1,5 +1,7 @@
 package com.app.games.curriculum
 
+import kotlinx.coroutines.withTimeoutOrNull
+
 /**
  * تنسيق كامل: كيس مخزّن ← لو ناقص يولّد ← يتحقق ← فحص حتمي ← يخزّن ← يرجّع أسئلة المرحلة.
  * كل مسار فشل بيرجّع رسالة عربية واضحة وبديل (المخزون القديم أو وضع الاختبار العادي).
@@ -54,14 +56,20 @@ class UnitQuestionService(
             )
         }
 
-        val generated = generator.generate(
-            unit = unit,
-            scope = scope,
-            kind = kind,
-            band = band,
-            count = need + 2,
-            avoidPrompts = (used + cached.map { DeterministicQc.normalize(it.prompt) }).toList()
-        ).getOrElse { error ->
+        // سقف زمني للتوليد: لو النت بطيء أو مفيش مفتاح، بنكمّل بأسئلة نطاق الوحدة بدل ما الشاشة تفضل مستنية
+        val generated = withTimeoutOrNull(GENERATION_TIMEOUT_MS) {
+            generator.generate(
+                unit = unit,
+                scope = scope,
+                kind = kind,
+                band = band,
+                count = need + 2,
+                avoidPrompts = (used + cached.map { DeterministicQc.normalize(it.prompt) }).toList()
+            )
+        } ?: Result.failure(IllegalStateException("توليد الأسئلة أخد أكتر من ${GENERATION_TIMEOUT_MS / 1000} ثانية")).also {
+            android.util.Log.w("GamesQuestions", "generation timeout after ${GENERATION_TIMEOUT_MS}ms — بنكمّل بأسئلة نطاق الوحدة")
+        }
+        generated.getOrElse { error ->
             // مفيش شبكة/مفتاح؟ نبني أسئلة حتمية من نطاق الوحدة نفسه عشان الطالب يلعب فورًا.
             val offline = OfflineScopeQuestions.build(scope, kind, need)
             if (offline.size >= 3) {
@@ -114,4 +122,9 @@ class UnitQuestionService(
 
     private fun unused(pack: UnitPack, used: Set<String>): List<PackItem> =
         pack.items.filter { DeterministicQc.normalize(it.prompt) !in used }
+
+    companion object {
+        /** أقصى وقت نقعد فيه مستنيين الـAI قبل ما نرجع لأسئلة نطاق الوحدة. */
+        const val GENERATION_TIMEOUT_MS = 12_000L
+    }
 }

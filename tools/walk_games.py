@@ -106,7 +106,15 @@ def main():
         log("خلص مشي الألعاب")
         return
     tap(play["cx"], play["cy"])
-    time.sleep(9.0)
+    started = False
+    for _ in range(20):
+        time.sleep(2.0)
+        xml = dump_xml()
+        if "مسار الوحدة:" not in xml:
+            started = True
+            break
+    log("اللعبة بدأت: " + ("أيوه" if started else "لأ — لسه على مسار الوحدة"))
+    time.sleep(4.0)
     log("شاشة السؤال/اللعب: " + shot(args.out, "G03_stage_question"))
     labels()
 
