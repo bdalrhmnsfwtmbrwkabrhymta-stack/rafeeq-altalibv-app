@@ -1110,30 +1110,36 @@
        "units": [
         {
          "n": 1,
-         "title": "Inside the World of Care"
+         "title": "Inside the World of Care",
+         "id": "sec3_english_t1_u1"
         },
         {
          "n": 2,
-         "title": "The Power of Machines"
+         "title": "The Power of Machines",
+         "id": "sec3_english_t1_u2"
         },
         {
          "n": 3,
-         "title": "Protect Nature, Protect Future"
+         "title": "Protect Nature, Protect Future",
+         "id": "sec3_english_t1_u3"
         },
         {
          "n": 4,
-         "title": "Marine Life"
+         "title": "Marine Life",
+         "id": "sec3_english_t1_u4"
         },
         {
          "n": 5,
-         "title": "From Muscles to Mindset"
+         "title": "From Muscles to Mindset",
+         "id": "sec3_english_t1_u5"
         },
         {
          "n": 6,
-         "title": "Let’s Hang Out!"
+         "title": "Let’s Hang Out!",
+         "id": "sec3_english_t1_u6"
         }
        ],
-       "unitsSource": "moe-toc"
+       "unitsSource": "moe-scope-table"
       }
      ]
     },
