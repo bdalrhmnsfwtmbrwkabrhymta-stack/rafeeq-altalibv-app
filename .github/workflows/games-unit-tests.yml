@@ -37,6 +37,8 @@ jobs:
           code=$?
           echo "::notice::unit test exit=$code"
           grep -E "^e: |FAILED|BUILD " /tmp/ut.log | head -40 | while IFS= read -r l; do echo "::notice::UT $l"; done
+          grep -A 20 "What went wrong" /tmp/ut.log | head -30 | while IFS= read -r l; do echo "::notice::WW $l"; done
+          grep -E "tests completed|Tests run|[0-9]+ tests" /tmp/ut.log | head -10 | while IFS= read -r l; do echo "::notice::TR $l"; done
           tail -30 /tmp/ut.log | while IFS= read -r l; do echo "::notice::UTT $l"; done
           exit $code
       - name: Upload test reports

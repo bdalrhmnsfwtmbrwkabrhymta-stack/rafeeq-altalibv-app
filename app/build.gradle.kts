@@ -204,19 +204,3 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
 }
-
-// فرع stage/games-curriculum-questions بس: ملفات تست قديمة في com/example مش بتترجم على main
-// أصلًا (بتشاور على كلاسات اتشالت/اتغيرت) وبتوقف ترجمة كل الـunit tests، فمستثناة هنا
-// عشان تستات الألعاب تقدر تشتغل. مش جزء من الحزمة، وتتشیّل قبل أي دمج.
-kotlin {
-  sourceSets.getByName("test") {
-    kotlin.exclude(
-      "com/example/DownloadUpgradesUiAndQueueTest.kt",
-      "com/example/RafidEngineAndUiTest.kt",
-      "com/example/RouteAndDrawerNavigationTest.kt",
-      "com/example/ZajilPlaylistAndTikTokUiTest.kt",
-      "com/example/domain/ai/FahimAiEngineTest.kt",
-      "com/example/download/core/EngineUpdateManagerTest.kt"
-    )
-  }
-}
