@@ -437,22 +437,36 @@ def main():
         board_pocket = find(xml_now, "سبورة")
         log("جيب «سبورة» موجود في الشنطة: " + ("أيوه" if board_pocket else "لأ"))
 
-    # ١٠) بعد الدمج: مركز الألعاب ومسار الوحدة لازم يفتحوا من نفس البيلد
+    # ١٠) بعد الدمج: مركز الألعاب ومسار الوحدة والمرحلة من نفس البيلد
     sh("adb shell am force-stop %s" % args.package, timeout=90)
     time.sleep(1.5)
     sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO educational_games_hub" % args.package, timeout=60)
     time.sleep(6.0)
+    skip = find(dump_xml(), "تخطي للتجربة")
+    if skip:
+        log("شاشة الدخول ظاهرة قبل مركز الألعاب — بندوس «تخطي للتجربة»")
+        tap(skip["cx"], skip["cy"])
+        time.sleep(3.0)
+        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO educational_games_hub" % args.package, timeout=60)
+        time.sleep(6.0)
     log("مركز الألعاب (البيلد المدمج): " + shot(args.out, "G1_hub"))
+    log_labels(log)
     unit_path = find(dump_xml(), "مسار الوحدة")
     if unit_path:
         tap(unit_path["cx"], unit_path["cy"])
-        time.sleep(3.0)
+        time.sleep(3.5)
         log("مسار الوحدة (البيلد المدمج): " + shot(args.out, "G2_unit_path"))
+        log_labels(log)
         play = find(dump_xml(), "العب المرحلة") or find(dump_xml(), "ابدأ المرحلة")
         if play:
             tap(play["cx"], play["cy"])
             time.sleep(9.0)
             log("المرحلة بدأت (البيلد المدمج): " + shot(args.out, "G3_stage"))
+            log_labels(log)
+            # لقطات متتابعة عشان نلحق البوابات وهي قريبة ونراجع خط الاختيارات
+            for i in range(10):
+                time.sleep(1.5)
+                log("بوابة السؤال (لقطة %d): %s" % (i + 1, shot(args.out, "G5_gate_%d" % (i + 1))))
         else:
             log("مالقيتش زرار بدء المرحلة في مسار الوحدة")
     else:
