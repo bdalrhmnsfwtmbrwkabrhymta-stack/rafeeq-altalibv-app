@@ -17,6 +17,8 @@ data class UnitScope(
     val vocabulary: List<VocabItem> = emptyList(),
     val rules: List<RuleItem> = emptyList(),
     val facts: List<String> = emptyList(),
+    /** مقتطف من نص الوحدة نفسه (للمواد اللي ملهاش جدول مفردات/قواعد، زي العربي والعلوم). */
+    val textExcerpt: String = "",
     val sourceBook: String = "",
     val sourceYear: String = "",
     val reviewNeeded: Boolean = false
@@ -27,9 +29,12 @@ data class UnitScope(
         vocabulary.forEachIndexed { i, _ -> add("voc:$i") }
         rules.forEachIndexed { i, _ -> add("rule:$i") }
         facts.forEachIndexed { i, _ -> add("fact:$i") }
+        if (textExcerpt.isNotBlank()) add("text:0")
     }
 
-    fun isEmpty(): Boolean = vocabulary.isEmpty() && rules.isEmpty() && facts.isEmpty() && objectives.isEmpty()
+    fun isEmpty(): Boolean =
+        vocabulary.isEmpty() && rules.isEmpty() && facts.isEmpty() &&
+            objectives.isEmpty() && textExcerpt.isBlank()
 }
 
 @JsonClass(generateAdapter = true)

@@ -152,7 +152,42 @@ def parse_scope_tables(text):
     return out
 
 
-def build_scope(unit_no, title, scope_row, body_text):
+HEAD_EN = re.compile(r"\bUnit\s*(\d{1,2})\b", re.I)
+HEAD_AR = re.compile(r"الوحدة\s*(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|\d{1,2})")
+
+
+def extract_unit_excerpts(text, max_chars=6000):
+    """يقسّم نص الكتاب لصفحات، ويلقط بداية كل وحدة من عنوانها، ويرجّع مقتطف لكل وحدة.
+
+    يعتمد على عنوان الوحدة في أول الصفحة (أول 400 حرف)، وده اللي بيفصل الوحدات في كتب الوزارة
+    بغض النظر عن وجود جدول محتويات من عدمه.
+    """
+    pages = text.split("\f")
+    heads = []
+    for idx, page in enumerate(pages):
+        head = page.strip()[:400]
+        found = None
+        m = HEAD_AR.search(head)
+        if m:
+            key = m.group(1)
+            found = AR_ORD.get(key) or (int(key) if key.isdigit() else None)
+        if not found:
+            m = HEAD_EN.search(head)
+            if m:
+                found = int(m.group(1))
+        if found and (not heads or heads[-1][1] != found):
+            heads.append((idx, found))
+    excerpts = {}
+    for pos, (page_idx, n) in enumerate(heads):
+        end = heads[pos + 1][0] if pos + 1 < len(heads) else min(page_idx + 6, len(pages))
+        chunk = "\n".join(pages[page_idx:max(page_idx + 1, end)])
+        chunk = re.sub(r"\n{2,}", "\n", chunk).strip()
+        if len(chunk) > 120:
+            excerpts.setdefault(n, chunk[:max_chars])
+    return excerpts
+
+
+def build_scope(unit_no, title, scope_row, body_text, excerpt=""):
     vocab = []
     for term in (scope_row or {}).get("vocab", []):
         if term.lower() in body_text.lower():
@@ -163,6 +198,7 @@ def build_scope(unit_no, title, scope_row, body_text):
         "vocabulary": vocab,
         "rules": rules,
         "facts": [],
+        "textExcerpt": excerpt,
     }
 
 
@@ -205,7 +241,12 @@ def main():
 
     if args.selftest:
         text = open(args.selftest, encoding="utf-8").read()
-        print(json.dumps({"units": parse_units(text)[:8], "scope": parse_scope_tables(text)}, ensure_ascii=False, indent=1)[:3000])
+        ex = extract_unit_excerpts(text)
+        print(json.dumps({
+            "units": parse_units(text)[:8],
+            "scope": list(parse_scope_tables(text).items())[:2],
+            "excerpts": {k: v[:160] for k, v in list(ex.items())[:3]},
+        }, ensure_ascii=False, indent=1)[:3000])
         return
 
     index = json.load(open(INDEX, encoding="utf-8"))
@@ -229,16 +270,18 @@ def main():
         term = 1 if "الأول" in book["term"] else 2
         units = parse_units(text)
         scope_rows = parse_scope_tables(text)
+        excerpts = extract_unit_excerpts(text)
         unit_nodes = []
         for n, title in units:
             unit_id = f"{grade_id}_{subject_id.lower()}_t{term}_u{n}"
-            scope = build_scope(n, title, scope_rows.get(n), text)
+            scope = build_scope(n, title, scope_rows.get(n), text, excerpts.get(n, ""))
             if args.enrich and api_key and not scope["vocabulary"] and not scope["rules"]:
                 pass  # الكتب العربية: الأهداف/الحقائق بس، والنص الكامل مش متاح هنا
             scope_full = {
                 "unitId": unit_id, "gradeId": grade_id, "subjectId": subject_id, "term": term,
                 "title": title, "objectives": scope["objectives"], "vocabulary": scope["vocabulary"],
                 "rules": scope["rules"], "facts": scope["facts"],
+                "textExcerpt": scope.get("textExcerpt", ""),
                 "sourceBook": book["link"],
                 "sourceYear": book.get("sourceYear", "2026-2027"),
                 "reviewNeeded": bool(book.get("reviewNeeded", False)),

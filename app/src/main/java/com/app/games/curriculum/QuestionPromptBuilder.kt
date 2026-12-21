@@ -35,6 +35,10 @@ object QuestionPromptBuilder {
         }") }
         scope.rules.forEachIndexed { i, r -> appendLine("rule:$i — ${r.title}: ${r.body}") }
         scope.facts.forEachIndexed { i, f -> appendLine("fact:$i — $f") }
+        if (scope.textExcerpt.isNotBlank()) {
+            appendLine("text:0 — مقتطف من نص الوحدة:")
+            appendLine(scope.textExcerpt.take(2500))
+        }
         appendLine()
         appendLine("قواعد الطول: السؤال ≤ ${band.maxPromptWords} كلمة، كل اختيار ≤ ${band.maxOptionWords} كلمة.")
         appendLine("مزيج الصعوبة المطلوب: تذكّر ${(band.recallShare * 100).toInt()}%، فهم ${(band.understandShare * 100).toInt()}%، تطبيق ${(band.applyShare * 100).toInt()}%.")
@@ -64,6 +68,10 @@ object QuestionPromptBuilder {
         scope.vocabulary.forEachIndexed { i, v -> appendLine("voc:$i — ${v.term} = ${v.meaning}") }
         scope.rules.forEachIndexed { i, r -> appendLine("rule:$i — ${r.title}: ${r.body}") }
         scope.facts.forEachIndexed { i, f -> appendLine("fact:$i — $f") }
+        if (scope.textExcerpt.isNotBlank()) {
+            appendLine("text:0 — مقتطف من نص الوحدة:")
+            appendLine(scope.textExcerpt.take(2500))
+        }
         appendLine()
         appendLine("الأسئلة (مفتاح الإجابة مخفي عنك):")
         items.forEach { item ->

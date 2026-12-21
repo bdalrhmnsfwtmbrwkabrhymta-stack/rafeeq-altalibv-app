@@ -62,6 +62,9 @@ def scope_lines(scope, band):
         out.append(f"rule:{i} — {r['title']}: {r.get('body','')}")
     for i, f in enumerate(scope.get("facts", [])):
         out.append(f"fact:{i} — {f}")
+    if scope.get("textExcerpt"):
+        out.append("text:0 — مقتطف من نص الوحدة:")
+        out.append(scope["textExcerpt"][:2500])
     return out
 
 
@@ -175,6 +178,8 @@ def main():
                     refs |= {f"voc:{i}" for i in range(len(scope.get('vocabulary', [])))}
                     refs |= {f"rule:{i}" for i in range(len(scope.get('rules', [])))}
                     refs |= {f"fact:{i}" for i in range(len(scope.get('facts', [])))}
+                    if scope.get("textExcerpt"):
+                        refs.add("text:0")
                     for stage in STAGES:
                         prompt = build_prompt(unit, scope, stage, band)
                         stats["prompts"] += 1
