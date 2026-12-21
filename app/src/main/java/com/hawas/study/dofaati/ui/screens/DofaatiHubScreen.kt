@@ -238,9 +238,13 @@ fun DofaatiHubScreen(
     }
 
     val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
-    LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
+    // الطالب اللي طلبه لسه مستني موافقة: بنتابع حالة طلبه على دفعة الطلب نفسه، مش على
+    // الدفعة النشطة (اللي بتكون فاضية قبل الموافقة). من غير كده الموافقة كانت بتوصل
+    // للسيرفر والطالب ما بيعرفش بيها غير لو كتب الكود تاني.
+    val watchedRequestBatchId = activeBatch?.id ?: joinRequests.firstOrNull()?.batchId
+    LaunchedEffect(watchedRequestBatchId, viewModel.cloudSignedIn) {
         viewModel.watchPendingRequests(activeBatch?.id)
-        viewModel.watchMyRequestStatus(activeBatch?.id)
+        viewModel.watchMyRequestStatus(watchedRequestBatchId)
         viewModel.watchBatchImage(activeBatch?.id)
     }
     val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
