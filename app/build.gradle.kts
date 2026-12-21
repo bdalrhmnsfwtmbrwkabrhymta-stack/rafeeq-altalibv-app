@@ -23,6 +23,11 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+    // دخان الـCI بس: بيفتح «تخطي للتجربة» في نسخة release عشان الاختبار الآلي يوصل
+    // لمركز الألعاب. مش بيتفعّل في نسخة المستخدم (الـworkflow بتاع التسليم مش بيبعت الفلاج).
+    val ciSmoke = (project.findProperty("ciSmoke") as String?)?.toBoolean() ?: false
+    buildConfigField("boolean", "CI_SMOKE", ciSmoke.toString())
+
     ndk {
       // إثبات الجسر فقط: محاكي الـCI على x86_64، ومكتبة زاجِل بتتبني للاتنين.
       abiFilters += listOf("arm64-v8a", "x86_64")

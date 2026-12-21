@@ -117,3 +117,10 @@
 # فيطلع «Cannot create an instance of class …» في نسخة الـrelease (حصل مع مركز الألعاب).
 -keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
 -keep class * extends androidx.lifecycle.AndroidViewModel { <init>(...); }
+
+# استقرار أهم من الحجم: باكدج الألعاب والـViewModels كلها تتkeeper بالكامل.
+-keep class com.app.games.** { *; }
+-keep class * extends androidx.lifecycle.ViewModel { *; }
+-keep class * extends androidx.lifecycle.AndroidViewModel { *; }
+-keepnames class * extends androidx.lifecycle.ViewModel
+-keepnames class * extends androidx.lifecycle.AndroidViewModel

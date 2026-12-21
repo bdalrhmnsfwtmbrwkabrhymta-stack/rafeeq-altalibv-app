@@ -9,6 +9,26 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 /**
  * نقطة الدخول المستقلة لقسم «مركز الألعاب التعليمية» ولعبة «ركض المتفوقين» (com.app.games.*).
  */
+/**
+ * بنعمل الـViewModel بـfactory صريح بدل ما نسيبها للـdefault factory بالـreflection.
+ * الـreflection ده اللي كان بيقع في نسخة الـrelease («Cannot create an instance of class
+ * GamesHubViewModel») لأن الـconstructor مش بيتلاقى بعد R8.
+ */
+@Composable
+private fun gamesHubViewModel(): GamesHubViewModel {
+    val application = androidx.compose.ui.platform.LocalContext.current.applicationContext
+        as android.app.Application
+    val factory = androidx.compose.runtime.remember(application) {
+        object : androidx.lifecycle.ViewModelProvider.Factory {
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return GamesHubViewModel(application) as T
+            }
+        }
+    }
+    return androidx.lifecycle.viewmodel.compose.viewModel(factory = factory)
+}
+
 @Composable
 fun GamesHubNavigation(
     onNavigateBackToApp: () -> Unit,
@@ -17,7 +37,7 @@ fun GamesHubNavigation(
     onOpenClassicGames: () -> Unit = {},
     autoLaunch: com.app.games.curriculum.FahimGameLaunch? = null,
     onAutoLaunchConsumed: () -> Unit = {},
-    gamesViewModel: GamesHubViewModel = viewModel()
+    gamesViewModel: GamesHubViewModel = gamesHubViewModel()
 ) {
     // طلب من فهيم: «عايز ألعب الدرس الأول» → مسار الوحدة والمرحلة على طول
     LaunchedEffect(autoLaunch) {

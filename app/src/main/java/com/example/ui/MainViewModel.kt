@@ -2511,7 +2511,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * Creates no Firebase user and performs zero Firestore reads or writes.
      */
     fun enterDebugGuestMode() {
-        if (!com.example.BuildConfig.DEBUG) return
+        if (!com.example.BuildConfig.DEBUG && !com.example.BuildConfig.CI_SMOKE) return
         isAuthLoading.value = false
         authErrorMessage.value = null
         isGuestMode.value = true

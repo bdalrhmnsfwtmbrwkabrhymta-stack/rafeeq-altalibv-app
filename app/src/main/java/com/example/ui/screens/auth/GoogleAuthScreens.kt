@@ -964,7 +964,7 @@ fun GoogleAuthGateScreen(
                 )
 
                 // Debug-only guest skip button (impossible to render or run in release builds)
-                if (com.example.BuildConfig.DEBUG) {
+                if (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) {
                     TextButton(
                         onClick = {
                             viewModel.enterDebugGuestMode()

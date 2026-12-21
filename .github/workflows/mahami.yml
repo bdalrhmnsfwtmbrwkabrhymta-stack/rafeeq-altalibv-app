@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '827'
+      MUTAALIM_VERSION_CODE: '828'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '827'
+      MUTAALIM_VERSION_CODE: '828'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,7 +126,7 @@ jobs:
           KEY_PASSWORD: android
         run: |
           set +e
-          gradle :app:assembleRelease --no-daemon -q > /tmp/rel.log 2>&1
+          gradle :app:assembleRelease --no-daemon -q -PciSmoke=true > /tmp/rel.log 2>&1
           echo "::notice::release build exit=$?"
           tail -12 /tmp/rel.log | sed "s/^/::notice::REL /"
           ls -la app/build/outputs/apk/release/ || true
