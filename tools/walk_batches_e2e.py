@@ -122,6 +122,12 @@ def type_at(idx, value, log, tries=3):
         if len(fields) <= idx:
             log("عدد خانات الكتابة %d — مش لاقي خانة رقم %d" % (len(fields), idx + 1))
             return False
+        # الكيبورد المفتوح بيغطي الخانات اللي تحت، فبنقفله قبل ما ندوس على خانة جديدة
+        hide_keyboard()
+        fields = edit_nodes(dump_xml())
+        if len(fields) <= idx:
+            log("عدد خانات الكتابة %d — مش لاقي خانة رقم %d" % (len(fields), idx + 1))
+            return False
         f = fields[idx]
         tap(f["cx"], f["cy"])
         fields = edit_nodes(dump_xml())
@@ -140,9 +146,7 @@ def type_at(idx, value, log, tries=3):
             return True
         for i, other in enumerate(fields):
             if probe in other["text"] and i != idx:
-                log("النص راح لخانة %d بدل %d — بمسحها وأعيد" % (i + 1, idx + 1))
-                tap(other["cx"], other["cy"])
-                clear_edits()
+                log("النص راح لخانة %d بدل %d (بسيبها زي ما هي وأعيد)" % (i + 1, idx + 1))
         log("الكتابة في خانة %d ماوصلتش (%s)" % (idx + 1, "مخفية %d حرف" % len(got) if masked(got) else repr(got)))
     return False
 
