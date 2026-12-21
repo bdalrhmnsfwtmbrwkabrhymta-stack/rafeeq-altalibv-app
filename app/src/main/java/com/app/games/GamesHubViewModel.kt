@@ -506,8 +506,15 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
 
     /** يشغّل مرحلة من مسار الوحدة بأسئلة مبنية على نطاق الوحدة. */
     fun startUnitStage(unitId: String, stageIndex: Int) {
-        val unit = curriculumRepository.unitById(unitId) ?: return
+        val unit = curriculumRepository.unitById(unitId)
+        if (unit == null) {
+            android.util.Log.w("GamesQuestions", "startUnitStage: unit مش موجود unitId='$unitId' stage=$stageIndex")
+            _uiState.update { it.copy(statusBannerMessage = "الوحدة مش متاحة دلوقتي — افتح مسار الوحدة تاني.") }
+            return
+        }
+        android.util.Log.i("GamesQuestions", "startUnitStage unit=${unit.unitId} stage=$stageIndex")
         viewModelScope.launch {
+          try {
             _uiState.update { it.copy(isGeneratingQuestions = true, showPreGameSetupDialog = false) }
             val kind = StageKind.forIndex(stageIndex)
             val deck = questionService.deckFor(unit, kind)
@@ -542,6 +549,12 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                     activeRunQuestions = questions
                 )
             }
+          } catch (t: Throwable) {
+              android.util.Log.e("GamesQuestions", "startUnitStage failed: ${t.message}", t)
+              _uiState.update {
+                  it.copy(isGeneratingQuestions = false, statusBannerMessage = "حصل خطأ في تجهيز الأسئلة: ${t.message}")
+              }
+          }
         }
     }
 

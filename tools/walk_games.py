@@ -3,6 +3,7 @@
 ← التأكد إن النجوم اتسجلت في UnitProgressStore ← كارت اللعبة في فهيم."""
 import argparse
 import os
+import re
 import sys
 import time
 
@@ -16,6 +17,21 @@ SHEET_BUTTONS = (
 )
 HOME_MARKERS = ("أدوات المذاكرة", "مركز الألعاب", "دفعات", "المصحف")
 RESULT_MARKERS = ("أتممت المرحلة", "انتهت المحاولة", "البوابات ")
+BOUNDS = re.compile(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"")
+
+
+def find_edit(xml):
+    """خانة الكتابة الحقيقية (EditText) — مش نص فيه نفس الكلام."""
+    for tag in re.findall(r"<node[^>]*>", xml or ""):
+        if "EditText" not in tag:
+            continue
+        match = BOUNDS.search(tag)
+        if not match:
+            continue
+        x1, y1, x2, y2 = map(int, match.groups())
+        if x2 > x1 and y2 > y1:
+            return {"cx": (x1 + x2) // 2, "cy": (y1 + y2) // 2}
+    return None
 QUESTION_MARKERS = ("بوابة السؤال", "تحدي الزعيم")
 
 
@@ -105,15 +121,27 @@ def main():
         log("مالقيتش زرار «العب المرحلة»")
         log("خلص مشي الألعاب")
         return
-    tap(play["cx"], play["cy"])
     started = False
-    for _ in range(20):
-        time.sleep(2.0)
-        xml = dump_xml()
-        if "مسار الوحدة:" not in xml:
-            started = True
+    for attempt in range(1, 4):
+        node = find(dump_xml(), "العب المرحلة")
+        if node:
+            tap(node["cx"], node["cy"])
+        log("دوسة «العب المرحلة» رقم %d على (%s)" % (attempt, node["cx"] if node else "؟"))
+        for _ in range(12):
+            time.sleep(1.5)
+            xml = dump_xml()
+            if "مسار الوحدة:" not in xml:
+                started = True
+                break
+            if "بنجهّز" in xml:
+                log("شاشة بتجهّز الأسئلة ظاهرة — بنستنى")
+        if started:
             break
     log("اللعبة بدأت: " + ("أيوه" if started else "لأ — لسه على مسار الوحدة"))
+    if not started:
+        early_log = sh("adb logcat -d -s GamesQuestions", timeout=90)
+        for line in (early_log or "").splitlines()[-8:]:
+            log("لوج مبكر: " + line)
     time.sleep(4.0)
     log("شاشة السؤال/اللعب: " + shot(args.out, "G03_stage_question"))
     labels()
@@ -178,7 +206,7 @@ def main():
     dismiss_sheets(5)
     log("فهيم: " + shot(args.out, "G05_fahim"))
     labels()
-    field = find(dump_xml(), "اكتب سؤالك") or find(dump_xml(), "أي مادة دراسية")
+    field = find_edit(dump_xml())
     if field:
         tap(field["cx"], field["cy"])
         time.sleep(1.5)
