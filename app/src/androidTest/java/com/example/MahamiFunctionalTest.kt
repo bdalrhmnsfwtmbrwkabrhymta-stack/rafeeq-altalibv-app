@@ -183,4 +183,101 @@ class MahamiFunctionalTest {
         report("ALARM_TITLE=$alarmHabitTitle ALARM_TIME=$reminder")
         report("TEST>>> MahamiFunctionalTest end")
     }
+
+    /**
+     * «اكتب بالعامية»: التحليل نفسه + التسجيل الحقيقي في الداتابيز.
+     * بنستخدم تاريخ ثابت (الاتنين ٢١ ديسمبر ٢٠٢٦) عشان النتيجة تبقى قابلة للتكرار.
+     */
+    @Test
+    fun quickAddUnderstandsEgyptianArabic() = runBlocking {
+        report("TEST>>> quickAdd start")
+        val today = java.time.LocalDate.of(2026, 12, 21)
+        val now = java.time.LocalTime.of(6, 0)
+
+        val d1 = com.example.mahami.MahamiQuickParse.parse("ذاكر فيزيا بكرة ٨ المسا ومهم", today, now)
+        report(
+            if (d1.title == "ذاكر فيزيا" && d1.date == today.plusDays(1) && d1.hasTime &&
+                d1.hour == 20 && d1.priority == "HIGH" && d1.listName == "مذاكرة"
+            ) "PASS quick.parse1 title=${d1.title} date=${d1.date} time=${d1.hour}:${d1.minute} prio=${d1.priority} list=${d1.listName}"
+            else "FAIL quick.parse1 title=${d1.title} date=${d1.date} time=${d1.hour}:${d1.minute} prio=${d1.priority} list=${d1.listName}"
+        )
+
+        val d2 = com.example.mahami.MahamiQuickParse.parse("اشرب مياه كل يوم الساعة ١١", today, now)
+        report(
+            if (d2.title == "اشرب مياه" && d2.repeat == "DAILY" && d2.hasTime && d2.hour == 11 && d2.listName == "شخصي")
+                "PASS quick.parse2 title=${d2.title} repeat=${d2.repeat} time=${d2.hour}:${d2.minute} list=${d2.listName}"
+            else "FAIL quick.parse2 title=${d2.title} repeat=${d2.repeat} time=${d2.hour}:${d2.minute} list=${d2.listName}"
+        )
+
+        val d3 = com.example.mahami.MahamiQuickParse.parse("سلم البحث يوم الخميس", today, now)
+        report(
+            if (d3.title == "سلم البحث" && d3.date.dayOfWeek.value == 4 && d3.date.isAfter(today) &&
+                !d3.hasTime && d3.repeat == "NONE" && d3.listName == "مذاكرة"
+            ) "PASS quick.parse3 title=${d3.title} date=${d3.date} weekday=${d3.date.dayOfWeek} time=${d3.timeLabel()}"
+            else "FAIL quick.parse3 title=${d3.title} date=${d3.date} time=${d3.timeLabel()}"
+        )
+
+        val d4 = com.example.mahami.MahamiQuickParse.parse("مذاكرة رياضة كل اتنين وخميس ٥ العصر", today, now)
+        report(
+            if (d4.title == "مذاكرة رياضة" && d4.repeat == "CUSTOM" && d4.repeatDays == listOf(1, 4) &&
+                d4.hasTime && d4.hour == 17
+            ) "PASS quick.parse4 title=${d4.title} repeat=${d4.repeat} days=${d4.repeatDays} time=${d4.hour}:${d4.minute}"
+            else "FAIL quick.parse4 title=${d4.title} repeat=${d4.repeat} days=${d4.repeatDays} time=${d4.hour}:${d4.minute}"
+        )
+
+        val d5 = com.example.mahami.MahamiQuickParse.parse("بعد نص ساعة كلم الدكتور", today, now)
+        report(
+            if (d5.hasTime && d5.hour == 6 && d5.minute == 30 && d5.listName == "شخصي")
+                "PASS quick.parse5 title=${d5.title} time=${d5.hour}:${d5.minute}"
+            else "FAIL quick.parse5 title=${d5.title} time=${d5.hour}:${d5.minute}"
+        )
+
+        // ---------- تسجيل حقيقي: مهمة واحدة ----------
+        val vm = com.example.ui.MainViewModel(context.applicationContext as android.app.Application)
+        runCatching { db.taskDao().getAllActiveTasksList().filter { it.title == "سلم البحث" }.forEach { db.taskDao().deleteTask(it) } }
+        runCatching { db.taskDao().getAllActiveTasksList().filter { it.title == "مذاكرة رياضة" }.forEach { db.taskDao().deleteTask(it) } }
+
+        com.example.mahami.saveDraft(vm, context, d3)
+        var oneOff: TaskEntity? = null
+        for (i in 0 until 40) {
+            if (oneOff != null) break
+            Thread.sleep(150)
+            oneOff = db.taskDao().getAllActiveTasksList().firstOrNull { it.title == "سلم البحث" }
+        }
+        report(
+            if (oneOff != null && oneOff.dueDateMillis > 0 && oneOff.tag == "مذاكرة")
+                "PASS quick.saveTask title=${oneOff?.title} tag=${oneOff?.tag} due=${oneOff?.dueDateMillis}"
+            else "FAIL quick.saveTask"
+        )
+
+        // ---------- تسجيل حقيقي: عادة متكررة + مهمة متكررة + إعداد تنبيه ----------
+        val habitsBefore = db.habitDao().getAllHabitsList().size
+        com.example.mahami.saveDraft(vm, context, d4)
+        var habit: HabitEntity? = null
+        for (i in 0 until 40) {
+            if (habit != null) break
+            Thread.sleep(150)
+            habit = db.habitDao().getAllHabitsList().firstOrNull { it.title == "مذاكرة رياضة" }
+        }
+        val recurring = db.taskDao().getAllActiveTasksList().firstOrNull { it.title == "مذاكرة رياضة" && it.isRecurring }
+        report(
+            if (habit != null && habitsBefore >= 0 && recurring != null)
+                "PASS quick.saveHabit habitId=${habit?.id} recurringTask=${recurring?.id} freq=${recurring?.recurrenceFrequency}"
+            else "FAIL quick.saveHabit habit=${habit?.id} recurring=${recurring?.id}"
+        )
+
+        val prefsDir = File(context.applicationInfo.dataDir, "shared_prefs")
+        val alarmSaved = prefsDir.listFiles()?.any { f ->
+            runCatching { f.readText().contains("مذاكرة رياضة") }.getOrDefault(false)
+        } ?: false
+        report(if (alarmSaved) "PASS quick.alarmConfigSaved" else "FAIL quick.alarmConfigSaved")
+
+        // ---------- تنظيف: نشيل اللي التست ضافه ----------
+        runCatching {
+            habit?.let { db.habitDao().deleteHabit(it) }
+            recurring?.let { db.taskDao().deleteTask(it) }
+            oneOff?.let { db.taskDao().deleteTask(it) }
+        }
+        report("TEST>>> quickAdd end")
+    }
 }

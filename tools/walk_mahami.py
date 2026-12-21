@@ -38,6 +38,14 @@ PERMISSION_BUTTONS = (
 )
 
 
+def find_tab(xml, label):
+    """التاب في الشريط اللي فوق (مش شيبس القوايم اللي تحت)."""
+    for node in nodes(xml):
+        if node["label"].strip() == label and node["cy"] < 420:
+            return node
+    return None
+
+
 def find_exact(xml, label):
     """بندور على عنصر نصه بالظبط كذا (مش بيحتوي عليه)."""
     for node in nodes(xml):
@@ -223,7 +231,10 @@ def main():
         tap(habits_entry["cx"], habits_entry["cy"])
         time.sleep(2.2)
         log("عاداتي: " + shot(args.out, "M05_habits"))
-        preset = find_scrolling("ذاكر ساعة")
+        life = find_scrolling("حياة", tries=8)
+        if life:
+            log("قسم حياة: " + shot(args.out, "M05b_habits_life"))
+        preset = find_scrolling("ذاكر ساعة", tries=8)
         if preset:
             tap(preset["cx"], preset["cy"])
             time.sleep(1.6)
@@ -236,6 +247,48 @@ def main():
         back()
     else:
         log("مالقيتش مدخل عاداتي")
+
+    # 4ب) «اكتب بالعامية»: من زرار ✨ في مهامي
+    sparkle = find(dump_xml(), "✨")
+    if sparkle:
+        tap(sparkle["cx"], sparkle["cy"])
+        time.sleep(2.2)
+        log("اكتب بالعامية: " + shot(args.out, "Q01_quick_add"))
+        log_labels(log)
+        example = find(dump_xml(), "مذاكرة رياضة كل اتنين وخميس")
+        if example:
+            tap(example["cx"], example["cy"])
+            time.sleep(1.4)
+            log("الجملة اتكتبت: " + shot(args.out, "Q02_quick_filled"))
+        convert = find(dump_xml(), "قصصها مهام")
+        if convert:
+            tap(convert["cx"], convert["cy"])
+            time.sleep(2.0)
+            log("اللي فهمه التطبيق: " + shot(args.out, "Q03_quick_draft"))
+            log_labels(log)
+            save = find(dump_xml(), "سجلها")
+            if save:
+                tap(save["cx"], save["cy"])
+                time.sleep(2.6)
+                log("بعد التسجيل: " + shot(args.out, "Q04_quick_saved"))
+                log_labels(log)
+            else:
+                log("مالقيتش «سجلها»")
+        else:
+            log("مالقيتش «قصصها مهام»")
+    else:
+        log("مالقيتش زرار ✨")
+
+    # 4ج) رسالة كل تاب في مهامي
+    for label, name in (("النهارده", "today"), ("الأسبوع", "week"), ("متأخر", "late"), ("الكل", "all")):
+        tab_node = find_tab(dump_xml(), label)
+        if tab_node:
+            tap(tab_node["cx"], tab_node["cy"])
+            time.sleep(1.6)
+            log("تاب %s: %s" % (label, shot(args.out, "T_%s" % name)))
+        else:
+            log("مالقيتش تاب %s" % label)
+    log_labels(log)
 
     # 5) تقويمي
     calendar = find(dump_xml(), "تقويمي")

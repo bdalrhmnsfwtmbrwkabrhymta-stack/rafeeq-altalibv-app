@@ -55,6 +55,7 @@ fun MahamiSection(
     BackHandler {
         when (route) {
             "day" -> onNavigateBack()
+            "quickadd" -> route = "tasks"
             else -> route = "day"
         }
     }
@@ -65,7 +66,14 @@ fun MahamiSection(
             onBack = { route = "day" },
             onOpenHabits = { route = "habits" },
             onOpenCalendar = { route = "calendar" },
-            onOpenHelp = { showHelp = true }
+            onOpenHelp = { showHelp = true },
+            onOpenQuickAdd = { route = "quickadd" }
+        )
+        "quickadd" -> MahamiQuickAddScreen(
+            viewModel = viewModel,
+            onBack = { route = "tasks" },
+            onOpenHelp = { showHelp = true },
+            onSaved = { route = "tasks" }
         )
         "habits" -> MahamiHabitsScreen(
             viewModel = viewModel,

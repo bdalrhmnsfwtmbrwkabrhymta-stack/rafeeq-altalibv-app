@@ -100,9 +100,10 @@ val HabitCatalog = listOf(
         name = "حياة",
         emoji = "🏠",
         presets = listOf(
-            HabitPreset("رتب سريرك", "أول حاجة تكسبها في اليوم", "🛏️"),
-            HabitPreset("اقرا ١٠ صفحات", "قراية برة المنهج بتوسّع دماغك", "📕"),
-            HabitPreset("اتكلم مع أهلك", "دقايق بتفرق معاهم", "📞")
+            HabitPreset("اطمن على حد بتحبه", "دقايق بتفرق معاهم", "☎️"),
+            HabitPreset("رتب مكتبك", "مكتب مرتب بيسهّل المذاكرة", "🧹"),
+            HabitPreset("سجل مصروف النهارده", "تعرف فلوسك راحت فين", "💰"),
+            HabitPreset("حاسب نفسك", "راجع اللي ذاكرته قبل ما تنام", "📋")
         )
     )
 )
@@ -153,7 +154,7 @@ fun MahamiHabitsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Color(0xFFEAF1FE))
+                            .background(Color(0xFFEAF6EE))
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

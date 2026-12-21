@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,8 @@ fun MahamiTasksScreen(
     onBack: () -> Unit,
     onOpenHabits: () -> Unit,
     onOpenCalendar: () -> Unit,
-    onOpenHelp: () -> Unit
+    onOpenHelp: () -> Unit,
+    onOpenQuickAdd: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val tasks by viewModel.tasks.collectAsState()
@@ -167,7 +169,12 @@ fun MahamiTasksScreen(
                 if (filtered.isEmpty()) {
                     item {
                         MahamiEmptyState(
-                            title = if (tab == 0) "مافيش مهام النهارده" else "مافيش مهام هنا",
+                            title = when (tab) {
+                                0 -> "مافيش مهام النهارده"
+                                1 -> "أسبوعك فاضي"
+                                2 -> "مافيش حاجة متأخرة 🎉"
+                                else -> "ابدأ بأول مهمة"
+                            },
                             subtitle = "دوس + وضيف اللي في دماغك.",
                             emoji = "☑️"
                         )
@@ -236,7 +243,8 @@ fun MahamiTasksScreen(
                     .size(48.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color.White)
-                    .clickable { showSuggestions = true },
+                    .testTag("quick_add_fab")
+                    .clickable { onOpenQuickAdd() },
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = "✨", fontSize = 20.sp)
