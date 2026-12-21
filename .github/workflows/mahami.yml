@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '830'
+      MUTAALIM_VERSION_CODE: '831'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '830'
+      MUTAALIM_VERSION_CODE: '831'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,6 +103,18 @@ jobs:
           grep -E "^e: |FAILURE:" /tmp/at.log | head -15 | while IFS= read -r l; do echo "::error::ATB $l"; done
           tail -12 /tmp/at.log | while IFS= read -r l; do echo "::notice::ATB $l"; done
           exit 0
+      - name: Build the release APK for the smoke test
+        env:
+          KEYSTORE_PATH: ./debug.keystore
+          STORE_PASSWORD: android
+          KEY_ALIAS: androiddebugkey
+          KEY_PASSWORD: android
+        run: |
+          set +e
+          gradle :app:assembleRelease --no-daemon -q -PciSmoke=true > /tmp/rel.log 2>&1
+          echo "::notice::release build exit=$?"
+          tail -12 /tmp/rel.log | sed "s/^/::notice::REL /"
+          ls -la app/build/outputs/apk/release/ || true
       - name: Assert ViewModels survived R8
         run: |
           set -e
@@ -118,18 +130,6 @@ jobs:
             fi
           done
           exit $missing
-      - name: Build the release APK for the smoke test
-        env:
-          KEYSTORE_PATH: ./debug.keystore
-          STORE_PASSWORD: android
-          KEY_ALIAS: androiddebugkey
-          KEY_PASSWORD: android
-        run: |
-          set +e
-          gradle :app:assembleRelease --no-daemon -q -PciSmoke=true > /tmp/rel.log 2>&1
-          echo "::notice::release build exit=$?"
-          tail -12 /tmp/rel.log | sed "s/^/::notice::REL /"
-          ls -la app/build/outputs/apk/release/ || true
       - name: Set up the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
