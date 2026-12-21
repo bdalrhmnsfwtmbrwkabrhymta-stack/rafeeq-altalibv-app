@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -329,7 +330,11 @@ fun MahamiPrimaryButton(text: String, modifier: Modifier = Modifier, onClick: ()
 }
 
 @Composable
-fun MahamiEmptyState(title: String, subtitle: String, emoji: String = "☑️") {
+fun MahamiEmptyState(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.AddTask
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -341,7 +346,12 @@ fun MahamiEmptyState(title: String, subtitle: String, emoji: String = "☑️") 
                 .background(MahamiColors.Lavender),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = emoji, fontSize = 34.sp)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MahamiColors.Primary,
+                modifier = Modifier.size(38.dp)
+            )
         }
         Spacer(Modifier.height(14.dp))
         Text(

@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,6 +52,7 @@ import java.time.LocalDate
 
 private val TABS = listOf("النهارده", "الأسبوع", "متأخر", "الكل")
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MahamiTasksScreen(
     viewModel: MainViewModel,
@@ -135,12 +138,13 @@ fun MahamiTasksScreen(
                 }
             }
 
-            // القوايم
-            Row(
+            // القوايم — بتلف لسطر تاني بدل ما تتقص في سكرول أفقي
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 MahamiChip(
@@ -189,11 +193,10 @@ fun MahamiTasksScreen(
                             title = when (tab) {
                                 0 -> "مافيش مهام النهارده"
                                 1 -> "أسبوعك فاضي"
-                                2 -> "مافيش حاجة متأخرة 🎉"
+                                2 -> "مافيش حاجة متأخرة"
                                 else -> "ابدأ بأول مهمة"
                             },
                             subtitle = "دوس + وضيف اللي في دماغك.",
-                            emoji = "☑️"
                         )
                     }
                 } else {

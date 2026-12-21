@@ -697,7 +697,9 @@ fun MainAppContent(
                     val isStudyToolsRoute = currentRoute == "study_tools" || currentRoute.startsWith("study_") && currentRoute != "study_schedule_ai"
                     val isFullScreenPdfRoute = currentRoute == "pdf_studio" || currentRoute == "documents" || currentRoute == "calculator" || currentRoute == "educational_games_hub" || currentRoute == "shantaty" || currentRoute == "book_trainer" || isStudyToolsRoute || (isMushafFullScreen && (currentRoute == "quran" || currentRoute == "quran_audio")) || (isDofaatiFullScreen && (currentRoute == "dofaati" || currentRoute == "dofaat"))
                     val isImeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-                    val showMainNav = currentRoute in com.example.ui.navigation.AppRouteRegistry.mainNavRoutes && !isFullScreenPdfRoute
+                    // جوه قسم «مهام» مفيش شريط تنقل سفلي زي مرجع المستخدم — الرجوع من سهم الهيدر
+                    val isMahamiSection = currentRoute == "tasks"
+                    val showMainNav = currentRoute in com.example.ui.navigation.AppRouteRegistry.mainNavRoutes && !isFullScreenPdfRoute && !isMahamiSection
                     val showBottomBar = showMainNav && !isLandscape && !((currentRoute == "afkar_mutallim" || currentRoute == "exam_simulator" || currentRoute == "exam") && isImeOpen)
                     Scaffold(
                         containerColor = MaterialTheme.colorScheme.background,
