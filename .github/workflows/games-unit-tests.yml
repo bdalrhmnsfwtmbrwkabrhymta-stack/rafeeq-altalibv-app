@@ -20,6 +20,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
+      - name: Build curriculum assets from the official books index
+        continue-on-error: true
+        run: |
+          set +e
+          python3 tools/build_curriculum.py --out app/src/main/assets/curriculum > /tmp/bc.log 2>&1
+          code=$?
+          echo "::notice::build_curriculum exit=$code"
+          tail -20 /tmp/bc.log | while IFS= read -r l; do echo "::notice::BC $l"; done
+          git status --short app/src/main/assets/curriculum | head -10 | while IFS= read -r l; do echo "::notice::BCD $l"; done
+          exit 0
       - name: Unit tests (curriculum)
         run: |
           set +e

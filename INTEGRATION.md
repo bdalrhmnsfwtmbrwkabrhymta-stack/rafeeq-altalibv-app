@@ -28,6 +28,7 @@ tools/build_curriculum.py      بناء الخريطة والنطاقات من �
 tools/qa_games.py              اختبار جودة التوليد لكل صف
 tools/curriculum/books_index.json   ١٥١ كتاب رسمي (صف/ترم/مادة/رابط)
 docs/adr/0005-curriculum-grounded-games.md
+docs/curriculum-coverage.md   حالة كل كتاب في الفحص المبدئي (معاينات) — يوضح اللي محتاج نص كامل في CI
 ```
 
 ## ٢) جرادل

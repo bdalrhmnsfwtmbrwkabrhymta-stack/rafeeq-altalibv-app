@@ -162,6 +162,17 @@ def extract_unit_excerpts(text, max_chars=6000):
     يعتمد على عنوان الوحدة في أول الصفحة (أول 400 حرف)، وده اللي بيفصل الوحدات في كتب الوزارة
     بغض النظر عن وجود جدول محتويات من عدمه.
     """
+    if "\f" not in text:
+        # بعض المصادر بترجع نص بدون فواصل صفحات: نقص من موضع عنوان الوحدة.
+        flat = {}
+        for m in re.finditer(r"(?:الوحدة\s*(الأولى|الثانية|الثالثة|الرابعة|الخامسة|السادسة|السابعة|الثامنة|التاسعة|العاشرة|\d{1,2}))|(?:\bUnit\s*(\d{1,2})\b)", text):
+            key = m.group(1) or m.group(2)
+            n = AR_ORD.get(key) or (int(key) if str(key).isdigit() else None)
+            if n and n not in flat:
+                chunk = text[m.start(): m.start() + max_chars]
+                if len(chunk) > 120:
+                    flat[n] = chunk
+        return flat
     pages = text.split("\f")
     heads = []
     for idx, page in enumerate(pages):
