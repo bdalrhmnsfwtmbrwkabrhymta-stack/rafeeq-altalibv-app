@@ -301,7 +301,7 @@ def main():
 
     def finish_onboarding(who):
         """بعد أول دخول: استكمال البيانات (اسم/موبايل/مرحلة/صف) وبعدها تنبيه تأكيد الإيميل."""
-        for _ in range(5):
+        for _ in range(8):
             xml = dump_xml()
             if any(m in xml for m in HOME_MARKERS):
                 return True
@@ -352,11 +352,19 @@ def main():
                 time.sleep(5)
                 dismiss_system_dialogs(log)
                 continue
-            if tap_exact("تخطي"):
-                log("دست تخطي (%s)" % who)
-                time.sleep(2)
+            # أي شاشة ترحيب/أذونات تانية: ندوس زرار التخطي أو المتابعة اللي فيها
+            skipped = False
+            for lab in ("تخطي الآن والمتابعة", "تخطي الآن", "ليس الآن", "تخطي",
+                        "متابعة", "ابدأ الآن", "ابدأ", "حسنًا", "تم"):
+                if tap_exact(lab):
+                    log("دست «%s» في شاشة ترحيب (%s)" % (lab, who))
+                    time.sleep(3)
+                    skipped = True
+                    break
+            if skipped:
                 continue
             log("شاشة غير متوقعة بعد الدخول (%s): %s" % (who, screen_labels(22)))
+            log("صورة الشاشة غير المتوقعة: %s" % shot(args.out, "E16_unknown_%s" % who))
             time.sleep(2)
         return False
 
