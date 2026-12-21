@@ -41,7 +41,7 @@ PERMISSION_BUTTONS = (
 def find_tab(xml, label):
     """التاب في الشريط اللي فوق (مش شيبس القوايم اللي تحت)."""
     for node in nodes(xml):
-        if node["label"].strip() == label and node["cy"] < 420:
+        if node["label"].strip() == label and node["cy"] < 620:
             return node
     return None
 
@@ -248,7 +248,27 @@ def main():
     else:
         log("مالقيتش مدخل عاداتي")
 
-    # 4أ) شيت إضافة مهمة
+    # 4أ) ندخل «مهامي» من كارت «كل المهام» في «يومي»
+    tasks_card = find(dump_xml(), "كل المهام")
+    if tasks_card:
+        tap(tasks_card["cx"], tasks_card["cy"])
+        time.sleep(2.2)
+    else:
+        log("مالقيتش كارت «كل المهام» في يومي")
+        log_labels(log)
+
+    # 4ب) رسالة كل تاب في مهامي (قبل ما نضيف أي مهمة، عشان تبان فاضية)
+    for label, name in (("النهارده", "today"), ("الأسبوع", "week"), ("متأخر", "late"), ("الكل", "all")):
+        tab_node = find_tab(dump_xml(), label)
+        if tab_node:
+            tap(tab_node["cx"], tab_node["cy"])
+            time.sleep(1.6)
+            log("تاب %s: %s" % (label, shot(args.out, "T_%s" % name)))
+        else:
+            log("مالقيتش تاب %s" % label)
+    log_labels(log)
+
+    # 4ج) شيت إضافة مهمة
     plus = None
     for node in nodes(dump_xml()):
         if node["label"].strip() == "+" and node["cy"] > 1400:
@@ -265,10 +285,11 @@ def main():
             time.sleep(1.4)
             log("شيت الإضافة بتفاصيل: " + shot(args.out, "A02_add_sheet_details"))
         back()
+        time.sleep(1.2)
     else:
         log("مالقيتش زرار + في مهامي")
 
-    # 4ب) «اكتب بالعامية»: من زرار ✨ في مهامي
+    # 4د) «اكتب بالعامية»: من زرار ✨ في مهامي
     sparkle = find(dump_xml(), "✨")
     if sparkle:
         tap(sparkle["cx"], sparkle["cy"])
@@ -298,17 +319,8 @@ def main():
             log("مالقيتش «قصصها مهام»")
     else:
         log("مالقيتش زرار ✨")
-
-    # 4ج) رسالة كل تاب في مهامي
-    for label, name in (("النهارده", "today"), ("الأسبوع", "week"), ("متأخر", "late"), ("الكل", "all")):
-        tab_node = find_tab(dump_xml(), label)
-        if tab_node:
-            tap(tab_node["cx"], tab_node["cy"])
-            time.sleep(1.6)
-            log("تاب %s: %s" % (label, shot(args.out, "T_%s" % name)))
-        else:
-            log("مالقيتش تاب %s" % label)
-    log_labels(log)
+    back()
+    time.sleep(1.2)
 
     # 5) تقويمي
     calendar = find(dump_xml(), "تقويمي")
