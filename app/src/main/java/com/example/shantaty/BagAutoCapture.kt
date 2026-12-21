@@ -58,28 +58,68 @@ object BagAutoCapture {
     /**
      * حفظ صورة الشاشة الحالية كملف في الشنطة — للسبورات اللي بترسم على الكانفس
      * (مفيش ملف جاهز نسحبه، فبنلتقط اللي على الشاشة). لازم تتنادى من الـmain thread.
+     *
+     * بنستخدم PixelCopy الأول (ده اللي بياخد اللي مرسوم فعلًا على الشاشة)، ولو مش
+     * متاح أو فشل بنرجع لرسم الـdecorView على كانفس. النتيجة بترجع في onResult.
      */
     fun captureScreen(
         context: Context,
         title: String,
         type: BagPocketType = BagPocketType.BOARD,
-        summary: String = ""
-    ): BagItem? = runCatching {
-        val activity = context.findActivity() ?: return@runCatching null
-        val view = activity.window.decorView
-        if (view.width <= 0 || view.height <= 0) return@runCatching null
-        val bitmap = android.graphics.Bitmap.createBitmap(
-            view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888
-        )
-        view.draw(android.graphics.Canvas(bitmap))
-        val dir = ShantatyRepository.getFilesDir(context)
-        val file = File(dir, "${safeName(title)}_${stamp()}.png")
-        FileOutputStream(file).use {
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        summary: String = "",
+        onResult: ((BagItem?) -> Unit)? = null
+    ) {
+        val activity = context.findActivity()
+        if (activity == null) {
+            onResult?.invoke(null)
+            return
         }
-        bitmap.recycle()
-        ShantatyRepository.addAppGeneratedFile(context, title, file, type, summary)
-    }.getOrNull()
+        val view = activity.window.decorView
+        if (view.width <= 0 || view.height <= 0) {
+            onResult?.invoke(null)
+            return
+        }
+        val bitmap = runCatching {
+            android.graphics.Bitmap.createBitmap(
+                view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888
+            )
+        }.getOrNull()
+        if (bitmap == null) {
+            onResult?.invoke(null)
+            return
+        }
+        val finish: (android.graphics.Bitmap) -> Unit = { bmp ->
+            val item = runCatching {
+                val dir = ShantatyRepository.getFilesDir(context)
+                val file = File(dir, "${safeName(title)}_${stamp()}.png")
+                FileOutputStream(file).use {
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                ShantatyRepository.addAppGeneratedFile(context, title, file, type, summary)
+            }.getOrNull()
+            if (!bmp.isRecycled) bmp.recycle()
+            onResult?.invoke(item)
+        }
+        val drawFallback: () -> Unit = {
+            runCatching { view.draw(android.graphics.Canvas(bitmap)) }
+            finish(bitmap)
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val requested = runCatching {
+                android.view.PixelCopy.request(
+                    activity.window,
+                    bitmap,
+                    { result ->
+                        if (result == android.view.PixelCopy.SUCCESS) finish(bitmap) else drawFallback()
+                    },
+                    android.os.Handler(android.os.Looper.getMainLooper())
+                )
+            }.isSuccess
+            if (!requested) drawFallback()
+        } else {
+            drawFallback()
+        }
+    }
 
     private fun Context.findActivity(): android.app.Activity? {
         var current: android.content.Context? = this

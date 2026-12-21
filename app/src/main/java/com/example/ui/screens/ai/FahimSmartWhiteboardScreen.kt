@@ -452,16 +452,17 @@ fun FahimSmartWhiteboardScreen(
 
                 IconButton(
                     onClick = {
-                        val saved = com.example.shantaty.BagAutoCapture.captureScreen(
+                        com.example.shantaty.BagAutoCapture.captureScreen(
                             context = context,
                             title = "سبورة فهيم",
                             summary = "سبورة فهيم الذكية — صورة"
-                        )
-                        Toast.makeText(
-                            context,
-                            if (saved != null) "السبورة اتحفظت في «الشنطة بتاعتي» ✓" else "مقدرتش أحفظ السبورة",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        ) { saved ->
+                            Toast.makeText(
+                                context,
+                                if (saved != null) "السبورة اتحفظت في «الشنطة بتاعتي» ✓" else "مقدرتش أحفظ السبورة",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     },
                     modifier = Modifier
                         .size(44.dp)

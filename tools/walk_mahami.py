@@ -5,6 +5,7 @@
 
 import argparse
 import os
+import subprocess
 import sys
 import time
 
@@ -110,6 +111,66 @@ def ensure_home(package, log, tries=24):
         if find(xml_now, "فهيم") or find(xml_now, "رتب مهام يومك") or find(xml_now, "شنطة كل مادة"):
             return True
         time.sleep(1.5)
+    return False
+
+
+def adb_bytes(argv, timeout=120):
+    try:
+        return subprocess.run(["adb"] + argv, capture_output=True, timeout=timeout).stdout
+    except Exception:
+        return b""
+
+
+def pull_board_file(package, out, log):
+    """بينزّل آخر صورة اتحفظت في مجلد التطبيق عشان تتراجع بالعين."""
+    listing = adb_bytes(
+        ["shell", "run-as", package, "sh", "-c",
+         "find files -type f -name '*.png' | head -20"], timeout=90
+    ).decode("utf-8", "replace")
+    paths = [line.strip() for line in listing.splitlines() if line.strip().endswith(".png")]
+    if not paths:
+        log("مالقيتش صور محفوظة في مجلد التطبيق")
+        return "لأ"
+    newest = sorted(paths)[-1]
+    raw = adb_bytes(["exec-out", "run-as", package, "cat", newest], timeout=120)
+    target = os.path.join(out, "S04_board_file.png")
+    with open(target, "wb") as fh:
+        fh.write(raw)
+    log("الصورة اللي اتحفظت: %s (%d بايت) → S04_board_file.png" % (newest, len(raw)))
+    return "أيوه" if len(raw) > 5000 else "لأ"
+
+
+def open_whiteboard(package, log):
+    """بيفتح سبورة فهيم من المسار المباشر، ولو مش ظهرت بيجرب شيبس شاشة فهيم."""
+    for _ in range(2):
+        sh("adb shell am force-stop %s" % package, timeout=90)
+        time.sleep(1.5)
+        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO fahim_whiteboard" % package, timeout=60)
+        time.sleep(6.0)
+        skip = find(dump_xml(), "تخطي للتجربة")
+        if skip:
+            log("شاشة الدخول ظاهرة — بندوس «تخطي للتجربة»")
+            tap(skip["cx"], skip["cy"])
+            time.sleep(3.0)
+            sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO fahim_whiteboard" % package, timeout=60)
+            time.sleep(6.0)
+        if find(dump_xml(), "حفظ السبورة في الشنطة"):
+            log("السبورة فتحت على طول من NAVIGATE_TO fahim_whiteboard")
+            return True
+        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % package, timeout=60)
+        time.sleep(5.0)
+        skip = find(dump_xml(), "تخطي للتجربة")
+        if skip:
+            tap(skip["cx"], skip["cy"])
+            time.sleep(2.5)
+        for label in ("افتح سبورة الشرح خطوة بخطوة", "سبورة فهيم", "السبورة"):
+            node = find(dump_xml(), label)
+            if node:
+                log("بندوس على: " + label)
+                tap(node["cx"], node["cy"])
+                time.sleep(4.0)
+                if find(dump_xml(), "حفظ السبورة في الشنطة"):
+                    return True
     return False
 
 
@@ -346,34 +407,17 @@ def main():
             log("الشنطة تحت: " + shot(args.out, "M12_bag_scrolled"))
 
     # 9) سبورة فهيم → تتحفظ في «الشنطة بتاعتي» (جيب سبورة)
-    sh("adb shell am force-stop %s" % args.package, timeout=90)
-    time.sleep(1.5)
-    launch(args.package)
-    # بعد force-stop بتظهر شاشة الدخول تاني — لازم نعديها قبل ما نفتح فهيم
-    ensure_home(args.package, log)
-    sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % args.package, timeout=60)
-    time.sleep(6.0)
-    if find(dump_xml(), "تخطي للتجربة"):
-        tap(find(dump_xml(), "تخطي للتجربة")["cx"], find(dump_xml(), "تخطي للتجربة")["cy"])
-        time.sleep(3.0)
-        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % args.package, timeout=60)
-        time.sleep(6.0)
-    board = None
-    for label in ("افتح سبورة الشرح خطوة بخطوة", "سبورة فهيم", "السبورة"):
-        board = find(dump_xml(), label)
-        if board:
-            log("بندوس على: " + label)
-            tap(board["cx"], board["cy"])
-            time.sleep(4.0)
-            break
+    opened = open_whiteboard(args.package, log)
+    log("سبورة فهيم فتحت: " + ("أيوه" if opened else "لأ"))
     log("سبورة فهيم: " + shot(args.out, "S01_fahim_board"))
     log_labels(log)
     save = find(dump_xml(), "حفظ السبورة في الشنطة") or find(dump_xml(), "حفظ السبورة")
     if save:
         tap(save["cx"], save["cy"])
-        time.sleep(3.0)
+        time.sleep(3.5)
         log("بعد الحفظ: " + shot(args.out, "S02_board_saved"))
         log_labels(log)
+        log("ملف السبورة على الجهاز: " + pull_board_file(args.package, args.out, log))
     else:
         log("مالقيتش زرار حفظ السبورة")
 
@@ -384,7 +428,14 @@ def main():
     if ensure_home(args.package, log) and open_from_home("شنطة كل مادة", "bag_card_after_board"):
         log("الشنطة بعد حفظ السبورة: " + shot(args.out, "S03_bag_board"))
         log_labels(log)
-        board_pocket = find(dump_xml(), "سبورة")
+        xml_now = dump_xml()
+        if "1 سبورة" in xml_now:
+            log("عدّاد السبور في الشنطة: 1 سبورة")
+        elif "0 سبورة" in xml_now:
+            log("عدّاد السبور في الشنطة: 0 سبورة")
+        else:
+            log("عدّاد السبور في الشنطة: مش ظاهر")
+        board_pocket = find(xml_now, "سبورة")
         log("جيب «سبورة» موجود في الشنطة: " + ("أيوه" if board_pocket else "لأ"))
 
     log("خلص المشي")
