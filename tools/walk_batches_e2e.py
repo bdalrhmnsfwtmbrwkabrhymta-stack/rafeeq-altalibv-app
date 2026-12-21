@@ -392,12 +392,14 @@ def main():
         return home
 
     def open_dofaati(tag):
-        n = find(dump_xml(), "دفعاتي")
+        xml = dump_xml()
+        # الشاشة الرئيسية فيها تاب سفلي اسمه «دفعات»، وشاشة الدفعات عنوانها «دفعاتي»
+        n = find(xml, "دفعاتي") or find(xml, "دفعات")
         if not n:
-            swipe_up(2)
-            n = find(dump_xml(), "دفعاتي")
+            swipe_up(1)
+            n = find(dump_xml(), "دفعاتي") or find(dump_xml(), "دفعات")
         if not n:
-            log("مالقيتش تبويب دفعاتي (%s) — %s" % (tag, screen_labels()))
+            log("مالقيتش تبويب دفعات (%s) — %s" % (tag, screen_labels()))
             return False
         tap(n["cx"], n["cy"])
         time.sleep(3)
