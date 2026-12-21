@@ -218,9 +218,16 @@ def main():
         log("فهيم «%s» — الرد: %s" % (prompt, shot(args.out, name + "_reply")))
         labels(16)
         landed = ""
+        burst_done = False
         for _ in range(12):
             time.sleep(2.0)
             xml = dump_xml()
+            if not burst_done and any(m in xml for m in QUESTION_MARKERS):
+                burst_done = True
+                for i in range(5):
+                    log("بوابة السؤال (لقطة %d): %s" % (i + 1, shot(args.out, "G05_gate_%d" % (i + 1))))
+                    time.sleep(0.9)
+                xml = dump_xml()
             if "مسار الوحدة:" in xml:
                 landed = "مسار الوحدة"
                 break
