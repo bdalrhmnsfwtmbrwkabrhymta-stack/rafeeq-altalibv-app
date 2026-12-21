@@ -52,7 +52,7 @@ class QuestionPackStore(context: Context) {
             val f = File(File(root, unitId), "used_prompts.txt")
             val old = if (f.exists()) f.readLines().toMutableSet() else mutableSetOf()
             old += prompts.map { DeterministicQc.normalize(it) }
-            f.writeText(old.takeLast(400).joinToString("\n"))
+            f.writeText(old.toList().takeLast(400).joinToString("\n"))
         }
     }
 

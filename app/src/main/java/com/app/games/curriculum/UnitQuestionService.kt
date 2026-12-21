@@ -38,7 +38,7 @@ class UnitQuestionService(
                 message = "محتوى الوحدة لسه بيتجهز. جرّب وحدة تانية أو استخدم وضع الاختبار العادي."
             )
         }
-        val band = GradeBands.forGrade(unit.gradeId, unit.subjectId)
+        val band = GradeBand.forGrade(unit.gradeId, unit.subjectId)
         val used = store.usedPrompts(unit.unitId)
         val need = kind.questionCount
 
