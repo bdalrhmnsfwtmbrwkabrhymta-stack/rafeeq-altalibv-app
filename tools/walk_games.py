@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""مشي وظيفي على قسم الألعاب: مركز الألعاب ← مسار الوحدة ← مرحلة نلعبها فعليًا لحد النتيجة
+"""مشي وظيفي على قسم الألعاب: مركز الألعاب ← مسار الوحدة ← مرحلة نلعبها فعلًا لحد النتيجة
 ← التأكد إن النجوم اتسجلت في UnitProgressStore ← كارت اللعبة في فهيم."""
 import argparse
 import os
@@ -9,15 +9,21 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from walk_dofaati import DEFAULT_PACKAGE, dump_xml, find, sh, shot, tap  # noqa: E402
 
-SUMMARY_MARKERS = ("إعادة المحاولة", "الانتقال للمرحلة")
-QUESTION_MARKERS = ("بوابة السؤال", "استعد لتحدي الزعيم")
+SHEET_BUTTONS = (
+    "تخطي للتجربة", "متابعة كضيف", "الدخول كضيف", "تخطي", "التالي",
+    "تحديد الموقع الآن", "أثناء استخدام التطبيق", "السماح", "ليس الآن", "إغلاق", "متابعة",
+    "While using the app", "Allow", "OK",
+)
+HOME_MARKERS = ("أدوات المذاكرة", "مركز الألعاب", "دفعات", "المصحف")
+RESULT_MARKERS = ("أتممت المرحلة", "انتهت المحاولة", "البوابات ")
+QUESTION_MARKERS = ("بوابة السؤال", "تحدي الزعيم")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="walk-games-output")
     ap.add_argument("--package", default=DEFAULT_PACKAGE)
-    ap.add_argument("--play-seconds", type=int, default=150)
+    ap.add_argument("--play-seconds", type=int, default=170)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     log_path = os.path.join(args.out, "walk_games.log")
@@ -27,12 +33,7 @@ def main():
         with open(log_path, "a", encoding="utf-8") as handle:
             handle.write(message + "\n")
 
-    def open_route(route):
-        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s"
-           % (args.package, route), timeout=60)
-        time.sleep(5.0)
-
-    def labels(limit=18):
+    def labels(limit=14):
         xml = dump_xml()
         seen = []
         for line in xml.split('text="'):
@@ -42,81 +43,120 @@ def main():
             if len(seen) >= limit:
                 break
         log("نصوص الشاشة: " + " | ".join(seen))
+        return xml
 
-    def has_any(xml, markers):
-        return any(m in xml for m in markers)
+    def dismiss_sheets(tries=12):
+        """بنقفل شاشة الدخول/الشيتات اللي بتطلع أول مرة (الدخول كضيف)."""
+        for _ in range(tries):
+            xml = dump_xml()
+            if any(m in xml for m in HOME_MARKERS) and "تسجيل الدخول" not in xml:
+                return True
+            pressed = False
+            for label in SHEET_BUTTONS:
+                node = find(xml, label)
+                if node:
+                    log("بنقفل شاشة: %s" % label)
+                    tap(node["cx"], node["cy"])
+                    time.sleep(1.4)
+                    pressed = True
+                    break
+            if not pressed:
+                time.sleep(2.0)
+        return False
 
     sh("adb shell pm grant %s android.permission.POST_NOTIFICATIONS" % args.package, timeout=60)
-
-    # ١) مركز الألعاب
-    open_route("educational_games_hub")
-    log("مركز الألعاب: " + shot(args.out, "G01_hub"))
-    labels()
-
-    # ٢) مسار الوحدة
-    fab = find(dump_xml(), "مسار الوحدة")
-    if not fab:
-        log("مالقيتش زرار «مسار الوحدة»")
+    sh("adb shell am force-stop %s" % args.package, timeout=90)
+    time.sleep(1.5)
+    sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % args.package, timeout=90)
+    time.sleep(8.0)
+    if not dismiss_sheets():
+        log("مش عارفين نعدي شاشة الدخول/الشيتات")
+        log("نصوص الشاشة: " + dump_xml()[:400])
         log("خلص مشي الألعاب")
         return
+
+    # ١) مركز الألعاب
+    sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO educational_games_hub"
+       % args.package, timeout=60)
+    time.sleep(6.0)
+    dismiss_sheets(6)
+    xml = labels()
+    log("مركز الألعاب: " + shot(args.out, "G01_hub"))
+    fab = find(xml, "مسار الوحدة") or find(dump_xml(), "مسار الوحدة")
+    if not fab:
+        log("مالقيتش زرار «مسار الوحدة» في مركز الألعاب")
+        log("خلص مشي الألعاب")
+        return
+
+    # ٢) مسار الوحدة
     tap(fab["cx"], fab["cy"])
     time.sleep(3.0)
     log("مسار الوحدة: " + shot(args.out, "G02_unit_path"))
     labels()
 
-    # ٣) نبدأ المرحلة
-    play = find(dump_xml(), "العب المرحلة")
+    # ٣) نبدأ المرحلة (بنستنى تجهيز الأسئلة)
+    play = None
+    for _ in range(20):
+        play = find(dump_xml(), "العب المرحلة")
+        if play:
+            break
+        time.sleep(2.0)
     if not play:
         log("مالقيتش زرار «العب المرحلة»")
         log("خلص مشي الألعاب")
         return
     tap(play["cx"], play["cy"])
-    time.sleep(10.0)
+    time.sleep(9.0)
     log("شاشة السؤال/اللعب: " + shot(args.out, "G03_stage_question"))
     labels()
 
     # ٤) نلعب فعلًا: مناورة + قفز + إجابة البوابات لحد ما النتيجة تظهر
     deadline = time.time() + args.play_seconds
     step = 0
-    answered = 0
+    gates_seen = 0
     result_shown = False
     while time.time() < deadline:
         xml = dump_xml()
-        if has_any(xml, SUMMARY_MARKERS):
+        if any(m in xml for m in RESULT_MARKERS):
             result_shown = True
             break
-        if has_any(xml, QUESTION_MARKERS):
-            # نجاوب على أول اختيار (المسار الشمال) وبعدها نكمل
-            sh("adb shell input tap 180 1300", timeout=30)
-            answered += 1
-        elif step % 3 == 0:
+        if any(m in xml for m in QUESTION_MARKERS):
+            gates_seen += 1
+            lane_x = (180, 540, 900)[gates_seen % 3]
+            if gates_seen == 1:
+                log("سؤال ظهر — صورة السؤال والاختيارات: " + shot(args.out, "G03b_question_options"))
+            sh("adb shell input tap %d 1300" % lane_x, timeout=30)
+        elif step % 4 == 0:
             sh("adb shell input tap 900 1350", timeout=30)
-        elif step % 3 == 1:
+        elif step % 4 == 1:
             sh("adb shell input tap 180 1350", timeout=30)
+        elif step % 4 == 2:
+            sh("adb shell input swipe 540 1600 540 950 130", timeout=30)
         else:
-            sh("adb shell input swipe 540 1600 540 900 140", timeout=30)
+            sh("adb shell input swipe 300 1400 900 1400 130", timeout=30)
         step += 1
-        time.sleep(1.2)
+        time.sleep(1.0)
 
-    log("عدد محاولات إجابة البوابات: %d" % answered)
+    log("بوابات ظهرت أثناء الجولة: %d" % gates_seen)
     if result_shown:
         time.sleep(2.0)
         log("شاشة النتيجة: " + shot(args.out, "G04_result"))
-        labels()
+        labels(20)
     else:
-        log("المرحلة ما خلصتش في الوقت المحدد — صور الشاشة الحالية: " + shot(args.out, "G04_result_timeout"))
+        log("المرحلة ما خلصتش في الوقت المحدد — الشاشة الحالية: " + shot(args.out, "G04_result_timeout"))
+        labels(10)
 
     # ٥) دليل التسجيل في UnitProgressStore
     files = sh("adb shell run-as %s ls files/curriculum_progress" % args.package, timeout=60)
-    log("ملفات التقدم: " + files.strip().replace("\n", " , ")[:400])
+    log("ملفات التقدم: " + (files or "").strip().replace("\n", " , ")[:400])
     first = ""
-    for line in files.splitlines():
+    for line in (files or "").splitlines():
         if line.strip().endswith(".json"):
             first = line.strip()
             break
     if first:
         content = sh("adb shell run-as %s cat files/curriculum_progress/%s" % (args.package, first), timeout=60)
-        log("محتوى %s: %s" % (first, content.strip()[:500]))
+        log("محتوى %s: %s" % (first, (content or "").strip()[:500]))
         with open(os.path.join(args.out, "unit_progress.json"), "w", encoding="utf-8") as handle:
             handle.write(content or "")
     else:
@@ -125,18 +165,21 @@ def main():
     # ٦) كارت اللعبة في فهيم
     sh("adb shell am force-stop %s" % args.package, timeout=90)
     time.sleep(2.0)
-    open_route("ai")
+    sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % args.package, timeout=60)
+    time.sleep(7.0)
+    dismiss_sheets(5)
     log("فهيم: " + shot(args.out, "G05_fahim"))
-    field = find(dump_xml(), "اسأل فهيم") or find(dump_xml(), "اكتب")
+    labels()
+    field = find(dump_xml(), "فهيم") or find(dump_xml(), "اكتب")
     if field:
         tap(field["cx"], field["cy"])
         time.sleep(1.2)
         sh("adb shell input text play", timeout=60)
         time.sleep(1.0)
         sh("adb shell input keyevent 66", timeout=60)
-        time.sleep(6.0)
+        time.sleep(8.0)
         log("كارت اللعبة في فهيم: " + shot(args.out, "G06_fahim_card"))
-        labels()
+        labels(20)
     else:
         log("مالقيتش خانة كتابة فهيم")
 
@@ -144,7 +187,7 @@ def main():
     questions_log = sh("adb logcat -d -s GamesQuestions", timeout=90)
     with open(os.path.join(args.out, "games_questions_log.txt"), "w", encoding="utf-8") as handle:
         handle.write(questions_log or "")
-    tail = questions_log.strip().splitlines()[-1] if questions_log.strip() else "فاضي"
+    tail = (questions_log or "").strip().splitlines()[-1] if (questions_log or "").strip() else "فاضي"
     log("لوج مسار الأسئلة: " + tail)
     log("خلص مشي الألعاب")
 
