@@ -1635,6 +1635,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             fahimMessages.value = fahimMessages.value + userMessage
             isFahimLoading.value = true
 
+            // «عايز ألعب» → كارت جولة من مسار الوحدة بدل رد نصي (من غير أي شبكة).
+            val playIntent = listOf("عايز ألعب", "عايز العب", "العب", "ألعب", "لعبة", "جولة")
+                .any { trimmed.contains(it) }
+            if (playIntent && imageBytesBase64.isNullOrBlank()) {
+                val cardAdded = runCatching {
+                    val repo = com.app.games.curriculum.CurriculumRepository(getApplication<android.app.Application>())
+                    val unit = repo.grades().asSequence()
+                        .flatMap { g -> repo.subjects(g.id).asSequence().flatMap { sub -> repo.units(g.id, sub.id).asSequence() } }
+                        .firstOrNull() ?: return@runCatching false
+                    val card = com.app.games.curriculum.FahimGameCard(
+                        unitId = unit.unitId,
+                        subjectTitle = unit.subjectTitle,
+                        unitTitle = unit.title,
+                        gradeTitle = unit.gradeTitle,
+                        nextStageIndex = 1,
+                        nextStageTitle = "تمهيد ومفردات",
+                        reasonAr = "دي أول وحدة جاهزة في منهجك"
+                    )
+                    fahimMessages.value = fahimMessages.value + com.example.domain.ai.FahimChatMessage(
+                        isUser = false,
+                        text = "تمام! جهزتلك جولة من منهجك 👇",
+                        gameCard = card
+                    )
+                    true
+                }.getOrDefault(false)
+                if (cardAdded) {
+                    isFahimLoading.value = false
+                    soundManager.playSuccess()
+                    return@launch
+                }
+            }
+
             try {
                 val activeSubjectsSummary = subjects.value.take(6).joinToString("، ") { it.name }
                 val pendingTasksSummary = tasks.value.filter { !it.isCompleted }.take(5).joinToString("، ") { it.title }

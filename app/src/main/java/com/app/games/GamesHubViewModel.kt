@@ -441,6 +441,14 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** يفتح أول وحدة متاحة في الخريطة (مدخل سريع لمسار الوحدة). */
+    fun openFirstUnitPath() {
+        val unit = curriculumRepository.grades().asSequence()
+            .flatMap { g -> curriculumRepository.subjects(g.id).asSequence().flatMap { s -> curriculumRepository.units(g.id, s.id).asSequence() } }
+            .firstOrNull()
+        if (unit != null) openUnitPath(unit.unitId)
+    }
+
     /** يفتح شاشة مسار الوحدة. */
     fun openUnitPath(unitId: String) {
         val unit = curriculumRepository.unitById(unitId)

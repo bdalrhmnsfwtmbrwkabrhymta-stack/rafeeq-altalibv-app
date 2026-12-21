@@ -172,6 +172,20 @@ fun GamesCenterScreen(
                     onOpenMap = { activeTab = GamesHubTab.MAP }
                 )
             },
+            floatingActionButton = {
+                androidx.compose.material3.ExtendedFloatingActionButton(
+                    onClick = { viewModel.openFirstUnitPath() },
+                    containerColor = RoyalBlue,
+                    contentColor = Color.White,
+                    modifier = Modifier.testTag("games_unit_path_fab")
+                ) {
+                    Text(
+                        text = "مسار الوحدة",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+            },
             bottomBar = {
                 NavigationBar(
                     containerColor = Color.White,
