@@ -411,14 +411,45 @@ def main():
             time.sleep(2)
         return False
 
-    def open_app_as(email, tag):
-        """بيمسح بيانات التطبيق ويدخل بالحساب المطلوب ويرجع للرئيسية."""
-        sh("adb shell pm clear %s" % args.package, timeout=90)
-        start_app(args.package)
-        for _ in range(15):
-            if find(dump_xml(), "تسجيل الدخول") or find(dump_xml(), "كلمة المرور"):
+    def ensure_login_screen():
+        """يوصّلنا لشاشة الدخول بالخروج من الحساب من القائمة الجانبية.
+
+        مهم: مش بنمسح بيانات التطبيق، لأن الدفعات بتتخزن محليًا (Room) والتطبيق
+        ما عندوش مسار بيعيد تحميلها من السحابة بعد مسح البيانات (باج حقيقي).
+        """
+        for _ in range(4):
+            xml = dump_xml()
+            if find(xml, "تسجيل الدخول") or find(xml, "كلمة المرور"):
+                return True
+            if find(xml, "القائمة الجانبية") or find(xml, "الرئيسية"):
                 break
-            time.sleep(2)
+            back()
+        if not (tap_label("القائمة الجانبية", log) or tap_label("القائمة", log)):
+            log("مالقيتش القائمة الجانبية — %s" % screen_labels(12))
+            return False
+        time.sleep(1.8)
+        if not tap_first(("تسجيل الخروج",)):
+            log("مالقيتش «تسجيل الخروج» في القائمة — %s" % screen_labels(14))
+            back()
+            return False
+        time.sleep(4)
+        dismiss_system_dialogs(log)
+        tap_first(("تأكيد", "خروج", "نعم", "موافق"))
+        time.sleep(3)
+        ok = bool(find(dump_xml(), "تسجيل الدخول"))
+        log("الخروج من الحساب: %s" % ("PASS" if ok else "FAIL"))
+        return ok
+
+    def open_app_as(email, tag):
+        """يدخل بالحساب المطلوب: خروج من الحساب الحالي (من غير مسح البيانات)."""
+        if not ensure_login_screen():
+            log("الخروج ما نجحش — بمسح بيانات التطبيق (ده بيمسح الدفعات المحلية)")
+            sh("adb shell pm clear %s" % args.package, timeout=90)
+            start_app(args.package)
+            for _ in range(15):
+                if find(dump_xml(), "تسجيل الدخول") or find(dump_xml(), "كلمة المرور"):
+                    break
+                time.sleep(2)
         dismiss_system_dialogs(log)
         login_with(email)
         time.sleep(2)
