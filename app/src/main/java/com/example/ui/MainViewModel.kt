@@ -1636,7 +1636,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isFahimLoading.value = true
 
             // «عايز ألعب» → كارت جولة من مسار الوحدة بدل رد نصي (من غير أي شبكة).
-            val playIntent = listOf("عايز ألعب", "عايز العب", "العب", "ألعب", "لعبة", "جولة")
+            val playIntent = listOf("عايز ألعب", "عايز العب", "العب", "ألعب", "لعبة", "جولة", "play", "game", "لعب")
                 .any { trimmed.contains(it) }
             if (playIntent && imageBytesBase64.isNullOrBlank()) {
                 val cardAdded = runCatching {
