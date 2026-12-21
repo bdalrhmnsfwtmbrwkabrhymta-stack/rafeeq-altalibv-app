@@ -185,6 +185,56 @@ object FahimPlayIntent {
         }
     }
 
+    /**
+     * رقم الوحدة/الفصل/الدرس بعد كلمة مفتاحية — بيرجّع **آخر** ذكر في الجملة.
+     * كده «الفصل الثالث… الفصل الأول قصدي» تتحل على «الأول» (تصحيح الطالب نفسه).
+     */
+    private fun lastNumberAfter(clean: String, markers: List<String>): Int? {
+        var found: Int? = null
+        var bestIndex = -1
+        for (marker in markers) {
+            val key = normalize(marker)
+            var index = clean.indexOf(key)
+            while (index >= 0) {
+                val tail = clean.substring(index + key.length).trim()
+                val words = tail.split(" ").filter { it.isNotBlank() }.take(3)
+                for (word in words) {
+                    val value = ORDINALS_NORMALIZED[word]
+                    if (value != null) {
+                        if (index > bestIndex) {
+                            bestIndex = index
+                            found = value
+                        }
+                        break
+                    }
+                }
+                index = clean.indexOf(key, index + 1)
+            }
+        }
+        return found
+    }
+
+    /** «ثالثة ثانوي» / «تالتة ثانوي» / «الثالث الثانوي» → الصف من نفس الكلام. */
+    private fun gradeFromText(clean: String, repo: CurriculumRepository): GradeNode? {
+        val grades = repo.grades()
+        for ((gradeId, keywords) in GRADE_KEYWORDS) {
+            if (keywords.any { clean.contains(normalize(it)) }) {
+                grades.firstOrNull { it.id.equals(gradeId, ignoreCase = true) }?.let { return it }
+            }
+        }
+        if (clean.contains("ثانوي") || clean.contains("ثانوى")) {
+            val order = lastNumberAfter(clean, listOf("ثانوي", "ثانوى"))
+            val mapped = when (order) {
+                1 -> "sec1"
+                2 -> "sec2"
+                3 -> "sec3"
+                else -> null
+            }
+            if (mapped != null) grades.firstOrNull { it.id.equals(mapped, ignoreCase = true) }?.let { return it }
+        }
+        return null
+    }
+
     private fun keywordsFor(subjectId: String): List<String> =
         SUBJECT_KEYWORDS[subjectId.uppercase()].orEmpty()
 
