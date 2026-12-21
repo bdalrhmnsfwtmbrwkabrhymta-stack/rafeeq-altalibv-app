@@ -1593,7 +1593,13 @@ fun StudyRunnerGameScreen(
                                     textAlign = TextAlign.Center,
                                     lineHeight = 19.sp,
                                     maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    // النص الإنجليزي بيتكتب من الشمال لليمين عشان النقطة متطلعش في الأول
+                                    style = androidx.compose.ui.text.TextStyle(
+                                        textDirection = if (activeGateQuestion.prompt.any { it in 'a'..'z' || it in 'A'..'Z' })
+                                            androidx.compose.ui.text.style.TextDirection.Ltr
+                                        else androidx.compose.ui.text.style.TextDirection.Rtl
+                                    )
                                 )
                             }
                         }
@@ -1973,7 +1979,7 @@ private fun StageResultOverlayCard(
         Card(
             shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(2.5.dp, if (summary.victory) Color(0xFFF59E0B) else Color(0xFFEF4444)),
+            border = BorderStroke(1.5.dp, if (summary.victory) Color(0xFFF59E0B) else Color(0xFFE2E8F0)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(22.dp)
@@ -2009,8 +2015,8 @@ private fun StageResultOverlayCard(
 
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = if (summary.victory) Color(0xFFFEF3C7) else Color(0xFFFEF2F2),
-                    border = BorderStroke(1.dp, if (summary.victory) Color(0xFFFCD34D) else Color(0xFFFCA5A5)),
+                    color = if (summary.victory) Color(0xFFFEF3C7) else Color(0xFFF8FAFC),
+                    border = BorderStroke(1.dp, if (summary.victory) Color(0xFFFCD34D) else Color(0xFFE2E8F0)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
