@@ -186,7 +186,6 @@ internal fun cleanQuestionText(raw: String): String {
         .replace("\u200E", "")
         .replace("\u200B", "")
         .replace("**", "")
-        .replace("__", "")
         .replace("`", "")
         .replace("##", "")
         .replace(Regex("[ \t\u00A0]+"), " ")
