@@ -1,9 +1,7 @@
 package com.app.games.curriculum
 
-import com.squareup.moshi.JsonClass
 
 /** كارت اللعبة اللي فهيم بيعرضه في الشات لما الطالب يقول «عايز ألعب النهاردة». */
-@JsonClass(generateAdapter = true)
 data class FahimGameCard(
     val unitId: String = "",
     val subjectTitle: String = "",

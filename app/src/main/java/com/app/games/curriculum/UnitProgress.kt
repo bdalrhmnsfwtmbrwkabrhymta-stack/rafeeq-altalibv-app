@@ -1,9 +1,7 @@
 package com.app.games.curriculum
 
-import com.squareup.moshi.JsonClass
 
 /** تقدم الطالب في وحدة: نجوم كل مرحلة + إتقان كل مهارة + أفضل نتيجة. */
-@JsonClass(generateAdapter = true)
 data class UnitProgress(
     val unitId: String,
     val stars: Map<String, Int> = emptyMap(),        // "1".."6" -> 0..3

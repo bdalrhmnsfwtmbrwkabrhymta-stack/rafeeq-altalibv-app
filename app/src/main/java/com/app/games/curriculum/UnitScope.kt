@@ -1,12 +1,10 @@
 package com.app.games.curriculum
 
-import com.squareup.moshi.JsonClass
 
 /**
  * نطاق الوحدة المشتق من كتاب الوزارة: مفردات + قواعد/مفاهيم + حقائق + أهداف.
  * هذا هو المصدر الوحيد لتوليد الأسئلة، وأي سؤال لا يستند إلى عنصر منه يُرفض.
  */
-@JsonClass(generateAdapter = true)
 data class UnitScope(
     val unitId: String,
     val gradeId: String = "",
@@ -39,8 +37,6 @@ data class UnitScope(
             objectives.isEmpty() && textExcerpt.isBlank()
 }
 
-@JsonClass(generateAdapter = true)
 data class VocabItem(val term: String = "", val meaning: String = "")
 
-@JsonClass(generateAdapter = true)
 data class RuleItem(val title: String = "", val body: String = "")
