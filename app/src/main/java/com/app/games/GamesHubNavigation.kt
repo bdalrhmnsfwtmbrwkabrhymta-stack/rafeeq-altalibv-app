@@ -20,7 +20,19 @@ fun GamesHubNavigation(
     val uiState by gamesViewModel.uiState.collectAsStateWithLifecycle()
 
     val activeStage = uiState.activeRunStageNumber
-    if (activeStage != null) {
+    val unitProgress by gamesViewModel.unitProgress.collectAsStateWithLifecycle()
+    if (uiState.unitPathVisible) {
+        com.app.games.curriculum.UnitPathScreen(
+            unitTitle = uiState.unitTitle,
+            subjectTitle = uiState.unitSubjectTitle,
+            gradeTitle = uiState.unitGradeTitle,
+            progress = unitProgress,
+            isPreparing = uiState.isGeneratingQuestions,
+            preparingMessage = uiState.statusBannerMessage,
+            onPlayStage = { stage -> gamesViewModel.startUnitStage(uiState.unitId.orEmpty(), stage) },
+            onBack = gamesViewModel::closeUnitPath
+        )
+    } else if (activeStage != null) {
         androidx.compose.runtime.key(activeStage, uiState.activeRunSessionId) {
             StudyRunnerGameScreen(
                 stageNumber = activeStage,

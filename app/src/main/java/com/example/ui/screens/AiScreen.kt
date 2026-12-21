@@ -1218,6 +1218,7 @@ fun AiScreen(
                 items(fahimMessages, key = { it.id }) { msg ->
                     FahimMessageBubble(
                         message = msg,
+                        onOpenGames = { onNavigate("games") },
                         tutorName = tutorName,
                         isSpeaking = speakingMessageId == msg.id,
                         onCopy = { textToCopy ->
@@ -1676,7 +1677,8 @@ private fun FahimMessageBubble(
     onRetry: (String) -> Unit,
     onAnswerCheckQuestion: (String) -> Unit,
     onAddTableToSchedule: (FahimStudyTableData) -> Unit,
-    onOpenTasks: () -> Unit
+    onOpenTasks: () -> Unit,
+    onOpenGames: () -> Unit = {}
 ) {
     if (message.isUser) {
         Row(
@@ -1741,6 +1743,14 @@ private fun FahimMessageBubble(
 
             message.mindMap?.let { mm ->
                 FahimMindMapCanvas(mindMap = mm)
+            }
+
+            message.gameCard?.let { card ->
+                com.app.games.curriculum.FahimGameCardView(
+                    card = card,
+                    onStart = onOpenGames,
+                    onOtherUnit = onOpenGames
+                )
             }
 
             message.studyTable?.let { tbl ->

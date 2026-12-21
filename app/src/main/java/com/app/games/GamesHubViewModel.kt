@@ -6,11 +6,19 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.preferences.UserPreferencesRepository
+import com.app.games.curriculum.CurriculumGameBridge
+import com.app.games.curriculum.CurriculumRepository
+import com.app.games.curriculum.QuestionPackStore
+import com.app.games.curriculum.StageKind
+import com.app.games.curriculum.UnitProgress
+import com.app.games.curriculum.UnitProgressStore
+import com.app.games.curriculum.UnitQuestionService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,7 +41,16 @@ data class GamesHubUiState(
     val showPreGameSetupDialog: Boolean = false,
     val pendingStageToStart: Int = 1,
     val deepSeekApiKey: String = "",
-    val studentAge: Int = 17
+    val studentAge: Int = 17,
+    // مسار الوحدات (المرحلة ب)
+    val gradeId: String = "sec3",
+    val subjectId: String = "PHYSICS",
+    val unitId: String? = null,
+    val unitTitle: String = "",
+    val unitSubjectTitle: String = "",
+    val unitGradeTitle: String = "",
+    val stageIndex: Int = 1,
+    val unitPathVisible: Boolean = false
 )
 
 class GamesHubViewModel(application: Application) : AndroidViewModel(application) {
@@ -51,6 +68,15 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<GamesHubUiState> = _uiState.asStateFlow()
 
     private val askedPromptHistory = mutableSetOf<String>()
+
+    private val curriculumRepository = CurriculumRepository(application)
+    private val questionStore = QuestionPackStore(application)
+    private val questionService = UnitQuestionService(curriculumRepository, questionStore)
+    private val progressStore = UnitProgressStore(application)
+
+    val unitProgress: StateFlow<UnitProgress> = uiState
+        .map { progressStore.load(it.unitId ?: "") }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UnitProgress(""))
 
     init {
         viewModelScope.launch {
@@ -376,6 +402,18 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             _uiState.update { it.copy(selectedStageNumber = newlyUnlocked) }
         }
 
+        val currentUnitId = _uiState.value.unitId
+        if (!currentUnitId.isNullOrBlank()) {
+            progressStore.recordRun(
+                unitId = currentUnitId,
+                stageIndex = stageNumber,
+                victory = victory,
+                correct = correctAnswers,
+                wrong = wrongAnswers,
+                score = score
+            )
+        }
+
         return RunSummaryResult(
             stageNumber = stageNumber,
             victory = victory,
@@ -390,6 +428,70 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             chestNameAr = spec.chestNameAr,
             bonusPowerUpGranted = if (victory) spec.bonusPowerUp else null
         )
+    }
+
+    /** يحمّل وحدات صف/مادة من خريطة المنهج. */
+    fun loadCurriculum(gradeId: String, subjectId: String) {
+        _uiState.update {
+            it.copy(
+                gradeId = gradeId,
+                subjectId = subjectId,
+                unitId = curriculumRepository.units(gradeId, subjectId).firstOrNull()?.unitId
+            )
+        }
+    }
+
+    /** يفتح شاشة مسار الوحدة. */
+    fun openUnitPath(unitId: String) {
+        val unit = curriculumRepository.unitById(unitId)
+        _uiState.update {
+            it.copy(
+                unitId = unitId,
+                unitTitle = unit?.title.orEmpty(),
+                unitSubjectTitle = unit?.subjectTitle.orEmpty(),
+                unitGradeTitle = unit?.gradeTitle.orEmpty(),
+                unitPathVisible = true
+            )
+        }
+    }
+
+    fun closeUnitPath() {
+        _uiState.update { it.copy(unitPathVisible = false) }
+    }
+
+    /** يشغّل مرحلة من مسار الوحدة بأسئلة مبنية على نطاق الوحدة. */
+    fun startUnitStage(unitId: String, stageIndex: Int) {
+        val unit = curriculumRepository.unitById(unitId) ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGeneratingQuestions = true, showPreGameSetupDialog = false) }
+            val kind = StageKind.forIndex(stageIndex)
+            val deck = questionService.deckFor(unit, kind)
+            val questions = CurriculumGameBridge.toGameQuestions(deck.items, unit, kind)
+            if (questions.size < 3) {
+                _uiState.update {
+                    it.copy(
+                        isGeneratingQuestions = false,
+                        statusBannerMessage = deck.message.ifBlank { "الأسئلة مش جاهزة، جرّب تاني." }
+                    )
+                }
+                return@launch
+            }
+            questionService.markPlayed(unit, deck.items)
+            _uiState.update {
+                it.copy(
+                    isGeneratingQuestions = false,
+                    unitId = unitId,
+                    unitTitle = unit.title,
+                    unitSubjectTitle = unit.subjectTitle,
+                    unitGradeTitle = unit.gradeTitle,
+                    stageIndex = stageIndex,
+                    unitPathVisible = false,
+                    activeRunStageNumber = stageIndex,
+                    activeRunSessionId = it.activeRunSessionId + 1,
+                    activeRunQuestions = questions
+                )
+            }
+        }
     }
 
     fun markQuestionAsked(prompt: String) {
