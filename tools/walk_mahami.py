@@ -268,32 +268,11 @@ def main():
             log("مالقيتش تاب %s" % label)
     log_labels(log)
 
-    # 4ج) شيت إضافة مهمة
-    plus = None
-    for node in nodes(dump_xml()):
-        if node["label"].strip() == "+" and node["cy"] > 1400:
-            plus = node
-            break
-    if plus:
-        tap(plus["cx"], plus["cy"])
-        time.sleep(2.0)
-        log("شيت إضافة مهمة: " + shot(args.out, "A01_add_sheet"))
-        log_labels(log)
-        details = find(dump_xml(), "تفاصيل")
-        if details:
-            tap(details["cx"], details["cy"])
-            time.sleep(1.4)
-            log("شيت الإضافة بتفاصيل: " + shot(args.out, "A02_add_sheet_details"))
-        back()
-        time.sleep(1.2)
-    else:
-        log("مالقيتش زرار + في مهامي")
-
-    # 4د) «اكتب بالعامية»: من زرار ✨ في مهامي
+    # 4ج) «اكتب بالعامية»: من زرار ✨ في مهامي
     sparkle = find(dump_xml(), "✨")
     if sparkle:
         tap(sparkle["cx"], sparkle["cy"])
-        time.sleep(2.2)
+        time.sleep(2.4)
         log("اكتب بالعامية: " + shot(args.out, "Q01_quick_add"))
         log_labels(log)
         example = find(dump_xml(), "مذاكرة رياضة كل اتنين وخميس")
@@ -301,16 +280,18 @@ def main():
             tap(example["cx"], example["cy"])
             time.sleep(1.4)
             log("الجملة اتكتبت: " + shot(args.out, "Q02_quick_filled"))
+        else:
+            log("مالقيتش الشيبس بتاع المثال")
         convert = find(dump_xml(), "قصصها مهام")
         if convert:
             tap(convert["cx"], convert["cy"])
-            time.sleep(2.0)
+            time.sleep(2.2)
             log("اللي فهمه التطبيق: " + shot(args.out, "Q03_quick_draft"))
             log_labels(log)
             save = find(dump_xml(), "سجلها")
             if save:
                 tap(save["cx"], save["cy"])
-                time.sleep(2.6)
+                time.sleep(2.8)
                 log("بعد التسجيل: " + shot(args.out, "Q04_quick_saved"))
                 log_labels(log)
             else:
@@ -319,11 +300,31 @@ def main():
             log("مالقيتش «قصصها مهام»")
     else:
         log("مالقيتش زرار ✨")
-    back()
-    time.sleep(1.2)
 
-    # 5) تقويمي
-    calendar = find(dump_xml(), "تقويمي")
+    # 4د) شيت إضافة مهمة (وبنقفله بدوسة على الفضاء فوق الشيت)
+    plus = None
+    for node in nodes(dump_xml()):
+        if node["label"].strip() == "+" and node["cy"] > 1400:
+            plus = node
+            break
+    if plus:
+        tap(plus["cx"], plus["cy"])
+        time.sleep(2.2)
+        log("شيت إضافة مهمة: " + shot(args.out, "A01_add_sheet"))
+        log_labels(log)
+        details = find(dump_xml(), "تفاصيل")
+        if details:
+            tap(details["cx"], details["cy"])
+            time.sleep(1.4)
+            log("شيت الإضافة بتفاصيل: " + shot(args.out, "A02_add_sheet_details"))
+        tap(360, 220)
+        time.sleep(1.4)
+    else:
+        log("مالقيتش زرار + في مهامي")
+
+    # 5) تقويمي: نرجع «يومي» وندوس أيقونة التقويم في الهيدر
+    back()
+    calendar = find(dump_xml(), "تقويمي") or find(dump_xml(), "📅")
     if calendar:
         tap(calendar["cx"], calendar["cy"])
         time.sleep(2.0)
