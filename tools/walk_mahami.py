@@ -4,6 +4,7 @@
 """
 
 import argparse
+import base64
 import os
 import subprocess
 import sys
@@ -498,6 +499,37 @@ def main():
             log("مالقيتش زرار بدء المرحلة في مسار الوحدة")
     else:
         log("مالقيتش «مسار الوحدة» في مركز الألعاب")
+
+    # ١١) فهيم: «عاوز ألعب» + صف/فصل لازم يفتح مسار اللعبة (أو سؤال واحد بس)
+    fahim_cases = (
+        ("أنا عاوز ألعب ثالثة ثانوي الفصل الثالث… الفصل الأول قصدي", "F1_long"),
+        ("عاوز ألعب الدرس الأول", "F2_lesson1"),
+        ("الوحدة التانية انجليزي", "F3_unit2"),
+    )
+    for prompt, name in fahim_cases:
+        sh("adb shell am force-stop %s" % args.package, timeout=90)
+        time.sleep(1.5)
+        encoded = base64.urlsafe_b64encode(prompt.encode("utf-8")).decode("ascii").rstrip("=")
+        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT_B64 %s"
+           % (args.package, encoded), timeout=60)
+        time.sleep(8.0)
+        skip = find(dump_xml(), "تخطي للتجربة")
+        if skip:
+            tap(skip["cx"], skip["cy"])
+            time.sleep(2.5)
+        log("فهيم «%s»: %s" % (prompt, shot(args.out, name + "_reply")))
+        landed = "مفيش تغيير"
+        for _ in range(8):
+            time.sleep(2.0)
+            xml_now = dump_xml()
+            if "مسار الوحدة" in xml_now or "العب المرحلة" in xml_now:
+                landed = "مسار اللعبة"
+                break
+            if "أي مادة" in xml_now or "أي وحدة" in xml_now or "أي صف" in xml_now:
+                landed = "سؤال اختيار واحد"
+                break
+        log("نتيجة «%s»: %s" % (prompt, landed))
+        log("بعد «%s»: %s" % (prompt, shot(args.out, name + "_after")))
 
     log("خلص المشي")
 

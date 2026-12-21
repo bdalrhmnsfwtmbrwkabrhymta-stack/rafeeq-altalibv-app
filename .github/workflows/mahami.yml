@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '822'
+      MUTAALIM_VERSION_CODE: '823'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '822'
+      MUTAALIM_VERSION_CODE: '823'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,6 +103,18 @@ jobs:
           grep -E "^e: |FAILURE:" /tmp/at.log | head -15 | while IFS= read -r l; do echo "::error::ATB $l"; done
           tail -12 /tmp/at.log | while IFS= read -r l; do echo "::notice::ATB $l"; done
           exit 0
+      - name: Build the release APK for the smoke test
+        env:
+          KEYSTORE_PATH: ./debug.keystore
+          STORE_PASSWORD: android
+          KEY_ALIAS: androiddebugkey
+          KEY_PASSWORD: android
+        run: |
+          set +e
+          gradle :app:assembleRelease --no-daemon -q > /tmp/rel.log 2>&1
+          echo "::notice::release build exit=$?"
+          tail -12 /tmp/rel.log | sed "s/^/::notice::REL /"
+          ls -la app/build/outputs/apk/release/ || true
       - name: Set up the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -142,6 +154,11 @@ jobs:
             tail -12 walk-mahami-output/alarm_log.txt | sed "s/^/::notice::AL /" || true
             head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /" || true
             timeout 1200 python3 tools/walk_mahami.py --out walk-mahami-output || true
+            adb uninstall com.aistudio.rafiqaltalib.app.tlzqbp || true
+            adb install -r app/build/outputs/apk/release/app-release.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            timeout 300 python3 tools/smoke_release.py --out walk-mahami-output || true
+            tail -30 walk-mahami-output/smoke_release.log 2>/dev/null | sed "s/^/::notice::SMOKE /" || true
             ls walk-mahami-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/" || true
             md5sum walk-mahami-output/*.png 2>/dev/null | sed "s/^/::notice::MD5 /" || true
             tail -70 walk-mahami-output/walk_mahami.log 2>/dev/null | sed "s/^/::notice::WM /" || true
@@ -165,3 +182,5 @@ jobs:
           gh release upload "$TAG" walk-mahami-output/alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/task_alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/task_alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/smoke_release.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/smoke_crash.log --repo "$GITHUB_REPOSITORY" --clobber || true

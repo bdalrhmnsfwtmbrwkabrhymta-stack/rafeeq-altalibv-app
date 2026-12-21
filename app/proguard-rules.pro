@@ -112,3 +112,8 @@
 -dontwarn com.grack.nanojson.**
 -dontwarn org.jsoup.**
 
+
+# الـViewModel بيتعمل بالـreflection من viewModel() — R8 بيشيل الـconstructor
+# فيطلع «Cannot create an instance of class …» في نسخة الـrelease (حصل مع مركز الألعاب).
+-keep class * extends androidx.lifecycle.ViewModel { <init>(...); }
+-keep class * extends androidx.lifecycle.AndroidViewModel { <init>(...); }

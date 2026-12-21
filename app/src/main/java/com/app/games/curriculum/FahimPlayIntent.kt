@@ -64,6 +64,21 @@ object FahimPlayIntent {
         "SOCIAL" to listOf("دراسات", "اجتماعيات")
     )
 
+    /** كلمات الوحدة/الفصل (اتنين بمعنى واحد في كلام الطلبة) وكلمات الدرس. */
+    private val UNIT_MARKERS = listOf("الوحدة", "وحده", "unit", "الفصل", "فصل", "chapter")
+    private val LESSON_MARKERS = listOf("الدرس", "درس", "lesson")
+    private val STAGE_MARKERS = listOf("المرحلة", "مرحله", "stage")
+
+    /** كلمات الصف — عشان «ثالثة ثانوي» تتحدد من الكلام نفسه مش من البروفايل بس. */
+    private val GRADE_KEYWORDS = linkedMapOf(
+        "prep1" to listOf("اولي اعدادي", "الاول الاعدادي"),
+        "prep2" to listOf("تانيه اعدادي", "التاني الاعدادي"),
+        "prep3" to listOf("تالته اعدادي", "الثالث الاعدادي"),
+        "sec1" to listOf("اولي ثانوي", "الاول الثانوي"),
+        "sec2" to listOf("تانيه ثانوي", "التاني الثانوي"),
+        "sec3" to listOf("تالته ثانوي", "الثالث الثانوي", "ثانوي تالته")
+    )
+
     private val EXPLAIN_WORDS = listOf(
         "اشرح", "فسر", "فسّر", "لخص", "لخّص", "وضح", "وضّح", "حل", "علل", "قارن", "عرف", "معنى", "امتحان", "مراجعة"
     )
@@ -72,7 +87,7 @@ object FahimPlayIntent {
         val clean = normalize(text)
         if (PLAY_WORDS.any { clean.contains(normalize(it)) }) return true
         // «الوحدة التانية انجليزي» — إشارة وحدة/درس + مادة ومن غير فعل شرح = طلب لعب
-        val hasUnitSignal = numberAfter(clean, listOf("الوحدة", "وحده", "unit", "الدرس", "درس")) != null
+        val hasUnitSignal = lastNumberAfter(clean, UNIT_MARKERS + LESSON_MARKERS) != null
         val hasSubject = SUBJECT_KEYWORDS.values.any { keys -> keys.any { clean.contains(normalize(it)) } }
         val asksExplanation = EXPLAIN_WORDS.any { clean.contains(normalize(it)) }
         return hasUnitSignal && hasSubject && !asksExplanation
@@ -80,7 +95,7 @@ object FahimPlayIntent {
 
     fun resolve(text: String, gradeTitle: String, repo: CurriculumRepository): PlayResolution {
         val clean = normalize(text)
-        val grade = gradeOf(clean, gradeTitle, repo)
+        val grade = gradeFromText(clean, repo) ?: gradeOf(clean, gradeTitle, repo)
             ?: return PlayResolution.NeedChoice(
                 question = "أي صف تحب نلعب منه؟",
                 options = repo.grades().take(3).map {
@@ -105,7 +120,7 @@ object FahimPlayIntent {
 
         if (wantedSubject == null) {
             // مفيش أي إشارة مادة/وحدة/درس؟ نرجّع كارت اللعبة كخطة بديلة بدل ما نسأل
-            val hasSignal = numberAfter(clean, listOf("الوحدة", "وحده", "unit", "الدرس", "درس")) != null
+            val hasSignal = lastNumberAfter(clean, UNIT_MARKERS + LESSON_MARKERS) != null
             if (!hasSignal) return PlayResolution.None
             if (available.size == 1) {
                 return buildReady(grade, available.first(), clean, repo)
@@ -127,7 +142,8 @@ object FahimPlayIntent {
         repo: CurriculumRepository
     ): PlayResolution {
         val units = repo.units(grade.id, subject.id)
-        val wantedUnit = numberAfter(clean, listOf("الوحدة", "وحده", "unit"))
+        val wantedUnit = lastNumberAfter(clean, UNIT_MARKERS)
+            ?: lastNumberAfter(clean, LESSON_MARKERS)
         val byTitle = units.firstOrNull {
             val title = normalize(it.title)
             title.isNotBlank() && clean.contains(title)
@@ -149,7 +165,7 @@ object FahimPlayIntent {
                 }
             )
         }
-        val stage = numberAfter(clean, listOf("الدرس", "درس", "stage", "المرحلة"))?.coerceIn(1, 6) ?: 1
+        val stage = lastNumberAfter(clean, STAGE_MARKERS)?.coerceIn(1, 6) ?: 1
         val reply = buildString {
             append("تمام، ${grade.title} — ${subject.title} ${ordinalLabel(unit.number)}.")
             if (stage > 1) append(" هبدأ من المرحلة $stage.")
@@ -172,21 +188,6 @@ object FahimPlayIntent {
     private fun keywordsFor(subjectId: String): List<String> =
         SUBJECT_KEYWORDS[subjectId.uppercase()].orEmpty()
 
-    /** رقم الوحدة/الدرس بعد كلمة مفتاحية زي «الوحدة» أو «الدرس». */
-    private fun numberAfter(clean: String, markers: List<String>): Int? {
-        for (marker in markers) {
-            var index = clean.indexOf(normalize(marker))
-            while (index >= 0) {
-                val tail = clean.substring(index + normalize(marker).length).trim()
-                val words = tail.split(" ").filter { it.isNotBlank() }.take(3)
-                for (word in words) {
-                    ORDINALS_NORMALIZED[word]?.let { return it }
-                }
-                index = clean.indexOf(normalize(marker), index + 1)
-            }
-        }
-        return null
-    }
 
     private fun ordinalLabel(n: Int): String = when (n) {
         1 -> "الوحدة الأولى"
