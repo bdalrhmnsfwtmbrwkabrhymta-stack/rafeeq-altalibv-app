@@ -178,18 +178,24 @@ def main():
     dismiss_sheets(5)
     log("فهيم: " + shot(args.out, "G05_fahim"))
     labels()
-    field = find(dump_xml(), "فهيم") or find(dump_xml(), "اكتب")
+    field = find(dump_xml(), "اكتب سؤالك") or find(dump_xml(), "أي مادة دراسية")
     if field:
         tap(field["cx"], field["cy"])
-        time.sleep(1.2)
+        time.sleep(1.5)
         sh("adb shell input text play", timeout=60)
-        time.sleep(1.0)
+        time.sleep(1.2)
         sh("adb shell input keyevent 66", timeout=60)
-        time.sleep(8.0)
-        log("كارت اللعبة في فهيم: " + shot(args.out, "G06_fahim_card"))
-        labels(20)
+        card = None
+        for _ in range(8):
+            time.sleep(2.5)
+            card = find(dump_xml(), "ابدأ المرحلة")
+            if card:
+                break
+        log("كارت اللعبة في فهيم: " + ("ظهر" if card else "مش ظاهر") + " — " + shot(args.out, "G06_fahim_card"))
+        labels(24)
     else:
         log("مالقيتش خانة كتابة فهيم")
+        labels(24)
 
     # ٧) دليل مسار الأسئلة: AI ولا احتياطي
     questions_log = sh("adb logcat -d -s GamesQuestions", timeout=90)
