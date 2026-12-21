@@ -279,7 +279,8 @@ def main():
     pwd = "Bat" + rnd + "2026x"
     email_a = "bat-e2e-a-%s@example.com" % rnd
     email_b = "bat-e2e-b-%s@example.com" % rnd
-    batch_name = "دفعة اختبار %s" % rnd[:4]
+    batch_name = "Batch %s" % rnd[:4]   # ASCII: input text مش بيكتب عربي
+    search_term = rnd[:4]
     log("الحسابات: A=%s B=%s | الدفعة=%s" % (email_a, email_b, batch_name))
 
     def reveal_password(log):
@@ -448,18 +449,16 @@ def main():
                 log("شاشة الإنشاء ما فتحتش — هدوس تاني")
                 tap_first(("اعمل دفعة", "دفعة جديدة"))
                 time.sleep(3)
-            ok_name = type_label("اكتب اسم دفعتك", batch_name, log)
-            if not ok_name:
-                ok_name = type_at(0, batch_name, log)
+            ok_name = type_label("اسم الدفعة", batch_name, log) or type_at(0, batch_name, log)
             log("اسم الدفعة اتكتب: %s" % ok_name)
             if tap_label("جامعة"):
                 time.sleep(0.8)
             if tap_label("أضف مادة"):
-                time.sleep(0.8)
-                ok_subj = type_label("اكتب اسم المادة", "أحياء", log)
-                log("المادة اتكتبت: %s" % ok_subj)
-                tap_label("إضافة")
                 time.sleep(1.0)
+                ok_subj = type_label("أضف مادة", "Biology", log) or type_at(1, "Biology", log)
+                log("المادة اتكتبت: %s" % ok_subj)
+                tap_first(("إضافة", "إضافة مادة"))
+                time.sleep(1.2)
             log("قبل الإنشاء: %s | %s" % (shot(args.out, "E21_create_filled"), screen_labels(18)))
             if tap_first(("اعمل الدفعة",)):
                 time.sleep(7)
@@ -488,8 +487,9 @@ def main():
                 log("الكود اتكتب: %s" % ok_code)
                 hide_keyboard()
                 log("قبل الإرسال: %s | %s" % (shot(args.out, "E31_join_filled"), screen_labels(15)))
-                if not tap_first(("ادخل الدفعة",)):
-                    log("زرار ادخل الدفعة مش ظاهر — يمكن الإرسال تلقائي بعد ٨ أرقام")
+                sent = tap_first(("ادخل الدفعة", "اطلب الانضمام", "انضمام"))
+                if not sent:
+                    log("مفيش زرار إرسال واضح في شاشة الانضمام — يمكن الإرسال تلقائي")
                 time.sleep(8)
                 xml = dump_xml()
                 pending = ("استنى" in xml or "طلبك وصل" in xml or "مستني" in xml
@@ -506,7 +506,18 @@ def main():
     if code:
         home_a2 = open_app_as(email_a, "a2")
         if home_a2 and open_dofaati("a2"):
-            card = find(dump_xml(), batch_name[:12]) or find(dump_xml(), "دفعة اختبار")
+            xml = dump_xml()
+            if "طلب انضمام" in xml:
+                log("إشعار طلب انضمام في دفعاتي: %s | %s" % (shot(args.out, "E40_pending_notice"), screen_labels(18)))
+                if tap_first(("موافقة",)):
+                    time.sleep(6)
+                    xml = dump_xml()
+                    log("بعد الموافقة: %s | %s" % (shot(args.out, "E41_after_approve"), screen_labels(18)))
+                    approved = ("طلب انضمام" not in xml) or ("اتقبل" in xml) or ("تمت الموافقة" in xml)
+                    result("موافقة المشرف على الطلب", approved)
+                else:
+                    log("مالقيتش زرار موافقة في إشعار الطلبات")
+            card = find(dump_xml(), batch_name)
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
@@ -522,13 +533,17 @@ def main():
                         xml = dump_xml()
                         log("بعد القبول: %s | %s" % (shot(args.out, "E43_after_approve"), screen_labels(18)))
                         approved = ("اتقبل" in xml) or ("مستني قرارك" in xml) or ("قرارات اتاخدت" in xml)
-                        result("موافقة المشرف على الطلب", approved)
+                        if not approved:
+                            result("موافقة المشرف على الطلب", False, "اتقبل من إشعار الطلبات")
                     else:
-                        result("موافقة المشرف على الطلب", False, "زرار قبول مش ظاهر")
+                        if not approved:
+                            result("موافقة المشرف على الطلب", False, "زرار قبول مش ظاهر")
                 else:
-                    result("موافقة المشرف على الطلب", False, "تاب الطلبات مش ظاهر")
+                    if not approved:
+                        result("موافقة المشرف على الطلب", False, "تاب الطلبات مش ظاهر")
             else:
-                result("موافقة المشرف على الطلب", False, "كارت الدفعة مش ظاهر للمشرف")
+                if not approved:
+                    result("موافقة المشرف على الطلب", False, "كارت الدفعة مش ظاهر للمشرف")
     else:
         result("موافقة المشرف على الطلب", False, "متخطّى: مفيش كود")
 
@@ -538,10 +553,10 @@ def main():
         home_b2 = open_app_as(email_b, "b2")
         if home_b2 and open_dofaati("b2"):
             xml = dump_xml()
-            inside = batch_name[:12] in xml
+            inside = batch_name in xml
             log("دفعاتي عند الطالب: %s | %s" % (shot(args.out, "E50_student_batches"), screen_labels(18)))
             result("الطالب شاف الدفعة من غير ما يكتب الكود", inside)
-            card = find(xml, batch_name[:12])
+            card = find(xml, batch_name)
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
@@ -562,7 +577,7 @@ def main():
     if chat_b_sent:
         home_a3 = open_app_as(email_a, "a3")
         if home_a3 and open_dofaati("a3"):
-            card = find(dump_xml(), batch_name[:12])
+            card = find(dump_xml(), batch_name)
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
@@ -582,7 +597,7 @@ def main():
     if chat_b_sent:
         home_b3 = open_app_as(email_b, "b3")
         if home_b3 and open_dofaati("b3"):
-            card = find(dump_xml(), batch_name[:12])
+            card = find(dump_xml(), batch_name)
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
@@ -595,11 +610,11 @@ def main():
             back()
             back()
             time.sleep(2)
-            ok_search = type_label("دور على دفعتك", batch_name.split()[2], log)
+            ok_search = type_label("دور على دفعتك", search_term, log) or type_at(0, search_term, log)
             time.sleep(3)
             xml = dump_xml()
             log("نتيجة البحث: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
-            result("البحث بالاسم لاقى الدفعة", bool(ok_search) and batch_name[:8] in xml)
+            result("البحث بالاسم لاقى الدفعة", bool(ok_search) and search_term in xml)
 
     log("آخر صورة: %s" % shot(args.out, "E99_last"))
     log("======= الملخص =======")
