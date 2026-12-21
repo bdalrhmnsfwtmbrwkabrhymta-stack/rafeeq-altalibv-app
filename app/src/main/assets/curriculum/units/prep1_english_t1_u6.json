@@ -1,0 +1,88 @@
+{
+ "unitId": "prep1_english_t1_u6",
+ "gradeId": "prep1",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Global Citizens",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "global citizen",
+   "meaning": ""
+  },
+  {
+   "term": "community",
+   "meaning": ""
+  },
+  {
+   "term": "rule",
+   "meaning": ""
+  },
+  {
+   "term": "improve",
+   "meaning": ""
+  },
+  {
+   "term": "fair",
+   "meaning": ""
+  },
+  {
+   "term": "respect",
+   "meaning": ""
+  },
+  {
+   "term": "encourage",
+   "meaning": ""
+  },
+  {
+   "term": "volunteer",
+   "meaning": ""
+  },
+  {
+   "term": "responsibility",
+   "meaning": ""
+  },
+  {
+   "term": "environment",
+   "meaning": ""
+  },
+  {
+   "term": "culture",
+   "meaning": ""
+  },
+  {
+   "term": "diversity",
+   "meaning": ""
+  },
+  {
+   "term": "rights",
+   "meaning": ""
+  },
+  {
+   "term": "duties",
+   "meaning": ""
+  },
+  {
+   "term": "participate",
+   "meaning": ""
+  },
+  {
+   "term": "impact",
+   "meaning": ""
+  }
+ ],
+ "rules": [
+  {
+   "title": "must / mustn't",
+   "body": ""
+  },
+  {
+   "title": "A review of tenses",
+   "body": ""
+  }
+ ],
+ "facts": [],
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term1/StudentBook/English_Prp1_Tr1.pdf",
+ "sourceYear": "2025-2026",
+ "reviewNeeded": true
+}

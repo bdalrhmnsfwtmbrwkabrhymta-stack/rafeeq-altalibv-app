@@ -65,7 +65,11 @@ data class FahimChatMessage(
     val errorDetails: String = "",
     val retryPrompt: String = "",
     val modelUsed: String = "",
-    val timestampMillis: Long = System.currentTimeMillis()
+    val timestampMillis: Long = System.currentTimeMillis(),
+    /** كارت لعبة مسار الوحدة اللي فهيم بيعرضه جوه الشات. */
+    val gameCard: com.app.games.curriculum.FahimGameCard? = null,
+    /** أزرار رد سريع (زي اختيار المادة/الوحدة). */
+    val quickReplies: List<com.app.games.curriculum.FahimQuickReply> = emptyList()
 )
 
 /**

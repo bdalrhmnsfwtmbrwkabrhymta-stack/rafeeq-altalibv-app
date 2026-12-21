@@ -461,6 +461,33 @@ fun MainAppContent(
     var subRouteOrigin by rememberSaveable { mutableStateOf("home") }
     var calculatorOriginRoute by rememberSaveable { mutableStateOf("home") }
     var isMushafFullScreen by rememberSaveable { mutableStateOf(false) }
+    // خطاف للاختبار الآلي بس (debug): تمرير رسالة فهيم جاهزة عبر الـintent
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        if (com.example.BuildConfig.DEBUG) {
+            val intent = (appContext as? android.app.Activity)?.intent
+            val encoded = intent?.getStringExtra("FAHIM_PROMPT_B64")
+            val prompt = if (!encoded.isNullOrBlank()) {
+                runCatching {
+                    String(android.util.Base64.decode(encoded, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP), Charsets.UTF_8)
+                }.getOrNull()
+            } else {
+                intent?.getStringExtra("FAHIM_PROMPT")
+            }
+            if (!prompt.isNullOrBlank()) {
+                android.util.Log.i("GamesQuestions", "fahim prompt injected: $prompt")
+                mainViewModel.sendFahimMessage(prompt)
+            }
+        }
+    }
+
+    // طلب فهيم بيفتح مسار الوحدة على طول من غير مركز الألعاب
+    val fahimGameLaunch by mainViewModel.pendingFahimGameLaunch.collectAsState()
+    LaunchedEffect(fahimGameLaunch) {
+        if (fahimGameLaunch != null) {
+            currentRoute = "educational_games_hub"
+        }
+    }
     var isDofaatiFullScreen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(directRouteRequest) {
@@ -790,7 +817,9 @@ fun MainAppContent(
                                     // كارت كل لعبة في «كل الألعاب» بيفتح لعبته من هنا.
                                     onOpenChess = { currentRoute = "chess" },
                                     onOpenBrainGames = { currentRoute = "brain_games" },
-                                    onOpenClassicGames = { currentRoute = "games" }
+                                    onOpenClassicGames = { currentRoute = "games" },
+                                    autoLaunch = fahimGameLaunch,
+                                    onAutoLaunchConsumed = { mainViewModel.consumeFahimGameLaunch() }
                                 )
                                 com.example.ui.navigation.AppDestination.PLANS ->
                                     HomeTabDestination(HomeTab.PLANS, userSettings.isDarkMode ?: isSystemInDarkTheme(), safeSetRoute) {

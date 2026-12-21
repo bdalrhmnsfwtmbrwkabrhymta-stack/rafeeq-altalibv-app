@@ -476,9 +476,9 @@ fun FahimSmartWhiteboardScreen(
                 }
 
                 Text(
-                    text = "سبورة فهيم الذكية",
+                    text = "سبورة فهيم",
                     fontFamily = ReadexProFontFamily,
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = BoardCharcoal,
                     maxLines = 1,

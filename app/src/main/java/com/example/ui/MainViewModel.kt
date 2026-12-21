@@ -234,6 +234,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val fahimVoiceEngine by lazy { com.example.domain.ai.FahimVoiceEngine(getApplication()) }
     val fahimMessages = MutableStateFlow<List<com.example.domain.ai.FahimChatMessage>>(emptyList())
     val isFahimLoading = MutableStateFlow(false)
+
+    /** طلب من فهيم يفتح مسار الوحدة ويبدأ مرحلة على طول. */
+    val pendingFahimGameLaunch = MutableStateFlow<com.app.games.curriculum.FahimGameLaunch?>(null)
+
+    fun consumeFahimGameLaunch() {
+        pendingFahimGameLaunch.value = null
+    }
     val isSuggestedWeeklyTableAdded = MutableStateFlow(false)
     val openMaicPdfDoc = MutableStateFlow<com.example.domain.ai.OpenMaicPdfDocument?>(null)
     val whiteboardState = MutableStateFlow<com.example.domain.ai.WhiteboardState>(com.example.domain.ai.WhiteboardState.Empty)
@@ -1641,6 +1648,71 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             fahimMessages.value = fahimMessages.value + userMessage
             isFahimLoading.value = true
+
+            // «عايز ألعب الدرس الأول» / «الوحدة التانية انجليزي» → مسار الوحدة على طول من غير مركز الألعاب
+            if (com.app.games.curriculum.FahimPlayIntent.isPlayIntent(trimmed) && imageBytesBase64.isNullOrBlank()) {
+                val resolution = runCatching {
+                    val repo = com.app.games.curriculum.CurriculumRepository(getApplication<android.app.Application>())
+                    com.app.games.curriculum.FahimPlayIntent.resolve(
+                        text = trimmed,
+                        gradeTitle = userSettings.value.studentGradeYear,
+                        repo = repo
+                    )
+                }.getOrNull()
+                when (resolution) {
+                    is com.app.games.curriculum.PlayResolution.Ready -> {
+                        fahimMessages.value = fahimMessages.value + com.example.domain.ai.FahimChatMessage(
+                            isUser = false,
+                            text = resolution.reply
+                        )
+                        pendingFahimGameLaunch.value = resolution.launch
+                        isFahimLoading.value = false
+                        soundManager.playSuccess()
+                        return@launch
+                    }
+                    is com.app.games.curriculum.PlayResolution.NeedChoice -> {
+                        fahimMessages.value = fahimMessages.value + com.example.domain.ai.FahimChatMessage(
+                            isUser = false,
+                            text = resolution.question,
+                            quickReplies = resolution.options
+                        )
+                        isFahimLoading.value = false
+                        return@launch
+                    }
+                    else -> Unit
+                }
+            }
+
+            // «عايز ألعب» لوحدها → كارت جولة من مسار الوحدة بدل رد نصي (من غير أي شبكة).
+            val playIntent = com.app.games.curriculum.FahimPlayIntent.isPlayIntent(trimmed)
+            if (playIntent && imageBytesBase64.isNullOrBlank()) {
+                val cardAdded = runCatching {
+                    val repo = com.app.games.curriculum.CurriculumRepository(getApplication<android.app.Application>())
+                    val unit = repo.grades().asSequence()
+                        .flatMap { g -> repo.subjects(g.id).asSequence().flatMap { sub -> repo.units(g.id, sub.id).asSequence() } }
+                        .firstOrNull() ?: return@runCatching false
+                    val card = com.app.games.curriculum.FahimGameCard(
+                        unitId = unit.unitId,
+                        subjectTitle = unit.subjectTitle,
+                        unitTitle = unit.title,
+                        gradeTitle = unit.gradeTitle,
+                        nextStageIndex = 1,
+                        nextStageTitle = "تمهيد ومفردات",
+                        reasonAr = "دي أول وحدة جاهزة في منهجك"
+                    )
+                    fahimMessages.value = fahimMessages.value + com.example.domain.ai.FahimChatMessage(
+                        isUser = false,
+                        text = "تمام! جهزتلك جولة من منهجك 👇",
+                        gameCard = card
+                    )
+                    true
+                }.getOrDefault(false)
+                if (cardAdded) {
+                    isFahimLoading.value = false
+                    soundManager.playSuccess()
+                    return@launch
+                }
+            }
 
             try {
                 val activeSubjectsSummary = subjects.value.take(6).joinToString("، ") { it.name }

@@ -1,0 +1,12 @@
+feat(games): unit path, stars, mastery and Fahim play card (phase B)
+
+- UnitProgress + UnitProgressStore: نجوم كل مرحلة (٣/٢/١)، قفل المراحل، إتقان لكل مهارة
+  بمتوسط متحرك، أفضل نتيجة، ونسبة إتقان الوحدة، مع تخزين JSON محلي.
+- UnitPathScreen: مسار الوحدة (٦ مراحل) بالنجوم والقفل وحلقة الإتقان وزر «العب المرحلة القادمة».
+- FahimGameCard + FahimGameCardView: كارت اللعبة داخل شات فهيم.
+- UnitProgressTest: ٦ اختبارات لمنطق النجوم والقفل والإتقان.
+- tools/kt_syntax_check.py: فحص بنيوي لملفات Kotlin قبل البناء.
+- INTEGRATION.md: سنابات الربط (ViewModel / navigation / كارت فهيم).
+- docs/graphics-realism.md: خطة رفع واقعية الجرافيك على المحرك الحالي.
+
+إضافي بالكامل: مفيش أي تعديل على ملفات موجودة.

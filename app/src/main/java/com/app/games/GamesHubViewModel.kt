@@ -6,11 +6,23 @@ import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.preferences.UserPreferencesRepository
+import com.app.games.curriculum.CurriculumGameBridge
+import com.app.games.curriculum.CurriculumRepository
+import com.app.games.curriculum.QuestionPackStore
+import com.app.games.curriculum.StageKind
+import com.app.games.curriculum.UnitProgress
+import com.app.games.curriculum.UnitProgressStore
+import com.app.games.curriculum.UnitQuestionService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,7 +45,20 @@ data class GamesHubUiState(
     val showPreGameSetupDialog: Boolean = false,
     val pendingStageToStart: Int = 1,
     val deepSeekApiKey: String = "",
-    val studentAge: Int = 17
+    val studentAge: Int = 17,
+    // مسار الوحدات (المرحلة ب)
+    val gradeId: String = "sec3",
+    val subjectId: String = "PHYSICS",
+    val unitId: String? = null,
+    val unitTitle: String = "",
+    val unitSubjectTitle: String = "",
+    val unitGradeTitle: String = "",
+    val stageIndex: Int = 1,
+    val unitPathVisible: Boolean = false,
+    val questionSourceNote: String? = null,
+    val showGradePicker: Boolean = false,
+    /** الجولة الحالية جاية من مسار الوحدة؟ (عشان «إعادة المحاولة» ترجع لنفس الوحدة) */
+    val activeRunFromUnit: Boolean = false
 )
 
 class GamesHubViewModel(application: Application) : AndroidViewModel(application) {
@@ -51,6 +76,15 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<GamesHubUiState> = _uiState.asStateFlow()
 
     private val askedPromptHistory = mutableSetOf<String>()
+
+    private val curriculumRepository = CurriculumRepository(application)
+    private val questionStore = QuestionPackStore(application)
+    private val questionService = UnitQuestionService(curriculumRepository, questionStore)
+    private val progressStore = UnitProgressStore(application)
+
+    val unitProgress: StateFlow<UnitProgress> = uiState
+        .map { progressStore.load(it.unitId ?: "") }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UnitProgress(""))
 
     init {
         viewModelScope.launch {
@@ -338,7 +372,8 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 selectedStageNumber = safeStage,
                 activeRunStageNumber = safeStage,
                 activeRunSessionId = newSessionId,
-                activeRunQuestions = orderedPool
+                activeRunFromUnit = false,
+                    activeRunQuestions = orderedPool
             )
         }
 
@@ -376,6 +411,18 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             _uiState.update { it.copy(selectedStageNumber = newlyUnlocked) }
         }
 
+        val currentUnitId = _uiState.value.unitId
+        if (!currentUnitId.isNullOrBlank()) {
+            progressStore.recordRun(
+                unitId = currentUnitId,
+                stageIndex = stageNumber,
+                victory = victory,
+                correct = correctAnswers,
+                wrong = wrongAnswers,
+                score = score
+            )
+        }
+
         return RunSummaryResult(
             stageNumber = stageNumber,
             victory = victory,
@@ -390,6 +437,139 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             chestNameAr = spec.chestNameAr,
             bonusPowerUpGranted = if (victory) spec.bonusPowerUp else null
         )
+    }
+
+    /** يحمّل وحدات صف/مادة من خريطة المنهج. */
+    fun loadCurriculum(gradeId: String, subjectId: String) {
+        _uiState.update {
+            it.copy(
+                gradeId = gradeId,
+                subjectId = subjectId,
+                unitId = curriculumRepository.units(gradeId, subjectId).firstOrNull()?.unitId
+            )
+        }
+    }
+
+    /** يفتح أول وحدة في صف الطالب نفسه — لو الصف مش معروف بنعرض اختيار الصف بدل التخمين. */
+    fun openFirstUnitPath() {
+        val gradeId = curriculumGradeIdFor(_uiState.value.selectedGrade)
+        val unit = firstUnitIn(gradeId)
+        if (unit != null) {
+            openUnitPath(unit.unitId)
+        } else {
+            _uiState.update { it.copy(showGradePicker = true) }
+        }
+    }
+
+    fun curriculumGrades(): List<com.app.games.curriculum.GradeNode> = curriculumRepository.grades()
+
+    fun openUnitPathForGrade(gradeId: String) {
+        val unit = firstUnitIn(gradeId)
+        _uiState.update { current ->
+            current.copy(
+                showGradePicker = unit == null,
+                statusBannerMessage = if (unit == null) "محتوى الصف ده لسه بيتجهز — جرّب صف تاني." else current.statusBannerMessage
+            )
+        }
+        if (unit != null) openUnitPath(unit.unitId)
+    }
+
+    fun dismissGradePicker() {
+        _uiState.update { it.copy(showGradePicker = false) }
+    }
+
+    private fun firstUnitIn(gradeId: String) =
+        curriculumRepository.subjects(gradeId).asSequence()
+            .flatMap { s -> curriculumRepository.units(gradeId, s.id).asSequence() }
+            .firstOrNull()
+
+    /** صف الطالب في البروفايل ← معرّف الصف في خريطة المنهج. */
+    private fun curriculumGradeIdFor(grade: HighSchoolGrade): String = when (grade) {
+        HighSchoolGrade.PREP_1 -> "prep1"
+        HighSchoolGrade.PREP_2 -> "prep2"
+        HighSchoolGrade.PREP_3 -> "prep3"
+        HighSchoolGrade.GRADE_1 -> "sec1"
+        HighSchoolGrade.GRADE_2 -> "sec2"
+        HighSchoolGrade.GRADE_3 -> "sec3"
+    }
+
+    /** يفتح شاشة مسار الوحدة. */
+    fun openUnitPath(unitId: String) {
+        val unit = curriculumRepository.unitById(unitId)
+        _uiState.update {
+            it.copy(
+                unitId = unitId,
+                unitTitle = unit?.title.orEmpty(),
+                unitSubjectTitle = unit?.subjectTitle.orEmpty(),
+                unitGradeTitle = unit?.gradeTitle.orEmpty(),
+                unitPathVisible = true
+            )
+        }
+    }
+
+    fun closeUnitPath() {
+        _uiState.update { it.copy(unitPathVisible = false) }
+    }
+
+    /** يشغّل مرحلة من مسار الوحدة بأسئلة مبنية على نطاق الوحدة. */
+    /**
+     * يبدأ المرحلة **فورًا** بأسئلة من نطاق الوحدة (بدون أي انتظار للشبكة).
+     * توليد الـAI بيشتغل في الخلفية بعد كده وبيخزّن ناتجه في الكاش للمرحلة الجاية —
+     * فمفيش أي مسار ممكن يوقف الشاشة أو يعلّقها.
+     */
+    fun startUnitStage(unitId: String, stageIndex: Int) {
+        val unit = curriculumRepository.unitById(unitId)
+        if (unit == null) {
+            android.util.Log.w("GamesQuestions", "startUnitStage: unit مش موجود unitId='$unitId'")
+            _uiState.update { it.copy(statusBannerMessage = "الوحدة مش متاحة دلوقتي — افتح مسار الوحدة تاني.") }
+            return
+        }
+        val kind = StageKind.forIndex(stageIndex)
+        val immediateDeck = runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
+        val questions = CurriculumGameBridge.toGameQuestions(immediateDeck?.items.orEmpty(), unit, kind)
+        android.util.Log.i(
+            "GamesQuestions",
+            "startUnitStage فوري unit=${unit.unitId} stage=$stageIndex items=${questions.size}"
+        )
+        if (questions.size < 3) {
+            _uiState.update {
+                it.copy(
+                    isGeneratingQuestions = false,
+                    statusBannerMessage = immediateDeck?.message ?: "الأسئلة مش جاهزة، جرّب تاني."
+                )
+            }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                isGeneratingQuestions = false,
+                unitId = unitId,
+                unitTitle = unit.title,
+                unitSubjectTitle = unit.subjectTitle,
+                unitGradeTitle = unit.gradeTitle,
+                stageIndex = stageIndex,
+                unitPathVisible = false,
+                questionSourceNote = immediateDeck?.message?.takeIf { it.isNotBlank() },
+                activeRunStageNumber = stageIndex,
+                activeRunSessionId = it.activeRunSessionId + 1,
+                activeRunQuestions = questions,
+                activeRunFromUnit = true
+            )
+        }
+        // الخلفية: نولّد أسئلة AI وندققها ونخزّنها — نستخدمها في الجولة الجاية لو خلصت في وقتها
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val aiDeck = questionService.deckFor(unit, kind)
+                if (aiDeck.source != UnitQuestionService.Source.OFFLINE && aiDeck.items.size >= 3) {
+                    android.util.Log.i(
+                        "GamesQuestions",
+                        "deck جاهز في الخلفية unit=${unit.unitId} stage=$stageIndex source=${aiDeck.source} items=${aiDeck.items.size}"
+                    )
+                }
+            }.onFailure {
+                android.util.Log.w("GamesQuestions", "توليد الخلفية فشل: ${it.message}")
+            }
+        }
     }
 
     fun markQuestionAsked(prompt: String) {

@@ -1,0 +1,1382 @@
+{
+ "schemaVersion": 1,
+ "generatedFrom": "MOE electronic library 2026-2027 (Term 1) + 2026 (Term 2 where available)",
+ "grades": [
+  {
+   "id": "prep1",
+   "title": "الصف الأول الإعدادي",
+   "subjects": [
+    {
+     "id": "ARABIC",
+     "title": "اللغة العربية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Arabic_Prep1_T1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الكمبيوتر وتكنولوجيا المعلومات والاتصالات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/ICT_ARABIC_Prp1_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "ENGLISH",
+     "title": "اللغة الإنجليزية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الإنجليزية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/English_Prep1_T1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "Life in a Digital World",
+         "id": "prep1_english_t1_u1"
+        },
+        {
+         "n": 2,
+         "title": "Learning to Learn",
+         "id": "prep1_english_t1_u2"
+        },
+        {
+         "n": 3,
+         "title": "Role Models",
+         "id": "prep1_english_t1_u3"
+        },
+        {
+         "n": 4,
+         "title": "Smart Choices",
+         "id": "prep1_english_t1_u4"
+        },
+        {
+         "n": 5,
+         "title": "Future Dreams",
+         "id": "prep1_english_t1_u5"
+        },
+        {
+         "n": 6,
+         "title": "Global Citizens",
+         "id": "prep1_english_t1_u6"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      }
+     ]
+    },
+    {
+     "id": "MATH",
+     "title": "الرياضيات",
+     "books": [
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Math_Prep1_T1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "الأعداد والعمليات عليها"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Math_EN_Prp1_T1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "SCIENCE",
+     "title": "العلوم",
+     "books": [
+      {
+       "term": 1,
+       "title": "العلوم باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Science_Prep1_T1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Science_EN_Prp1_TR1..pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Science_FR_Prp1_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "SOCIAL",
+     "title": "الدراسات الاجتماعية",
+     "books": [
+      {
+       "term": 1,
+       "title": "الدراسات الاجتماعية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/Social_Studies_Prep1_T1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prep2",
+   "title": "الصف الثاني الإعدادي",
+   "subjects": [
+    {
+     "id": "ARABIC",
+     "title": "اللغة العربية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Arabic_language_prep2_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الكمبيوتر وتكنولوجيا المعلومات والاتصالات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/ICT_ARABIC_Prp2_TR1.pdf",
+       "units": [
+        {
+         "n": 2,
+         "title": "تصميم وإنشاء مواقع الويب"
+        }
+       ],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "ENGLISH",
+     "title": "اللغة الإنجليزية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الإنجليزية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/English_language_prep2_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "MATH",
+     "title": "الرياضيات",
+     "books": [
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Math_Ar_prep2_t1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "الأعداد والعمليات عليها"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Math_EN_Prp2_T1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "illustration showing a robot holding a glowing infinity symbol"
+        },
+        {
+         "n": 2,
+         "title": "illustration showing a robot holding a geometric diagram with algebraic expressi"
+        },
+        {
+         "n": 3,
+         "title": "illustration showing a robot pointing to a geometric diagram with the equation \\"
+        },
+        {
+         "n": 4,
+         "title": "illustration showing a robot pointing to a bar chart and pie chart"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Math_FR_Prp2_T1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "SCIENCE",
+     "title": "العلوم",
+     "books": [
+      {
+       "term": 1,
+       "title": "العلوم باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Science_Ar_prep2_t1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "المادة والطاقة"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Science_EN_Pep2_T1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Science_FR_Pep2_T1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "SOCIAL",
+     "title": "الدراسات الاجتماعية",
+     "books": [
+      {
+       "term": 1,
+       "title": "الدراسات الاجتماعية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory2/Term1/StudentBook/Social_studies_prep2_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prep3",
+   "title": "الصف الثالث الإعدادي",
+   "subjects": [
+    {
+     "id": "ARABIC",
+     "title": "اللغة العربية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Arabic_language_prep3_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الكمبيوتر وتكنولوجيا المعلومات والاتصالات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/ICT_ARABIC_Prp3_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "ENGLISH",
+     "title": "اللغة الإنجليزية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الإنجليزية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/English_language_prep3_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "MATH",
+     "title": "الرياضيات",
+     "books": [
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Math_Ar_prep3_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Math_EN_prep3_t1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "illustration showing a robot beside the letters “x” and a large “3.”"
+        },
+        {
+         "n": 2,
+         "title": "illustration showing a robot beside a coordinate graph with a yellow parabola"
+        },
+        {
+         "n": 3,
+         "title": "illustration showing a robot beside two triangles with red and green angle marke"
+        },
+        {
+         "n": 4,
+         "title": "illustration showing a robot beside a table of values"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Math_fr_prep3_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "SCIENCE",
+     "title": "العلوم",
+     "books": [
+      {
+       "term": 1,
+       "title": "العلوم باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Science_AR_Prp3_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Science_EN_Prp3_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Science_FR_Prp3_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "SOCIAL",
+     "title": "الدراسات الاجتماعية",
+     "books": [
+      {
+       "term": 1,
+       "title": "الدراسات الاجتماعية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory3/Term1/StudentBook/Social_studies_prep3_t1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec1",
+   "title": "الصف الأول الثانوي",
+   "subjects": [
+    {
+     "id": "ARABIC",
+     "title": "اللغة العربية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/arabic_1sec_t1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "قيمٌ عربيّة"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة العربية-القصة",
+       "role": "STORY",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Arabic_language_STORY_Sec1_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة العربية-القواعد الأساسية للنحو والصرف",
+       "role": "GRAMMAR",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/naho_general_TR1_1sec.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "البرمجة والذكاء الاصطناعي باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/ICT_AR__Sec1_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "ENGLISH",
+     "title": "اللغة الإنجليزية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الإنجليزية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/English_1sec_t1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "Egypt’s Heritage"
+        },
+        {
+         "n": 2,
+         "title": "Hands Help, Hearts Care"
+        },
+        {
+         "n": 3,
+         "title": "Truth Vs. Lies"
+        },
+        {
+         "n": 4,
+         "title": "Save and Shine"
+        },
+        {
+         "n": 5,
+         "title": "Using Technology at Schools"
+        },
+        {
+         "n": 6,
+         "title": "Job Hunting"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      }
+     ]
+    },
+    {
+     "id": "FRENCH",
+     "title": "اللغة الفرنسية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Premiere_langue_francaise_Sec1_Tr1.pdf.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى-كراسة التدريبات",
+       "role": "WORKBOOK",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Premiere_langue_francaise_WB_Sec1_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى-القصة",
+       "role": "STORY",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Premiere_langue_francaise_STORY_Sec1_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "HISTORY",
+     "title": "التاريخ",
+     "books": [
+      {
+       "term": 1,
+       "title": "التاريخ",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/History_Sec1_Tr1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "مدخل لدراسة حضارة مصر والعالم القديم"
+        },
+        {
+         "n": 2,
+         "title": "حضارة مصر القديمة (الفرعونية)"
+        },
+        {
+         "n": 3,
+         "title": "حضارة بلاد العراق القديم وحضارة فينيقيا"
+        },
+        {
+         "n": 4,
+         "title": "حضارة اليونان وحضارة الرومان"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      }
+     ]
+    },
+    {
+     "id": "MATH",
+     "title": "الرياضيات",
+     "books": [
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_AR_Tr1_Secondary.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_EN_Tr1_Secondary.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "Algebra banner with a blue “Unit 1” badge and the title “Algebra, relations and"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Mathematics_FR_Tr1_Secondary.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "PHILOSOPHY",
+     "title": "الفلسفة والمنطق",
+     "books": [
+      {
+       "term": 1,
+       "title": "الفلسفة والمنطق",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/Philosophy_and_Logic_Tr1_1sec.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "SCIENCE",
+     "title": "العلوم",
+     "books": [
+      {
+       "term": 1,
+       "title": "العلوم المتكاملة باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_ARABIC_1_Secondary_TR1.pdf",
+       "units": [
+        {
+         "n": 2,
+         "title": "الغالف الجوي"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم المتكاملة باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_EN_1_Secondary_TR1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "AQUATIC ECOSYSTEMS"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "العلوم المتكاملة باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/integratedscience_FR_1_Secondary_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec2",
+   "title": "الصف الثاني الثانوي",
+   "subjects": [
+    {
+     "id": "ARABIC",
+     "title": "اللغة العربية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Arabic_language_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة العربية-القصة",
+       "role": "STORY",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Arabic_language_Story_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة العربية-القواعد الأساسية للنحو والصرف",
+       "role": "GRAMMAR",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry1/Term1/StudentBook/naho_general_TR1_1sec.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "تكنولوجيا المعلومات والاتصالات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/ICT_AR_SEC2_Tr1.pdf",
+       "units": [
+        {
+         "n": 2,
+         "title": "متطلبات ومراحل إنتاج المشروع متطلبات ومراحل إنتاج المشروع في نهاية الوحدة يتوقع"
+        },
+        {
+         "n": 3,
+         "title": "إنشاء صفحات موقع \"قاموس مصطلحات الكمبيوتر المصور\" إ جراءات إ عداد ملفات ومجلدات"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      }
+     ]
+    },
+    {
+     "id": "CHEMISTRY",
+     "title": "الكيمياء",
+     "books": [
+      {
+       "term": 1,
+       "title": "الكيمياء باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Chemistry_Arabic_2_Secondary_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الكيمياء باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/chemistry_English_Sec2_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الكيمياء باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/chemistry_FR_Sec2_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "ENGLISH",
+     "title": "اللغة الإنجليزية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الإنجليزية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/English_language_2sec_t1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "Lesson"
+        }
+       ],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "FRENCH",
+     "title": "اللغة الفرنسية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Premiere_langue_francaise_SB_Sec2_Tr1-125.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى-كراسة التدريبات",
+       "role": "WORKBOOK",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Premiere_langue_francaise_WB_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى-القصة",
+       "role": "STORY",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Premiere_langue_francaise_STORY_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "GEOGRAPHY",
+     "title": "الجغرافيا",
+     "books": [
+      {
+       "term": 1,
+       "title": "جغرافيا التنمية ",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Geography_Sec2_Tr1.pdf",
+       "units": [
+        {
+         "n": 3,
+         "title": "بعنوان «جغرافية التنمية الاقتصادية» وتضمنت ماهية التنمية الاقتصادية واستراتيجيات"
+        }
+       ],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "HISTORY",
+     "title": "التاريخ",
+     "books": [
+      {
+       "term": 1,
+       "title": "التاريخ",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/History_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "MATH",
+     "title": "الرياضيات",
+     "books": [
+      {
+       "term": 1,
+       "title": "الرياضيات البحتة باللغة العربية",
+       "role": "BRANCH_PURE",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/pure_Mathematics_ARABIC_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات البحتة باللغة الإنجليزية",
+       "role": "BRANCH_PURE",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/pure_Mathematics_ENGLISH_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات البحتة باللغة الفرنسية",
+       "role": "BRANCH_PURE",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/pure_Mathematics_FR_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات العامة باللغة العربية",
+       "role": "BRANCH_GENERAL",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/General_Mathematics_ARABIC_Sec2_Tr1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "الدوال الحقيقية ورسم المنحنيات"
+        },
+        {
+         "n": 2,
+         "title": "الأسس واللوغاريتمات وتطبيقات عليها"
+        },
+        {
+         "n": 3,
+         "title": "النهايات"
+        },
+        {
+         "n": 4,
+         "title": "حساب المثلثات"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات العامة باللغة الإنجليزية",
+       "role": "BRANCH_GENERAL",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/General_Mathematics_ENGLISH_Sec2_Tr1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "Real Functions and Graphing Curves"
+        },
+        {
+         "n": 2,
+         "title": "Exponents, Logarithms and their Applications"
+        },
+        {
+         "n": 3,
+         "title": "Limits"
+        },
+        {
+         "n": 4,
+         "title": "Trigonometry"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      },
+      {
+       "term": 1,
+       "title": "تطبيقات الرياضيات باللغة العربية",
+       "role": "BRANCH_APPLIED",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Application_Mathematics_AR_Sec2_Tr1.pdf",
+       "units": [
+        {
+         "n": 0,
+         "title": "الرمز"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "تطبيقات الرياضيات باللغة الإنجليزية",
+       "role": "BRANCH_APPLIED",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Application_Mathematics_EN_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "تطبيقات الرياضيات باللغة الفرنسية",
+       "role": "BRANCH_APPLIED",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Application_des_Mathematiques_FR_Sec2_Tr1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "PHYSICS",
+     "title": "الفيزياء",
+     "books": [
+      {
+       "term": 1,
+       "title": "الفيزياء باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Physics_Arabic_2_Secondary_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الفيزياء باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Physics_EN_Secondary2_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الفيزياء باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Physics_F_Secondary2_TR1.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "PSYCHOLOGY",
+     "title": "علم النفس والاجتماع",
+     "books": [
+      {
+       "term": 1,
+       "title": "علم النفس والاجتماع",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry2/Term1/StudentBook/Psychologyand_sociology_Sec2_Tr1.pdf",
+       "units": [
+        {
+         "n": 2,
+         "title": "الدوافع وأألنفعاالت يف حياتنا اليومية , التوافق ومواجهة المشكالت"
+        },
+        {
+         "n": 3,
+         "title": "العمليات المعرفية وتشمل ) االحساس واالنتباه ,االدراك , الذاكرة ,التفكير"
+        },
+        {
+         "n": 4,
+         "title": "نظريات التعلم وتطبيقاته الرتبوية واسس االستذكار الفعال"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec3",
+   "title": "الصف الثالث الثانوي",
+   "subjects": [
+    {
+     "id": "ARABIC",
+     "title": "اللغة العربية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Arabic_language_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة العربية-القصة",
+       "role": "STORY",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Arabic_language_Story_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة العربية-القواعد الأساسية للنحو والصرف",
+       "role": "GRAMMAR",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Arabic_language_NAHO_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "تكنولوجيا المعلومات والاتصالات باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/ICT_AR_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "BIOLOGY",
+     "title": "الأحياء",
+     "books": [
+      {
+       "term": 1,
+       "title": "الأحياء باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Biology_ARABIC_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الأحياء باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Biology_English_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الأحياء باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Biology_FR_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "CHEMISTRY",
+     "title": "الكيمياء",
+     "books": [
+      {
+       "term": 1,
+       "title": "الكيمياء باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Chemistry_Arabic_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الكيمياء باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Chemistry_English_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الكيمياء باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Chemistry_FR_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "ENGLISH",
+     "title": "اللغة الإنجليزية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الإنجليزية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "Inside the World of Care",
+         "id": "sec3_english_t1_u1"
+        },
+        {
+         "n": 2,
+         "title": "The Power of Machines",
+         "id": "sec3_english_t1_u2"
+        },
+        {
+         "n": 3,
+         "title": "Protect Nature, Protect Future",
+         "id": "sec3_english_t1_u3"
+        },
+        {
+         "n": 4,
+         "title": "Marine Life",
+         "id": "sec3_english_t1_u4"
+        },
+        {
+         "n": 5,
+         "title": "From Muscles to Mindset",
+         "id": "sec3_english_t1_u5"
+        },
+        {
+         "n": 6,
+         "title": "Let’s Hang Out!",
+         "id": "sec3_english_t1_u6"
+        }
+       ],
+       "unitsSource": "moe-scope-table"
+      }
+     ]
+    },
+    {
+     "id": "FRENCH",
+     "title": "اللغة الفرنسية",
+     "books": [
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Premiere_langue_francaise_SB_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى-كراسة التدريبات",
+       "role": "WORKBOOK",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Premiere_langue_francaise_WB_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "اللغة الفرنسية-لغة أجنبية أولى-القصة",
+       "role": "STORY",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Premiere_langue_francaise_Story_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "GEOGRAPHY",
+     "title": "الجغرافيا",
+     "books": [
+      {
+       "term": 1,
+       "title": "الجغرافيا السياسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Geography_Sec3.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "الدولة في الجغرافيا السياسية ٠ المطابع الأميرية ٠ الدرس الأول : الدولة (تعريفها"
+        }
+       ],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "HISTORY",
+     "title": "التاريخ",
+     "books": [
+      {
+       "term": 1,
+       "title": "التاريخ",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/History_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "MATH",
+     "title": "الرياضيات",
+     "books": [
+      {
+       "term": 1,
+       "title": "الرياضيات البحتة باللغة العربية",
+       "role": "BRANCH_PURE",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/pure_Mathematics_ARABIC_Sec3.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "نظرية ذات الحدين"
+        },
+        {
+         "n": 2,
+         "title": "الأعداد المركبة"
+        },
+        {
+         "n": 3,
+         "title": "الهندسة والقياس فى بعدين وثلاثة أبعاد"
+        },
+        {
+         "n": 4,
+         "title": "الخطوط المستقيمة والمستويات فى الفراغ"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات البحتة باللغة الإنجليزية",
+       "role": "BRANCH_PURE",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/pure_Mathematics_ENGLISH_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات البحتة باللغة الفرنسية",
+       "role": "BRANCH_PURE",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/pure_Mathematics_FRENCH_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات التطبيقية باللغة العربية",
+       "role": "BRANCH_APPLIED",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/applied_Mathematics_ARABIC_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات التطبيقية باللغة الإنجليزية",
+       "role": "BRANCH_APPLIED",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/applied_Mathematics_ENGLISH_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الرياضيات التطبيقية باللغة الفرنسية",
+       "role": "BRANCH_APPLIED",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/applied_Mathematics_FRENCH_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الإحصاء باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Statistics_Arabic_Sec3.pdf",
+       "units": [
+        {
+         "n": 2,
+         "title": "مقاييس متقدمة في االحصاء 2 - 1 عرض وتمثيل البيانات باستخدام طريقة » الساق واألور"
+        },
+        {
+         "n": 3,
+         "title": "االحتمال 3 - 1 حساب االحتمال ���������������������������������������������������"
+        },
+        {
+         "n": 4,
+         "title": "المتغيرات العشوائية والتوزيعات االحتمالية"
+        },
+        {
+         "n": 5,
+         "title": "التوزيع الطبيعى ٥ - ١ التوزيع الطبيعى ������������������������������������������"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      },
+      {
+       "term": 1,
+       "title": "الإحصاء باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Statistics_English_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الإحصاء باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Statistics_Fr_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "PHYSICS",
+     "title": "الفيزياء",
+     "books": [
+      {
+       "term": 1,
+       "title": "الفيزياء باللغة العربية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Physics_Arabic_Sec3.pdf",
+       "units": [
+        {
+         "n": 1,
+         "title": "الكهربية التيارية والكهرومغناطيسية الفصل الأول التيار الكهربى وقانون أوم"
+        }
+       ],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الفيزياء باللغة الإنجليزية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Physics_English_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      },
+      {
+       "term": 1,
+       "title": "الفيزياء باللغة الفرنسية",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Physics_French_Sec3.pdf",
+       "units": [],
+       "unitsSource": "pending"
+      }
+     ]
+    },
+    {
+     "id": "PSYCHOLOGY",
+     "title": "علم النفس والاجتماع",
+     "books": [
+      {
+       "term": 1,
+       "title": "علم النفس والاجتماع",
+       "role": "MAIN",
+       "url": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/Psychology_Sociology_Sec3.pdf",
+       "units": [
+        {
+         "n": 2,
+         "title": "النمو اإلنسانى"
+        },
+        {
+         "n": 3,
+         "title": "الشخصية و أساليب التوافق النفسي واالجتماعي"
+        }
+       ],
+       "unitsSource": "moe-toc"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

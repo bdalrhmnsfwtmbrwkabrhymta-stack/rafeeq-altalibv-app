@@ -128,6 +128,7 @@ fun StudyRunnerGameScreen(
     runSessionId: Long = 0L,
     isEndlessMode: Boolean = true,
     questions: List<GameQuestion>,
+    sourceNote: String? = null,
     shopState: GameShopState,
     onQuestionShown: (String) -> Unit,
     onRunFinished: suspend (
@@ -1049,6 +1050,8 @@ fun StudyRunnerGameScreen(
                 painter = painterResource(id = StageThemeEngine.backdropResForStage(dynamicThemeStage)),
                 contentDescription = activeThemeSpec.nameAr,
                 contentScale = ContentScale.Crop,
+                // TopCenter: يثبّت أفق الصورة ويقص من الأرضية مش من السما
+                alignment = Alignment.TopCenter,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -1541,6 +1544,17 @@ fun StudyRunnerGameScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                if (!sourceNote.isNullOrBlank()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = sourceNote,
+                                        color = Color(0xFFBFDBFE),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
@@ -1579,7 +1593,13 @@ fun StudyRunnerGameScreen(
                                     textAlign = TextAlign.Center,
                                     lineHeight = 19.sp,
                                     maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    // النص الإنجليزي بيتكتب من الشمال لليمين عشان النقطة متطلعش في الأول
+                                    style = androidx.compose.ui.text.TextStyle(
+                                        textDirection = if (activeGateQuestion.prompt.any { it in 'a'..'z' || it in 'A'..'Z' })
+                                            androidx.compose.ui.text.style.TextDirection.Ltr
+                                        else androidx.compose.ui.text.style.TextDirection.Rtl
+                                    )
                                 )
                             }
                         }
@@ -1959,7 +1979,7 @@ private fun StageResultOverlayCard(
         Card(
             shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(2.5.dp, if (summary.victory) Color(0xFFF59E0B) else Color(0xFFEF4444)),
+            border = BorderStroke(1.5.dp, if (summary.victory) Color(0xFFF59E0B) else Color(0xFFE2E8F0)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(22.dp)
@@ -1977,14 +1997,14 @@ private fun StageResultOverlayCard(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = if (summary.victory) "مبارك! أتممت المرحلة ${summary.stageNumber} 🏆" else "انتهت المحاولة • لم تُفتح المرحلة بعد!",
+                    text = if (summary.victory) "مبروك! خلّصت المرحلة ${summary.stageNumber} 🏆" else "المحاولة خلصت — جرّب تاني وهتفتح المرحلة",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (summary.victory) Color(0xFFB45309) else Color(0xFFB91C1C),
+                    color = if (summary.victory) Color(0xFFB45309) else Color(0xFF334155),
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = if (summary.victory) stageSpec.nameAr else "${stageSpec.nameAr} • أعد المحاولة وتفادَ الحواجز!",
+                    text = if (summary.victory) stageSpec.nameAr else "${stageSpec.nameAr} • خد نفسك وابدأ من جديد.",
                     fontSize = 13.sp,
                     color = Color(0xFF64748B),
                     fontWeight = FontWeight.SemiBold,
@@ -1995,8 +2015,8 @@ private fun StageResultOverlayCard(
 
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = if (summary.victory) Color(0xFFFEF3C7) else Color(0xFFFEF2F2),
-                    border = BorderStroke(1.dp, if (summary.victory) Color(0xFFFCD34D) else Color(0xFFFCA5A5)),
+                    color = if (summary.victory) Color(0xFFFEF3C7) else Color(0xFFF8FAFC),
+                    border = BorderStroke(1.dp, if (summary.victory) Color(0xFFFCD34D) else Color(0xFFE2E8F0)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -2045,7 +2065,7 @@ private fun StageResultOverlayCard(
                 } else if (!summary.victory) {
                     Button(
                         onClick = onRetryStage,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A6FE3)),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2055,7 +2075,7 @@ private fun StageResultOverlayCard(
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "إعادة المحاولة الآن 🔄",
+                            text = "إعادة المحاولة الآن",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold
                         )

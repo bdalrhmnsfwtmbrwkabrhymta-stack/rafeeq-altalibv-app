@@ -124,15 +124,14 @@ def adb_bytes(argv, timeout=120):
 def pull_board_file(package, out, log):
     """بينزّل آخر صورة اتحفظت في مجلد التطبيق عشان تتراجع بالعين."""
     listing = adb_bytes(
-        ["shell", "run-as", package, "sh", "-c",
-         "find files -type f -name '*.png' | head -20"], timeout=90
+        ["shell", "run-as %s find files -name '*.png'" % package], timeout=90
     ).decode("utf-8", "replace")
     paths = [line.strip() for line in listing.splitlines() if line.strip().endswith(".png")]
     if not paths:
-        log("مالقيتش صور محفوظة في مجلد التطبيق")
+        log("مالقيتش صور محفوظة في مجلد التطبيق: " + listing.strip()[:200])
         return "لأ"
     newest = sorted(paths)[-1]
-    raw = adb_bytes(["exec-out", "run-as", package, "cat", newest], timeout=120)
+    raw = adb_bytes(["exec-out", "run-as %s cat '%s'" % (package, newest)], timeout=120)
     target = os.path.join(out, "S04_board_file.png")
     with open(target, "wb") as fh:
         fh.write(raw)

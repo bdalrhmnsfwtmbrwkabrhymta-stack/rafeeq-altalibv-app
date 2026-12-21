@@ -1,0 +1,76 @@
+{
+ "unitId": "prep1_english_t1_u1",
+ "gradeId": "prep1",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Life in a Digital World",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "digital",
+   "meaning": ""
+  },
+  {
+   "term": "ebooks",
+   "meaning": ""
+  },
+  {
+   "term": "laptop",
+   "meaning": ""
+  },
+  {
+   "term": "tablet",
+   "meaning": ""
+  },
+  {
+   "term": "download",
+   "meaning": ""
+  },
+  {
+   "term": "night mode",
+   "meaning": ""
+  },
+  {
+   "term": "smartboard",
+   "meaning": ""
+  },
+  {
+   "term": "website",
+   "meaning": ""
+  },
+  {
+   "term": "online",
+   "meaning": ""
+  },
+  {
+   "term": "email",
+   "meaning": ""
+  },
+  {
+   "term": "search",
+   "meaning": ""
+  },
+  {
+   "term": "computer",
+   "meaning": ""
+  },
+  {
+   "term": "screen",
+   "meaning": ""
+  },
+  {
+   "term": "social media",
+   "meaning": ""
+  }
+ ],
+ "rules": [
+  {
+   "title": "Adverbs of frequency with the Present Simple Tense",
+   "body": ""
+  }
+ ],
+ "facts": [],
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term1/StudentBook/English_Prp1_Tr1.pdf",
+ "sourceYear": "2025-2026",
+ "reviewNeeded": true
+}

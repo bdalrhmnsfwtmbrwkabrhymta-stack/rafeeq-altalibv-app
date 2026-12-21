@@ -302,27 +302,39 @@ object StageThemeEngine {
     /**
      * Maps each stage (1..20) to its high-resolution 3D Pixar environment & track backdrop drawable.
      */
+    /**
+     * خلفية المرحلة الواقعية (٩٠٠×١٦٠٠ WebP) — بتترسم كخلفية للمشهد كله تحت المسار والحواجز والـHUD.
+     * صورة واحدة لكل مرحلة، مفيش تحميل أثناء اللعب.
+     */
     fun backdropResForStage(stageNumber: Int): Int = when (stageNumber) {
-        1 -> com.example.R.drawable.img_stage1_library_track_1795852358508
-        2 -> com.example.R.drawable.img_stage2_classroom_track_1795852432544
-        3 -> com.example.R.drawable.img_stage3_space_clean_track_1795852459072
-        4 -> com.example.R.drawable.img_stage4_citadel_track_1795852372813
-        5 -> com.example.R.drawable.img_stage5_ancient_track_1795852399924
-        6 -> com.example.R.drawable.img_stage6_cybercity_track_1795852402794
-        7 -> com.example.R.drawable.img_stage7_summit_track_1795852405272
-        8 -> com.example.R.drawable.img_stage8_quantum_track_1795852405397
-        9 -> com.example.R.drawable.img_stage2_sciencelab_track_1795852360837
-        10 -> com.example.R.drawable.img_stage2_classroom_track_1795852432544
-        11 -> com.example.R.drawable.img_stage4_citadel_track_1795852372813
-        12 -> com.example.R.drawable.img_stage8_quantum_track_1795852405397
-        13 -> com.example.R.drawable.img_stage6_cybercity_track_1795852402794
-        14 -> com.example.R.drawable.img_stage2_sciencelab_track_1795852360837
-        15 -> com.example.R.drawable.img_stage5_ancient_track_1795852399924
-        16 -> com.example.R.drawable.img_stage4_citadel_track_1795852372813
-        17 -> com.example.R.drawable.img_stage8_quantum_track_1795852405397
-        18 -> com.example.R.drawable.img_stage3_space_clean_track_1795852459072
-        19 -> com.example.R.drawable.img_stage1_library_track_1795852358508
-        else -> com.example.R.drawable.img_stage7_summit_track_1795852405272
+        1 -> com.example.R.drawable.img_stage01_real
+        2 -> com.example.R.drawable.img_stage02_real
+        3 -> com.example.R.drawable.img_stage03_real
+        4 -> com.example.R.drawable.img_stage04_real
+        5 -> com.example.R.drawable.img_stage05_real
+        6 -> com.example.R.drawable.img_stage06_real
+        7 -> com.example.R.drawable.img_stage07_real
+        8 -> com.example.R.drawable.img_stage08_real
+        9 -> com.example.R.drawable.img_stage09_real
+        10 -> com.example.R.drawable.img_stage10_real
+        11 -> com.example.R.drawable.img_stage11_real
+        12 -> com.example.R.drawable.img_stage12_real
+        13 -> com.example.R.drawable.img_stage13_real
+        14 -> com.example.R.drawable.img_stage14_real
+        15 -> com.example.R.drawable.img_stage15_real
+        16 -> com.example.R.drawable.img_stage16_real
+        17 -> com.example.R.drawable.img_stage17_real
+        18 -> com.example.R.drawable.img_stage18_real
+        19 -> com.example.R.drawable.img_stage19_real
+        else -> com.example.R.drawable.img_stage20_real
+    }
+
+    /** تنويع الخلفيات في الوضع اللانهائي بدل تكرار نفس الصورة كل لفة. */
+    fun extraBackdropFor(rotation: Int): Int = when (rotation % 4) {
+        0 -> com.example.R.drawable.img_extra_rooftop
+        1 -> com.example.R.drawable.img_extra_forest
+        2 -> com.example.R.drawable.img_extra_train
+        else -> com.example.R.drawable.img_extra_temple
     }
 
     fun paletteFor(stageNumber: Int): StageVisualPalette = when (stageNumber) {

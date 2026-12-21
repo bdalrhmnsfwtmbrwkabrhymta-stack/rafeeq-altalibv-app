@@ -1,0 +1,47 @@
+name: games-unit-path
+
+on:
+  push:
+    branches: [stage/games-unit-path]
+  workflow_dispatch:
+
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Compile main sources
+        run: |
+          set +e
+          gradle :app:compileDebugKotlin --stacktrace --no-daemon > /tmp/ck.log 2>&1
+          code=$?
+          echo "::notice::compileDebugKotlin exit=$code"
+          grep -E "^e: |^w: .*curriculum" /tmp/ck.log | head -60 | while IFS= read -r l; do echo "::notice::CK $l"; done
+          grep -A 15 "What went wrong" /tmp/ck.log | head -25 | while IFS= read -r l; do echo "::notice::CKW $l"; done
+          exit 0
+      - name: Unit tests
+        run: |
+          set +e
+          gradle :app:testDebugUnitTest --tests "com.app.games.curriculum.*" --stacktrace --no-daemon > /tmp/ut.log 2>&1
+          code=$?
+          echo "::notice::testDebugUnitTest exit=$code"
+          grep -E "^e: |FAILED|BUILD " /tmp/ut.log | head -40 | while IFS= read -r l; do echo "::notice::UT $l"; done
+          grep -A 15 "What went wrong" /tmp/ut.log | head -25 | while IFS= read -r l; do echo "::notice::UTW $l"; done
+          exit $code
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore

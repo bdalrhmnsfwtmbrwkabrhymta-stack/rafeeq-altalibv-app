@@ -1,0 +1,104 @@
+{
+ "unitId": "prep1_english_t1_u5",
+ "gradeId": "prep1",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Future Dreams",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "ambition",
+   "meaning": ""
+  },
+  {
+   "term": "develop",
+   "meaning": ""
+  },
+  {
+   "term": "opportunities",
+   "meaning": ""
+  },
+  {
+   "term": "plan",
+   "meaning": ""
+  },
+  {
+   "term": "path",
+   "meaning": ""
+  },
+  {
+   "term": "passion",
+   "meaning": ""
+  },
+  {
+   "term": "skill",
+   "meaning": ""
+  },
+  {
+   "term": "profession",
+   "meaning": ""
+  },
+  {
+   "term": "explore",
+   "meaning": ""
+  },
+  {
+   "term": "dream",
+   "meaning": ""
+  },
+  {
+   "term": "goal",
+   "meaning": ""
+  },
+  {
+   "term": "ambition",
+   "meaning": ""
+  },
+  {
+   "term": "skill",
+   "meaning": ""
+  },
+  {
+   "term": "talent",
+   "meaning": ""
+  },
+  {
+   "term": "education",
+   "meaning": ""
+  },
+  {
+   "term": "participate",
+   "meaning": ""
+  },
+  {
+   "term": "training",
+   "meaning": ""
+  },
+  {
+   "term": "success",
+   "meaning": ""
+  },
+  {
+   "term": "achieve",
+   "meaning": ""
+  },
+  {
+   "term": "shy",
+   "meaning": ""
+  },
+  {
+   "term": "unique",
+   "meaning": ""
+  }
+ ],
+ "rules": [
+  {
+   "title": "Going to (for future plans)",
+   "body": ""
+  }
+ ],
+ "facts": [],
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term1/StudentBook/English_Prp1_Tr1.pdf",
+ "sourceYear": "2025-2026",
+ "reviewNeeded": true
+}
