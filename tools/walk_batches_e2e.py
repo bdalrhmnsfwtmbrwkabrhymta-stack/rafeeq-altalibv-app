@@ -617,7 +617,7 @@ def main():
                 if tap_label("شات الدفعة", log):
                     time.sleep(3)
                     log("شات الطالب: %s | %s" % (shot(args.out, "E51_student_chat"), screen_labels(18)))
-                    ok_msg = type_label("اكتب رسالة", "رسالة من الطالب ب", log) or type_at(0, "رسالة من الطالب ب", log)
+                    ok_msg = type_label("اكتب رسالة", "Hello from student B", log) or type_at(0, "Hello from student B", log)
                     hide_keyboard()
                     if ok_msg and tap_first(("إرسال",)):
                         time.sleep(4)
@@ -639,9 +639,9 @@ def main():
                     time.sleep(4)
                     xml = dump_xml()
                     log("شات المشرف: %s | %s" % (shot(args.out, "E60_admin_chat"), screen_labels(18)))
-                    got = "رسالة من الطالب" in xml
+                    got = "Hello from student" in xml
                     result("المشرف استقبل رسالة الطالب", got)
-                    ok_msg = type_label("اكتب رسالة", "رد من المشرف أ", log) or type_at(0, "رد من المشرف أ", log)
+                    ok_msg = type_label("اكتب رسالة", "Reply from admin A", log) or type_at(0, "Reply from admin A", log)
                     hide_keyboard()
                     if ok_msg and tap_first(("إرسال",)):
                         time.sleep(4)
@@ -659,7 +659,7 @@ def main():
                     time.sleep(4)
                     xml = dump_xml()
                     log("شات الطالب تاني: %s | %s" % (shot(args.out, "E70_student_chat2"), screen_labels(18)))
-                    result("الطالب استقبل رد المشرف", "رد من المشرف" in xml)
+                    result("الطالب استقبل رد المشرف", "Reply from admin" in xml)
             # البحث بالاسم من دفعاتي
             back()
             back()
