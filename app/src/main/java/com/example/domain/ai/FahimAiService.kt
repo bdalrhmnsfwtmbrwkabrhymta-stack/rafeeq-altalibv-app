@@ -69,7 +69,9 @@ data class FahimChatMessage(
     /** كارت لعبة مسار الوحدة اللي فهيم بيعرضه جوه الشات. */
     val gameCard: com.app.games.curriculum.FahimGameCard? = null,
     /** أزرار رد سريع (زي اختيار المادة/الوحدة). */
-    val quickReplies: List<com.app.games.curriculum.FahimQuickReply> = emptyList()
+    val quickReplies: List<com.app.games.curriculum.FahimQuickReply> = emptyList(),
+    /** رد قصير عادي (سؤال لعب مثلًا) — يتعرض في فقاعة بسيطة مش كارت «شرح فهيم». */
+    val isSimplePrompt: Boolean = false
 )
 
 /**

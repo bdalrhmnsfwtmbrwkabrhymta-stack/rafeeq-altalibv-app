@@ -1663,7 +1663,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     is com.app.games.curriculum.PlayResolution.Ready -> {
                         fahimMessages.value = fahimMessages.value + com.example.domain.ai.FahimChatMessage(
                             isUser = false,
-                            text = resolution.reply
+                            text = resolution.reply,
+                            isSimplePrompt = true
                         )
                         pendingFahimGameLaunch.value = resolution.launch
                         isFahimLoading.value = false
@@ -1674,7 +1675,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         fahimMessages.value = fahimMessages.value + com.example.domain.ai.FahimChatMessage(
                             isUser = false,
                             text = resolution.question,
-                            quickReplies = resolution.options
+                            quickReplies = resolution.options,
+                            isSimplePrompt = true
                         )
                         isFahimLoading.value = false
                         return@launch

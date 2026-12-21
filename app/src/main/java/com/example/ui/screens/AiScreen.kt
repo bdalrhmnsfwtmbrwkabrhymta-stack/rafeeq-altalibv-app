@@ -1756,6 +1756,48 @@ private fun FahimMessageBubble(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (message.isSimplePrompt) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFEAF2FF),
+                        border = BorderStroke(1.dp, Color(0xFFBFD7FF)),
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "ف",
+                                fontFamily = AlexandriaFontFamily,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF1A6FE3)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.widthIn(max = 290.dp)
+                    ) {
+                        Text(
+                            text = message.text,
+                            fontFamily = AlexandriaFontFamily,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            lineHeight = 23.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        )
+                    }
+                }
+            } else {
             FahimBookPageReplyCard(
                 message = message,
                 tutorName = tutorName,
@@ -1773,6 +1815,7 @@ private fun FahimMessageBubble(
                 onAnswerCheckQuestion = onAnswerCheckQuestion,
                 onRetry = onRetry
             )
+            }
 
             message.mindMap?.let { mm ->
                 FahimMindMapCanvas(mindMap = mm)

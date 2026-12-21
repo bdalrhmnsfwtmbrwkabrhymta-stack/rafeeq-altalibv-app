@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '826'
+      MUTAALIM_VERSION_CODE: '827'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '826'
+      MUTAALIM_VERSION_CODE: '827'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,6 +103,21 @@ jobs:
           grep -E "^e: |FAILURE:" /tmp/at.log | head -15 | while IFS= read -r l; do echo "::error::ATB $l"; done
           tail -12 /tmp/at.log | while IFS= read -r l; do echo "::notice::ATB $l"; done
           exit 0
+      - name: Assert ViewModels survived R8
+        run: |
+          set -e
+          rm -rf /tmp/dexcheck && mkdir -p /tmp/dexcheck
+          unzip -o -q app/build/outputs/apk/release/app-release.apk 'classes*.dex' -d /tmp/dexcheck
+          missing=0
+          for cls in com/app/games/GamesHubViewModel com/example/ui/MainViewModel com/hawas/study/dofaati/DofaatiViewModel; do
+            if grep -a -q "L$cls;" /tmp/dexcheck/classes*.dex; then
+              echo "::notice::kept $cls"
+            else
+              echo "::error::R8 شال أو شوّش $cls — الـViewModel هيكراش في نسخة المستخدم"
+              missing=1
+            fi
+          done
+          exit $missing
       - name: Build the release APK for the smoke test
         env:
           KEYSTORE_PATH: ./debug.keystore
