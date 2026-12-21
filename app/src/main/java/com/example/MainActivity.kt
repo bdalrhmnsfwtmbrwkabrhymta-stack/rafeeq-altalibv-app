@@ -525,6 +525,21 @@ fun MainAppContent(
         }
     }
 
+    // بناء الدخان (CI): بيدخل وضع الضيف ويكمّل الإعداد من غير حساب حقيقي،
+    // عشان نسخة الـrelease تتجرّب زي المستخدم بالظبط من غير ما نحتاج بيانات دخول.
+    LaunchedEffect(Unit) {
+        if (com.example.BuildConfig.CI_SMOKE) {
+            runCatching {
+                if (mainViewModel.authAccountFlowState.value !is AuthAccountFlowState.DebugGuestMode) {
+                    mainViewModel.enterDebugGuestMode()
+                }
+                if (!userSettings.isOnboardingCompleted) mainViewModel.completeOnboarding()
+            }.onFailure { t ->
+                android.util.Log.w("MainAppContent", "ci smoke guest bootstrap failed: ${t.message}")
+            }
+        }
+    }
+
     val isEnglish = userSettings.appLanguage == "en"
     val isAppUnlocked by mainViewModel.isAppUnlocked.collectAsState()
     val firebaseUser by mainViewModel.firebaseUser.collectAsState()
@@ -612,17 +627,17 @@ fun MainAppContent(
         com.example.ui.screens.admin.AdminPortalHostScreen(
             onExitPortal = { currentRoute = "home" }
         )
-    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
     ) {
         GoogleAuthGateScreen(
             viewModel = mainViewModel
         )
-    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         authFlowState is AuthAccountFlowState.Checking
     ) {
         AuthCheckingLoadingScreen()
-    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         authFlowState is AuthAccountFlowState.CompleteGoogleProfile
     ) {
         val completionState = authFlowState as AuthAccountFlowState.CompleteGoogleProfile
@@ -630,7 +645,7 @@ fun MainAppContent(
             viewModel = mainViewModel,
             profile = completionState.profile
         )
-    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         authFlowState is AuthAccountFlowState.EmailVerificationPrompt
     ) {
         val promptState = authFlowState as AuthAccountFlowState.EmailVerificationPrompt
@@ -639,7 +654,7 @@ fun MainAppContent(
             profile = promptState.profile,
             verificationEmailSent = promptState.verificationEmailSent
         )
-    } else if (!(com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         !userSettings.isOnboardingCompleted
     ) {
         key(firebaseUser?.uid ?: "onboarding") {
@@ -657,7 +672,7 @@ fun MainAppContent(
             )
         }
     } else {
-        val isDebugGuest = com.example.BuildConfig.DEBUG && authFlowState is AuthAccountFlowState.DebugGuestMode
+        val isDebugGuest = (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode
         key(if (isDebugGuest) "debug_guest" else (firebaseUser?.uid ?: "authenticated")) {
         val localCtx = LocalContext.current
         // وضع المشي الآلي: بيتفعّل بـ adb am start --ez walk_mode true.
