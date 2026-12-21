@@ -209,9 +209,10 @@ def tap_label(label, log=None, log_note=""):
     return True
 
 
-def tap_scroll(labels, tries=3):
-    """يدوس زرار ممكن يكون تحت الشاشة: يجرب، ولو مش موجود يسحب ويجرب تاني."""
+def tap_scroll(labels, tries=4):
+    """يدوس زرار ممكن يكون تحت الشاشة: يقفل الكيبورد، يجرب، ولو مش موجود يسحب ويجرب تاني."""
     for _ in range(tries):
+        hide_keyboard()
         hit = tap_first(labels)
         if hit:
             return hit
@@ -470,14 +471,17 @@ def main():
                 time.sleep(3)
             ok_name = type_label("اسم الدفعة", batch_name, log) or type_at(0, batch_name, log)
             log("اسم الدفعة اتكتب: %s" % ok_name)
+            hide_keyboard()
             if tap_label("جامعة", log):
                 time.sleep(0.8)
             if tap_label("أضف مادة", log):
                 time.sleep(1.0)
                 ok_subj = type_label("أضف مادة", "Biology", log) or type_at(1, "Biology", log)
                 log("المادة اتكتبت: %s" % ok_subj)
-                tap_first(("إضافة", "إضافة مادة"))
-                time.sleep(1.2)
+                hide_keyboard()
+                tap_scroll(("إضافة مادة", "إضافة"), tries=2)
+                time.sleep(1.5)
+                log("المواد بعد الإضافة: %s" % ("المواد الدراسية (1)" in dump_xml()))
             log("قبل الإنشاء: %s | %s" % (shot(args.out, "E21_create_filled"), screen_labels(18)))
             if tap_scroll(("اعمل الدفعة",)):
                 time.sleep(7)
