@@ -161,7 +161,9 @@ def main():
             gates_seen += 1
             lane_x = (180, 540, 900)[gates_seen % 3]
             if gates_seen == 1:
-                log("سؤال ظهر — صورة السؤال والاختيارات: " + shot(args.out, "G03b_question_options"))
+                log("سؤال ظهر — صورة السؤال: " + shot(args.out, "G03b_question_options"))
+                time.sleep(1.6)
+                log("بوابة أقرب — صورة الاختيارات: " + shot(args.out, "G03c_gates_close"))
             sh("adb shell input tap %d 1300" % lane_x, timeout=30)
         elif step % 4 == 0:
             sh("adb shell input tap 900 1350", timeout=30)

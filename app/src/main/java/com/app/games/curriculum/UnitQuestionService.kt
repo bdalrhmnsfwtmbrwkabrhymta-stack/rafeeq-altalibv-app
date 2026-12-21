@@ -190,6 +190,10 @@ class UnitQuestionService(
             ?: return emptyList()
         if (!HighSchoolCurriculumBank.hasVerifiedContent(grade, subject)) return emptyList()
         val questions = HighSchoolCurriculumBank.getOfflineQuestions(grade, subject, unit.unitId)
+        android.util.Log.i(
+            "GamesQuestions",
+            "bank unit=${unit.unitId} subject=${subject.name} grade=${grade.name} questions=${questions.size}"
+        )
         if (questions.size < 3) return emptyList()
         return questions.take(target).mapIndexed { index, q ->
             PackItem(
