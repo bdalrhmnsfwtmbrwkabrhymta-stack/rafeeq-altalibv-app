@@ -293,14 +293,18 @@ def main():
             if "استكمال بيانات الحساب" in xml:
                 log("استكمال البيانات (%s): %s" % (who, shot(args.out, "E12_onboarding_%s" % who)))
                 fields = edit_nodes(xml)
-                idx = field_index_for("الاسم", log)
-                if idx is not None and idx < len(fields) and not fields[idx]["text"]:
-                    type_at(idx, "Test Student", log)
-                xml = dump_xml()
-                fields = edit_nodes(xml)
-                idx = field_index_for("رقم الموبايل", log)
-                if idx is not None and idx < len(fields) and not fields[idx]["text"]:
-                    type_at(idx, "01000000000", log)
+                log("تشخيص خانات الاستكمال: %d خانة %s" % (
+                    len(fields), [(f["rect"], f["text"][:12]) for f in fields]))
+                # الخانات الفاضية بالترتيب: الاسم الأول، وبعده رقم الموبايل.
+                # البحث بحدود النص مش مضمون في Compose (النص في صف RTL جنب الخانة).
+                empty = [i for i, f in enumerate(fields) if not f["text"]]
+                if len(empty) >= 2:
+                    type_at(empty[0], "Test Student", log)
+                    type_at(empty[1], "01000000000", log)
+                elif len(empty) == 1:
+                    type_at(empty[0], "01000000000", log)
+                else:
+                    log("مفيش خانات فاضية في شاشة استكمال البيانات")
                 hide_keyboard()
                 if tap_label("المرحلة الدراسية"):
                     time.sleep(1.3)
