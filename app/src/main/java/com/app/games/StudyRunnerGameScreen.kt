@@ -1050,6 +1050,8 @@ fun StudyRunnerGameScreen(
                 painter = painterResource(id = StageThemeEngine.backdropResForStage(dynamicThemeStage)),
                 contentDescription = activeThemeSpec.nameAr,
                 contentScale = ContentScale.Crop,
+                // TopCenter: يثبّت أفق الصورة ويقص من الأرضية مش من السما
+                alignment = Alignment.TopCenter,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
