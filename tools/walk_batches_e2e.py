@@ -25,6 +25,8 @@ from walk_dofaati import DEFAULT_PACKAGE, dump_xml, find, nodes, sh, shot, tap  
 
 KEY = "AIzaSyCDqhTdK6s-9xLDBfiGAkKrjJJz3xfqIiY"
 
+HOME_MARKERS = ("محاضراتي", "أدوات المذاكرة", "المصحف", "مركز الألعاب", "دفعات")
+
 
 def ensure_account(email, password, log):
     """بيعمل حساب الإيميل/كلمة السر عن طريق Identity Toolkit (نفس مزوّد التطبيق)."""
@@ -168,6 +170,15 @@ def type_label(label, value, log):
     return type_at(idx, value, log)
 
 
+def tap_exact(label):
+    """يدوس على عنصر نصه بالظبط label (مش أي نص فيه label)."""
+    for n in nodes(dump_xml()):
+        if n["label"].strip() == label:
+            tap(n["cx"], n["cy"])
+            return True
+    return False
+
+
 def screen_labels(limit=25):
     """أول نصوص الشاشة — للتشخيص لما خطوة تفشل."""
     try:
@@ -271,21 +282,53 @@ def main():
         tap(btn["cx"], btn["cy"])
         time.sleep(6)
         dismiss_system_dialogs(log)
-        for label in ("المرحلة الدراسية", "الصف الدراسي"):
-            n = find(dump_xml(), label)
-            if n:
-                tap(n["cx"], n["cy"])
-                time.sleep(1.2)
-                opts = [x for x in nodes(dump_xml()) if x["clickable"] and x["label"] and x["label"] != label]
-                if opts:
-                    tap(opts[0]["cx"], opts[0]["cy"])
-                    time.sleep(1.0)
-        submit = find(dump_xml(), "حفظ") or find(dump_xml(), "متابعة")
-        if submit:
-            tap(submit["cx"], submit["cy"])
-            time.sleep(5)
-        dismiss_system_dialogs(log)
         return True
+
+    def finish_onboarding(who):
+        """بعد أول دخول: استكمال البيانات (اسم/موبايل/مرحلة/صف) وبعدها تنبيه تأكيد الإيميل."""
+        for _ in range(5):
+            xml = dump_xml()
+            if any(m in xml for m in HOME_MARKERS):
+                return True
+            if "استكمال بيانات الحساب" in xml:
+                log("استكمال البيانات (%s): %s" % (who, shot(args.out, "E12_onboarding_%s" % who)))
+                fields = edit_nodes(xml)
+                idx = field_index_for("الاسم", log)
+                if idx is not None and idx < len(fields) and not fields[idx]["text"]:
+                    type_at(idx, "Test Student", log)
+                xml = dump_xml()
+                fields = edit_nodes(xml)
+                idx = field_index_for("رقم الموبايل", log)
+                if idx is not None and idx < len(fields) and not fields[idx]["text"]:
+                    type_at(idx, "01000000000", log)
+                hide_keyboard()
+                if tap_label("المرحلة الدراسية"):
+                    time.sleep(1.3)
+                    if not tap_label("الجامعة / المعاهد العليا"):
+                        log("مالقيتش خيار الجامعة في قائمة المرحلة")
+                    time.sleep(1.5)
+                if tap_label("الصف الدراسي"):
+                    time.sleep(1.3)
+                    if not tap_label("الفرقة الأولى الجامعية"):
+                        log("مالقيتش خيار الفرقة الأولى في قائمة الصف")
+                    time.sleep(1.5)
+                log("قبل التأكيد (%s): %s | %s" % (who, shot(args.out, "E13_onboarding_filled_%s" % who), screen_labels(22)))
+                if tap_label("تأكيد والمتابعة"):
+                    time.sleep(7)
+                    dismiss_system_dialogs(log)
+                continue
+            if "تأكيد البريد الإلكتروني" in xml or "المتابعة إلى متعلم" in xml:
+                log("تنبيه تأكيد الإيميل (%s): %s" % (who, shot(args.out, "E14_verify_%s" % who)))
+                tap_label("المتابعة إلى متعلم")
+                time.sleep(5)
+                continue
+            if tap_exact("تخطي"):
+                log("دست تخطي (%s)" % who)
+                time.sleep(2)
+                continue
+            log("شاشة غير متوقعة بعد الدخول (%s): %s" % (who, screen_labels(22)))
+            time.sleep(2)
+        return False
 
     def open_app_as(email, tag):
         """بيمسح بيانات التطبيق ويدخل بالحساب المطلوب ويرجع للرئيسية."""
@@ -298,10 +341,11 @@ def main():
         dismiss_system_dialogs(log)
         login_with(email)
         time.sleep(2)
+        finish_onboarding(tag)
         home = False
         for _ in range(12):
             xml = dump_xml()
-            if any(m in xml for m in ("محاضراتي", "أدوات المذاكرة", "دفعاتي", "دفعات", "المصحف", "مركز الألعاب")):
+            if any(m in xml for m in HOME_MARKERS):
                 home = True
                 break
             time.sleep(1.5)
