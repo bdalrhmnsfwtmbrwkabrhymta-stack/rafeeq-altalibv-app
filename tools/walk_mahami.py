@@ -522,7 +522,8 @@ def main():
         for _ in range(8):
             time.sleep(2.0)
             xml_now = dump_xml()
-            if "مسار الوحدة" in xml_now or "العب المرحلة" in xml_now:
+            if ("مسار الوحدة" in xml_now or "العب المرحلة" in xml_now
+                    or "اقفز" in xml_now or "البوابات" in xml_now):
                 landed = "مسار اللعبة"
                 break
             if "أي مادة" in xml_now or "أي وحدة" in xml_now or "أي صف" in xml_now:
