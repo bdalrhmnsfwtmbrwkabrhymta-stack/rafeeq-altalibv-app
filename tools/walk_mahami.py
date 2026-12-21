@@ -437,6 +437,27 @@ def main():
         board_pocket = find(xml_now, "سبورة")
         log("جيب «سبورة» موجود في الشنطة: " + ("أيوه" if board_pocket else "لأ"))
 
+    # ١٠) بعد الدمج: مركز الألعاب ومسار الوحدة لازم يفتحوا من نفس البيلد
+    sh("adb shell am force-stop %s" % args.package, timeout=90)
+    time.sleep(1.5)
+    sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO educational_games_hub" % args.package, timeout=60)
+    time.sleep(6.0)
+    log("مركز الألعاب (البيلد المدمج): " + shot(args.out, "G1_hub"))
+    unit_path = find(dump_xml(), "مسار الوحدة")
+    if unit_path:
+        tap(unit_path["cx"], unit_path["cy"])
+        time.sleep(3.0)
+        log("مسار الوحدة (البيلد المدمج): " + shot(args.out, "G2_unit_path"))
+        play = find(dump_xml(), "العب المرحلة") or find(dump_xml(), "ابدأ المرحلة")
+        if play:
+            tap(play["cx"], play["cy"])
+            time.sleep(9.0)
+            log("المرحلة بدأت (البيلد المدمج): " + shot(args.out, "G3_stage"))
+        else:
+            log("مالقيتش زرار بدء المرحلة في مسار الوحدة")
+    else:
+        log("مالقيتش «مسار الوحدة» في مركز الألعاب")
+
     log("خلص المشي")
 
 
