@@ -968,7 +968,7 @@ fun GoogleAuthGateScreen(
                     TextButton(
                         onClick = {
                             viewModel.enterDebugGuestMode()
-                            if (showBackButton) onAuthenticated()
+                            if (showBackButton || com.example.BuildConfig.CI_SMOKE) onAuthenticated()
                         },
                         enabled = !isAuthLoading,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
