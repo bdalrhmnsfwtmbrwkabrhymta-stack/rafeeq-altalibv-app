@@ -13,6 +13,10 @@ import com.app.games.curriculum.StageKind
 import com.app.games.curriculum.UnitProgress
 import com.app.games.curriculum.UnitProgressStore
 import com.app.games.curriculum.UnitQuestionService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -505,6 +509,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** يشغّل مرحلة من مسار الوحدة بأسئلة مبنية على نطاق الوحدة. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun startUnitStage(unitId: String, stageIndex: Int) {
         val unit = curriculumRepository.unitById(unitId)
         if (unit == null) {
@@ -519,12 +524,14 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             val kind = StageKind.forIndex(stageIndex)
             // شبكة أمان: نداء الـAI ممكن يعلّق في قراءة شبكة مش بترجع، والإلغاء مش بيوصل له.
             // select + onTimeout بيرجّع التحكم بعد ٢٥ ثانية مهما حصل، وبنكمّل بأسئلة نطاق الوحدة.
-            val deck: com.app.games.curriculum.UnitQuestionService.DeckResult = kotlinx.coroutines.selects.select {
-                val deferred = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+            val deck: com.app.games.curriculum.UnitQuestionService.DeckResult = select {
+                // مهم: الشغل في سكوب الـViewModel مش في سكوب الـselect، عشان لو النداء علّق
+                // (قراءة شبكة مش بترجع) الـselect يرجع بالـtimeout بدل ما يستنى الـchild للأبد.
+                val deferred = viewModelScope.async(Dispatchers.IO) {
                     questionService.deckFor(unit, kind)
                 }
                 deferred.onAwait { it }
-                kotlinx.coroutines.selects.onTimeout(25_000) {
+                onTimeout(25_000) {
                     deferred.cancel()
                     android.util.Log.w("GamesQuestions", "deckFor timeout after 25000ms — بنكمّل بأسئلة نطاق الوحدة")
                     questionService.offlineDeck(unit, kind)
