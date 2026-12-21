@@ -752,7 +752,50 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/read":
             self.handle_read(query)
             return
+        if path == "/notify":
+            self.handle_notify(query)
+            return
         self._reject(404, "مسار مش موجود")
+
+    def handle_notify(self, query):
+        """إشعار FCM للأجهزة المسجّلة، واختياريًا لناس معيّنين بـuids."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        title = data.get("title") or "متعلم"
+        body = data.get("body") or ""
+        route = data.get("route") or "dofaati"
+        batch_id = data.get("batchId") or ""
+        uids = data.get("uids") or []
+        if not isinstance(title, str) or not isinstance(body, str):
+            self._reject(400, "title/body لازم نصوص")
+            return
+        if not isinstance(uids, list) or any(not isinstance(uid, str) for uid in uids):
+            self._reject(400, "uids لازم لستة نصوص")
+            return
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        try:
+            import push
+        except Exception as error:  # noqa: BLE001
+            self._reject(503, "push.py مش متاح: %s" % str(error)[:120])
+            return
+        try:
+            access = push.access_token()
+            targets = push.devices(uids or None, access)
+            if not targets:
+                human_json(self, {"ok": True, "sent": 0, "note": "مفيش أجهزة مسجّلة"})
+                return
+            sent, failed = push.send(
+                targets,
+                title[:120],
+                body[:400],
+                {"route": str(route)[:40], "batchId": str(batch_id)[:64]},
+                access,
+            )
+            human_json(self, {"ok": True, "sent": sent, "failed": len(failed)})
+        except Exception as error:  # noqa: BLE001
+            self._reject(500, "الإرسال فشل: %s" % str(error)[:160])
 
     def handle_msg(self, query):
         data, error = self._read_json()

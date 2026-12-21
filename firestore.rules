@@ -1043,6 +1043,18 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // ---------------------------------------------------------
+    // أجهزة التنبيهات (FCM): كل مستخدم بيكتب توكن جهازه هو بس
+    // ---------------------------------------------------------
+    match /push_tokens/{token} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token == token
+        && request.resource.data.platform == 'android';
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
   }
 }
 

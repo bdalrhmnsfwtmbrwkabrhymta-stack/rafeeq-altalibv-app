@@ -546,6 +546,13 @@ fun MainAppContent(
     val authFlowState by mainViewModel.authAccountFlowState.collectAsState()
     val isSecurityLocked = (userSettings.isBiometricEnabled || (userSettings.isPinLockEnabled && userSettings.pinCode.isNotBlank())) && !isAppUnlocked
 
+    // تسجيل توكن التنبيهات بعد الدخول (FCM)
+    LaunchedEffect(firebaseUser?.uid) {
+        if (firebaseUser != null) {
+            runCatching { com.example.notifications.MutaalimPush.registerCurrentDevice(appContext) }
+        }
+    }
+
     val isProfileCompleted = userSettings.isOnboardingCompleted
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()

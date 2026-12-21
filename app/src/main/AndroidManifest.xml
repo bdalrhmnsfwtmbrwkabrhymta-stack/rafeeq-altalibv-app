@@ -320,5 +320,20 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- تنبيهات FCM -->
+        <service
+            android:name=".notifications.MutaalimMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="mutaalim_push_v1" />
+
     </application>
 </manifest>
