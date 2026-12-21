@@ -170,6 +170,21 @@ def type_label(label, value, log):
     return type_at(idx, value, log)
 
 
+def tap_city():
+    """يختار مدينة من قائمة شاشة تحديد الموقع (من غير GPS ومن غير إذن)."""
+    items = nodes(dump_xml())
+    for n in items:
+        if n["label"].strip() == "القاهرة":
+            tap(n["cx"], n["cy"])
+            return "القاهرة"
+    for n in items:
+        lab = n["label"].strip()
+        if lab.startswith("القاهرة") and "ابحث" not in lab and "بحث" not in lab:
+            tap(n["cx"], n["cy"])
+            return lab
+    return None
+
+
 def tap_exact(label):
     """يدوس على عنصر نصه بالظبط label (مش أي نص فيه label)."""
     for n in nodes(dump_xml()):
@@ -325,6 +340,17 @@ def main():
                 log("تنبيه تأكيد الإيميل (%s): %s" % (who, shot(args.out, "E14_verify_%s" % who)))
                 tap_label("المتابعة إلى متعلم")
                 time.sleep(5)
+                continue
+            if "تحديد الموقع" in xml or "موقع الصلاة" in xml:
+                log("شاشة تحديد الموقع (%s): %s" % (who, shot(args.out, "E15_location_%s" % who)))
+                city = tap_city()
+                if not city:
+                    log("مالقيتش مدينة في القائمة — بجرّب زرار تحديد الموقع الآن")
+                    tap_label("تحديد الموقع الآن")
+                else:
+                    log("اخترت المدينة: %s" % city)
+                time.sleep(5)
+                dismiss_system_dialogs(log)
                 continue
             if tap_exact("تخطي"):
                 log("دست تخطي (%s)" % who)
