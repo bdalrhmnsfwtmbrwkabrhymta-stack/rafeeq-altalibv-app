@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 796: مهمة مستقلة لاختبار دفعاتي بحسابين (مشي كامل: إنشاء/انضمام/موافقة/شات/بحث)
 # 795: walk_batches بيكتب بالنتيجة مش بحالة التركيز (Compose ما بتبلّغش focused)
 # 794: مهلة الـvisual بقت 60 دقيقة عشان تستوعب مشي دفعاتي
 # 793: walk دفعاتي بيتأكد من التركيز على الخانة قبل الكتابة (focus + bounds)
@@ -79,14 +80,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '795'
+      MUTAALIM_VERSION_CODE: '796'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-795.apk
-      RELEASE_TAG: lectures-3.7-795-r1
+      APK_NAME: mutaalim-3.7-lectures-796.apk
+      RELEASE_TAG: lectures-3.7-796-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -176,12 +177,71 @@ jobs:
           cmp "$src" "$RUNNER_TEMP/retrieved/$APK_NAME"
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft
 
-  visual:
+  # اختبار دفعاتي بحسابين على محاكي مستقل: إنشاء، انضمام بكود، موافقة،
+  # دخول من غير كود، شات في الاتجاهين، وبحث بالاسم — كل بند بصورة وPASS/FAIL.
+  batches:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '795'
+      MUTAALIM_VERSION_CODE: '796'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - run: gradle :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Two-account batch test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: |
+            set +e
+            adb install -r app/build/outputs/apk/debug/app-debug.apk; echo "::notice::install app exit=$?"
+            mkdir -p batches-output
+            timeout 1800 python3 tools/walk_batches_e2e.py --out batches-output; echo "::notice::walk_batches exit=$?"
+            ls batches-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
+            tail -100 batches-output/walk_batches.log 2>/dev/null | sed "s/^/::notice::WB /"
+      - name: Publish the batch test evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="batches-${MUTAALIM_VERSION_CODE}-r1"
+          COUNT=$(ls batches-output/*.png 2>/dev/null | wc -l || echo 0)
+          echo "png count: $COUNT"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "Batches ${MUTAALIM_VERSION_CODE} | two-account test" \
+            --notes 'شاشات اختبار دفعاتي بحسابين من المحاكي: إنشاء، انضمام بكود، موافقة، شات، بحث.' \
+            || echo "release exists"
+          if [ "$COUNT" -gt 0 ]; then
+            gh release upload "$TAG" batches-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+          fi
+          gh release upload "$TAG" batches-output/walk_batches.log --repo "$GITHUB_REPOSITORY" --clobber || true
+
+  visual:
+    if: github.ref == 'refs/heads/chore/home-cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MUTAALIM_VERSION_CODE: '796'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -240,7 +300,6 @@ jobs:
             timeout 600 python3 tools/walk_lectures.py --out walk-scan-output; echo "::notice::walk_lectures exit=$?"
             timeout 1500 python3 tools/walk_dofaati.py --out walk-scan-output; echo "::notice::walk_dofaati exit=$?"
             timeout 600 python3 tools/walk_lecture_transcribe.py --out walk-scan-output; echo "::notice::walk_transcribe exit=$?"
-            timeout 900 python3 tools/walk_batches_e2e.py --out walk-scan-output; echo "::notice::walk_batches exit=$?"
             ls walk-scan-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/"
             ls walk-scan-output/*.png 2>/dev/null | head -40 | xargs -r -n1 basename | sed "s/^/::notice::shot /"
             tail -45 walk-scan-output/walk_dofaati.log 2>/dev/null | sed "s/^/::notice::WD /"
