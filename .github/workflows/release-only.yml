@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 804: walk_batches بأسماء ASCII (input text مش بيكتب عربي) + موافقة من إشعار الطلبات
 # 803: walk_batches بيدوس على الزراير بمطابقة كاملة (نص الشاشة فيه نفس الكلمات)
 # 802: walk_batches بيدخل دفعات من تاب «دفعات» في الشريط السفلي
 # 801: walk_batches بيعدّي شاشات الترحيب/الأذونات (تخطي الآن والمتابعة)
@@ -87,14 +88,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '803'
+      MUTAALIM_VERSION_CODE: '804'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-803.apk
-      RELEASE_TAG: lectures-3.7-803-r1
+      APK_NAME: mutaalim-3.7-lectures-804.apk
+      RELEASE_TAG: lectures-3.7-804-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -191,7 +192,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '803'
+      MUTAALIM_VERSION_CODE: '804'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -248,7 +249,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: '803'
+      MUTAALIM_VERSION_CODE: '804'
     steps:
       - uses: actions/checkout@v4
         with:
