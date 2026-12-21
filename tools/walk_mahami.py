@@ -348,8 +348,16 @@ def main():
     # 9) سبورة فهيم → تتحفظ في «الشنطة بتاعتي» (جيب سبورة)
     sh("adb shell am force-stop %s" % args.package, timeout=90)
     time.sleep(1.5)
+    launch(args.package)
+    # بعد force-stop بتظهر شاشة الدخول تاني — لازم نعديها قبل ما نفتح فهيم
+    ensure_home(args.package, log)
     sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % args.package, timeout=60)
     time.sleep(6.0)
+    if find(dump_xml(), "تخطي للتجربة"):
+        tap(find(dump_xml(), "تخطي للتجربة")["cx"], find(dump_xml(), "تخطي للتجربة")["cy"])
+        time.sleep(3.0)
+        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % args.package, timeout=60)
+        time.sleep(6.0)
     board = None
     for label in ("افتح سبورة الشرح خطوة بخطوة", "سبورة فهيم", "السبورة"):
         board = find(dump_xml(), label)
