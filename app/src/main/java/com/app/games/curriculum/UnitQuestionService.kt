@@ -89,7 +89,11 @@ class UnitQuestionService(
             )
         }
 
-        val verified = verifier.verify(generated, scope, band).getOrElse { emptyList() }
+        val verified = withTimeoutOrNull(VERIFY_TIMEOUT_MS) {
+            verifier.verify(generated, scope, band)
+        }?.getOrElse { emptyList() } ?: generated.also {
+            android.util.Log.w("GamesQuestions", "verification timeout after ${VERIFY_TIMEOUT_MS}ms — بنكمّل بالأسئلة من غير تدقيق تاني")
+        }
         val (accepted, rejected) = DeterministicQc.filterBatch(
             items = verified,
             band = band,
@@ -118,6 +122,25 @@ class UnitQuestionService(
         )
     }
 
+    /** كيس أوفلاين مباشر — شبكة أمان لما التوليد أو التدقيق يعلّق. */
+    fun offlineDeck(unit: UnitRef, kind: StageKind): DeckResult {
+        val scope = repository.scope(unit.unitId)
+        val offline = OfflineScopeQuestions.build(scope, kind, kind.questionCount)
+        return if (offline.size >= 3) {
+            DeckResult(
+                items = offline.take(kind.questionCount),
+                source = Source.OFFLINE,
+                message = "أسئلة من نطاق الوحدة (من غير AI)."
+            )
+        } else {
+            DeckResult(
+                items = emptyList(),
+                source = Source.EMPTY,
+                message = "محتوى الوحدة مش كفاية لتوليد أسئلة من غير إنترنت."
+            )
+        }
+    }
+
     fun markPlayed(unit: UnitRef, items: List<PackItem>) {
         store.markUsed(unit.unitId, items.map { it.prompt })
     }
@@ -128,5 +151,8 @@ class UnitQuestionService(
     companion object {
         /** أقصى وقت نقعد فيه مستنيين الـAI قبل ما نرجع لأسئلة نطاق الوحدة. */
         const val GENERATION_TIMEOUT_MS = 12_000L
+
+        /** أقصى وقت للتدقيق التاني بالـAI. */
+        const val VERIFY_TIMEOUT_MS = 8_000L
     }
 }

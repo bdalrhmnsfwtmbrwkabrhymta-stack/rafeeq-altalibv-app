@@ -517,7 +517,12 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
           try {
             _uiState.update { it.copy(isGeneratingQuestions = true, showPreGameSetupDialog = false) }
             val kind = StageKind.forIndex(stageIndex)
-            val deck = questionService.deckFor(unit, kind)
+            // شبكة أمان: لو التوليد أو التدقيق علّق لأي سبب، بنكمّل بأسئلة نطاق الوحدة
+            val deck = kotlinx.coroutines.withTimeoutOrNull(25_000) {
+                questionService.deckFor(unit, kind)
+            } ?: questionService.offlineDeck(unit, kind).also {
+                android.util.Log.w("GamesQuestions", "deckFor timeout after 25000ms — بنكمّل بأسئلة نطاق الوحدة")
+            }
             val questions = CurriculumGameBridge.toGameQuestions(deck.items, unit, kind)
             if (questions.size < 3) {
                 _uiState.update {

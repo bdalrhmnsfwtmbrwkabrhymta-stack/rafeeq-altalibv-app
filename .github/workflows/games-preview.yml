@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      GAMES_PREVIEW_CODE: '10'
+      GAMES_PREVIEW_CODE: '11'
     steps:
       - uses: actions/checkout@v4
         with:
