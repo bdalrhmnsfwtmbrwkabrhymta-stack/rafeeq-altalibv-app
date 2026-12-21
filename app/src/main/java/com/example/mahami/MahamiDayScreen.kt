@@ -26,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
 import com.example.ui.theme.AlexandriaFontFamily
+import kotlinx.coroutines.launch
 
 @Composable
 fun MahamiSection(
@@ -157,6 +159,7 @@ fun MahamiDayScreen(
     onOpenHelp: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val tasks by viewModel.tasks.collectAsState()
     val notes by viewModel.notes.collectAsState()
     val today = MahamiDates.today()
@@ -440,18 +443,22 @@ fun MahamiDayScreen(
                 lists = lists,
                 initialList = lists.firstOrNull()?.name ?: "مذاكرة",
                 onDismiss = { showAdd = false },
-                onSave = { title, description, listName, dueMillis, priority, repeat ->
-                    viewModel.addTask(
-                        title = title,
-                        description = description,
-                        dueDateMillis = dueMillis,
-                        priority = priority,
-                        tag = listName,
-                        isRecurring = repeat != "NONE",
-                        recurrenceFrequency = repeat
-                    )
+                onSave = { title, description, listName, dueMillis, priority, repeat, reminderMinutes ->
                     showAdd = false
-                    Toast.makeText(context, "اتضافت مهمة جديدة", Toast.LENGTH_SHORT).show()
+                    scope.launch {
+                        insertTaskWithReminder(
+                            viewModel = viewModel,
+                            context = context,
+                            title = title,
+                            description = description,
+                            listName = listName,
+                            dueMillis = dueMillis,
+                            priority = priority,
+                            repeat = repeat,
+                            reminderMinutes = reminderMinutes
+                        )
+                        Toast.makeText(context, "اتضافت مهمة جديدة", Toast.LENGTH_SHORT).show()
+                    }
                 }
             )
         }

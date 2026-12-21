@@ -276,30 +276,17 @@ fun MahamiTasksScreen(
                 onSave = { title, description, listName, dueMillis, priority, repeat, reminderMinutes ->
                     showAdd = false
                     scope.launch {
-                        val newId = withContext(Dispatchers.IO) {
-                            viewModel.db.taskDao().insertTask(
-                                TaskEntity(
-                                    title = title,
-                                    description = description,
-                                    dueDateMillis = dueMillis,
-                                    priority = priority,
-                                    tag = listName,
-                                    isRecurring = repeat != "NONE",
-                                    recurrenceFrequency = repeat
-                                )
-                            )
-                        }
-                        if (reminderMinutes > 0 && dueMillis > 0L) {
-                            withContext(Dispatchers.IO) {
-                                TaskReminderScheduler.schedule(
-                                    context = context,
-                                    taskId = newId,
-                                    title = title,
-                                    desc = "فاضل شوية على مهمتك",
-                                    triggerAtMillis = dueMillis - reminderMinutes * 60_000L
-                                )
-                            }
-                        }
+                        insertTaskWithReminder(
+                            viewModel = viewModel,
+                            context = context,
+                            title = title,
+                            description = description,
+                            listName = listName,
+                            dueMillis = dueMillis,
+                            priority = priority,
+                            repeat = repeat,
+                            reminderMinutes = reminderMinutes
+                        )
                         Toast.makeText(context, "اتضافت مهمة جديدة", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -468,6 +455,44 @@ private fun MahamiTaskRow(
                 .clip(CircleShape)
                 .background(listColor)
         )
+    }
+}
+
+/** إدخال مهمة واحدة + جدولة تنبيهها (لو المستخدم اختار تذكير). */
+internal suspend fun insertTaskWithReminder(
+    viewModel: MainViewModel,
+    context: android.content.Context,
+    title: String,
+    description: String,
+    listName: String,
+    dueMillis: Long,
+    priority: String,
+    repeat: String,
+    reminderMinutes: Int
+) {
+    val id = withContext(Dispatchers.IO) {
+        viewModel.db.taskDao().insertTask(
+            TaskEntity(
+                title = title,
+                description = description,
+                dueDateMillis = dueMillis,
+                priority = priority,
+                tag = listName,
+                isRecurring = repeat != "NONE",
+                recurrenceFrequency = repeat
+            )
+        )
+    }
+    if (reminderMinutes > 0 && dueMillis > 0L) {
+        withContext(Dispatchers.IO) {
+            TaskReminderScheduler.schedule(
+                context = context,
+                taskId = id,
+                title = title,
+                desc = "فاضل شوية على مهمتك",
+                triggerAtMillis = dueMillis - reminderMinutes * 60_000L
+            )
+        }
     }
 }
 
