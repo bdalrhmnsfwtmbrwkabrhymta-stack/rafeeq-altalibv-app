@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 808: walk_batches بيقفل الكيبورد قبل السحب والزراير (الكيبورد كان بيغطي الزرار)
 # 807: tap_label على مستوى الموديول + سحب للزراير اللي تحت الشاشة
 # 806: walk_batches بيسجّل الاستثناء في اللوج + الـstdout في اللوج كمان
 # 805: walk_batches بيقفل الكيبورد قبل كل خانة (الكيبورد كان بيغطي خانة المادة)
@@ -91,14 +92,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '807'
+      MUTAALIM_VERSION_CODE: '808'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-807.apk
-      RELEASE_TAG: lectures-3.7-807-r1
+      APK_NAME: mutaalim-3.7-lectures-808.apk
+      RELEASE_TAG: lectures-3.7-808-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -195,7 +196,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '807'
+      MUTAALIM_VERSION_CODE: '808'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -253,7 +254,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: '807'
+      MUTAALIM_VERSION_CODE: '808'
     steps:
       - uses: actions/checkout@v4
         with:
