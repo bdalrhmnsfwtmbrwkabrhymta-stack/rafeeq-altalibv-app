@@ -57,7 +57,7 @@ class UnitQuestionService(
         }
 
         // سقف زمني للتوليد: لو النت بطيء أو مفيش مفتاح، بنكمّل بأسئلة نطاق الوحدة بدل ما الشاشة تفضل مستنية
-        val generated = withTimeoutOrNull(GENERATION_TIMEOUT_MS) {
+        val rawResult: Result<List<PackItem>> = withTimeoutOrNull(GENERATION_TIMEOUT_MS) {
             generator.generate(
                 unit = unit,
                 scope = scope,
@@ -66,10 +66,12 @@ class UnitQuestionService(
                 count = need + 2,
                 avoidPrompts = (used + cached.map { DeterministicQc.normalize(it.prompt) }).toList()
             )
-        } ?: Result.failure(IllegalStateException("توليد الأسئلة أخد أكتر من ${GENERATION_TIMEOUT_MS / 1000} ثانية")).also {
+        } ?: Result.failure<List<PackItem>>(
+            IllegalStateException("توليد الأسئلة أخد أكتر من ${GENERATION_TIMEOUT_MS / 1000} ثانية")
+        ).also {
             android.util.Log.w("GamesQuestions", "generation timeout after ${GENERATION_TIMEOUT_MS}ms — بنكمّل بأسئلة نطاق الوحدة")
         }
-        generated.getOrElse { error ->
+        val generated = rawResult.getOrElse { error ->
             // مفيش شبكة/مفتاح؟ نبني أسئلة حتمية من نطاق الوحدة نفسه عشان الطالب يلعب فورًا.
             val offline = OfflineScopeQuestions.build(scope, kind, need)
             if (offline.size >= 3) {
