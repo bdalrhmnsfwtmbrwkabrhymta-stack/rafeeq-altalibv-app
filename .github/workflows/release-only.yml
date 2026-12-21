@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 811: walk_batches بيشغّل التطبيق لو مش في المقدمة، ويدور على القائمة الجانبية بالرجوع
 # 810: رسايل الشات في walk دفعاتي ASCII (input text مش بيكتب عربي)
 # 809: walk_batches بيبدّل الحسابات بالخروج من القائمة (مش مسح البيانات) — التطبيق مالوش مسار استرجاع من السحابة
 # 808: walk_batches بيقفل الكيبورد قبل السحب والزراير (الكيبورد كان بيغطي الزرار)
@@ -94,14 +95,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '810'
+      MUTAALIM_VERSION_CODE: '811'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-810.apk
-      RELEASE_TAG: lectures-3.7-810-r1
+      APK_NAME: mutaalim-3.7-lectures-811.apk
+      RELEASE_TAG: lectures-3.7-811-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -198,7 +199,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '810'
+      MUTAALIM_VERSION_CODE: '811'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -256,7 +257,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: '810'
+      MUTAALIM_VERSION_CODE: '811'
     steps:
       - uses: actions/checkout@v4
         with:
