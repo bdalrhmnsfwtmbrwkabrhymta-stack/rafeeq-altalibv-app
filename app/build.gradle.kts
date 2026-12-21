@@ -53,9 +53,10 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = true
-      isShrinkResources = true
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // مفيش تصغير ولا حذف في نسخة المستخدم: الاستقرار أهم من الحجم (طلب المستخدم 21 ديسمبر).
+      // كان R8 بيشيل حاجات الكود بيعتمد عليها بالـreflection (كراش مركز الألعاب).
+      isMinifyEnabled = false
+      isShrinkResources = false
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
