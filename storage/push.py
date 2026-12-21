@@ -194,11 +194,15 @@ def send(tokens, title, body, data=None, token=None):
 
 
 def selftest():
-    """يتأكد إن فتح المفتاح والتوقيع شغالين، من غير أي اتصال بالنت."""
+    """فحص حقيقي: يوقّع، ويجيب توكن OAuth من جوجل، ويتأكد إن Firestore بترد."""
     account = service_account()
     signature = sign_rs256(account["private_key"], b"selftest")
-    print("key ok: %s bytes signature, client=%s project=%s"
-          % (len(signature), account["client_email"], account["project_id"]))
+    print("١) المفتاح اتفك: توقيع %d بايت، client=%s" % (len(signature), account["client_email"]))
+    token = access_token(force=True)
+    print("٢) توكن OAuth اتجاب من جوجل (طوله %d حرف)" % len(token))
+    devices(None, token)
+    print("٣) Firestore ردّت على قراءة الأجهزة")
+    print("OK — التنبيهات جاهزة")
 
 
 def main():
