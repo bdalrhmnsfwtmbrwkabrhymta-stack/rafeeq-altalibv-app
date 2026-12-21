@@ -1,0 +1,96 @@
+{
+ "unitId": "prep1_english_t1_u4",
+ "gradeId": "prep1",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Smart Choices",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "decision",
+   "meaning": ""
+  },
+  {
+   "term": "fair",
+   "meaning": ""
+  },
+  {
+   "term": "proud",
+   "meaning": ""
+  },
+  {
+   "term": "improve",
+   "meaning": ""
+  },
+  {
+   "term": "promise",
+   "meaning": ""
+  },
+  {
+   "term": "choice",
+   "meaning": ""
+  },
+  {
+   "term": "decision",
+   "meaning": ""
+  },
+  {
+   "term": "face",
+   "meaning": ""
+  },
+  {
+   "term": "positive",
+   "meaning": ""
+  },
+  {
+   "term": "negative",
+   "meaning": ""
+  },
+  {
+   "term": "responsible",
+   "meaning": ""
+  },
+  {
+   "term": "careless",
+   "meaning": ""
+  },
+  {
+   "term": "wise",
+   "meaning": ""
+  },
+  {
+   "term": "risk",
+   "meaning": ""
+  },
+  {
+   "term": "problem-solving",
+   "meaning": ""
+  },
+  {
+   "term": "influence",
+   "meaning": ""
+  },
+  {
+   "term": "impact",
+   "meaning": ""
+  },
+  {
+   "term": "outcome",
+   "meaning": ""
+  }
+ ],
+ "rules": [
+  {
+   "title": "First Conditional",
+   "body": ""
+  },
+  {
+   "title": "Should / shouldn't (for advice)",
+   "body": ""
+  }
+ ],
+ "facts": [],
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term1/StudentBook/English_Prp1_Tr1.pdf",
+ "sourceYear": "2025-2026",
+ "reviewNeeded": true
+}
