@@ -51,21 +51,21 @@ fun MahamiSection(
     onNavigateBack: () -> Unit,
     onNavigateToRoute: (String) -> Unit = {}
 ) {
-    var route by remember { mutableStateOf("day") }
+    // القسم بيفتح على «مهامي» مباشرةً — شاشة «يومي» القديمة اتشالت من التنقل
+    var route by remember { mutableStateOf("tasks") }
     var showHelp by remember { mutableStateOf(false) }
 
     BackHandler {
         when (route) {
-            "day" -> onNavigateBack()
-            "quickadd" -> route = "tasks"
-            else -> route = "day"
+            "quickadd", "habits", "calendar" -> route = "tasks"
+            else -> onNavigateBack()
         }
     }
 
     when (route) {
         "tasks" -> MahamiTasksScreen(
             viewModel = viewModel,
-            onBack = { route = "day" },
+            onBack = onNavigateBack,
             onOpenHabits = { route = "habits" },
             onOpenCalendar = { route = "calendar" },
             onOpenHelp = { showHelp = true },
@@ -79,20 +79,20 @@ fun MahamiSection(
         )
         "habits" -> MahamiHabitsScreen(
             viewModel = viewModel,
-            onBack = { route = "day" },
+            onBack = { route = "tasks" },
             onOpenHelp = { showHelp = true }
         )
         "calendar" -> MahamiCalendarScreen(
             viewModel = viewModel,
-            onBack = { route = "day" }
+            onBack = { route = "tasks" }
         )
-        else -> MahamiDayScreen(
+        else -> MahamiTasksScreen(
             viewModel = viewModel,
             onBack = onNavigateBack,
-            onOpenTasks = { route = "tasks" },
+            onOpenHabits = { route = "habits" },
             onOpenCalendar = { route = "calendar" },
-            onOpenRoute = onNavigateToRoute,
-            onOpenHelp = { showHelp = true }
+            onOpenHelp = { showHelp = true },
+            onOpenQuickAdd = { route = "quickadd" }
         )
     }
 
@@ -113,9 +113,8 @@ private fun MahamiHelpSheet(onDismiss: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         listOf(
-            "«يومي»: كل اللي مطلوب منك النهارده في مكان واحد — الدايرة فوق بتوريك خلصت كام وفاضل كام.",
             "«مهامي»: التابات (النهارده / الأسبوع / متأخر / الكل) والقوايم (مذاكرة / شخصي / بيت) وكل مهمة ليها تفاصيل اختيارية: تنبيه، ملاحظات، تذكير، وتكرار.",
-            "«عاداتي»: اختار عادة جاهزة، ظبط أيامها ومواعيدها، وهي هتبقى مهمة متكررة في «يومي» ومعاها تذكير حقيقي.",
+            "«عاداتي»: اختار عادة جاهزة، ظبط أيامها ومواعيدها، وهي هتبقى مهمة متكررة في «مهامي» ومعاها تذكير حقيقي.",
             "«تقويمي»: الشهر كله قدامك، تدوس على أي يوم تشوف مهامه، وتحته معدل إنجازك وعدد اللي خلصته ويومك المتواصل."
         ).forEachIndexed { index, line ->
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {

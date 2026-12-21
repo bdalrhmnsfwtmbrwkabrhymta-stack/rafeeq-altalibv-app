@@ -3,7 +3,11 @@ name: mahami-compile-check
 on:
   push:
     branches: [feature/mahami]
-    paths: ['.github/workflows/mahami-compile-check.yml']
+    paths:
+      - '.github/workflows/mahami-compile-check.yml'
+      - 'app/src/main/java/com/example/mahami/**'
+      - 'app/src/main/java/com/example/MainActivity.kt'
+      - 'app/src/main/java/com/example/ui/navigation/**'
   workflow_dispatch:
 
 jobs:

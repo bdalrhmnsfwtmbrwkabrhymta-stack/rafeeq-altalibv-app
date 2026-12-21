@@ -159,7 +159,7 @@ fun MahamiHabitsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "اختار عادة، ظبط أيامها ومواعيدها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير.",
+                            text = "اختار عادة، ظبط أيامها ومواعيدها، وهي هتبقى مهمة متكررة في «مهامي» — ومعاها تذكير.",
                             fontFamily = AlexandriaFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,

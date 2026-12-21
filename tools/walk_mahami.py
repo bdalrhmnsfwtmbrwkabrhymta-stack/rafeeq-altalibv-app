@@ -165,21 +165,19 @@ def main():
         log("صورة: " + shot(args.out, "M00_no_home"))
         return
 
-    # 1) يومي قبل
+    # 1) مهام تفتح على «مهامي» مباشرةً (شاشة «يومي» القديمة اتشالت من التنقل)
     if not open_from_home("رتب مهام يومك", "tasks_card"):
         return
-    log("يومي قبل: " + shot(args.out, "M01_day_before"))
+    first = dump_xml()
+    log("أول شاشة جوه مهام: " + shot(args.out, "M01_tasks_new"))
     log_labels(log)
-
-    # 2) مهامي: المهمة التجريبية موجودة
-    all_tasks = find(dump_xml(), "كل المهام")
-    if all_tasks:
-        tap(all_tasks["cx"], all_tasks["cy"])
-        time.sleep(2.0)
-        log("مهامي: " + shot(args.out, "M02_tasks"))
-    else:
-        log("مالقيتش «كل المهام»")
-        log_labels(log)
+    log("عنوان «مهامي» موجود: " + ("أيوه" if "مهامي" in first else "لأ"))
+    log("شاشة «يومي» القديمة ظاهرة: " + ("أيوه" if "من أقسامك" in first else "لأ"))
+    nav_leftovers = [x for x in ("أفكار متعلم", "دفعات", "القرآن", "الاختبار") if x in first]
+    log("شريط التنقل السفلي جوه مهام: " + ("موجود (" + " , ".join(nav_leftovers) + ")" if nav_leftovers else "مش موجود"))
+    log("تابات مهامي: " + " , ".join(x for x in ("النهارده", "الأسبوع", "متأخر", "الكل") if x in first))
+    log("شيبس الفلاتر: " + " , ".join(x for x in ("مذاكرة", "شخصي", "بيت") if x in first))
+    log("مهامي: " + shot(args.out, "M02_tasks"))
 
     # 3) نكمّل مهمة العدّاد ونصوّر قبل/بعد على نفس الشاشة
     counter_task = find(dump_xml(), "مهمة العدّاد")
@@ -206,10 +204,8 @@ def main():
         log("مالقيتش «مهمة العدّاد» في مهامي")
         log_labels(log)
 
-    # 3ب) يومي بعد الإكمال (نفس الشاشة اللي اتاخدت قبل)
-    back()
-    time.sleep(1.2)
-    log("يومي بعد: " + shot(args.out, "M09_day_after"))
+    # 3ب) مهامي بعد الإكمال (نفس الشاشة اللي اتاخدت قبل)
+    log("مهامي بعد الإكمال (نفس الشاشة): " + shot(args.out, "M09_tasks_after"))
     log_labels(log)
 
     # 3ج) الرئيسية: صفر مهمة مستنية
@@ -219,11 +215,7 @@ def main():
         time.sleep(2.0)
         log("الرئيسية: " + shot(args.out, "M09b_home"))
         log_labels(log)
-        if open_from_home("رتب مهام يومك", "tasks_card_again"):
-            all_tasks = find(dump_xml(), "كل المهام")
-            if all_tasks:
-                tap(all_tasks["cx"], all_tasks["cy"])
-                time.sleep(2.0)
+        open_from_home("رتب مهام يومك", "tasks_card_again")
 
     # 4) عاداتي
     habits_entry = find(dump_xml(), "ضيف عادة جاهزة")
@@ -248,14 +240,9 @@ def main():
     else:
         log("مالقيتش مدخل عاداتي")
 
-    # 4أ) ندخل «مهامي» من كارت «كل المهام» في «يومي»
-    tasks_card = find(dump_xml(), "كل المهام")
-    if tasks_card:
-        tap(tasks_card["cx"], tasks_card["cy"])
-        time.sleep(2.2)
-    else:
-        log("مالقيتش كارت «كل المهام» في يومي")
-        log_labels(log)
+    # 4أ) نرجع لـ«مهامي» من الرئيسية (بنفس الكارت)
+    if not find(dump_xml(), "النهارده"):
+        open_from_home("رتب مهام يومك", "tasks_card_again2")
 
     # 4ب) رسالة كل تاب في مهامي (قبل ما نضيف أي مهمة، عشان تبان فاضية)
     for label, name in (("النهارده", "today"), ("الأسبوع", "week"), ("متأخر", "late"), ("الكل", "all")):
