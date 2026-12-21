@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '825'
+      MUTAALIM_VERSION_CODE: '826'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '825'
+      MUTAALIM_VERSION_CODE: '826'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -154,7 +154,8 @@ jobs:
             tail -12 walk-mahami-output/alarm_log.txt | sed "s/^/::notice::AL /" || true
             head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /" || true
             timeout 1200 python3 tools/walk_mahami.py --out walk-mahami-output || true
-            adb uninstall com.aistudio.rafiqaltalib.app.tlzqbp || true
+            # بنثبّت الـrelease فوق الـdebug من غير مسح البيانات: «تخطي للتجربة»
+            # موجودة في شاشة الدخول في نسخة الـdebug بس، فبناخد الجلسة منها للـrelease.
             adb install -r app/build/outputs/apk/release/app-release.apk || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             timeout 300 python3 tools/smoke_release.py --out walk-mahami-output || true

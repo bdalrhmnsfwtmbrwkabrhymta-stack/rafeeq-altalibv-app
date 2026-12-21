@@ -63,12 +63,10 @@ def main():
                 tapped = True
                 break
         if not tapped:
-            if "أهلًا بعودتك" in xml or "سجل الدخول للمتابعة" in xml or "تسجيل الدخول" in xml:
-                log("شاشة الدخول ظاهرة — بندوس «تخطي للتجربة» بمكانه")
-                sh("adb shell input tap %d %d" % SKIP_TAP, timeout=30)
-                time.sleep(2.5)
-            else:
-                time.sleep(2.0)
+            if "أهلًا بعودتك" in xml or "سجل الدخول للمتابعة" in xml:
+                log("شاشة الدخول ظاهرة في الـrelease (مفيش «تخطي للتجربة» في الـrelease) — بنكمل بالمسار المباشر")
+                break
+            time.sleep(2.0)
     log("وصلنا الرئيسية: " + ("أيوه" if reached_home else "لأ"))
     log("الرئيسية: " + shot(args.out, "R0_home"))
     early_crash = crash_lines()
