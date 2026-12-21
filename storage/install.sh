@@ -25,8 +25,10 @@ echo "python3: $(python3 -V 2>&1) — sqlite: $(python3 -c 'import sqlite3;print
 
 echo "3/8 تنزيل الملفات"
 curl -fsSL "${RAW}/server.py" -o "${BASE}/server.py"
+curl -fsSL "${RAW}/push.py" -o "${BASE}/push.py"
+curl -fsSL "${RAW}/setup-fcm.sh" -o "${BASE}/setup-fcm.sh"
 curl -fsSL "${RAW}/mutaalim-storage.service" -o "${UNIT_SRC}"
-chmod +x "${BASE}/server.py"
+chmod +x "${BASE}/server.py" "${BASE}/push.py" "${BASE}/setup-fcm.sh"
 
 echo "4/8 فك الحجب ومسح أي unit قديم"
 sudo systemctl unmask mutaalim-storage 2>/dev/null || true
