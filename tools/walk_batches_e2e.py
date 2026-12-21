@@ -10,6 +10,8 @@ import random
 import string
 import sys
 import time
+import re
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from walk_dofaati import DEFAULT_PACKAGE, dump_xml, find, launch, nodes, sh, shot, tap  # noqa: E402
@@ -81,23 +83,78 @@ def wait_any(needles, tries=12, delay=1.5):
 
 
 def hide_keyboard():
-    sh("adb shell input keyevent 111", timeout=30)
-    time.sleep(0.4)
+    """يقفل الكيبورد بس لو مفتوح فعلاً (الرجوع بيقفل الكيبورد، ومش بيخرج من الشاشة)."""
+    out = sh("adb shell dumpsys input_method 2>/dev/null | grep -m1 mInputShown", timeout=60)
+    if "mInputShown=true" in out:
+        sh("adb shell input keyevent 4", timeout=30)
+        time.sleep(0.7)
 
 
-def focused_rect(xml):
-    import re
-    for m in re.finditer(r"<node\b[^>]*>", xml):
-        tag = m.group(0)
-        if 'focused="true"' not in tag:
+def edit_nodes(xml):
+    """خانات الكتابة (EditText) بترتيبها على الشاشة، بحدودها الحقيقية."""
+    out = []
+    if not xml:
+        return out
+    try:
+        root = ET.fromstring(xml)
+    except Exception:
+        return out
+    for n in root.iter("node"):
+        if "EditText" not in (n.get("class") or ""):
             continue
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            return tuple(int(x) for x in b.groups())
-    return None
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        if x2 <= x1 or y2 <= y1:
+            continue
+        out.append({"cx": (x1 + x2) // 2, "cy": (y1 + y2) // 2,
+                    "rect": (x1, y1, x2, y2),
+                    "text": (n.get("text") or "").strip()})
+    return out
+
+
+def clear_edits():
+    """يمسح محتوى الخانة اللي عليها التركيز."""
+    sh("adb shell input keyevent 123", timeout=30)
+    sh("adb shell input keyevent " + " ".join(["67"] * 40), timeout=60)
+    time.sleep(0.5)
+
+
+def type_at(idx, value, log, tries=3):
+    """يكتب في خانة الكتابة رقم idx ويتأكد إن النص وصل لنفس الخانة.
+
+    التحقق بالنتيجة مش بحالة التركيز: خانات Compose ما بتبلّغش focused="true"
+    في الـdump، فالتحقق القديم (793) كان بيفشل دايمًا ويمنع الكتابة خالص (794).
+    """
+    probe = value[:6]
+    for _ in range(tries):
+        fields = edit_nodes(dump_xml())
+        if len(fields) <= idx:
+            log("عدد خانات الكتابة %d — مش لاقي خانة رقم %d" % (len(fields), idx + 1))
+            return False
+        f = fields[idx]
+        tap(f["cx"], f["cy"])
+        fields = edit_nodes(dump_xml())
+        if len(fields) > idx:
+            f = fields[idx]
+        sh('adb shell input text "%s"' % value.replace(" ", "%s"), timeout=60)
+        time.sleep(0.7)
+        fields = edit_nodes(dump_xml())
+        got = fields[idx]["text"] if len(fields) > idx else ""
+        if probe in got:
+            return True
+        for i, other in enumerate(fields):
+            if probe in other["text"] and i != idx:
+                log("النص راح لخانة %d بدل %d — بمسحها وأعيد" % (i + 1, idx + 1))
+                tap(other["cx"], other["cy"])
+                clear_edits()
+        log("الكتابة في خانة %d ماوصلتش (%r)" % (idx + 1, got))
+    return False
 
 
 def type_into(label, value, log, tries=3):
+    """يكتب في الخانة اللي عليها النص label، ويتأكد إن النص ظهر في خانة كتابة."""
     probe = value[:6]
     for _ in range(tries):
         xml = dump_xml()
@@ -105,29 +162,22 @@ def type_into(label, value, log, tries=3):
         if not n:
             log("مش لاقي خانة: %s" % label)
             return False
-        focused_ok = False
-        for _attempt in range(4):
-            tap(n["cx"], n["cy"])
-            time.sleep(0.9)
-            rect = focused_rect(dump_xml())
-            if rect and rect[0] <= n["cx"] <= rect[2] and rect[1] <= n["cy"] <= rect[3]:
-                focused_ok = True
-                break
-            tap(n["cx"], n["cy"] + 12)
-            time.sleep(0.8)
-            rect = focused_rect(dump_xml())
-            if rect and rect[0] <= n["cx"] <= rect[2] and rect[1] <= (n["cy"] + 12) <= rect[3]:
-                focused_ok = True
-                break
-        if not focused_ok:
-            log("التركيز مارضيش يروح على «%s»" % label)
-            continue
+        tap(n["cx"], n["cy"])
         sh('adb shell input text "%s"' % value.replace(" ", "%s"), timeout=60)
-        time.sleep(0.6)
-        if probe in dump_xml():
+        time.sleep(0.7)
+        if [x for x in edit_nodes(dump_xml()) if probe in x["text"]]:
             return True
-        log("الكتابة في «%s» ماوصلتش، بحاول تاني" % label)
+        log("الكتابة في «%s» ماوصلتش" % label)
     return False
+
+
+def screen_labels(limit=12):
+    """أول نصوص الشاشة — للتشخيص لما خطوة تفشل."""
+    try:
+        labels = [n["label"] for n in nodes(dump_xml())]
+    except Exception:
+        return ""
+    return " | ".join(labels[:limit])
 
 
 def dismiss_system_dialogs(log):
@@ -181,10 +231,9 @@ def main():
     log("بداية: %s" % shot(args.out, "E00_start"))
 
     def login_with(email):
-        for label in ("اسم المستخدم أو البريد", "البريد الإلكتروني"):
-            if type_into(label, email, log):
-                break
-        type_into("كلمة المرور", pwd, log)
+        ok_user = type_at(0, email, log)
+        ok_pass = type_at(1, pwd, log)
+        log("ملء شاشة الدخول: المستخدم=%s كلمة المرور=%s" % (ok_user, ok_pass))
         hide_keyboard()
         btn = find(dump_xml(), "تسجيل الدخول")
         if not btn:
@@ -214,6 +263,9 @@ def main():
     login_with(email_a)
     log("بعد تسجيل A: %s" % shot(args.out, "E01_account_a"))
     home = wait_text("محاضراتي", tries=10)
+    if home is None:
+        log("الشاشة بعد الدخول: %s" % screen_labels())
+        log("صورة الفشل: %s" % shot(args.out, "E01b_login_failed"))
     result("تسجيل حساب المشرف والوصول للرئيسية", home is not None)
 
     def open_dofaati():
