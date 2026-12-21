@@ -55,6 +55,41 @@ object BagAutoCapture {
         }.getOrNull()
     }
 
+    /**
+     * حفظ صورة الشاشة الحالية كملف في الشنطة — للسبورات اللي بترسم على الكانفس
+     * (مفيش ملف جاهز نسحبه، فبنلتقط اللي على الشاشة). لازم تتنادى من الـmain thread.
+     */
+    fun captureScreen(
+        context: Context,
+        title: String,
+        type: BagPocketType = BagPocketType.BOARD,
+        summary: String = ""
+    ): BagItem? = runCatching {
+        val activity = context.findActivity() ?: return@runCatching null
+        val view = activity.window.decorView
+        if (view.width <= 0 || view.height <= 0) return@runCatching null
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888
+        )
+        view.draw(android.graphics.Canvas(bitmap))
+        val dir = ShantatyRepository.getFilesDir(context)
+        val file = File(dir, "${safeName(title)}_${stamp()}.png")
+        FileOutputStream(file).use {
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+        bitmap.recycle()
+        ShantatyRepository.addAppGeneratedFile(context, title, file, type, summary)
+    }.getOrNull()
+
+    private fun Context.findActivity(): android.app.Activity? {
+        var current: android.content.Context? = this
+        while (current is android.content.ContextWrapper) {
+            if (current is android.app.Activity) return current
+            current = current.baseContext
+        }
+        return null
+    }
+
     /** حفظ ملف جاي من منتقي الملفات أو من أداة تانية (Uri). */
     fun captureUri(
         context: Context,

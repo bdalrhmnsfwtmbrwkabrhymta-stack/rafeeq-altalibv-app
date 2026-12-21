@@ -159,24 +159,6 @@ fun MahamiTasksScreen(
                         dotColor = list.color
                     )
                 }
-                Row(
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                        .clickable { showNewList = true }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(text = "+", color = MahamiColors.TextMuted, fontSize = 15.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "قايمة جديدة",
-                        fontFamily = AlexandriaFontFamily,
-                        fontSize = 13.sp,
-                        color = MahamiColors.TextMuted
-                    )
-                }
             }
 
             LazyColumn(
@@ -286,6 +268,7 @@ fun MahamiTasksScreen(
                 lists = lists,
                 initialList = selectedList ?: lists.firstOrNull()?.name ?: "مذاكرة",
                 onDismiss = { showAdd = false },
+                onNewList = { showNewList = true },
                 onSave = { title, description, listName, dueMillis, priority, repeat, reminderMinutes ->
                     showAdd = false
                     scope.launch {
@@ -514,6 +497,7 @@ internal fun MahamiAddTaskSheet(
     lists: List<MahamiList>,
     initialList: String,
     onDismiss: () -> Unit,
+    onNewList: () -> Unit = {},
     onSave: (title: String, description: String, listName: String, dueMillis: Long, priority: String, repeat: String, reminderMinutes: Int) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
@@ -628,6 +612,7 @@ internal fun MahamiAddTaskSheet(
                             dotColor = list.color
                         )
                     }
+                    MahamiChip(text = "+ قايمة جديدة", selected = false, onClick = onNewList)
                 }
             }
             "date" -> {

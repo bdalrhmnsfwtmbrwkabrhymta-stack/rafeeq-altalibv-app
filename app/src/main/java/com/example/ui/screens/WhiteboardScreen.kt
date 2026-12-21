@@ -381,6 +381,16 @@ fun WhiteboardScreen(
                                 shareAfterSave = false
                             )
                             val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+                            // كل حاجة بتتعمل في التطبيق بتتحفظ في «الشنطة بتاعتي» — السبورة في جيب «سبورة»
+                            if (savedUri != null) {
+                                com.example.shantaty.BagAutoCapture.captureUri(
+                                    context = context,
+                                    uri = android.net.Uri.parse(savedUri),
+                                    title = "سبورة تفاعلية $timeStamp",
+                                    type = com.example.shantaty.BagPocketType.BOARD,
+                                    summary = "سبورة مرسومة في التطبيق"
+                                )
+                            }
                             viewModel.insertDocument(
                                 title = "سبورة تفاعلية - $timeStamp",
                                 uriString = savedUri ?: "",

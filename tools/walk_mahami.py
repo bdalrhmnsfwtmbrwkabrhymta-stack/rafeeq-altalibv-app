@@ -345,6 +345,40 @@ def main():
             time.sleep(1.2)
             log("الشنطة تحت: " + shot(args.out, "M12_bag_scrolled"))
 
+    # 9) سبورة فهيم → تتحفظ في «الشنطة بتاعتي» (جيب سبورة)
+    sh("adb shell am force-stop %s" % args.package, timeout=90)
+    time.sleep(1.5)
+    sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % args.package, timeout=60)
+    time.sleep(6.0)
+    board = None
+    for label in ("افتح سبورة الشرح خطوة بخطوة", "سبورة فهيم", "السبورة"):
+        board = find(dump_xml(), label)
+        if board:
+            log("بندوس على: " + label)
+            tap(board["cx"], board["cy"])
+            time.sleep(4.0)
+            break
+    log("سبورة فهيم: " + shot(args.out, "S01_fahim_board"))
+    log_labels(log)
+    save = find(dump_xml(), "حفظ السبورة في الشنطة") or find(dump_xml(), "حفظ السبورة")
+    if save:
+        tap(save["cx"], save["cy"])
+        time.sleep(3.0)
+        log("بعد الحفظ: " + shot(args.out, "S02_board_saved"))
+        log_labels(log)
+    else:
+        log("مالقيتش زرار حفظ السبورة")
+
+    # نتأكد إن السبورة وصلت الشنطة فعلًا
+    sh("adb shell am force-stop %s" % args.package, timeout=90)
+    time.sleep(1.5)
+    launch(args.package)
+    if ensure_home(args.package, log) and open_from_home("شنطة كل مادة", "bag_card_after_board"):
+        log("الشنطة بعد حفظ السبورة: " + shot(args.out, "S03_bag_board"))
+        log_labels(log)
+        board_pocket = find(dump_xml(), "سبورة")
+        log("جيب «سبورة» موجود في الشنطة: " + ("أيوه" if board_pocket else "لأ"))
+
     log("خلص المشي")
 
 

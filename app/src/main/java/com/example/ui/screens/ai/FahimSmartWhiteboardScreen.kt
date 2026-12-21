@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -445,6 +446,30 @@ fun FahimSmartWhiteboardScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "رجوع",
+                        tint = BoardCharcoal
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        val saved = com.example.shantaty.BagAutoCapture.captureScreen(
+                            context = context,
+                            title = "سبورة فهيم",
+                            summary = "سبورة فهيم الذكية — صورة"
+                        )
+                        Toast.makeText(
+                            context,
+                            if (saved != null) "السبورة اتحفظت في «الشنطة بتاعتي» ✓" else "مقدرتش أحفظ السبورة",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    modifier = Modifier
+                        .size(44.dp)
+                        .testTag("whiteboard_save_to_bag")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Save,
+                        contentDescription = "حفظ السبورة في الشنطة",
                         tint = BoardCharcoal
                     )
                 }
