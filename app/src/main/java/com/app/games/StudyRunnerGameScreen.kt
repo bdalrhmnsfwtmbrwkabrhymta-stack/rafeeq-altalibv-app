@@ -2065,7 +2065,7 @@ private fun StageResultOverlayCard(
                 } else if (!summary.victory) {
                     Button(
                         onClick = onRetryStage,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A6FE3)),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2075,7 +2075,7 @@ private fun StageResultOverlayCard(
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "إعادة المحاولة الآن 🔄",
+                            text = "إعادة المحاولة الآن",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold
                         )

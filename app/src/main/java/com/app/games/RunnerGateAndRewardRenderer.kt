@@ -178,7 +178,7 @@ private fun DrawScope.drawGateOptionText(
     drawIntoCanvas { canvas ->
         textPaint.textAlign = android.graphics.Paint.Align.CENTER
         textPaint.isFakeBoldText = true
-        textPaint.textSize = (20f + gateZ * 34f).coerceIn(22f, 50f)
+        textPaint.textSize = (24f + gateZ * 38f).coerceIn(26f, 56f)
         textPaint.color = android.graphics.Color.WHITE
         textPaint.setShadowLayer(5f, 0f, 2f, android.graphics.Color.argb(220, 0, 0, 0))
         val lines = wrapShortGateText(optionLabel, maxChars = 16).take(2)
