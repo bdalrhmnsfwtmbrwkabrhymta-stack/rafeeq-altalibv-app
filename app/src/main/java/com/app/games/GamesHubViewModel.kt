@@ -517,11 +517,18 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
           try {
             _uiState.update { it.copy(isGeneratingQuestions = true, showPreGameSetupDialog = false) }
             val kind = StageKind.forIndex(stageIndex)
-            // شبكة أمان: لو التوليد أو التدقيق علّق لأي سبب، بنكمّل بأسئلة نطاق الوحدة
-            val deck = kotlinx.coroutines.withTimeoutOrNull(25_000) {
-                questionService.deckFor(unit, kind)
-            } ?: questionService.offlineDeck(unit, kind).also {
-                android.util.Log.w("GamesQuestions", "deckFor timeout after 25000ms — بنكمّل بأسئلة نطاق الوحدة")
+            // شبكة أمان: نداء الـAI ممكن يعلّق في قراءة شبكة مش بترجع، والإلغاء مش بيوصل له.
+            // select + onTimeout بيرجّع التحكم بعد ٢٥ ثانية مهما حصل، وبنكمّل بأسئلة نطاق الوحدة.
+            val deck: com.app.games.curriculum.UnitQuestionService.DeckResult = kotlinx.coroutines.selects.select {
+                val deferred = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    questionService.deckFor(unit, kind)
+                }
+                deferred.onAwait { it }
+                kotlinx.coroutines.selects.onTimeout(25_000) {
+                    deferred.cancel()
+                    android.util.Log.w("GamesQuestions", "deckFor timeout after 25000ms — بنكمّل بأسئلة نطاق الوحدة")
+                    questionService.offlineDeck(unit, kind)
+                }
             }
             val questions = CurriculumGameBridge.toGameQuestions(deck.items, unit, kind)
             if (questions.size < 3) {

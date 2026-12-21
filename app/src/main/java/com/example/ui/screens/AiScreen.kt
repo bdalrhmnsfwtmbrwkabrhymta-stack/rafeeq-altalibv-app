@@ -19,6 +19,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -1219,6 +1221,7 @@ fun AiScreen(
                     FahimMessageBubble(
                         message = msg,
                         onOpenGames = { onNavigate("games") },
+                        onSendQuickReply = { text -> viewModel.sendFahimMessage(text) },
                         tutorName = tutorName,
                         isSpeaking = speakingMessageId == msg.id,
                         onCopy = { textToCopy ->
@@ -1660,6 +1663,7 @@ private fun SmallQuickChip(
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun FahimMessageBubble(
     message: FahimChatMessage,
     tutorName: String,
@@ -1678,7 +1682,8 @@ private fun FahimMessageBubble(
     onAnswerCheckQuestion: (String) -> Unit,
     onAddTableToSchedule: (FahimStudyTableData) -> Unit,
     onOpenTasks: () -> Unit,
-    onOpenGames: () -> Unit = {}
+    onOpenGames: () -> Unit = {},
+    onSendQuickReply: (String) -> Unit = {}
 ) {
     if (message.isUser) {
         Row(
@@ -1743,6 +1748,31 @@ private fun FahimMessageBubble(
 
             message.mindMap?.let { mm ->
                 FahimMindMapCanvas(mindMap = mm)
+            }
+
+            if (message.quickReplies.isNotEmpty()) {
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    message.quickReplies.forEach { reply ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFEAF2FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFD7FF)),
+                            modifier = Modifier.clickable { onSendQuickReply(reply.sendText) }
+                        ) {
+                            Text(
+                                text = reply.label,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1A6FE3),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             message.gameCard?.let { card ->

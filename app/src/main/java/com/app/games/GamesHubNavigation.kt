@@ -1,6 +1,7 @@
 package com.app.games
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -14,8 +15,18 @@ fun GamesHubNavigation(
     onOpenChess: () -> Unit = {},
     onOpenBrainGames: () -> Unit = {},
     onOpenClassicGames: () -> Unit = {},
+    autoLaunch: com.app.games.curriculum.FahimGameLaunch? = null,
+    onAutoLaunchConsumed: () -> Unit = {},
     gamesViewModel: GamesHubViewModel = viewModel()
 ) {
+    // طلب من فهيم: «عايز ألعب الدرس الأول» → مسار الوحدة والمرحلة على طول
+    LaunchedEffect(autoLaunch) {
+        val launch = autoLaunch ?: return@LaunchedEffect
+        gamesViewModel.openUnitPath(launch.unitId)
+        gamesViewModel.startUnitStage(launch.unitId, launch.stageIndex)
+        onAutoLaunchConsumed()
+    }
+
     val shopState by gamesViewModel.shopState.collectAsStateWithLifecycle()
     val uiState by gamesViewModel.uiState.collectAsStateWithLifecycle()
 

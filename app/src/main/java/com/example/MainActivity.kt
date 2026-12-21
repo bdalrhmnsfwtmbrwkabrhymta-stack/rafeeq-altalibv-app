@@ -501,6 +501,24 @@ fun MainAppContent(
     var subRouteOrigin by rememberSaveable { mutableStateOf("home") }
     var calculatorOriginRoute by rememberSaveable { mutableStateOf("home") }
     var isMushafFullScreen by rememberSaveable { mutableStateOf(false) }
+    // خطاف للاختبار الآلي بس (debug): تمرير رسالة فهيم جاهزة عبر الـintent
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        if (com.example.BuildConfig.DEBUG) {
+            val prompt = (appContext as? android.app.Activity)?.intent?.getStringExtra("FAHIM_PROMPT")
+            if (!prompt.isNullOrBlank()) {
+                mainViewModel.sendFahimMessage(prompt)
+            }
+        }
+    }
+
+    // طلب فهيم بيفتح مسار الوحدة على طول من غير مركز الألعاب
+    val fahimGameLaunch by mainViewModel.pendingFahimGameLaunch.collectAsState()
+    LaunchedEffect(fahimGameLaunch) {
+        if (fahimGameLaunch != null) {
+            currentRoute = "educational_games_hub"
+        }
+    }
     var isDofaatiFullScreen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(directRouteRequest) {
@@ -820,7 +838,9 @@ fun MainAppContent(
                                     // كارت كل لعبة في «كل الألعاب» بيفتح لعبته من هنا.
                                     onOpenChess = { currentRoute = "chess" },
                                     onOpenBrainGames = { currentRoute = "brain_games" },
-                                    onOpenClassicGames = { currentRoute = "games" }
+                                    onOpenClassicGames = { currentRoute = "games" },
+                                    autoLaunch = fahimGameLaunch,
+                                    onAutoLaunchConsumed = { mainViewModel.consumeFahimGameLaunch() }
                                 )
                                 com.example.ui.navigation.AppDestination.PLANS -> PlansScreen(
                                     viewModel = mainViewModel,

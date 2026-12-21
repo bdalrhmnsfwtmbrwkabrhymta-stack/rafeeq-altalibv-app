@@ -127,7 +127,7 @@ def main():
         if node:
             tap(node["cx"], node["cy"])
         log("دوسة «العب المرحلة» رقم %d على (%s)" % (attempt, node["cx"] if node else "؟"))
-        for _ in range(12):
+        for _ in range(24):
             time.sleep(1.5)
             xml = dump_xml()
             if "مسار الوحدة:" not in xml:
@@ -198,32 +198,37 @@ def main():
     else:
         log("مفيش ملف تقدم — يعني النجوم ما اتسجلتش")
 
-    # ٦) كارت اللعبة في فهيم
-    sh("adb shell am force-stop %s" % args.package, timeout=90)
-    time.sleep(2.0)
-    sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai" % args.package, timeout=60)
-    time.sleep(7.0)
-    dismiss_sheets(5)
-    log("فهيم: " + shot(args.out, "G05_fahim"))
-    labels()
-    field = find_edit(dump_xml())
-    if field:
-        tap(field["cx"], field["cy"])
-        time.sleep(1.5)
-        sh("adb shell input text play", timeout=60)
-        time.sleep(1.2)
-        sh("adb shell input keyevent 66", timeout=60)
-        card = None
-        for _ in range(8):
-            time.sleep(2.5)
-            card = find(dump_xml(), "ابدأ المرحلة")
-            if card:
+    # ٦) فهيم: «عايز ألعب …» لازم يوديه على مسار الوحدة على طول
+    cases = (
+        ("عايز ألعب الدرس الأول", "F01_lesson1"),
+        ("الوحدة التانية انجليزي", "F02_unit2"),
+        ("عايز ألعب", "F03_plain"),
+    )
+    for prompt, name in cases:
+        sh("adb shell am force-stop %s" % args.package, timeout=90)
+        time.sleep(2.0)
+        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT '%s'"
+           % (args.package, prompt), timeout=60)
+        time.sleep(7.0)
+        dismiss_sheets(4)
+        log("فهيم «%s» — الرد: %s" % (prompt, shot(args.out, name + "_reply")))
+        labels(16)
+        landed = ""
+        for _ in range(12):
+            time.sleep(2.0)
+            xml = dump_xml()
+            if "مسار الوحدة:" in xml:
+                landed = "مسار الوحدة"
                 break
-        log("كارت اللعبة في فهيم: " + ("ظهر" if card else "مش ظاهر") + " — " + shot(args.out, "G06_fahim_card"))
-        labels(24)
-    else:
-        log("مالقيتش خانة كتابة فهيم")
-        labels(24)
+            if "أي مادة" in xml or "أي وحدة" in xml or "أي صف" in xml:
+                landed = "سؤال اختيار بأزرار"
+                break
+            if "ابدأ المرحلة" in xml:
+                landed = "كارت اللعبة"
+                break
+        log("نتيجة «%s»: %s" % (prompt, landed or "مفيش تغيير"))
+        log("صورة بعد «%s»: %s" % (prompt, shot(args.out, name + "_after")))
+        labels(18)
 
     # ٧) دليل مسار الأسئلة: AI ولا احتياطي
     questions_log = sh("adb logcat -d -s GamesQuestions", timeout=90)
