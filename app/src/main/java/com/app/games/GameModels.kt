@@ -181,14 +181,18 @@ enum class HighSchoolSubject(
  */
 internal fun cleanQuestionText(raw: String): String {
     var text = raw
+        .replace('\u00A0', ' ')
+        .replace("\u200F", "")
+        .replace("\u200E", "")
+        .replace("\u200B", "")
         .replace("**", "")
         .replace("__", "")
         .replace("`", "")
         .replace("##", "")
-        .replace(Regex("\\s+"), " ")
+        .replace(Regex("[ \t\u00A0]+"), " ")
         .trim()
     // رقم في الأول زي «4 » أو «4.» أو «4)» قبل كلام — بيتشال، لكن «5 × 3» بيفضل زي ما هو
-    text = text.replace(Regex("^\\s*\\d{1,2}\\s*[.)\\-:،]?\\s+(?=\\p{L})"), "")
+    text = text.replace(Regex("^[\\d\\u0660-\\u0669]{1,2}\\s*[.)\\-:،]?\\s+(?=\\p{L})"), "")
     return text.trim()
 }
 
