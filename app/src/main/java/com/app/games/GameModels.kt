@@ -174,6 +174,24 @@ enum class HighSchoolSubject(
     PSYCHOLOGY("علم النفس والاجتماع", listOf("المنهج كامل", "الفصل الأول", "الفصل الثاني", "الفصل الثالث", "الذكاءات ونظريات التعلم", "النمو والشخصية", "التفاعل والبحث الاجتماعي"), Color(0xFFEC4899))
 }
 
+/**
+ * بينضّف نص السؤال من علامات الماركداون والترقيم اللي بتيجي من بنك الأسئلة
+ * أو من التوليد بالذكاء الاصطناعي (زي «**4** كمل الجملة…»)، عشان الطالب
+ * مايشوفش نجوم أو أرقام غريبة فوق البوابة.
+ */
+internal fun cleanQuestionText(raw: String): String {
+    var text = raw
+        .replace("**", "")
+        .replace("__", "")
+        .replace("`", "")
+        .replace("##", "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+    // رقم في الأول زي «4 » أو «4.» أو «4)» قبل كلام — بيتشال، لكن «5 × 3» بيفضل زي ما هو
+    text = text.replace(Regex("^\\s*\\d{1,2}\\s*[.)\\-:،]?\\s+(?=\\p{L})"), "")
+    return text.trim()
+}
+
 data class GameQuestion(
     val id: String,
     val prompt: String,

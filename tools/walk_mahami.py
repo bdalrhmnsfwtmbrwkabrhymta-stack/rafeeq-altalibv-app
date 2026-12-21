@@ -463,6 +463,8 @@ def main():
             time.sleep(9.0)
             log("المرحلة بدأت (البيلد المدمج): " + shot(args.out, "G3_stage"))
             log_labels(log)
+            markdown = "**" in dump_xml() or "##" in dump_xml()
+            log("علامات ماركداون ظاهرة في نص السؤال: " + ("أيوه" if markdown else "لأ"))
             # لقطات متتابعة عشان نلحق البوابات وهي قريبة ونراجع خط الاختيارات
             for i in range(10):
                 time.sleep(1.5)

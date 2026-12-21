@@ -1535,7 +1535,7 @@ fun StudyRunnerGameScreen(
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    text = activeGateQuestion.prompt,
+                                    text = cleanQuestionText(activeGateQuestion.prompt),
                                     color = Color.White,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -1586,7 +1586,7 @@ fun StudyRunnerGameScreen(
                                     Spacer(Modifier.height(2.dp))
                                 }
                                 Text(
-                                    text = activeGateQuestion.prompt,
+                                    text = cleanQuestionText(activeGateQuestion.prompt),
                                     color = if (isBossGateActive) Color.White else Color(0xFF0F172A),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -1596,7 +1596,7 @@ fun StudyRunnerGameScreen(
                                     overflow = TextOverflow.Ellipsis,
                                     // النص الإنجليزي بيتكتب من الشمال لليمين عشان النقطة متطلعش في الأول
                                     style = androidx.compose.ui.text.TextStyle(
-                                        textDirection = if (activeGateQuestion.prompt.any { it in 'a'..'z' || it in 'A'..'Z' })
+                                        textDirection = if (cleanQuestionText(activeGateQuestion.prompt).any { it in 'a'..'z' || it in 'A'..'Z' })
                                             androidx.compose.ui.text.style.TextDirection.Ltr
                                         else androidx.compose.ui.text.style.TextDirection.Rtl
                                     )
