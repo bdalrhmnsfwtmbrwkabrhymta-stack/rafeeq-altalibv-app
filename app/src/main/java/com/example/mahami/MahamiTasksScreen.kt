@@ -89,7 +89,18 @@ fun MahamiTasksScreen(
                 actions = {
                     MahamiCircleAction(emoji = "▶️", onClick = onOpenHelp, background = Color(0xFFFFE9E9))
                     MahamiCircleAction(emoji = "🌱", onClick = onOpenHabits)
-                    MahamiCircleAction(emoji = "📅", onClick = onOpenCalendar)
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .clickable(onClick = onOpenCalendar)
+                            .testTag("calendar_action"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MahamiCalendarGlyph()
+                    }
                 }
             )
 
@@ -563,7 +574,16 @@ internal fun MahamiAddTaskSheet(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SheetChip("📁 $listName", true) { open = if (open == "lists") null else "lists" }
-            SheetChip("📅 $dateChip", dueMillis > 0L) { open = if (open == "date") null else "date" }
+            SheetChip(
+                text = dateChip,
+                active = dueMillis > 0L,
+                leading = {
+                    MahamiCalendarGlyph(
+                        size = 14.dp,
+                        tint = if (dueMillis > 0L) MahamiColors.Primary else MahamiColors.TextMuted
+                    )
+                }
+            ) { open = if (open == "date") null else "date" }
             SheetChip("⏰ $reminderChip", reminderMinutes > 0) { open = if (open == "reminder") null else "reminder" }
         }
         Spacer(Modifier.height(8.dp))
@@ -738,15 +758,25 @@ internal fun MahamiAddTaskSheet(
 }
 
 @Composable
-private fun SheetChip(text: String, active: Boolean, onClick: () -> Unit) {
-    Box(
+private fun SheetChip(
+    text: String,
+    active: Boolean,
+    leading: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit
+) {
+    Row(
         modifier = Modifier
             .padding(start = 8.dp)
             .clip(RoundedCornerShape(50))
             .background(if (active) MahamiColors.PrimarySoft else Color(0xFFF1F3F7))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        leading?.let {
+            it()
+            Spacer(Modifier.width(6.dp))
+        }
         Text(
             text = text,
             fontFamily = AlexandriaFontFamily,

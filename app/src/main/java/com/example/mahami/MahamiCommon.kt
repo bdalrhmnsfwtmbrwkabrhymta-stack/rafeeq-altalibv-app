@@ -1,6 +1,7 @@
 package com.example.mahami
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,6 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
@@ -183,6 +189,38 @@ object MahamiDates {
         for (d in 1..length) cells.add(month.withDayOfMonth(d))
         while (cells.size % 7 != 0) cells.add(null)
         return cells
+    }
+}
+
+/** أيقونة تقويم مرسومة (الإيموجي 📅 بيطلع «17» جواها فمش بتشبه المرجع). */
+@Composable
+fun MahamiCalendarGlyph(
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 18.dp,
+    tint: Color = MahamiColors.TextPrimary
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.11f
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.09f, h * 0.16f),
+            size = Size(w * 0.82f, h * 0.76f),
+            cornerRadius = CornerRadius(w * 0.18f),
+            style = Stroke(width = stroke)
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w * 0.09f, h * 0.40f),
+            end = Offset(w * 0.91f, h * 0.40f),
+            strokeWidth = stroke
+        )
+        drawLine(tint, Offset(w * 0.32f, h * 0.06f), Offset(w * 0.32f, h * 0.24f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.68f, h * 0.06f), Offset(w * 0.68f, h * 0.24f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawCircle(tint, radius = w * 0.07f, center = Offset(w * 0.33f, h * 0.62f))
+        drawCircle(tint, radius = w * 0.07f, center = Offset(w * 0.52f, h * 0.62f))
+        drawCircle(tint, radius = w * 0.07f, center = Offset(w * 0.71f, h * 0.62f))
     }
 }
 
