@@ -546,7 +546,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 unitGradeTitle = unit.gradeTitle,
                 stageIndex = stageIndex,
                 unitPathVisible = false,
-                questionSourceNote = "أسئلة من نطاق الوحدة (بدون إنترنت)",
+                questionSourceNote = immediateDeck?.message?.takeIf { it.isNotBlank() },
                 activeRunStageNumber = stageIndex,
                 activeRunSessionId = it.activeRunSessionId + 1,
                 activeRunQuestions = questions

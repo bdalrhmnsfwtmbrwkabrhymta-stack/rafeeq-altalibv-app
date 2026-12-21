@@ -95,6 +95,9 @@ object FahimPlayIntent {
         }
 
         if (wantedSubject == null) {
+            // مفيش أي إشارة مادة/وحدة/درس؟ نرجّع كارت اللعبة كخطة بديلة بدل ما نسأل
+            val hasSignal = numberAfter(clean, listOf("الوحدة", "وحده", "unit", "الدرس", "درس")) != null
+            if (!hasSignal) return PlayResolution.None
             if (available.size == 1) {
                 return buildReady(grade, available.first(), clean, repo)
             }
