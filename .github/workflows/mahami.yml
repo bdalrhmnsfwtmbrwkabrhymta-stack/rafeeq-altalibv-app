@@ -21,14 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '809'
+      MUTAALIM_VERSION_CODE: '810'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.8-mahami-801.apk
-      RELEASE_TAG: mahami-3.8-801-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,6 +60,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          APK_NAME="mutaalim-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}.apk"
+          RELEASE_TAG="mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1"
+          echo "::notice::APK_NAME=$APK_NAME RELEASE_TAG=$RELEASE_TAG"
           BT="$ANDROID_HOME/build-tools/36.0.0"
           if [ ! -x "$BT/apksigner" ]; then sdkmanager 'build-tools;36.0.0'; fi
           src=app/build/outputs/apk/release/app-release.apk
@@ -80,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '809'
+      MUTAALIM_VERSION_CODE: '810'
     steps:
       - uses: actions/checkout@v4
         with:
