@@ -199,6 +199,26 @@ def tap_exact(label):
     return False
 
 
+def tap_label(label, log=None, log_note=""):
+    n = find(dump_xml(), label)
+    if not n:
+        if log:
+            log("مش لاقي «%s» %s" % (label, log_note))
+        return False
+    tap(n["cx"], n["cy"])
+    return True
+
+
+def tap_scroll(labels, tries=3):
+    """يدوس زرار ممكن يكون تحت الشاشة: يجرب، ولو مش موجود يسحب ويجرب تاني."""
+    for _ in range(tries):
+        hit = tap_first(labels)
+        if hit:
+            return hit
+        swipe_up(1)
+    return None
+
+
 def tap_first(labels):
     """يدوس أول زرار موجود من القايمة: الأول مطابقة كاملة، وبعدها مطابقة جزئية.
 
@@ -343,24 +363,24 @@ def main():
                 else:
                     log("مفيش خانات فاضية في شاشة استكمال البيانات")
                 hide_keyboard()
-                if tap_label("المرحلة الدراسية"):
+                if tap_label("المرحلة الدراسية", log):
                     time.sleep(1.3)
-                    if not tap_label("الجامعة / المعاهد العليا"):
+                    if not tap_label("الجامعة / المعاهد العليا", log):
                         log("مالقيتش خيار الجامعة في قائمة المرحلة")
                     time.sleep(1.5)
-                if tap_label("الصف الدراسي"):
+                if tap_label("الصف الدراسي", log):
                     time.sleep(1.3)
-                    if not tap_label("الفرقة الأولى الجامعية"):
+                    if not tap_label("الفرقة الأولى الجامعية", log):
                         log("مالقيتش خيار الفرقة الأولى في قائمة الصف")
                     time.sleep(1.5)
                 log("قبل التأكيد (%s): %s | %s" % (who, shot(args.out, "E13_onboarding_filled_%s" % who), screen_labels(22)))
-                if tap_label("تأكيد والمتابعة"):
+                if tap_label("تأكيد والمتابعة", log):
                     time.sleep(7)
                     dismiss_system_dialogs(log)
                 continue
             if "تأكيد البريد الإلكتروني" in xml or "المتابعة إلى متعلم" in xml:
                 log("تنبيه تأكيد الإيميل (%s): %s" % (who, shot(args.out, "E14_verify_%s" % who)))
-                tap_label("المتابعة إلى متعلم")
+                tap_label("المتابعة إلى متعلم", log)
                 time.sleep(5)
                 continue
             if "تحديد الموقع" in xml or "موقع الصلاة" in xml:
@@ -368,7 +388,7 @@ def main():
                 city = tap_city()
                 if not city:
                     log("مالقيتش مدينة في القائمة — بجرّب زرار تحديد الموقع الآن")
-                    tap_label("تحديد الموقع الآن")
+                    tap_label("تحديد الموقع الآن", log)
                 else:
                     log("اخترت المدينة: %s" % city)
                 time.sleep(5)
@@ -428,14 +448,6 @@ def main():
         log("دفعاتي (%s): %s | %s" % (tag, shot(args.out, "E11_dofaati_%s" % tag), screen_labels(15)))
         return True
 
-    def tap_label(label, log_note=""):
-        n = find(dump_xml(), label)
-        if not n:
-            log("مش لاقي «%s» %s" % (label, log_note))
-            return False
-        tap(n["cx"], n["cy"])
-        return True
-
     code = None
 
     # ---------- 1) المشرف بيعمل الدفعة ----------
@@ -458,16 +470,16 @@ def main():
                 time.sleep(3)
             ok_name = type_label("اسم الدفعة", batch_name, log) or type_at(0, batch_name, log)
             log("اسم الدفعة اتكتب: %s" % ok_name)
-            if tap_label("جامعة"):
+            if tap_label("جامعة", log):
                 time.sleep(0.8)
-            if tap_label("أضف مادة"):
+            if tap_label("أضف مادة", log):
                 time.sleep(1.0)
                 ok_subj = type_label("أضف مادة", "Biology", log) or type_at(1, "Biology", log)
                 log("المادة اتكتبت: %s" % ok_subj)
                 tap_first(("إضافة", "إضافة مادة"))
                 time.sleep(1.2)
             log("قبل الإنشاء: %s | %s" % (shot(args.out, "E21_create_filled"), screen_labels(18)))
-            if tap_first(("اعمل الدفعة",)):
+            if tap_scroll(("اعمل الدفعة",)):
                 time.sleep(7)
                 dismiss_system_dialogs(log)
                 xml = dump_xml()
@@ -475,7 +487,7 @@ def main():
                 made = "تم إنشاء الدفعة" in xml or batch_name[:10] in xml
                 code = find_code(xml)
                 result("إنشاء الدفعة من داخل التطبيق", made, "كود=%s" % code)
-                tap_label("فتح الدفعة")
+                tap_label("فتح الدفعة", log)
                 time.sleep(3)
             else:
                 result("إنشاء الدفعة من داخل التطبيق", False, "زرار اعمل الدفعة مش ظاهر")
@@ -494,7 +506,7 @@ def main():
                 log("الكود اتكتب: %s" % ok_code)
                 hide_keyboard()
                 log("قبل الإرسال: %s | %s" % (shot(args.out, "E31_join_filled"), screen_labels(15)))
-                sent = tap_first(("ادخل الدفعة", "اطلب الانضمام", "انضمام"))
+                sent = tap_scroll(("ادخل الدفعة", "اطلب الانضمام", "انضمام"))
                 if not sent:
                     log("مفيش زرار إرسال واضح في شاشة الانضمام — يمكن الإرسال تلقائي")
                 time.sleep(8)
@@ -535,7 +547,7 @@ def main():
                 if tap_first(("الطلبات",)):
                     time.sleep(3)
                     log("طلبات الانضمام: %s | %s" % (shot(args.out, "E42_requests"), screen_labels(18)))
-                    if tap_first(("قبول",)):
+                    if tap_scroll(("قبول",)):
                         time.sleep(5)
                         xml = dump_xml()
                         log("بعد القبول: %s | %s" % (shot(args.out, "E43_after_approve"), screen_labels(18)))
@@ -567,7 +579,7 @@ def main():
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
-                if tap_label("شات الدفعة"):
+                if tap_label("شات الدفعة", log):
                     time.sleep(3)
                     log("شات الطالب: %s | %s" % (shot(args.out, "E51_student_chat"), screen_labels(18)))
                     ok_msg = type_label("اكتب رسالة", "رسالة من الطالب ب", log) or type_at(0, "رسالة من الطالب ب", log)
@@ -588,7 +600,7 @@ def main():
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
-                if tap_label("شات الدفعة"):
+                if tap_label("شات الدفعة", log):
                     time.sleep(4)
                     xml = dump_xml()
                     log("شات المشرف: %s | %s" % (shot(args.out, "E60_admin_chat"), screen_labels(18)))
@@ -608,7 +620,7 @@ def main():
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
-                if tap_label("شات الدفعة"):
+                if tap_label("شات الدفعة", log):
                     time.sleep(4)
                     xml = dump_xml()
                     log("شات الطالب تاني: %s | %s" % (shot(args.out, "E70_student_chat2"), screen_labels(18)))
