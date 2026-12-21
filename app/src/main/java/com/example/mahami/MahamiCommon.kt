@@ -196,10 +196,10 @@ object MahamiDates {
 @Composable
 fun MahamiCalendarGlyph(
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 18.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 18.dp,
     tint: Color = MahamiColors.TextPrimary
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(iconSize)) {
         val w = size.width
         val h = size.height
         val stroke = w * 0.11f

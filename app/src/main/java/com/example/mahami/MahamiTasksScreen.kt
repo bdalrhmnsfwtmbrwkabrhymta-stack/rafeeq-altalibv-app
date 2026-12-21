@@ -579,7 +579,7 @@ internal fun MahamiAddTaskSheet(
                 active = dueMillis > 0L,
                 leading = {
                     MahamiCalendarGlyph(
-                        size = 14.dp,
+                        iconSize = 14.dp,
                         tint = if (dueMillis > 0L) MahamiColors.Primary else MahamiColors.TextMuted
                     )
                 }
