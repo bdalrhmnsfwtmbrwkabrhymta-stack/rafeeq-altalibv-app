@@ -310,6 +310,10 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "app/src/main/assets/curriculum"))
     ap.add_argument("--enrich", action="store_true")
     ap.add_argument("--selftest")
+    ap.add_argument("--index", default=INDEX, help="فهرس الكتب (افتراضي tools/curriculum/books_index.json)")
+    ap.add_argument("--grades", default="", help="فلتر صفوف بالمعرّف: sec3,sec2")
+    ap.add_argument("--subjects", default="", help="فلتر مواد بالمعرّف: ENGLISH,PHYSICS")
+    ap.add_argument("--qa", default="", help="مسار تقرير qa_report.json")
     args = ap.parse_args()
 
     if args.selftest:
@@ -322,11 +326,19 @@ def main():
         }, ensure_ascii=False, indent=1)[:3000])
         return
 
-    index = json.load(open(INDEX, encoding="utf-8"))
+    index = json.load(open(args.index, encoding="utf-8"))
+    if args.grades.strip():
+        allowed_grades = {g.strip() for g in args.grades.split(",") if g.strip()}
+        index = [b for b in index if GRADE_IDS.get(b["grade"]) in allowed_grades]
+    if args.subjects.strip():
+        allowed_subjects = {x.strip().upper() for x in args.subjects.split(",") if x.strip()}
+        index = [b for b in index if subject_key(b["subject"]) in allowed_subjects]
+    print(f"[info] كتب داخلة البناء: {len(index)}", file=sys.stderr)
     os.makedirs(os.path.join(args.out, "units"), exist_ok=True)
     api_key = os.environ.get("GEMINI_API_KEY", "")
 
     grades = {}
+    qa_units = []
     stats = {"books": 0, "failed": 0, "units": 0, "scopes": 0}
     for book in index:
         grade_id = GRADE_IDS.get(book["grade"])
@@ -387,6 +399,14 @@ def main():
                 json.dump(scope_full, f, ensure_ascii=False, indent=1)
             unit_nodes.append({"n": n, "title": title, "id": unit_id})
             stats["units"] += 1
+            qa_units.append({
+                "unitId": unit_id, "gradeId": grade_id, "subjectId": subject_id, "term": term,
+                "title": title, "vocabulary": len(scope_full["vocabulary"]),
+                "rules": len(scope_full["rules"]), "facts": len(scope_full["facts"]),
+                "objectives": len(scope_full["objectives"]),
+                "excerptChars": len(scope_full.get("textExcerpt") or ""),
+                "textQuality": unit_quality, "reviewNeeded": scope_full["reviewNeeded"],
+            })
         grades.setdefault(grade_id, {"id": grade_id, "title": book["grade"], "subjects": {}}) \
             .setdefault("subjects", {}).setdefault(subject_id, {"id": subject_id, "title": book["subject"], "books": []}) \
             ["books"].append({
@@ -404,6 +424,17 @@ def main():
     out["grades"].sort(key=lambda g: g["id"])
     with open(os.path.join(args.out, "map.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    if args.qa:
+        qa = {
+            "generatedFrom": "MOE electronic library — student books",
+            "stats": stats,
+            "units": sorted(qa_units, key=lambda u: u["unitId"]),
+            "unitsWithText": sum(1 for u in qa_units if u["excerptChars"] > 200),
+            "unitsGarbled": sum(1 for u in qa_units if u["textQuality"] == "garbled"),
+        }
+        with open(args.qa, "w", encoding="utf-8") as f:
+            json.dump(qa, f, ensure_ascii=False, indent=1)
+        print(f"[info] qa_report: {len(qa_units)} وحدة، {qa['unitsWithText']} بنص كامل", file=sys.stderr)
     print(json.dumps(stats, ensure_ascii=False))
 
 

@@ -1,0 +1,66 @@
+name: curriculum-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      grades:
+        description: 'صفوف بالمعرّف مفصولة بفاصلة (sec3)'
+        default: 'sec3'
+        required: true
+      subjects:
+        description: 'مواد بالمعرّف مفصولة بفاصلة (ENGLISH,PHYSICS,...)'
+        default: 'ENGLISH,PHYSICS,CHEMISTRY,BIOLOGY,MATH,ARABIC'
+        required: true
+      ocr:
+        description: 'OCR للصفحات اللي نصها طلاسم (1/0)'
+        default: '0'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-curriculum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: أدوات PDF
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          pdftotext -v 2>&1 | head -2
+      - name: بناء المنهج
+        env:
+          CURRICULUM_OCR: ${{ inputs.ocr }}
+        run: |
+          set -o pipefail
+          mkdir -p build/curriculum
+          python tools/build_curriculum.py \
+            --out build/curriculum \
+            --grades "${{ inputs.grades }}" \
+            --subjects "${{ inputs.subjects }}" \
+            --qa build/curriculum/qa_report.json 2>&1 | tail -80
+      - name: ملخص
+        if: always()
+        run: |
+          echo "::notice::map=$(test -f build/curriculum/map.json && echo yes || echo no) units=$(ls build/curriculum/units 2>/dev/null | wc -l)"
+          if [ -f build/curriculum/qa_report.json ]; then
+            python - <<'PY'
+import json
+qa = json.load(open("build/curriculum/qa_report.json"))
+print("stats:", qa["stats"])
+print("units:", len(qa["units"]), "withText:", qa["unitsWithText"], "garbled:", qa["unitsGarbled"])
+for u in qa["units"][:40]:
+    print(u["unitId"], "vocab", u["vocabulary"], "rules", u["rules"], "facts", u["facts"], "excerpt", u["excerptChars"], "q", u["textQuality"], "review", u["reviewNeeded"])
+PY
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: curriculum-artifact
+          path: build/curriculum
+          retention-days: 14
