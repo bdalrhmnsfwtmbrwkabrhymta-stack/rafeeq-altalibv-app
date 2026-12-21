@@ -174,17 +174,26 @@ private fun DrawScope.drawGateOptionText(
     textPaint: Paint,
     darkText: Boolean
 ) {
+    if (optionLabel.isBlank()) return
     drawIntoCanvas { canvas ->
-        textPaint.textSize = (15f + gateZ * 25f).coerceIn(16f, 38f)
-        if (darkText) {
-            textPaint.color = android.graphics.Color.rgb(15, 23, 42)
-            textPaint.setShadowLayer(3f, 0f, 1f, android.graphics.Color.argb(110, 255, 255, 255))
-        } else {
-            textPaint.color = android.graphics.Color.WHITE
-            textPaint.setShadowLayer(6f, 0f, 2f, android.graphics.Color.argb(210, 0, 0, 0))
-        }
-        val lines = wrapShortGateText(optionLabel, maxChars = 12)
-        val lineHeight = textPaint.textSize * 1.16f
+        textPaint.textAlign = android.graphics.Paint.Align.CENTER
+        textPaint.isFakeBoldText = true
+        textPaint.textSize = (20f + gateZ * 34f).coerceIn(22f, 50f)
+        textPaint.color = android.graphics.Color.WHITE
+        textPaint.setShadowLayer(5f, 0f, 2f, android.graphics.Color.argb(220, 0, 0, 0))
+        val lines = wrapShortGateText(optionLabel, maxChars = 16).take(2)
+        val lineHeight = textPaint.textSize * 1.18f
+        val widest = lines.maxOfOrNull { textPaint.measureText(it) } ?: 0f
+        val blockHeight = lines.size * lineHeight
+        val padH = textPaint.textSize * 0.45f
+        val padV = textPaint.textSize * 0.28f
+        // خلفية داكنة شفافة تحت النص عشان يبان من بعيد وفوق أي لون
+        drawRoundRect(
+            color = Color(0xCC0B1220),
+            topLeft = Offset(gx - widest / 2f - padH, centerY - blockHeight / 2f - padV),
+            size = Size(widest + padH * 2f, blockHeight + padV * 2f),
+            cornerRadius = CornerRadius(textPaint.textSize * 0.5f, textPaint.textSize * 0.5f)
+        )
         val startTextY = centerY - ((lines.size - 1) * lineHeight * 0.5f) + textPaint.textSize * 0.34f
         lines.forEachIndexed { idx, line ->
             canvas.nativeCanvas.drawText(line, gx, startTextY + idx * lineHeight, textPaint)

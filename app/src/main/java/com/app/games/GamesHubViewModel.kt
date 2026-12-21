@@ -56,7 +56,9 @@ data class GamesHubUiState(
     val stageIndex: Int = 1,
     val unitPathVisible: Boolean = false,
     val questionSourceNote: String? = null,
-    val showGradePicker: Boolean = false
+    val showGradePicker: Boolean = false,
+    /** الجولة الحالية جاية من مسار الوحدة؟ (عشان «إعادة المحاولة» ترجع لنفس الوحدة) */
+    val activeRunFromUnit: Boolean = false
 )
 
 class GamesHubViewModel(application: Application) : AndroidViewModel(application) {
@@ -370,7 +372,8 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 selectedStageNumber = safeStage,
                 activeRunStageNumber = safeStage,
                 activeRunSessionId = newSessionId,
-                activeRunQuestions = orderedPool
+                activeRunFromUnit = false,
+                    activeRunQuestions = orderedPool
             )
         }
 
@@ -549,7 +552,8 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 questionSourceNote = immediateDeck?.message?.takeIf { it.isNotBlank() },
                 activeRunStageNumber = stageIndex,
                 activeRunSessionId = it.activeRunSessionId + 1,
-                activeRunQuestions = questions
+                activeRunQuestions = questions,
+                activeRunFromUnit = true
             )
         }
         // الخلفية: نولّد أسئلة AI وندققها ونخزّنها — نستخدمها في الجولة الجاية لو خلصت في وقتها

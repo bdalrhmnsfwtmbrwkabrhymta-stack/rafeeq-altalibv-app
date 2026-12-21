@@ -1991,14 +1991,14 @@ private fun StageResultOverlayCard(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = if (summary.victory) "مبارك! أتممت المرحلة ${summary.stageNumber} 🏆" else "انتهت المحاولة • لم تُفتح المرحلة بعد!",
+                    text = if (summary.victory) "مبروك! خلّصت المرحلة ${summary.stageNumber} 🏆" else "المحاولة خلصت — جرّب تاني وهتفتح المرحلة",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (summary.victory) Color(0xFFB45309) else Color(0xFFB91C1C),
+                    color = if (summary.victory) Color(0xFFB45309) else Color(0xFF334155),
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = if (summary.victory) stageSpec.nameAr else "${stageSpec.nameAr} • أعد المحاولة وتفادَ الحواجز!",
+                    text = if (summary.victory) stageSpec.nameAr else "${stageSpec.nameAr} • خد نفسك وابدأ من جديد.",
                     fontSize = 13.sp,
                     color = Color(0xFF64748B),
                     fontWeight = FontWeight.SemiBold,

@@ -68,7 +68,12 @@ fun GamesHubNavigation(
                     gamesViewModel.startStage(nextStage)
                 },
                 onRestartStage = { sameStage ->
-                    gamesViewModel.startStage(sameStage)
+                    // لو الجولة جاية من مسار الوحدة، «إعادة المحاولة» تفضل على نفس الوحدة
+                    if (uiState.activeRunFromUnit && !uiState.unitId.isNullOrBlank()) {
+                        gamesViewModel.startUnitStage(uiState.unitId.orEmpty(), sameStage)
+                    } else {
+                        gamesViewModel.startStage(sameStage)
+                    }
                 },
                 onExitToHub = {
                     gamesViewModel.exitActiveRun()

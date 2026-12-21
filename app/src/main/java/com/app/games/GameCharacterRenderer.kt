@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -64,16 +67,24 @@ fun CharacterPortraitCanvas(
     animPhase: Float = 0f
 ) {
     val floatOffsetY = (sin(animPhase * 6.28318f) * 3.5f)
+    // سبرايت الجري الشفاف (مش صورة الاستوديو اللي خلفيتها بيضا) + هالة دائرية ناعمة
     Box(
-        modifier = modifier.clip(RoundedCornerShape(16.dp)),
+        modifier = modifier
+            .clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(Color(0xFFE0ECFF), Color(0xFFF8FBFF))
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(id = character.frontShowcaseDrawableRes()),
+            painter = painterResource(id = character.backRunnerDrawableRes()),
             contentDescription = character.titleAr,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
+                .padding(6.dp)
                 .graphicsLayer {
                     translationY = floatOffsetY
                 }
