@@ -2,6 +2,7 @@
 """مشي وظيفي على قسم الألعاب: مركز الألعاب ← مسار الوحدة ← مرحلة نلعبها فعلًا لحد النتيجة
 ← التأكد إن النجوم اتسجلت في UnitProgressStore ← كارت اللعبة في فهيم."""
 import argparse
+import base64
 import os
 import re
 import sys
@@ -207,8 +208,9 @@ def main():
     for prompt, name in cases:
         sh("adb shell am force-stop %s" % args.package, timeout=90)
         time.sleep(2.0)
-        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT '%s'"
-           % (args.package, prompt), timeout=60)
+        encoded = base64.urlsafe_b64encode(prompt.encode("utf-8")).decode("ascii").rstrip("=")
+        sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT_B64 %s"
+           % (args.package, encoded), timeout=60)
         time.sleep(7.0)
         dismiss_sheets(4)
         log("فهيم «%s» — الرد: %s" % (prompt, shot(args.out, name + "_reply")))
@@ -220,7 +222,7 @@ def main():
             if "مسار الوحدة:" in xml:
                 landed = "مسار الوحدة"
                 break
-            if "أي مادة" in xml or "أي وحدة" in xml or "أي صف" in xml:
+            if "أي مادة تحب" in xml or "أي وحدة في" in xml or "أي صف تحب" in xml:
                 landed = "سؤال اختيار بأزرار"
                 break
             if "ابدأ المرحلة" in xml:

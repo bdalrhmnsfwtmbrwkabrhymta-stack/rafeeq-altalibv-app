@@ -520,7 +520,9 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         android.util.Log.i("GamesQuestions", "startUnitStage unit=${unit.unitId} stage=$stageIndex")
         viewModelScope.launch {
           try {
+            android.util.Log.i("GamesQuestions", "launch entered scopeActive=${viewModelScope.isActive}")
             _uiState.update { it.copy(isGeneratingQuestions = true, showPreGameSetupDialog = false) }
+            android.util.Log.i("GamesQuestions", "state=preparing select starting")
             val kind = StageKind.forIndex(stageIndex)
             // شبكة أمان: نداء الـAI ممكن يعلّق في قراءة شبكة مش بترجع، والإلغاء مش بيوصل له.
             // select + onTimeout بيرجّع التحكم بعد ٢٥ ثانية مهما حصل، وبنكمّل بأسئلة نطاق الوحدة.

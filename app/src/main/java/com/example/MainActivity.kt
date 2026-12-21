@@ -505,8 +505,17 @@ fun MainAppContent(
     val appContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
         if (com.example.BuildConfig.DEBUG) {
-            val prompt = (appContext as? android.app.Activity)?.intent?.getStringExtra("FAHIM_PROMPT")
+            val intent = (appContext as? android.app.Activity)?.intent
+            val encoded = intent?.getStringExtra("FAHIM_PROMPT_B64")
+            val prompt = if (!encoded.isNullOrBlank()) {
+                runCatching {
+                    String(android.util.Base64.decode(encoded, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP), Charsets.UTF_8)
+                }.getOrNull()
+            } else {
+                intent?.getStringExtra("FAHIM_PROMPT")
+            }
             if (!prompt.isNullOrBlank()) {
+                android.util.Log.i("GamesQuestions", "fahim prompt injected: $prompt")
                 mainViewModel.sendFahimMessage(prompt)
             }
         }
