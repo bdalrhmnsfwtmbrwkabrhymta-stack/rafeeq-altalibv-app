@@ -1,0 +1,15 @@
+feat(games): curriculum-grounded question pipeline + unit map assets
+
+- خريطة منهج رسمية (صف ← مواد ← كتب ← ترم ← وحدات) من كتب وزارة التربية والتعليم
+  في assets/curriculum/map.json، و١٥١ كتاب في tools/curriculum/books_index.json.
+- نطاقات وحدات (مفردات/قواعد/أهداف/حقائق) كمصدر وحيد للتوليد، لكل عنصر sourceRef.
+- خط توليد كامل: QuestionPromptBuilder + QuestionPackGenerator (Gemini/Firebase AI Logic)
+  + QuestionVerifier (مدقق مستقل) + DeterministicQc (فحص حتمي) + QuestionPackStore (تخزين محلي
+  ومنع تكرار) + UnitQuestionService، مع CurriculumGameBridge للتحويل إلى GameQuestion.
+- قواعد صف (إعدادي/ثانوي): طول السؤال والاختيار ومزيج الصعوبة.
+- tools/build_curriculum.py لبناء الخريطة والنطاقات من الكتب في CI،
+  وtools/qa_games.py لفحص جودة التوليد لكل صف بحد نجاح ٩٥٪.
+- اختبارات وحدة لـ: الفحص الحتمي، قواعد الصف، بناء الأوامر، دمج المدقق، تحليل JSON.
+- ADR 0005 + INTEGRATION.md.
+
+لا تغييرات على الواجهة في هذا الكوميت (بانتظار موافقة الموك أب).
