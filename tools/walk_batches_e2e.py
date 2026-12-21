@@ -194,6 +194,20 @@ def tap_exact(label):
     return False
 
 
+def tap_first(labels):
+    """يدوس أول زرار موجود من القايمة: الأول مطابقة كاملة، وبعدها مطابقة جزئية.
+
+    مهم عشان نص زي «اعمل دفعة لسكشنك وابعت الكود لزمايلك» فيه «اعمل دفعة» ومش زرار.
+    """
+    for lab in labels:
+        if tap_exact(lab):
+            return lab
+    for lab in labels:
+        if tap_label(lab):
+            return lab
+    return None
+
+
 def screen_labels(limit=25):
     """أول نصوص الشاشة — للتشخيص لما خطوة تفشل."""
     try:
@@ -426,9 +440,14 @@ def main():
     result("تسجيل دخول المشرف والوصول للرئيسية", bool(home_a))
 
     if home_a and open_dofaati("a"):
-        if tap_label("اعمل دفعة"):
+        opened = tap_first(("اعمل دفعة",))
+        if opened:
             time.sleep(3)
             log("شاشة إنشاء الدفعة: %s | %s" % (shot(args.out, "E20_create_screen"), screen_labels(15)))
+            if not (find(dump_xml(), "اسم الدفعة") or find(dump_xml(), "دفعة جديدة")):
+                log("شاشة الإنشاء ما فتحتش — هدوس تاني")
+                tap_first(("اعمل دفعة", "دفعة جديدة"))
+                time.sleep(3)
             ok_name = type_label("اكتب اسم دفعتك", batch_name, log)
             if not ok_name:
                 ok_name = type_at(0, batch_name, log)
@@ -442,7 +461,7 @@ def main():
                 tap_label("إضافة")
                 time.sleep(1.0)
             log("قبل الإنشاء: %s | %s" % (shot(args.out, "E21_create_filled"), screen_labels(18)))
-            if tap_label("اعمل الدفعة"):
+            if tap_first(("اعمل الدفعة",)):
                 time.sleep(7)
                 dismiss_system_dialogs(log)
                 xml = dump_xml()
@@ -461,21 +480,22 @@ def main():
     if code:
         home_b = open_app_as(email_b, "b")
         if home_b and open_dofaati("b"):
-            if tap_label("ادخل بكود"):
+            if tap_first(("ادخل بكود الدفعة", "ادخل بكود")):
                 time.sleep(2.5)
                 log("شاشة الانضمام: %s | %s" % (shot(args.out, "E30_join_screen"), screen_labels(15)))
-                ok_code = type_label("اكتب كود الدفعة", code, log) or type_at(0, code, log)
+                # شاشة الانضمام فيها خانة واحدة مخفية فوق ٨ مربعات، فبنكتب في الخانة الأولى
+                ok_code = type_at(0, code, log)
                 log("الكود اتكتب: %s" % ok_code)
                 hide_keyboard()
-                log("قبل الإرسال: %s" % shot(args.out, "E31_join_filled"))
-                if tap_label("ادخل الدفعة"):
-                    time.sleep(7)
-                    xml = dump_xml()
-                    pending = ("استنى" in xml or "طلبك وصل" in xml or "مستني" in xml)
-                    log("بعد الانضمام: %s | %s" % (shot(args.out, "E32_join_after"), screen_labels(18)))
-                    result("الطالب انضم بكود الدفعة", pending)
-                else:
-                    result("الطالب انضم بكود الدفعة", False, "زرار ادخل الدفعة مش ظاهر")
+                log("قبل الإرسال: %s | %s" % (shot(args.out, "E31_join_filled"), screen_labels(15)))
+                if not tap_first(("ادخل الدفعة",)):
+                    log("زرار ادخل الدفعة مش ظاهر — يمكن الإرسال تلقائي بعد ٨ أرقام")
+                time.sleep(8)
+                xml = dump_xml()
+                pending = ("استنى" in xml or "طلبك وصل" in xml or "مستني" in xml
+                           or "تم الدخول" in xml or "داخل الدفعة" in xml)
+                log("بعد الانضمام: %s | %s" % (shot(args.out, "E32_join_after"), screen_labels(18)))
+                result("الطالب انضم بكود الدفعة", pending)
             else:
                 result("الطالب انضم بكود الدفعة", False, "زرار ادخل بكود مش ظاهر")
     else:
@@ -491,13 +511,13 @@ def main():
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
                 log("الدفعة عند المشرف: %s | %s" % (shot(args.out, "E40_batch_admin"), screen_labels(18)))
-                tap_label("شات الدفعة")
+                tap_first(("شات الدفعة",))
                 time.sleep(3)
                 log("شات/إدارة الدفعة: %s | %s" % (shot(args.out, "E41_admin_container"), screen_labels(18)))
-                if tap_label("الطلبات"):
+                if tap_first(("الطلبات",)):
                     time.sleep(3)
                     log("طلبات الانضمام: %s | %s" % (shot(args.out, "E42_requests"), screen_labels(18)))
-                    if tap_label("قبول"):
+                    if tap_first(("قبول",)):
                         time.sleep(5)
                         xml = dump_xml()
                         log("بعد القبول: %s | %s" % (shot(args.out, "E43_after_approve"), screen_labels(18)))
@@ -530,7 +550,7 @@ def main():
                     log("شات الطالب: %s | %s" % (shot(args.out, "E51_student_chat"), screen_labels(18)))
                     ok_msg = type_label("اكتب رسالة", "رسالة من الطالب ب", log) or type_at(0, "رسالة من الطالب ب", log)
                     hide_keyboard()
-                    if ok_msg and tap_label("إرسال"):
+                    if ok_msg and tap_first(("إرسال",)):
                         time.sleep(4)
                         chat_b_sent = True
                         log("بعد إرسال الطالب: %s" % shot(args.out, "E52_student_sent"))
@@ -554,7 +574,7 @@ def main():
                     result("المشرف استقبل رسالة الطالب", got)
                     ok_msg = type_label("اكتب رسالة", "رد من المشرف أ", log) or type_at(0, "رد من المشرف أ", log)
                     hide_keyboard()
-                    if ok_msg and tap_label("إرسال"):
+                    if ok_msg and tap_first(("إرسال",)):
                         time.sleep(4)
                         log("بعد رد المشرف: %s" % shot(args.out, "E61_admin_reply"))
 
