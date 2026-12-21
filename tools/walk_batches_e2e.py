@@ -26,6 +26,7 @@ from walk_dofaati import DEFAULT_PACKAGE, dump_xml, find, nodes, sh, shot, tap  
 KEY = "AIzaSyCDqhTdK6s-9xLDBfiGAkKrjJJz3xfqIiY"
 
 HOME_MARKERS = ("محاضراتي", "أدوات المذاكرة", "المصحف", "مركز الألعاب", "دفعات")
+OUT_DIR = "walk-scan-output"
 
 
 def ensure_account(email, password, log):
@@ -259,6 +260,8 @@ def main():
     ap.add_argument("--package", default=DEFAULT_PACKAGE)
     ap.add_argument("--out", default="walk-scan-output")
     args = ap.parse_args()
+    global OUT_DIR
+    OUT_DIR = args.out
 
     lines = []
 
@@ -647,4 +650,10 @@ if __name__ == "__main__":
     except Exception:  # noqa: BLE001
         err = traceback.format_exc()
         print(err, flush=True)
+        # لازم الخطأ يوصل للوج المرفوع، مش للـstdout بس
+        try:
+            with open(os.path.join(OUT_DIR, "walk_batches.log"), "a", encoding="utf-8") as f:
+                f.write("\n=== استثناء وقف المشي ===\n" + err + "\n")
+        except Exception:  # noqa: BLE001
+            pass
         raise
