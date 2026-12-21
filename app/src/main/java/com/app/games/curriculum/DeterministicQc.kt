@@ -31,7 +31,8 @@ object DeterministicQc {
         band: GradeBand,
         scopeRefs: Set<String>,
         seenPrompts: Set<String> = emptySet(),
-        subjectId: String = ""
+        subjectId: String = "",
+        evidenceFor: (String) -> String = { "" }
     ): Verdict {
         val reasons = mutableListOf<String>()
 
@@ -55,6 +56,16 @@ object DeterministicQc {
 
         if (item.sourceRef.isBlank()) reasons += "مفيش sourceRef"
         else if (scopeRefs.isNotEmpty() && item.sourceRef !in scopeRefs) reasons += "sourceRef مش من نطاق الوحدة"
+        else if (evidenceFor(item.sourceRef).isBlank()) reasons += "المرجع مش ليه نص في الوحدة"
+
+        // سؤال مفردات: الكلمة الصح لازم تكون موجودة في الجملة اللي المرجع بيشاور عليها
+        val evidence = if (item.sourceRef.isBlank()) "" else evidenceFor(item.sourceRef)
+        if (item.skill == "vocab" && evidence.isNotBlank()) {
+            val answer = item.options.getOrNull(item.correctIndex) ?: ""
+            if (answer.isNotBlank() && !normalize(evidence).contains(normalize(answer))) {
+                reasons += "إجابة المفردات مش في نص الوحدة"
+            }
+        }
 
         val correct = item.options.getOrNull(item.correctIndex) ?: ""
         val others = item.options.filterIndexed { i, _ -> i != item.correctIndex }
@@ -79,13 +90,14 @@ object DeterministicQc {
         band: GradeBand,
         scopeRefs: Set<String>,
         seenPrompts: Set<String> = emptySet(),
-        subjectId: String = ""
+        subjectId: String = "",
+        evidenceFor: (String) -> String = { "" }
     ): Pair<List<PackItem>, Map<String, List<String>>> {
         val accepted = mutableListOf<PackItem>()
         val rejected = mutableMapOf<String, List<String>>()
         val local = seenPrompts.toMutableSet()
         items.forEach { item ->
-            val verdict = check(item, band, scopeRefs, local, subjectId)
+            val verdict = check(item, band, scopeRefs, local, subjectId, evidenceFor)
             if (verdict.accepted) {
                 accepted += item
                 local += normalize(item.prompt)

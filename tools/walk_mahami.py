@@ -465,10 +465,33 @@ def main():
             log_labels(log)
             markdown = "**" in dump_xml() or "##" in dump_xml()
             log("علامات ماركداون ظاهرة في نص السؤال: " + ("أيوه" if markdown else "لأ"))
-            # لقطات متتابعة عشان نلحق البوابات وهي قريبة ونراجع خط الاختيارات
-            for i in range(10):
-                time.sleep(1.5)
-                log("بوابة السؤال (لقطة %d): %s" % (i + 1, shot(args.out, "G5_gate_%d" % (i + 1))))
+            # بندور على بوابة سؤال لحد ما نلاقيها، وبنعيد المحاولة لو الجولة خلصت
+            got_gate = False
+            for attempt in range(1, 4):
+                deadline = time.time() + 70
+                while time.time() < deadline:
+                    xml_now = dump_xml()
+                    if "استعد لبوابة السؤال" in xml_now:
+                        for i in range(1, 5):
+                            log("بوابة السؤال (محاولة %d لقطة %d): %s"
+                                % (attempt, i, shot(args.out, "G5_gate_%d_%d" % (attempt, i))))
+                            time.sleep(1.2)
+                        got_gate = True
+                        break
+                    if "إعادة المحاولة الآن" in xml_now:
+                        retry = find(xml_now, "إعادة المحاولة الآن")
+                        if retry:
+                            log("الجولة خلصت من غير بوابة — بندوس «إعادة المحاولة الآن»")
+                            tap(retry["cx"], retry["cy"])
+                            time.sleep(6.0)
+                        break
+                    sh("adb shell input tap 900 1350", timeout=30)
+                    time.sleep(1.0)
+                if got_gate:
+                    break
+            log("لقطات بوابة السؤال اتلقطت: " + ("أيوه" if got_gate else "لأ"))
+            markdown = "**" in dump_xml() or "##" in dump_xml()
+            log("علامات ماركداون ظاهرة في نص السؤال: " + ("أيوه" if markdown else "لأ"))
         else:
             log("مالقيتش زرار بدء المرحلة في مسار الوحدة")
     else:

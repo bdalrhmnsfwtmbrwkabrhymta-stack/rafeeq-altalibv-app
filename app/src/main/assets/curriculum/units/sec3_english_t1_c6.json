@@ -1,0 +1,184 @@
+{
+ "unitId": "sec3_english_t1_c6",
+ "gradeId": "sec3",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Unit 6",
+ "series": "c",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "Edmond",
+   "meaning": "",
+   "ref": "text:1",
+   "evidence": "Edmond Dantès had lost his only friend"
+  },
+  {
+   "term": "Treasure",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 6 The Secret of the Treasure"
+  },
+  {
+   "term": "priest",
+   "meaning": "",
+   "ref": "text:3",
+   "evidence": "The priest had been his teacher, his"
+  },
+  {
+   "term": "sack",
+   "meaning": "",
+   "ref": "text:36",
+   "evidence": "“We’ll sew him into a sack tonight and throw him into the sea.”"
+  },
+  {
+   "term": "guards",
+   "meaning": "",
+   "ref": "text:33",
+   "evidence": "opportunity One morning, as the guards carried food into his cell,"
+  },
+  {
+   "term": "heart",
+   "meaning": "",
+   "ref": "text:5",
+   "evidence": "But along with grief, Edmond felt a new power rising in his heart—a sense of"
+  },
+  {
+   "term": "darkness",
+   "meaning": "",
+   "ref": "text:4",
+   "evidence": "father, and the light in his long years of darkness"
+  },
+  {
+   "term": "carried",
+   "meaning": "",
+   "ref": "text:33",
+   "evidence": "opportunity One morning, as the guards carried food into his cell,"
+  },
+  {
+   "term": "Secret",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 6 The Secret of the Treasure"
+  },
+  {
+   "term": "given",
+   "meaning": "",
+   "ref": "text:7",
+   "evidence": "The priest had given him more than"
+  },
+  {
+   "term": "left",
+   "meaning": "",
+   "ref": "text:2",
+   "evidence": "The death of Abbé Faria left him in deep sorrow"
+  },
+  {
+   "term": "cell",
+   "meaning": "",
+   "ref": "text:9",
+   "evidence": "Alone with a Secret For several days, Edmond sat in silence in his cell, holding the"
+  }
+ ],
+ "rules": [
+  {
+   "title": "الماضي التام",
+   "body": "The priest had been his teacher, his",
+   "ref": "text:3",
+   "evidence": "The priest had been his teacher, his"
+  },
+  {
+   "title": "الشرط الثاني",
+   "body": "If the plan failed, he would be thrown alive",
+   "ref": "text:47",
+   "evidence": "If the plan failed, he would be thrown alive"
+  },
+  {
+   "title": "الضمائر الموصولة",
+   "body": "On it were strange symbols and words, which described the hiding place of a great treasure",
+   "ref": "text:11",
+   "evidence": "On it were strange symbols and words, which described the hiding place of a great treasure"
+  },
+  {
+   "title": "المقارنة والتفضيل",
+   "body": "The priest had been his teacher, his",
+   "ref": "text:3",
+   "evidence": "The priest had been his teacher, his"
+  }
+ ],
+ "facts": [
+  {
+   "text": "for greed It is the tool given to me by God",
+   "ref": "text:21",
+   "evidence": "for greed It is the tool given to me by God"
+  }
+ ],
+ "sentences": [
+  "CHAPTER 6 The Secret of the Treasure",
+  "Edmond Dantès had lost his only friend",
+  "The death of Abbé Faria left him in deep sorrow",
+  "The priest had been his teacher, his",
+  "father, and the light in his long years of darkness",
+  "But along with grief, Edmond felt a new power rising in his heart—a sense of",
+  "duty, hope, and determination",
+  "The priest had given him more than",
+  "knowledge; he had given him a future",
+  "Alone with a Secret For several days, Edmond sat in silence in his cell, holding the",
+  "small parchment the abbé had left him",
+  "On it were strange symbols and words, which described the hiding place of a great treasure",
+  "buried on the island of Monte Cristo",
+  "Each time he read the paper, his mind filled with visions:",
+  "mountains of gold, bags of silver, boxes of jewels, rare statues, and",
+  "crowns once worn by princes The treasure of the Spada family was",
+  "said to be beyond measure At first, Edmond thought it was a dream, too fantastic to be",
+  "real But the abbé was never a liar or a fool",
+  "If he had spoken of the treasure, then it truly existed",
+  "And if it existed, Edmond swore he",
+  "would find it “This treasure,” he whispered to himself in the darkness, “is not",
+  "for greed It is the tool given to me by God",
+  "With it, I shall reward the good and punish the guilty.”",
+  "The Secret of the Treasure The Priest’s Last Lesson",
+  "Edmond remembered the old priest’s final words: “Do not let hatred",
+  "consume you Use the treasure for justice, not for vengeance alone.”",
+  "He repeated those words often, as if they were a prayer",
+  "Yet in his heart, anger burned like a hidden fire",
+  "Danglars, Fernand, Ville fort—those names echoed in his mind",
+  "Each man had stolen his youth, his love, and his freedom",
+  "But Edmond forced himself to wait",
+  "First escape Then treasure Then justice",
+  "The Plan to Escape The death of Abbé Faria gave Edmond an unexpected",
+  "opportunity One morning, as the guards carried food into his cell,",
+  "he heard them speak in low voices",
+  "“The old priest is dead,” one said",
+  "“We’ll sew him into a sack tonight and throw him into the sea.”",
+  "Edmond’s heart jumped If the guards carried away a sack,",
+  "perhaps he could take the abbé’s place",
+  "In the darkness of night, no",
+  "one would notice until it was too late",
+  "That evening, when the guards left, Edmond acted quickly",
+  "dug into the priest’s cell, found the body, and kissed his forehead",
+  "one last time Then, with trembling hands, Edmond laid the body in",
+  "his own bed and covered it Next, he slipped into the sack meant for the dead",
+  "He tied the rope from inside as best as he could, holding a sharp piece of iron in",
+  "his hand to cut it later His heart beat wildly",
+  "If the plan failed, he would be thrown alive",
+  "into the sea and drowned But if it succeeded, freedom awaited",
+  "Chapter 6 The Burial at Sea Soon, two guards entered",
+  "Without checking, they lifted the",
+  "heavy sack, carried it along the corridors, and climbed to the top of",
+  "the fortress wall Edmond felt the cold night air and heard the waves",
+  "below “Ready?” one guard asked",
+  "“Throw him!” said the other The sack flew into the air, and Edmond plunged into the icy sea",
+  "The shock of water nearly made him scream, but he bit his lips",
+  "Weighted down by cannonballs tied to the sack, he began to sink",
+  "fast Desperate, he cut through the canvas with his iron piece, tore",
+  "the rope, and swam upward with all his strength",
+  "At last, his head broke the surface"
+ ],
+ "textExcerpt": "CHAPTER 6\n          The Secret of the Treasure\n   Edmond Dantès had lost his only friend. The death of Abbé\nFaria left him in deep sorrow. The priest had been his teacher, his\nfather, and the light in his long years of darkness. But along with\ngrief, Edmond felt a new power rising in his heart—a sense of\nduty, hope, and determination. The priest had given him more than\nknowledge; he had given him a future.\nAlone with a Secret\n   For several days, Edmond sat in silence in his cell, holding the\nsmall parchment the abbé had left him. On it were strange symbols\nand words, which described the hiding place of a great treasure\nburied on the island of Monte Cristo.\n   Each time he read the paper, his mind filled with visions:\nmountains of gold, bags of silver, boxes of jewels, rare statues, and\ncrowns once worn by princes. The treasure of the Spada family was\nsaid to be beyond measure.\n   At first, Edmond thought it was a dream, too fantastic to be\nreal. But the abbé was never a liar or a fool. If he had spoken of the\ntreasure, then it truly existed. And if it existed, Edmond swore he\nwould find it.\n   “This treasure,” he whispered to himself in the darkness, “is not\nfor greed. It is the tool given to me by God. With it, I shall reward\nthe good and punish the guilty.”\n36\n                                                   The Secret of the Treasure\nThe Priest’s Last Lesson\n   Edmond remembered the old priest’s final words: “Do not let hatred\nconsume you. Use the treasure for justice, not for vengeance alone.”\n   He repeated those words often, as if they were a prayer. Yet in\nhis heart, anger burned like a hidden fire. Danglars, Fernand, Ville\nfort—those names echoed in his mind. Each man had stolen his\nyouth, his love, and his freedom.\n   But Edmond forced himself to wait. First escape. Then treasure.\nThen justice.\nThe Plan to Escape\n   The death of Abbé Faria gave Edmond an unexpected\nopportunity. One morning, as the guards carried food into his cell,\nhe heard them speak in low voices.\n   “The old priest is dead,” one said. “We’ll sew him into a sack\ntonight and throw him into the sea.”\n   Edmond’s heart jumped. If the guards carried away a sack,\nperhaps he could take the abbé’s place. In the darkness of night, no\none would notice until it was too late.\n   That evening, when the guards left, Edmond acted quickly. He\ndug into the priest’s cell, found the body, and kissed his forehead\none last time. Then, with trembling hands, Edmond laid the body in\nhis own bed and covered it.\n   Next, he slipped into the sack meant for the dead. He tied the\nrope from inside as best as he could, holding a sharp piece of iron in\nhis hand to cut it later.\n   His heart beat wildly. If the plan failed, he would be thrown alive\ninto the sea and drowned. But if it succeeded, freedom awaited.\n                                                                        37\nChapter 6\n  The Burial at Sea\n     Soon, two guards entered. Without checking, they lifted the\n  heavy sack, carried it along the corridors, and climbed to the top of\n  the fortress wall. Edmond felt the cold night air and heard the waves\n  below.\n       “Ready?” one guard asked.\n       “Throw him!” said the other.\n     The sack flew into the air, and Edmond plunged into the icy sea.\n  The shock of water nearly made him scream, but he bit his lips.\n  Weighted down by cannonballs tied to the sack, he began to sink\n  fast. Desperate, he cut through the canvas with his iron piece, tore\n  the rope, and swam upward with all his strength.\n     At last, his head broke the surface. He filled his lungs with air\n  and looked back. Behind him stood the black shadow of Château\n  d’If, the prison of his nightmares. In front of him stretched the\n  endless sea—his path to freedom.\n  A Sailor Once Again\n     Edmond swam all night, guided by the stars as he had done years\n  before as a sailor. Exhausted, he reached a small deserted island.\n  There he rested, half-dead but alive.\n    The next morning, he saw a fish",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 17
+}

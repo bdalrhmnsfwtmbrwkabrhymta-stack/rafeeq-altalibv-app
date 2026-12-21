@@ -3,62 +3,212 @@
  "gradeId": "prep1",
  "subjectId": "ENGLISH",
  "term": 1,
- "title": "Learning to Learn",
+ "title": "Unit 2",
+ "series": "c",
  "objectives": [],
  "vocabulary": [
   {
-   "term": "visual",
-   "meaning": ""
+   "term": "role",
+   "meaning": "",
+   "ref": "text:28",
+   "evidence": "Who is your role model? ~ Z What qualities do you admire most in your role model?"
   },
   {
-   "term": "auditory",
-   "meaning": ""
+   "term": "model",
+   "meaning": "",
+   "ref": "text:28",
+   "evidence": "Who is your role model? ~ Z What qualities do you admire most in your role model?"
   },
   {
-   "term": "kinesthetic",
-   "meaning": ""
+   "term": "courage",
+   "meaning": "",
+   "ref": "text:3",
+   "evidence": "What does courage mean? How does courage help you pass hard situations?"
   },
   {
-   "term": "explanations",
-   "meaning": ""
+   "term": "bridge",
+   "meaning": "",
+   "ref": "text:4",
+   "evidence": "8 Read the following text What did the children do in front of the invisible bridge?"
   },
   {
-   "term": "experiments",
-   "meaning": ""
+   "term": "Noha's",
+   "meaning": "",
+   "ref": "text:29",
+   "evidence": "&) Listening mie a Listen to Noha's blog post and match the words to their definitions: 3"
   },
   {
-   "term": "mind map",
-   "meaning": ""
+   "term": "Think",
+   "meaning": "",
+   "ref": "text:26",
+   "evidence": "Pa Think and discuss in pairs"
   },
   {
-   "term": "benefits",
-   "meaning": ""
+   "term": "following",
+   "meaning": "",
+   "ref": "text:2",
+   "evidence": "Oo Answer the following questions"
   },
   {
-   "term": "communicate",
-   "meaning": ""
+   "term": "invisible",
+   "meaning": "",
+   "ref": "text:4",
+   "evidence": "8 Read the following text What did the children do in front of the invisible bridge?"
   },
   {
-   "term": "leadership",
-   "meaning": ""
+   "term": "children",
+   "meaning": "",
+   "ref": "text:4",
+   "evidence": "8 Read the following text What did the children do in front of the invisible bridge?"
   },
   {
-   "term": "experience",
-   "meaning": ""
+   "term": "respect",
+   "meaning": "",
+   "ref": "text:9",
+   "evidence": "with respect, ambition, and courage can cross.\" i i"
+  },
+  {
+   "term": "someone",
+   "meaning": "",
+   "ref": "text:30",
+   "evidence": "Pow) inspire (jto feel admiration for someone"
+  },
+  {
+   "term": "admire",
+   "meaning": "",
+   "ref": "text:28",
+   "evidence": "Who is your role model? ~ Z What qualities do you admire most in your role model?"
   }
  ],
  "rules": [
   {
-   "title": "The Present Continuous Tense",
-   "body": ""
+   "title": "المضارع التام",
+   "body": "their dreams Malak trains every day and has won many national and international medals",
+   "ref": "text:56",
+   "evidence": "their dreams Malak trains every day and has won many national and international medals"
   },
   {
-   "title": "Can / Can’t (for ability)",
-   "body": ""
+   "title": "المبني للمجهول",
+   "body": "when we are scared.\" BY , p—4",
+   "ref": "text:16",
+   "evidence": "when we are scared.\" BY , p—4"
+  },
+  {
+   "title": "الالتزام والواجب",
+   "body": "© What qualities do you think a hero should have?",
+   "ref": "text:47",
+   "evidence": "© What qualities do you think a hero should have?"
+  },
+  {
+   "title": "الضمائر الموصولة",
+   "body": "Who is your role model? ~ Z What qualities do you admire most in your role model?",
+   "ref": "text:28",
+   "evidence": "Who is your role model? ~ Z What qualities do you admire most in your role model?"
   }
  ],
- "facts": [],
- "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026/Prepratory/Prepratory1/Term1/StudentBook/English_Prp1_Tr1.pdf",
- "sourceYear": "2025-2026",
- "reviewNeeded": true
+ "facts": [
+  {
+   "text": "Sara thought for a moment Respect means we listen and",
+   "ref": "text:10",
+   "evidence": "Sara thought for a moment Respect means we listen and"
+  },
+  {
+   "text": "Zain added, \"Ambition means af ) e) 6) 4 ; e",
+   "ref": "text:12",
+   "evidence": "Zain added, \"Ambition means af ) e) 6) 4 ; e"
+  },
+  {
+   "text": "Courage means we try even 4 ¥ Ke \\ a iS",
+   "ref": "text:15",
+   "evidence": "Courage means we try even 4 ¥ Ke \\ a iS"
+  },
+  {
+   "text": "b= ‘ Malak is a young swimmer from Egypt",
+   "ref": "text:51",
+   "evidence": "b= ‘ Malak is a young swimmer from Egypt"
+  },
+  {
+   "text": "believing in yourself is the first step to success",
+   "ref": "text:59",
+   "evidence": "believing in yourself is the first step to success"
+  },
+  {
+   "text": "qt: Speaking = Think-Pair-Share 7)",
+   "ref": "text:41",
+   "evidence": "qt: Speaking = Think-Pair-Share 7)"
+  },
+  {
+   "text": "At 17, she went to the A = K",
+   "ref": "text:53",
+   "evidence": "At 17, she went to the A = K"
+  }
+ ],
+ "sentences": [
+  "EEE) story time Chapter Two The Magic Classroom SME eEcF Unity",
+  "g Before you read, discuss in pairs",
+  "Oo Answer the following questions",
+  "What does courage mean? How does courage help you pass hard situations?",
+  "8 Read the following text What did the children do in front of the invisible bridge?",
+  "The next time the students entered,",
+  "the Magic Classroom was more",
+  "difficult In front of the children",
+  "was an invisible bridge A glowing sign read: \"Only those",
+  "with respect, ambition, and courage can cross.\" i i",
+  "Sara thought for a moment Respect means we listen and",
+  "care for each other.\" _ ~ C@ @| ns",
+  "Zain added, \"Ambition means af ) e) 6) 4 ; e",
+  "we believe in our success.\" 7 7",
+  "Omar took a deep breath, ‘ A \\",
+  "Courage means we try even 4 ¥ Ke \\ a iS",
+  "when we are scared.\" BY , p—4",
+  "They stepped onto the invisible — \\",
+  "bridge, holding hands and a le",
+  "mae a a : wy) Ce Bs ap encouraging one another",
+  "Every ey we YO —& ro kind word they spoke and every Sl a Oe LF —Z",
+  "brave step they took made the _ 4 J",
+  "bridge appear slowly beneath",
+  "their feet When Omar hesitated,",
+  "his friends cheered him on, reminding him he wasn’t alone",
+  "Unit 2 Learning to Learn gy Before you start",
+  "Pa Think and discuss in pairs",
+  "Oo Answer the following questions",
+  "Who is your role model? ~ Z What qualities do you admire most in your role model?",
+  "&) Listening mie a Listen to Noha's blog post and match the words to their definitions: 3",
+  "Pow) inspire (jto feel admiration for someone",
+  "respect (J someone you admire and try to be like",
+  "role model (to motivate or encourage",
+  "Listen again to Noha's post and write True or False",
+  "Noha's role model is her father",
+  "( ) Noha's mother works hard and helps others",
+  "( ) Noha wants to be like her mother when she grows up",
+  "( 7) Noha’s mother sometimes gives up when things are difficult",
+  "( wes) B Listen to the dialog about Ahmed El-Mansy and answer the questions:",
+  "What did the soldiers do during the attack?",
+  "What lesson can we learn from this story?",
+  "qt: Speaking = Think-Pair-Share 7)",
+  "© Ask and answer about heroes and role models",
+  "ey I Topic : Your Role Model S “ : +",
+  "Think : What do you think makes someone a hero?",
+  "a» ¥ Pair : Ask your partner S",
+  "¢ How can you describe a true hero?",
+  "© What qualities do you think a hero should have?",
+  "_ p Share : Your opinions with the class",
+  "> Unit 3 Role Models ~— hy Assessment aa",
+  "Corner S Reading eT | ‘ oO Read the short biography and answer the questions",
+  "b= ‘ Malak is a young swimmer from Egypt",
+  "She started e ’ 7 J swimming when she was five",
+  "At 17, she went to the A = K",
+  "Olympics People admire her because she works hard e ;",
+  "and never gives up She inspires young girls to follow oA",
+  "their dreams Malak trains every day and has won many national and international medals",
+  "She dreams of becoming a world champion and hopes to open a swimming school in Egypt to help",
+  "children learn how to swim Her family and coaches support her journey, and she says",
+  "believing in yourself is the first step to success"
+ ],
+ "textExcerpt": "EEE) story time\nChapter Two\n°\nThe Magic Classroom SME eEcF Unity\ng Before you read, discuss in pairs\nOo Answer the following questions.\n1. What does courage mean?\n2. How does courage help you pass hard situations?\n8 Read the following text. What did the children do in front of the invisible bridge?\nThe next time the students entered,\nthe Magic Classroom was more\ndifficult. In front of the children\nwas an invisible bridge. :\nA glowing sign read: \"Only those\nwith respect, ambition, and\ncourage can cross.\" i i\nS\nSara thought for a moment. /\n\"Respect means we listen and |\ncare for each other.\" _ ~\nC@ @| ns\nZain added, \"Ambition means af ) e) 6) 4 ; e\nwe believe in our success.\" 7 7\nOmar took a deep breath, ‘ A \\\n\"Courage means we try even 4 ¥ Ke \\ a iS\nwhen we are scared.\" BY , p—4 .\nThey stepped onto the invisible — \\\n| —\nbridge, holding hands and a le. mae a a\n: wy) Ce Bs ap\nencouraging one another. Every ey we YO —& ro\nkind word they spoke and every Sl a Oe LF —Z\nbrave step they took made the _ 4 J\nbridge appear slowly beneath\ntheir feet. When Omar hesitated,\nhis friends cheered him on, reminding him he wasn’t alone.\nUnit 2 Learning to Learn\n“\ngy Before you start\nPa Think and discuss in pairs\nOo Answer the following questions. | |\n1. Who is your role model? . ~ Z\n2. What qualities do you admire most in your role model? ——\n&) Listening mie\na Listen to Noha's blog post and match the words to their definitions: 3\nPow)\n1. inspire (jto feel admiration for someone\n2. respect (J someone you admire and try to be like\n3. role model (to motivate or encourage\nListen again to Noha's post and write True or False.\n1. Noha's role model is her father. ( )\n2. Noha's mother works hard and helps others. ( )\n3. Noha wants to be like her mother when she grows up. ( 7)\n4. Noha’s mother sometimes gives up when things are difficult. ( wes)\nB Listen to the dialog about Ahmed El-Mansy and answer the questions:\n1. What did the soldiers do during the attack?\n2. What lesson can we learn from this story?\nqt: Speaking =\n- - AS\nThink-Pair-Share 7)\n© Ask and answer about heroes and role models. . ey I\nTopic : Your Role Model S “ : +\n1. Think : What do you think makes someone a hero? a» ¥\n2. Pair : Ask your partner S\n¢ How can you describe a true hero? —e\n© What qualities do you think a hero should have? _ p\n3. Share : Your opinions with the class. P\n> Unit 3 Role Models\n-~— hy\nAssessment aa\nCorner S\nA. Reading eT | ‘\noO Read the short biography and answer the questions. b= ‘\nMalak is a young swimmer from Egypt. She started e ’ 7 J\nswimming when she was five. At 17, she went to the A = K-\nOlympics. People admire her because she works hard e ;\nand never gives up. She inspires young girls to follow oA\ntheir dreams.\nMalak trains every day and has won many national and international medals. She dreams\nof becoming a world champion and hopes to open a swimming school in Egypt to help\nchildren learn how to swim. Her family and coaches support her journey, and she says\nbelieving in yourself is the first step to success.\na. When did Malak start swimming?\nb. Why do people admire her?\nc. Who does she inspire?\nB. Vocabulary\n8 Choose the correct answer from a, b, c or d.\n1. Patients feel better after taking the regularly.\na. knowledge b. accidents c. treatment d. researches\n2. My teacher is my because she works hard and always encourages her students.\na. role model b. achievement c. thinker d. medal\n3. We all Malak for working hard and never giving up on her goals.\na. admire b. determine c. agree d. appear\n4. Winning the gold medal was a big for our team.\na. example b. achievement c. heart d. community\nCc. Language\nComplete the sentences using the past simple.\n1. The soldiers (fight) bravely to protect their country in 1973.\n2. She (be) a great leader in the project last year.\n3. They (have) a big dream.\n4.We (learn) about role models in class last week.\nD. Writing\nBO Write a biography of (80-100) words about someone you admire. Use past simple\nand vocabulary from this unit",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Prepratory/Prepratory1/Term1/StudentBook/English_Prep1_T1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 23
 }

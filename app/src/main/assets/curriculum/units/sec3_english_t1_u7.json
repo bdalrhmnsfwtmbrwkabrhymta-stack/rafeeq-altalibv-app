@@ -1,0 +1,172 @@
+{
+ "unitId": "sec3_english_t1_u7",
+ "gradeId": "sec3",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Unit 7",
+ "series": "u",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "EDUCATION",
+   "meaning": "",
+   "ref": "text:10",
+   "evidence": "A MESSAGE FROM THE MINISTRY OF EDUCATION AND TECHNICAL EDUCATION"
+  },
+  {
+   "term": "English",
+   "meaning": "",
+   "ref": "text:11",
+   "evidence": "Welcome to Your English Learning Journey!"
+  },
+  {
+   "term": "travel",
+   "meaning": "",
+   "ref": "text:41",
+   "evidence": "Comprehending a short Perfect Continuous Adjusting to unexpected travel delays and Responsibility,"
+  },
+  {
+   "term": "language",
+   "meaning": "",
+   "ref": "text:16",
+   "evidence": "essential English language skills while honoring and integrating the rich cultural"
+  },
+  {
+   "term": "writing",
+   "meaning": "",
+   "ref": "text:24",
+   "evidence": "Focused development of listening, speaking, reading, and writing skills"
+  },
+  {
+   "term": "TECHNICAL",
+   "meaning": "",
+   "ref": "text:10",
+   "evidence": "A MESSAGE FROM THE MINISTRY OF EDUCATION AND TECHNICAL EDUCATION"
+  },
+  {
+   "term": "MINISTRY",
+   "meaning": "",
+   "ref": "text:10",
+   "evidence": "A MESSAGE FROM THE MINISTRY OF EDUCATION AND TECHNICAL EDUCATION"
+  },
+  {
+   "term": "Students",
+   "meaning": "",
+   "ref": "text:12",
+   "evidence": "Dear Students, Educators, and Stakeholders,"
+  },
+  {
+   "term": "Airport",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "Contents Unit 7 At the Airport \b��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������� 13"
+  },
+  {
+   "term": "skills",
+   "meaning": "",
+   "ref": "text:16",
+   "evidence": "essential English language skills while honoring and integrating the rich cultural"
+  },
+  {
+   "term": "vocabulary",
+   "meaning": "",
+   "ref": "text:23",
+   "evidence": "Age-appropriate vocabulary, grammar, and functions taught in context"
+  },
+  {
+   "term": "Learners",
+   "meaning": "",
+   "ref": "text:14",
+   "evidence": "presents the Secondary Framework for Egyptian Learners"
+  }
+ ],
+ "rules": [
+  {
+   "title": "المضارع التام",
+   "body": "This comprehensive textbook has been meticulously developed to support our young learners in acquiring",
+   "ref": "text:15",
+   "evidence": "This comprehensive textbook has been meticulously developed to support our young learners in acquiring"
+  },
+  {
+   "title": "المبني للمجهول",
+   "body": "Commitment to Excellence The Ministry of Education and Technical Education is dedicated to providing high",
+   "ref": "text:28",
+   "evidence": "Commitment to Excellence The Ministry of Education and Technical Education is dedicated to providing high"
+  }
+ ],
+ "facts": [
+  {
+   "text": "In today's interconnected world, proficiency in English is a vital skill that opens doors",
+   "ref": "text:18",
+   "evidence": "In today's interconnected world, proficiency in English is a vital skill that opens doors"
+  }
+ ],
+ "sentences": [
+  "Contents Unit 7 At the Airport \b��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������� 13",
+  "Unit 8 A Journey Through Time \b�������������������������������������������������������������������������������������������������������� 26",
+  "Unit 9 The Universe's Mysteries \b������������������������������������������������������������������������������������������������������� 37",
+  "Review 3 \b��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������",
+  "������������������������������������������ 49",
+  "Unit 10 Peoples' Hospitality and Kindness \b���������������������������������������� 57",
+  "Unit 11 Literature \b������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������� 68",
+  "Unit 12 University Life \b������������������������������������������������������������������������������������������������������������������������������������������������������������������������������� 80",
+  "Review 4 \b��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������",
+  "������������������������������������������ 91",
+  "A MESSAGE FROM THE MINISTRY OF EDUCATION AND TECHNICAL EDUCATION",
+  "Welcome to Your English Learning Journey!",
+  "Dear Students, Educators, and Stakeholders,",
+  "It is with great pleasure that the Ministry of Education and Technical Education",
+  "presents the Secondary Framework for Egyptian Learners",
+  "This comprehensive textbook has been meticulously developed to support our young learners in acquiring",
+  "essential English language skills while honoring and integrating the rich cultural",
+  "heritage of Egypt Our Vision for English Language Education",
+  "In today's interconnected world, proficiency in English is a vital skill that opens doors",
+  "to global opportunities and fosters cross-cultural communication",
+  "Our vision is to equip Secondary Stage students with a strong foundation in English, enabling them to",
+  "navigate academic pursuits and future careers with confidence and competence",
+  "Key Features of the Textbook",
+  "Age-appropriate vocabulary, grammar, and functions taught in context",
+  "Focused development of listening, speaking, reading, and writing skills",
+  "Scaffolded writing tasks that progress from guided to independent writing",
+  "Meaningful vocabulary reinforcement using visuals and themes",
+  "Activities designed to develop higher-order thinking, not just memorization",
+  "Commitment to Excellence The Ministry of Education and Technical Education is dedicated to providing high",
+  "quality educational resources that meet the evolving needs of our students",
+  "These textbooks embody our commitment to excellence in English language education,",
+  "ensuring that every student has the opportunity to succeed academically and",
+  "personally Join Us in Shaping the Future",
+  "As we embark on this educational journey, we invite educators, parents, and students",
+  "to collaborate in fostering a love for the English language and a deep appreciation",
+  "for our cultural heritage Together, we can build a brighter future where our young",
+  "learners thrive in a global society while staying rooted in their rich Egyptian identity",
+  "Best Regards, The Ministry of Education and Technical Education",
+  "Scope and Sequence Unit Topic Target Skills Grammar Focus Life Skills Core Values",
+  "\u0007Reading: Past Perfect / Past • Adaptability:",
+  "A \u0007 daptability: Compassion,",
+  "Comprehending a short Perfect Continuous Adjusting to unexpected travel delays and Responsibility,",
+  "narrative about an changing plans Teamwork,",
+  "airport travel; identifying • Critical",
+  "\u0007Critical Thinking: Professional",
+  "vocabulary and idioms Analyzing causes of travel problems and Dedication,",
+  "evaluating solutions Well-being, Gratitude,",
+  "\u0007Listening: Understanding an • Problem-Solving:",
+  "\u0007Problem-Solving: Imagination",
+  "interview with an Finding practical ways to handle lost items",
+  "airport customer service • Resilience:",
+  "\u0007Resilience: manager giving travel Maintaining a positive attitude despite stressful",
+  "advice travel situations At the",
+  "7 • Speaking: \u0007Speaking: Airport",
+  "Role-playing solutions to common travel problems",
+  "(lost bag, missed flights or language barriers while",
+  "traveling.) Practicing polite",
+  "requests and problem solving dialogs",
+  "\u0007Writing: Planning and writing an",
+  "expository essay \u0007Reading: Active/Passive Voice • Global"
+ ],
+ "textExcerpt": "Contents\nUnit   7   At the Airport                                                                                  \b���������������������������������������������������������������������������������������������������������������������������������������������������������������������������������   13\nUnit   8   A Journey Through Time                                                                                                                                                   \b��������������������������������������������������������������������������������������������������������   26\nUnit   9   The Universe's Mysteries                                                                                                                                                  \b�������������������������������������������������������������������������������������������������������   37\nReview 3    \b��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������   49\nUnit   10 Peoples' Hospitality and Kindness                                                                                                                                                                                                         \b����������������������������������������   57\nUnit   11 Literature                                                           \b�������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������   68\nUnit   12 University Life                                                                                    \b�������������������������������������������������������������������������������������������������������������������������������������������������������������������������������   80\nReview 4    \b��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������   91\n    A MESSAGE FROM\n    THE MINISTRY OF EDUCATION AND TECHNICAL EDUCATION\n    Welcome to Your English Learning Journey!\n    Dear Students, Educators, and Stakeholders,\n    It is with great pleasure that the Ministry of Education and Technical Education\n    presents the Secondary Framework for Egyptian Learners. This comprehensive\n    textbook has been meticulously developed to support our young learners in acquiring\n    essential English language skills while honoring and integrating the rich cultural\n    heritage of Egypt.\n    Our Vision for English Language Education.\n    In today's interconnected world, proficiency in English is a vital skill that opens doors\n    to global opportunities and fosters cross-cultural communication. Our vision is to\n    equip Secondary Stage students with a strong foundation in English, enabling them to\n    navigate academic pursuits and future careers with confidence and competence.\n    Key Features of the Textbook.\n    • Age-appropriate vocabulary, grammar, and functions taught in context.\n    • Focused development of listening, speaking, reading, and writing skills.\n    • Scaffolded writing tasks that progress from guided to independent writing.\n    • Meaningful vocabulary reinforcement using visuals and themes.\n    • Activities designed to develop higher-order thinking, not just memorization.\n    Commitment to Excellence. ​\n    The Ministry of Education and Technical Education is dedicated to providing high-\n    quality educational resources that meet the evolving needs of our students. These\n    textbooks embody our commitment to excellence in English language education,\n    ensuring that every stude",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 15
+}

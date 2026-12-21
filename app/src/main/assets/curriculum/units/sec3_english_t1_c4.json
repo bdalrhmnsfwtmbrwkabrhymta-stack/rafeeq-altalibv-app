@@ -1,0 +1,190 @@
+{
+ "unitId": "sec3_english_t1_c4",
+ "gradeId": "sec3",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Unit 4",
+ "series": "c",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "Edmond",
+   "meaning": "",
+   "ref": "text:5",
+   "evidence": "returned For Edmond Dantès, this fortress became his world"
+  },
+  {
+   "term": "Prison",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 4 The Prison of Château d’If"
+  },
+  {
+   "term": "CHAPTER",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 4 The Prison of Château d’If"
+  },
+  {
+   "term": "silence",
+   "meaning": "",
+   "ref": "text:4",
+   "evidence": "of despair, where prisoners disappeared into silence and rarely"
+  },
+  {
+   "term": "himself",
+   "meaning": "",
+   "ref": "text:23",
+   "evidence": "told himself He considered starving himself, ending his pain"
+  },
+  {
+   "term": "stone",
+   "meaning": "",
+   "ref": "text:6",
+   "evidence": "The iron gates had swallowed him, and now only damp stone and the sound"
+  },
+  {
+   "term": "sound",
+   "meaning": "",
+   "ref": "text:6",
+   "evidence": "The iron gates had swallowed him, and now only damp stone and the sound"
+  },
+  {
+   "term": "night",
+   "meaning": "",
+   "ref": "text:9",
+   "evidence": "Day and night blended together, marked only by the arrival of stale bread and dirty water"
+  },
+  {
+   "term": "Faria",
+   "meaning": "",
+   "ref": "text:42",
+   "evidence": "“I am Abbé Faria,” the man replied in a low voice"
+  },
+  {
+   "term": "teau",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 4 The Prison of Château d’If"
+  },
+  {
+   "term": "like",
+   "meaning": "",
+   "ref": "text:1",
+   "evidence": "The Château d’If stood like a dark sentinel in the middle of the"
+  },
+  {
+   "term": "Hope",
+   "meaning": "",
+   "ref": "text:7",
+   "evidence": "of the sea surrounded him Days Without Hope"
+  }
+ ],
+ "rules": [
+  {
+   "title": "الماضي التام",
+   "body": "The iron gates had swallowed him, and now only damp stone and the sound",
+   "ref": "text:6",
+   "evidence": "The iron gates had swallowed him, and now only damp stone and the sound"
+  },
+  {
+   "title": "المبني للمجهول",
+   "body": "It was lined with age and wisdom, the eyes bright with intelligence",
+   "ref": "text:40",
+   "evidence": "It was lined with age and wisdom, the eyes bright with intelligence"
+  },
+  {
+   "title": "الالتزام والواجب",
+   "body": "but he must never lose his mind",
+   "ref": "text:56",
+   "evidence": "but he must never lose his mind"
+  },
+  {
+   "title": "الضمائر الموصولة",
+   "body": "“Who are you?” Edmond whispered",
+   "ref": "text:41",
+   "evidence": "“Who are you?” Edmond whispered"
+  },
+  {
+   "title": "المقارنة والتفضيل",
+   "body": "Yet instead of losing hope, the priest had turned his prison into a",
+   "ref": "text:52",
+   "evidence": "Yet instead of losing hope, the priest had turned his prison into a"
+  }
+ ],
+ "facts": [
+  {
+   "text": "That is the true prison.” Edmond listened with awe",
+   "ref": "text:57",
+   "evidence": "That is the true prison.” Edmond listened with awe"
+  }
+ ],
+ "sentences": [
+  "CHAPTER 4 The Prison of Château d’If",
+  "The Château d’If stood like a dark sentinel in the middle of the",
+  "sea Its heavy walls rose from the rocks, defying both waves and",
+  "storms To sailors it was a dreaded sight, for they knew it as a place",
+  "of despair, where prisoners disappeared into silence and rarely",
+  "returned For Edmond Dantès, this fortress became his world",
+  "The iron gates had swallowed him, and now only damp stone and the sound",
+  "of the sea surrounded him Days Without Hope",
+  "Time lost its meaning inside the prison",
+  "Day and night blended together, marked only by the arrival of stale bread and dirty water",
+  "Edmond counted the stones in his cell, traced the cracks with",
+  "his fingers, and tried to measure time by the thin ray of light that",
+  "slipped through the tiny window high above",
+  "At first, he dreamed of rescue",
+  "He imagined that Monsieur Morrel would save him, that Mercédès would plead for him, that",
+  "Ville fort would confess his mistake",
+  "But weeks turned into months,",
+  "and no one came The silence of the prison began to crush his spirit",
+  "He shouted his innocence until his voice broke, but the guards only laughed",
+  "Sometimes they answered with cruel jokes: “Yes, yes, everyone here",
+  "is innocent!” Chapter 4 Hunger gnawed at him, loneliness consumed him, and despair",
+  "whispered dark thoughts into his ear",
+  "“Perhaps it is better to die,” he",
+  "told himself He considered starving himself, ending his pain",
+  "A Flicker of Life One evening, as Edmond lay in hopeless silence, he heard it",
+  "again: a faint, steady scratching sound",
+  "It seemed to come from beneath the floor, like claws against stone",
+  "At first, he thought it was rats, but the rhythm was too deliberate",
+  "Edmond pressed his ear to the floor",
+  "The sound grew clearer Someone was digging",
+  "His heart leapt He tapped lightly on the stone with a piece of",
+  "broken jug The scratching stopped, then resumed more quickly, as",
+  "if in answer Edmond cried out with joy",
+  "He was not alone! From that moment, hope returned to his soul",
+  "The Neighbor Night after night, Edmond listened to the mysterious digging",
+  "Slowly, patiently, he began to loosen the stones in his own cell to",
+  "help He tore at the walls with his bare hands, using iron nails from",
+  "his bed as tools His fingers bled, but he felt alive again",
+  "After weeks of effort, a small tunnel opened, and through the",
+  "dust and darkness Edmond saw another human face",
+  "It was lined with age and wisdom, the eyes bright with intelligence",
+  "“Who are you?” Edmond whispered",
+  "“I am Abbé Faria,” the man replied in a low voice",
+  "“A prisoner, like you.” The two men reached out their hands and clasped them tightly",
+  "In that moment, Edmond felt reborn",
+  "The Prison of Château d’If Chapter 4",
+  "Abbé Faria The old man explained how he had spent years trying to dig an",
+  "escape tunnel He had miscalculated and arrived at Edmond’s cell",
+  "instead of the outer wall Yet he did not regret it, for now he had a",
+  "companion Abbé Faria had been imprisoned for political reasons",
+  "He had served princes, kings, and ministers, but his intelligence made him",
+  "dangerous to powerful enemies",
+  "Yet instead of losing hope, the priest had turned his prison into a",
+  "school He had written books in his memory, solved problems in his",
+  "head, and taught himself new sciences by sheer thought",
+  "“You see, my son,” he told Edmond, “a man may lose his freedom,",
+  "but he must never lose his mind",
+  "That is the true prison.” Edmond listened with awe",
+  "He had been a sailor, skilled at reading",
+  "the winds and the waves, but untrained in books"
+ ],
+ "textExcerpt": "CHAPTER 4\n          The Prison of Château d’If\n   The Château d’If stood like a dark sentinel in the middle of the\nsea. Its heavy walls rose from the rocks, defying both waves and\nstorms. To sailors it was a dreaded sight, for they knew it as a place\nof despair, where prisoners disappeared into silence and rarely\nreturned.\n    For Edmond Dantès, this fortress became his world. The iron\ngates had swallowed him, and now only damp stone and the sound\nof the sea surrounded him.\nDays Without Hope\n    Time lost its meaning inside the prison. Day and night blended\ntogether, marked only by the arrival of stale bread and dirty water.\nEdmond counted the stones in his cell, traced the cracks with\nhis fingers, and tried to measure time by the thin ray of light that\nslipped through the tiny window high above.\n   At first, he dreamed of rescue. He imagined that Monsieur\nMorrel would save him, that Mercédès would plead for him, that\nVille fort would confess his mistake. But weeks turned into months,\nand no one came.\n    The silence of the prison began to crush his spirit. He shouted\nhis innocence until his voice broke, but the guards only laughed.\nSometimes they answered with cruel jokes: “Yes, yes, everyone here\nis innocent!”\n                                                                       25\nChapter 4\n     Hunger gnawed at him, loneliness consumed him, and despair\n  whispered dark thoughts into his ear. “Perhaps it is better to die,” he\n  told himself. He considered starving himself, ending his pain.\n  A Flicker of Life\n     One evening, as Edmond lay in hopeless silence, he heard it\n  again: a faint, steady scratching sound. It seemed to come from\n  beneath the floor, like claws against stone. At first, he thought it was\n  rats, but the rhythm was too deliberate.\n    Edmond pressed his ear to the floor. The sound grew clearer.\n  Someone was digging.\n      His heart leapt. He tapped lightly on the stone with a piece of\n  broken jug. The scratching stopped, then resumed more quickly, as\n  if in answer. Edmond cried out with joy. He was not alone!\n       From that moment, hope returned to his soul.\n  The Neighbor\n     Night after night, Edmond listened to the mysterious digging.\n  Slowly, patiently, he began to loosen the stones in his own cell to\n  help. He tore at the walls with his bare hands, using iron nails from\n  his bed as tools. His fingers bled, but he felt alive again.\n     After weeks of effort, a small tunnel opened, and through the\n  dust and darkness Edmond saw another human face. It was lined\n  with age and wisdom, the eyes bright with intelligence.\n       “Who are you?” Edmond whispered.\n      “I am Abbé Faria,” the man replied in a low voice. “A prisoner,\n  like you.”\n     The two men reached out their hands and clasped them tightly.\n  In that moment, Edmond felt reborn.\n  26\nThe Prison of Château d’If\n                     27\nChapter 4\n  Abbé Faria\n     The old man explained how he had spent years trying to dig an\n  escape tunnel. He had miscalculated and arrived at Edmond’s cell\n  instead of the outer wall. Yet he did not regret it, for now he had a\n  companion.\n  Abbé Faria had been imprisoned for political reasons. He had\n  served princes, kings, and ministers, but his intelligence made him\n  dangerous to powerful enemies.\n  Yet instead of losing hope, the priest had turned his prison into a\n  school. He had written books in his memory, solved problems in his\n  head, and taught himself new sciences by sheer thought.\n  “You see, my son,” he told Edmond, “a man may lose his freedom,\n  but he must never lose his mind. That is the true prison.”\n  Edmond listened with awe. He had been a sailor, skilled at reading\n  the winds and the waves, but untrained in books. Now, locked in\n  darkness, he found a teacher who could open doors in his mind\n  wider than the ocean itself.\n     Edmond’s heart filled with gratitude. “I thought I would die\n  alone. You have saved me.”\n     The abbé smiled kindly. “No, my son. Perhaps it is ",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 18
+}

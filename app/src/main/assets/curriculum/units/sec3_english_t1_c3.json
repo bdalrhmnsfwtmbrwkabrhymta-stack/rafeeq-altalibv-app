@@ -1,0 +1,196 @@
+{
+ "unitId": "sec3_english_t1_c3",
+ "gradeId": "sec3",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Unit 3",
+ "series": "c",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "Edmond",
+   "meaning": "",
+   "ref": "text:1",
+   "evidence": "The night of Edmond Dantès’s arrest remained etched in the"
+  },
+  {
+   "term": "Ville",
+   "meaning": "",
+   "ref": "text:19",
+   "evidence": "Chapter 3 The Interrogation In the office of Gérard de Ville fort, deputy prosecutor of"
+  },
+  {
+   "term": "fort",
+   "meaning": "",
+   "ref": "text:19",
+   "evidence": "Chapter 3 The Interrogation In the office of Gérard de Ville fort, deputy prosecutor of"
+  },
+  {
+   "term": "Arrest",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 3 Betrayal and Arrest"
+  },
+  {
+   "term": "Merc",
+   "meaning": "",
+   "ref": "text:6",
+   "evidence": "The faces of his father and Mercédès, full of terror and disbelief, haunted him as"
+  },
+  {
+   "term": "Betrayal",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 3 Betrayal and Arrest"
+  },
+  {
+   "term": "soldiers",
+   "meaning": "",
+   "ref": "text:5",
+   "evidence": "soldiers had led him away as though he were a criminal"
+  },
+  {
+   "term": "innocent",
+   "meaning": "",
+   "ref": "text:16",
+   "evidence": "That innocent act of loyalty became twisted into proof of treason"
+  },
+  {
+   "term": "monsieur",
+   "meaning": "",
+   "ref": "text:24",
+   "evidence": "I am a sailor, monsieur, nothing more"
+  },
+  {
+   "term": "already",
+   "meaning": "",
+   "ref": "text:8",
+   "evidence": "Shadows of Conspiracy Long before the soldiers had arrived, betrayal had already taken"
+  },
+  {
+   "term": "enemies",
+   "meaning": "",
+   "ref": "text:23",
+   "evidence": "“I have never spoken with enemies”"
+  },
+  {
+   "term": "carried",
+   "meaning": "",
+   "ref": "text:25",
+   "evidence": "I only carried out the final wish of my captain.”"
+  }
+ ],
+ "rules": [
+  {
+   "title": "المضارع التام",
+   "body": "What should have been the happiest evening of his young life had become",
+   "ref": "text:3",
+   "evidence": "What should have been the happiest evening of his young life had become"
+  },
+  {
+   "title": "الماضي التام",
+   "body": "memory of all who had gathered to celebrate his betrothal",
+   "ref": "text:2",
+   "evidence": "memory of all who had gathered to celebrate his betrothal"
+  },
+  {
+   "title": "المبني للمجهول",
+   "body": "Ville fort’s own father If the letter were revealed, his career would",
+   "ref": "text:28",
+   "evidence": "Ville fort’s own father If the letter were revealed, his career would"
+  },
+  {
+   "title": "الشرط الثاني",
+   "body": "Ville fort’s own father If the letter were revealed, his career would",
+   "ref": "text:28",
+   "evidence": "Ville fort’s own father If the letter were revealed, his career would"
+  },
+  {
+   "title": "الالتزام والواجب",
+   "body": "What should have been the happiest evening of his young life had become",
+   "ref": "text:3",
+   "evidence": "What should have been the happiest evening of his young life had become"
+  },
+  {
+   "title": "الضمائر الموصولة",
+   "body": "memory of all who had gathered to celebrate his betrothal",
+   "ref": "text:2",
+   "evidence": "memory of all who had gathered to celebrate his betrothal"
+  }
+ ],
+ "facts": [
+  {
+   "text": "“His only love is the sea.” Betrayal and Arrest",
+   "ref": "text:49",
+   "evidence": "“His only love is the sea.” Betrayal and Arrest"
+  }
+ ],
+ "sentences": [
+  "CHAPTER 3 Betrayal and Arrest",
+  "The night of Edmond Dantès’s arrest remained etched in the",
+  "memory of all who had gathered to celebrate his betrothal",
+  "What should have been the happiest evening of his young life had become",
+  "a nightmare The music had stopped, the laughter had died, and",
+  "soldiers had led him away as though he were a criminal",
+  "The faces of his father and Mercédès, full of terror and disbelief, haunted him as",
+  "he sat alone in his cold prison cell",
+  "Shadows of Conspiracy Long before the soldiers had arrived, betrayal had already taken",
+  "root Danglars, the purser of the Pharaon, and Fernand, the jealous",
+  "fisherman who desired Mercédès, had finished their treacherous",
+  "letter of denunciation Together they accused Edmond of being a",
+  "traitor, secretly plotting against the country",
+  "They had written with clever words, just enough truth to make",
+  "the lie seem real Edmond had indeed received a letter on the island",
+  "of Elba, and he had promised his dying captain to deliver it",
+  "That innocent act of loyalty became twisted into proof of treason",
+  "When the soldiers entered the feast, Edmond had no idea of the",
+  "invisible web already closing around him",
+  "Chapter 3 The Interrogation In the office of Gérard de Ville fort, deputy prosecutor of",
+  "Marseille, Edmond tried to explain himself",
+  "His voice was steady at first, confident in his innocence",
+  "“I am loyal to the king,” he said",
+  "“I have never spoken with enemies”",
+  "I am a sailor, monsieur, nothing more",
+  "I only carried out the final wish of my captain.”",
+  "Ville fort, however, was torn between duty and ambition",
+  "In his hand lay the very letter that condemned not only Edmond but also",
+  "Ville fort’s own father If the letter were revealed, his career would",
+  "collapse, his future destroyed",
+  "“You admit to carrying this letter?” Ville fort pressed",
+  "“Yes,” Edmond answered honestly, “but I did not know what it",
+  "contained I swear it, monsieur.”",
+  "Ville fort burned the letter in secret, protecting himself, but",
+  "condemned Edmond aloud “By your own confession, you carried a",
+  "message from the enemy of the king",
+  "That is treason.” Edmond’s heart froze",
+  "“But I am innocent!” he cried",
+  "“Perhaps,” Ville fort replied coldly",
+  "“But the law does not ask for",
+  "innocence It asks for proof And the proof condemns you.”",
+  "The Arrest Confirmed Back in Marseille, word spread quickly that Edmond had been",
+  "taken to the Château d’If People whispered his name in markets",
+  "and taverns Some pitied him, but others shrugged, saying, “Where",
+  "there is smoke, there is fire.”",
+  "Only those who truly loved him—his father, Mercédès, and",
+  "Monsieur Morrel—refused to believe the accusations",
+  "Mercédès, desperate, went to every official she could reach",
+  "“Edmond is no traitor,” she pleaded",
+  "“His only love is the sea.” Betrayal and Arrest",
+  "But her words met closed doors and deaf ears",
+  "No one dared question the orders of the prosecutor",
+  "Morrel, Edmond’s employer, went personally to the authorities,",
+  "offering his word as a man of honor that Edmond was loyal",
+  "Yet even his respected voice carried no weight against the written",
+  "denunciation Enemies in the Shadows",
+  "While the innocent fought for Edmond, his enemies quietly",
+  "rejoiced Danglars, relieved to see the young sailor removed from",
+  "command, already dreamed of power within the company",
+  "“With Dantès gone, I can shape the future of the Pharaon as I please,” he"
+ ],
+ "textExcerpt": "CHAPTER 3\n                Betrayal and Arrest\n   The night of Edmond Dantès’s arrest remained etched in the\nmemory of all who had gathered to celebrate his betrothal. What\nshould have been the happiest evening of his young life had become\na nightmare. The music had stopped, the laughter had died, and\nsoldiers had led him away as though he were a criminal. The faces of\nhis father and Mercédès, full of terror and disbelief, haunted him as\nhe sat alone in his cold prison cell.\nShadows of Conspiracy\n    Long before the soldiers had arrived, betrayal had already taken\nroot. Danglars, the purser of the Pharaon, and Fernand, the jealous\nfisherman who desired Mercédès, had finished their treacherous\nletter of denunciation. Together they accused Edmond of being a\ntraitor, secretly plotting against the country.\n   They had written with clever words, just enough truth to make\nthe lie seem real. Edmond had indeed received a letter on the island\nof Elba, and he had promised his dying captain to deliver it. That\ninnocent act of loyalty became twisted into proof of treason.\n   When the soldiers entered the feast, Edmond had no idea of the\ninvisible web already closing around him.\n                                                                    19\nChapter 3\n  The Interrogation\n      In the office of Gérard de Ville fort, deputy prosecutor of\n  Marseille, Edmond tried to explain himself. His voice was steady at\n  first, confident in his innocence.\n     “I am loyal to the king,” he said. “I have never spoken with\n  enemies”. I am a sailor, monsieur, nothing more. I only carried out\n  the final wish of my captain.”\n     Ville fort, however, was torn between duty and ambition. In his\n  hand lay the very letter that condemned not only Edmond but also\n  Ville fort’s own father. If the letter were revealed, his career would\n  collapse, his future destroyed.\n       “You admit to carrying this letter?” Ville fort pressed.\n     “Yes,” Edmond answered honestly, “but I did not know what it\n  contained. I swear it, monsieur.”\n     Ville fort burned the letter in secret, protecting himself, but\n  condemned Edmond aloud. “By your own confession, you carried a\n  message from the enemy of the king. That is treason.”\n       Edmond’s heart froze. “But I am innocent!” he cried.\n     “Perhaps,” Ville fort replied coldly. “But the law does not ask for\n  innocence. It asks for proof. And the proof condemns you.”\n  The Arrest Confirmed\n     Back in Marseille, word spread quickly that Edmond had been\n  taken to the Château d’If. People whispered his name in markets\n  and taverns. Some pitied him, but others shrugged, saying, “Where\n  there is smoke, there is fire.”\n    Only those who truly loved him—his father, Mercédès, and\n  Monsieur Morrel—refused to believe the accusations.\n    Mercédès, desperate, went to every official she could reach.\n  “Edmond is no traitor,” she pleaded. “His only love is the sea.”\n  20\n                                                        Betrayal and Arrest\n  But her words met closed doors and deaf ears. No one dared\nquestion the orders of the prosecutor.\n   Morrel, Edmond’s employer, went personally to the authorities,\noffering his word as a man of honor that Edmond was loyal. Yet\neven his respected voice carried no weight against the written\ndenunciation.\nEnemies in the Shadows\n   While the innocent fought for Edmond, his enemies quietly\nrejoiced.\n   Danglars, relieved to see the young sailor removed from\ncommand, already dreamed of power within the company. “With\nDantès gone, I can shape the future of the Pharaon as I please,” he\nthought.\n   Fernand, meanwhile, turned his eyes to Mercédès. He visited her\noften, pretending to be her comfort. “I know you suffer,” he told her\nsoftly. “But Edmond is gone. They will not free him. You must not\nwaste your youth in waiting.”\n   But Mercédès shook her head, her eyes filled with fire. “I belong\nto Edmond. Until the day he returns, I will not listen to another.”\n   Her loyalty stabbed Fernand",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 19
+}

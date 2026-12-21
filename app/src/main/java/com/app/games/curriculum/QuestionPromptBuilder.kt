@@ -35,7 +35,12 @@ object QuestionPromptBuilder {
         }") }
         scope.rules.forEachIndexed { i, r -> appendLine("rule:$i — ${r.title}: ${r.body}") }
         scope.facts.forEachIndexed { i, f -> appendLine("fact:$i — $f") }
-        if (scope.textExcerpt.isNotBlank()) {
+        if (scope.sentences.isNotEmpty()) {
+            appendLine("جمل نص الوحدة (كل جملة بمرجعها — sourceRef لازم يكون واحد منها):")
+            scope.sentences.take(40).forEachIndexed { i, sentence ->
+                appendLine("text:$i — ${sentence.take(200)}")
+            }
+        } else if (scope.textExcerpt.isNotBlank()) {
             appendLine("text:0 — مقتطف من نص الوحدة:")
             appendLine(scope.textExcerpt.take(2500))
         }
@@ -58,7 +63,7 @@ object QuestionPromptBuilder {
         appendLine()
         appendLine("رجّع JSON بالشكل ده بالظبط:")
         appendLine("""{"questions":[{"prompt":"...","options":["...","...","..."],"correctIndex":0,"explanation":"سطر واحد","skill":"vocab|grammar|reading|apply","difficulty":"recall|understand|apply","sourceRef":"voc:3","isBoss":false}]}""")
-        appendLine("sourceRef لازم يكون واحد من المراجع اللي فوق (obj:/voc:/rule:/fact:) اللي السؤال مبني عليه فعلاً.")
+        appendLine("sourceRef لازم يكون واحد من المراجع اللي فوق (text:/obj:/voc:/rule:/fact:) اللي السؤال مبني عليه فعلاً.")
     }
 
     fun verificationPrompt(items: List<PackItem>, scope: UnitScope, band: GradeBand): String = buildString {
@@ -68,7 +73,10 @@ object QuestionPromptBuilder {
         scope.vocabulary.forEachIndexed { i, v -> appendLine("voc:$i — ${v.term} = ${v.meaning}") }
         scope.rules.forEachIndexed { i, r -> appendLine("rule:$i — ${r.title}: ${r.body}") }
         scope.facts.forEachIndexed { i, f -> appendLine("fact:$i — $f") }
-        if (scope.textExcerpt.isNotBlank()) {
+        if (scope.sentences.isNotEmpty()) {
+            appendLine("جمل نص الوحدة:")
+            scope.sentences.take(40).forEachIndexed { i, sentence -> appendLine("text:$i — ${sentence.take(200)}") }
+        } else if (scope.textExcerpt.isNotBlank()) {
             appendLine("text:0 — مقتطف من نص الوحدة:")
             appendLine(scope.textExcerpt.take(2500))
         }

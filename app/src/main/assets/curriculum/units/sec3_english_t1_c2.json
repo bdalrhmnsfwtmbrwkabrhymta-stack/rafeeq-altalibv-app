@@ -1,0 +1,196 @@
+{
+ "unitId": "sec3_english_t1_c2",
+ "gradeId": "sec3",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Unit 2",
+ "series": "c",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "Edmond",
+   "meaning": "",
+   "ref": "text:1",
+   "evidence": "The celebration of Edmond Dantès’s betrothal had ended in"
+  },
+  {
+   "term": "Ville",
+   "meaning": "",
+   "ref": "text:17",
+   "evidence": "had been placed into the hands of Gérard de Ville fort, the deputy"
+  },
+  {
+   "term": "fort",
+   "meaning": "",
+   "ref": "text:17",
+   "evidence": "had been placed into the hands of Gérard de Ville fort, the deputy"
+  },
+  {
+   "term": "Dant",
+   "meaning": "",
+   "ref": "text:1",
+   "evidence": "The celebration of Edmond Dantès’s betrothal had ended in"
+  },
+  {
+   "term": "Treacherous",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 2 A Treacherous Plot"
+  },
+  {
+   "term": "Napoleon",
+   "meaning": "",
+   "ref": "text:20",
+   "evidence": "Edmond Dantès, sailor of the ship Pharaon, carries a letter from Napoleon"
+  },
+  {
+   "term": "carrying",
+   "meaning": "",
+   "ref": "text:36",
+   "evidence": "carrying a letter from the exiled Emperor Napoleon to his"
+  },
+  {
+   "term": "sailor",
+   "meaning": "",
+   "ref": "text:20",
+   "evidence": "Edmond Dantès, sailor of the ship Pharaon, carries a letter from Napoleon"
+  },
+  {
+   "term": "hands",
+   "meaning": "",
+   "ref": "text:9",
+   "evidence": "The old man nodded, though his hands trembled"
+  },
+  {
+   "term": "Paris",
+   "meaning": "",
+   "ref": "text:21",
+   "evidence": "Bonaparte to his supporters in Paris"
+  },
+  {
+   "term": "Plot",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 2 A Treacherous Plot"
+  },
+  {
+   "term": "Bonapartist",
+   "meaning": "",
+   "ref": "text:27",
+   "evidence": "Any hint of Bonapartist activity was treated as treason"
+  }
+ ],
+ "rules": [
+  {
+   "title": "المضارع التام",
+   "body": "I fear something dark has been planned.”",
+   "ref": "text:11",
+   "evidence": "I fear something dark has been planned.”"
+  },
+  {
+   "title": "الماضي التام",
+   "body": "The celebration of Edmond Dantès’s betrothal had ended in",
+   "ref": "text:1",
+   "evidence": "The celebration of Edmond Dantès’s betrothal had ended in"
+  },
+  {
+   "title": "المبني للمجهول",
+   "body": "Edmond had been taken away by soldiers, accused of crimes he did not even",
+   "ref": "text:5",
+   "evidence": "Edmond had been taken away by soldiers, accused of crimes he did not even"
+  },
+  {
+   "title": "الشرط الثاني",
+   "body": "father If the letter became public, Ville fort’s family name would be",
+   "ref": "text:52",
+   "evidence": "father If the letter became public, Ville fort’s family name would be"
+  },
+  {
+   "title": "الضمائر الموصولة",
+   "body": "“Do you know to whom this letter was addressed?”",
+   "ref": "text:43",
+   "evidence": "“Do you know to whom this letter was addressed?”"
+  },
+  {
+   "title": "الأسئلة غير المباشرة",
+   "body": "“Do you know to whom this letter was addressed?”",
+   "ref": "text:43",
+   "evidence": "“Do you know to whom this letter was addressed?”"
+  }
+ ],
+ "facts": [
+  {
+   "text": "“Yes, child, but envy is a cruel enemy",
+   "ref": "text:10",
+   "evidence": "“Yes, child, but envy is a cruel enemy"
+  }
+ ],
+ "sentences": [
+  "CHAPTER 2 A Treacherous Plot",
+  "The celebration of Edmond Dantès’s betrothal had ended in",
+  "shock and silence The music had stopped, the sweets had turned",
+  "bitter in the mouths of the guests, and Mercédès’s white dress, once",
+  "a symbol of joy, now seemed like a garment of mourning",
+  "Edmond had been taken away by soldiers, accused of crimes he did not even",
+  "understand Mercédès clung to Edmond’s father, her face pale and wet with",
+  "tears “They cannot keep him,” she whispered",
+  "“Edmond is innocent Everyone knows it.”",
+  "The old man nodded, though his hands trembled",
+  "“Yes, child, but envy is a cruel enemy",
+  "I fear something dark has been planned.”",
+  "Indeed, outside the walls of their humble home, two men",
+  "congratulated themselves in secret: Danglars and Fernand",
+  "They had succeeded in their scheme, and now they waited for the storm to",
+  "destroy their rival The Letter of Betrayal",
+  "The false letter, written by Danglars and delivered by Fernand,",
+  "had been placed into the hands of Gérard de Ville fort, the deputy",
+  "prosecutor of Marseille Ville fort was a young man of ambition,",
+  "eager to rise in government He read the accusation carefully:",
+  "Edmond Dantès, sailor of the ship Pharaon, carries a letter from Napoleon",
+  "Bonaparte to his supporters in Paris",
+  "A Treacherous Plot Chapter 2",
+  "At once, Ville fort’s face darkened",
+  "Though many such letters had",
+  "been rumored, this one carried danger",
+  "The country was ruled by King Louis XVIII, restored to the throne after Napoleon’s defeat",
+  "Any hint of Bonapartist activity was treated as treason",
+  "To protect the king, men had been executed for far less",
+  "“Bring this Edmond Dantès before me,” Ville fort ordered",
+  "“We shall see what truth lies behind his smile.”",
+  "Interrogation Edmond was taken into a cold, stone room",
+  "His hands were bound, but his spirit was unbroken",
+  "He stood tall before the deputy",
+  "prosecutor, confused but not afraid",
+  "“Monsieur Dantès,” Ville fort began, “you are accused of",
+  "carrying a letter from the exiled Emperor Napoleon to his",
+  "supporters in Paris What say you?”",
+  "Edmond’s eyes widened with astonishment",
+  "“A letter? Yes, I was given a letter on the island of Elba by the dying captain of my ship",
+  "He begged me to deliver it, and I promised",
+  "I did not even read it was an act of duty, nothing more.”",
+  "Ville fort leaned forward, his eyes sharp",
+  "“Do you know to whom this letter was addressed?”",
+  "“No, monsieur,” Edmond said honestly",
+  "“I only know it was to be delivered in Paris",
+  "I wished only to keep my word to my captain",
+  "am a sailor, not a politician.”",
+  "The sincerity in Edmond’s voice would have touched any fair",
+  "hearted judge But Ville fort’s ambition clouded his sense of justice",
+  "For when he broke the seal and read the letter, he discovered a",
+  "terrible truth: it was addressed to a Bonapartist leader—his own",
+  "father If the letter became public, Ville fort’s family name would be",
+  "ruined, and his career destroyed",
+  "A Treacherous Plot His heart pounded as he faced the young sailor",
+  "Here was a man innocent of plotting, yet carrying evidence that could bring shame",
+  "upon him “You admit to carrying this letter?” Ville fort demanded",
+  "“Yes,” Edmond replied “But I swear to you, I had no idea of its",
+  "contents I would gladly burn it if it causes harm.”",
+  "Ville fort studied Edmond for a long moment"
+ ],
+ "textExcerpt": "CHAPTER 2\n                  A Treacherous Plot\n    The celebration of Edmond Dantès’s betrothal had ended in\nshock and silence. The music had stopped, the sweets had turned\nbitter in the mouths of the guests, and Mercédès’s white dress, once\na symbol of joy, now seemed like a garment of mourning. Edmond\nhad been taken away by soldiers, accused of crimes he did not even\nunderstand.\n   Mercédès clung to Edmond’s father, her face pale and wet with\ntears. “They cannot keep him,” she whispered. “Edmond is innocent.\nEveryone knows it.”\n   The old man nodded, though his hands trembled. “Yes, child, but\nenvy is a cruel enemy. I fear something dark has been planned.”\n   Indeed, outside the walls of their humble home, two men\ncongratulated themselves in secret: Danglars and Fernand. They\nhad succeeded in their scheme, and now they waited for the storm to\ndestroy their rival.\nThe Letter of Betrayal\n   The false letter, written by Danglars and delivered by Fernand,\nhad been placed into the hands of Gérard de Ville fort, the deputy\nprosecutor of Marseille. Ville fort was a young man of ambition,\neager to rise in government. He read the accusation carefully:\nEdmond Dantès, sailor of the ship Pharaon, carries a letter from Napoleon\nBonaparte to his supporters in Paris.\n12\nA Treacherous Plot\n             13\nChapter 2\n     At once, Ville fort’s face darkened. Though many such letters had\n  been rumored, this one carried danger. The country was ruled by\n  King Louis XVIII, restored to the throne after Napoleon’s defeat.\n  Any hint of Bonapartist activity was treated as treason. To protect\n  the king, men had been executed for far less.\n     “Bring this Edmond Dantès before me,” Ville fort ordered. “We\n  shall see what truth lies behind his smile.”\n  Interrogation\n     Edmond was taken into a cold, stone room. His hands were\n  bound, but his spirit was unbroken. He stood tall before the deputy\n  prosecutor, confused but not afraid.\n     “Monsieur Dantès,” Ville fort began, “you are accused of\n  carrying a letter from the exiled Emperor Napoleon to his\n  supporters in Paris. What say you?”\n     Edmond’s eyes widened with astonishment. “A letter? Yes, I was\n  given a letter on the island of Elba by the dying captain of my ship.\n  He begged me to deliver it, and I promised. I did not even read it. It\n  was an act of duty, nothing more.”\n     Ville fort leaned forward, his eyes sharp. “Do you know to whom\n  this letter was addressed?”\n     “No, monsieur,” Edmond said honestly. “I only know it was to be\n  delivered in Paris. I wished only to keep my word to my captain. I\n  am a sailor, not a politician.”\n     The sincerity in Edmond’s voice would have touched any fair-\n  hearted judge. But Ville fort’s ambition clouded his sense of justice.\n  For when he broke the seal and read the letter, he discovered a\n  terrible truth: it was addressed to a Bonapartist leader—his own\n  father. If the letter became public, Ville fort’s family name would be\n  ruined, and his career destroyed.\n  14\n                                                          A Treacherous Plot\n   His heart pounded as he faced the young sailor. Here was a man\ninnocent of plotting, yet carrying evidence that could bring shame\nupon him.\n   “You admit to carrying this letter?” Ville fort demanded.\n   “Yes,” Edmond replied. “But I swear to you, I had no idea of its\ncontents. I would gladly burn it if it causes harm.”\n   Ville fort studied Edmond for a long moment. He saw the\nhonesty, the innocence, the youth. Part of him longed to release the\nboy and clear his name, but his ambition refused.\n    Ville fort’s voice grew cold. “Edmond Dantès, you have confessed\nto carrying a letter from the enemy of the king. For this, you are\nguilty of treason. Guards, take him to the Château d’If.”\n   “No!” Edmond cried. “I am innocent! Please, listen to me—”\n   But his words were drowned by the clanging of the prison doors.\nReactions in Marseille\n   When the news spread that Edmond had been imprisoned,\nsho",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 19
+}

@@ -1,0 +1,121 @@
+{
+ "unitId": "sec3_english_t1_c11",
+ "gradeId": "sec3",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Unit 11",
+ "series": "c",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "someone",
+   "meaning": "",
+   "ref": "text:2",
+   "evidence": "A B plotted a\u0007 mounts of money that someone owes to another"
+  },
+  {
+   "term": "Count",
+   "meaning": "",
+   "ref": "text:9",
+   "evidence": "Who becomes the Count’s main target in this chapter, and why?"
+  },
+  {
+   "term": "something",
+   "meaning": "",
+   "ref": "text:3",
+   "evidence": "person, bank, or company destruction s\u0007 ecretly planned something, usually in detail and"
+  },
+  {
+   "term": "Chapter",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "Chapter 11: The Fall of the Guilty"
+  },
+  {
+   "term": "revenge",
+   "meaning": "",
+   "ref": "text:11",
+   "evidence": "How is the difference between justice and revenge shown in this part of the story?"
+  },
+  {
+   "term": "Guilty",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "Chapter 11: The Fall of the Guilty"
+  },
+  {
+   "term": "shown",
+   "meaning": "",
+   "ref": "text:5",
+   "evidence": "debts f\u0007 orgiveness shown to someone, even when you"
+  },
+  {
+   "term": "story",
+   "meaning": "",
+   "ref": "text:11",
+   "evidence": "How is the difference between justice and revenge shown in this part of the story?"
+  },
+  {
+   "term": "even",
+   "meaning": "",
+   "ref": "text:5",
+   "evidence": "debts f\u0007 orgiveness shown to someone, even when you"
+  },
+  {
+   "term": "arrangements",
+   "meaning": "",
+   "ref": "text:10",
+   "evidence": "What do his secret arrangements show about his personality?"
+  },
+  {
+   "term": "destruction",
+   "meaning": "",
+   "ref": "text:3",
+   "evidence": "person, bank, or company destruction s\u0007 ecretly planned something, usually in detail and"
+  },
+  {
+   "term": "personality",
+   "meaning": "",
+   "ref": "text:10",
+   "evidence": "What do his secret arrangements show about his personality?"
+  }
+ ],
+ "rules": [
+  {
+   "title": "الضمائر الموصولة",
+   "body": "Who becomes the Count’s main target in this chapter, and why?",
+   "ref": "text:9",
+   "evidence": "Who becomes the Count’s main target in this chapter, and why?"
+  }
+ ],
+ "facts": [
+  {
+   "text": "How is the difference between justice and revenge shown in this part of the story?",
+   "ref": "text:11",
+   "evidence": "How is the difference between justice and revenge shown in this part of the story?"
+  }
+ ],
+ "sentences": [
+  "Chapter 11: The Fall of the Guilty",
+  "1 Match the words with their meanings",
+  "A B plotted a\u0007 mounts of money that someone owes to another",
+  "person, bank, or company destruction s\u0007 ecretly planned something, usually in detail and",
+  "often for a bad or tricky purpose",
+  "debts f\u0007 orgiveness shown to someone, even when you",
+  "have the power to punish them",
+  "mercy t\u0007 he act of breaking or damaging something so badly",
+  "that it no longer exists 2 Answer the following questions",
+  "Who becomes the Count’s main target in this chapter, and why?",
+  "What do his secret arrangements show about his personality?",
+  "How is the difference between justice and revenge shown in this part of the story?",
+  "\u0007 o you think the Count is right to manipulate others, even if they are guilty?",
+  "Why or why not? I\u0007s it possible for revenge to ever truly bring peace to someone’s heart?",
+  "Explain your view Story The Count of Monte Cristo 27"
+ ],
+ "textExcerpt": "Chapter 11: The Fall of the Guilty\n1 Match the words with their meanings\n                      A                                                                                                          B\n   1. plotted                                                             a\u0007 mounts of money that someone owes to another\n                                                                           person, bank, or company.\n   2. destruction                                                         s\u0007 ecretly planned something, usually in detail and\n                                                                           often for a bad or tricky purpose.\n   3. debts                                                               f\u0007 orgiveness shown to someone, even when you\n                                                                           have the power to punish them.\n   4. mercy                                                               t\u0007 he act of breaking or damaging something so badly\n                                                                           that it no longer exists\n2 Answer the following questions\n  1. Who becomes the Count’s main target in this chapter, and why?\n     . . . . . . . . . . . . . . . . . . .................................................... ...............................................................................................\n  2. What do his secret arrangements show about his personality?\n     . . . . . . . . . . . . . . . . . . .................................................... ...............................................................................................\n  3. How is the difference between justice and revenge shown in this part of the story?\n     . . . . . . . . . . . . . . . . . . .................................................... ...............................................................................................\n  4. D\n     \u0007 o you think the Count is right to manipulate others, even if they are guilty?\n     Why or why not?\n     . . . . . . . . . . . . . . . . . . .................................................... ...............................................................................................\n  5. I\u0007s it possible for revenge to ever truly bring peace to someone’s heart?\n      Explain your view.\n     . . . . . . . . . . . . . . . . . . .................................................... ...............................................................................................\n                                                                                                                    Story The Count of Monte Cristo 27",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 14
+}

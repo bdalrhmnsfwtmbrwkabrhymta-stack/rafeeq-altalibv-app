@@ -1,0 +1,201 @@
+{
+ "unitId": "sec3_english_t1_c5",
+ "gradeId": "sec3",
+ "subjectId": "ENGLISH",
+ "term": 1,
+ "title": "Unit 5",
+ "series": "c",
+ "objectives": [],
+ "vocabulary": [
+  {
+   "term": "Edmond",
+   "meaning": "",
+   "ref": "text:1",
+   "evidence": "The days passed quickly now Each time the guards left, Edmond"
+  },
+  {
+   "term": "Father",
+   "meaning": "",
+   "ref": "text:17",
+   "evidence": "wisdom.” The Father He Never Had"
+  },
+  {
+   "term": "priest",
+   "meaning": "",
+   "ref": "text:3",
+   "evidence": "priest gave him lessons They began with languages"
+  },
+  {
+   "term": "knowledge",
+   "meaning": "",
+   "ref": "text:15",
+   "evidence": "“You see,” said the abbé, “knowledge is power"
+  },
+  {
+   "term": "Lessons",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 5 A Ray of Hope Lessons in the Cell"
+  },
+  {
+   "term": "Faria",
+   "meaning": "",
+   "ref": "text:9",
+   "evidence": "Faria traced maps of Europe on the dusty floor, explaining how nations rose and fell"
+  },
+  {
+   "term": "Hope",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 5 A Ray of Hope Lessons in the Cell"
+  },
+  {
+   "term": "something",
+   "meaning": "",
+   "ref": "text:18",
+   "evidence": "More than lessons, Abbé Faria gave Edmond something he had"
+  },
+  {
+   "term": "patience",
+   "meaning": "",
+   "ref": "text:29",
+   "evidence": "patience, and guidance The Mystery of His Betrayal"
+  },
+  {
+   "term": "betrayed",
+   "meaning": "",
+   "ref": "text:47",
+   "evidence": "truth: he had been betrayed His heart burned with anger, but the abbé placed a firm hand on"
+  },
+  {
+   "term": "CHAPTER",
+   "meaning": "",
+   "ref": "text:0",
+   "evidence": "CHAPTER 5 A Ray of Hope Lessons in the Cell"
+  },
+  {
+   "term": "taught",
+   "meaning": "",
+   "ref": "text:4",
+   "evidence": "The abbé taught him Italian,"
+  }
+ ],
+ "rules": [
+  {
+   "title": "المضارع التام",
+   "body": "father now God has sent us to",
+   "ref": "text:23",
+   "evidence": "father now God has sent us to"
+  },
+  {
+   "title": "الماضي التام",
+   "body": "had led to his imprisonment The",
+   "ref": "text:31",
+   "evidence": "had led to his imprisonment The"
+  },
+  {
+   "title": "المبني للمجهول",
+   "body": "Edmond’s imagination soared; though his body was trapped, his mind traveled across",
+   "ref": "text:11",
+   "evidence": "Edmond’s imagination soared; though his body was trapped, his mind traveled across"
+  },
+  {
+   "title": "المستقبل",
+   "body": "If you escape this place, you will not be only a free man, but a man armed with",
+   "ref": "text:16",
+   "evidence": "If you escape this place, you will not be only a free man, but a man armed with"
+  },
+  {
+   "title": "الشرط الأول",
+   "body": "If you escape this place, you will not be only a free man, but a man armed with",
+   "ref": "text:16",
+   "evidence": "If you escape this place, you will not be only a free man, but a man armed with"
+  },
+  {
+   "title": "الالتزام والواجب",
+   "body": "must be guided by wisdom.” The abbé smiled",
+   "ref": "text:51",
+   "evidence": "must be guided by wisdom.” The abbé smiled"
+  }
+ ],
+ "facts": [
+  {
+   "text": "recounted his arrest, Ville fort’s",
+   "ref": "text:33",
+   "evidence": "recounted his arrest, Ville fort’s"
+  },
+  {
+   "text": "his arm “Do not let hatred consume you, my son",
+   "ref": "text:48",
+   "evidence": "his arm “Do not let hatred consume you, my son"
+  }
+ ],
+ "sentences": [
+  "CHAPTER 5 A Ray of Hope Lessons in the Cell",
+  "The days passed quickly now Each time the guards left, Edmond",
+  "crawled through the hidden tunnel to the abbé’s cell, where the old",
+  "priest gave him lessons They began with languages",
+  "The abbé taught him Italian,",
+  "English, and Spanish He showed him how to read and write better",
+  "French, and even taught him Latin",
+  "Edmond repeated words until he could speak with fluency",
+  "Then came history and geography",
+  "Faria traced maps of Europe on the dusty floor, explaining how nations rose and fell",
+  "He spoke of Rome, Greece, and the empires of the past",
+  "Edmond’s imagination soared; though his body was trapped, his mind traveled across",
+  "continents and centuries Mathematics followed—numbers, geometry, and astronomy",
+  "Edmond learned how to measure the stars, how to calculate",
+  "distances, how to reason with logic",
+  "“You see,” said the abbé, “knowledge is power",
+  "If you escape this place, you will not be only a free man, but a man armed with",
+  "wisdom.” The Father He Never Had",
+  "More than lessons, Abbé Faria gave Edmond something he had",
+  "lost: a father A Ray of Hope",
+  "“My poor father died alone while I was imprisoned,” Edmond",
+  "once said with sorrow The abbé placed a hand on his",
+  "shoulder “Then let me be your",
+  "father now God has sent us to",
+  "each other in this place You will",
+  "be my son, and I will be your",
+  "teacher.” From that moment, their bond",
+  "deepened Edmond found in the",
+  "abbé not only knowledge, but love,",
+  "patience, and guidance The Mystery of His Betrayal",
+  "With Faria’s help, Edmond began to examine the events that",
+  "had led to his imprisonment The",
+  "abbé listened carefully as Edmond",
+  "recounted his arrest, Ville fort’s",
+  "interrogation, and the mysterious",
+  "letter The old priest’s sharp mind",
+  "connected the pieces “Do you not see?” he said",
+  "“It was not chance It was a plot",
+  "Danglars, who envied your promotion to captain, and",
+  "Fernand, who desired Mercédès,",
+  "worked together to destroy you",
+  "Ville fort, fearing the letter would",
+  "expose his own father’s politics,",
+  "silenced you Each man had Chapter 5",
+  "something to gain from your ruin.”",
+  "Edmond’s eyes widened Until now, he had thought it was just",
+  "a mistake But hearing the priest’s explanation, he understood the",
+  "truth: he had been betrayed His heart burned with anger, but the abbé placed a firm hand on",
+  "his arm “Do not let hatred consume you, my son",
+  "Knowledge and patience are stronger than rage",
+  "One day, justice will come, but it",
+  "must be guided by wisdom.” The abbé smiled",
+  "“Because I see in you a good heart",
+  "You were betrayed, yet you remain noble",
+  "God has chosen you for this destiny.”",
+  "The Priest’s Illness But even as hope grew, Edmond noticed the abbé’s health fading",
+  "Terrible fits seized him, leaving him pale and trembling",
+  "His strength weakened, and though he smiled bravely, Edmond saw fear in his",
+  "eyes “Do not be afraid,” Edmond said",
+  "“I will care for you as you cared for me.”"
+ ],
+ "textExcerpt": "CHAPTER 5\n                      A Ray of Hope\nLessons in the Cell\n   The days passed quickly now. Each time the guards left, Edmond\ncrawled through the hidden tunnel to the abbé’s cell, where the old\npriest gave him lessons.\n   They began with languages. The abbé taught him Italian,\nEnglish, and Spanish. He showed him how to read and write better\nFrench, and even taught him Latin. Edmond repeated words until\nhe could speak with fluency.\n   Then came history and geography. Faria traced maps of Europe\non the dusty floor, explaining how nations rose and fell. He spoke of\nRome, Greece, and the empires of the past. Edmond’s imagination\nsoared; though his body was trapped, his mind traveled across\ncontinents and centuries.\n   Mathematics followed—numbers, geometry, and astronomy.\nEdmond learned how to measure the stars, how to calculate\ndistances, how to reason with logic.\n   “You see,” said the abbé, “knowledge is power. If you escape\nthis place, you will not be only a free man, but a man armed with\nwisdom.”\nThe Father He Never Had\n   More than lessons, Abbé Faria gave Edmond something he had\nlost: a father.\n32\n                                       A Ray of Hope\n   “My poor father died alone\nwhile I was imprisoned,” Edmond\nonce said with sorrow.\n   The abbé placed a hand on his\nshoulder. “Then let me be your\nfather now. God has sent us to\neach other in this place. You will\nbe my son, and I will be your\nteacher.”\n   From that moment, their bond\ndeepened. Edmond found in the\nabbé not only knowledge, but love,\npatience, and guidance.\nThe Mystery of His Betrayal\n    With Faria’s help, Edmond\nbegan to examine the events that\nhad led to his imprisonment. The\nabbé listened carefully as Edmond\nrecounted his arrest, Ville fort’s\ninterrogation, and the mysterious\nletter.\n   The old priest’s sharp mind\nconnected the pieces.\n    “Do you not see?” he said.\n“It was not chance. It was a\nplot. Danglars, who envied\nyour promotion to captain, and\nFernand, who desired Mercédès,\nworked together to destroy you.\nVille fort, fearing the letter would\nexpose his own father’s politics,\nsilenced you. Each man had\n                                               33\nChapter 5\n  something to gain from your ruin.”\n     Edmond’s eyes widened. Until now, he had thought it was just\n  a mistake. But hearing the priest’s explanation, he understood the\n  truth: he had been betrayed.\n     His heart burned with anger, but the abbé placed a firm hand on\n  his arm.\n     “Do not let hatred consume you, my son. Knowledge and\n  patience are stronger than rage. One day, justice will come, but it\n  must be guided by wisdom.”\n     The abbé smiled. “Because I see in you a good heart. You\n  were betrayed, yet you remain noble. God has chosen you for this\n  destiny.”\n  The Priest’s Illness\n     But even as hope grew, Edmond noticed the abbé’s health fading.\n  Terrible fits seized him, leaving him pale and trembling. His strength\n  weakened, and though he smiled bravely, Edmond saw fear in his\n  eyes.\n     “Do not be afraid,” Edmond said. “I will care for you as you\n  cared for me.”\n     The priest shook his head gently. “No, my son. My time will soon\n  end. But your life is just beginning. You must prepare for freedom,\n  and for the treasure.”\n     He gave Edmond a small piece of parchment, carefully hidden in\n  the lining of his clothes. On it was the secret map of Monte Cristo.\n  Edmond pressed it to his heart.\n  The Escape Plan\n     Together they continued to dig. The tunnel grew longer, reaching\n  toward the sea. They planned to escape side by side, swimming to\n  the shore, then sailing away.\n  34\n                                                             A Ray of Hope\n   But one night, as they worked, the abbé collapsed, gasping for\nbreath. Edmond lifted him in his arms, but the priest’s face was pale\nand his voice weak.\n   “My dear Edmond,” he whispered, “if I die, promise me that you\nwill not give in to despair. Live, escape, and use the treasure for\njustice, not for venge",
+ "textQuality": "ok",
+ "sourceBook": "https://elearnningcontent.blob.core.windows.net/elearnningcontent/2026_2027/Secondry/Secondry3/Term1/StudentBook/English_language_Sec3_tr1.pdf",
+ "sourceYear": "2026-2027",
+ "reviewNeeded": false,
+ "contentScore": 20
+}
