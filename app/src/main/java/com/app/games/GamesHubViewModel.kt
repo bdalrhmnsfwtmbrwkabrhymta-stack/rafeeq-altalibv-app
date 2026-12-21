@@ -509,73 +509,62 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** يشغّل مرحلة من مسار الوحدة بأسئلة مبنية على نطاق الوحدة. */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    /**
+     * يبدأ المرحلة **فورًا** بأسئلة من نطاق الوحدة (بدون أي انتظار للشبكة).
+     * توليد الـAI بيشتغل في الخلفية بعد كده وبيخزّن ناتجه في الكاش للمرحلة الجاية —
+     * فمفيش أي مسار ممكن يوقف الشاشة أو يعلّقها.
+     */
     fun startUnitStage(unitId: String, stageIndex: Int) {
         val unit = curriculumRepository.unitById(unitId)
         if (unit == null) {
-            android.util.Log.w("GamesQuestions", "startUnitStage: unit مش موجود unitId='$unitId' stage=$stageIndex")
+            android.util.Log.w("GamesQuestions", "startUnitStage: unit مش موجود unitId='$unitId'")
             _uiState.update { it.copy(statusBannerMessage = "الوحدة مش متاحة دلوقتي — افتح مسار الوحدة تاني.") }
             return
         }
-        android.util.Log.i("GamesQuestions", "startUnitStage unit=${unit.unitId} stage=$stageIndex")
-        viewModelScope.launch {
-          try {
-            android.util.Log.i("GamesQuestions", "launch entered scopeActive=${viewModelScope.isActive}")
-            _uiState.update { it.copy(isGeneratingQuestions = true, showPreGameSetupDialog = false) }
-            android.util.Log.i("GamesQuestions", "state=preparing select starting")
-            val kind = StageKind.forIndex(stageIndex)
-            // شبكة أمان: نداء الـAI ممكن يعلّق في قراءة شبكة مش بترجع، والإلغاء مش بيوصل له.
-            // select + onTimeout بيرجّع التحكم بعد ٢٥ ثانية مهما حصل، وبنكمّل بأسئلة نطاق الوحدة.
-            val deck: com.app.games.curriculum.UnitQuestionService.DeckResult = select {
-                // مهم: الشغل في سكوب الـViewModel مش في سكوب الـselect، عشان لو النداء علّق
-                // (قراءة شبكة مش بترجع) الـselect يرجع بالـtimeout بدل ما يستنى الـchild للأبد.
-                val deferred = viewModelScope.async(Dispatchers.IO) {
-                    questionService.deckFor(unit, kind)
-                }
-                deferred.onAwait { it }
-                onTimeout(25_000) {
-                    deferred.cancel()
-                    android.util.Log.w("GamesQuestions", "deckFor timeout after 25000ms — بنكمّل بأسئلة نطاق الوحدة")
-                    questionService.offlineDeck(unit, kind)
-                }
-            }
-            val questions = CurriculumGameBridge.toGameQuestions(deck.items, unit, kind)
-            if (questions.size < 3) {
-                _uiState.update {
-                    it.copy(
-                        isGeneratingQuestions = false,
-                        statusBannerMessage = deck.message.ifBlank { "الأسئلة مش جاهزة، جرّب تاني." }
-                    )
-                }
-                return@launch
-            }
-            android.util.Log.i(
-                "GamesQuestions",
-                "deck unit=${unit.unitId} stage=$stageIndex source=${deck.source} items=${questions.size}"
-            )
-            questionService.markPlayed(unit, deck.items)
+        val kind = StageKind.forIndex(stageIndex)
+        val immediateDeck = runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
+        val questions = CurriculumGameBridge.toGameQuestions(immediateDeck?.items.orEmpty(), unit, kind)
+        android.util.Log.i(
+            "GamesQuestions",
+            "startUnitStage فوري unit=${unit.unitId} stage=$stageIndex items=${questions.size}"
+        )
+        if (questions.size < 3) {
             _uiState.update {
                 it.copy(
                     isGeneratingQuestions = false,
-                    unitId = unitId,
-                    unitTitle = unit.title,
-                    unitSubjectTitle = unit.subjectTitle,
-                    unitGradeTitle = unit.gradeTitle,
-                    stageIndex = stageIndex,
-                    unitPathVisible = false,
-                    questionSourceNote = if (deck.source == com.app.games.curriculum.UnitQuestionService.Source.OFFLINE)
-                        "أسئلة من نطاق الوحدة (بدون إنترنت)" else null,
-                    activeRunStageNumber = stageIndex,
-                    activeRunSessionId = it.activeRunSessionId + 1,
-                    activeRunQuestions = questions
+                    statusBannerMessage = immediateDeck?.message ?: "الأسئلة مش جاهزة، جرّب تاني."
                 )
             }
-          } catch (t: Throwable) {
-              android.util.Log.e("GamesQuestions", "startUnitStage failed: ${t.message}", t)
-              _uiState.update {
-                  it.copy(isGeneratingQuestions = false, statusBannerMessage = "حصل خطأ في تجهيز الأسئلة: ${t.message}")
-              }
-          }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                isGeneratingQuestions = false,
+                unitId = unitId,
+                unitTitle = unit.title,
+                unitSubjectTitle = unit.subjectTitle,
+                unitGradeTitle = unit.gradeTitle,
+                stageIndex = stageIndex,
+                unitPathVisible = false,
+                questionSourceNote = "أسئلة من نطاق الوحدة (بدون إنترنت)",
+                activeRunStageNumber = stageIndex,
+                activeRunSessionId = it.activeRunSessionId + 1,
+                activeRunQuestions = questions
+            )
+        }
+        // الخلفية: نولّد أسئلة AI وندققها ونخزّنها — نستخدمها في الجولة الجاية لو خلصت في وقتها
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val aiDeck = questionService.deckFor(unit, kind)
+                if (aiDeck.source != UnitQuestionService.Source.OFFLINE && aiDeck.items.size >= 3) {
+                    android.util.Log.i(
+                        "GamesQuestions",
+                        "deck جاهز في الخلفية unit=${unit.unitId} stage=$stageIndex source=${aiDeck.source} items=${aiDeck.items.size}"
+                    )
+                }
+            }.onFailure {
+                android.util.Log.w("GamesQuestions", "توليد الخلفية فشل: ${it.message}")
+            }
         }
     }
 
