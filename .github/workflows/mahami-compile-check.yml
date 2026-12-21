@@ -23,15 +23,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile
         run: |
+          chmod +x gradlew
           set +e
-          ./gradlew :app:compileDebugKotlin --stacktrace --no-daemon > /tmp/ck.log 2>&1
-          echo "CK_EXIT=$?" >> $GITHUB_STEP_SUMMARY
-          grep -E "^e: " /tmp/ck.log | head -40 | while IFS= read -r l; do echo "::notice::CK $l"; done
-          tail -5 /tmp/ck.log | sed "s/^/::notice::CKTAIL /"
-          exit $(grep -c "^e: " /tmp/ck.log)
+          bash gradlew :app:compileDebugKotlin --stacktrace --no-daemon > /tmp/ck.log 2>&1
+          code=$?
+          echo "CK_EXIT=$code" >> $GITHUB_STEP_SUMMARY
+          grep -E "^e: " /tmp/ck.log | head -40 | sed "s/^/::notice::CK /"
+          tail -20 /tmp/ck.log | sed "s/^/::notice::CKTAIL /"
+          exit $code
       - name: Unit tests
-        if: always()
         run: |
+          chmod +x gradlew
           set +e
-          ./gradlew :app:testDebugUnitTest --no-daemon > /tmp/ut.log 2>&1
-          grep -E "^e: |FAILED|BUILD " /tmp/ut.log | head -30 | while IFS= read -r l; do echo "::notice::UT $l"; done
+          bash gradlew :app:testDebugUnitTest --no-daemon > /tmp/ut.log 2>&1
+          code=$?
+          grep -E "^e: |FAILED|BUILD " /tmp/ut.log | head -30 | sed "s/^/::notice::UT /"
+          tail -10 /tmp/ut.log | sed "s/^/::notice::UTTAIL /"
+          exit $code
