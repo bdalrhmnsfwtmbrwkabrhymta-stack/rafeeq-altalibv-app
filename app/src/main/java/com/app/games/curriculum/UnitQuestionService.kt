@@ -62,6 +62,16 @@ class UnitQuestionService(
             count = need + 2,
             avoidPrompts = (used + cached.map { DeterministicQc.normalize(it.prompt) }).toList()
         ).getOrElse { error ->
+            // مفيش شبكة/مفتاح؟ نبني أسئلة حتمية من نطاق الوحدة نفسه عشان الطالب يلعب فورًا.
+            val offline = OfflineScopeQuestions.build(scope, kind, need)
+            if (offline.size >= 3) {
+                store.append(unit.unitId, kind.index, offline)
+                return DeckResult(
+                    items = offline.take(need),
+                    source = Source.CACHED,
+                    message = "أسئلة من نطاق الوحدة (من غير AI)."
+                )
+            }
             return DeckResult(
                 cached.take(need),
                 if (cached.size >= 3) Source.SHORT_CACHE else Source.EMPTY,
