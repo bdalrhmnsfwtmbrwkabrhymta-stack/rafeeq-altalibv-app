@@ -30,6 +30,9 @@
     POST   /read            {room,sender,last_id} → {ok,room,sender,last_id}
     GET    /unread?room=&sender=
                             → {ok,unread,last_id} أو {ok,rooms:[{room,unread,last_id}]}
+    POST   /react           {message_id,sender,emoji} — رياكشن واحد لكل عضو (نفس الإيموجي تاني = إزالة)
+    POST   /forward         {room,sender,sender_name,message_id,client_id}
+    GET    /msgs بيرجّع كمان: attachments[], reactions[], reply_preview, forwarded_preview
 
 التوثيق: هيدر X-Token أو ?token= (ماعدا /health).
 """
@@ -73,6 +76,11 @@ DEFAULT_PAGE = 50
 RATE_COUNT = 50                          # ٥٠ رسالة
 RATE_WINDOW = 60                         # في الدقيقة
 KINDS = ("text", "voice", "file", "image")
+ATTACHMENT_KINDS = ("voice", "file", "image")
+MAX_ATTACHMENTS = 10                     # أقصى عدد مرفقات في رسالة واحدة
+MAX_EMOJI = 64
+REACT_COUNT = 200                        # رياكشنات في الدقيقة لكل عضو
+PREVIEW_LEN = 120
 ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_ID_LEN)
 CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_CLIENT_ID)
 
@@ -164,15 +172,18 @@ _DB_CONN = None
 SCHEMA = (
     """
     CREATE TABLE IF NOT EXISTS messages (
-        id          INTEGER PRIMARY KEY AUTOINCREMENT,
-        room        TEXT    NOT NULL,
-        sender      TEXT    NOT NULL,
-        sender_name TEXT    NOT NULL DEFAULT '',
-        kind        TEXT    NOT NULL DEFAULT 'text',
-        body        TEXT    NOT NULL DEFAULT '',
-        file_path   TEXT,
-        created_at  INTEGER NOT NULL,
-        client_id   TEXT UNIQUE
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        room            TEXT    NOT NULL,
+        sender          TEXT    NOT NULL,
+        sender_name     TEXT    NOT NULL DEFAULT '',
+        kind            TEXT    NOT NULL DEFAULT 'text',
+        body            TEXT    NOT NULL DEFAULT '',
+        file_path       TEXT,
+        created_at      INTEGER NOT NULL,
+        client_id       TEXT UNIQUE,
+        reply_to        INTEGER,
+        forwarded_from  INTEGER,
+        forwarded_room  TEXT
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_messages_room_id ON messages(room, id)",
@@ -186,7 +197,48 @@ SCHEMA = (
         PRIMARY KEY (room, sender)
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS attachments (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        message_id INTEGER NOT NULL,
+        position   INTEGER NOT NULL DEFAULT 0,
+        kind       TEXT    NOT NULL DEFAULT 'file',
+        file_path  TEXT    NOT NULL,
+        thumb_path TEXT,
+        width      INTEGER,
+        height     INTEGER,
+        size       INTEGER,
+        mime       TEXT,
+        duration   INTEGER,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_attachments_message ON attachments(message_id, position)",
+    """
+    CREATE TABLE IF NOT EXISTS reactions (
+        message_id INTEGER NOT NULL,
+        sender     TEXT    NOT NULL,
+        emoji      TEXT    NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (message_id, sender)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_reactions_message ON reactions(message_id)",
 )
+
+# أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
+MIGRATIONS = (
+    ("messages", "reply_to", "INTEGER"),
+    ("messages", "forwarded_from", "INTEGER"),
+    ("messages", "forwarded_room", "TEXT"),
+)
+
+
+def ensure_columns(conn):
+    for table, name, decl in MIGRATIONS:
+        existing = {row["name"] for row in conn.execute("PRAGMA table_info(%s)" % table)}
+        if name not in existing:
+            conn.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, name, decl))
 
 
 def init_chat_db():
@@ -200,6 +252,7 @@ def init_chat_db():
     conn.execute("PRAGMA busy_timeout=8000")
     for statement in SCHEMA:
         conn.execute(statement)
+    ensure_columns(conn)
     _DB_CONN = conn
     return conn
 
@@ -210,8 +263,58 @@ def db():
     return _DB_CONN
 
 
-def message_dict(row):
-    file_path = row["file_path"] or None
+KIND_LABEL = {"voice": "رسالة صوتية", "image": "صورة", "file": "ملف"}
+
+
+def file_url(path):
+    return ("/f/" + urllib.parse.quote(path, safe="/")) if path else None
+
+
+def int_or_none(value):
+    if value in (None, ""):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number < 0 or number > 10 ** 9:
+        return None
+    return number
+
+
+def preview_of(row):
+    body = " ".join((row["body"] or "").split())[:PREVIEW_LEN]
+    if not body:
+        body = KIND_LABEL.get(row["kind"], "")
+    return {
+        "id": row["id"],
+        "sender": row["sender"],
+        "sender_name": row["sender_name"] or "",
+        "kind": row["kind"],
+        "body": body,
+        "has_file": bool(row["file_path"]),
+    }
+
+
+def attachment_dict(row):
+    return {
+        "id": row["id"],
+        "position": row["position"],
+        "kind": row["kind"],
+        "file_path": row["file_path"],
+        "file_url": file_url(row["file_path"]),
+        "thumb_path": row["thumb_path"],
+        "thumb_url": file_url(row["thumb_path"]),
+        "width": row["width"],
+        "height": row["height"],
+        "size": row["size"],
+        "mime": row["mime"],
+        "duration": row["duration"],
+    }
+
+
+def base_message(row):
+    path = row["file_path"] or None
     return {
         "id": row["id"],
         "room": row["room"],
@@ -219,11 +322,119 @@ def message_dict(row):
         "sender_name": row["sender_name"] or "",
         "kind": row["kind"],
         "body": row["body"] or "",
-        "file_path": file_path,
-        "file_url": ("/f/" + urllib.parse.quote(file_path, safe="/")) if file_path else None,
+        "file_path": path,
+        "file_url": file_url(path),
         "created_at": row["created_at"],
         "client_id": row["client_id"],
+        "reply_to": row["reply_to"],
+        "forwarded_from": row["forwarded_from"],
+        "forwarded_room": row["forwarded_room"],
+        "attachments": [],
+        "reactions": [],
+        "reply_preview": None,
+        "forwarded_preview": None,
     }
+
+
+def reactions_for(conn, message_ids, viewer=None):
+    """رياكشنات مجموعة رسايل مجمّعة: {message_id: [{emoji,count,senders,mine}]}."""
+    result = {message_id: [] for message_id in message_ids}
+    if not message_ids:
+        return result
+    marks = ",".join("?" * len(message_ids))
+    grouped = {}
+    for row in conn.execute(
+        "SELECT message_id, sender, emoji FROM reactions WHERE message_id IN (%s)"
+        " ORDER BY created_at, rowid" % marks,
+        tuple(message_ids),
+    ):
+        grouped.setdefault(row["message_id"], {}).setdefault(row["emoji"], []).append(row["sender"])
+    for message_id, emojis in grouped.items():
+        for emoji, senders in emojis.items():
+            result[message_id].append({
+                "emoji": emoji,
+                "count": len(senders),
+                "senders": senders,
+                "mine": bool(viewer and viewer in senders),
+            })
+    return result
+
+
+def enrich(conn, rows, viewer=None):
+    """صفوف الرسايل → dicts كاملة: مرفقات + رياكشنات + معاينة الرد والتحويل."""
+    if not rows:
+        return []
+    messages = [base_message(row) for row in rows]
+    by_id = {row["id"]: message for row, message in zip(rows, messages)}
+    ids = [row["id"] for row in rows]
+    marks = ",".join("?" * len(ids))
+
+    ref_ids = set()
+    for row in rows:
+        if row["reply_to"]:
+            ref_ids.add(row["reply_to"])
+        if row["forwarded_from"]:
+            ref_ids.add(row["forwarded_from"])
+    previews = {}
+    if ref_ids:
+        ref_marks = ",".join("?" * len(ref_ids))
+        for row in conn.execute(
+            "SELECT id, sender, sender_name, kind, body, file_path FROM messages"
+            " WHERE id IN (%s)" % ref_marks,
+            tuple(ref_ids),
+        ):
+            previews[row["id"]] = preview_of(row)
+
+    for row in conn.execute(
+        "SELECT * FROM attachments WHERE message_id IN (%s) ORDER BY message_id, position, id" % marks,
+        tuple(ids),
+    ):
+        by_id[row["message_id"]]["attachments"].append(attachment_dict(row))
+
+    grouped = reactions_for(conn, ids, viewer)
+    for message_id, reactions in grouped.items():
+        by_id[message_id]["reactions"] = reactions
+
+    for row in rows:
+        message = by_id[row["id"]]
+        if row["reply_to"]:
+            message["reply_preview"] = previews.get(row["reply_to"])
+        if row["forwarded_from"]:
+            message["forwarded_preview"] = previews.get(row["forwarded_from"])
+    return messages
+
+
+def build_attachment(index, item, fallback_kind):
+    """(dict, خطأ) — بيتحقق من مرفق واحد ويتأكد إن الملف مرفوع فعلًا."""
+    if not isinstance(item, dict):
+        return None, "كل مرفق لازم يكون object"
+    kind = item.get("kind") or fallback_kind or "file"
+    if kind not in ATTACHMENT_KINDS:
+        return None, "نوع المرفق لازم voice أو file أو image"
+    raw_path = item.get("file_path")
+    relative = safe_rel_path(raw_path if isinstance(raw_path, str) else "")
+    if relative is None:
+        return None, "file_path مرفوض"
+    if not os.path.isfile(os.path.join(DATA_DIR, relative)):
+        return None, "مرفق مش موجود — ارفعه الأول على /f/"
+    thumb_rel = None
+    raw_thumb = item.get("thumb_path")
+    if raw_thumb not in (None, ""):
+        thumb_rel = safe_rel_path(raw_thumb if isinstance(raw_thumb, str) else "")
+        if thumb_rel is None or not os.path.isfile(os.path.join(DATA_DIR, thumb_rel)):
+            return None, "thumb_path مش موجود — ارفعه الأول على /f/"
+    mime = item.get("mime")
+    return {
+        "position": index,
+        "kind": kind,
+        "file_path": relative,
+        "thumb_path": thumb_rel,
+        "width": int_or_none(item.get("width")),
+        "height": int_or_none(item.get("height")),
+        "size": int_or_none(item.get("size")),
+        "mime": (mime[:120] if isinstance(mime, str) else ""),
+        "duration": int_or_none(item.get("duration")),
+    }, None
 
 
 # ---------------- rate limit في الذاكرة ----------------
@@ -231,23 +442,23 @@ _RATE_LOCK = threading.Lock()
 _RATE = {}
 
 
-def rate_check(sender):
-    """بيرجّع (مسموح؟, ثواني الانتظار)."""
+def rate_check(key, limit=RATE_COUNT, window=RATE_WINDOW):
+    """بيرجّع (مسموح؟, ثواني الانتظار) — كل مفتاح ليه عدّاده."""
     now = time.time()
     with _RATE_LOCK:
-        bucket = _RATE.get(sender)
+        bucket = _RATE.get(key)
         if bucket is None:
             bucket = collections.deque()
-            _RATE[sender] = bucket
-        while bucket and now - bucket[0] > RATE_WINDOW:
+            _RATE[key] = bucket
+        while bucket and now - bucket[0] > window:
             bucket.popleft()
-        if len(bucket) >= RATE_COUNT:
-            wait = int(RATE_WINDOW - (now - bucket[0])) + 1
+        if len(bucket) >= limit:
+            wait = int(window - (now - bucket[0])) + 1
             return False, wait
         bucket.append(now)
-        if len(_RATE) > 2000:  # ننضف المرسلين اللي بطّلوا يبعتوا
-            for key in [k for k, v in _RATE.items() if not v]:
-                _RATE.pop(key, None)
+        if len(_RATE) > 2000:  # ننضف المفاتيح اللي بطّلت
+            for stale in [k for k, v in _RATE.items() if not v]:
+                _RATE.pop(stale, None)
         return True, 0
 
 
@@ -377,6 +588,8 @@ class Handler(BaseHTTPRequestHandler):
         if room is None:
             self._reject(400, "room مطلوب (أحرف إنجليزي/أرقام/_ - . : @ وبحد أقصى ٦٤)")
             return
+        viewer = query.get("sender", [""])[0]
+        viewer = self._clean_id(viewer) if viewer else None
         since_id, error = self._int_param(query, "since_id", 0)
         if error:
             self._reject(400, error)
@@ -389,10 +602,7 @@ class Handler(BaseHTTPRequestHandler):
         if error:
             self._reject(400, error)
             return
-        if limit < 1:
-            limit = 1
-        if limit > MAX_PAGE:
-            limit = MAX_PAGE
+        limit = max(1, min(limit, MAX_PAGE))
 
         with _DB_LOCK:
             conn = db()
@@ -406,11 +616,11 @@ class Handler(BaseHTTPRequestHandler):
                     "SELECT * FROM messages WHERE room = ? AND id > ? ORDER BY id ASC LIMIT ?",
                     (room, since_id, limit + 1),
                 ).fetchall()
-        has_more = len(rows) > limit
-        rows = rows[:limit]
-        if before_id is not None:
-            rows = list(reversed(rows))
-        messages = [message_dict(row) for row in rows]
+            has_more = len(rows) > limit
+            rows = rows[:limit]
+            if before_id is not None:
+                rows = list(reversed(rows))
+            messages = enrich(conn, rows, viewer)
         last_id = messages[-1]["id"] if messages else since_id
         human_json(self, {
             "ok": True,
@@ -435,13 +645,15 @@ class Handler(BaseHTTPRequestHandler):
                 ORDER BY m.id DESC
                 """
             ).fetchall()
+            messages = enrich(conn, rows)
         rooms = []
-        for row in rows:
+        for row, message in zip(rows, messages):
             rooms.append({
                 "room": row["room"],
                 "count": row["msg_count"],
                 "last_id": row["id"],
-                "last": message_dict(row),
+                "preview": preview_of(row),
+                "last": message,
             })
         human_json(self, {"ok": True, "rooms": rooms, "count": len(rooms)})
 
@@ -531,6 +743,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/msg":
             self.handle_msg(query)
             return
+        if path == "/react":
+            self.handle_react(query)
+            return
+        if path == "/forward":
+            self.handle_forward(query)
+            return
         if path == "/read":
             self.handle_read(query)
             return
@@ -557,7 +775,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         sender_name = " ".join(sender_name.split())[:MAX_SENDER_NAME]
 
-        kind = (data.get("kind") or "text").strip().lower() if isinstance(data.get("kind") or "text", str) else ""
+        raw_kind = data.get("kind") or "text"
+        kind = raw_kind.strip().lower() if isinstance(raw_kind, str) else ""
         if kind not in KINDS:
             self._reject(400, "kind لازم يكون واحد من: " + ", ".join(KINDS))
             return
@@ -569,27 +788,61 @@ class Handler(BaseHTTPRequestHandler):
         if len(body) > MAX_TEXT:
             self._reject(400, "الرسالة أطول من %d حرف" % MAX_TEXT)
             return
-        if kind == "text" and not body.strip():
-            self._reject(400, "الرسالة النصية فاضية")
+
+        reply_to = data.get("reply_to")
+        if reply_to in (None, "", 0, "0"):
+            reply_to = None
+        else:
+            reply_to = int_or_none(reply_to)
+            if not reply_to:
+                self._reject(400, "reply_to لازم يكون رقم رسالة صحيح")
+                return
+
+        raw_attachments = data.get("attachments")
+        if raw_attachments in (None, ""):
+            raw_attachments = []
+        if not isinstance(raw_attachments, list):
+            self._reject(400, "attachments لازم قايمة")
+            return
+        if len(raw_attachments) > MAX_ATTACHMENTS:
+            self._reject(400, "أقصى %d مرفقات في الرسالة" % MAX_ATTACHMENTS)
             return
 
+        attachments = []
+        for index, item in enumerate(raw_attachments):
+            attachment, error = build_attachment(index, item, kind)
+            if error:
+                self._reject(400, error)
+                return
+            attachments.append(attachment)
+
+        # الطريقة القديمة (ملف واحد على مستوى الرسالة) لسه شغالة
         file_path = data.get("file_path")
-        if file_path not in (None, ""):
-            if not isinstance(file_path, str):
-                self._reject(400, "file_path لازم نص")
+        if not attachments and file_path not in (None, ""):
+            attachment, error = build_attachment(0, {
+                "kind": kind if kind in ATTACHMENT_KINDS else "file",
+                "file_path": file_path,
+                "thumb_path": data.get("thumb_path"),
+                "width": data.get("width"),
+                "height": data.get("height"),
+                "duration": data.get("duration"),
+                "mime": data.get("mime"),
+                "size": data.get("size"),
+            }, kind)
+            if error:
+                self._reject(400, error)
                 return
-            relative = safe_rel_path(file_path)
-            if relative is None:
-                self._reject(400, "file_path مرفوض")
-                return
-            if not os.path.isfile(os.path.join(DATA_DIR, relative)):
-                self._reject(400, "الملف مش موجود — ارفعه الأول على /f/")
-                return
-            file_path = relative
-        else:
-            file_path = None
-        if kind != "text" and file_path is None:
-            self._reject(400, "الرسايل من نوع %s لازم يكون معاها file_path" % kind)
+            attachments.append(attachment)
+
+        if attachments:
+            kinds = {item["kind"] for item in attachments}
+            if kind not in ATTACHMENT_KINDS:
+                kind = attachments[0]["kind"] if len(kinds) == 1 else "file"
+        elif kind != "text":
+            self._reject(400, "الرسايل من نوع %s لازم يكون معاها ملف" % kind)
+            return
+        if kind == "text" and not body.strip():
+            self._reject(400, "الرسالة النصية فاضية")
             return
 
         client_id = data.get("client_id")
@@ -601,7 +854,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             client_id = client_id.strip()
 
-        allowed, wait = rate_check(sender)
+        allowed, wait = rate_check("msg:" + sender)
         if not allowed:
             self._reject(
                 429,
@@ -613,42 +866,231 @@ class Handler(BaseHTTPRequestHandler):
 
         created_at = int(time.time() * 1000)  # مللي ثانية
         duplicate = False
+        primary_path = attachments[0]["file_path"] if attachments else None
         with _DB_LOCK:
             conn = db()
+            if reply_to is not None:
+                parent = conn.execute(
+                    "SELECT id, room FROM messages WHERE id = ?", (reply_to,)
+                ).fetchone()
+                if parent is None:
+                    self._reject(400, "الرسالة المردود عليها مش موجودة")
+                    return
+                if parent["room"] != room:
+                    self._reject(400, "الرد لازم يكون على رسالة في نفس الغرفة")
+                    return
             try:
+                conn.execute("BEGIN IMMEDIATE")
                 cursor = conn.execute(
                     """
                     INSERT INTO messages
-                        (room, sender, sender_name, kind, body, file_path, created_at, client_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (room, sender, sender_name, kind, body, file_path, created_at,
+                         client_id, reply_to, forwarded_from, forwarded_room)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)
                     """,
-                    (room, sender, sender_name, kind, body, file_path, created_at, client_id),
+                    (room, sender, sender_name, kind, body, primary_path, created_at,
+                     client_id, reply_to),
                 )
                 new_id = cursor.lastrowid
+                for item in attachments:
+                    conn.execute(
+                        """
+                        INSERT INTO attachments
+                            (message_id, position, kind, file_path, thumb_path, width,
+                             height, size, mime, duration, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (new_id, item["position"], item["kind"], item["file_path"],
+                         item["thumb_path"], item["width"], item["height"], item["size"],
+                         item["mime"], item["duration"], created_at),
+                    )
+                conn.execute("COMMIT")
             except sqlite3.IntegrityError:
-                if client_id is None:
-                    self._reject(500, "فشل حفظ الرسالة")
-                    return
+                conn.execute("ROLLBACK")
                 existing = conn.execute(
                     "SELECT * FROM messages WHERE client_id = ?", (client_id,)
-                ).fetchone()
+                ).fetchone() if client_id else None
                 if existing is None:
                     self._reject(500, "فشل حفظ الرسالة")
                     return
                 duplicate = True
                 new_id = existing["id"]
                 created_at = existing["created_at"]
+            except Exception as error:  # noqa: BLE001
+                conn.execute("ROLLBACK")
+                LOG.warning("حفظ الرسالة فشل: %s", error)
+                self._reject(500, "فشل حفظ الرسالة")
+                return
             row = conn.execute("SELECT * FROM messages WHERE id = ?", (new_id,)).fetchone()
+            message = enrich(conn, [row])[0] if row else None
 
         if not duplicate:
-            LOG.info("رسالة %d في %s من %s (%s)", new_id, room, sender, kind)
+            LOG.info("رسالة %d في %s من %s (%s، %d مرفق)",
+                     new_id, room, sender, kind, len(attachments))
         human_json(self, {
             "ok": True,
             "id": new_id,
             "created_at": created_at,
             "duplicate": duplicate,
-            "message": message_dict(row) if row else None,
+            "message": message,
         })
+
+    def handle_react(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        sender = self._clean_id(data.get("sender"))
+        if sender is None:
+            self._reject(400, "sender مطلوب")
+            return
+        message_id = int_or_none(data.get("message_id"))
+        if not message_id:
+            self._reject(400, "message_id لازم يكون رقم رسالة صحيح")
+            return
+        emoji = data.get("emoji")
+        if emoji is None:
+            emoji = ""
+        if not isinstance(emoji, str):
+            self._reject(400, "emoji لازم نص")
+            return
+        emoji = emoji.strip()
+        if len(emoji) > MAX_EMOJI:
+            self._reject(400, "الإيموجي طويل أوي")
+            return
+        if any(ord(char) < 32 for char in emoji):
+            self._reject(400, "الإيموجي فيه حروف غير مسموحة")
+            return
+
+        allowed, wait = rate_check("react:" + sender, REACT_COUNT)
+        if not allowed:
+            self._reject(429, "رياكشنات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        with _DB_LOCK:
+            conn = db()
+            if conn.execute("SELECT 1 FROM messages WHERE id = ?", (message_id,)).fetchone() is None:
+                self._reject(404, "الرسالة مش موجودة")
+                return
+            existing = conn.execute(
+                "SELECT emoji FROM reactions WHERE message_id = ? AND sender = ?",
+                (message_id, sender),
+            ).fetchone()
+            removed = False
+            if not emoji or (existing and existing["emoji"] == emoji):
+                conn.execute(
+                    "DELETE FROM reactions WHERE message_id = ? AND sender = ?",
+                    (message_id, sender),
+                )
+                removed = True
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO reactions (message_id, sender, emoji, created_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(message_id, sender) DO UPDATE SET
+                        emoji = excluded.emoji, created_at = excluded.created_at
+                    """,
+                    (message_id, sender, emoji, int(time.time() * 1000)),
+                )
+            reactions = reactions_for(conn, [message_id], sender)[message_id]
+
+        human_json(self, {
+            "ok": True,
+            "message_id": message_id,
+            "removed": removed,
+            "my_reaction": None if removed else emoji,
+            "reactions": reactions,
+        })
+
+    def handle_forward(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        room = self._clean_id(data.get("room"))
+        sender = self._clean_id(data.get("sender"))
+        if room is None or sender is None:
+            self._reject(400, "room و sender مطلوبين")
+            return
+        sender_name = data.get("sender_name") or ""
+        if not isinstance(sender_name, str):
+            self._reject(400, "sender_name لازم نص")
+            return
+        sender_name = " ".join(sender_name.split())[:MAX_SENDER_NAME]
+        message_id = int_or_none(data.get("message_id"))
+        if not message_id:
+            self._reject(400, "message_id لازم يكون رقم رسالة صحيح")
+            return
+        client_id = data.get("client_id")
+        if client_id in (None, ""):
+            client_id = None
+        elif not isinstance(client_id, str) or not CLIENT_ID_RE.match(client_id.strip()):
+            self._reject(400, "client_id غير صالح")
+            return
+        else:
+            client_id = client_id.strip()
+
+        allowed, wait = rate_check("msg:" + sender)
+        if not allowed:
+            self._reject(429, "بعّتت كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        created_at = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            source = conn.execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+            if source is None:
+                self._reject(404, "الرسالة الأصلية مش موجودة")
+                return
+            if client_id:
+                existing = conn.execute(
+                    "SELECT * FROM messages WHERE client_id = ?", (client_id,)
+                ).fetchone()
+                if existing is not None:
+                    message = enrich(conn, [existing])[0]
+                    human_json(self, {"ok": True, "id": existing["id"],
+                                      "created_at": existing["created_at"],
+                                      "duplicate": True, "message": message})
+                    return
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                cursor = conn.execute(
+                    """
+                    INSERT INTO messages
+                        (room, sender, sender_name, kind, body, file_path, created_at,
+                         client_id, reply_to, forwarded_from, forwarded_room)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+                    """,
+                    (room, sender, sender_name, source["kind"], source["body"],
+                     source["file_path"], created_at, client_id, source["id"], source["room"]),
+                )
+                new_id = cursor.lastrowid
+                conn.execute(
+                    """
+                    INSERT INTO attachments
+                        (message_id, position, kind, file_path, thumb_path, width, height,
+                         size, mime, duration, created_at)
+                    SELECT ?, position, kind, file_path, thumb_path, width, height,
+                           size, mime, duration, ?
+                    FROM attachments WHERE message_id = ? ORDER BY position, id
+                    """,
+                    (new_id, created_at, source["id"]),
+                )
+                conn.execute("COMMIT")
+            except Exception as error:  # noqa: BLE001
+                conn.execute("ROLLBACK")
+                LOG.warning("تحويل فشل: %s", error)
+                self._reject(500, "التحويل فشل")
+                return
+            row = conn.execute("SELECT * FROM messages WHERE id = ?", (new_id,)).fetchone()
+            message = enrich(conn, [row])[0]
+
+        LOG.info("تحويل %d → %d في %s", message_id, new_id, room)
+        human_json(self, {"ok": True, "id": new_id, "created_at": created_at,
+                          "duplicate": False, "message": message})
 
     def handle_read(self, query):
         data, error = self._read_json()
