@@ -51,7 +51,8 @@ data class GamesHubUiState(
     val unitGradeTitle: String = "",
     val stageIndex: Int = 1,
     val unitPathVisible: Boolean = false,
-    val questionSourceNote: String? = null
+    val questionSourceNote: String? = null,
+    val showGradePicker: Boolean = false
 )
 
 class GamesHubViewModel(application: Application) : AndroidViewModel(application) {
@@ -442,12 +443,47 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** يفتح أول وحدة متاحة في الخريطة (مدخل سريع لمسار الوحدة). */
+    /** يفتح أول وحدة في صف الطالب نفسه — لو الصف مش معروف بنعرض اختيار الصف بدل التخمين. */
     fun openFirstUnitPath() {
-        val unit = curriculumRepository.grades().asSequence()
-            .flatMap { g -> curriculumRepository.subjects(g.id).asSequence().flatMap { s -> curriculumRepository.units(g.id, s.id).asSequence() } }
-            .firstOrNull()
+        val gradeId = curriculumGradeIdFor(_uiState.value.selectedGrade)
+        val unit = firstUnitIn(gradeId)
+        if (unit != null) {
+            openUnitPath(unit.unitId)
+        } else {
+            _uiState.update { it.copy(showGradePicker = true) }
+        }
+    }
+
+    fun curriculumGrades(): List<com.app.games.curriculum.GradeNode> = curriculumRepository.grades()
+
+    fun openUnitPathForGrade(gradeId: String) {
+        val unit = firstUnitIn(gradeId)
+        _uiState.update { current ->
+            current.copy(
+                showGradePicker = unit == null,
+                statusBannerMessage = if (unit == null) "محتوى الصف ده لسه بيتجهز — جرّب صف تاني." else current.statusBannerMessage
+            )
+        }
         if (unit != null) openUnitPath(unit.unitId)
+    }
+
+    fun dismissGradePicker() {
+        _uiState.update { it.copy(showGradePicker = false) }
+    }
+
+    private fun firstUnitIn(gradeId: String) =
+        curriculumRepository.subjects(gradeId).asSequence()
+            .flatMap { s -> curriculumRepository.units(gradeId, s.id).asSequence() }
+            .firstOrNull()
+
+    /** صف الطالب في البروفايل ← معرّف الصف في خريطة المنهج. */
+    private fun curriculumGradeIdFor(grade: HighSchoolGrade): String = when (grade) {
+        HighSchoolGrade.PREP_1 -> "prep1"
+        HighSchoolGrade.PREP_2 -> "prep2"
+        HighSchoolGrade.PREP_3 -> "prep3"
+        HighSchoolGrade.GRADE_1 -> "sec1"
+        HighSchoolGrade.GRADE_2 -> "sec2"
+        HighSchoolGrade.GRADE_3 -> "sec3"
     }
 
     /** يفتح شاشة مسار الوحدة. */

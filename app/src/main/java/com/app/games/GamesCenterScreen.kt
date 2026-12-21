@@ -162,6 +162,48 @@ fun GamesCenterScreen(
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        if (uiState.showGradePicker) {
+            val gradeChoices = remember { viewModel.curriculumGrades() }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { viewModel.dismissGradePicker() },
+                title = {
+                    Text(
+                        text = "اختار صفك",
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                },
+                text = {
+                    Column {
+                        Text(
+                            text = "مسار الوحدة بيبدأ من كتاب صفك. اختار الصف عشان الأسئلة تطلع منه.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF475569)
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        gradeChoices.forEach { grade ->
+                            androidx.compose.material3.TextButton(
+                                onClick = { viewModel.openUnitPathForGrade(grade.id) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = grade.title,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { viewModel.dismissGradePicker() }) {
+                        Text("إلغاء")
+                    }
+                }
+            )
+        }
         Scaffold(
             containerColor = HubCanvasBg,
             topBar = {
@@ -360,10 +402,11 @@ private fun GamesCenterTopBar(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "مركز الألعاب التعليمية",
-                    fontSize = 19.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color(0xFF0F172A),
-                    maxLines = 1,
+                    maxLines = 2,
+                    lineHeight = 21.sp,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -522,7 +565,8 @@ private fun GamesHomeTabContent(
     val activeStageSpec = StageThemeEngine.stageFor(uiState.selectedStageNumber)
 
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
+        // مساحة سفلية كفاية إن الزرار العائم «مسار الوحدة» ما يغطّيش آخر الكروت
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
