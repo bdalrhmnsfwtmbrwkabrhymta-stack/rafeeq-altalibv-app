@@ -178,6 +178,14 @@ class MahamiFunctionalTest {
             else "FAIL bag.persisted items_in_state=$persisted size=${stateFile.length()}"
         )
 
+        // ---------- 8) تنظيف عادات التجربة عشان صور التسليم تبان زي المرجع ----------
+        runCatching {
+            db.habitDao().getAllHabitsList()
+                .filter { it.title.startsWith("عادة تجربة") || it.title.startsWith("تنبيه تجربة") }
+                .forEach { db.habitDao().deleteHabit(it) }
+        }
+        report("CLEAN habits_left=" + db.habitDao().getAllHabitsList().size)
+
         report("OPEN_TASK_ID=$openId OPEN_TASK_TITLE=$openTitle")
         report("HABIT_ID=$habitId HABIT_TITLE=$habitTitle")
         report("ALARM_TITLE=$alarmHabitTitle ALARM_TIME=$reminder")
