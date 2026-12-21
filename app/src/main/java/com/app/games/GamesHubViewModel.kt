@@ -50,7 +50,8 @@ data class GamesHubUiState(
     val unitSubjectTitle: String = "",
     val unitGradeTitle: String = "",
     val stageIndex: Int = 1,
-    val unitPathVisible: Boolean = false
+    val unitPathVisible: Boolean = false,
+    val questionSourceNote: String? = null
 )
 
 class GamesHubViewModel(application: Application) : AndroidViewModel(application) {
@@ -484,6 +485,10 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 }
                 return@launch
             }
+            android.util.Log.i(
+                "GamesQuestions",
+                "deck unit=${unit.unitId} stage=$stageIndex source=${deck.source} items=${questions.size}"
+            )
             questionService.markPlayed(unit, deck.items)
             _uiState.update {
                 it.copy(
@@ -494,6 +499,8 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                     unitGradeTitle = unit.gradeTitle,
                     stageIndex = stageIndex,
                     unitPathVisible = false,
+                    questionSourceNote = if (deck.source == com.app.games.curriculum.UnitQuestionService.Source.OFFLINE)
+                        "أسئلة من نطاق الوحدة (بدون إنترنت)" else null,
                     activeRunStageNumber = stageIndex,
                     activeRunSessionId = it.activeRunSessionId + 1,
                     activeRunQuestions = questions

@@ -39,6 +39,7 @@ fun GamesHubNavigation(
                 runSessionId = uiState.activeRunSessionId,
                 isEndlessMode = uiState.isEndlessMode,
                 questions = uiState.activeRunQuestions,
+                sourceNote = uiState.questionSourceNote,
                 shopState = shopState,
                 onQuestionShown = gamesViewModel::markQuestionAsked,
                 onRunFinished = { stage, victory, trackCoins, score, correct, wrong, maxCombo ->

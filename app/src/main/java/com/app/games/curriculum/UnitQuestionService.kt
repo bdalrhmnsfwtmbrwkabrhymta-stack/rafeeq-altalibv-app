@@ -11,7 +11,7 @@ class UnitQuestionService(
     private val verifier: QuestionVerifier = QuestionVerifier()
 ) {
 
-    enum class Source { CACHED, GENERATED, SHORT_CACHE, EMPTY }
+    enum class Source { CACHED, GENERATED, SHORT_CACHE, EMPTY, OFFLINE }
 
     data class DeckResult(
         val items: List<PackItem>,
@@ -68,7 +68,7 @@ class UnitQuestionService(
                 store.append(unit.unitId, kind.index, offline)
                 return DeckResult(
                     items = offline.take(need),
-                    source = Source.CACHED,
+                    source = Source.OFFLINE,
                     message = "أسئلة من نطاق الوحدة (من غير AI)."
                 )
             }

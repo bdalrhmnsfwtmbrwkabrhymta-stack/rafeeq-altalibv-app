@@ -82,6 +82,12 @@ def main():
         labels()
     else:
         log("مالقيتش خانة كتابة فهيم")
+    # ٤) دليل مسار الأسئلة: AI ولا احتياطي
+    questions_log = sh("adb logcat -d -s GamesQuestions", timeout=90)
+    with open(os.path.join(args.out, "games_questions_log.txt"), "w", encoding="utf-8") as handle:
+        handle.write(questions_log or "")
+    tail = questions_log.strip().splitlines()[-1] if questions_log.strip() else "فاضي"
+    log("لوج مسار الأسئلة: " + tail)
     log("خلص مشي الألعاب")
 
 

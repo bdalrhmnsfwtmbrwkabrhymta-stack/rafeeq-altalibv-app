@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      GAMES_PREVIEW_CODE: '3'
+      GAMES_PREVIEW_CODE: '4'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,3 +65,4 @@ jobs:
             || echo "release exists"
           if ls walk-games-output/*.png >/dev/null 2>&1; then gh release upload "$TAG" walk-games-output/*.png --repo "$GITHUB_REPOSITORY" --clobber; fi
           gh release upload "$TAG" walk-games-output/walk_games.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-games-output/games_questions_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true

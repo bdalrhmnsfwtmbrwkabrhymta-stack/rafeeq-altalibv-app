@@ -128,6 +128,7 @@ fun StudyRunnerGameScreen(
     runSessionId: Long = 0L,
     isEndlessMode: Boolean = true,
     questions: List<GameQuestion>,
+    sourceNote: String? = null,
     shopState: GameShopState,
     onQuestionShown: (String) -> Unit,
     onRunFinished: suspend (
@@ -1541,6 +1542,17 @@ fun StudyRunnerGameScreen(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                if (!sourceNote.isNullOrBlank()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = sourceNote,
+                                        color = Color(0xFFBFDBFE),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
