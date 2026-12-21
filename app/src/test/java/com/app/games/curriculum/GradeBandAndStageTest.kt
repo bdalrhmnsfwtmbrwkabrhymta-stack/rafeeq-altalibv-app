@@ -9,13 +9,13 @@ class GradeBandAndStageTest {
 
     @Test
     fun `prep grades map to prep band`() {
-        assertEquals(GradeBand.PREP, GradeBands.forGrade("prep1"))
-        assertEquals(GradeBand.PREP, GradeBands.forGrade("prep3"))
+        assertEquals(GradeBand.PREP, GradeBand.forGrade("prep1"))
+        assertEquals(GradeBand.PREP, GradeBand.forGrade("prep3"))
     }
 
     @Test
     fun `secondary grades map to sec band`() {
-        assertEquals(GradeBand.SEC, GradeBands.forGrade("sec2"))
+        assertEquals(GradeBand.SEC, GradeBand.forGrade("sec2"))
     }
 
     @Test

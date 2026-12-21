@@ -43,7 +43,7 @@ data class UnitProgress(
             correct: Int,
             wrong: Int,
             score: Int,
-            skills: Map<String, Boolean>,
+            skills: Map<String, Boolean> = emptyMap(),
             now: Long = System.currentTimeMillis()
         ): UnitProgress {
             val earned = starsForRun(victory, wrong)
