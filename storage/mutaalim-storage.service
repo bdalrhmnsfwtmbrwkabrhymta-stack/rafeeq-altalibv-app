@@ -1,0 +1,20 @@
+[Unit]
+Description=Rafiq storage server (متعلم — تخزين الملفات)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=USER
+Group=USER
+WorkingDirectory=/home/USER/rafiq-server
+ExecStart=/usr/bin/python3 /home/USER/rafiq-server/server.py
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=3
+# الجهاز ٤ جيجا: نحدد الرام برفق ونمنع الانفجار
+MemoryMax=512M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
