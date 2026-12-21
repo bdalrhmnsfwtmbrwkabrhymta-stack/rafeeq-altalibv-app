@@ -128,25 +128,53 @@ class UnitQuestionService(
 
     /**
      * كيس أوفلاين مباشر — بيتنفّذ متزامن وبدون أي شبكة.
-     * الترتيب: نطاق الوحدة ← بنك المادة لنفس الصف ← رسالة صريحة لو مفيش محتوى.
+     * الترتيب: نطاق الوحدة ← نص الوحدة (لو كامل) ← بنك المادة لنفس الصف.
+     * الهدف ٨–١٠ أسئلة فريدة، والتكرار آخر حل وبعد خلط.
      */
     fun offlineDeck(unit: UnitRef, kind: StageKind): DeckResult {
         val scope = runCatching { repository.scope(unit.unitId) }.getOrNull()
-        val fromScope = if (scope != null) OfflineScopeQuestions.build(scope, kind, kind.questionCount) else emptyList()
-        if (fromScope.size >= 3) {
-            return DeckResult(
-                items = fromScope.take(kind.questionCount),
-                source = Source.OFFLINE,
-                message = "أسئلة من نطاق الوحدة (بدون إنترنت)"
-            )
+        val target = maxOf(kind.questionCount + 2, 10)
+        val fromScope = if (scope != null) OfflineScopeQuestions.build(scope, kind, target) else emptyList()
+        val fromText = if (scope != null && scope.textExcerpt.isNotBlank()) {
+            val raw = OfflineTextQuestions.build(scope, kind, target)
+            val band = GradeBand.forGrade(unit.gradeId, unit.subjectId)
+            DeterministicQc.filterBatch(
+                items = raw,
+                band = band,
+                scopeRefs = scope.refs(),
+                seenPrompts = emptySet(),
+                subjectId = unit.subjectId
+            ).first
+        } else {
+            emptyList()
         }
-        val fromBank = bankItemsFor(unit, kind)
-        if (fromBank.size >= 3) {
-            return DeckResult(
-                items = fromBank.take(kind.questionCount),
-                source = Source.OFFLINE,
-                message = "أسئلة من بنك ${unit.subjectTitle.ifBlank { "المادة" }} (بدون إنترنت)"
-            )
+        val fromBank = bankItemsFor(unit, kind, target)
+
+        val merged = (fromScope + fromText + fromBank)
+            .distinctBy { DeterministicQc.normalize(it.prompt) }
+
+        val sources = buildList {
+            if (fromScope.isNotEmpty()) add("نطاق الوحدة")
+            if (fromText.isNotEmpty()) add("نص الوحدة")
+            if (fromBank.isNotEmpty()) add("بنك المادة")
+        }
+        val note = when {
+            sources.isEmpty() -> ""
+            sources.size == 1 && sources.first() == "بنك المادة" -> "أسئلة من بنك ${unit.subjectTitle.ifBlank { "المادة" }} (بدون إنترنت)"
+            sources.size == 1 && sources.first() == "نطاق الوحدة" -> "أسئلة من نطاق الوحدة (بدون إنترنت)"
+            else -> "أسئلة من نطاق الوحدة وبنك المادة"
+        }
+
+        if (merged.size >= 3) {
+            val items = if (merged.size >= target) {
+                merged.shuffled().take(target)
+            } else {
+                // تكرار آخر حل: بعد خلط الترتيب عشان ميجيش سؤال ورا نفسه
+                val padded = merged.toMutableList()
+                while (padded.size < target) padded += merged.shuffled()
+                padded.shuffled().take(target)
+            }
+            return DeckResult(items = items, source = Source.OFFLINE, message = note)
         }
         return DeckResult(
             items = emptyList(),
@@ -156,14 +184,14 @@ class UnitQuestionService(
     }
 
     /** أسئلة من بنك المادة المدمج لنفس الصف (بدون أي شبكة). */
-    private fun bankItemsFor(unit: UnitRef, kind: StageKind): List<PackItem> {
+    private fun bankItemsFor(unit: UnitRef, kind: StageKind, target: Int = 10): List<PackItem> {
         val grade = highSchoolGradeOf(unit.gradeId) ?: return emptyList()
         val subject = HighSchoolSubject.entries.firstOrNull { it.name.equals(unit.subjectId, ignoreCase = true) }
             ?: return emptyList()
         if (!HighSchoolCurriculumBank.hasVerifiedContent(grade, subject)) return emptyList()
         val questions = HighSchoolCurriculumBank.getOfflineQuestions(grade, subject, unit.unitId)
         if (questions.size < 3) return emptyList()
-        return questions.take(kind.questionCount + 2).mapIndexed { index, q ->
+        return questions.take(target).mapIndexed { index, q ->
             PackItem(
                 id = "bank-${unit.unitId}-${kind.index}-$index",
                 prompt = q.prompt,
