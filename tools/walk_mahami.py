@@ -248,6 +248,26 @@ def main():
     else:
         log("مالقيتش مدخل عاداتي")
 
+    # 4أ) شيت إضافة مهمة
+    plus = None
+    for node in nodes(dump_xml()):
+        if node["label"].strip() == "+" and node["cy"] > 1400:
+            plus = node
+            break
+    if plus:
+        tap(plus["cx"], plus["cy"])
+        time.sleep(2.0)
+        log("شيت إضافة مهمة: " + shot(args.out, "A01_add_sheet"))
+        log_labels(log)
+        details = find(dump_xml(), "تفاصيل")
+        if details:
+            tap(details["cx"], details["cy"])
+            time.sleep(1.4)
+            log("شيت الإضافة بتفاصيل: " + shot(args.out, "A02_add_sheet_details"))
+        back()
+    else:
+        log("مالقيتش زرار + في مهامي")
+
     # 4ب) «اكتب بالعامية»: من زرار ✨ في مهامي
     sparkle = find(dump_xml(), "✨")
     if sparkle:

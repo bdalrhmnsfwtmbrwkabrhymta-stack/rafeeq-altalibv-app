@@ -612,7 +612,7 @@ fun MahamiQuickAddScreen(
 }
 
 /** بيسجل النتيجة فعليًا: عادة (مع تنبيه حقيقي) لو فيها تكرار، أو مهمة عادية. */
-fun saveDraft(viewModel: MainViewModel, context: android.content.Context, d: QuickDraft) {
+suspend fun saveDraft(viewModel: MainViewModel, context: android.content.Context, d: QuickDraft) {
     if (d.isHabit) {
         val days = if (d.repeatDays.isEmpty()) (1..7).toList() else d.repeatDays
         val timeText = if (d.hasTime) d.timeLabel() else ""

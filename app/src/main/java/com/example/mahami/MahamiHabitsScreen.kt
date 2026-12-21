@@ -380,7 +380,9 @@ private fun HabitPresetCard(preset: HabitPreset, modifier: Modifier = Modifier, 
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = MahamiColors.TextPrimary,
-            maxLines = 2
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -388,7 +390,9 @@ private fun HabitPresetCard(preset: HabitPreset, modifier: Modifier = Modifier, 
             fontFamily = AlexandriaFontFamily,
             fontSize = 11.sp,
             color = MahamiColors.TextMuted,
-            maxLines = 3
+            maxLines = 3,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

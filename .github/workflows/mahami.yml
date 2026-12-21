@@ -132,6 +132,11 @@ jobs:
             sleep 170 || true
             adb logcat -d | grep -a "HabitReminderReceiver" | tail -20 > walk-mahami-output/alarm_log.txt || true
             adb shell dumpsys notification --noredact | grep -a -B2 -A6 "تنبيه تجربة" > walk-mahami-output/alarm_notification.txt || true
+            adb logcat -d | grep -a "TaskReminderReceiver" | tail -20 > walk-mahami-output/task_alarm_log.txt || true
+            adb shell dumpsys notification --noredact | grep -a -B2 -A6 "فاكر مهمتك" > walk-mahami-output/task_alarm_notification.txt || true
+            echo "::notice::task alarm log lines=$(wc -l < walk-mahami-output/task_alarm_log.txt) task notif lines=$(wc -l < walk-mahami-output/task_alarm_notification.txt)" || true
+            tail -6 walk-mahami-output/task_alarm_log.txt | sed "s/^/::notice::TAL /" || true
+            head -12 walk-mahami-output/task_alarm_notification.txt | sed "s/^/::notice::TAN /" || true
             echo "::notice::alarm log lines=$(wc -l < walk-mahami-output/alarm_log.txt) notif lines=$(wc -l < walk-mahami-output/alarm_notification.txt)" || true
             tail -12 walk-mahami-output/alarm_log.txt | sed "s/^/::notice::AL /" || true
             head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /" || true
@@ -157,3 +162,5 @@ jobs:
           gh release upload "$TAG" walk-mahami-output/instr_report.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/task_alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/task_alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true

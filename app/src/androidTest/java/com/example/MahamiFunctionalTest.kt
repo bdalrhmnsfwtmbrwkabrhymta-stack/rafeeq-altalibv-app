@@ -272,6 +272,25 @@ class MahamiFunctionalTest {
         } ?: false
         report(if (alarmSaved) "PASS quick.alarmConfigSaved" else "FAIL quick.alarmConfigSaved")
 
+        // ---------- تنبيه مهمة واحدة (مش عادة): بعد دقيقتين ----------
+        val stamp = SimpleDateFormat("HHmmss", Locale.US).format(Date())
+        val taskAlarmTitle = "تنبيه مهمة تجربة $stamp"
+        val fireAt = System.currentTimeMillis() + 2 * 60_000L
+        val taskAlarmId = db.taskDao().insertTask(
+            TaskEntity(title = taskAlarmTitle, tag = "شخصي", dueDateMillis = fireAt)
+        )
+        runCatching {
+            com.example.domain.tasks.TaskReminderScheduler.schedule(
+                context = context,
+                taskId = taskAlarmId,
+                title = taskAlarmTitle,
+                desc = "اختبار تنبيه المهمة",
+                triggerAtMillis = fireAt
+            )
+        }.onFailure { report("FAIL task.alarmScheduled: ${it.message}") }
+        report("PASS task.alarmScheduled id=$taskAlarmId title=$taskAlarmTitle")
+        report("TASK_ALARM_TITLE=$taskAlarmTitle")
+
         // ---------- تنظيف: نشيل اللي التست ضافه ----------
         runCatching {
             habit?.let { db.habitDao().deleteHabit(it) }

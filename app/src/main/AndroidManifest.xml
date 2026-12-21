@@ -152,6 +152,15 @@
         </receiver>
 
         <receiver
+            android:name=".domain.tasks.TaskReminderReceiver"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="com.example.ACTION_TASK_REMINDER" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".domain.prayer.BootReceiver"
             android:directBootAware="true"
             android:exported="true"

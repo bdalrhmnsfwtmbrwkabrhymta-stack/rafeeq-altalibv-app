@@ -27,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,8 +40,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.database.TaskEntity
+import com.example.domain.tasks.TaskReminderScheduler
 import com.example.ui.MainViewModel
 import com.example.ui.theme.AlexandriaFontFamily
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 private val TABS = listOf("النهارده", "الأسبوع", "متأخر", "الكل")
@@ -55,6 +60,7 @@ fun MahamiTasksScreen(
     onOpenQuickAdd: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val tasks by viewModel.tasks.collectAsState()
     var tab by remember { mutableStateOf(0) }
     var lists by remember { mutableStateOf(MahamiStore.lists(context)) }
@@ -267,18 +273,35 @@ fun MahamiTasksScreen(
                 lists = lists,
                 initialList = selectedList ?: lists.firstOrNull()?.name ?: "مذاكرة",
                 onDismiss = { showAdd = false },
-                onSave = { title, description, listName, dueMillis, priority, repeat ->
-                    viewModel.addTask(
-                        title = title,
-                        description = description,
-                        dueDateMillis = dueMillis,
-                        priority = priority,
-                        tag = listName,
-                        isRecurring = repeat != "NONE",
-                        recurrenceFrequency = repeat
-                    )
+                onSave = { title, description, listName, dueMillis, priority, repeat, reminderMinutes ->
                     showAdd = false
-                    Toast.makeText(context, "اتضافت مهمة جديدة", Toast.LENGTH_SHORT).show()
+                    scope.launch {
+                        val newId = withContext(Dispatchers.IO) {
+                            viewModel.db.taskDao().insertTask(
+                                TaskEntity(
+                                    title = title,
+                                    description = description,
+                                    dueDateMillis = dueMillis,
+                                    priority = priority,
+                                    tag = listName,
+                                    isRecurring = repeat != "NONE",
+                                    recurrenceFrequency = repeat
+                                )
+                            )
+                        }
+                        if (reminderMinutes > 0 && dueMillis > 0L) {
+                            withContext(Dispatchers.IO) {
+                                TaskReminderScheduler.schedule(
+                                    context = context,
+                                    taskId = newId,
+                                    title = title,
+                                    desc = "فاضل شوية على مهمتك",
+                                    triggerAtMillis = dueMillis - reminderMinutes * 60_000L
+                                )
+                            }
+                        }
+                        Toast.makeText(context, "اتضافت مهمة جديدة", Toast.LENGTH_SHORT).show()
+                    }
                 }
             )
         }
@@ -453,7 +476,7 @@ internal fun MahamiAddTaskSheet(
     lists: List<MahamiList>,
     initialList: String,
     onDismiss: () -> Unit,
-    onSave: (title: String, description: String, listName: String, dueMillis: Long, priority: String, repeat: String) -> Unit
+    onSave: (title: String, description: String, listName: String, dueMillis: Long, priority: String, repeat: String, reminderMinutes: Int) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
@@ -461,137 +484,196 @@ internal fun MahamiAddTaskSheet(
     var dueMillis by remember { mutableStateOf(0L) }
     var priority by remember { mutableStateOf("MEDIUM") }
     var repeat by remember { mutableStateOf("NONE") }
-    var showDetails by remember { mutableStateOf(false) }
+    var reminderMinutes by remember { mutableStateOf(0) }
+    var open by remember { mutableStateOf<String?>(null) }
+
+    val dateChip = if (dueMillis > 0L)
+        MahamiDates.longDate(MahamiDates.dateOfMillis(dueMillis)) else "التاريخ"
+    val timeChip = if (dueMillis > 0L) {
+        val h = MahamiDates.dateOfMillis(dueMillis).let { _ ->
+            java.time.Instant.ofEpochMilli(dueMillis)
+                .atZone(java.time.ZoneId.systemDefault()).hour
+        }
+        MahamiDates.digits(if (h % 12 == 0) 12 else h % 12) + " " + if (h < 12) "ص" else "م"
+    } else "الوقت"
+    val reminderChip = when {
+        reminderMinutes <= 0 -> "تذكير"
+        reminderMinutes == 60 -> "قبل ساعة"
+        reminderMinutes == 30 -> "قبل نص ساعة"
+        else -> "قبل " + MahamiDates.digits(reminderMinutes) + " د"
+    }
 
     MahamiSheet(onDismiss = onDismiss) {
-        Text(
-            text = "أضف مهمتك الجديدة",
-            fontFamily = AlexandriaFontFamily,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = MahamiColors.TextPrimary
-        )
-        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
             placeholder = {
                 Text(
-                    "دوس «مهمة» وضيف اللي في دماغك.",
+                    "عايز تعمل إيه؟",
                     fontFamily = AlexandriaFontFamily,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = MahamiColors.TextMuted
                 )
             },
             singleLine = false,
             maxLines = 3,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth().testTag("add_title"),
+            textStyle = androidx.compose.ui.text.TextStyle(
+                fontFamily = AlexandriaFontFamily,
+                fontSize = 15.sp,
+                color = MahamiColors.TextPrimary
+            ),
+            colors = androidx.compose.material3.TextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                focusedIndicatorColor = MahamiColors.Primary,
+                unfocusedIndicatorColor = MahamiColors.Border
+            )
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            lists.forEach { list ->
-                MahamiChip(
-                    text = list.name,
-                    selected = listName == list.name,
-                    onClick = { listName = list.name },
-                    dotColor = list.color
+            SheetChip("📁 $listName", true) { open = if (open == "lists") null else "lists" }
+            SheetChip("📅 $dateChip", dueMillis > 0L) { open = if (open == "date") null else "date" }
+            SheetChip("⏰ $reminderChip", reminderMinutes > 0) { open = if (open == "reminder") null else "reminder" }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SheetChip("🚩 " + when (priority) {
+                "HIGH" -> "مهم"
+                "URGENT" -> "عاجل"
+                else -> "عادي"
+            }, priority != "MEDIUM") { open = if (open == "priority") null else "priority" }
+            SheetChip("🔁 " + when (repeat) {
+                "DAILY" -> "كل يوم"
+                "WEEKLY" -> "كل أسبوع"
+                else -> "تكرار"
+            }, repeat != "NONE") { open = if (open == "repeat") null else "repeat" }
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "تفاصيل " + if (open == "details") "⌃" else "⌄",
+                fontFamily = AlexandriaFontFamily,
+                fontSize = 13.sp,
+                color = MahamiColors.TextMuted,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { open = if (open == "details") null else "details" }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            )
+        }
+
+        when (open) {
+            "lists" -> {
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    lists.forEach { list ->
+                        MahamiChip(
+                            text = list.name,
+                            selected = listName == list.name,
+                            onClick = { listName = list.name },
+                            dotColor = list.color
+                        )
+                    }
+                }
+            }
+            "date" -> {
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    listOf(0 to "النهارده", 1 to "بكرة", 2 to "بعد بكرة", 7 to "الأسبوع الجاي").forEach { (offset, label) ->
+                        val day = MahamiDates.today().plusDays(offset.toLong())
+                        val target = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        MahamiChip(
+                            text = label,
+                            selected = dueMillis > 0L && MahamiDates.dateOfMillis(dueMillis) == day,
+                            onClick = { dueMillis = target }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    listOf(9, 12, 15, 18, 21).forEach { hour ->
+                        val label = MahamiDates.digits(if (hour % 12 == 0) 12 else hour % 12) + " " + if (hour < 12) "ص" else "م"
+                        MahamiChip(
+                            text = label,
+                            selected = dueMillis > 0L && java.time.Instant.ofEpochMilli(dueMillis)
+                                .atZone(java.time.ZoneId.systemDefault()).hour == hour,
+                            onClick = {
+                                val baseDay = if (dueMillis > 0L) MahamiDates.dateOfMillis(dueMillis) else MahamiDates.today()
+                                dueMillis = baseDay.atTime(hour, 0)
+                                    .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                            }
+                        )
+                    }
+                }
+            }
+            "reminder" -> {
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    listOf(0 to "من غير", 10 to "قبل ١٠ د", 30 to "قبل نص ساعة", 60 to "قبل ساعة").forEach { (value, label) ->
+                        MahamiChip(
+                            text = label,
+                            selected = reminderMinutes == value,
+                            onClick = { reminderMinutes = value }
+                        )
+                    }
+                }
+                if (dueMillis <= 0L) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "اختار التاريخ والوقت الأول عشان التذكير يشتغل.",
+                        fontFamily = AlexandriaFontFamily,
+                        fontSize = 11.sp,
+                        color = MahamiColors.TextMuted
+                    )
+                }
+            }
+            "priority" -> {
+                Spacer(Modifier.height(8.dp))
+                Row {
+                    listOf("MEDIUM" to "عادي", "HIGH" to "مهم", "URGENT" to "عاجل").forEach { (value, label) ->
+                        MahamiChip(text = label, selected = priority == value, onClick = { priority = value })
+                    }
+                }
+            }
+            "repeat" -> {
+                Spacer(Modifier.height(8.dp))
+                Row {
+                    listOf("NONE" to "مرة واحدة", "DAILY" to "كل يوم", "WEEKLY" to "كل أسبوع").forEach { (value, label) ->
+                        MahamiChip(text = label, selected = repeat == value, onClick = { repeat = value })
+                    }
+                }
+            }
+            "details" -> {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    placeholder = {
+                        Text(
+                            "أي تفاصيل تحب تفتكرها",
+                            fontFamily = AlexandriaFontFamily,
+                            fontSize = 12.sp
+                        )
+                    },
+                    maxLines = 3,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
+
+        Spacer(Modifier.height(16.dp))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable { showDetails = !showDetails }
-                .padding(vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "تفاصيل المهمة (اختياري)",
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MahamiColors.TextMuted,
-                modifier = Modifier.weight(1f)
-            )
-            Text(text = if (showDetails) "▲" else "▼", fontSize = 12.sp, color = MahamiColors.TextMuted)
-        }
-
-        if (showDetails) {
-            Text(
-                text = "تنبيه",
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MahamiColors.TextPrimary
-            )
-            Spacer(Modifier.height(6.dp))
-            Row {
-                listOf("MEDIUM" to "عادي", "HIGH" to "مهم", "URGENT" to "عاجل").forEach { (value, label) ->
-                    MahamiChip(text = label, selected = priority == value, onClick = { priority = value })
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "ملاحظات",
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MahamiColors.TextPrimary
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                placeholder = { Text("أي تفاصيل تحب تفتكرها", fontFamily = AlexandriaFontFamily, fontSize = 12.sp) },
-                maxLines = 3,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "تذكير",
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MahamiColors.TextPrimary
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                listOf(9, 12, 15, 18, 21).forEach { hour ->
-                    val label = "${MahamiDates.digits(hour)} ${if (hour < 12) "ص" else "م"}"
-                    MahamiChip(
-                        text = label,
-                        selected = dueMillis == dueAt(hour),
-                        onClick = { dueMillis = dueAt(hour) }
-                    )
-                }
-                MahamiChip(text = "بدون", selected = dueMillis == 0L, onClick = { dueMillis = 0L })
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "تكرار",
-                fontFamily = AlexandriaFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MahamiColors.TextPrimary
-            )
-            Spacer(Modifier.height(6.dp))
-            Row {
-                listOf("NONE" to "مرة واحدة", "DAILY" to "يومي", "WEEKLY" to "أسبوعي").forEach { (value, label) ->
-                    MahamiChip(text = label, selected = repeat == value, onClick = { repeat = value })
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "إلغاء",
                 fontFamily = AlexandriaFontFamily,
@@ -602,13 +684,51 @@ internal fun MahamiAddTaskSheet(
                     .clickable(onClick = onDismiss)
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             )
-            Spacer(Modifier.width(10.dp))
-            MahamiPrimaryButton(text = "تمام", modifier = Modifier.weight(1f)) {
-                if (title.isNotBlank()) {
-                    onSave(title.trim(), notes.trim(), listName, dueMillis, priority, repeat)
-                }
+            Spacer(Modifier.weight(1f))
+            val enabled = title.isNotBlank()
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (enabled) MahamiColors.Primary else Color(0xFFE3E6EC))
+                    .clickable(enabled = enabled) {
+                        if (title.isNotBlank()) {
+                            onSave(title.trim(), notes.trim(), listName, dueMillis, priority, repeat, reminderMinutes)
+                        }
+                    }
+                    .padding(horizontal = 30.dp)
+                    .testTag("add_save"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "ضيف",
+                    fontFamily = AlexandriaFontFamily,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (enabled) Color.White else MahamiColors.TextMuted
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SheetChip(text: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .padding(start = 8.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (active) MahamiColors.PrimarySoft else Color(0xFFF1F3F7))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
+    ) {
+        Text(
+            text = text,
+            fontFamily = AlexandriaFontFamily,
+            fontSize = 13.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            color = if (active) MahamiColors.Primary else MahamiColors.TextPrimary
+        )
     }
 }
 
