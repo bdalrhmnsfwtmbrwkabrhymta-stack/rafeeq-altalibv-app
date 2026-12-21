@@ -1781,8 +1781,8 @@ private fun FahimMessageBubble(
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(topStart = 4.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         shadowElevation = 1.dp,
                         modifier = Modifier.widthIn(max = 290.dp)
                     ) {
@@ -1791,7 +1791,7 @@ private fun FahimMessageBubble(
                             fontFamily = AlexandriaFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = DaylightInk,
                             lineHeight = 23.sp,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         )
