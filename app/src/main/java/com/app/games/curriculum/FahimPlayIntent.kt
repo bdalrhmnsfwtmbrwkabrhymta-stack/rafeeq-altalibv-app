@@ -64,9 +64,18 @@ object FahimPlayIntent {
         "SOCIAL" to listOf("دراسات", "اجتماعيات")
     )
 
+    private val EXPLAIN_WORDS = listOf(
+        "اشرح", "فسر", "فسّر", "لخص", "لخّص", "وضح", "وضّح", "حل", "علل", "قارن", "عرف", "معنى", "امتحان", "مراجعة"
+    )
+
     fun isPlayIntent(text: String): Boolean {
         val clean = normalize(text)
-        return PLAY_WORDS.any { clean.contains(normalize(it)) }
+        if (PLAY_WORDS.any { clean.contains(normalize(it)) }) return true
+        // «الوحدة التانية انجليزي» — إشارة وحدة/درس + مادة ومن غير فعل شرح = طلب لعب
+        val hasUnitSignal = numberAfter(clean, listOf("الوحدة", "وحده", "unit", "الدرس", "درس")) != null
+        val hasSubject = SUBJECT_KEYWORDS.values.any { keys -> keys.any { clean.contains(normalize(it)) } }
+        val asksExplanation = EXPLAIN_WORDS.any { clean.contains(normalize(it)) }
+        return hasUnitSignal && hasSubject && !asksExplanation
     }
 
     fun resolve(text: String, gradeTitle: String, repo: CurriculumRepository): PlayResolution {
