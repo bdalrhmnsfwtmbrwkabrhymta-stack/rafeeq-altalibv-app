@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 815: walk دفعاتي — البحث بالاسم بعد الرجوع من الشات
 # 814: walk دفعاتي — تسجيل نتيجة الموافقة، والبحث بالاسم من تاب دفعات
 # 813: walk_batches بيمسح جلسة Firebase بس عند تبديل الحساب (تسجيل الخروج بيسيب جلسة مكسورة)
 # 812: دفعاتي — الطالب يتابع حالة طلبه على دفعة الطلب (يدخل بعد الموافقة من غير كود)
@@ -98,14 +99,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '814'
+      MUTAALIM_VERSION_CODE: '815'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-814.apk
-      RELEASE_TAG: lectures-3.7-814-r1
+      APK_NAME: mutaalim-3.7-lectures-815.apk
+      RELEASE_TAG: lectures-3.7-815-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -202,7 +203,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '814'
+      MUTAALIM_VERSION_CODE: '815'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -260,7 +261,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: '814'
+      MUTAALIM_VERSION_CODE: '815'
     steps:
       - uses: actions/checkout@v4
         with:
