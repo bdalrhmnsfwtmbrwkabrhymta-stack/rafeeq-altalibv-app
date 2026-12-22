@@ -161,6 +161,16 @@ jobs:
               return http(QUERY % (project, database), body, token)
 
 
+          def request_query(project, database, token, uid):
+              body = {"structuredQuery": {
+                  "from": [{"collectionId": "requests", "allDescendants": True}],
+                  "where": {"fieldFilter": {"field": {"fieldPath": "userId"},
+                                            "op": "EQUAL",
+                                            "value": {"stringValue": uid}}},
+              }}
+              return http(QUERY % (project, database), body, token)
+
+
           def flat(fields):
               out = {}
               for k, v in (fields or {}).items():
@@ -250,6 +260,20 @@ jobs:
                   status, data = http(BASE % (args.project, args.database) + path, token=token_b)
                   say("قراءة الطالب المباشرة %s → %s %s" % (path, status,
                                                             flat(data.get("fields")) if "fields" in data else json.dumps(data, ensure_ascii=False)[:300]))
+
+              # ---- كويري الطلبات: نفس شكل كويري التطبيق على collectionGroup(requests) ----
+              status, data = request_query(args.project, args.database, token_b, uid_b)
+              docs_r = [r.get("document") for r in (data if isinstance(data, list) else []) if r.get("document")]
+              say("كويري collectionGroup(requests) someUserId==uidB (شكل كويري التطبيق) → %s عدد النتايج=%d" % (status, len(docs_r)))
+              for doc in docs_r:
+                  say("  طلب: %s %s" % (doc.get("name", ""), flat(doc.get("fields"))))
+              if not docs_r:
+                  say("رد الطلبات: %s" % json.dumps(data, ensure_ascii=False)[:300])
+              if cohort_id:
+                  path = "/cohorts/%s/requests/%s" % (cohort_id, uid_b)
+                  status, data = http(BASE % (args.project, args.database) + path, token=token_b)
+                  say("قراءة الطالب لطلبه %s → %s %s" % (path, status,
+                        flat(data.get("fields")) if "fields" in data else json.dumps(data, ensure_ascii=False)[:300]))
               return 0
 
 
