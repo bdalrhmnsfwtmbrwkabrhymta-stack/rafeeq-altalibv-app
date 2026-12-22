@@ -951,7 +951,6 @@ private fun encodeBatchBanner(bitmap: android.graphics.Bitmap): String {
         }
     }
 }
-}
 
 /** فك الصورة من الـURI مع تصغير مبدئي عشان شاشة القص تبقى سريعة. */
 private fun decodeImageForCrop(context: Context, uri: Uri): android.graphics.Bitmap? = runCatching {
