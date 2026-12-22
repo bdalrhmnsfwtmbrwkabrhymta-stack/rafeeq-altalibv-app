@@ -131,7 +131,10 @@ def main():
     print("  تنزيل الخط:          %.2f ميجابت/ث" % (line_down.get("٥ ميجا", 0.0) or 0.0))
     if up_speed:
         calls = int((up_speed * 1000 / 80) * 0.6)
-        print("  مكالمات relayed متزامنة مقدّرة (٨٠ كيلوبت للمكالمة، ٦٠٪ استخدام): %d" % calls)
+        comfort = int((up_speed * 1000 / 150) * 0.6)
+        print("  مكالمات relayed متزامنة (٦٠٪ من الرفع للمكالمات):")
+        print("    %d على ٨٠ كيلوبت (جودة اقتصادية) — %d على ١٥٠ كيلوبت (جودة مريحة)"
+              % (calls, comfort))
         per_minute = up_speed * 1_000_000 / 8 * 60 / 1_000_000
         print("  رفع بالدقيقة: %.0f ميجا (يعني ملف ٢٠ ميجا بيرفع في %.1f ثانية)"
               % (per_minute, 20 / (per_minute / 60) if per_minute else 0))

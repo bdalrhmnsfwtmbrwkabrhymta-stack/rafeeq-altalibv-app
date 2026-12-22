@@ -712,7 +712,10 @@ def run_speedtest():
     # ملاحظة: قياس المسار العام من اللابتوب نفسه بيطلع غلط (Tailscale MagicDNS
     # بيحوّل اسم الـts.net للـIP الداخلي، فالطلب بيفضل محلي). الرقم المعتمد هو رقم الخط.
     up = result.get("line_up_mbps") or 0
+    # تقدير المكالمات المتزامنة على افتراضين واضحين (٦٠٪ من الرفع للمكالمات):
+    # ٨٠ كيلوبت للمكالمة = جودة اقتصادية، ١٥٠ كيلوبت = جودة مريحة
     result["relayed_calls_estimate"] = int((up * 1000 / 80) * 0.6) if up else 0
+    result["relayed_calls_comfort"] = int((up * 1000 / 150) * 0.6) if up else 0
     result["ok"] = bool(result.get("line_down_mbps") or result.get("line_up_mbps"))
     try:
         with open(SPEED_FILE, "w", encoding="utf-8") as handle:
@@ -722,7 +725,8 @@ def run_speedtest():
     print("قياس السرعة %s" % result["at_text"], flush=True)
     print("  تنزيل الخط: %.2f ميجابت/ث" % (result.get("line_down_mbps") or 0), flush=True)
     print("  رفع الخط:   %.2f ميجابت/ث" % (result.get("line_up_mbps") or 0), flush=True)
-    print("  مكالمات relayed متزامنة مقدّرة: %d" % result["relayed_calls_estimate"], flush=True)
+    print("  مكالمات relayed متزامنة: %d على ٨٠ كيلوبت (اقتصادي) — %d على ١٥٠ كيلوبت (مريح)"
+          % (result["relayed_calls_estimate"], result["relayed_calls_comfort"]), flush=True)
     return 0 if result["ok"] else 1
 
 
@@ -1244,6 +1248,10 @@ class Handler(BaseHTTPRequestHandler):
                     "line_down_mbps": speed.get("line_down_mbps"),
                     "line_up_mbps": speed.get("line_up_mbps"),
                     "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
+                    "relayed_calls_estimate_kbps": 80,
+                    "relayed_calls_comfort": speed.get("relayed_calls_comfort"),
+                    "relayed_calls_comfort_kbps": 150,
+                    "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
                 }
             human_json(self, payload)
             return
