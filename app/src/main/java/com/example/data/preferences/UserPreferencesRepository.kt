@@ -944,4 +944,34 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[KEY_USER_GMAIL] = gmail.trim()
         }
     }
+
+    /**
+     * Clears account-bound identity & onboarding state on sign-out while preserving
+     * device-wide preferences (prayer calculation method/location, theme, voice settings).
+     */
+    suspend fun clearAccountSessionOnSignOut() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(KEY_USER_NAME)
+            prefs.remove(KEY_PHONE_NUMBER)
+            prefs.remove(KEY_PHOTO_URL)
+            prefs.remove(KEY_WHATSAPP_NUMBER)
+            prefs.remove(KEY_TELEGRAM_NUMBER)
+            prefs.remove(KEY_IS_TELEGRAM_LINKED)
+            prefs.remove(KEY_TELEGRAM_CHAT_ID)
+            prefs.remove(KEY_STUDENT_PASSWORD)
+            prefs.remove(KEY_USER_GMAIL)
+            prefs.remove(KEY_SAVED_LOGIN_PHONE)
+            prefs.remove(KEY_SAVED_LOGIN_PIN)
+            prefs.remove(KEY_IS_ONBOARDING_COMPLETED)
+            prefs.remove(KEY_IS_SETUP_COMPLETED)
+            prefs.remove(KEY_COHORT_ID)
+            prefs.remove(KEY_PLAN_SUMMARY)
+            prefs.remove(KEY_STUDY_SUBJECTS_CSV)
+            prefs.remove(KEY_FIREBASE_LAST_UPDATE)
+            prefs.remove(KEY_STUDENT_POINTS)
+            prefs.remove(KEY_PLAYER_LEVEL)
+            prefs.remove(KEY_PLAYER_XP)
+            prefs.remove(KEY_PLAYER_RANK)
+        }
+    }
 }
