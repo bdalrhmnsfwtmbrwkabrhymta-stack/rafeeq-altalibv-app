@@ -138,7 +138,12 @@ fun DofaatiJoinRequestsScreen(
                                 request = request,
                                 onApprove = {
                                     scope.launch {
-                                        val res = cloud.decideRequest(batchId, request.userId, approve = true)
+                                        val res = cloud.decideRequest(
+                                            batchId = batchId,
+                                            requesterUid = request.userId,
+                                            approve = true,
+                                            requesterName = request.displayName
+                                        )
                                         message = if (res.isSuccess) {
                                             "اتقبل «${request.displayName}» في الدفعة."
                                         } else {

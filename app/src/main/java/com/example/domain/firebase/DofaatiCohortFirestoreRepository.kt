@@ -76,12 +76,11 @@ class DofaatiCohortFirestoreRepository(
         return raw.trim()
             .replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
             .take(90)
-            .ifBlank { "eg_high_school_3" }
     }
 
     /**
-     * Ensures the cohort room exists and registers the signed-in student as a member
-     * so Firestore security rules authorize posting messages & emoji reactions.
+     * Creates a new cohort room document FIRST, then registers the creator's supervisor membership,
+     * without reading cohorts/{id} before it exists (which would fail with PERMISSION_DENIED).
      */
     suspend fun ensureCohortRoomAndJoin(
         rawCohortId: String,
@@ -93,51 +92,43 @@ class DofaatiCohortFirestoreRepository(
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         )
-        val cohortId = sanitizeCohortId(rawCohortId)
+        val cohortId = sanitizeCohortId(rawCohortId).ifBlank { fs.collection("cohorts").document().id }
         var activePath = "cohorts/$cohortId"
         try {
             val uid = requireUid()
             val roomRef = fs.collection("cohorts").document(cohortId)
-            val roomSnap = roomRef.get().await()
-            // Only the person who creates the room is a supervisor. Everyone who joins by code is a student.
-            val isCreator = !roomSnap.exists()
-            if (isCreator) {
-                val roomPayload = mapOf(
-                    "cohortId" to cohortId,
-                    "title" to title.trim().take(100).ifBlank { "دفعة $gradeYear" },
-                    "educationalStage" to FirestorePersistenceRepository.normalizeStage(educationalStage),
-                    "gradeYear" to gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" },
-                    "creatorUid" to uid,
-                    "pinnedNotice" to "أهلًا بكم في شات دفعة $gradeYear — شاركوا الأسئلة والملخصات باحترام.",
-                    "visibility" to "PUBLIC_COHORT",
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-                roomRef.set(roomPayload).await()
-            }
-
-            val memberRef = roomRef.collection("members").document(uid)
-            activePath = memberRef.path
-            val memberSnap = memberRef.get().await()
+            val alreadyMember = runCatching {
+                roomRef.collection("members").document(uid).get().await().exists()
+            }.getOrDefault(false)
             val cleanName = displayName.trim().take(80).ifBlank {
-                auth?.currentUser?.displayName?.take(80) ?: "طالب متفوق"
+                auth?.currentUser?.displayName?.take(80) ?: "مشرف الدفعة"
             }
             val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
-            if (memberSnap.exists()) {
-                memberRef.update(
-                    mapOf(
-                        "displayName" to cleanName,
-                        "gradeYear" to cleanGrade
+            if (!alreadyMember) {
+                val roomExists = runCatching { roomRef.get().await().exists() }.getOrDefault(false)
+                if (!roomExists) {
+                    val roomPayload = mapOf(
+                        "cohortId" to cohortId,
+                        "title" to title.trim().take(100).ifBlank { "دفعة $cleanGrade" },
+                        "educationalStage" to FirestorePersistenceRepository.normalizeStage(educationalStage),
+                        "gradeYear" to cleanGrade,
+                        "creatorUid" to uid,
+                        "pinnedNotice" to "",
+                        "visibility" to "PUBLIC_COHORT",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
                     )
-                ).await()
-            } else {
+                    roomRef.set(roomPayload).await()
+                }
+                val memberRef = roomRef.collection("members").document(uid)
+                activePath = memberRef.path
                 memberRef.set(
                     mapOf(
                         "userId" to uid,
                         "cohortId" to cohortId,
                         "displayName" to cleanName,
                         "gradeYear" to cleanGrade,
-                        "role" to if (isCreator) "SUPERVISOR" else "STUDENT",
+                        "role" to if (!roomExists) "SUPERVISOR" else "STUDENT",
                         "joinedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
@@ -152,8 +143,9 @@ class DofaatiCohortFirestoreRepository(
     }
 
     /**
-     * حالة العضوية الحقيقية على السيرفر: MEMBER / APPROVED / PENDING / REJECTED / NONE / NO_ROOM.
-     * بتُستخدم قبل ما الشات يفتح: مفيش قراءة ولا كتابة قبل ما العضوية تبقى موجودة.
+     * حالة العضوية الحقيقية على السيرفر: MEMBER / APPROVED / PENDING / REJECTED / NOT_MEMBER / NO_ROOM.
+     * تفحص members/{uid} و requests/{uid} و batch_index/{id} أولًا لأن قراءة cohorts/{id}
+     * مرفوضة لغير الأعضاء المعتمدين قبل كتابة مستند العضوية.
      */
     suspend fun cohortJoinState(rawCohortId: String): String = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext "NO_ROOM"
@@ -162,26 +154,37 @@ class DofaatiCohortFirestoreRepository(
         try {
             val uid = requireUid()
             val roomRef = fs.collection("cohorts").document(cohortId)
-            if (!roomRef.get().await().exists()) return@withContext "NO_ROOM"
-            if (roomRef.collection("members").document(uid).get().await().exists()) {
-                return@withContext "MEMBER"
+            val isMember = runCatching {
+                roomRef.collection("members").document(uid).get().await().exists()
+            }.getOrDefault(false)
+            if (isMember) return@withContext "MEMBER"
+
+            val reqStatus = runCatching {
+                roomRef.collection("requests").document(uid).get().await().getString("status")
+            }.getOrNull()
+            when (reqStatus) {
+                "APPROVED" -> return@withContext "APPROVED"
+                "PENDING" -> return@withContext "PENDING"
+                "REJECTED" -> return@withContext "REJECTED"
             }
-            when (roomRef.collection("requests").document(uid).get().await().getString("status")) {
-                "APPROVED" -> "APPROVED"
-                "PENDING" -> "PENDING"
-                "REJECTED" -> "REJECTED"
-                else -> "NONE"
+
+            val indexSnap = runCatching {
+                fs.collection("batch_index").document(cohortId).get().await()
+            }.getOrNull()
+            val roomSnap = runCatching { roomRef.get().await() }.getOrNull()
+            if ((indexSnap == null || !indexSnap.exists()) && (roomSnap == null || !roomSnap.exists())) {
+                return@withContext "NO_ROOM"
             }
+            "NOT_MEMBER"
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            "NONE"
+            "NOT_MEMBER"
         }
     }
 
     /**
-     * إنشاء عضويتي بعد موافقة المشرف بس. مش بتنشئ غرفة ومش بتغيّر بيانات الدفعة،
-     * عشان مايبقاش فيه أي مسار بيعمل دفعة جديدة من غير قصد.
+     * إنشاء عضويتي بعد موافقة المشرف بس مع retry، بدون إنشاء غرفة جديدة.
      */
     suspend fun ensureMembershipOnly(
         rawCohortId: String,
@@ -192,33 +195,53 @@ class DofaatiCohortFirestoreRepository(
             IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         )
         val cohortId = sanitizeCohortId(rawCohortId)
-        val path = "cohorts/$cohortId/members"
-        try {
-            val uid = requireUid()
-            val cleanName = displayName.trim().take(80).ifBlank {
-                auth?.currentUser?.displayName?.take(80) ?: "طالب"
-            }
-            val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
-            fs.collection("cohorts").document(cohortId)
-                .collection("members").document(uid)
-                .set(
-                    mapOf(
-                        "userId" to uid,
-                        "cohortId" to cohortId,
-                        "displayName" to cleanName,
-                        "gradeYear" to cleanGrade,
-                        "role" to "STUDENT",
-                        "joinedAt" to FieldValue.serverTimestamp()
-                    )
-                )
-                .await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, path)
-            Result.failure(e)
+        if (cohortId.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("معرّف الدفعة غير صالح."))
         }
+        val path = "cohorts/$cohortId/members"
+        var lastError: Exception? = null
+        val uid = try {
+            requireUid()
+        } catch (e: Exception) {
+            return@withContext Result.failure(e)
+        }
+        val cleanName = displayName.trim().take(80).ifBlank {
+            auth?.currentUser?.displayName?.take(80) ?: "طالب"
+        }
+        val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
+        val memberRef = fs.collection("cohorts").document(cohortId)
+            .collection("members").document(uid)
+        for (attempt in 1..3) {
+            try {
+                val exists = runCatching { memberRef.get().await().exists() }.getOrDefault(false)
+                if (!exists) {
+                    memberRef.set(
+                        mapOf(
+                            "userId" to uid,
+                            "cohortId" to cohortId,
+                            "displayName" to cleanName,
+                            "gradeYear" to cleanGrade,
+                            "role" to "STUDENT",
+                            "joinedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
+                return@withContext Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                android.util.Log.w(
+                    "Dofaati",
+                    "ensureMembershipOnly retry cohort=$cohortId attempt=$attempt/3 err=${e.message}"
+                )
+                if (attempt < 3) kotlinx.coroutines.delay(250L * attempt)
+            }
+        }
+        val err = lastError ?: IllegalStateException("تعذّر تسجيل العضوية")
+        android.util.Log.e("Dofaati", "ensureMembershipOnly failed cohort=$cohortId: ${err.message}", err)
+        handleFirestoreError(err, OperationType.WRITE, path)
+        Result.failure(err)
     }
 
     /**
@@ -233,17 +256,17 @@ class DofaatiCohortFirestoreRepository(
             try {
                 val uid = requireUid()
                 val roomRef = fs.collection("cohorts").document(cohortId)
-                val room = roomRef.get().await()
+                val room = runCatching { roomRef.get().await() }.getOrNull() ?: return@withContext false
                 if (!room.exists()) return@withContext false
                 if (room.getString("creatorUid") != uid) return@withContext false
                 val memberRef = roomRef.collection("members").document(uid)
-                if (memberRef.get().await().exists()) return@withContext true
+                if (runCatching { memberRef.get().await().exists() }.getOrDefault(false)) return@withContext true
                 memberRef.set(
                     mapOf(
                         "userId" to uid,
                         "cohortId" to cohortId,
-                        "displayName" to (auth?.currentUser?.displayName?.take(80) ?: "مشرف الدفعة"),
-                        "gradeYear" to (room.getString("gradeYear")?.take(80) ?: "الصف الثالث الثانوي"),
+                        "displayName" to (auth?.currentUser?.displayName?.take(80)?.ifBlank { null } ?: "مشرف الدفعة"),
+                        "gradeYear" to (room.getString("gradeYear")?.take(80)?.ifBlank { null } ?: "الصف الثالث الثانوي"),
                         "role" to "SUPERVISOR",
                         "joinedAt" to FieldValue.serverTimestamp()
                     )
@@ -257,43 +280,50 @@ class DofaatiCohortFirestoreRepository(
         }
 
     /**
-     * Real-time list of available public cohort rooms (aligned with visibility == PUBLIC_COHORT rule).
+     * دفعات المستخدم فقط (التي يملكها أو هو عضو فعلي فيها) — لا يوجد سرد عام لكل الدفعات.
      */
     fun observeCohortRooms(): Flow<List<CloudCohortRoom>> = flow {
         val fs = firestore ?: throw IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         val uid = requireUid()
-        // القواعد بتمنع سرد cohorts لأي مستخدم (خصوصية). القائمة بتيجي من فهرس
-        // البحث batch_index اللي فيه بيانات تعريف بس (اسم + صف + عدد الطلاب).
-        val path = "batch_index"
-        emitAll(
+        val ownedIds = runCatching {
             fs.collection("batch_index")
-                .limit(40)
-                .snapshots()
-                .map { snapshot ->
-                    snapshot.documents.map { doc ->
-                        val data = doc.data.orEmpty()
-                        CloudCohortRoom(
-                            id = doc.id,
-                            cohortId = (data["cohortId"] as? String)?.takeIf { it.isNotBlank() } ?: doc.id,
-                            title = (data["title"] as? String).orEmpty(),
-                            educationalStage = (data["educationalStage"] as? String) ?: "HIGH_SCHOOL",
-                            gradeYear = (data["gradeYear"] as? String) ?: "",
-                            creatorUid = (data["creatorUid"] as? String).orEmpty()
-                        )
-                    }.filter { it.title.isNotBlank() }
+                .whereEqualTo("creatorUid", uid)
+                .limit(50)
+                .get().await()
+                .documents
+                .map { it.id }
+        }.getOrElse { emptyList() }
+        val memberIds = runCatching {
+            fs.collectionGroup("members")
+                .whereEqualTo("userId", uid)
+                .get().await()
+                .documents
+                .mapNotNull { doc ->
+                    doc.getString("cohortId")?.takeIf { it.isNotBlank() }
+                        ?: doc.reference.parent.parent?.id
                 }
-                .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
-                    if (firestoreError == null && error is CancellationException) throw error
-                    val ex = firestoreError ?: (error as? Exception)
-                    if (ex != null && auth?.currentUser?.uid == uid) {
-                        handleFirestoreError(ex, OperationType.LIST, path)
-                    }
-                    throw error
+        }.getOrElse { emptyList() }
+        val myIds = (ownedIds + memberIds).distinct()
+        val rooms = myIds.mapNotNull { id ->
+            val snap = runCatching { fs.collection("batch_index").document(id).get().await() }.getOrNull()
+                ?: runCatching { fs.collection("cohorts").document(id).get().await() }.getOrNull()
+            if (snap == null || !snap.exists()) null else {
+                val data = snap.data.orEmpty()
+                val title = (data["title"] as? String).orEmpty()
+                if (title.isBlank()) null else {
+                    CloudCohortRoom(
+                        id = snap.id,
+                        cohortId = (data["cohortId"] as? String)?.takeIf { it.isNotBlank() } ?: snap.id,
+                        title = title,
+                        educationalStage = (data["educationalStage"] as? String) ?: "HIGH_SCHOOL",
+                        gradeYear = (data["gradeYear"] as? String) ?: "",
+                        creatorUid = (data["creatorUid"] as? String).orEmpty(),
+                        imageBase64 = (data["imageBase64"] as? String).orEmpty()
+                    )
                 }
-        )
+            }
+        }
+        emit(rooms)
     }
 
     /**

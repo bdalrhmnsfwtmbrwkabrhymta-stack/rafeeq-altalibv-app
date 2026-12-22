@@ -116,12 +116,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val _myRequestStatus = MutableStateFlow<String?>(null)
     val myRequestStatus: StateFlow<String?> = _myRequestStatus.asStateFlow()
     private var myRequestJob: Job? = null
-    // كل دفعة بعتها لها طلب واتعملها watcher — عشان الموافقة توصل والطالب مش فاتح الشاشة.
+    // متابعة في الذاكرة فقط أثناء الجلسة الحالية (بدون حفظ أي دفعات معلّقة على الجهاز).
     private val myRequestJobs = mutableMapOf<String, Job>()
 
     init {
-        // watchAllPendingRequests آمن هنا لأنه بيستخدم localStore بس.
-        runCatching { watchAllPendingRequests() }
+        runCatching { purgeLegacyPendingCohorts() }
         runCatching { purgeIndexJoinCodesOnce() }
     }
 
@@ -129,24 +128,20 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
      * مراقبة طلبات دفعات المشرف + استرجاع «دفعاتي» من السحابة.
      *
      * ممنوع نناديها من init: الخصائص اللي بعديها (batches / allBatches) بتتبني
-     * بترتيب التعريف، فالكوروتين كان بيلحق يشتغل وهي لسه null → NPE وكراش
-     * (DofaatiViewModel.kt:196). بتتنادى من شاشة «دفعاتي» بعد ما الـViewModel يبقى جاهز.
+     * بترتيب التعريف، فالكوروتين كان بيلحق يشتغل وهي لسه null → NPE وكراش.
      */
     private var cloudWatchersStarted = false
 
     fun startCloudWatchers() {
-        if (cloudWatchersStarted) return
-        cloudWatchersStarted = true
         val uid = cloud.currentUid
         val prefs = appContext.getSharedPreferences("dofaati_owner", Context.MODE_PRIVATE)
         val previousUid = prefs.getString("uid", null)
         if (uid != null && previousUid != null && previousUid != uid) {
-            // حساب تاني على نفس الجهاز: نمسح دفعات الحساب القديم الأول، وبعدها
-            // نرجّع دفعات الحساب الجديد من السيرفر. من غير ده الحساب الجديد
-            // بيشوف قائمة دفعات مش بتاعته.
+            cloudWatchersStarted = true
             viewModelScope.launch(Dispatchers.IO) {
+                cancelAllCloudStreamJobs()
                 runCatching { localStore.wipeAllForAccountChange() }
-                clearAllPendingCohorts()
+                purgeLegacyPendingCohorts()
                 withContext(Dispatchers.Main) {
                     _activeBatchId.value = null
                     _statusBannerMessage.value =
@@ -164,110 +159,108 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         if (uid != null) prefs.edit().putString("uid", uid).apply()
-        watchSupervisedBatchRequests()
+        if (!cloudWatchersStarted) {
+            cloudWatchersStarted = true
+            watchSupervisedBatchRequests()
+        }
         restoreBatchesFromCloudOnce()
     }
 
-    /**
-     * استرجاع «دفعاتي» من السحابة بعد الدخول. كانت القائمة محلية بس، فأي إعادة
-     * تثبيت أو تغيير جهاز كان بيضيّع الدفعات من الشاشة رغم إنها على السيرفر.
-     * بتتنفذ مرة واحدة كل تشغيل للتطبيق (ومش بتلمس دفعة موجودة أصلاً).
-     */
+    private fun cancelAllCloudStreamJobs() {
+        pendingWatchJob?.cancel()
+        pendingWatchJob = null
+        myRequestJob?.cancel()
+        myRequestJob = null
+        cloudMembersJob?.cancel()
+        cloudMembersJob = null
+        batchImageJob?.cancel()
+        batchImageJob = null
+        myRequestJobs.values.forEach { it.cancel() }
+        myRequestJobs.clear()
+        supervisedRequestJobs.values.forEach { it.cancel() }
+        supervisedRequestJobs.clear()
+        seededBatches.clear()
+        seenRequestKeys.clear()
+    }
+
     private var restoredForUid: String? = null
+    private var restoreInFlight = false
 
     /** رسالة حقيقية للمستخدم لو استرجاع «دفعاتي» من السيرفر فشل — بدل ما نشاور صفر ونوهمه. */
     private val _restoreError = MutableStateFlow<String?>(null)
     val restoreError: StateFlow<String?> = _restoreError.asStateFlow()
 
-    // ---- الدفعات المعلّقة: الطالب بعت الكود ولسه مستني موافقة المشرف ----
-    private val pendingPrefs by lazy {
-        appContext.getSharedPreferences("dofaati_pending_cohorts", Context.MODE_PRIVATE)
-    }
-
+    /** لم نعد نحفظ أي دفعات معلّقة محليًا — دفعاتي تعرض فقط ما المستخدم عضو فيه أو مالكه. */
     private val _pendingCohorts = MutableStateFlow<Map<String, String>>(emptyMap())
-
-    /** معرّف الدفعة → اسمها، للطلبات اللي لسه مستنية موافقة. */
     val pendingCohorts: StateFlow<Map<String, String>> = _pendingCohorts.asStateFlow()
 
-    // تحميل المعلّق بعد ما الخصائص تكون جاهزة. (كان بيتنادى من init اللي فوق
-    // تعريف الخصائص، فأي قراءة لـ_pendingCohorts هناك بتبقى null وبتوقّع البناء كله.)
-    init {
-        runCatching { loadPendingCohorts() }
-    }
-
-    private fun loadPendingCohorts() {
-        val raw = runCatching { pendingPrefs.getString("map", null) }.getOrNull() ?: return
-        val map = runCatching {
-            val json = org.json.JSONObject(raw)
-            json.keys().asSequence().associateWith { json.optString(it, "") }
-        }.getOrDefault(emptyMap())
-        _pendingCohorts.value = map
-    }
-
-    /** تسجيل إن الطالب بعت طلب انضمام لدفعة — من لحظة الإرسال، مش بعد الموافقة. */
-    fun rememberPendingCohort(batchId: String, title: String) {
-        if (batchId.isBlank()) return
-        val map = _pendingCohorts.value.toMutableMap()
-        map[batchId] = title.ifBlank { map[batchId] ?: "دفعة" }
-        _pendingCohorts.value = map
-        persistPendingCohorts(map)
-        android.util.Log.i("Dofaati", "pending cohort saved: $batchId (${map[batchId]})")
-    }
-
-    private fun clearPendingCohort(batchId: String) {
-        if (batchId.isBlank() || batchId !in _pendingCohorts.value) return
-        val map = _pendingCohorts.value.toMutableMap()
-        map.remove(batchId)
-        _pendingCohorts.value = map
-        persistPendingCohorts(map)
-        android.util.Log.i("Dofaati", "pending cohort cleared: $batchId")
-    }
-
-    private fun clearAllPendingCohorts() {
+    private fun purgeLegacyPendingCohorts() {
         _pendingCohorts.value = emptyMap()
-        pendingPrefs.edit().remove("map").apply()
-    }
-
-    private fun persistPendingCohorts(map: Map<String, String>) {
-        val json = org.json.JSONObject()
-        map.forEach { (k, v) -> json.put(k, v) }
-        pendingPrefs.edit().putString("map", json.toString()).apply()
+        runCatching {
+            appContext.getSharedPreferences("dofaati_pending_cohorts", Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .apply()
+        }
     }
 
     fun restoreBatchesFromCloudOnce() {
         val uid = cloud.currentUid ?: return
         if (restoredForUid == uid) return
-        if (!cloud.isSignedIn) return
-        restoredForUid = uid
+        refreshMyBatchesFromCloud()
+    }
+
+    fun refreshMyBatchesFromCloud() {
+        val uid = cloud.currentUid ?: return
+        if (!cloud.isSignedIn || restoreInFlight) return
+        restoreInFlight = true
         viewModelScope.launch(Dispatchers.IO) {
-            cloud.restoreMyBatches(allBatches.value.map { it.id })
-                .onSuccess { batches ->
-                    _restoreError.value = cloud.lastRestoreWarning
-                    val localIds = allBatches.value.map { it.id }.toSet()
-                    val missing = batches.filter { it.batchId !in localIds }
-                    missing.forEach { batch ->
-                        runCatching { mirrorCloudBatch(batch, asMember = true) }
-                            .onFailure {
-                                android.util.Log.w("Dofaati", "restore save failed ${batch.batchId}: ${it.message}")
+            try {
+                val localSnapshot = allBatches.value
+                val localIds = localSnapshot.map { it.id }
+                cloud.restoreMyBatches(localIds)
+                    .onSuccess { cloudBatches ->
+                        restoredForUid = uid
+                        _restoreError.value = cloud.lastRestoreWarning
+                        val confirmedIds = cloudBatches.map { it.batchId }.toSet()
+
+                        // حذف أي دفعة محلية غير مؤكدة العضوية أو الملكية على السيرفر.
+                        localSnapshot.filter { it.id !in confirmedIds }.forEach { stale ->
+                            runCatching {
+                                localStore.deleteBatch(stale.id)
+                                localStore.deleteBatchMember("mem_cloud_${stale.id}")
+                                localStore.deleteBatchMember("mem_owner_${stale.id}")
+                                localStore.deleteBatchMember("mem_admin_${stale.id}")
+                                localStore.deleteJoinRequest("req_cloud_${stale.id}")
                             }
+                        }
+
+                        // مزامنة كل الدفعات المؤكدة (عضو أو مالك) مع ضمان وجود صف العضوية المحلي.
+                        cloudBatches.forEach { batch ->
+                            runCatching { mirrorCloudBatch(batch) }
+                                .onFailure {
+                                    android.util.Log.w("Dofaati", "restore save failed ${batch.batchId}: ${it.message}")
+                                }
+                        }
+                        android.util.Log.i(
+                            "Dofaati",
+                            "restoreBatchesFromCloud: cloud=${cloudBatches.size} localBefore=${localIds.size}"
+                        )
                     }
-                    android.util.Log.i(
-                        "Dofaati",
-                        "restoreBatchesFromCloud: cloud=${batches.size} local=${localIds.size} restored=${missing.size}"
-                    )
-                }
-                .onFailure {
-                    // فشل الاسترجاع ما بيمنعش الشاشة: بنسجّله وبنكمّل بالقائمة المحلية.
-                    _restoreError.value = "تعذّر تحميل دفعاتك من السيرفر — اسحب لتحديث أو جرّب تاني"
-                    android.util.Log.w("Dofaati", "restoreBatchesFromCloud failed: ${it.message}")
-                    if (restoredForUid == uid) restoredForUid = null
-                }
+                    .onFailure {
+                        _restoreError.value = "تعذّر تحميل دفعاتك من السيرفر — اسحب لتحديث أو جرّب تاني"
+                        android.util.Log.w("Dofaati", "restoreBatchesFromCloud failed: ${it.message}")
+                        if (restoredForUid == uid) restoredForUid = null
+                    }
+            } finally {
+                restoreInFlight = false
+            }
         }
     }
 
     /**
      * migration لمرة واحدة على الجهاز: بتشيل حقل code من مستندات فهرس البحث
-     * القديمة (تسريب كود الدخول). بتتنفذ مرة واحدة لكل نسخة، وبتسجّل النتيجة في اللوج.
+     * القديمة (تسريب كود الدخول).
      */
     private fun purgeIndexJoinCodesOnce() {
         if (!cloud.isSignedIn) return
@@ -286,9 +279,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * إشعار طلب انضمام: بيراقب طلبات كل دفعة المستخدم مشرف عليها طول ما العملية شغالة،
-     * وأول ما يوصل طلب جديد بيطلع إشعار حقيقي. الطلبات الموجودة قبل فتح التطبيق
-     * بتتحسب «خط أساس» ومش بتعمل إشعار (عشان ما يتفجّعش بعدد قديم).
+     * إشعار طلب انضمام: يراقب فقط الدفعات المؤكد على السيرفر أن المستخدم مشرفها،
+     * وبعد التأكد من وجود المستند والعضوية أولًا لتجنب PERMISSION_DENIED.
      */
     private val supervisedRequestJobs = mutableMapOf<String, Job>()
     private val seenRequestKeys = mutableSetOf<String>()
@@ -299,12 +291,14 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             batches.collect { list ->
                 val ids = list.map { it.id }.toSet()
                 supervisedRequestJobs.keys.toList().filter { it !in ids }.forEach { stale ->
-                    supervisedRequestJobs.remove(stale)
+                    supervisedRequestJobs.remove(stale)?.cancel()
                     seededBatches.remove(stale)
                 }
                 list.filter { it.id !in supervisedRequestJobs }.forEach { batch ->
                     if (!cloud.isSignedIn) return@forEach
-                    supervisedRequestJobs[batch.id] = viewModelScope.launch {
+                    supervisedRequestJobs[batch.id] = viewModelScope.launch(Dispatchers.IO) {
+                        val role = cloud.getMyRoleOnce(batch.id)
+                        if (role != "SUPERVISOR") return@launch
                         cloud.observeJoinRequests(batch.id)
                             .catch { error ->
                                 android.util.Log.w("Dofaati", "join request watch failed: ${error.message}")
@@ -314,7 +308,6 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                                 val pending = requests.filter { it.isPending }
                                 val keys = pending.map { "${batch.id}|${it.userId}" }.toSet()
                                 if (seededBatches.add(batch.id)) {
-                                    // أول قراءة للدفعة: خط الأساس فقط.
                                     seenRequestKeys.addAll(keys)
                                     return@collect
                                 }
@@ -335,35 +328,21 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /**
-     * بيراقب كل طلبات الانضمام المستنية المسجّلة على الجهاز، فمهما كان الطالب فين
-     * في التطبيق (أو قفل وفتح) أول ما المشرف يوافق بيدخل الدفعة لوحده.
-     */
-    fun watchAllPendingRequests() {
-        viewModelScope.launch {
-            localStore.observeJoinRequests().collect { requests ->
-                val ids = requests
-                    .filter { it.id.startsWith("req_cloud_") && it.batchId.isNotBlank() }
-                    .map { it.batchId }
-                    .toSet()
-                myRequestJobs.keys.toList().filter { it !in ids }.forEach { stale ->
-                    myRequestJobs.remove(stale)?.cancel()
-                }
-                ids.filter { it !in myRequestJobs }.forEach { batchId -> watchMyRequestFor(batchId) }
-            }
-        }
-    }
-
-    private fun watchMyRequestFor(batchId: String) {
+    /** متابعة طلب انضمام في الجلسة الحالية فقط (في الذاكرة بدون حفظ معلّق على الجهاز). */
+    fun watchRequestInSession(batchId: String) {
+        if (batchId.isBlank() || !cloud.isSignedIn) return
+        if (batchId in myRequestJobs) return
         myRequestJobs[batchId] = viewModelScope.launch {
             cloud.observeMyRequest(batchId)
                 .catch { emit(null) }
                 .collect { request ->
                     when (request?.status) {
-                        "APPROVED" -> completeMembershipIfApproved(batchId)
+                        "APPROVED" -> {
+                            myRequestJobs.remove(batchId)?.cancel()
+                            completeMembershipIfApproved(batchId)
+                        }
                         "REJECTED" -> {
                             myRequestJobs.remove(batchId)?.cancel()
-                            localStore.deleteJoinRequest("req_cloud_$batchId")
                             setBanner("المشرف رفض طلب انضمامك.")
                         }
                     }
@@ -382,31 +361,32 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 .catch { emit(null) }
                 .collect { request ->
                     _myRequestStatus.value = request?.status
-                    // أول ما المشرف يوافق: العضوية بتتعمل على السيرفر والدفعة بتتفتح لوحدها.
                     if (request?.status == "APPROVED") completeMembershipIfApproved(batchId)
                 }
         }
     }
 
     /**
-     * بعد موافقة المشرف بس: بيكمّل العضوية على السيرفر (القواعد بتسمح بيها للحالة APPROVED)،
-     * وبيسجّل الدفعة كدفعة عضو فيها على الجهاز، عشان تبان في «دفعاتي» والشات يفتح.
+     * بعد موافقة المشرف: يكمّل العضوية على السيرفر بـretry لو لم تكن كُتبت بعد،
+     * ثم يسجّل الدفعة محليًا كعضو فعلي.
      */
     private fun completeMembershipIfApproved(batchId: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (runCatching { cloud.isMemberOnce(batchId) }.getOrDefault(false)) return@launch
             val name = _currentUserName.value.trim().ifBlank { "طالب" }
-            val joined = cloud.ensureMembership(
-                batchId = batchId,
-                displayName = name,
-                gradeYear = "الصف الثالث الثانوي"
-            )
-            if (joined.isFailure) return@launch
+            val alreadyMember = runCatching { cloud.isMemberOnce(batchId) }.getOrDefault(false)
+            if (!alreadyMember) {
+                val healed = cloud.healMembershipIfApproved(
+                    batchId = batchId,
+                    displayName = name,
+                    gradeYear = "الصف الثالث الثانوي",
+                    maxAttempts = 3
+                )
+                if (!healed) return@launch
+            }
             val localName = allBatches.value.firstOrNull { it.id == batchId }?.name
             val cloudBatch = cloud.getBatchOnce(batchId)
             if (cloudBatch != null) {
-                // بيسجّل الدفعة والعضوية على الجهاز من نفس بيانات السيرفر.
-                mirrorCloudBatch(cloudBatch, asMember = true)
+                mirrorCloudBatch(cloudBatch)
             } else {
                 localStore.saveJoinedBatch(
                     DofaatiBatch(
@@ -431,8 +411,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
             localStore.deleteJoinRequest("req_cloud_$batchId")
-            _activeBatchId.value = batchId
-            setBanner("تمت الموافقة على طلبك — دخلت دفعة «${cloudBatch?.title ?: localName ?: "الدفعة"}».")
+            withContext(Dispatchers.Main) {
+                _activeBatchId.value = batchId
+                setBanner("تمت الموافقة على طلبك — دخلت دفعة «${cloudBatch?.title ?: localName ?: "الدفعة"}».")
+            }
         }
     }
 
@@ -443,10 +425,16 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             _pendingRequestList.value = emptyList()
             return
         }
-        pendingWatchJob = viewModelScope.launch {
+        pendingWatchJob = viewModelScope.launch(Dispatchers.IO) {
+            // لا نستمع لطلبات الدفعة إلا بعد التأكد أن المستند موجود وأن المستخدم مشرف عليها.
+            val role = cloud.getMyRoleOnce(batchId)
+            if (role != "SUPERVISOR") {
+                _pendingCloudRequests.value = 0
+                _pendingRequestList.value = emptyList()
+                return@launch
+            }
             cloud.observeJoinRequests(batchId)
                 .catch { error ->
-                    // مفيش بلع للأخطاء: لو السيرفر رفض، المشرف لازم يعرف.
                     android.util.Log.w("Dofaati", "observeJoinRequests failed: ${error.message}")
                     withContext(Dispatchers.Main) {
                         setBanner("مش قادر أجيب طلبات الانضمام دلوقتي. اسحب لتحديث أو جرّب تاني.")
@@ -461,7 +449,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** أعضاء الدفعة من السيرفر (اسم + دور) — عشان المشرف يشوف مين مشرف ويرقّي حد. */
+    /** أعضاء الدفعة من السيرفر (اسم + دور) — بعد التحقق من وجود المستند والعضوية أولًا. */
     private val _cloudMembers = MutableStateFlow<List<com.hawas.study.dofaati.data.CloudMember>>(emptyList())
     val cloudMembers: StateFlow<List<com.hawas.study.dofaati.data.CloudMember>> = _cloudMembers.asStateFlow()
     private var cloudMembersJob: Job? = null
@@ -472,7 +460,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             _cloudMembers.value = emptyList()
             return
         }
-        cloudMembersJob = viewModelScope.launch {
+        cloudMembersJob = viewModelScope.launch(Dispatchers.IO) {
+            if (cloud.getMyRoleOnce(batchId) == null) {
+                _cloudMembers.value = emptyList()
+                return@launch
+            }
             cloud.observeMembers(batchId)
                 .catch { emit(emptyList()) }
                 .collect { _cloudMembers.value = it }
@@ -500,7 +492,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** صورة الدفعة الحالية، من السيرفر، وبتتحدّث لحظيًا. */
+    /** صورة الدفعة الحالية، من السيرفر، بعد التحقق من وجود المستند والعضوية أولًا. */
     private val _batchImage = MutableStateFlow("")
     val batchImage: StateFlow<String> = _batchImage.asStateFlow()
     private var batchImageJob: Job? = null
@@ -511,7 +503,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             _batchImage.value = ""
             return
         }
-        batchImageJob = viewModelScope.launch {
+        batchImageJob = viewModelScope.launch(Dispatchers.IO) {
+            if (cloud.getMyRoleOnce(batchId) == null) {
+                _batchImage.value = ""
+                return@launch
+            }
             cloud.observeBatchImage(batchId).collect { _batchImage.value = it }
         }
     }
@@ -526,18 +522,29 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** قرار المشرف على طلب انضمام: بيتكتب على السيرفر، والقايمة بتتحدّث لوحدها. */
+    /** قرار المشرف على طلب انضمام: يحدّث الطلب ويكتب العضوية فورًا مع retry وتسجيل الفشل. */
     fun decideCloudRequest(requesterUid: String, approve: Boolean) {
         val batchId = _activeBatchId.value ?: return
+        val requesterName = _pendingRequestList.value
+            .firstOrNull { it.userId == requesterUid }
+            ?.displayName
+            .orEmpty()
         viewModelScope.launch(Dispatchers.IO) {
-            val res = cloud.decideRequest(batchId, requesterUid, approve)
-            setBanner(
-                if (res.isSuccess) {
-                    if (approve) "تم قبول الطلب — الطالب هيدخل الدفعة لوحده." else "تم رفض الطلب."
-                } else {
-                    "مش قادر أنفّذ القرار دلوقتي. جرّب تاني."
-                }
+            val res = cloud.decideRequest(
+                batchId = batchId,
+                requesterUid = requesterUid,
+                approve = approve,
+                requesterName = requesterName
             )
+            withContext(Dispatchers.Main) {
+                setBanner(
+                    if (res.isSuccess) {
+                        if (approve) "تم قبول الطلب وإضافة العضو للدفعة." else "تم رفض الطلب."
+                    } else {
+                        "مش قادر أنفّذ القرار دلوقتي. جرّب تاني."
+                    }
+                )
+            }
         }
     }
 
@@ -692,7 +699,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     fun selectBatch(batchId: String) {
         // حد الوصول: الدفعة اللي هو مش عضو فيها ما بتفتحش من أي مسار.
         if (batches.value.none { it.id == batchId }) {
-            _statusBannerMessage.value = "محتوى الدفعة دي مقفول لحد ما المشرف يقبل طلبك."
+            _statusBannerMessage.value = CloudErrorMessages.NOT_MEMBER
             return
         }
         _activeBatchId.value = batchId
@@ -711,7 +718,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         _statusBannerMessage.value = msg
     }
 
-    // Screen 2: Create New Batch (Persisted in Room)
+    // Screen 2: Create New Batch (Persisted in Room ONLY after server creation when online)
     fun createBatch(
         batchName: String,
         logoColorHex: Long,
@@ -728,10 +735,6 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         val cleanSubjects = subjectNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (cleanSubjects.isEmpty()) {
-            _statusBannerMessage.value = "أضف مادة دراسية واحدة على الأقل"
-            return
-        }
 
         val part1 = Random.nextInt(1000, 9999)
         val part2 = Random.nextInt(1000, 9999)
@@ -758,7 +761,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             pinnedNotice = ""
         )
         val adminMember = DofaatiBatchMember(
-            id = "mem_admin_${System.currentTimeMillis()}",
+            id = "mem_admin_$batchId",
             batchId = batchId,
             name = creatorName,
             roleLabel = "مشرف الدفعة",
@@ -769,15 +772,15 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             localStore.saveBatchWithInitialSetup(newBatch, adminMember)
             withContext(Dispatchers.Main) {
                 _activeBatchId.value = newBatch.id
-                _selectedSubjectId.value = subjects.first().id
+                _selectedSubjectId.value = subjects.firstOrNull()?.id
                 onCreated(newBatch)
             }
         }
     }
 
     /**
-     * إنشاء دفعة مشتركة: بتتعمل على السيرفر الأول، وبعدها بتتنسخ محليًا بنفس المعرّف
-     * والكود عشان الشاشات تشتغل من غير نت، والمشرف يبقى هو صاحب الدفعة على السيرفر.
+     * إنشاء دفعة مشتركة: ينشئ المستند وعضوية المشرف على السيرفر أولًا، ثم يحفظها محليًا
+     * ويبدأ الاستماع عليها. لو فشل الإنشاء لا نحفظ أي دفعة معلّقة.
      */
     fun createBatchCloud(
         batchName: String,
@@ -832,11 +835,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     fun deleteBatch(batchId: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            // السيرفر الأول: الطلبات والأعضاء والفهرس والكود وبعدين الدفعة نفسها،
-            // عشان مايفضلش subcollections يتيمة. لو فشل، بنكمل الحذف المحلي
-            // ونقول للمستخدم إن الحذف من السيرفر ما تمّش.
             val remote = if (cloud.isSignedIn) cloud.deleteBatchEverywhere(batchId) else null
             localStore.deleteBatch(batchId)
+            localStore.deleteBatchMember("mem_cloud_$batchId")
+            localStore.deleteBatchMember("mem_owner_$batchId")
+            localStore.deleteBatchMember("mem_admin_$batchId")
             withContext(Dispatchers.Main) {
                 if (_activeBatchId.value == batchId) {
                     _activeBatchId.value = batches.value.firstOrNull { it.id != batchId }?.id
@@ -889,12 +892,6 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /**
-     * الكود بيتكتب بأرقام عربية (٦٧٨٩) على كيبورد عربي، والمخزّن بأرقام إنجليزية.
-     * filter { it.isDigit() } كان بيعدّي الأرقام العربية زي ما هي، فالمقارنة
-     * بتفشل والرسالة تقول «لا توجد دفعة مطابقة» لدفعة اتعملت بنفس الكود.
-     * هنا بنحوّل كل رقم لأي كتابة إلى رقم إنجليزي قبل المقارنة.
-     */
     private fun normalizeBatchCode(raw: String): String = raw.mapNotNull { ch ->
         when {
             ch in '0'..'9' -> ch
@@ -908,16 +905,16 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     fun previewBatchByCode(rawCode: String): Pair<String, String>? {
         val normalized = normalizeBatchCode(rawCode)
-        val existing = allBatches.value.firstOrNull { it.code.replace(" ", "") == normalized } ?: return null
+        val existing = batches.value.firstOrNull { it.code.replace(" ", "") == normalized } ?: return null
         return existing.name to existing.adminName
     }
 
-    /** البحث بالاسم أو بكود الدفعة، على الدفعات الموجودة فعلًا. */
+    /** البحث المحلي في دفعات المستخدم نفسه فقط (التي هو عضو فيها أو مالكها). */
     fun searchBatches(rawQuery: String): List<DofaatiBatch> {
         val q = rawQuery.trim()
         if (q.isEmpty()) return emptyList()
         val digits = normalizeBatchCode(q)
-        return allBatches.value.filter { batch ->
+        return batches.value.filter { batch ->
             batch.name.contains(q, ignoreCase = true) ||
                 batch.adminName.contains(q, ignoreCase = true) ||
                 (digits.isNotEmpty() && batch.code.replace(" ", "").contains(digits))
@@ -926,20 +923,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     fun batchAccessState(batchId: String): BatchAccessState {
         val myName = _currentUserName.value.trim()
-        if (batchMembers.value.any { it.batchId == batchId && it.name.trim() == myName }) {
+        if (BatchAccessRules.isMember(batchMembers.value, batchId, myName)) {
             return BatchAccessState.MEMBER
-        }
-        if (joinRequests.value.any { it.batchId == batchId && it.studentName.trim() == myName }) {
-            return BatchAccessState.PENDING
         }
         return BatchAccessState.NOT_MEMBER
     }
 
-    /**
-     * الدخول بكود الدفعة: السؤال بيروح للسيرفر الأول (cohort_codes)، والليستة المحلية
-     * بتبقى احتياطي بس. الرسائل بتفرّق بين: مش مسجل دخول، كود غلط، ومشكلة اتصال،
-     * لأن «مفيش دفعة بالكود ده» على مشكلة شبكة أو حساب بتضلّل الطالب.
-     */
     suspend fun joinBatchByCode(rawCode: String, note: String = ""): JoinByCodeResult {
         val normalized = normalizeBatchCode(rawCode)
         if (normalized.length != 8) {
@@ -974,7 +963,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     /** طلب انضمام لدفعة ظاهرة في البحث بالاسم. */
     suspend fun joinBatchById(batchId: String, note: String = ""): JoinByCodeResult {
-        val local = allBatches.value.firstOrNull { it.id == batchId }
+        val local = batches.value.firstOrNull { it.id == batchId }
             ?: return JoinByCodeResult.CODE_NOT_FOUND
         return joinBatchByCode(local.code, note)
     }
@@ -983,32 +972,51 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         val studentName = _currentUserName.value.trim().ifBlank { "طالب" }
         val alreadyMember = runCatching { cloud.isMemberOnce(batch.batchId) }.getOrDefault(false)
         if (alreadyMember) {
-            mirrorCloudBatch(batch, asMember = true)
+            mirrorCloudBatch(batch)
+            withContext(Dispatchers.Main) {
+                _activeBatchId.value = batch.batchId
+            }
             setBanner("الكود ده بتاع دفعتك «${batch.title}» — انت عضو فيها بالفعل.")
             return JoinByCodeResult.ALREADY_IN_BATCH
         }
         when (runCatching { cloud.getMyRequestOnce(batch.batchId) }.getOrNull()?.status) {
             "APPROVED" -> {
-                mirrorCloudBatch(batch, asMember = true)
+                val healed = cloud.healMembershipIfApproved(
+                    batchId = batch.batchId,
+                    displayName = studentName,
+                    gradeYear = batch.gradeYear.ifBlank { "الصف الثالث الثانوي" },
+                    maxAttempts = 3
+                )
+                if (!healed) {
+                    setBanner("تمت الموافقة على طلبك، لكن تعذّر تفعيل العضوية الآن. جرّب تاني.")
+                    return JoinByCodeResult.SERVER_ERROR
+                }
+                mirrorCloudBatch(batch)
+                withContext(Dispatchers.Main) {
+                    _activeBatchId.value = batch.batchId
+                }
                 setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
                 return JoinByCodeResult.JOINED
             }
             "PENDING" -> {
-                mirrorCloudBatch(batch, asMember = false)
-                rememberPendingCohort(batch.batchId, batch.title)
+                // لا نحفظ الدفعة المعلّقة محليًا — دفعاتي تعرض فقط ما المستخدم عضو فيه أو مالكه.
+                watchRequestInSession(batch.batchId)
                 setBanner("طلبك في «${batch.title}» لسه مستني موافقة المشرف.")
                 return JoinByCodeResult.REQUEST_SENT
             }
         }
-        // دفعة مش محتاجة موافقة: العضوية بتتعمل على طول، والقواعد بتسمح بيها للمالك بس.
         if (!batch.approvalRequired) {
-            val joined = cloud.ensureMembership(
+            val joined = cloud.ensureMembershipWithRetry(
                 batchId = batch.batchId,
                 displayName = studentName,
-                gradeYear = batch.gradeYear.ifBlank { "الصف الثالث الثانوي" }
+                gradeYear = batch.gradeYear.ifBlank { "الصف الثالث الثانوي" },
+                maxAttempts = 3
             )
             if (joined.isSuccess) {
-                mirrorCloudBatch(batch, asMember = true)
+                mirrorCloudBatch(batch)
+                withContext(Dispatchers.Main) {
+                    _activeBatchId.value = batch.batchId
+                }
                 setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
                 return JoinByCodeResult.JOINED
             }
@@ -1018,83 +1026,56 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             setBanner("مش قادر أبعت طلبك دلوقتي. جرّب تاني.")
             return JoinByCodeResult.SERVER_ERROR
         }
-        mirrorCloudBatch(batch, asMember = false)
-        rememberPendingCohort(batch.batchId, batch.title)
+        // لا نحفظ الدفعة المعلّقة على الجهاز — نراقب الطلب في الذاكرة للجلسة الحالية فقط.
+        watchRequestInSession(batch.batchId)
         setBanner("تم إرسال طلب انضمامك إلى «${batch.title}» بانتظار موافقة المشرف.")
         return JoinByCodeResult.REQUEST_SENT
     }
 
-    /**
-     * بيسجّل طلب انضمام اتبعت من شاشة البحث، عشان المتابعة التلقائية للموافقة
-     * تشتغل حتى لو الطالب قفل الشاشة أو التطبيق.
-     */
-    fun rememberPendingRequest(batchId: String, studentName: String) {
-        if (batchId.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            val name = studentName.trim().ifBlank { _currentUserName.value.trim().ifBlank { "طالب" } }
-            localStore.addJoinRequest(
-                DofaatiJoinRequest(
-                    id = "req_cloud_$batchId",
-                    batchId = batchId,
-                    studentName = name,
-                    studentInitial = name.take(1).ifBlank { "ط" },
-                    requestedAt = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date()),
-                    note = "طلب انضمام من البحث"
-                )
-            )
-        }
+    suspend fun mirrorApprovedCloudBatch(batch: CloudBatch) {
+        mirrorCloudBatch(batch)
     }
 
     /**
-     * نسخة محلية من الدفعة اللي دخلها الطالب، عشان تبان في «دفعاتي».
-     * بياناتها كلها جاية من السيرفر، مفيش حاجة متألفة.
+     * حفظ نسخة محلية من دفعة مؤكدة العضوية أو الملكية فقط (لا يُستدعى أبدًا لدفعة معلّقة).
      */
-    private suspend fun mirrorCloudBatch(batch: CloudBatch, asMember: Boolean) {
-        val studentName = _currentUserName.value.trim().ifBlank { "طالب" }
-        val subjects = batch.subjectNames.mapIndexed { idx, name ->
-            DofaatiSubject(
-                id = "sub_${batch.batchId}_$idx",
-                batchId = batch.batchId,
-                name = name
-            )
+    private suspend fun mirrorCloudBatch(batch: CloudBatch) {
+        val myUid = cloud.currentUid
+        val isOwner = !myUid.isNullOrBlank() && batch.creatorUid == myUid
+        val existingLocal = allBatches.value.firstOrNull { it.id == batch.batchId }
+        val userName = _currentUserName.value.trim().ifBlank { if (isOwner) "مشرف الدفعة" else "طالب" }
+        val subjects = if (batch.subjectNames.isNotEmpty()) {
+            batch.subjectNames.mapIndexed { idx, name ->
+                DofaatiSubject(
+                    id = "sub_${batch.batchId}_$idx",
+                    batchId = batch.batchId,
+                    name = name
+                )
+            }
+        } else {
+            existingLocal?.subjects ?: emptyList()
         }
+        val resolvedCode = batch.code.ifBlank { existingLocal?.code.orEmpty() }
         val local = DofaatiBatch(
             id = batch.batchId,
             name = batch.title,
-            code = batch.code,
-            logoColorHex = 0xFF1E3A8A,
-            adminName = batch.creatorName.ifBlank { "مشرف الدفعة" },
-            studentsCount = batch.studentsCount,
+            code = resolvedCode,
+            logoColorHex = existingLocal?.logoColorHex ?: 0xFF1E3A8A,
+            adminName = batch.creatorName.ifBlank { existingLocal?.adminName ?: "مشرف الدفعة" },
+            studentsCount = batch.studentsCount.coerceAtLeast(1),
             subjects = subjects,
-            uploadPermission = UploadPermissionMode.ADMIN_ONLY,
+            uploadPermission = existingLocal?.uploadPermission ?: UploadPermissionMode.ADMIN_ONLY,
             requireApproval = batch.approvalRequired,
-            pinnedNotice = ""
+            pinnedNotice = existingLocal?.pinnedNotice.orEmpty()
         )
-        val member = if (asMember) {
-            DofaatiBatchMember(
-                id = "mem_cloud_${batch.batchId}",
-                batchId = batch.batchId,
-                name = studentName,
-                roleLabel = "عضو",
-                isAdmin = false
-            )
-        } else {
-            null
-        }
+        val member = DofaatiBatchMember(
+            id = if (isOwner) "mem_owner_${batch.batchId}" else "mem_cloud_${batch.batchId}",
+            batchId = batch.batchId,
+            name = userName,
+            roleLabel = if (isOwner) "مشرف الدفعة" else "عضو",
+            isAdmin = isOwner
+        )
         localStore.saveJoinedBatch(local, member)
-        if (asMember) clearPendingCohort(batch.batchId)
-        if (!asMember) {
-            localStore.addJoinRequest(
-                DofaatiJoinRequest(
-                    id = "req_cloud_${batch.batchId}",
-                    batchId = batch.batchId,
-                    studentName = studentName,
-                    studentInitial = studentName.take(1).ifBlank { "ط" },
-                    requestedAt = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date()),
-                    note = "طلب انضمام عبر الكود"
-                )
-            )
-        }
     }
 
     private fun setBanner(text: String) {

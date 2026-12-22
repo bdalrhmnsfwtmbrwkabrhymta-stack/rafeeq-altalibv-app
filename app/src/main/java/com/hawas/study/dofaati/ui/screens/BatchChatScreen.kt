@@ -159,16 +159,6 @@ fun BatchChatScreen(
             testTag = "batch_chat_header"
         )
 
-        if (isCloudCohortMode) {
-            DofaatiCloudCohortChatPanel(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                cohortId = batch?.id.orEmpty()
-            )
-            return@Column
-        }
-
         if (batch == null) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -188,7 +178,7 @@ fun BatchChatScreen(
                             color = DofaatiColors.NavyInk
                         )
                         Text(
-                            text = "أنشئ دفعة أو انضم بكود من الشاشة الرئيسية أولًا.",
+                            text = "انت مش عضو في دفعة لسه — أنشئ دفعة أو اطلب الانضمام من البحث أو بكود الدفعة.",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 13.sp,
                             color = DofaatiColors.SlateMuted,
@@ -197,6 +187,16 @@ fun BatchChatScreen(
                     }
                 }
             }
+            return@Column
+        }
+
+        if (isCloudCohortMode) {
+            DofaatiCloudCohortChatPanel(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                cohortId = batch.id
+            )
             return@Column
         }
 

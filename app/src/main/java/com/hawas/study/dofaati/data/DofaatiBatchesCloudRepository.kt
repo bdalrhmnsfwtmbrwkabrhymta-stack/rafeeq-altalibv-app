@@ -13,8 +13,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -123,6 +127,18 @@ class DofaatiBatchesCloudRepository(
 
     private fun fs(): FirebaseFirestore? = firestore
 
+    private fun normalizeAsciiDigits(raw: String): String = buildString {
+        for (ch in raw) {
+            when {
+                ch in '0'..'9' -> append(ch)
+                Character.isDigit(ch) -> {
+                    val d = Character.digit(ch, 10)
+                    if (d in 0..9) append(('0'.code + d).toChar())
+                }
+            }
+        }
+    }
+
     /** توليد كود ٨ أرقام زي اللي في الشاشة. */
     fun generateCode(): String {
         val first = (1000..9999).random()
@@ -131,7 +147,8 @@ class DofaatiBatchesCloudRepository(
     }
 
     /**
-     * إنشاء دفعة: مستند الدفعة، فهرس البحث، مستند الكود، وعضوية المشرف.
+     * إنشاء دفعة: مستند الدفعة أولًا ثم عضوية المشرف مباشرة قبل أي استماع أو فهرسة،
+     * ثم فهرس البحث ومستند الكود. لو فشل الإنشاء لا نحفظ أي دفعة معلّقة.
      */
     suspend fun createBatch(
         title: String,
@@ -150,7 +167,7 @@ class DofaatiBatchesCloudRepository(
         if (cleanTitle.isEmpty()) {
             return@withContext Result.failure(IllegalArgumentException("اكتب اسم الدفعة الأول"))
         }
-        val cleanCode = code.filter { it.isDigit() }.take(8)
+        val cleanCode = normalizeAsciiDigits(code).take(8)
         if (cleanCode.length != 8) {
             return@withContext Result.failure(IllegalArgumentException("كود الدفعة لازم ٨ أرقام"))
         }
@@ -158,7 +175,6 @@ class DofaatiBatchesCloudRepository(
         val cleanStage = educationalStage.trim().take(40).ifBlank { "ثانوي" }
         val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
         var path = "cohorts"
-        // قيم للتشخيص لو الكتابة فشلت (الحقول المبعوتة + creatorUid + visibility)
         var diagPayloadKeys: List<String> = emptyList()
         var diagCreatorUid: String = ""
         var diagVisibility: String = ""
@@ -179,38 +195,29 @@ class DofaatiBatchesCloudRepository(
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
-            val extendedPayload = cohortPayload + mapOf(
+            val withoutImage = cohortPayload + mapOf(
+                "code" to cleanCode,
                 "approvalRequired" to approvalRequired,
                 "subjectNames" to subjectNames.take(20)
-            ) + (if (imageBase64.isNotBlank()) mapOf("imageBase64" to imageBase64) else emptyMap())
+            )
+            val extendedPayload = withoutImage +
+                (if (imageBase64.isNotBlank()) mapOf("imageBase64" to imageBase64) else emptyMap())
             diagPayloadKeys = extendedPayload.keys.sorted()
             diagCreatorUid = uid
             diagVisibility = "PUBLIC_COHORT"
-            // سطر تشخيص واحد: أسماء الحقول اللي بتتبعت فعلًا + طول الصورة.
             android.util.Log.i(
                 "DofaatiCloud",
                 "cohort create payload keys=" + extendedPayload.keys.sorted() +
                     " imageBase64Len=" + imageBase64.length +
                     " visibility=" + extendedPayload["visibility"]
             )
+            // ١) إنشاء مستند الدفعة نفسه أولًا وانتظار تأكيد السيرفر قبل أي قراءة أو استماع.
             try {
                 fs.collection("cohorts").document(batchId).set(extendedPayload).await()
-                // ملاحظة مهمة: ممنوع نكتب عضوية المشرف هنا كمان. فيه كتابة واحدة بس
-                // بعد الفهرسة والكود تحت. الكتابة التانية بتتحول لـUPDATE، وقاعدة
-                // العضوية بتشترط incoming().joinedAt == existing().joinedAt — وأي
-                // serverTimestamp جديد بيغيّرها فالسيرفر بيرفض بـPERMISSION_DENIED
-                // (وده بالظبط اللي كان بيحصل على تليفون المستخدم).
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // القواعد القديمة ممكن ترفض حقول إضافية (زي الصورة). بننزل بالكتابة
-                // خطوة خطوة: كل الحقول → كل الحقول من غير الصورة → الحقول الأساسية بس.
-                // المهم إن الدفعة نفسها تتعمل من أي حساب مهما كانت نسخة القواعد.
                 if (!CloudErrorMessages.isPermissionDenied(e.message)) throw e
-                val withoutImage = cohortPayload + mapOf(
-                    "approvalRequired" to approvalRequired,
-                    "subjectNames" to subjectNames.take(20)
-                )
                 val stepped = runCatching {
                     fs.collection("cohorts").document(batchId).set(withoutImage).await()
                 }
@@ -219,8 +226,59 @@ class DofaatiBatchesCloudRepository(
                 }
             }
 
-            // الفهرس والكود مساعدين للبحث والدخول بالكود، مش شرط لوجود الدفعة.
-            // لو قواعد السيرفر رفضتهم، الدفعة نفسها لازم تفضل ناجحة والمستخدم ما يتقفلش.
+            // ٢) كتابة عضوية المشرف فورًا بعد إنشاء المستند (مع retry) عشان أي listener
+            //    على الدفعة أو الأعضاء أو الطلبات يشتغل بعد وجود المستند والعضوية فعلًا.
+            val memberFull = mapOf(
+                "userId" to uid,
+                "cohortId" to batchId,
+                "displayName" to cleanName.take(80).ifBlank { "مشرف الدفعة" },
+                "gradeYear" to cleanGrade.take(80).ifBlank { "الصف الثالث الثانوي" },
+                "role" to "SUPERVISOR",
+                "joinedAt" to FieldValue.serverTimestamp()
+            )
+            val memberNoRole = memberFull - "role"
+            val memberRef = fs.collection("cohorts").document(batchId).collection("members").document(uid)
+            var memberCreated = false
+            var lastMemberErr: Throwable? = null
+            for (attempt in 1..3) {
+                val writeAttempt = runCatching {
+                    memberRef.set(memberFull).await()
+                }.recoverCatching {
+                    memberRef.set(memberNoRole).await()
+                }
+                if (writeAttempt.isSuccess) {
+                    memberCreated = true
+                    break
+                } else {
+                    val err = writeAttempt.exceptionOrNull()
+                    if (err is CancellationException) throw err
+                    lastMemberErr = err
+                    android.util.Log.w(
+                        "Dofaati",
+                        "SUPERVISOR_MEMBERSHIP_RETRY batch=$batchId uid=$uid attempt=$attempt/3 err=${err?.message}"
+                    )
+                    if (attempt < 3) delay(250L * attempt)
+                }
+            }
+            if (!memberCreated) {
+                android.util.Log.e(
+                    "Dofaati",
+                    "SUPERVISOR_MEMBERSHIP_FAILED batch=$batchId uid=$uid err=${lastMemberErr?.message} " +
+                        "displayNameLen=${memberFull["displayName"].toString().length} " +
+                        "gradeYearLen=${memberFull["gradeYear"].toString().length} " +
+                        "userIdMatchesAuth=${memberFull["userId"] == uid} " +
+                        "keys=${memberFull.keys.sorted()}"
+                )
+                runCatching {
+                    fs.collection("cohorts").document(batchId).delete().await()
+                }
+                throw IllegalStateException(
+                    "تعذّر تسجيلك مشرفًا على الدفعة، فاتلغى إنشاؤها. " +
+                        CloudErrorMessages.fromRaw(lastMemberErr?.message, true)
+                )
+            }
+
+            // ٣) فهرس البحث ومستند الكود للبحث والانضمام بالكود.
             runCatching {
                 fs.collection("batch_index").document(batchId).set(
                     mapOf(
@@ -245,55 +303,12 @@ class DofaatiBatchesCloudRepository(
                 ).await()
             }
 
-            // عضوية المشرف: القواعد بتشترط userId==auth.uid وdisplayName وgradeYear
-            // نص ١–٨٠ حرف (أي واحد فاضي = PERMISSION_DENIED). بنضمن القيم وبنحاول
-            // بالترتيب: كامل → بدون role، ولو الاتنين فشلوا بنمسح الدفعة (rollback)
-            // عشان ما نسيبهاش يتيمة من غير مشرف زي ما حصل قبل كده.
-            val memberFull = mapOf(
-                "userId" to uid,
-                "cohortId" to batchId,
-                "displayName" to cleanName.take(80).ifBlank { "مشرف الدفعة" },
-                "gradeYear" to cleanGrade.take(80).ifBlank { "الصف الثالث الثانوي" },
-                "role" to "SUPERVISOR",
-                "joinedAt" to FieldValue.serverTimestamp()
-            )
-            val memberNoRole = memberFull - "role"
-            val memberWrite = runCatching {
-                fs.collection("cohorts").document(batchId).collection("members").document(uid)
-                    .set(memberFull).await()
-            }.recoverCatching {
-                fs.collection("cohorts").document(batchId).collection("members").document(uid)
-                    .set(memberNoRole).await()
-            }
-            if (memberWrite.isFailure) {
-                val err = memberWrite.exceptionOrNull()
-                android.util.Log.e(
-                    "Dofaati",
-                    "SUPERVISOR_MEMBERSHIP_FAILED batch=$batchId uid=$uid err=${err?.message} " +
-                        "displayNameLen=${memberFull["displayName"].toString().length} " +
-                        "gradeYearLen=${memberFull["gradeYear"].toString().length} " +
-                        "userIdMatchesAuth=${memberFull["userId"] == uid} " +
-                        "keys=${memberFull.keys.sorted()}"
-                )
-                // ممنوع نسيبة يتيم: بنمسح الدفعة اللي اتعملت للتو لو العضوية فشلت.
-                runCatching {
-                    fs.collection("cohorts").document(batchId).delete().await()
-                }
-                throw IllegalStateException(
-                    "تعذّر تسجيلك مشرفًا على الدفعة، فاتلغى إنشاؤها. " +
-                        CloudErrorMessages.fromRaw(err?.message, true) +
-                        " · displayName=${memberFull["displayName"].toString().length} حرف" +
-                        " · gradeYear=${memberFull["gradeYear"].toString().length} حرف"
-                )
-            }
-
             Result.success(batchId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val raw = e.message ?: ""
             android.util.Log.e("DOFAATI_WRITE", "createBatch failed path=$path raw=$raw", e)
-            // تشخيص: هوية الحساب + هل فيه منع على الحساب + طول الصورة + الحقول.
             runCatching {
                 val who = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                 val authUid = who?.uid.orEmpty()
@@ -321,19 +336,31 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
-    /** البحث بالاسم في فهرس البحث (بيانات تعريف بس). */
+    /** البحث بالاسم أو الكود الصريح فقط — لا يوجد أي اكتشاف بدون كتابة بحث. */
     fun searchByName(rawQuery: String): Flow<List<CloudBatch>> {
         val q = rawQuery.trim()
-        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(emptyList())
-        if (q.isEmpty()) return kotlinx.coroutines.flow.flowOf(emptyList())
-        return db.collection("batch_index")
-            .orderBy("title")
-            .startAt(q)
-            .endAt(q + "\uf8ff")
-            .limit(20)
-            .snapshots()
-            .map { snapshot -> snapshot.documents.mapNotNull { it.toCloudBatch() } }
-            .catch { emit(emptyList()) }
+        val db = firestore ?: return flowOf(emptyList())
+        if (q.isEmpty()) return flowOf(emptyList())
+        val codeDigits = normalizeAsciiDigits(q)
+        return flow {
+            if (codeDigits.length == 8 && codeDigits.length == q.replace(" ", "").length) {
+                val byCode = findBatchByCode(codeDigits).getOrNull()
+                if (byCode != null) {
+                    emit(listOf(byCode))
+                    return@flow
+                }
+            }
+            emitAll(
+                db.collection("batch_index")
+                    .orderBy("title")
+                    .startAt(q)
+                    .endAt(q + "\uf8ff")
+                    .limit(20)
+                    .snapshots()
+                    .map { snapshot -> snapshot.documents.mapNotNull { it.toCloudBatch() } }
+                    .catch { emit(emptyList()) }
+            )
+        }
     }
 
     /** فتح دفعة بالكود: cohort_codes بيدي رقم الدفعة، وبعدين الفهرس. */
@@ -341,7 +368,7 @@ class DofaatiBatchesCloudRepository(
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
-        val code = rawCode.filter { it.isDigit() }.take(8)
+        val code = normalizeAsciiDigits(rawCode).take(8)
         if (code.length != 8) {
             return@withContext Result.failure(IllegalArgumentException("الكود ٨ أرقام"))
         }
@@ -354,9 +381,6 @@ class DofaatiBatchesCloudRepository(
             val indexSnap = fs.collection("batch_index").document(batchId).get().await()
             val batch = indexSnap.toCloudBatch()
                 ?: return@withContext Result.failure(NoSuchElementException("مفيش دفعة بالكود ده"))
-            // إعدادات الدفعة الحقيقية على مستند الدفعة، ومستند الدفعة للأعضاء بس دلوقتي
-            // (القواعد بتمنع قراءته لغير الأعضاء). فالطالب اللي لسه بيطلب الانضمام
-            // بيكمّل ببيانات الفهرس، والافتراضي «موافقة مطلوبة» عشان مايدخلش بالكود على طول.
             val cohortSnap = runCatching { fs.collection("cohorts").document(batchId).get().await() }.getOrNull()
             val approvalRequired = cohortSnap?.getBoolean("approvalRequired") ?: true
             val subjectNames = (cohortSnap?.get("subjectNames") as? List<*>)
@@ -365,6 +389,7 @@ class DofaatiBatchesCloudRepository(
                 ?: emptyList()
             Result.success(
                 batch.copy(
+                    code = cohortSnap?.getString("code")?.takeIf { it.isNotBlank() } ?: code,
                     approvalRequired = approvalRequired,
                     subjectNames = subjectNames,
                     imageBase64 = cohortSnap?.getString("imageBase64").orEmpty()
@@ -378,12 +403,23 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
-    /** جلب دفعة واحدة بالمعرّف من السيرفر (للدفعات اللي لسه مش على الجهاز). */
+    /** جلب دفعة واحدة بالمعرّف من السيرفر (للدفعات اللي المستخدم عضو فيها أو مالكها). */
     suspend fun getBatchOnce(batchId: String): CloudBatch? = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext null
         if (batchId.isBlank()) return@withContext null
         try {
-            fs.collection("cohorts").document(batchId).get().await().toCloudBatch()
+            val cohortSnap = runCatching { fs.collection("cohorts").document(batchId).get().await() }.getOrNull()
+            val indexSnap = runCatching { fs.collection("batch_index").document(batchId).get().await() }.getOrNull()
+            val base = indexSnap?.toCloudBatch() ?: cohortSnap?.toCloudBatch() ?: return@withContext null
+            base.copy(
+                code = cohortSnap?.getString("code")?.takeIf { it.isNotBlank() } ?: base.code,
+                approvalRequired = cohortSnap?.getBoolean("approvalRequired") ?: base.approvalRequired,
+                subjectNames = (cohortSnap?.get("subjectNames") as? List<*>)
+                    ?.mapNotNull { it as? String }
+                    ?.filter { it.isNotBlank() }
+                    ?: base.subjectNames,
+                imageBase64 = cohortSnap?.getString("imageBase64").orEmpty()
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -391,22 +427,27 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
-    /**
-     * استرجاع «دفعاتي» من السحابة: كل عضوية المستخدم على السيرفر (collection group
-     * على members) + بيانات كل دفعة من فهرس البحث. بيتنادى بعد الدخول، عشان
-     * تغيير الجهاز أو إعادة التثبيت ما يضيّعش الدفعات من الشاشة.
-     */
-    /** تحذير جزئي لآخر استرجاع (مثلاً العضويات مرفوضة) — الشاشة بتعرضه للمستخدم. */
+    /** تحذير جزئي لآخر استرجاع — الشاشة بتعرضه للمستخدم عند الحاجة. */
     @Volatile
     var lastRestoreWarning: String? = null
         private set
 
+    /**
+     * استرجاع «دفعاتي» من السحابة: يعرض فقط الدفعات التي المستخدم مالكها أو عضو فعلي فيها.
+     * يفحص:
+     * ١) الدفعات التي يملكها (batch_index.creatorUid == uid)
+     * ٢) عضوياته المؤكدة (collectionGroup("members").whereEqualTo("userId", uid))
+     * ٣) طلباته المقبولة (collectionGroup("requests").whereEqualTo("userId", uid)) مع نداء
+     *    healMembershipIfApproved لكل طلب APPROVED مع retry
+     * ٤) المعرّفات المحلية المؤكدة فقط (عضو فعلي أو مالك أو طلب مقبول تم إصلاح عضويته).
+     */
     suspend fun restoreMyBatches(localIds: List<String> = emptyList()): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.success(emptyList())
         try {
             val uid = requireUid()
-            // ١) فهرس البحث الأول — نفس المستند اللي الإنشاء بيكتبه (creatorUid).
-            //    ده مسار المشرف، ولازم يشتغل حتى لو كويري العضويات مرفوض من القواعد.
+            refreshTokenIfSignedIn()
+
+            // ١) الدفعات التي المستخدم مالكها في الفهرس.
             val supervisedIds = runCatching {
                 fs.collection("batch_index")
                     .whereEqualTo("creatorUid", uid)
@@ -414,23 +455,15 @@ class DofaatiBatchesCloudRepository(
                     .get().await()
                     .documents
                     .map { it.id }
-            }.getOrElse { emptyList() }
+            }.getOrElse { emptyList() }.toSet()
 
-            // ٢) العضويات: كل قراءة على مسار مسموح للمستخدم العادي —
-            //    cohorts/{id}/members/{uid} مستند واحد لكل دفعة معروفة.
-            //    مفيش collection-group هنا (ده اللي كان بيرجع PERMISSION_DENIED
-            //    وبيطلع تحذير أحمر للمستخدم).
-            val localOnly = localIds.map { it.trim() }.filter { it.isNotBlank() }
-            val knownIds = (supervisedIds + localOnly).distinct()
-            val memberIds = knownIds.filter { id ->
-                runCatching {
-                    fs.collection("cohorts").document(id).collection("members")
-                        .document(uid).get().await().exists()
-                }.getOrDefault(false)
-            }.toSet()
-            // محاولة إضافية على مسار الـcollection-group — لو القواعد الحالية رفضتها،
-            // مش بنكسر حاجة ومش بنطلّع أي تحذير للمستخدم.
-            val extraIds = runCatching {
+            // تأمين عضوية المالك لو كانت ناقصة في دفعة قديمة.
+            supervisedIds.forEach { ownedId ->
+                runCatching { ensureOwnerMembershipIfMissing(fs, ownedId, uid) }
+            }
+
+            // ٢) العضويات المؤكدة على السيرفر عبر collectionGroup("members").
+            val extraMemberIds = runCatching {
                 fs.collectionGroup("members")
                     .whereEqualTo("userId", uid)
                     .get()
@@ -441,31 +474,89 @@ class DofaatiBatchesCloudRepository(
                             ?: doc.reference.parent.parent?.id
                     }
                     .distinct()
+            }.getOrElse { emptyList() }.toSet()
+
+            // ٣) طلبات المستخدم عبر collectionGroup("requests"): أي طلب APPROVED نكمّل عضويته بـretry.
+            val myRequestDocs = runCatching {
+                fs.collectionGroup("requests")
+                    .whereEqualTo("userId", uid)
+                    .get()
+                    .await()
+                    .documents
+            }.onFailure { err ->
+                android.util.Log.w("Dofaati", "restoreMyBatches collectionGroup(requests) failed: ${err.message}")
             }.getOrElse { emptyList() }
+
+            val healedRequestIds = mutableSetOf<String>()
+            for (reqDoc in myRequestDocs) {
+                if (reqDoc.getString("status") != "APPROVED") continue
+                val reqBatchId = reqDoc.getString("cohortId")?.takeIf { it.isNotBlank() }
+                    ?: reqDoc.reference.parent.parent?.id
+                    ?: continue
+                val reqDisplayName = reqDoc.getString("displayName").orEmpty()
+                val healed = healMembershipIfApproved(
+                    batchId = reqBatchId,
+                    displayName = reqDisplayName,
+                    gradeYear = "",
+                    maxAttempts = 3
+                )
+                if (healed) {
+                    healedRequestIds += reqBatchId
+                }
+            }
+
+            // ٤) المعرّفات المحلية: لا نضمّن أي دفعة إلا إذا ثبت أن المستخدم مالكها أو عضو فيها أو طلبه APPROVED واتصلحت عضويته.
+            val localOnly = localIds.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+            val confirmedLocalIds = mutableSetOf<String>()
+            for (id in localOnly) {
+                if (id in supervisedIds || id in extraMemberIds || id in healedRequestIds) {
+                    confirmedLocalIds += id
+                    continue
+                }
+                val hasMemberDoc = runCatching {
+                    fs.collection("cohorts").document(id).collection("members")
+                        .document(uid).get().await().exists()
+                }.getOrDefault(false)
+                if (hasMemberDoc) {
+                    confirmedLocalIds += id
+                    continue
+                }
+                val isCreator = runCatching {
+                    fs.collection("batch_index").document(id).get().await().getString("creatorUid") == uid
+                }.getOrDefault(false) || runCatching {
+                    fs.collection("cohorts").document(id).get().await().getString("creatorUid") == uid
+                }.getOrDefault(false)
+                if (isCreator) {
+                    runCatching { ensureOwnerMembershipIfMissing(fs, id, uid) }
+                    confirmedLocalIds += id
+                    continue
+                }
+                if (healMembershipIfApproved(id, "", "", maxAttempts = 3)) {
+                    confirmedLocalIds += id
+                }
+            }
+
             lastRestoreWarning = null
-            val allIds = (supervisedIds + extraIds + localOnly).distinct()
+            val confirmedIds = (supervisedIds + extraMemberIds + healedRequestIds + confirmedLocalIds).distinct()
             android.util.Log.i(
                 "Dofaati",
-                "restoreMyBatches: supervisedIndex=${supervisedIds.size} extraMemberships=${extraIds.size} " +
-                    "local=${localOnly.size} localMembers=${memberIds.size} total=${allIds.size}"
+                "restoreMyBatches: supervisedIndex=${supervisedIds.size} extraMemberships=${extraMemberIds.size} " +
+                    "requestsTotal=${myRequestDocs.size} healedApproved=${healedRequestIds.size} " +
+                    "local=${localOnly.size} confirmedLocal=${confirmedLocalIds.size} total=${confirmedIds.size}"
             )
-            // إصلاح ذاتي قبل البناء: أي دفعة طلبي عليها مقبول وعضويتها ناقصة بتتكتب هنا.
-            localOnly.filter { it !in memberIds }.forEach { id ->
-                runCatching { healMembershipIfApproved(id, "", "") }
-            }
+
             val restored = mutableListOf<CloudBatch>()
-            allIds.forEach { batchId ->
+            confirmedIds.forEach { batchId ->
                 val indexSnap = runCatching {
                     fs.collection("batch_index").document(batchId).get().await()
                 }.getOrNull()
-                val base = indexSnap?.toCloudBatch() ?: runCatching {
-                    fs.collection("cohorts").document(batchId).get().await().toCloudBatch()
+                val cohortSnap = runCatching {
+                    fs.collection("cohorts").document(batchId).get().await()
                 }.getOrNull()
+                val base = indexSnap?.toCloudBatch() ?: cohortSnap?.toCloudBatch()
                 if (base != null) {
-                    val cohortSnap = runCatching {
-                        fs.collection("cohorts").document(batchId).get().await()
-                    }.getOrNull()
                     restored += base.copy(
+                        code = cohortSnap?.getString("code")?.takeIf { it.isNotBlank() } ?: base.code,
                         approvalRequired = cohortSnap?.getBoolean("approvalRequired") ?: base.approvalRequired,
                         subjectNames = (cohortSnap?.get("subjectNames") as? List<*>)
                             ?.mapNotNull { it as? String }
@@ -486,6 +577,31 @@ class DofaatiBatchesCloudRepository(
             android.util.Log.w("Dofaati", "restoreMyBatches failed: ${e.message}")
             Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, true)))
         }
+    }
+
+    private suspend fun ensureOwnerMembershipIfMissing(
+        fs: FirebaseFirestore,
+        batchId: String,
+        uid: String
+    ): Boolean {
+        val roomRef = fs.collection("cohorts").document(batchId)
+        val roomSnap = runCatching { roomRef.get().await() }.getOrNull() ?: return false
+        if (!roomSnap.exists() || roomSnap.getString("creatorUid") != uid) return false
+        val memberRef = roomRef.collection("members").document(uid)
+        if (runCatching { memberRef.get().await().exists() }.getOrDefault(false)) return true
+        val ownerName = auth?.currentUser?.displayName?.trim()?.take(80)?.ifBlank { null } ?: "مشرف الدفعة"
+        val grade = roomSnap.getString("gradeYear")?.trim()?.take(80)?.ifBlank { null } ?: "الصف الثالث الثانوي"
+        memberRef.set(
+            mapOf(
+                "userId" to uid,
+                "cohortId" to batchId,
+                "displayName" to ownerName,
+                "gradeYear" to grade,
+                "role" to "SUPERVISOR",
+                "joinedAt" to FieldValue.serverTimestamp()
+            )
+        ).await()
+        return true
     }
 
     /** حالة طلبي أنا في الدفعة دي (PENDING/APPROVED/REJECTED) أو null لو مبعتش. */
@@ -555,7 +671,9 @@ class DofaatiBatchesCloudRepository(
             requireUid()
             val batchRef = fs.collection("cohorts").document(batchId)
             val batchSnap = runCatching { batchRef.get().await() }.getOrNull()
-            val joinCode = batchSnap?.data?.get("inviteCode") as? String
+            val joinCode = (batchSnap?.getString("code") ?: batchSnap?.getString("inviteCode"))
+                ?.let { normalizeAsciiDigits(it) }
+                ?.takeIf { it.length == 8 }
             // ١) الطلبات
             runCatching {
                 batchRef.collection("requests").limit(300).get().await().documents.forEach { doc ->
@@ -568,12 +686,18 @@ class DofaatiBatchesCloudRepository(
                     runCatching { doc.reference.delete().await() }
                 }
             }
-            // ٣) فهرس البحث والكود
+            // ٣) الرسائل
+            runCatching {
+                batchRef.collection("messages").limit(300).get().await().documents.forEach { doc ->
+                    runCatching { doc.reference.delete().await() }
+                }
+            }
+            // ٤) فهرس البحث والكود
             runCatching { fs.collection("batch_index").document(batchId).delete().await() }
             if (!joinCode.isNullOrBlank()) {
                 runCatching { fs.collection("cohort_codes").document(joinCode).delete().await() }
             }
-            // ٤) الدفعة نفسها
+            // ٥) الدفعة نفسها
             batchRef.delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -636,6 +760,7 @@ class DofaatiBatchesCloudRepository(
     suspend fun isMemberOnce(batchId: String): Boolean = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext false
         val uid = currentUid ?: return@withContext false
+        if (batchId.isBlank()) return@withContext false
         try {
             fs.collection("cohorts").document(batchId)
                 .collection("members").document(uid)
@@ -647,11 +772,51 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
-    /** المشرف بيقبل الطلب، وبعدها العضو نفسه بيكمّل عضويته. */
+    /**
+     * يتحقق من دور المستخدم على السيرفر قبل بدء أي استماع:
+     * يرجع "SUPERVISOR" أو "STUDENT" لو المستند والعضوية موجودان، أو null لو غير عضو.
+     */
+    suspend fun getMyRoleOnce(batchId: String): String? = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext null
+        val uid = currentUid ?: return@withContext null
+        if (batchId.isBlank()) return@withContext null
+        try {
+            val memberSnap = runCatching {
+                fs.collection("cohorts").document(batchId)
+                    .collection("members").document(uid)
+                    .get().await()
+            }.getOrNull()
+            if (memberSnap != null && memberSnap.exists()) {
+                val role = memberSnap.getString("role").orEmpty()
+                if (role == "SUPERVISOR") return@withContext "SUPERVISOR"
+                val isOwner = runCatching {
+                    fs.collection("batch_index").document(batchId).get().await().getString("creatorUid") == uid
+                }.getOrDefault(false) || runCatching {
+                    fs.collection("cohorts").document(batchId).get().await().getString("creatorUid") == uid
+                }.getOrDefault(false)
+                return@withContext if (isOwner) "SUPERVISOR" else "STUDENT"
+            }
+            if (runCatching { ensureOwnerMembershipIfMissing(fs, batchId, uid) }.getOrDefault(false)) {
+                return@withContext "SUPERVISOR"
+            }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * المشرف يقبل أو يرفض الطلب، وعند القبول يكتب فورًا cohorts/{id}/members/{uid}
+     * مع retry وتسجيل صريح لأي فشل.
+     */
     suspend fun decideRequest(
         batchId: String,
         requesterUid: String,
-        approve: Boolean
+        approve: Boolean,
+        requesterName: String = "",
+        gradeYear: String = ""
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
@@ -660,16 +825,102 @@ class DofaatiBatchesCloudRepository(
         try {
             val uid = requireUid()
             refreshTokenIfSignedIn()
-            fs.collection("cohorts").document(batchId)
+            val reqRef = fs.collection("cohorts").document(batchId)
                 .collection("requests").document(requesterUid)
-                .update(
-                    mapOf(
-                        "status" to if (approve) "APPROVED" else "REJECTED",
-                        "decidedAt" to FieldValue.serverTimestamp(),
-                        "decidedBy" to uid
-                    )
+
+            val existingReqSnap = if (approve && requesterName.isBlank()) {
+                runCatching { reqRef.get().await() }.getOrNull()
+            } else {
+                null
+            }
+
+            reqRef.update(
+                mapOf(
+                    "status" to if (approve) "APPROVED" else "REJECTED",
+                    "decidedAt" to FieldValue.serverTimestamp(),
+                    "decidedBy" to uid
                 )
-                .await()
+            ).await()
+
+            if (approve) {
+                val resolvedName = requesterName.trim()
+                    .ifBlank { existingReqSnap?.getString("displayName").orEmpty().trim() }
+                    .ifBlank {
+                        runCatching { reqRef.get().await().getString("displayName").orEmpty().trim() }.getOrDefault("")
+                    }
+                    .take(80)
+                    .ifBlank { "طالب" }
+
+                val resolvedGrade = gradeYear.trim()
+                    .ifBlank {
+                        runCatching {
+                            fs.collection("batch_index").document(batchId).get().await()
+                                .getString("gradeYear").orEmpty().trim()
+                        }.getOrDefault("")
+                    }
+                    .ifBlank {
+                        runCatching {
+                            fs.collection("cohorts").document(batchId).get().await()
+                                .getString("gradeYear").orEmpty().trim()
+                        }.getOrDefault("")
+                    }
+                    .take(80)
+                    .ifBlank { "الصف الثالث الثانوي" }
+
+                val memberPath = "cohorts/$batchId/members/$requesterUid"
+                val memberRef = fs.collection("cohorts").document(batchId)
+                    .collection("members").document(requesterUid)
+                val memberPayload = mapOf(
+                    "userId" to requesterUid,
+                    "cohortId" to batchId,
+                    "displayName" to resolvedName,
+                    "gradeYear" to resolvedGrade,
+                    "role" to "STUDENT",
+                    "joinedAt" to FieldValue.serverTimestamp()
+                )
+                var memberWritten = false
+                var lastMemberErr: Throwable? = null
+                for (attempt in 1..3) {
+                    val attemptRes = runCatching {
+                        val alreadyExists = runCatching { memberRef.get().await().exists() }.getOrDefault(false)
+                        if (!alreadyExists) {
+                            memberRef.set(memberPayload).await()
+                        }
+                    }
+                    if (attemptRes.isSuccess) {
+                        memberWritten = true
+                        android.util.Log.i(
+                            "Dofaati",
+                            "APPROVE_MEMBER_WRITE_OK batch=$batchId uid=$requesterUid attempt=$attempt"
+                        )
+                        runCatching {
+                            fs.collection("batch_index").document(batchId)
+                                .update("studentsCount", FieldValue.increment(1)).await()
+                        }
+                        break
+                    } else {
+                        val err = attemptRes.exceptionOrNull()
+                        if (err is CancellationException) throw err
+                        lastMemberErr = err
+                        android.util.Log.w(
+                            "Dofaati",
+                            "APPROVE_MEMBER_WRITE_RETRY batch=$batchId uid=$requesterUid attempt=$attempt/3 err=${err?.message}"
+                        )
+                        if (attempt < 3) delay(250L * attempt)
+                    }
+                }
+                if (!memberWritten) {
+                    android.util.Log.e(
+                        "Dofaati",
+                        "APPROVE_MEMBER_WRITE_FAILED batch=$batchId uid=$requesterUid err=${lastMemberErr?.message}",
+                        lastMemberErr
+                    )
+                    if (lastMemberErr is Exception) {
+                        handleFirestoreError(lastMemberErr, OperationType.WRITE, memberPath)
+                    }
+                }
+            }
+
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -680,40 +931,90 @@ class DofaatiBatchesCloudRepository(
     }
 
     /**
-     * الطالب بيكمّل عضويته بعد الموافقة. القواعد بتسمح بيها بس لو الطلب APPROVED.
-     */
-    /**
-     * إصلاح ذاتي: لو طلب انضمامي APPROVED ومستند العضوية مش موجود (حصل زمان لما
-     * كانت الكتابة بترجع 403)، بكتبه أنا دلوقتي. القاعدة بتسمح لصاحب الطلب المقبول.
+     * إصلاح ذاتي بـretry: لو طلب انضمامي APPROVED ومستند العضوية ناقص، يكتبه فورًا مع إعادة المحاولة.
+     * يرجع true لو العضوية أصبحت موجودة ومؤكدة على السيرفر.
      */
     suspend fun healMembershipIfApproved(
         batchId: String,
         displayName: String,
-        gradeYear: String
+        gradeYear: String,
+        maxAttempts: Int = 3
     ): Boolean = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext false
         val uid = currentUid ?: return@withContext false
+        if (batchId.isBlank()) return@withContext false
         try {
             val memberRef = fs.collection("cohorts").document(batchId)
                 .collection("members").document(uid)
             if (runCatching { memberRef.get().await().exists() }.getOrDefault(false)) {
-                return@withContext false
+                return@withContext true
             }
-            val status = runCatching {
+            val reqSnap = runCatching {
                 fs.collection("cohorts").document(batchId)
                     .collection("requests").document(uid).get().await()
-                    .getString("status")
             }.getOrNull()
+            val status = reqSnap?.getString("status")
             if (status != "APPROVED") return@withContext false
-            val ok = ensureMembership(batchId, displayName, gradeYear).isSuccess
+
+            val effectiveName = displayName.trim()
+                .ifBlank { reqSnap.getString("displayName").orEmpty().trim() }
+                .ifBlank { auth?.currentUser?.displayName.orEmpty().trim() }
+                .ifBlank { "طالب" }
+            val effectiveGrade = gradeYear.trim()
+                .ifBlank {
+                    runCatching {
+                        fs.collection("batch_index").document(batchId).get().await()
+                            .getString("gradeYear").orEmpty().trim()
+                    }.getOrDefault("")
+                }
+                .ifBlank { "الصف الثالث الثانوي" }
+
+            val res = ensureMembershipWithRetry(
+                batchId = batchId,
+                displayName = effectiveName,
+                gradeYear = effectiveGrade,
+                maxAttempts = maxAttempts.coerceAtLeast(1)
+            )
+            val ok = res.isSuccess
             android.util.Log.i("Dofaati", "healMembershipIfApproved $batchId ok=$ok")
             ok
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            android.util.Log.w("Dofaati", "healMembershipIfApproved failed: ${e.message}")
+            android.util.Log.e("Dofaati", "healMembershipIfApproved failed batch=$batchId: ${e.message}", e)
             false
         }
+    }
+
+    suspend fun ensureMembershipWithRetry(
+        batchId: String,
+        displayName: String,
+        gradeYear: String,
+        maxAttempts: Int = 3
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        var lastResult: Result<Unit> = Result.failure(IllegalStateException("تعذّر تسجيل العضوية"))
+        val attempts = maxAttempts.coerceAtLeast(1)
+        for (attempt in 1..attempts) {
+            val res = ensureMembership(batchId, displayName, gradeYear)
+            if (res.isSuccess) {
+                if (attempt > 1) {
+                    android.util.Log.i("Dofaati", "ensureMembershipWithRetry succeeded batch=$batchId attempt=$attempt")
+                }
+                return@withContext res
+            }
+            lastResult = res
+            android.util.Log.w(
+                "Dofaati",
+                "ensureMembershipWithRetry failed batch=$batchId attempt=$attempt/$attempts err=${res.exceptionOrNull()?.message}"
+            )
+            if (attempt < attempts) delay(300L * attempt)
+        }
+        android.util.Log.e(
+            "Dofaati",
+            "ensureMembershipWithRetry exhausted batch=$batchId err=${lastResult.exceptionOrNull()?.message}",
+            lastResult.exceptionOrNull()
+        )
+        lastResult
     }
 
     suspend fun ensureMembership(
@@ -724,15 +1025,16 @@ class DofaatiBatchesCloudRepository(
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
-        val path = "cohorts/$batchId/members"
+        val path = "cohorts/$batchId/members/$currentUid"
         try {
             val uid = requireUid()
             refreshTokenIfSignedIn()
             val memberRef = fs.collection("cohorts").document(batchId)
                 .collection("members").document(uid)
-            // لو العضوية موجودة بالفعل ما نكتبهاش تاني: القاعدة بترفض أي UPDATE
-            // بيغيّر joinedAt (بتشترط incoming().joinedAt == existing().joinedAt).
-            if (memberRef.get().await().exists()) {
+            // القاعدة على get لمستند غير موجود بترجع PERMISSION_DENIED لأن existing() بتبقى null،
+            // فلازم runCatching عشان نكمّل للـset وننشئ مستند العضوية أول مرة.
+            val alreadyExists = runCatching { memberRef.get().await().exists() }.getOrDefault(false)
+            if (alreadyExists) {
                 Result.success(Unit)
             } else {
                 memberRef.set(
@@ -750,6 +1052,7 @@ class DofaatiBatchesCloudRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            android.util.Log.e("Dofaati", "ensureMembership failed path=$path err=${e.message}", e)
             handleFirestoreError(e, OperationType.WRITE, path)
             Result.failure(IllegalStateException(CloudErrorMessages.forWrite(e.message, isSignedIn)))
         }

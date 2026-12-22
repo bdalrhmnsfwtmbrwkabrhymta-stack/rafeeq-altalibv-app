@@ -10,7 +10,8 @@ package com.hawas.study.dofaati.data
 object CloudErrorMessages {
 
     const val NOT_SIGNED_IN = "سجّل دخولك بحساب Google الأول، والدفعات المشتركة بتحتاج حساب."
-    const val NOT_ALLOWED = "مش مسموح بالعملية دي على حسابك دلوقتي."
+    const val NOT_MEMBER = "انت مش عضو في الدفعة دي. اطلب الانضمام الأول."
+    const val NOT_ALLOWED = NOT_MEMBER
     const val SESSION_EXPIRED = "جلسة الدخول انتهت. سجّل دخولك تاني واعمل الدفعة."
     const val SERVER_REFUSED = "السيرفر رفض إنشاء الدفعة على الحساب ده"
     const val OFFLINE = "مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني."

@@ -17,7 +17,14 @@ object BatchAccessRules {
     ): Boolean {
         val me = userName.trim()
         if (me.isEmpty()) return false
-        return members.any { it.batchId == batchId && it.name.trim() == me }
+        return members.any { member ->
+            member.batchId == batchId && (
+                member.name.trim() == me ||
+                    member.id == "mem_cloud_$batchId" ||
+                    member.id == "mem_owner_$batchId" ||
+                    (member.isAdmin && member.id.startsWith("mem_admin_"))
+                )
+        }
     }
 
     fun accessibleBatches(

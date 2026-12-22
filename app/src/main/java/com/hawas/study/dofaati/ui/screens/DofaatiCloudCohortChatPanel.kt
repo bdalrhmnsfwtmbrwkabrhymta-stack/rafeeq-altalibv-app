@@ -178,16 +178,12 @@ private fun SignedInCloudCohortChatContent(
         )
     }
 
-    // الدفعة اللي اتفتح شاتها هي المصدر الأول. الإعداد العام بيبقى احتياطي بس،
-    // عشان مايتفتحش شات دفعة تانية غير اللي الطالب دخلها.
-    val defaultCohortId = remember(batchCohortId, userSettings.cohortId) {
-        val fromBatch = cohortRepo.sanitizeCohortId(batchCohortId)
-        if (fromBatch.isNotBlank()) fromBatch else cohortRepo.sanitizeCohortId(userSettings.cohortId)
+    // الدفعة المفتوحة فقط — لا يوجد أي فتح تلقائي لغرفة عامة افتراضية.
+    val defaultCohortId = remember(batchCohortId) {
+        cohortRepo.sanitizeCohortId(batchCohortId)
     }
     var activeCohortId by remember(defaultCohortId) { mutableStateOf(defaultCohortId) }
-    var activeRoomTitle by remember(userSettings.studentGradeYear, userSettings.highSchoolBranch) {
-        mutableStateOf("دفعة ${userSettings.studentGradeYear} (${userSettings.highSchoolBranch})")
-    }
+    var activeRoomTitle by remember { mutableStateOf("شات الدفعة") }
 
     var rooms by remember { mutableStateOf<List<CloudCohortRoom>>(emptyList()) }
     var roomsError by remember { mutableStateOf<String?>(null) }

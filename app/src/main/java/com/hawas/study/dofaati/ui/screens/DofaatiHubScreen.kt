@@ -290,24 +290,20 @@ fun DofaatiHubScreen(
         return
     }
 
-    // استرجاع الدفعات من السحابة أول ما المستخدم يبقى داخل بحساب (تغيير جهاز/إعادة تثبيت).
+    // استرجاع الدفعات المؤكدة (عضو أو مالك) من السحابة عند الدخول للشاشة.
     LaunchedEffect(viewModel.cloudSignedIn) {
-        if (viewModel.cloudSignedIn) viewModel.startCloudWatchers()
+        if (viewModel.cloudSignedIn) {
+            viewModel.startCloudWatchers()
+            viewModel.refreshMyBatchesFromCloud()
+        }
     }
 
     val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
-    // الطالب اللي طلبه مستني ماعندوش دفعة نشطة، فبنتابع طلبه بالدفعة اللي في الطلب نفسه.
-    val watchedRequestBatchId = activeBatch?.id ?: joinRequests.firstOrNull()?.batchId
-    LaunchedEffect(activeBatch?.id, watchedRequestBatchId, viewModel.cloudSignedIn) {
+    LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
         viewModel.watchPendingRequests(activeBatch?.id)
-        viewModel.watchMyRequestStatus(watchedRequestBatchId)
         viewModel.watchBatchImage(activeBatch?.id)
     }
-    val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
     val restoreError by viewModel.restoreError.collectAsStateWithLifecycle()
-    // الدفعات اللي اتبعت لها طلب ولسه مستنية موافقة — بتظهر من المعرّف المحفوظ
-    // على الجهاز، حتى لو قراءة الدفعة من السيرفر مرفوضة قبل الموافقة.
-    val pendingCohorts by viewModel.pendingCohorts.collectAsStateWithLifecycle()
     val pendingRequestList by viewModel.pendingRequestList.collectAsStateWithLifecycle()
     val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
 
@@ -396,38 +392,6 @@ fun DofaatiHubScreen(
                     )
                 }
                 item {
-                    val pendingOnly = pendingCohorts.filterKeys { id -> batches.none { it.id == id } }
-                    if (pendingOnly.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            pendingOnly.forEach { (id, title) ->
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = Color(0xFFE0F2FE),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("pending_batch_card")
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                        Text(
-                                            text = "طلبك في «$title» لسه مستني موافقة المشرف",
-                                            fontFamily = ReadexProFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp,
-                                            color = Color(0xFF075985)
-                                        )
-                                        Text(
-                                            text = "هتظهر الدفعة هنا أول ما المشرف يقبل، من غير ما تكتب الكود تاني.",
-                                            fontFamily = ReadexProFontFamily,
-                                            fontSize = 11.5.sp,
-                                            color = Color(0xFF075985)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                item {
                     DofaatiCard {
                         Row(
                             modifier = Modifier
@@ -473,32 +437,6 @@ fun DofaatiHubScreen(
                             onApprove = { uid -> viewModel.decideCloudRequest(uid, approve = true) },
                             onReject = { uid -> viewModel.decideCloudRequest(uid, approve = false) }
                         )
-                    }
-                }
-                item {
-                    val statusText = when (myRequestStatus) {
-                        "PENDING" -> "طلبك مستني موافقة المشرف. هتشوف المحتوى أول ما يقبل."
-                        "APPROVED" -> "تم قبول طلبك. أنت عضو في الدفعة."
-                        "REJECTED" -> "طلبك اترفض. كلّم المشرف لو محتاج تدخل تاني."
-                        else -> null
-                    }
-                    if (statusText != null) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (myRequestStatus == "REJECTED") Color(0xFFFEE2E2) else Color(0xFFE0F2FE),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("my_request_status")
-                        ) {
-                            Text(
-                                text = statusText,
-                                fontFamily = ReadexProFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.5.sp,
-                                color = if (myRequestStatus == "REJECTED") Color(0xFF991B1B) else Color(0xFF075985),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                            )
-                        }
                     }
                 }
                 if (restoreError != null) {

@@ -94,16 +94,29 @@ fun DofaatiBatchSearchScreen(
                 val state = if (cloud.isMemberOnce(batch.batchId)) "MEMBER" else cloud.getMyRequestOnce(batch.batchId)?.status ?: "NONE"
                 when (state) {
                     "MEMBER" -> {
+                        viewModel.mirrorApprovedCloudBatch(batch)
                         notice = null
                         onOpenBatch(batch.batchId)
                     }
                     "APPROVED" -> {
-                        cloud.ensureMembership(batch.batchId, myName, batch.gradeYear)
-                        noticeIsError = false
-                        notice = "طلبك في «${batch.title}» اتعمد. جاري فتح الدفعة."
-                        onOpenBatch(batch.batchId)
+                        val healed = cloud.healMembershipIfApproved(
+                            batchId = batch.batchId,
+                            displayName = myName,
+                            gradeYear = batch.gradeYear,
+                            maxAttempts = 3
+                        )
+                        if (healed) {
+                            viewModel.mirrorApprovedCloudBatch(batch)
+                            noticeIsError = false
+                            notice = "طلبك في «${batch.title}» اتعمد. جاري فتح الدفعة."
+                            onOpenBatch(batch.batchId)
+                        } else {
+                            noticeIsError = true
+                            notice = "تمت الموافقة على طلبك، لكن تعذّر تفعيل العضوية الآن. جرّب تاني."
+                        }
                     }
                     "PENDING" -> {
+                        viewModel.watchRequestInSession(batch.batchId)
                         noticeIsError = false
                         notice = "طلبك في «${batch.title}» لسه عند المشرف. المحتوى بيفتح بعد موافقته."
                     }
@@ -114,10 +127,10 @@ fun DofaatiBatchSearchScreen(
                     else -> {
                         val res = cloud.requestJoin(batch.batchId, myName)
                         if (res.isSuccess) {
-                            viewModel.rememberPendingRequest(batch.batchId, myName)
+                            viewModel.watchRequestInSession(batch.batchId)
                             statuses = statuses + (batch.batchId to "PENDING")
                             noticeIsError = false
-                            notice = "بعتنالك طلب انضمام لـ«${batch.title}». استنى موافقة المشرف قبل ما يفتح المحتوى."
+                            notice = "انت مش عضو في «${batch.title}» لسه — تم إرسال طلب انضمامك بانتظار موافقة المشرف."
                         } else {
                             noticeIsError = true
                             notice = res.exceptionOrNull()?.message ?: "مش قادر أبعت الطلب دلوقتي. جرّب تاني."
