@@ -1,4 +1,4 @@
-name: QA 889 full path
+name: QA 891 full path
 # مسار كامل على بناء 886: تسجيل، إنشاء دفعة، طلب انضمام، قبول، فتح الشات، إرسال رسالة.
 # + إثبات مباشر من Firestore REST إن مستند العضوية اتكتب، وكويري collectionGroup
 #   اللي التطبيق بيستخدمه بيرجع ولا بيترفض.
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: qa-889-full-path
+  group: qa-891-full-path
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
-      QA_PIN_TAG: 'mahami-3.8-889-r1'
+      QA_PIN_TAG: 'mahami-3.8-891-r1'
       PKG: com.aistudio.rafiqaltalib.app.tlzqbp
       FS_PROJECT: gen-lang-client-0819404609
       FS_DB: ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d
@@ -31,19 +31,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Wait for the 889 APK then download it
+      - name: Wait for the 891 APK then download it
         run: |
           set -uo pipefail
           TAG=""
           for i in $(seq 1 130); do
             if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$QA_PIN_TAG" --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
-              TAG="$QA_PIN_TAG"; echo "::notice::APK 889 ظهر بعد $i محاولة"; break
+              TAG="$QA_PIN_TAG"; echo "::notice::APK 891 ظهر بعد $i محاولة"; break
             fi
-            echo "::notice::استنى 889 ($i)"
+            echo "::notice::استنى 891 ($i)"
             sleep 30
           done
           if [ -z "$TAG" ]; then
-            echo "::error::889 مش نزل خلال المدة — واقف ومستني، ومش هشغّل المسار على تاج قديم"
+            echo "::error::891 مش نزل خلال المدة — واقف ومستني، ومش هشغّل المسار على تاج قديم"
             exit 1
           fi
           if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then echo "::error::مفيش APK خالص"; exit 1; fi
