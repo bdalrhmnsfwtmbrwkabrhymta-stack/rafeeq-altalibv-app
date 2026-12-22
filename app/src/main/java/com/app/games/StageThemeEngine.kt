@@ -343,7 +343,7 @@ object StageThemeEngine {
         1 -> StageVisualPalette(
             skyTop = Color(0xFFEAF3F6),
             skyBottom = Color(0xFFF8F4EA),
-            horizonGlow = Color(0xFFFFFFFF),
+            horizonGlow = Color(0xFFF1E9FB),
             trackTop = Color(0xFFEDE9F8),
             trackBottom = Color(0xFFDED8F2),
             laneLineColor = Color(0xFF4C3F8F),

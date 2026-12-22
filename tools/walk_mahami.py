@@ -470,7 +470,7 @@ def main():
             log("علامات ماركداون ظاهرة في نص السؤال: " + ("أيوه" if markdown else "لأ"))
             # بندور على بوابة سؤال لحد ما نلاقيها، وبنعيد المحاولة لو الجولة خلصت
             got_gate = False
-            for attempt in range(1, 4):
+            for attempt in range(1, 7):
                 deadline = time.time() + 70
                 while time.time() < deadline:
                     xml_now = dump_xml()

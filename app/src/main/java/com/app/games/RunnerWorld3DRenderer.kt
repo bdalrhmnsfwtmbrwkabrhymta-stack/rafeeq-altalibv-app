@@ -322,7 +322,7 @@ object RunnerWorld3DRenderer {
                     lineTo(cx1 + hw1 * l0 + shadowSkew, y1 + 4.5f * z0)
                     close()
                 }
-                drawPath(tieShadow, Color.Black.copy(alpha = (0.34f + 0.10f * z0) * fade))
+                drawPath(tieShadow, Color.Black.copy(alpha = (0.05f + 0.02f * z0) * fade))
 
                 // 3D beveled metallic/timber tie surface
                 val tiePath = Path().apply {
@@ -334,26 +334,27 @@ object RunnerWorld3DRenderer {
                 }
                 drawPath(
                     path = tiePath,
-                    color = Color(0xFF1E293B).copy(alpha = (0.48f + z0 * 0.28f) * fade)
+                    // شرايط المسار بقت باهتة جدًا: كانت بنفس فكرة العائق الغامق فاللاعب بيتلخبط
+                    color = Color(0xFF64748B).copy(alpha = (0.07f + z0 * 0.04f) * fade)
                 )
                 // الوش المضيء ناحية الشمس، والوش التاني أغمق: ده اللي بيخلي العارضة تبان مجسّمة
                 val litEdge = if (sunLean >= 0f) r0 else l0
                 val darkEdge = if (sunLean >= 0f) l0 else r0
                 drawLine(
-                    color = atmosphere.sleeperColor.copy(alpha = (0.30f + z0 * 0.45f) * fade),
+                    color = atmosphere.sleeperColor.copy(alpha = (0.10f + z0 * 0.10f) * fade),
                     start = Offset(cx0 + hw0 * litEdge, y0),
                     end = Offset(cx1 + hw1 * litEdge, y1),
                     strokeWidth = 1.2f + z0 * 2.2f
                 )
                 drawLine(
-                    color = Color.Black.copy(alpha = (0.22f + z0 * 0.18f) * fade),
+                    color = Color.Black.copy(alpha = (0.05f + z0 * 0.04f) * fade),
                     start = Offset(cx0 + hw0 * darkEdge, y0),
                     end = Offset(cx1 + hw1 * darkEdge, y1),
                     strokeWidth = 1.0f + z0 * 1.8f
                 )
                 // Top specular bevel edge of each sleeper
                 drawLine(
-                    color = atmosphere.sleeperColor.copy(alpha = (0.28f + z0 * 0.42f) * fade),
+                    color = atmosphere.sleeperColor.copy(alpha = (0.09f + z0 * 0.09f) * fade),
                     start = Offset(cx0 + hw0 * l0, y0),
                     end = Offset(cx0 + hw0 * r0, y0),
                     strokeWidth = 1.2f + z0 * 2.2f

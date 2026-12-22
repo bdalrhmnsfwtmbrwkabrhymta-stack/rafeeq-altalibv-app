@@ -301,7 +301,9 @@ fun DrawScope.drawTrackObstacle3D(
     spriteAtlas: RunnerSpriteAtlas = RunnerSpriteAtlas()
 ) {
     val depthScale = (0.24f + z.pow(1.25f) * 1.12f).coerceIn(0.22f, 1.52f)
-    val fade = ((z - 0.03f) / 0.14f).coerceIn(0f, 1f)
+    // العائق لازم يبان بلونه الكامل من أول ما يدخل الشاشة: كان بيتلاشى على أول ١٤٪
+    // من المسافة، فاللاعب ما كانش بيشوفه غير متأخر. دلوقتي ٤٪ بس.
+    val fade = ((z - 0.03f) / 0.04f).coerceIn(0f, 1f)
     val obsW = laneWidth * 0.90f
     // Perspective extrusion direction toward screen center (creates real 3D side faces for fallback)
     val centerDelta = (size.width * 0.5f - cx) / (size.width * 0.5f)
