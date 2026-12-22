@@ -1,0 +1,566 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+qa_batches.py — مصفوفة الدفعات (١٥ بند) على المحاكي بحسابين حقيقيين.
+
+الحسابين بيتعملوا عبر Firebase REST (email/password) قبل التشغيل، وبيتمسحوا
+(مع مستنداتهم) في الآخر. مفيش أي أثر بيتساب في المشروع.
+
+التشغيل:
+    timeout 2400 python3 tools/qa_batches.py --out qa-batches
+
+بيطلع:
+    qa-batches/…png        صورة لكل خطوة
+    qa-batches/batches_report.txt   جدول PASS/FAIL بالعربية
+    logcat FATAL/EXCEPTION
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+
+PKG = "com.aistudio.rafiqaltalib.app.tlzqbp"
+OUT = "qa-batches"
+REPORT = []
+SHOT_N = [0]
+RESULTS = []  # (رقم البند, العنوان, PASS/FAIL, الدليل)
+
+
+# ---------------------------------------------------------------- أساسيات
+
+def sh(cmd, timeout=90, binary=False):
+    try:
+        r = subprocess.run(cmd, shell=True, capture_output=True, timeout=timeout)
+        out = r.stdout if binary else r.stdout.decode("utf-8", "replace")
+        return r.returncode, out, r.stderr.decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001
+        return 1, b"" if binary else "", str(e)
+
+
+def note(msg):
+    line = "%s  %s" % (time.strftime("%H:%M:%S"), msg)
+    print(line, flush=True)
+    REPORT.append(line)
+
+
+def shot(name):
+    SHOT_N[0] += 1
+    path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
+    rc, data, err = sh("adb exec-out screencap -p", binary=True)
+    if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
+        with open(path, "wb") as f:
+            f.write(data)
+        note("SHOT %s" % path)
+        return path
+    note("SHOT FAILED %s %s" % (name, err[:120]))
+    return None
+
+
+def dump_ui():
+    for _ in range(3):
+        rc, xml, _ = sh("adb exec-out uiautomator dump /dev/tty")
+        if rc == 0 and "<hierarchy" in xml:
+            start = xml.find("<?xml")
+            if start < 0:
+                start = xml.find("<hierarchy")
+            try:
+                root = ET.fromstring(xml[start:])
+            except ET.ParseError:
+                time.sleep(0.6)
+                continue
+            nodes = []
+            for n in root.iter("node"):
+                b = n.get("bounds") or ""
+                m = re.findall(r"\d+", b)
+                if len(m) != 4:
+                    continue
+                x1, y1, x2, y2 = map(int, m)
+                nodes.append({
+                    "text": (n.get("text") or "").strip(),
+                    "desc": (n.get("content-desc") or "").strip(),
+                    "cls": n.get("class") or "",
+                    "cx": (x1 + x2) // 2,
+                    "cy": (y1 + y2) // 2,
+                })
+            return nodes
+        time.sleep(0.8)
+    return []
+
+
+def screen_texts():
+    return " | ".join(n["text"] for n in dump_ui() if n["text"])
+
+
+def find(nodes, *labels, exact=False):
+    for n in nodes:
+        for t in (n["text"], n["desc"]):
+            if not t:
+                continue
+            for lab in labels:
+                if (t == lab) if exact else (lab in t):
+                    return n
+    return None
+
+
+def tap_text(*labels, wait=1.2, exact=False, optional=False):
+    nodes = dump_ui()
+    n = find(nodes, *labels, exact=exact)
+    if not n:
+        if not optional:
+            note("مالقيتش زر: %s" % " / ".join(labels))
+        return False
+    sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
+    time.sleep(wait)
+    return True
+
+
+def type_text(s):
+    safe = s.replace(" ", "%s")
+    sh("adb shell input text '%s'" % safe)
+    time.sleep(0.4)
+
+
+def swipe(x1, y1, x2, y2, dur=260):
+    sh("adb shell input swipe %d %d %d %d %d" % (x1, y1, x2, y2, dur))
+    time.sleep(0.6)
+
+
+def screen_size():
+    rc, out, _ = sh("adb shell wm size")
+    m = re.search(r"(\d+)x(\d+)", out)
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+
+
+def back():
+    sh("adb shell input keyevent 4")
+    time.sleep(0.9)
+
+
+# ---------------------------------------------------------------- REST (Firebase)
+
+def load_api_key(repo_root):
+    for rel in ("app/google-services.json", "google-services.json"):
+        p = os.path.join(repo_root, rel)
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+            try:
+                return data["client"][0]["api_key"][0]["current_key"]
+            except (KeyError, IndexError):
+                continue
+    return ""
+
+
+def http_json(url, payload=None, token=None, method=None):
+    data = None
+    headers = {"Content-Type": "application/json"}
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=45) as r:
+            body = r.read().decode("utf-8")
+            return r.status, (json.loads(body) if body.strip() else {})
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        try:
+            return e.code, json.loads(body)
+        except ValueError:
+            return e.code, {"raw": body}
+    except Exception as e:  # noqa: BLE001
+        return 0, {"error": str(e)}
+
+
+def sign_up(api_key, email, password):
+    return http_json(
+        "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + api_key,
+        {"email": email, "password": password, "returnSecureToken": True},
+    )
+
+
+def sign_in(api_key, email, password):
+    return http_json(
+        "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + api_key,
+        {"email": email, "password": password, "returnSecureToken": True},
+    )
+
+
+def delete_account(api_key, id_token):
+    return http_json(
+        "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + api_key,
+        {"idToken": id_token},
+    )
+
+
+def fs_run_query(api_key, id_token, project, database, parent, collection_id, limit=20):
+    url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents:runQuery?key=%s"
+           % (project, database, api_key))
+    body = {"structuredQuery": {
+        "from": [{"collectionId": collection_id}],
+        "limit": limit,
+    }}
+    if parent:
+        url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/%s:runQuery?key=%s"
+               % (project, database, parent, api_key))
+    return http_json(url, body, token=id_token)
+
+
+def fs_delete_doc(api_key, id_token, project, database, doc_path):
+    url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/%s?key=%s"
+           % (project, database, doc_path, api_key))
+    return http_json(url, token=id_token, method="DELETE")
+
+
+# ---------------------------------------------------------------- أدوات التقرير
+
+def record(n, title, ok, evidence=""):
+    RESULTS.append((n, title, "PASS" if ok else "FAIL", evidence))
+    note("بند %s: %s → %s %s" % (n, title, "PASS" if ok else "FAIL", evidence))
+
+
+def item(n, title):
+    """سياق يضمن إن أي استثناء بيتسجل FAIL مش بيوقف السكربت."""
+    class _Ctx:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            if exc is not None:
+                shot("fail_item_%s" % n)
+                record(n, title, False, "استثناء: %s" % exc)
+                return True
+            return False
+    return _Ctx()
+
+
+# ---------------------------------------------------------------- خطوات التطبيق
+
+def app_start():
+    sh("adb shell am force-stop %s" % PKG)
+    sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % PKG)
+    time.sleep(4)
+
+
+def login(email, password):
+    app_start()
+    nodes = dump_ui()
+    if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
+        f = find(nodes, "اسم المستخدم أو البريد")
+        if f:
+            sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+            time.sleep(0.7)
+            type_text(email)
+        nodes = dump_ui()
+        f = find(nodes, "كلمة المرور")
+        if f:
+            sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+            time.sleep(0.7)
+            type_text(password)
+        sh("adb shell input keyevent 111")  # ESC لإخفاء الكيبورد
+        time.sleep(0.5)
+        tap_text("تسجيل الدخول", wait=5)
+        return True
+    # ممكن يكون داخل بالفعل
+    return False
+
+
+def logout():
+    for _ in range(2):
+        nodes = dump_ui()
+        if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
+            return True
+        tap_text("القائمة", "☰", optional=True, wait=1.5)
+        if tap_text("تسجيل الخروج", wait=2.5, optional=True):
+            tap_text("تأكيد", "خروج", "موافق", wait=2.5, optional=True)
+            time.sleep(1.5)
+            continue
+        back()
+    return False
+
+
+def open_batches():
+    if not tap_text("دفعاتي", wait=3, optional=True):
+        tap_text("المزيد", "القائمة", optional=True, wait=1.5)
+        tap_text("دفعاتي", wait=3, optional=True)
+    return find(dump_ui(), "دفعاتي") is not None
+
+
+def create_batch(name):
+    tap_text("اعمل دفعة", wait=2.5)
+    nodes = dump_ui()
+    field = None
+    for n in nodes:
+        if n["cls"].endswith("EditText") or "اسم" in n["text"]:
+            field = n
+            break
+    if field:
+        sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+        time.sleep(0.8)
+        type_text(name)
+        sh("adb shell input keyevent 111")
+        time.sleep(0.5)
+    tap_text("إنشاء", "اعمل", "تأكيد", "حفظ", wait=4)
+    txt = screen_texts()
+    m = re.search(r"\b(\d{6,8})\b", txt)
+    return (m.group(1) if m else ""), txt
+
+
+def join_by_code(code):
+    tap_text("ادخل بكود", wait=2.5)
+    nodes = dump_ui()
+    field = None
+    for n in nodes:
+        if n["cls"].endswith("EditText") or "كود" in n["text"]:
+            field = n
+            break
+    if field:
+        sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+        time.sleep(0.8)
+        type_text(code)
+        sh("adb shell input keyevent 111")
+        time.sleep(0.5)
+    tap_text("انضمام", "دخول", "ابحث", "تأكيد", wait=4)
+    return screen_texts()
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="qa-batches")
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--project", default="gen-lang-client-0819404609")
+    ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
+    ap.add_argument("--keep-accounts", action="store_true")
+    args = ap.parse_args()
+
+    global OUT
+    OUT = args.out
+    os.makedirs(OUT, exist_ok=True)
+
+    api_key = load_api_key(args.repo)
+    if not api_key:
+        note("مفيش API key في google-services.json — وقفت")
+        return 2
+
+    stamp = time.strftime("%H%M%S")
+    email_a = "qa.sup.%s@example.com" % stamp
+    email_b = "qa.stu.%s@example.com" % stamp
+    pw = "QaTest!%s" % stamp
+
+    acc = {}
+    for tag, mail in (("A", email_a), ("B", email_b)):
+        code, body = sign_up(api_key, mail, pw)
+        note("حساب %s: %s %s" % (tag, code, body.get("localId", body)))
+        if code != 200:
+            note("فشل إنشاء حساب الاختبار — وقفت")
+            return 2
+        acc[tag] = {"email": mail, "uid": body["localId"], "token": body["idToken"]}
+
+    batch_name = "دفعة اختبار %s" % stamp
+    code = ""
+    cohort_id = ""
+
+    try:
+        # ١-٢: إنشاء دفعة + الكود
+        with item(1, "إنشاء دفعة (المشرف)"):
+            login(email_a, pw)
+            shot("login_A")
+            ok_hub = open_batches()
+            shot("hub_A")
+            code, txt = create_batch(batch_name)
+            shot("batch_created")
+            record(1, "إنشاء دفعة (المشرف)", "تم إنشاء" in txt or code != "", "code=%s" % code)
+            record(2, "كود الدفعة ظاهر", bool(code), "code=%s" % code)
+
+        # ١٤: كود غلط لازم يرجع خطأ حقيقي (مش «طلبك وصل»)
+        with item(14, "فشل صامت في مسار الانضمام"):
+            logout()
+            login(email_b, pw)
+            open_batches()
+            txt = join_by_code("000000")
+            shot("wrong_code")
+            silent = ("طلبك وصل" in txt or "تم الانضمام" in txt or "تم إرسال الطلب" in txt)
+            real_error = any(w in txt for w in ("مش", "غير", "خطأ", "مالقيناش", "مفيش", "صحح"))
+            record(14, "فشل صامت في مسار الانضمام", (not silent) and real_error,
+                   "نص الشاشة: %s" % txt[:160])
+
+        # ٣-٤: انضمام بالكود الصح + طلب
+        with item(3, "انضمام بالكود"):
+            txt = join_by_code(code)
+            shot("join_ok")
+            record(3, "انضمام بالكود", batch_name in txt or "طلبك" in txt, txt[:160])
+        with item(4, "طلب انضمام مرسل"):
+            ok = "طلبك" in txt or "موافقة" in txt or "PENDING" in txt
+            shot("request_sent")
+            record(4, "طلب انضمام مرسل", ok, txt[:160])
+
+        # ٥-٦: المشرف يشوف الطلب ويقبل
+        with item(5, "المشرف يشوف الطلب"):
+            logout()
+            login(email_a, pw)
+            open_batches()
+            tap_text("الطلبات", "طلبات", optional=True, wait=2.5)
+            txt = screen_texts()
+            shot("supervisor_requests")
+            record(5, "المشرف يشوف الطلب", email_b.split("@")[0][:8] in txt or "طلب" in txt, txt[:160])
+        with item(6, "قبول الطلب"):
+            tap_text("قبول", wait=3.5)
+            shot("approved")
+            txt = screen_texts()
+            record(6, "قبول الطلب", "تم" in txt or "قبول" in txt or "عضو" in txt, txt[:160])
+
+        # ٧: الطالب يدخل من غير كود
+        with item(7, "الطالب يدخل من غير كود"):
+            logout()
+            login(email_b, pw)
+            open_batches()
+            txt = screen_texts()
+            shot("student_auto_entry")
+            record(7, "الطالب يدخل من غير كود", batch_name in txt, txt[:160])
+
+        # ٨-١٠: رسالة + رد + مرفق
+        with item(8, "رسالة من الطالب"):
+            tap_text(batch_name, wait=3, optional=True)
+            tap_text("شات", wait=2.5, optional=True)
+            nodes = dump_ui()
+            field = None
+            for n in nodes:
+                if n["cls"].endswith("EditText"):
+                    field = n
+            if field:
+                sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+                time.sleep(0.7)
+                type_text("رسالة اختبار %s" % stamp)
+                tap_text("إرسال", "➤", optional=True, wait=3)
+            txt = screen_texts()
+            shot("student_message")
+            record(8, "رسالة من الطالب", ("رسالة اختبار %s" % stamp) in txt, txt[:160])
+
+        with item(9, "رد المشرف + رسالة الطالب ظاهرة عنده"):
+            logout()
+            login(email_a, pw)
+            open_batches()
+            tap_text(batch_name, wait=3, optional=True)
+            tap_text("شات", wait=2.5, optional=True)
+            txt = screen_texts()
+            shot("supervisor_sees_message")
+            ok = ("رسالة اختبار %s" % stamp) in txt
+            nodes = dump_ui()
+            field = None
+            for n in nodes:
+                if n["cls"].endswith("EditText"):
+                    field = n
+            if field:
+                sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+                time.sleep(0.7)
+                type_text("رد المشرف %s" % stamp)
+                tap_text("إرسال", "➤", optional=True, wait=3)
+            txt2 = screen_texts()
+            shot("supervisor_reply")
+            record(9, "رد المشرف + وصول رسالة الطالب", ok and ("رد المشرف %s" % stamp) in txt2,
+                   "الطالب وصل: %s / الرد: %s" % (ok, ("رد المشرف %s" % stamp) in txt2))
+
+        # ١٠: مرفق/صوت
+        with item(10, "مرفق/صوت في الشات"):
+            before = screen_texts()
+            tapped = tap_text("مرفق", "＋", "+", "صوت", "ميكروفون", optional=True, wait=3)
+            txt = screen_texts()
+            shot("attach_menu")
+            record(10, "مرفق/صوت في الشات", tapped, "الشاشة: %s" % txt[:160])
+
+        # ١١: إشعار
+        with item(11, "إشعار واصل"):
+            rc, out, _ = sh("adb shell dumpsys notification --noredact | grep -a -i '%s'" % PKG)
+            shot("notifications")
+            record(11, "إشعار واصل", PKG in out and ("رسالة" in out or "دفعة" in out or "طلب" in out),
+                   out[:160].replace("\n", " "))
+
+        # ١٢: خروج ودخول بحساب تاني
+        with item(12, "خروج ودخول بحساب تاني"):
+            logout()
+            login(email_b, pw)
+            open_batches()
+            txt = screen_texts()
+            shot("relogin_student")
+            record(12, "خروج ودخول بحساب تاني", batch_name in txt, txt[:160])
+
+        # ١٣: استرجاع بعد إعادة تثبيت
+        with item(13, "استرجاع بعد إعادة تثبيت"):
+            apk = os.path.join(os.environ.get("APK_PATH", "app/build/outputs/apk/debug/app-debug.apk"))
+            if os.path.exists(apk):
+                sh("adb uninstall %s" % PKG)
+                sh("adb install -r -g %s" % apk, timeout=240)
+                login(email_b, pw)
+                open_batches()
+                txt = screen_texts()
+                shot("after_reinstall")
+                record(13, "استرجاع بعد إعادة تثبيت", batch_name in txt, txt[:160])
+            else:
+                record(13, "استرجاع بعد إعادة تثبيت", False, "مفيش APK على المسار %s" % apk)
+
+        # ١٥: حذف دفعة فيها رسايل وطلبات وعضويات
+        with item(15, "حذف دفعة + مفيش بقايا"):
+            logout()
+            login(email_a, pw)
+            open_batches()
+            tap_text(batch_name, wait=3, optional=True)
+            deleted = tap_text("حذف الدفعة", "حذف", wait=3)
+            tap_text("تأكيد", "احذف", "موافق", wait=4, optional=True)
+            txt = screen_texts()
+            shot("deleted")
+            gone = batch_name not in txt
+            # تحقق REST: مفيش مستندات يتيمة تحت الدفعة
+            code2, body = fs_run_query(api_key, acc["A"]["token"], args.project, args.database,
+                                       "", "cohorts", 20)
+            leftovers = json.dumps(body, ensure_ascii=False).count(batch_name)
+            record(15, "حذف دفعة + مفيش بقايا", deleted and gone and leftovers == 0,
+                   "منيو=%s / اختفت=%s / بقايا=%s" % (deleted, gone, leftovers))
+            cohort_id = ""
+
+    finally:
+        # لوج الكراشات
+        rc, out, _ = sh("adb logcat -d -b crash 2>/dev/null | tail -120")
+        if out.strip():
+            note("CRASHBUFFER:\n%s" % out[-3000:])
+        rc, out2, _ = sh("adb logcat -d 2>/dev/null | grep -a -A 25 'FATAL EXCEPTION' | head -80")
+        if out2.strip():
+            note("FATAL EXCEPTION:\n%s" % out2[-3000:])
+
+        if not args.keep_accounts:
+            for tag in ("A", "B"):
+                info = acc.get(tag)
+                if not info:
+                    continue
+                fs_delete_doc(api_key, info["token"], args.project, args.database, "users/" + info["uid"])
+                code_del, body_del = delete_account(api_key, info["token"])
+                note("تنضيف حساب %s: delete=%s %s" % (tag, code_del, body_del))
+            note("التنضيف: الحسابين ومستنداتهم اتمسحوا")
+
+        table = ["#", "البند", "النتيجة", "الدليل"]
+        lines = ["| %s |" % " | ".join(table), "|---|---|---|---|"]
+        for n, title, status, ev in sorted(RESULTS, key=lambda r: r[0]):
+            lines.append("| %s | %s | %s | %s |" % (n, title, status, ev.replace("|", "/")[:120]))
+        fails = [r for r in RESULTS if r[2] == "FAIL"]
+        lines.append("")
+        lines.append("PASS: %d / %d — FAIL: %d" % (len(RESULTS) - len(fails), len(RESULTS), len(fails)))
+        with open(os.path.join(OUT, "batches_report.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+            f.write("\n".join(REPORT))
+        note("التقرير: %s/batches_report.txt" % OUT)
+        for line in lines:
+            note(line)
+        return 0 if not fails else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

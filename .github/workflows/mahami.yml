@@ -101,7 +101,7 @@ jobs:
   visual:
     if: github.ref == 'refs/heads/feature/mahami'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       MUTAALIM_VERSION_CODE: '860'
     steps:
@@ -197,7 +197,10 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             timeout 300 python3 tools/smoke_release.py --out walk-mahami-output || true
             adb logcat -c || true
-            timeout 1500 python3 tools/qa_matrix.py --out qa-out || true
+            # مصفوفة الدفعات (١٥ بند) على نسخة المستخدم (release) بحسابين بيتعملوا ويتمسحوا
+            APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 2000 python3 tools/qa_batches.py --out qa-batches || true
+            tail -45 qa-batches/batches_report.txt 2>/dev/null | sed "s/^/::notice::BATCH /" || true
+            ls qa-batches 2>/dev/null | wc -l | sed "s/^/::notice::BATCHFILES=/" || true
             ls qa-out 2>/dev/null | wc -l | sed "s/^/::notice::QA files=/" || true
             echo "=== FATAL LOG ==="
             head -60 qa-out/log_fatal.txt 2>/dev/null | sed "s/^/::notice::FATAL /" || true
@@ -228,6 +231,14 @@ jobs:
           gh release upload "$TAG" walk-mahami-output/alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/task_alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/task_alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          if [ -d qa-batches ]; then
+            BTAG="batches-qa-${MUTAALIM_VERSION_CODE}-r1"
+            gh release create "$BTAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Batches QA ${MUTAALIM_VERSION_CODE}" \
+              --notes 'Batches matrix (15 items) with two accounts: screenshots + PASS/FAIL report.' \
+              || echo "batches release exists"
+            find qa-batches -type f -size -20M | head -150 | xargs -r gh release upload "$BTAG" --repo "$GITHUB_REPOSITORY" --clobber || true
+          fi
           if [ -d qa-out ]; then
             QA_TAG="qa-matrix-${MUTAALIM_VERSION_CODE}-r1"
             gh release create "$QA_TAG" --repo "$GITHUB_REPOSITORY" \
