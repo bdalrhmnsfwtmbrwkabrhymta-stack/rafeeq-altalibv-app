@@ -121,9 +121,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         // watchAllPendingRequests آمن هنا لأنه بيستخدم localStore بس.
-        watchAllPendingRequests()
-        purgeIndexJoinCodesOnce()
-        loadPendingCohorts()
+        runCatching { watchAllPendingRequests() }
+        runCatching { purgeIndexJoinCodesOnce() }
     }
 
     /**
@@ -190,8 +189,14 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     /** معرّف الدفعة → اسمها، للطلبات اللي لسه مستنية موافقة. */
     val pendingCohorts: StateFlow<Map<String, String>> = _pendingCohorts.asStateFlow()
 
+    // تحميل المعلّق بعد ما الخصائص تكون جاهزة. (كان بيتنادى من init اللي فوق
+    // تعريف الخصائص، فأي قراءة لـ_pendingCohorts هناك بتبقى null وبتوقّع البناء كله.)
+    init {
+        runCatching { loadPendingCohorts() }
+    }
+
     private fun loadPendingCohorts() {
-        val raw = pendingPrefs.getString("map", null) ?: return
+        val raw = runCatching { pendingPrefs.getString("map", null) }.getOrNull() ?: return
         val map = runCatching {
             val json = org.json.JSONObject(raw)
             json.keys().asSequence().associateWith { json.optString(it, "") }
