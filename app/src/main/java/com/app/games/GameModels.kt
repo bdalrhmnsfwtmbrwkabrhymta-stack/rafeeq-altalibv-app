@@ -126,6 +126,13 @@ enum class PowerUpType(
 }
 
 enum class HighSchoolGrade(val titleAr: String, val typicalAge: Int) {
+    // الابتدائي: التطبيق مستهدف من ابتدائي لثانوي، مش إعدادي وثانوي بس.
+    PRIMARY_1("الأول الابتدائي", 6),
+    PRIMARY_2("الثاني الابتدائي", 7),
+    PRIMARY_3("الثالث الابتدائي", 8),
+    PRIMARY_4("الرابع الابتدائي", 9),
+    PRIMARY_5("الخامس الابتدائي", 10),
+    PRIMARY_6("السادس الابتدائي", 11),
     PREP_1("الأول الإعدادي", 12),
     PREP_2("الثاني الإعدادي", 13),
     PREP_3("الثالث الإعدادي", 14),
@@ -137,13 +144,24 @@ enum class HighSchoolGrade(val titleAr: String, val typicalAge: Int) {
         fun fromStudentAgeOrText(age: Int, gradeText: String): HighSchoolGrade {
             val clean = gradeText.trim()
             return when {
+                clean.contains("الأول الابتدائي") || clean.contains("اولى ابتدائ") -> PRIMARY_1
+                clean.contains("الثاني الابتدائي") || clean.contains("تانية ابتدائ") -> PRIMARY_2
+                clean.contains("الثالث الابتدائي") || clean.contains("تالتة ابتدائ") -> PRIMARY_3
+                clean.contains("الرابع الابتدائي") || clean.contains("رابعة ابتدائ") -> PRIMARY_4
+                clean.contains("الخامس الابتدائي") || clean.contains("خامسة ابتدائ") -> PRIMARY_5
+                clean.contains("السادس الابتدائي") || clean.contains("سادسة ابتدائ") -> PRIMARY_6
                 clean.contains("الأول الإعدادي") || clean.contains("اولى اعداد") -> PREP_1
                 clean.contains("الثاني الإعدادي") || clean.contains("ثانية اعداد") -> PREP_2
                 clean.contains("الثالث الإعدادي") || clean.contains("ثالثة اعداد") -> PREP_3
                 clean.contains("الأول الثانوي") || clean.contains("اولى ثانو") -> GRADE_1
                 clean.contains("الثاني الثانوي") || clean.contains("ثانية ثانو") -> GRADE_2
                 clean.contains("الثالث الثانوي") || clean.contains("ثالثة ثانو") -> GRADE_3
-                age <= 12 -> PREP_1
+                age <= 7 -> PRIMARY_1
+                age == 8 -> PRIMARY_2
+                age == 9 -> PRIMARY_3
+                age == 10 -> PRIMARY_4
+                age == 11 -> PRIMARY_5
+                age == 12 -> PREP_1
                 age == 13 -> PREP_2
                 age == 14 -> PREP_3
                 age == 15 -> GRADE_1

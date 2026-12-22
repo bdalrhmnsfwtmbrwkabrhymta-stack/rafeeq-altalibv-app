@@ -329,6 +329,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                     selectedStageNumber = safeStage,
                     activeRunStageNumber = safeStage,
                     activeRunSessionId = newSessionId,
+                    questionSourceNote = "الأسئلة دي من البنك الجاهز للمادة. توليد الذكاء الاصطناعي بيجهّز أسئلة جديدة للجولة الجاية.",
                     activeRunQuestions = orderedPool
                 )
             }
@@ -365,6 +366,12 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         }
         val orderedPool = buildRunQuestionDeck(initialPool, stageSpec.standardGatesCount)
         val newSessionId = state.activeRunSessionId + 1L
+        // مفيش fallback صامت: لو الجولة دي شغالة على البنك الجاهز (مش توليد AI) لازم اللاعب يشوف ده.
+        val sourceNote = if (state.isUsingCustomPdf && state.customPdfQuestions.isNotEmpty()) {
+            "الأسئلة من الملف اللي رفعته."
+        } else {
+            "الأسئلة دي من البنك الجاهز للمادة. توليد الذكاء الاصطناعي بيجهّز أسئلة جديدة للجولة الجاية."
+        }
 
         _uiState.update {
             it.copy(
@@ -373,6 +380,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 activeRunStageNumber = safeStage,
                 activeRunSessionId = newSessionId,
                 activeRunFromUnit = false,
+                questionSourceNote = sourceNote,
                     activeRunQuestions = orderedPool
             )
         }
@@ -485,6 +493,12 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
 
     /** صف الطالب في البروفايل ← معرّف الصف في خريطة المنهج. */
     private fun curriculumGradeIdFor(grade: HighSchoolGrade): String = when (grade) {
+        HighSchoolGrade.PRIMARY_1 -> "prim1"
+        HighSchoolGrade.PRIMARY_2 -> "prim2"
+        HighSchoolGrade.PRIMARY_3 -> "prim3"
+        HighSchoolGrade.PRIMARY_4 -> "prim4"
+        HighSchoolGrade.PRIMARY_5 -> "prim5"
+        HighSchoolGrade.PRIMARY_6 -> "prim6"
         HighSchoolGrade.PREP_1 -> "prep1"
         HighSchoolGrade.PREP_2 -> "prep2"
         HighSchoolGrade.PREP_3 -> "prep3"
