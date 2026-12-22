@@ -37,6 +37,11 @@
     POST   /call/signal     {call_id,type,payload} — accept/reject/busy/offer/answer/ice/hangup
     GET    /call/poll       ?call_id=&since_id=&wait=20 — long-poll (بيتمسك لحد ما يجي signal)
     GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN مؤقت)
+    POST   /link/code       {sender} → {ok,code,deep_link,expires_in}  (من التطبيق، موثّق)
+    POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
+    GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    PUT    /schedule        {sender,sessions:[...]} → {ok,count}      (من التطبيق، موثّق)
+    GET    /schedule        ?uid= → {ok,sessions,updated_at}          (داخلي)
     GET    /msgs بيرجّع كمان: attachments[], reactions[], reply_preview, forwarded_preview
 
 التوثيق (ماعدا /health):
@@ -63,6 +68,7 @@ import logging.handlers
 import os
 import posixpath
 import re
+import secrets
 import shutil
 import socket
 import sqlite3
@@ -211,6 +217,8 @@ DEFAULT_CONFIG = {
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
     "turn_ttl": 3600,
     "public_url": "https://2009.tail8bfb3b.ts.net",
+    "bot_username": "motaaalim_helper_bot",
+    "internal_secret": "",               # لو فاضي بيتولّد في ~/rafiq-server/internal.secret
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
@@ -484,6 +492,64 @@ def is_batch_member(id_token, uid, room):
         return False
     member_cache_put(key, False, 10)
     return False
+
+
+# ---------------- الربط بتليجرام وجدول المذاكرة ----------------
+INTERNAL_SECRET_FILE = os.environ.get("RAFIQ_INTERNAL_SECRET_FILE") or os.path.join(BASE_DIR, "internal.secret")
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # من غير 0/O/1/I عشان تتقرا
+CODE_LENGTH = 8
+CODE_TTL = 600                       # ١٠ دقايق
+CODE_MAX_ATTEMPTS = 5
+MAX_SESSIONS = 100
+TIME_RE = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+_INTERNAL = {"secret": None}
+
+
+def internal_secret():
+    """سر داخلي بين السيرفر والبوت — مش بيوصل للتطبيق ولا بيطلع في أي رد."""
+    if _INTERNAL["secret"]:
+        return _INTERNAL["secret"]
+    from_config = str(current_config().get("internal_secret") or "").strip()
+    if from_config:
+        _INTERNAL["secret"] = from_config
+        return from_config
+    try:
+        with open(INTERNAL_SECRET_FILE, "r", encoding="utf-8") as handle:
+            stored = handle.read().strip()
+        if stored:
+            _INTERNAL["secret"] = stored
+            return stored
+    except OSError:
+        pass
+    generated = os.urandom(24).hex()
+    try:
+        fd = os.open(INTERNAL_SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(generated + "\n")
+    except OSError as error:
+        LOG.warning("كتابة السر الداخلي فشلت: %s", error)
+    _INTERNAL["secret"] = generated
+    return generated
+
+
+def new_code():
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+
+
+def deep_link(code):
+    username = str(current_config().get("bot_username") or "motaaalim_helper_bot").lstrip("@")
+    return "https://t.me/%s?start=%s" % (username, code)
+
+
+def schedule_dict(row):
+    if row is None:
+        return {"sessions": [], "updated_at": None}
+    try:
+        sessions = json.loads(row["payload"])
+    except (TypeError, ValueError):
+        sessions = []
+    return {"sessions": sessions if isinstance(sessions, list) else [],
+            "updated_at": row["updated_at"]}
 
 
 # ---------------- المكالمات ----------------
@@ -796,6 +862,32 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_call_signals_call ON call_signals(call_id, id)",
+    """
+    CREATE TABLE IF NOT EXISTS link_codes (
+        code       TEXT PRIMARY KEY,
+        uid        TEXT    NOT NULL,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        used       INTEGER NOT NULL DEFAULT 0,
+        attempts   INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_link_codes_uid ON link_codes(uid, created_at)",
+    """
+    CREATE TABLE IF NOT EXISTS telegram_links (
+        uid       TEXT PRIMARY KEY,
+        chat_id   INTEGER NOT NULL UNIQUE,
+        phone     TEXT,
+        linked_at INTEGER NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS schedules (
+        uid        TEXT PRIMARY KEY,
+        payload    TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    )
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -1179,6 +1271,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/unread":
             self.handle_unread(query)
             return
+        if path == "/link/lookup":
+            self.handle_link_lookup(query)
+            return
+        if path == "/schedule":
+            self.handle_schedule_get(query)
+            return
         if path == "/call/poll":
             self.handle_call_poll(query)
             return
@@ -1398,6 +1496,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/read":
             self.handle_read(query)
+            return
+        if path == "/link/code":
+            self.handle_link_code(query)
+            return
+        if path == "/link/claim":
+            self.handle_link_claim(query)
             return
         if path == "/call/start":
             self.handle_call_start(query)
@@ -1758,6 +1862,201 @@ class Handler(BaseHTTPRequestHandler):
         human_json(self, {"ok": True, "id": new_id, "created_at": created_at,
                           "duplicate": False, "message": message})
 
+    # ---------- الربط بتليجرام + جدول المذاكرة ----------
+    def _internal_ok(self):
+        supplied = self.headers.get("X-Internal", "")
+        return bool(supplied) and hmac.compare_digest(supplied, internal_secret())
+
+    def _uid_from(self, data):
+        if self.uid is not None:
+            return self.uid
+        return self._clean_id(data.get("sender")) if isinstance(data, dict) else None
+
+    def handle_link_code(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data)
+        if uid is None:
+            self._reject(400, "sender مطلوب")
+            return
+        allowed, wait = rate_check("link:" + uid, 10)
+        if not allowed:
+            self._reject(429, "طلبات ربط كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        now = int(time.time())
+        code = None
+        with _DB_LOCK:
+            conn = db()
+            conn.execute("DELETE FROM link_codes WHERE expires_at < ?", (now - 86400,))
+            for _ in range(6):
+                candidate = new_code()
+                try:
+                    conn.execute(
+                        "INSERT INTO link_codes (code, uid, created_at, expires_at, used, attempts)"
+                        " VALUES (?, ?, ?, ?, 0, 0)",
+                        (candidate, uid, now, now + CODE_TTL),
+                    )
+                    code = candidate
+                    break
+                except sqlite3.IntegrityError:
+                    continue
+        if code is None:
+            self._reject(500, "مش قادر أولّد كود")
+            return
+        human_json(self, {"ok": True, "code": code, "deep_link": deep_link(code),
+                          "expires_in": CODE_TTL, "bot_username": str(current_config().get("bot_username") or "")})
+
+    def handle_link_claim(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        raw_code = data.get("code")
+        code = raw_code.strip().upper() if isinstance(raw_code, str) else ""
+        if not code:
+            self._reject(400, "code مطلوب")
+            return
+        chat_id = int_or_none(data.get("chat_id"))
+        if not chat_id:
+            self._reject(400, "chat_id لازم رقم")
+            return
+        phone = data.get("phone")
+        phone = phone.strip()[:32] if isinstance(phone, str) and phone.strip() else None
+        now = int(time.time())
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM link_codes WHERE code = ?", (code,)).fetchone()
+            if row is None:
+                self._reject(404, "الكود مش موجود")
+                return
+            if row["used"]:
+                self._reject(409, "الكود مستخدم قبل كده")
+                return
+            if row["expires_at"] <= now:
+                self._reject(400, "الكود انتهى — اطلب كود جديد من التطبيق")
+                return
+            if row["attempts"] >= CODE_MAX_ATTEMPTS:
+                self._reject(429, "محاولات كتير على الكود ده")
+                return
+            conn.execute("UPDATE link_codes SET attempts = attempts + 1 WHERE code = ?", (code,))
+            conn.execute("DELETE FROM telegram_links WHERE chat_id = ? AND uid <> ?", (chat_id, row["uid"]))
+            conn.execute(
+                """
+                INSERT INTO telegram_links (uid, chat_id, phone, linked_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(uid) DO UPDATE SET
+                    chat_id = excluded.chat_id,
+                    phone = COALESCE(excluded.phone, telegram_links.phone),
+                    linked_at = excluded.linked_at
+                """,
+                (row["uid"], chat_id, phone, now),
+            )
+            conn.execute("UPDATE link_codes SET used = 1 WHERE code = ?", (code,))
+        LOG.info("ربط تليجرام: uid=%s chat=%s", row["uid"], chat_id)
+        human_json(self, {"ok": True, "uid": row["uid"], "chat_id": chat_id})
+
+    def handle_link_lookup(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        chat_id = int_or_none(query.get("chat_id", [""])[0])
+        if not chat_id:
+            self._reject(400, "chat_id مطلوب")
+            return
+        with _DB_LOCK:
+            row = db().execute(
+                "SELECT uid, phone, linked_at FROM telegram_links WHERE chat_id = ?", (chat_id,)
+            ).fetchone()
+        if row is None:
+            human_json(self, {"ok": True, "uid": None})
+            return
+        human_json(self, {"ok": True, "uid": row["uid"], "phone": row["phone"],
+                          "linked_at": row["linked_at"]})
+
+    def handle_schedule_put(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data)
+        if uid is None:
+            self._reject(400, "sender مطلوب")
+            return
+        raw = data.get("sessions")
+        if not isinstance(raw, list):
+            self._reject(400, "sessions لازم قايمة")
+            return
+        if len(raw) > MAX_SESSIONS:
+            self._reject(400, "أقصى %d جلسة في الجدول" % MAX_SESSIONS)
+            return
+        sessions = []
+        for index, item in enumerate(raw):
+            if not isinstance(item, dict):
+                self._reject(400, "كل جلسة لازم تكون object")
+                return
+            day = int_or_none(item.get("day"))
+            if not day or day < 1 or day > 7:
+                self._reject(400, "day لازم ١..٧ (١=السبت)")
+                return
+            start = item.get("start")
+            end = item.get("end")
+            if not isinstance(start, str) or not TIME_RE.match(start.strip()):
+                self._reject(400, "start لازم يكون HH:MM")
+                return
+            if not isinstance(end, str) or not TIME_RE.match(end.strip()):
+                self._reject(400, "end لازم يكون HH:MM")
+                return
+            subject = item.get("subject")
+            if not isinstance(subject, str) or not subject.strip():
+                self._reject(400, "subject مطلوب")
+                return
+            sessions.append({
+                "day": day,
+                "subject": " ".join(subject.split())[:60],
+                "start": start.strip(),
+                "end": end.strip(),
+                "note": " ".join(str(item.get("note") or "").split())[:120],
+                "room": " ".join(str(item.get("room") or "").split())[:120],
+            })
+        allowed, wait = rate_check("sched:" + uid, 30)
+        if not allowed:
+            self._reject(429, "تحديثات كتير للجدول — استنى %d ثانية" % wait)
+            return
+        now = int(time.time() * 1000)
+        payload = json.dumps(sessions, ensure_ascii=False)
+        with _DB_LOCK:
+            conn = db()
+            conn.execute(
+                """
+                INSERT INTO schedules (uid, payload, updated_at) VALUES (?, ?, ?)
+                ON CONFLICT(uid) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at
+                """,
+                (uid, payload, now),
+            )
+        human_json(self, {"ok": True, "count": len(sessions), "updated_at": now})
+
+    def handle_schedule_get(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        uid = self._clean_id(query.get("uid", [""])[0])
+        if uid is None:
+            self._reject(400, "uid مطلوب")
+            return
+        with _DB_LOCK:
+            row = db().execute(
+                "SELECT payload, updated_at FROM schedules WHERE uid = ?", (uid,)
+            ).fetchone()
+        data = schedule_dict(row)
+        human_json(self, {"ok": True, "uid": uid, "sessions": data["sessions"],
+                          "updated_at": data["updated_at"]})
+
     # ---------- المكالمات ----------
     def _wait_slot(self):
         """بيحدد عدد الطلبات الممسوكة في نفس الوقت (كل واحد thread)."""
@@ -2095,6 +2394,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
+        if path == "/schedule":
+            self.handle_schedule_put(query)
+            return
         if not path.startswith("/f/"):
             self._reject(404, "مسار مش موجود")
             return
@@ -2201,6 +2503,7 @@ def main():
         return run_speedtest()
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
+    internal_secret()  # عشان الملف يتولّد مع بدء الخدمة (البوت بيقراه)
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     server.daemon_threads = True
     LOG.info("بدء السيرفر على %s:%d — التخزين %s — الشات %s", HOST, PORT, DATA_DIR, CHAT_DB)
