@@ -437,12 +437,27 @@ def dismiss_overlays():
     for _ in range(6):
         nodes = dump_ui()
         # شيت «تحديد الموقع» اللي بيطلع أول دخول (بيغطي الشاشة كلها)
+        # ملاحظة من 890: القائمة مقفولة في الأول («أو اختر مدينتك/محافظتك يدويًا»)،
+        # فالنقر على «القاهرة» على طول مش بيلاقيها. بنفتح القائمة الأول.
         if find(nodes, "تحديد الموقع"):
-            note("شاشة تحديد الموقع ظهرت — بنختار القاهرة")
-            tap_text("القاهرة", wait=3, optional=True)
+            note("شاشة تحديد الموقع ظهرت — بنختار مدينة يدوي")
+            if tap_text("أو اختر مدينتك", "اختر مدينتك", "محافظتك", wait=3, optional=True):
+                tap_text("القاهرة", wait=3, optional=True)
             nodes = dump_ui()
             if find(nodes, "تحديد الموقع"):
-                tap_text("إخفاء قائمة المدن", wait=2, optional=True)
+                note("لسه مفتوح — بنجرب «تحديد الموقع الآن»")
+                tap_text("تحديد الموقع الآن", wait=4, optional=True)
+                for _ in range(3):
+                    pn = dump_ui()
+                    perm = find(pn, "أثناء استخدام التطبيق", "السماح بالوصول", "السماح", "While using the app", "Allow")
+                    if not perm:
+                        break
+                    note("حوار صلاحيات — بنسمح")
+                    sh("adb shell input tap %d %d" % (perm["cx"], perm["cy"]))
+                    time.sleep(2.0)
+            nodes = dump_ui()
+            if find(nodes, "تحديد الموقع"):
+                note("الشيت لسه مفتوح — BACK")
                 sh("adb shell input keyevent 4")
                 time.sleep(1.5)
             continue
