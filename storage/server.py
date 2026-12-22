@@ -64,6 +64,7 @@ import os
 import posixpath
 import re
 import shutil
+import socket
 import sqlite3
 import sys
 import threading
@@ -84,6 +85,7 @@ CONFIG_FILE = os.environ.get("RAFIQ_CONFIG") or os.path.join(BASE_DIR, "config.j
 BACKUP_DIR = os.environ.get("RAFIQ_BACKUP_DIR") or os.path.join(BASE_DIR, "backups")
 BACKUP_KEEP = 7
 MAX_UPLOAD = 500 * 1024 * 1024          # 500 ميجا
+UPLOAD_IDLE_TIMEOUT = int(os.environ.get("RAFIQ_UPLOAD_IDLE_TIMEOUT", "120"))  # ثانية من غير بيانات = اتقطع
 CHUNK = 1024 * 1024                      # ميجا في المرة — مفيش قراءة كاملة في الرام
 LOG_MAX_BYTES = 5 * 1024 * 1024
 
@@ -2115,6 +2117,11 @@ class Handler(BaseHTTPRequestHandler):
         if posixpath.basename(relative) in RESERVED_FILES:
             self._reject(400, "مسار محجوز")
             return
+        # لو العميل ساب الرفع في النص، الاتصال يتقفل بدل ما يفضل ماسك thread
+        try:
+            self.connection.settimeout(UPLOAD_IDLE_TIMEOUT)
+        except OSError:
+            pass
         target = os.path.join(DATA_DIR, relative)
         os.makedirs(os.path.dirname(target) or DATA_DIR, exist_ok=True)
         temp = target + ".part"
@@ -2132,6 +2139,15 @@ class Handler(BaseHTTPRequestHandler):
             if written != length:
                 raise IOError("الرفع ناقص: %d من %d" % (written, length))
             os.replace(temp, target)
+        except socket.timeout:
+            try:
+                if os.path.exists(temp):
+                    os.remove(temp)
+            except OSError:
+                pass
+            LOG.warning("رفع اتقطع (timeout) %s بعد %d بايت", relative, written)
+            self._reject(408, "الرفع وقف — مفيش بيانات من العميل")
+            return
         except Exception as error:  # noqa: BLE001
             try:
                 if os.path.exists(temp):
