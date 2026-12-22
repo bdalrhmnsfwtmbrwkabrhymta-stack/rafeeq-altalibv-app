@@ -58,6 +58,7 @@
 """
 
 import base64
+from datetime import datetime, timedelta
 import collections
 import glob
 import hashlib
@@ -552,6 +553,56 @@ def schedule_dict(row):
             "updated_at": row["updated_at"]}
 
 
+# ---------------- الواجبات والامتحانات والساعات ----------------
+STUDY_TZ = "Africa/Cairo"
+MAX_STUDY_SUBJECTS = 60
+MAX_STUDY_TASKS = 500
+MAX_STUDY_EXAMS = 100
+MAX_STUDY_SESSIONS = 3000
+
+
+def study_tz():
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(STUDY_TZ)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _local_moment(stamp=None):
+    seconds = time.time() if stamp is None else stamp
+    zone = study_tz()
+    return datetime.fromtimestamp(seconds, zone) if zone else datetime.fromtimestamp(seconds)
+
+
+def week_start_ms(stamp=None):
+    """بداية الأسبوع الدراسي (السبت ٠٠:٠٠ بتوقيت القاهرة) بالميلي ثانية."""
+    moment = _local_moment(stamp)
+    back = (moment.weekday() - 5) % 7          # ٥ = السبت
+    start = (moment - timedelta(days=back)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(start.timestamp() * 1000)
+
+
+def day_start_ms(stamp=None):
+    moment = _local_moment(stamp)
+    return int(moment.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+
+
+def study_totals(conn, uid, since_ms):
+    rows = conn.execute(
+        "SELECT subject_id, SUM(minutes) AS minutes, COUNT(*) AS sessions FROM study_sessions"
+        " WHERE uid = ? AND started_at >= ? GROUP BY subject_id",
+        (uid, since_ms)).fetchall()
+    total, count, by_subject = 0, 0, {}
+    for row in rows:
+        minutes = int(row["minutes"] or 0)
+        total += minutes
+        count += int(row["sessions"] or 0)
+        by_subject[str(row["subject_id"] or "")] = minutes
+    return {"minutes": total, "hours": round(total / 60.0, 2),
+            "sessions": count, "by_subject": by_subject}
+
+
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
@@ -892,6 +943,56 @@ SCHEMA = (
         updated_at INTEGER NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS study_subjects (
+        uid                 TEXT NOT NULL,
+        subject_id          TEXT NOT NULL,
+        name                TEXT NOT NULL DEFAULT '',
+        target_weekly_hours REAL NOT NULL DEFAULT 0,
+        updated_at          INTEGER NOT NULL,
+        PRIMARY KEY (uid, subject_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_tasks (
+        uid        TEXT NOT NULL,
+        task_id    TEXT NOT NULL,
+        subject_id TEXT,
+        title      TEXT NOT NULL DEFAULT '',
+        due_at     INTEGER,
+        priority   TEXT,
+        done       INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (uid, task_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_exams (
+        uid           TEXT NOT NULL,
+        exam_id       TEXT NOT NULL,
+        subject_id    TEXT,
+        title         TEXT NOT NULL DEFAULT '',
+        at_ms         INTEGER,
+        location      TEXT,
+        total_topics  INTEGER NOT NULL DEFAULT 0,
+        studied_topics INTEGER NOT NULL DEFAULT 0,
+        updated_at    INTEGER NOT NULL,
+        PRIMARY KEY (uid, exam_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_sessions (
+        uid         TEXT NOT NULL,
+        session_key TEXT NOT NULL,
+        subject_id  TEXT,
+        minutes     INTEGER NOT NULL DEFAULT 0,
+        started_at  INTEGER NOT NULL,
+        source      TEXT NOT NULL DEFAULT 'app',
+        created_at  INTEGER NOT NULL,
+        PRIMARY KEY (uid, session_key)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_study_sessions_uid ON study_sessions (uid, started_at)",
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -936,6 +1037,26 @@ KIND_LABEL = {"voice": "رسالة صوتية", "image": "صورة", "file": "م
 
 def file_url(path):
     return ("/f/" + urllib.parse.quote(path, safe="/")) if path else None
+
+
+def float_or_zero(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def ms_or_none(value):
+    """طابع زمني بالميلي ثانية (لحد ٢١٠٠). int_or_none مخصص للثواني وبيقف عند 10^9."""
+    if value in (None, ""):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number < 0 or number > 4_102_444_800_000:
+        return None
+    return number
 
 
 def int_or_none(value):
@@ -1256,14 +1377,16 @@ class Handler(BaseHTTPRequestHandler):
             human_json(self, payload)
             return
         # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
-        if path in ("/link/lookup", "/schedule") and self._internal_ok():
+        if path in ("/link/lookup", "/schedule", "/study") and self._internal_ok():
             self.uid = None
             self.id_token = None
             self.claims = None
             if path == "/link/lookup":
                 self.handle_link_lookup(query)
-            else:
+            elif path == "/schedule":
                 self.handle_schedule_get(query)
+            else:
+                self.handle_study_get(query)
             return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
@@ -1294,6 +1417,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/schedule":
             self.handle_schedule_get(query)
+            return
+        if path == "/study":
+            self.handle_study_get(query)
             return
         if path == "/call/poll":
             self.handle_call_poll(query)
@@ -1500,6 +1626,12 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
+        if path == "/study/session" and self._internal_ok():
+            self.uid = None
+            self.id_token = None
+            self.claims = None
+            self.handle_study_session(query)
+            return
         if path == "/link/claim" and self._internal_ok():
             self.uid = None
             self.id_token = None
@@ -1526,6 +1658,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/link/claim":
             self.handle_link_claim(query)
+            return
+        if path == "/study/session":
+            self.handle_study_session(query)
             return
         if path == "/call/start":
             self.handle_call_start(query)
@@ -2081,6 +2216,179 @@ class Handler(BaseHTTPRequestHandler):
         human_json(self, {"ok": True, "uid": uid, "sessions": data["sessions"],
                           "updated_at": data["updated_at"]})
 
+    # ---------- الواجبات والامتحانات والساعات ----------
+    def handle_study_put(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data)
+        if uid is None:
+            self._reject(400, "sender مطلوب")
+            return
+        allowed, wait = rate_check("study:" + uid, 30)
+        if not allowed:
+            self._reject(429, "تحديثات كتير — استنى %d ثانية" % wait)
+            return
+
+        subjects = data.get("subjects") or []
+        tasks = data.get("tasks") or []
+        exams = data.get("exams") or []
+        sessions = data.get("sessions") or data.get("pomodoro") or []
+        for name, value, limit in (("subjects", subjects, MAX_STUDY_SUBJECTS),
+                                   ("tasks", tasks, MAX_STUDY_TASKS),
+                                   ("exams", exams, MAX_STUDY_EXAMS),
+                                   ("sessions", sessions, MAX_STUDY_SESSIONS)):
+            if not isinstance(value, list):
+                self._reject(400, "%s لازم قايمة" % name)
+                return
+            if len(value) > limit:
+                self._reject(400, "أقصى %d عنصر في %s" % (limit, name))
+                return
+
+        now = int(time.time() * 1000)
+        clean_subjects, clean_tasks, clean_exams, clean_sessions = [], [], [], []
+        for item in subjects:
+            if not isinstance(item, dict):
+                self._reject(400, "كل مادة لازم تكون object")
+                return
+            subject_id = self._clean_id(item.get("id") or item.get("subject_id"))
+            if subject_id is None:
+                self._reject(400, "id المادة مطلوب")
+                return
+            clean_subjects.append((
+                uid, subject_id, " ".join(str(item.get("name") or "").split())[:80],
+                max(0.0, min(80.0, float_or_zero(item.get("target_weekly_hours")))), now))
+        for item in tasks:
+            if not isinstance(item, dict):
+                self._reject(400, "كل واجب لازم يكون object")
+                return
+            task_id = self._clean_id(item.get("id") or item.get("task_id"))
+            if task_id is None:
+                self._reject(400, "id الواجب مطلوب")
+                return
+            clean_tasks.append((
+                uid, task_id, self._clean_id(item.get("subject_id")),
+                " ".join(str(item.get("title") or "").split())[:200],
+                ms_or_none(item.get("due_at")), str(item.get("priority") or "")[:16] or None,
+                1 if item.get("done") or item.get("completed") else 0, now))
+        for item in exams:
+            if not isinstance(item, dict):
+                self._reject(400, "كل امتحان لازم يكون object")
+                return
+            exam_id = self._clean_id(item.get("id") or item.get("exam_id"))
+            if exam_id is None:
+                self._reject(400, "id الامتحان مطلوب")
+                return
+            clean_exams.append((
+                uid, exam_id, self._clean_id(item.get("subject_id")),
+                " ".join(str(item.get("title") or "").split())[:120],
+                ms_or_none(item.get("at") or item.get("at_ms")),
+                " ".join(str(item.get("location") or "").split())[:80] or None,
+                max(0, int_or_none(item.get("total_topics")) or 0),
+                max(0, int_or_none(item.get("studied_topics")) or 0), now))
+        for item in sessions:
+            if not isinstance(item, dict):
+                self._reject(400, "كل جلسة لازم تكون object")
+                return
+            minutes = int_or_none(item.get("minutes") or item.get("duration_minutes"))
+            if not minutes or minutes < 1 or minutes > 600:
+                self._reject(400, "minutes لازم ١..٦٠٠")
+                return
+            started = ms_or_none(item.get("started_at") or item.get("at")) or now
+            subject_id = self._clean_id(item.get("subject_id")) or ""
+            key = str(item.get("key") or "%s:%s:%s" % (started, subject_id, minutes))[:120]
+            clean_sessions.append((uid, key, subject_id or None, minutes, started, "app", now))
+
+        with _DB_LOCK:
+            conn = db()
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("DELETE FROM study_subjects WHERE uid = ?", (uid,))
+                conn.executemany(
+                    "INSERT INTO study_subjects (uid, subject_id, name, target_weekly_hours, updated_at)"
+                    " VALUES (?, ?, ?, ?, ?)", clean_subjects)
+                conn.execute("DELETE FROM study_tasks WHERE uid = ?", (uid,))
+                conn.executemany(
+                    "INSERT INTO study_tasks (uid, task_id, subject_id, title, due_at, priority, done,"
+                    " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", clean_tasks)
+                conn.execute("DELETE FROM study_exams WHERE uid = ?", (uid,))
+                conn.executemany(
+                    "INSERT INTO study_exams (uid, exam_id, subject_id, title, at_ms, location,"
+                    " total_topics, studied_topics, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    clean_exams)
+                conn.executemany(
+                    "INSERT OR IGNORE INTO study_sessions (uid, session_key, subject_id, minutes,"
+                    " started_at, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", clean_sessions)
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+        human_json(self, {"ok": True, "subjects": len(clean_subjects), "tasks": len(clean_tasks),
+                          "exams": len(clean_exams), "sessions": len(clean_sessions),
+                          "updated_at": now})
+
+    def handle_study_session(self, query):
+        internal = self._internal_ok()
+        if not internal and not self._auth(query):
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data) or self._clean_id(data.get("uid"))
+        if uid is None:
+            self._reject(400, "sender/uid مطلوب")
+            return
+        minutes = int_or_none(data.get("minutes"))
+        if not minutes or minutes < 1 or minutes > 600:
+            self._reject(400, "minutes لازم ١..٦٠٠")
+            return
+        started = ms_or_none(data.get("started_at")) or int(time.time() * 1000)
+        subject_id = self._clean_id(data.get("subject_id")) or ""
+        key = str(data.get("key") or "%s:%s:%s" % (started, subject_id, minutes))[:120]
+        source = "bot" if internal else "app"
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            cursor = db().execute(
+                "INSERT OR IGNORE INTO study_sessions (uid, session_key, subject_id, minutes,"
+                " started_at, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (uid, key, subject_id or None, minutes, started, source, now))
+            inserted = cursor.rowcount > 0
+        human_json(self, {"ok": True, "inserted": inserted, "key": key, "source": source})
+
+    def handle_study_get(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        uid = self._clean_id(query.get("uid", [""])[0])
+        if uid is None:
+            self._reject(400, "uid مطلوب")
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            subjects = [dict(row) for row in conn.execute(
+                "SELECT subject_id, name, target_weekly_hours FROM study_subjects WHERE uid = ?"
+                " ORDER BY subject_id", (uid,)).fetchall()]
+            tasks = [dict(row) for row in conn.execute(
+                "SELECT task_id, subject_id, title, due_at, priority, done FROM study_tasks"
+                " WHERE uid = ? AND done = 0 ORDER BY (due_at IS NULL), due_at LIMIT 200",
+                (uid,)).fetchall()]
+            exams = [dict(row) for row in conn.execute(
+                "SELECT exam_id, subject_id, title, at_ms, location, total_topics, studied_topics"
+                " FROM study_exams WHERE uid = ? AND (at_ms IS NULL OR at_ms >= ?)"
+                " ORDER BY (at_ms IS NULL), at_ms LIMIT 50", (uid, now - 3 * 86400000)).fetchall()]
+            today = study_totals(conn, uid, day_start_ms())
+            week = study_totals(conn, uid, week_start_ms())
+            recent = [dict(row) for row in conn.execute(
+                "SELECT subject_id, minutes, started_at, source FROM study_sessions"
+                " WHERE uid = ? ORDER BY started_at DESC LIMIT 20", (uid,)).fetchall()]
+        human_json(self, {"ok": True, "uid": uid, "now": now,
+                          "week_start": week_start_ms(), "day_start": day_start_ms(),
+                          "subjects": subjects, "tasks": tasks, "exams": exams,
+                          "today": today, "week": week, "recent": recent})
+
     # ---------- المكالمات ----------
     def _wait_slot(self):
         """بيحدد عدد الطلبات الممسوكة في نفس الوقت (كل واحد thread)."""
@@ -2420,6 +2728,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/schedule":
             self.handle_schedule_put(query)
+            return
+        if path == "/study":
+            self.handle_study_put(query)
             return
         if not path.startswith("/f/"):
             self._reject(404, "مسار مش موجود")

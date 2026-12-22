@@ -29,7 +29,8 @@
 | `POST /read` · `GET /unread` · `POST /react` · `POST /forward` | قراءة/رياكشن/تحويل | تطبيق |
 | `POST /call/start` · `/call/signal` · `GET /call/poll` · `/call/incoming` · `/call/ice` | المكالمات | تطبيق |
 | `POST /link/code` · `PUT /schedule` | ربط تليجرام + رفع الجدول | تطبيق |
-| `POST /link/claim` · `GET /link/lookup` · `GET /schedule?uid=` | البوت بس | `X-Internal` |
+| `PUT /study` · `POST /study/session` | واجبات + امتحانات + ساعات | تطبيق |
+| `POST /link/claim` · `GET /link/lookup` · `GET /schedule?uid=` · `GET /study?uid=` | البوت بس | `X-Internal` |
 
 ---
 
@@ -128,7 +129,44 @@ PUT /schedule  {sender:"<uid>", sessions:[
 
 ---
 
-## ٥) المسارات الداخلية (البوت بس)
+## ٥) الواجبات والامتحانات والساعات
+
+**السيرفر هو مصدر الحقيقة للساعات.** مفيش نسخة تانية للبيانات: التطبيق يرفع snapshot، والبوت يقرا منه، وأي جلسة بتتسجل مرة واحدة بس.
+
+**رفع snapshot (من التطبيق):**
+```
+PUT /study  {sender:"<uid>",
+  subjects:[{"id":"ar","name":"عربي","target_weekly_hours":6}],
+  tasks:[{"id":"t1","subject_id":"ar","title":"واجب النحو","due_at":<ms>,"priority":"HIGH","done":false}],
+  exams:[{"id":"e1","subject_id":"ar","title":"امتحان الشهر","at":<ms>,"location":"","total_topics":10,"studied_topics":4}],
+  sessions:[{"subject_id":"ar","minutes":25,"started_at":<ms>}]
+}  → {ok, subjects, tasks, exams, sessions, updated_at}
+```
+- `subjects` و`tasks` و`exams` **بيستبدلوا كله** كل مرة (زي `/schedule`). `sessions` بتتضاف **مرة واحدة بس**: المفتاح `started_at + subject_id + minutes`، فإعادة الرفع ما بتكررش الساعات.
+- الحدود: ٦٠ مادة، ٥٠٠ واجب، ١٠٠ امتحان، ٣٠٠٠ جلسة في الطلب، ٣٠ رفع/دقيقة.
+- التواريخ كلها **ميلي ثانية** (`due_at`, `at`, `started_at`).
+- `done: true` = الواجب خلص (مش بيرجع للبوت).
+
+**تسجيل جلسة واحدة** (البوت، أو التطبيق لو حب):
+```
+POST /study/session  {uid|sender, subject_id?, minutes, started_at?, key?}
+   → {ok, inserted:true|false, key, source:"bot"|"app"}
+```
+- `minutes` من ١ لـ٦٠٠. `inserted:false` يعني الجلسة كانت مسجلة قبل كده (مش خطأ).
+- بيقبل `X-Internal` (البوت) أو توكن التطبيق.
+
+**قراءة (البوت بس، `X-Internal`):**
+```
+GET /study?uid=<uid>
+→ {ok, uid, now, week_start, day_start, subjects[], tasks[], exams[],
+   today:{minutes,hours,sessions,by_subject}, week:{...}, recent[]}
+```
+- `tasks` بيرجّع المفتوح بس (حد ٢٠٠). `exams` بيرجّع اللي لسه ما فاتش (حد ٥٠).
+- الأسبوع الدراسي **يبدأ السبت ٠٠:٠٠ بتوقيت القاهرة**، والنهاردة من منتصف ليل القاهرة كمان.
+
+---
+
+## ٦) المسارات الداخلية (البوت بس)
 
 دي مش للتطبيق. كلها بتتقبل بـ`X-Internal` لوحده:
 
@@ -142,7 +180,7 @@ GET  /schedule     ?uid=                    → {ok, sessions, updated_at}
 
 ---
 
-## ٦) /health
+## ٧) /health
 
 ```
 GET /health   (من غير أي توثيق)
@@ -165,7 +203,7 @@ GET /health   (من غير أي توثيق)
 
 ---
 
-## ٧) الحدود
+## ٨) الحدود
 
 | الحاجة | الحد |
 |---|---|
@@ -187,7 +225,7 @@ GET /health   (من غير أي توثيق)
 
 ---
 
-## ٨) الاختبارات (على السيرفر نفسه)
+## ٩) الاختبارات (على السيرفر نفسه)
 
 | الملف | بيغطي | النتيجة |
 |---|---|---|
@@ -196,5 +234,6 @@ GET /health   (من غير أي توثيق)
 | `test_calls.py` | signaling، long-poll، مهلة الرنين | ٢١/٢١ |
 | `test_link.py` | كود الربط + الجدول + السِر الداخلي لوحده | ٢٢/٢٢ |
 | `test_health.py` | /health وتقدير المكالمات بالافتراضين | ٩/٩ |
-| `test_bot.py` | البوت نفسه (تليجرام مزيّف) | ٣٧/٣٧ |
-| `test_bot_e2e.py` | البوت ضد السيرفر الحقيقي | ١١/١١ |
+| `test_study.py` | الواجبات/الامتحانات/الساعات + منع التكرار | ٢٠/٢٠ |
+| `test_bot.py` | البوت نفسه (تليجرام مزيّف) | ٥٩/٥٩ |
+| `test_bot_e2e.py` | البوت ضد السيرفر الحقيقي | ١٧/١٧ |

@@ -147,6 +147,51 @@ def main():
               any("معاد المذاكرة" in (p.get("text") or "") and "رياضة" in (p.get("text") or "")
                   for _m, p in sent))
 
+        # التطبيق بيرفع الواجبات والساعات
+        now_ms = int(time.time() * 1000)
+        status, body = call("PUT", "/study", {"sender": "firebase-uid-e2e",
+            "subjects": [{"id": "ar", "name": "عربي", "target_weekly_hours": 6}],
+            "tasks": [{"id": "t1", "subject_id": "ar", "title": "واجب النحو",
+                       "due_at": now_ms, "priority": "HIGH", "done": False}],
+            "exams": [{"id": "e1", "subject_id": "ar", "title": "امتحان الشهر",
+                       "at": now_ms + 3 * 86400000, "total_topics": 10, "studied_topics": 4}],
+            "sessions": [{"subject_id": "ar", "minutes": 25, "started_at": now_ms - 3600000}]})
+        check("12) التطبيق رفع الواجبات والساعات", status == 200 and body.get("tasks") == 1, body)
+
+        bot._STUDY_CACHE.clear()
+        sent.clear()
+        bot.handle_update({"update_id": 3, "message": {
+            "chat": {"id": 9001, "type": "private", "first_name": "طالب"}, "text": "/homework"}})
+        check("13) /homework جاب الواجب من السيرفر",
+              any("واجب النحو" in (p.get("text") or "") for _m, p in sent),
+              [p.get("text", "")[:40] for _m, p in sent])
+
+        sent.clear()
+        bot.handle_update({"update_id": 4, "message": {
+            "chat": {"id": 9001, "type": "private", "first_name": "طالب"}, "text": "/report"}})
+        check("14) /report فيه الساعات من السيرفر",
+              any("ساعة" in (p.get("text") or "") and "جلسة" in (p.get("text") or "")
+                  for _m, p in sent), [p.get("text", "")[:60] for _m, p in sent])
+
+        # مؤقت ٢٥ دقيقة → تسجيل في السيرفر
+        sent.clear()
+        bot.handle_update({"update_id": 5, "message": {
+            "chat": {"id": 9001, "type": "private", "first_name": "طالب"}, "text": "/timer عربي"}})
+        check("15) المؤقت بدأ", any("بدأنا 25 دقيقة" in (p.get("text") or "") for _m, p in sent))
+        bot.BOT_NOW = bot.BOT_NOW + 26 * 60
+        bot.tick()
+        sent.clear()
+        bot.handle_update({"update_id": 6, "callback_query": {
+            "id": "cb9", "data": "timer_done",
+            "message": {"chat": {"id": 9001, "type": "private"}}}})
+        check("16) الجلسة اتسجلت في السيرفر",
+              any("سجّلت 25 دقيقة" in (p.get("text") or "") for _m, p in sent),
+              [p.get("text", "")[:60] for _m, p in sent])
+        status, body = call("GET", "/study?uid=firebase-uid-e2e", token=None, internal=secret)
+        check("17) الساعات زادت في السيرفر",
+              (body.get("today") or {}).get("minutes") == 50,
+              body.get("today"))
+
         # /link/lookup بيرجّع نفس الـuid
         status, body = call("GET", "/link/lookup?chat_id=9001", token=None, internal=secret)
         check("11) /link/lookup بيرجّع نفس الربط",

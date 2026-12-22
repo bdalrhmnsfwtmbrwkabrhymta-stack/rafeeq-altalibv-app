@@ -59,6 +59,12 @@ EVENING_AT = (17, 0)
 SALAWAT_AT = ((5, 30), (12, 30), (18, 0))
 FRIDAY_KAHF_AT = (8, 0)
 READY_AT = (9, 0)
+HOMEWORK_AT = (8, 0)          # واجبات النهاردة + الامتحانات القريبة
+HOMEWORK_EVENING_AT = (15, 0)  # تنبيه لو فيه واجب النهاردة لسه مفتوح
+REPORT_AT = (20, 0)           # التقرير الأسبوعي يوم السبت
+TIMER_MINUTES = 25            # مؤقت المذاكرة الافتراضي
+TIMER_GRACE = 30 * 60         # لو ما ردش على «خلصت؟» بعد نص ساعة نسأله تاني بعدين
+STUDY_TTL = 300
 
 LOG = logging.getLogger("mutaalim-bot")
 
@@ -136,6 +142,16 @@ SCHEMA = (
     )
     """,
     "CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)",
+    """
+    CREATE TABLE IF NOT EXISTS pomodoro (
+        chat_id    INTEGER PRIMARY KEY,
+        started_at INTEGER NOT NULL,
+        minutes    INTEGER NOT NULL,
+        subject_id TEXT,
+        subject    TEXT,
+        asked      INTEGER NOT NULL DEFAULT 0
+    )
+    """,
 )
 
 
@@ -417,6 +433,54 @@ def schedule_for(uid):
     return sessions
 
 
+_STUDY_CACHE = {}
+
+
+def study_for(uid):
+    """بيقرا الواجبات/الامتحانات/الساعات من السيرفر (السيرفر هو المصدر)."""
+    cached = _STUDY_CACHE.get(uid)
+    stamp = time.time()
+    if cached and stamp - cached[0] < STUDY_TTL:
+        return cached[1]
+    payload = server_call("GET", "/study?uid=" + urllib.parse.quote(uid))
+    data = payload if isinstance(payload, dict) and payload.get("ok") else {}
+    _STUDY_CACHE[uid] = (stamp, data)
+    return data
+
+
+def post_session(uid, minutes, started_at, subject_id=None):
+    body = {"uid": uid, "minutes": int(minutes), "started_at": int(started_at)}
+    if subject_id:
+        body["subject_id"] = subject_id
+    return server_call("POST", "/study/session", body)
+
+
+def subject_label(study, subject_id):
+    for item in (study or {}).get("subjects") or []:
+        if str(item.get("subject_id")) == str(subject_id):
+            return item.get("name") or str(subject_id)
+    return str(subject_id or "")
+
+
+def due_text(stamp, moment):
+    if not stamp:
+        return "من غير تاريخ"
+    try:
+        due = datetime.fromtimestamp(stamp / 1000.0, TZINFO) if TZINFO else datetime.fromtimestamp(stamp / 1000.0)
+    except (ValueError, OSError, OverflowError):
+        return "من غير تاريخ"
+    days = (due.date() - moment.date()).days
+    if days < 0:
+        return "متأخر %d يوم" % abs(days)
+    if days == 0:
+        return "النهاردة"
+    if days == 1:
+        return "بكرة"
+    if days == 2:
+        return "بعد بكرة"
+    return "بعد %d يوم" % days
+
+
 def claim_code(code, chat_id, phone=None):
     return server_call("POST", "/link/claim", {"code": code, "chat_id": chat_id, "phone": phone})
 
@@ -525,10 +589,130 @@ def handle_start(chat_id, code, full_name):
                       "اطلب كود جديد من التطبيق (الإعدادات ← ربط تليجرام) وجرب تاني." % error)
 
 
+def _stamp_days(stamp, moment):
+    if not stamp:
+        return None
+    try:
+        moment_of = datetime.fromtimestamp(stamp / 1000.0, TZINFO) if TZINFO \
+            else datetime.fromtimestamp(stamp / 1000.0)
+    except (ValueError, OSError, OverflowError):
+        return None
+    return (moment_of.date() - moment.date()).days
+
+
+def homework_message(study, moment, only_today=False):
+    tasks = (study or {}).get("tasks") or []
+    overdue, today, upcoming = [], [], []
+    for task in tasks:
+        days = _stamp_days(task.get("due_at"), moment)
+        line = "• %s — %s (%s)" % (subject_label(study, task.get("subject_id")),
+                                   task.get("title"), due_text(task.get("due_at"), moment))
+        if days is None:
+            upcoming.append(line)
+        elif days < 0:
+            overdue.append(line)
+        elif days == 0:
+            today.append(line)
+        elif days <= 2:
+            upcoming.append(line)
+    if only_today and not (today or overdue):
+        return None
+    parts = []
+    if overdue:
+        parts.append("⚠️ متأخر:\n" + "\n".join(overdue[:4]))
+    if today:
+        parts.append("📌 النهاردة:\n" + "\n".join(today[:5]))
+    if upcoming and not only_today:
+        parts.append("📎 قريب:\n" + "\n".join(upcoming[:5]))
+    if not parts:
+        return None
+    return ("⏳ فاضل من واجبات النهاردة:\n" if only_today else "📚 واجباتك — متعلم\n\n") + "\n\n".join(parts)
+
+
+def exams_message(study, moment, window_days=7):
+    rows = []
+    for exam in (study or {}).get("exams") or []:
+        days = _stamp_days(exam.get("at_ms"), moment)
+        if days is None or days < 0 or days > window_days:
+            continue
+        total = int(exam.get("total_topics") or 0)
+        studied = int(exam.get("studied_topics") or 0)
+        progress = (" — خلّصت %d/%d" % (studied, total)) if total else ""
+        when = "النهاردة" if days == 0 else ("بكرة" if days == 1 else "بعد %d يوم" % days)
+        rows.append("• %s: %s — %s%s" % (subject_label(study, exam.get("subject_id")),
+                                         exam.get("title"), when, progress))
+    if not rows:
+        return None
+    return "🎯 امتحانات قريبة:\n" + "\n".join(rows[:5])
+
+
+def report_message(study):
+    week = (study or {}).get("week") or {}
+    minutes = int(week.get("minutes") or 0)
+    sessions = int(week.get("sessions") or 0)
+    subjects = (study or {}).get("subjects") or []
+    if not subjects and not minutes:
+        return ("📊 تقرير الأسبوع — متعلم\n\nمفيش بيانات لسه.\n"
+                "افتح التطبيق وارفع جدولك، وأول ما تذاكر هتلاقي أرقامك هنا.")
+    lines = ["📊 تقرير الأسبوع — متعلم", "",
+             "⏱ %.1f ساعة في %d جلسة" % (minutes / 60.0, sessions), ""]
+    by_subject = week.get("by_subject") or {}
+    target_total = 0.0
+    for subject in subjects:
+        sid = str(subject.get("subject_id"))
+        got = int(by_subject.get(sid) or 0) / 60.0
+        target = float(subject.get("target_weekly_hours") or 0)
+        target_total += target
+        if not target and not got:
+            continue
+        percent = (" (%d%%)" % int(got * 100 / target)) if target else ""
+        lines.append("• %s: %.1f / %g ساعة%s" % (subject.get("name") or sid, got, target, percent))
+    if target_total:
+        lines.append("")
+        lines.append("الالتزام: %d%% من هدفك الأسبوعي" % int(minutes / 60.0 * 100 / target_total))
+    open_tasks = len((study or {}).get("tasks") or [])
+    if open_tasks:
+        lines.append("📚 واجبات مفتوحة: %d" % open_tasks)
+    exams = exams_message(study, now(), window_days=14)
+    if exams:
+        lines.append("")
+        lines.append(exams)
+    return "\n".join(lines)
+
+
+def timer_row(chat_id):
+    with _DB_LOCK:
+        return db().execute("SELECT * FROM pomodoro WHERE chat_id = ?", (chat_id,)).fetchone()
+
+
+def timer_start(chat_id, minutes, subject_id=None, subject=None):
+    with _DB_LOCK:
+        db().execute(
+            "INSERT INTO pomodoro (chat_id, started_at, minutes, subject_id, subject, asked)"
+            " VALUES (?, ?, ?, ?, ?, 0) ON CONFLICT(chat_id) DO UPDATE SET"
+            " started_at = excluded.started_at, minutes = excluded.minutes,"
+            " subject_id = excluded.subject_id, subject = excluded.subject, asked = 0",
+            (chat_id, int(time.time()), int(minutes), subject_id, subject))
+
+
+def timer_mark_asked(chat_id):
+    with _DB_LOCK:
+        db().execute("UPDATE pomodoro SET asked = 1 WHERE chat_id = ?", (chat_id,))
+
+
+def timer_clear(chat_id):
+    with _DB_LOCK:
+        db().execute("DELETE FROM pomodoro WHERE chat_id = ?", (chat_id,))
+
+
 HELP = """📖 أوامر بوت متعلم
 
 /today — مذاكرة النهاردة
 /schedule — جدول الأسبوع
+/homework — الواجبات اللي فاضلة
+/exams — الامتحانات القريبة
+/timer — مؤقت ٢٥ دقيقة (أو /timer 45 عربي)
+/report — تقرير الأسبوع بالساعات
 /athkar — أذكار الصباح والمساء
 /friday — الكهف وآية الكرسي
 /stop — إيقاف التذكيرات مؤقتًا
@@ -574,6 +758,66 @@ def show_schedule(chat_id, row):
     send(chat_id, "\n".join(lines))
 
 
+LINK_NEEDED = "محتاج تربط حسابك الأول — افتح التطبيق ← الإعدادات ← ربط تليجرام."
+
+
+def show_homework(chat_id, row):
+    if not row or not row["uid"]:
+        send(chat_id, LINK_NEEDED)
+        return
+    study = study_for(row["uid"])
+    text = homework_message(study, now())
+    if not text:
+        send(chat_id, "مفيش واجبات مفتوحة عندك 👌 لو فيه واجب في التطبيق، اتأكد إنك رفعته.")
+        return
+    send(chat_id, text)
+
+
+def show_exams(chat_id, row):
+    if not row or not row["uid"]:
+        send(chat_id, LINK_NEEDED)
+        return
+    study = study_for(row["uid"])
+    text = exams_message(study, now(), window_days=30)
+    if not text:
+        send(chat_id, "مفيش امتحانات مسجلة عندك في الشهر الجاي.")
+        return
+    send(chat_id, text)
+
+
+def show_report(chat_id, row):
+    if not row or not row["uid"]:
+        send(chat_id, LINK_NEEDED)
+        return
+    send(chat_id, report_message(study_for(row["uid"])))
+
+
+def start_timer(chat_id, row, text):
+    if not row or not row["uid"]:
+        send(chat_id, LINK_NEEDED)
+        return
+    parts = text.split()[1:]
+    minutes = TIMER_MINUTES
+    subject_text = ""
+    for part in parts:
+        if part.isdigit():
+            minutes = max(5, min(120, int(part)))
+        else:
+            subject_text += " " + part
+    subject_text = subject_text.strip()
+    subject_id = None
+    study = study_for(row["uid"])
+    if subject_text:
+        for item in study.get("subjects") or []:
+            if str(item.get("name") or "").strip() == subject_text:
+                subject_id = str(item.get("subject_id"))
+                break
+    timer_start(chat_id, minutes, subject_id, subject_text or None)
+    send(chat_id, "⏱ بدأنا %d دقيقة%s.\nاقفل الموبايل وابدأ، وأنا هسألك لما الوقت يخلص."
+                  % (minutes, (" في " + subject_text) if subject_text else ""),
+         buttons=[[{"text": "وقف ⏹", "callback_data": "timer_stop"}]])
+
+
 def send_friday(chat_id):
     send(chat_id, FRIDAY_INTRO)
     time.sleep(0.5)
@@ -612,6 +856,29 @@ def handle_update(update):
             nag_create(chat_id, day, key)
             nag_update(chat_id, day, key, last_at=int(time.time()))
             send(chat_id, "تمام، هفكّرك تاني بعد ٢٠ دقيقة ⏰")
+        elif data in ("timer_done", "timer_stop"):
+            timer = timer_row(chat_id)
+            if not timer:
+                send(chat_id, "مفيش مؤقت شغال دلوقتي. ابدأ بـ/timer.")
+                return
+            minutes = int(timer["minutes"])
+            subject = timer["subject"] or ""
+            subject_id = timer["subject_id"]
+            started_at = int(timer["started_at"])
+            timer_clear(chat_id)
+            if data == "timer_stop":
+                send(chat_id, "تمام، وقفنا المؤقت. الجلسة مش هتتسجل.")
+                return
+            chat = get_chat(chat_id)
+            uid = chat["uid"] if chat else None
+            saved = post_session(uid, minutes, started_at * 1000, subject_id) if uid else None
+            if saved and saved.get("ok"):
+                send(chat_id, "الله ينور 👏 سجّلت %d دقيقة%s في تقرير الأسبوع."
+                              % (minutes, (" في " + subject) if subject else ""))
+            else:
+                send(chat_id, "تمام، %d دقيقة — بس مش قادر أوصل للسيرفر دلوقتي، "
+                              "فالجلسة ما اتسجلتش. جرّب /timer تاني لما النت يرجع." % minutes)
+            return
         elif data == "athkar_morning":
             send(chat_id, MORNING)
             send(chat_id, content("ayat_alkursi.txt"))
@@ -643,6 +910,14 @@ def handle_update(update):
         show_today(chat_id, row)
     elif text.startswith("/schedule"):
         show_schedule(chat_id, row)
+    elif text.startswith("/homework") or text.startswith("/hw"):
+        show_homework(chat_id, row)
+    elif text.startswith("/exams") or text.startswith("/exam"):
+        show_exams(chat_id, row)
+    elif text.startswith("/timer") or text.startswith("/pomodoro"):
+        start_timer(chat_id, row, text)
+    elif text.startswith("/report") or text.startswith("/week"):
+        show_report(chat_id, row)
     elif text.startswith("/athkar"):
         send(chat_id, MORNING, buttons=[[{"text": "🌆 أذكار المساء", "callback_data": "athkar_evening"}]])
         send(chat_id, content("ayat_alkursi.txt"))
@@ -713,6 +988,38 @@ def tick():
                          % (item.get("subject"), item.get("start"), item.get("end"), READY),
                          buttons=[[{"text": "ذاكرت ✅", "callback_data": "done:" + key},
                                    {"text": "بعد شوية ⏰", "callback_data": "later:" + key}]])
+
+            # واجبات النهاردة + الامتحانات القريبة
+            if (hh, mm) >= HOMEWORK_AT and once_per_day(chat_id, "homework", moment):
+                study = study_for(row["uid"])
+                text = homework_message(study, moment)
+                if text:
+                    send(chat_id, text)
+                exams = exams_message(study, moment)
+                if exams:
+                    send(chat_id, exams)
+
+            # العصر: لو فيه واجب النهاردة لسه مفتوح
+            if (hh, mm) >= HOMEWORK_EVENING_AT and once_per_day(chat_id, "homework_pm", moment):
+                text = homework_message(study_for(row["uid"]), moment, only_today=True)
+                if text:
+                    send(chat_id, text)
+
+            # التقرير الأسبوعي (السبت ٨ مساءً)
+            if weekday == 1 and (hh, mm) >= REPORT_AT and once_per_day(chat_id, "report", moment):
+                send(chat_id, report_message(study_for(row["uid"])))
+
+            # مؤقت المذاكرة: سأله لما الوقت يخلص
+            timer = timer_row(chat_id)
+            if timer and not timer["asked"]:
+                elapsed = int(time.time()) - int(timer["started_at"])
+                if elapsed >= int(timer["minutes"]) * 60:
+                    send(chat_id, "⏱ خلصت الـ%d دقيقة%s؟\nقولّي عشان أسجلها في تقريرك."
+                                  % (int(timer["minutes"]),
+                                     (" في " + timer["subject"]) if timer["subject"] else ""),
+                         buttons=[[{"text": "خلصت ✅", "callback_data": "timer_done"},
+                                   {"text": "لسه ⏹", "callback_data": "timer_stop"}]])
+                    timer_mark_asked(chat_id)
 
             # تنبيه لو مفيش جلسات النهاردة
             if not sessions and (hh, mm) >= READY_AT and once_per_day(chat_id, "ready", moment):
