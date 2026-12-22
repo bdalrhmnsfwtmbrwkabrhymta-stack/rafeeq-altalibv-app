@@ -353,8 +353,25 @@ def logout():
     return False
 
 
+def dismiss_overlays():
+    """بيقفل أي شاشة/مودال بيفتح لوحده بعد الدخول (أذكار، تنبيهات، شيتات)."""
+    for _ in range(4):
+        nodes = dump_ui()
+        hit = find(nodes, "إغلاق", "تم", "لاحقًا", "لاحقا", "ليس الآن", "تخطي")
+        if hit:
+            sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
+            time.sleep(1.2)
+            continue
+        if find(nodes, "دفعات", "مركز الألعاب", "الرئيسية"):
+            return True
+        sh("adb shell input keyevent 4", timeout=30)
+        time.sleep(1.0)
+    return True
+
+
 def open_batches():
     """يفتح قسم «دفعات» من الشريط السفلي. الاسم الظاهر على الشريط هو «دفعات» مش «دفعاتي»."""
+    dismiss_overlays()
     if not tap_when("دفعات", exact=True, timeout=20, optional=True):
         tap_when("دفعاتي", timeout=8, optional=True)
     hub = wait_for("اعمل دفعة", "ادخل بكود", "دفعاتك", timeout=40)
