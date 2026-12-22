@@ -593,6 +593,23 @@ interface DofaatiDao {
     @Query("DELETE FROM dofaati_batches WHERE id = :batchId")
     suspend fun deleteBatch(batchId: String)
 
+    // مسح كل بيانات الدفعات من الجهاز — بيتنادى لما يتغيّر الحساب على نفس الجهاز،
+    // عشان حساب مايشوفش دفعات حساب تاني.
+    @Query("DELETE FROM dofaati_batches")
+    suspend fun deleteAllBatches()
+
+    @Query("DELETE FROM dofaati_subjects")
+    suspend fun deleteAllSubjects()
+
+    @Query("DELETE FROM dofaati_batch_members")
+    suspend fun deleteAllBatchMembers()
+
+    @Query("DELETE FROM dofaati_join_requests")
+    suspend fun deleteAllJoinRequests()
+
+    @Query("DELETE FROM dofaati_chat_messages")
+    suspend fun deleteAllChatMessages()
+
     @Query("SELECT * FROM dofaati_subjects ORDER BY createdAtMillis ASC")
     fun observeAllSubjects(): Flow<List<DofaatiSubjectEntity>>
 
@@ -872,6 +889,15 @@ class DofaatiLocalStore(private val dao: DofaatiDao) {
     suspend fun deleteBatch(batchId: String) {
         dao.deleteSubjectsForBatch(batchId)
         dao.deleteBatch(batchId)
+    }
+
+    /** مسح كل ما يخص الدفعات محليًا عند تغيير الحساب على نفس الجهاز. */
+    suspend fun wipeAllForAccountChange() {
+        dao.deleteAllChatMessages()
+        dao.deleteAllJoinRequests()
+        dao.deleteAllBatchMembers()
+        dao.deleteAllSubjects()
+        dao.deleteAllBatches()
     }
 
     suspend fun addSubject(batchId: String, subjectName: String): DofaatiSubject {

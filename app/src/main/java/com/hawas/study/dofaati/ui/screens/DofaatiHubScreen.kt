@@ -201,9 +201,49 @@ fun DofaatiHubScreen(
 
     var selectedTab by remember { mutableStateOf(HubBottomTab.SUBJECTS) }
     var showJoinCodeDialog by remember { mutableStateOf(false) }
+    var showDeleteBatchDialog by remember { mutableStateOf(false) }
     var hubQuery by remember { mutableStateOf("") }
     var showAddSubjectDialog by remember { mutableStateOf(false) }
     var showJoinRequests by remember { mutableStateOf(false) }
+
+    if (showDeleteBatchDialog && activeBatch != null) {
+        val doomed = activeBatch
+        AlertDialog(
+            onDismissRequest = { showDeleteBatchDialog = false },
+            containerColor = Color.White,
+            title = {
+                Text(
+                    "حذف «${doomed.name}»؟",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    "هتتمسح الدفعة وأعضاؤها وطلباتها وكود الدخول من السيرفر ومن جهازك. " +
+                        "الخطوة دي مفيش رجوع فيها.",
+                    fontFamily = ReadexProFontFamily
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteBatchDialog = false
+                        viewModel.deleteBatch(doomed.id)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C)),
+                    modifier = Modifier.testTag("confirm_delete_batch")
+                ) {
+                    Text("احذف", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteBatchDialog = false }) {
+                    Text("إلغاء", fontFamily = ReadexProFontFamily)
+                }
+            }
+        )
+    }
 
     if (showJoinCodeDialog) {
         DofaatiJoinBatchScreen(
@@ -335,7 +375,8 @@ fun DofaatiHubScreen(
                             imageBase64 = batchImage,
                             allBatches = batches,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
-                            onSwitchBatch = { nextId -> viewModel.selectBatch(nextId) }
+                            onSwitchBatch = { nextId -> viewModel.selectBatch(nextId) },
+                            onDelete = { showDeleteBatchDialog = true }
                         )
                     } else {
                         EmptyBatchWelcomeCard(
@@ -538,7 +579,8 @@ fun DofaatiHubScreen(
                             imageBase64 = batchImage,
                             allBatches = batches,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
-                            onSwitchBatch = { viewModel.selectBatch(it) }
+                            onSwitchBatch = { viewModel.selectBatch(it) },
+                            onDelete = { showDeleteBatchDialog = true }
                         )
                     } else {
                         EmptyBatchWelcomeCard(
@@ -1128,7 +1170,8 @@ fun BatchDashboardCard(
     allBatches: List<DofaatiBatch>,
     imageBase64: String = "",
     onOpenChat: () -> Unit,
-    onSwitchBatch: (String) -> Unit
+    onSwitchBatch: (String) -> Unit,
+    onDelete: () -> Unit = {}
 ) {
     Surface(
         modifier = Modifier
@@ -1338,6 +1381,32 @@ fun BatchDashboardCard(
                         color = Color.White
                     )
                 }
+            }
+
+            // حذف الدفعة من مكان المشرف مايتوقعه: على كارت الدفعة نفسها.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onDelete() }
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .testTag("btn_delete_batch"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteOutline,
+                    contentDescription = "حذف الدفعة",
+                    tint = Color(0xFFB91C1C),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "حذف الدفعة",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = Color(0xFFB91C1C)
+                )
             }
         }
     }

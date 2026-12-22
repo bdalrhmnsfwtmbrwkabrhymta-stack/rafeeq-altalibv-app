@@ -137,6 +137,32 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     fun startCloudWatchers() {
         if (cloudWatchersStarted) return
         cloudWatchersStarted = true
+        val uid = cloud.currentUid
+        val prefs = appContext.getSharedPreferences("dofaati_owner", Context.MODE_PRIVATE)
+        val previousUid = prefs.getString("uid", null)
+        if (uid != null && previousUid != null && previousUid != uid) {
+            // حساب تاني على نفس الجهاز: نمسح دفعات الحساب القديم الأول، وبعدها
+            // نرجّع دفعات الحساب الجديد من السيرفر. من غير ده الحساب الجديد
+            // بيشوف قائمة دفعات مش بتاعته.
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching { localStore.wipeAllForAccountChange() }
+                withContext(Dispatchers.Main) {
+                    _activeBatchId.value = null
+                    _statusBannerMessage.value =
+                        "اتغيّر الحساب — اتمسحت دفعات الحساب القديم من الجهاز"
+                }
+                android.util.Log.i(
+                    "Dofaati",
+                    "account changed on device ($previousUid -> $uid): local dofaati wiped"
+                )
+                restoredForUid = null
+                watchSupervisedBatchRequests()
+                restoreBatchesFromCloudOnce()
+            }
+            prefs.edit().putString("uid", uid).apply()
+            return
+        }
+        if (uid != null) prefs.edit().putString("uid", uid).apply()
         watchSupervisedBatchRequests()
         restoreBatchesFromCloudOnce()
     }
@@ -158,7 +184,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         if (!cloud.isSignedIn) return
         restoredForUid = uid
         viewModelScope.launch(Dispatchers.IO) {
-            cloud.restoreMyBatches()
+            cloud.restoreMyBatches(allBatches.value.map { it.id })
                 .onSuccess { batches ->
                     _restoreError.value = cloud.lastRestoreWarning
                     val localIds = allBatches.value.map { it.id }.toSet()

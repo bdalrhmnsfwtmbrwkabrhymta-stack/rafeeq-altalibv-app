@@ -401,7 +401,7 @@ class DofaatiBatchesCloudRepository(
     var lastRestoreWarning: String? = null
         private set
 
-    suspend fun restoreMyBatches(): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
+    suspend fun restoreMyBatches(localIds: List<String> = emptyList()): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.success(emptyList())
         try {
             val uid = requireUid()
@@ -437,10 +437,22 @@ class DofaatiBatchesCloudRepository(
             }
             lastRestoreWarning = membershipWarning
 
-            val allIds = (supervisedIds + batchIds).distinct()
+            // ٣) الدفعات المحفوظة على الجهاز: الطالب عارف معرّف الدفعة من لحظة الدخول
+            //    بالكود، فبنقرا cohorts/{id} و cohorts/{id}/members/{uid} قراءة مستند
+            //    واحد — مش كويري collection-group، فمش محتاجة أي نشر قواعد.
+            val localOnly = localIds.map { it.trim() }.filter { it.isNotBlank() }
+            val memberIds = localOnly.mapNotNull { id ->
+                val isMember = runCatching {
+                    fs.collection("cohorts").document(id).collection("members")
+                        .document(uid).get().await().exists()
+                }.getOrDefault(false)
+                if (isMember) id else null
+            }.toSet()
+            val allIds = (supervisedIds + batchIds + localOnly).distinct()
             android.util.Log.i(
                 "Dofaati",
                 "restoreMyBatches: supervisedIndex=${supervisedIds.size} memberships=${batchIds.size} " +
+                    "local=${localOnly.size} localMembers=${memberIds.size} " +
                     "warning=$membershipWarning total=${allIds.size}"
             )
             val restored = mutableListOf<CloudBatch>()
