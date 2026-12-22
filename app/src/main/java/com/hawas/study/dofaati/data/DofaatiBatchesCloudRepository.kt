@@ -158,6 +158,10 @@ class DofaatiBatchesCloudRepository(
         val cleanStage = educationalStage.trim().take(40).ifBlank { "ثانوي" }
         val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
         var path = "cohorts"
+        // قيم للتشخيص لو الكتابة فشلت (الحقول المبعوتة + creatorUid + visibility)
+        var diagPayloadKeys: List<String> = emptyList()
+        var diagCreatorUid: String = ""
+        var diagVisibility: String = ""
         try {
             val uid = requireUid()
             refreshTokenIfSignedIn()
@@ -179,6 +183,9 @@ class DofaatiBatchesCloudRepository(
                 "approvalRequired" to approvalRequired,
                 "subjectNames" to subjectNames.take(20)
             ) + (if (imageBase64.isNotBlank()) mapOf("imageBase64" to imageBase64) else emptyMap())
+            diagPayloadKeys = extendedPayload.keys.sorted()
+            diagCreatorUid = uid
+            diagVisibility = "PUBLIC_COHORT"
             // سطر تشخيص واحد: أسماء الحقول اللي بتتبعت فعلًا + طول الصورة.
             android.util.Log.i(
                 "DofaatiCloud",
@@ -285,17 +292,14 @@ class DofaatiBatchesCloudRepository(
             runCatching {
                 val who = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                 val authUid = who?.uid.orEmpty()
-                val payloadCreator = (extendedPayload["creatorUid"] as? String).orEmpty()
                 android.util.Log.e(
                     "DOFAATI_WRITE",
-                    "createBatch diag authUid=$authUid creatorUid=$payloadCreator " +
-                        "match=${authUid == payloadCreator} " +
-                        "authApp=${who?.let { com.google.firebase.FirebaseApp.getInstance().name }} " +
-                        "fsApp=${com.google.firebase.FirebaseApp.getInstance().name} " +
-                        "emailVerified=${who?.isEmailVerified} " +
-                        "visibility=${extendedPayload["visibility"]} " +
+                    "createBatch diag authUid=$authUid creatorUid=$diagCreatorUid " +
+                        "match=${authUid == diagCreatorUid} " +
+                        "authApp=${com.google.firebase.FirebaseApp.getInstance().name} " +
+                        "emailVerified=${who?.isEmailVerified} visibility=$diagVisibility " +
                         "imageBase64Len=${imageBase64.length} codeLen=${cleanCode.length} " +
-                        "keys=${extendedPayload.keys.sorted()}"
+                        "keys=$diagPayloadKeys"
                 )
             }
             runCatching {
