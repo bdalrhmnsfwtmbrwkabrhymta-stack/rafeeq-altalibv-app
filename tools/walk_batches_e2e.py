@@ -578,7 +578,6 @@ def main():
                     xml = dump_xml()
                     log("بعد الموافقة: %s | %s" % (shot(args.out, "E41_after_approve"), screen_labels(18)))
                     approved = ("طلب انضمام" not in xml) or ("اتقبل" in xml) or ("تمت الموافقة" in xml)
-                    result("موافقة المشرف على الطلب", approved)
                 else:
                     log("مالقيتش زرار موافقة في إشعار الطلبات")
             card = find(dump_xml(), batch_name)
@@ -596,18 +595,14 @@ def main():
                         time.sleep(5)
                         xml = dump_xml()
                         log("بعد القبول: %s | %s" % (shot(args.out, "E43_after_approve"), screen_labels(18)))
-                        approved = ("اتقبل" in xml) or ("مستني قرارك" in xml) or ("قرارات اتاخدت" in xml)
-                        if not approved:
-                            result("موافقة المشرف على الطلب", False, "اتقبل من إشعار الطلبات")
+                        approved = ("اتقبل" in xml) or ("تمت الموافقة" in xml) or ("قرارات اتاخدت" in xml)
                     else:
-                        if not approved:
-                            result("موافقة المشرف على الطلب", False, "زرار قبول مش ظاهر")
+                        log("زرار قبول مش ظاهر في شاشة الطلبات")
                 else:
-                    if not approved:
-                        result("موافقة المشرف على الطلب", False, "تاب الطلبات مش ظاهر")
+                    log("تاب الطلبات مش ظاهر")
             else:
-                if not approved:
-                    result("موافقة المشرف على الطلب", False, "كارت الدفعة مش ظاهر للمشرف")
+                log("كارت الدفعة مش ظاهر للمشرف")
+        result("موافقة المشرف على الطلب", approved)
     else:
         result("موافقة المشرف على الطلب", False, "متخطّى: مفيش كود")
 
@@ -670,15 +665,16 @@ def main():
                     xml = dump_xml()
                     log("شات الطالب تاني: %s | %s" % (shot(args.out, "E70_student_chat2"), screen_labels(18)))
                     result("الطالب استقبل رد المشرف", "Reply from admin" in xml)
-            # البحث بالاسم من دفعاتي
-            back()
-            back()
-            time.sleep(2)
-            ok_search = type_label("دور على دفعتك", search_term, log) or type_at(0, search_term, log)
-            time.sleep(3)
-            xml = dump_xml()
-            log("نتيجة البحث: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
-            result("البحث بالاسم لاقى الدفعة", bool(ok_search) and search_term in xml)
+            # البحث بالاسم من دفعاتي (بندخل التاب الأول لأننا كنا في الشات)
+            if open_dofaati("search"):
+                ok_search = type_label("دور على دفعتك", batch_name, log) or type_at(0, batch_name, log)
+                time.sleep(3)
+                xml = dump_xml()
+                log("نتيجة البحث: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
+                found = bool(ok_search) and batch_name in xml and ("المشرف" in xml or "طالب" in xml)
+                result("البحث بالاسم لاقى الدفعة", found)
+            else:
+                result("البحث بالاسم لاقى الدفعة", False, "مش قادر أوصل دفعاتي")
 
     log("آخر صورة: %s" % shot(args.out, "E99_last"))
     log("======= الملخص =======")
