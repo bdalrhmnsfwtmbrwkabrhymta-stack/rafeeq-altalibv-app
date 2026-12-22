@@ -134,90 +134,44 @@ object RunnerWorld3DRenderer {
         val sunY = horizonY - h * 0.15f
         val sunLean = (sunX - vanishingX) / (w * 0.5f) // -1..1: ميل الضوء على الأرض
 
-        // هالة الشمس: توهج واسع ثم قرص صغير فاتح
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    palette.horizonGlow.copy(alpha = 0.42f),
-                    palette.horizonGlow.copy(alpha = 0.14f),
-                    Color.Transparent
-                ),
-                center = Offset(sunX, sunY),
-                radius = w * 0.34f
-            ),
-            radius = w * 0.34f,
-            center = Offset(sunX, sunY)
-        )
-        drawCircle(
-            color = Color.White.copy(alpha = 0.30f),
-            radius = w * 0.035f,
-            center = Offset(sunX, sunY)
-        )
-
-        // ضوء السما من أعلى: أفتح عند الأفق وبيغمق لفوق، وده اللي بيدي إحساس بالعمق
+        // الأفق لون ثابت هادي: تدرّج من لون السما لفوق الأفق، من غير هالة ولا قرص
+        // أبيض ولا أشعة. البقعة البيضا الكبيرة كانت هي اللي بتحرق وسط الشاشة.
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    atmosphere.skyTint.copy(alpha = 0.30f),
-                    Color.Transparent,
-                    palette.horizonGlow.copy(alpha = 0.18f)
+                    palette.skyTop,
+                    palette.skyBottom
                 ),
                 startY = 0f,
-                endY = horizonY
+                endY = horizonY.coerceAtLeast(1f)
             ),
             size = Size(w, horizonY.coerceAtLeast(1f))
         )
 
-        // 1. Dynamic Sub-Zone Atmospheric Color Grading Wash
+        // شريط أفق رفيع بألوان الباليت بس، بيدوب في المسار من غير أي أبيض
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    palette.horizonGlow.copy(alpha = 0.20f),
+                    palette.trackTop.copy(alpha = 0.26f)
+                ),
+                startY = horizonY - h * 0.10f,
+                endY = horizonY + h * 0.02f
+            ),
+            topLeft = Offset(0f, horizonY - h * 0.10f),
+            size = Size(w, h * 0.12f)
+        )
+
+        // 1. Dynamic Sub-Zone Atmospheric Color Grading Wash (خفيف، فوق الأفق بس)
         if (atmosphere.skyTint != Color.Transparent) {
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(atmosphere.skyTint, Color.Transparent, atmosphere.skyTint.copy(alpha = 0.16f))
-                )
-            )
-        }
-
-        // 2. Volumetric Sunbeams / God-Rays Streaming from Horizon Sky (Real Unreal-Engine Atmosphere!)
-        val rayPulse = 0.85f + 0.15f * sin(timeSec * 2.4f)
-        for (r in -1..1) {
-            val topX = vanishingX + r * w * 0.14f
-            val botX = vanishingX + r * w * 0.36f + sin(timeSec * 0.7f + r) * 18f
-            val rayPath = Path().apply {
-                moveTo(topX - w * 0.04f, 0f)
-                lineTo(topX + w * 0.04f, 0f)
-                lineTo(botX + w * 0.15f, horizonY + h * 0.22f)
-                lineTo(botX - w * 0.15f, horizonY + h * 0.22f)
-                close()
-            }
-            drawPath(
-                path = rayPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        palette.horizonGlow.copy(alpha = 0.14f * rayPulse),
-                        palette.horizonGlow.copy(alpha = 0.05f * rayPulse),
-                        Color.Transparent
-                    ),
-                    startY = 0f,
-                    endY = horizonY + h * 0.22f
-                )
-            )
-        }
-
-        // 3. Soft Volumetric Horizon Mist & Focal Bloom (Smoothly blends the 3D stage into the track!)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.30f * rayPulse),
-                    palette.horizonGlow.copy(alpha = 0.36f * rayPulse),
-                    atmosphere.trackAccent.copy(alpha = 0.18f),
-                    Color.Transparent
+                    colors = listOf(atmosphere.skyTint.copy(alpha = 0.08f), Color.Transparent)
                 ),
-                center = Offset(vanishingX, horizonY),
-                radius = w * 0.55f
-            ),
-            radius = w * 0.55f,
-            center = Offset(vanishingX, horizonY)
-        )
+                size = Size(w, horizonY.coerceAtLeast(1f))
+            )
+        }
 
         // 4. Translucent Feathered 3D Track Deck (Blends organically over Pixar 3D stage floor — NEVER looks like a flat blue sticker!)
         val trackTopY = horizonY
@@ -268,28 +222,45 @@ object RunnerWorld3DRenderer {
             )
         )
 
-        // Active Player Lane Subtle Floor Reflection Beam (Helps spatial accuracy without overpowering art)
+        // علامة مكان اللاعب: خط سفلي رفيع وسهم صغير تحت الشخصية بس.
+        // كان فيه صبغة كاملة على المسار كله بلون المسار، فكانت بتوحي إن اللوحة دي
+        // هي «الإجابة المختارة أو الصح». المسار التلاتة بقوا نفس اللون، والعلامة
+        // بقت عند رجل اللاعب زي ظل مضيء صغير.
         val clampedLane = activeLaneNorm.coerceIn(-1f, 1f)
-        val laneLeftFrac = (clampedLane - 0.46f) / 1.5f
-        val laneRightFrac = (clampedLane + 0.46f) / 1.5f
-        val activeLanePath = Path().apply {
-            moveTo(vanishingX + topHalfW * laneLeftFrac, trackTopY)
-            lineTo(vanishingX + topHalfW * laneRightFrac, trackTopY)
-            lineTo(botCenterX + botHalfExtended * laneRightFrac, trackBotY)
-            lineTo(botCenterX + botHalfExtended * laneLeftFrac, trackBotY)
+        val laneLeftFrac = (clampedLane - 0.44f) / 1.5f
+        val laneRightFrac = (clampedLane + 0.44f) / 1.5f
+        val feetZ0 = 0.72f
+        val feetZ1 = 1.02f
+        val feetY0 = projectY(feetZ0)
+        val feetY1 = projectY(feetZ1)
+        val feetCx0 = centerXAt(feetZ0)
+        val feetCx1 = centerXAt(feetZ1)
+        val feetHw0 = halfWidthAt(feetZ0)
+        val feetHw1 = halfWidthAt(feetZ1)
+        val feetBand = Path().apply {
+            moveTo(feetCx0 + feetHw0 * laneLeftFrac, feetY0)
+            lineTo(feetCx0 + feetHw0 * laneRightFrac, feetY0)
+            lineTo(feetCx1 + feetHw1 * laneRightFrac, feetY1)
+            lineTo(feetCx1 + feetHw1 * laneLeftFrac, feetY1)
             close()
         }
         drawPath(
-            path = activeLanePath,
+            path = feetBand,
             brush = Brush.verticalGradient(
                 colors = listOf(
                     Color.Transparent,
-                    atmosphere.trackAccent.copy(alpha = 0.12f),
-                    atmosphere.trackAccent.copy(alpha = 0.26f)
+                    palette.laneLineColor.copy(alpha = 0.10f)
                 ),
-                startY = trackTopY,
-                endY = trackBotY
+                startY = feetY0,
+                endY = feetY1
             )
+        )
+        // خط سفلي رفيع بلون المسار يحدد اللوحة اللي واقف عليها اللاعب
+        drawLine(
+            color = palette.laneLineColor.copy(alpha = 0.35f),
+            start = Offset(feetCx1 + feetHw1 * laneLeftFrac, feetY1 - 2f),
+            end = Offset(feetCx1 + feetHw1 * laneRightFrac, feetY1 - 2f),
+            strokeWidth = 3f
         )
 
         // 5. Realistic 3D Beveled Subway Railroad Sleepers / Cross-Ties (With depth shading & cast shadows!)

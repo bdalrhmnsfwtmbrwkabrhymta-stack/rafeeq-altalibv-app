@@ -191,7 +191,28 @@ def main():
         for k in range(12):
             time.sleep(2.5)
             shot("Q4_run%d_t%02d" % (run_i, k))
+        # نكمّل لعب لحد ما شاشة النتيجة تظهر (خسارة أو فوز) — الـwalk كان بيقف قبلها
+        result_hit = None
+        deadline = time.time() + 150
+        k = 12
+        while time.time() < deadline:
+            time.sleep(5)
+            shot("Q4_run%d_t%02d" % (run_i, k))
+            k += 1
+            texts = " ".join(n["text"] for n in dump_ui() if n["text"])
+            for kw in ("خسرت", "فزت", "النتيجة", "إعادة المحاولة", "أعد المحاولة",
+                       "نقاطك", "انتهت الجولة", "الخسارة", "مبروك"):
+                if kw in texts:
+                    result_hit = kw
+                    break
+            if result_hit:
+                break
+        time.sleep(0.8)
         shot("Q5_run%d_result" % run_i)
+        if result_hit:
+            note("RUN%d: شاشة النتيجة ظهرت (%s) بعد %d لقطة" % (run_i, result_hit, k))
+        else:
+            note("RUN%d: شاشة النتيجة ما ظهرتش في ١٥٠ ثانية (الجولة لسه شغالة)" % run_i)
         tap_text("رجوع", "الرئيسية", "إعادة", optional=True, wait=2)
         sh("adb shell input keyevent 4")
         time.sleep(1)
