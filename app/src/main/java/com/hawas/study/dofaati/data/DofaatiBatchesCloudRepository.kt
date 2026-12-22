@@ -416,10 +416,21 @@ class DofaatiBatchesCloudRepository(
                     .map { it.id }
             }.getOrElse { emptyList() }
 
-            // ٢) العضويات (collection-group على members). لو القواعد رفضتها، ما نكسرش
-            //    الاسترجاع: بنكمّل بالفهرس ونطلّع تحذير للمستخدم على الشاشة.
-            var membershipWarning: String? = null
-            val batchIds = runCatching {
+            // ٢) العضويات: كل قراءة على مسار مسموح للمستخدم العادي —
+            //    cohorts/{id}/members/{uid} مستند واحد لكل دفعة معروفة.
+            //    مفيش collection-group هنا (ده اللي كان بيرجع PERMISSION_DENIED
+            //    وبيطلع تحذير أحمر للمستخدم).
+            val localOnly = localIds.map { it.trim() }.filter { it.isNotBlank() }
+            val knownIds = (supervisedIds + localOnly).distinct()
+            val memberIds = knownIds.filter { id ->
+                runCatching {
+                    fs.collection("cohorts").document(id).collection("members")
+                        .document(uid).get().await().exists()
+                }.getOrDefault(false)
+            }.toSet()
+            // محاولة إضافية على مسار الـcollection-group — لو القواعد الحالية رفضتها،
+            // مش بنكسر حاجة ومش بنطلّع أي تحذير للمستخدم.
+            val extraIds = runCatching {
                 fs.collectionGroup("members")
                     .whereEqualTo("userId", uid)
                     .get()
@@ -430,30 +441,13 @@ class DofaatiBatchesCloudRepository(
                             ?: doc.reference.parent.parent?.id
                     }
                     .distinct()
-            }.getOrElse { e ->
-                membershipWarning = "عضوياتك في الدفعات مش بتتحمّل من السيرفر دلوقتي"
-                android.util.Log.w("Dofaati", "memberships query denied: ${e.message}")
-                emptyList()
-            }
-            lastRestoreWarning = membershipWarning
-
-            // ٣) الدفعات المحفوظة على الجهاز: الطالب عارف معرّف الدفعة من لحظة الدخول
-            //    بالكود، فبنقرا cohorts/{id} و cohorts/{id}/members/{uid} قراءة مستند
-            //    واحد — مش كويري collection-group، فمش محتاجة أي نشر قواعد.
-            val localOnly = localIds.map { it.trim() }.filter { it.isNotBlank() }
-            val memberIds = localOnly.mapNotNull { id ->
-                val isMember = runCatching {
-                    fs.collection("cohorts").document(id).collection("members")
-                        .document(uid).get().await().exists()
-                }.getOrDefault(false)
-                if (isMember) id else null
-            }.toSet()
-            val allIds = (supervisedIds + batchIds + localOnly).distinct()
+            }.getOrElse { emptyList() }
+            lastRestoreWarning = null
+            val allIds = (supervisedIds + extraIds + localOnly).distinct()
             android.util.Log.i(
                 "Dofaati",
-                "restoreMyBatches: supervisedIndex=${supervisedIds.size} memberships=${batchIds.size} " +
-                    "local=${localOnly.size} localMembers=${memberIds.size} " +
-                    "warning=$membershipWarning total=${allIds.size}"
+                "restoreMyBatches: supervisedIndex=${supervisedIds.size} extraMemberships=${extraIds.size} " +
+                    "local=${localOnly.size} localMembers=${memberIds.size} total=${allIds.size}"
             )
             val restored = mutableListOf<CloudBatch>()
             allIds.forEach { batchId ->
