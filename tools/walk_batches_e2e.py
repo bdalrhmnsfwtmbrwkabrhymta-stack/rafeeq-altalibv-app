@@ -665,8 +665,12 @@ def main():
                     xml = dump_xml()
                     log("شات الطالب تاني: %s | %s" % (shot(args.out, "E70_student_chat2"), screen_labels(18)))
                     result("الطالب استقبل رد المشرف", "Reply from admin" in xml)
-            # البحث بالاسم من دفعاتي (بندخل التاب الأول لأننا كنا في الشات)
-            if open_dofaati("search"):
+            # البحث بالاسم: نرجع من الشات لحد ما خانة البحث بتاعة دفعاتي تبان
+            for _ in range(4):
+                if find(dump_xml(), "دور على دفعتك"):
+                    break
+                back()
+            if find(dump_xml(), "دور على دفعتك"):
                 ok_search = type_label("دور على دفعتك", batch_name, log) or type_at(0, batch_name, log)
                 time.sleep(3)
                 xml = dump_xml()
@@ -674,7 +678,7 @@ def main():
                 found = bool(ok_search) and batch_name in xml and ("المشرف" in xml or "طالب" in xml)
                 result("البحث بالاسم لاقى الدفعة", found)
             else:
-                result("البحث بالاسم لاقى الدفعة", False, "مش قادر أوصل دفعاتي")
+                result("البحث بالاسم لاقى الدفعة", False, "خانة البحث مش ظاهرة")
 
     log("آخر صورة: %s" % shot(args.out, "E99_last"))
     log("======= الملخص =======")
