@@ -233,7 +233,14 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
         pendingWatchJob = viewModelScope.launch {
             cloud.observeJoinRequests(batchId)
-                .catch { emit(emptyList()) }
+                .catch { error ->
+                    // مفيش بلع للأخطاء: لو السيرفر رفض، المشرف لازم يعرف.
+                    android.util.Log.w("Dofaati", "observeJoinRequests failed: ${error.message}")
+                    withContext(Dispatchers.Main) {
+                        setBanner("مش قادر أجيب طلبات الانضمام: ${error.message?.take(120) ?: "خطأ غير معروف"}")
+                    }
+                    emit(emptyList())
+                }
                 .collect { list ->
                     val pending = list.filter { it.isPending }
                     _pendingCloudRequests.value = pending.size

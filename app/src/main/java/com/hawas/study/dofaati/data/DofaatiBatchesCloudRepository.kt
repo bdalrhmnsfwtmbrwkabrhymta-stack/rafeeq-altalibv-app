@@ -223,7 +223,6 @@ class DofaatiBatchesCloudRepository(
                     mapOf(
                         "cohortId" to batchId,
                         "title" to cleanTitle,
-                        "code" to cleanCode,
                         "educationalStage" to cleanStage,
                         "gradeYear" to cleanGrade,
                         "creatorUid" to uid,
@@ -357,14 +356,18 @@ class DofaatiBatchesCloudRepository(
             .catch { emit(null) }
     }
 
-    /** كل طلبات الدفعة — للمشرف بس، والقواعد هي اللي بتمنع غيره. */
+    /**
+     * كل طلبات الدفعة — للمشرف بس، والقواعد هي اللي بتمنع غيره.
+     * لازم فلتر صريح (status) عشان الاستعلام يبقى مقبول من القواعد؛ الاستعلام
+     * الغير مفلتر بيرجع PERMISSION_DENIED والكود القديم كان بيبلع الخطأ ويوري «مفيش طلبات».
+     */
     fun observeJoinRequests(batchId: String): Flow<List<CloudJoinRequest>> {
         val db = firestore ?: return kotlinx.coroutines.flow.flowOf(emptyList())
         return db.collection("cohorts").document(batchId)
             .collection("requests")
+            .whereIn("status", listOf("PENDING", "APPROVED", "REJECTED"))
             .snapshots()
             .map { snapshot -> snapshot.documents.mapNotNull { it.toCloudRequest() } }
-            .catch { emit(emptyList()) }
     }
 
     /** إرسال طلب انضمام بحالة PENDING. */
