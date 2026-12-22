@@ -148,6 +148,38 @@ object RunnerWorld3DRenderer {
             size = Size(w, horizonY.coerceAtLeast(1f))
         )
 
+        // 0b. سطر مدينة بعيد (سيلويت مسطح) بدل البقعة البيضا اللي كانت بتحرق وسط الشاشة.
+        //     نفس لون حبر الباليت بشفافية منخفضة، والارتفاع والعرض بيتحددوا من رقم المرحلة
+        //     فالمشهد ثابت مش بيرقص مع كل فريم.
+        run {
+            val inkColor = palette.laneLineColor
+            val skylineAlpha = if (palette.isDarkEnvironment) 0.22f else 0.14f
+            var seed = (stageNumber * 7919 + 104729).toLong()
+            fun nextRand(): Float {
+                seed = (seed * 1103515245L + 12345L) and 0x7FFFFFFFL
+                return ((seed ushr 8) % 1000L) / 1000f
+            }
+            val baseY = horizonY.coerceAtLeast(1f)
+            var x = -w * 0.02f
+            while (x < w * 1.02f) {
+                val bw = w * (0.035f + nextRand() * 0.045f)
+                val bh = h * (0.018f + nextRand() * 0.055f)
+                val top = baseY - bh
+                drawRect(
+                    color = inkColor.copy(alpha = skylineAlpha),
+                    topLeft = Offset(x, top),
+                    size = Size(bw, bh)
+                )
+                // نافذة واحدة صغيرة على كل مبنى: بتدي إحساس بالمدينة من غير تفاصيل
+                drawRect(
+                    color = palette.horizonGlow.copy(alpha = skylineAlpha * 0.75f),
+                    topLeft = Offset(x + bw * 0.30f, top + bh * 0.28f),
+                    size = Size(bw * 0.18f, bh * 0.20f)
+                )
+                x += bw + w * 0.006f
+            }
+        }
+
         // شريط أفق رفيع بألوان الباليت بس، بيدوب في المسار من غير أي أبيض
         drawRect(
             brush = Brush.verticalGradient(

@@ -341,9 +341,9 @@ object StageThemeEngine {
         // المرحلة ١ بالستايل المسطح الفاتح (زي الفيديو المرجعي):
         // سما لبني باهت، أرض رملية، تراك لافندر، وخطوط مسارات بنفسجي غامق رفيع.
         1 -> StageVisualPalette(
-            skyTop = Color(0xFFEAF3F6),
-            skyBottom = Color(0xFFF8F4EA),
-            horizonGlow = Color(0xFFF1E9FB),
+            skyTop = Color(0xFFB9D6EF),
+            skyBottom = Color(0xFFF0DFC0),
+            horizonGlow = Color(0xFFE7C68F),
             trackTop = Color(0xFFEDE9F8),
             trackBottom = Color(0xFFDED8F2),
             laneLineColor = Color(0xFF4C3F8F),
@@ -381,8 +381,8 @@ object StageThemeEngine {
         )
         4 -> StageVisualPalette(
             skyTop = Color(0xFF60A5FA),
-            skyBottom = Color(0xFFF3E8D2),
-            horizonGlow = Color(0xFFFFFBEB),
+            skyBottom = Color(0xFFE9D3AE),
+            horizonGlow = Color(0xFFFBDD9E),
             trackTop = Color(0xFFE7E2D8),
             trackBottom = Color(0xFFF8F6F2),
             laneLineColor = Color(0xFFD97706),
@@ -395,7 +395,7 @@ object StageThemeEngine {
         5 -> StageVisualPalette(
             skyTop = Color(0xFF38BDF8),
             skyBottom = Color(0xFFFDE68A),
-            horizonGlow = Color(0xFFFFF7ED),
+            horizonGlow = Color(0xFFFBCF8A),
             trackTop = Color(0xFFD6A86E),
             trackBottom = Color(0xFFE9C793),
             laneLineColor = Color(0xFFD97706),
