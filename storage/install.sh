@@ -14,6 +14,9 @@ BACKUP_TIMER_SRC="${BASE}/mutaalim-storage-backup.timer"
 UNIT_DST="/etc/systemd/system/mutaalim-storage.service"
 BACKUP_UNIT_DST="/etc/systemd/system/mutaalim-storage-backup.service"
 BACKUP_TIMER_DST="/etc/systemd/system/mutaalim-storage-backup.timer"
+PROJECT_ID="gen-lang-client-0819404609"
+PROJECT_NUMBER="538453565193"
+DATABASE_ID="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d"
 
 echo "== تثبيت سيرفر متعلم (ملفات + شات) =="
 echo "المستخدم: ${U}"
@@ -36,11 +39,12 @@ chmod +x "${BASE}/server.py"
 
 echo "4/10 إعدادات (config.json) — مش بيتمسح لو موجود"
 if [ ! -f "${BASE}/config.json" ]; then
-  cat > "${BASE}/config.json" <<'JSON'
+  cat > "${BASE}/config.json" <<JSON
 {
   "auth_mode": "shared",
-  "firebase_project_id": "",
-  "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
+  "firebase_project_id": "${PROJECT_ID}",
+  "firebase_project_number": "${PROJECT_NUMBER}",
+  "firestore_database_id": "${DATABASE_ID}",
   "membership_check": false,
   "membership_cache_seconds": 60
 }
@@ -48,7 +52,29 @@ JSON
   chmod 600 "${BASE}/config.json"
   echo "اتعمل config.json جديد (توكن مشترك، من غير Firebase)"
 else
-  echo "config.json موجود — سيبه زي ما هو"
+  # ملف قديم ناقص معرّف المشروع؟ نكمّله من غير ما نلمس أي إعداد تاني
+  python3 - "${BASE}/config.json" "${PROJECT_ID}" "${PROJECT_NUMBER}" "${DATABASE_ID}" <<'CONFIGFIX'
+import json, sys
+path, project, number, database = sys.argv[1:5]
+with open(path, encoding="utf-8") as handle:
+    data = json.load(handle)
+defaults = {
+    "firebase_project_id": project,
+    "firebase_project_number": number,
+    "firestore_database_id": database,
+}
+changed = False
+for key, value in defaults.items():
+    if not data.get(key):
+        data[key] = value
+        changed = True
+if changed:
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, indent=2)
+    print("config.json اتكمّل بمعرّف المشروع")
+else:
+    print("config.json موجود وكامل — سيبه زي ما هو")
+CONFIGFIX
 fi
 
 echo "5/10 فك الحجب ومسح أي unit قديم"

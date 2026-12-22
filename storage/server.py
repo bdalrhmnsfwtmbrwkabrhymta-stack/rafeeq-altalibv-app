@@ -20,6 +20,7 @@
     DELETE /f/<path>        حذف
     GET    /list?prefix=    قايمة [{path,size,mtime}]
     GET    /health          {"ok":true,"uptime":...}
+    GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
 مسارات الشات:
     POST   /msg             {room,sender,sender_name,kind,body,file_path,client_id}
@@ -193,7 +194,8 @@ def human_json(handler, payload, status=200, headers=None):
 # ---------------- الإعدادات ----------------
 DEFAULT_CONFIG = {
     "auth_mode": "shared",              # shared | firebase | both
-    "firebase_project_id": "",          # مطلوب لو auth_mode فيه firebase
+    "firebase_project_id": "gen-lang-client-0819404609",
+    "firebase_project_number": "538453565193",
     "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
     "membership_check": False,          # يتأكد من Firestore إن العضو في الدفعة
     "membership_cache_seconds": 60,
@@ -318,8 +320,11 @@ def b64url_decode(text):
 
 def verify_firebase_token(token):
     """(info, خطأ) — بيتأكد من التوقيع والصلاحية والمشروع."""
-    project = str(current_config().get("firebase_project_id") or "").strip()
-    if not project:
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    number = str(config.get("firebase_project_number") or "").strip()
+    allowed = {value for value in (project, number) if value}
+    if not allowed:
         return None, "firebase_project_id مش متظبط في config.json"
     parts = token.split(".")
     if len(parts) != 3:
@@ -373,9 +378,11 @@ def verify_firebase_token(token):
         return None, "التوكن منتهي"
     if issued > now + 120:
         return None, "iat في المستقبل"
-    if claims.get("aud") != project:
+    audience = claims.get("aud")
+    if audience not in allowed:
         return None, "aud مش بتاع المشروع"
-    if claims.get("iss") != "https://securetoken.google.com/" + project:
+    issuers = {"https://securetoken.google.com/" + value for value in allowed}
+    if claims.get("iss") not in issuers:
         return None, "iss مش بتاع المشروع"
     uid = claims.get("sub") or claims.get("user_id")
     if not isinstance(uid, str) or not uid or len(uid) > 128:
@@ -812,6 +819,7 @@ class Handler(BaseHTTPRequestHandler):
         header = self.headers.get("Authorization", "")
         self.uid = None
         self.id_token = None
+        self.claims = None
         self.shared_token = False
         if header.lower().startswith("bearer "):
             info, error = verify_firebase_token(header[7:].strip())
@@ -819,6 +827,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(401, "توكن Firebase مرفوض: " + error)
                 return False
             self.uid = info["uid"]
+            self.claims = info["claims"]
             self.id_token = header[7:].strip()
             return True
         if (current_config().get("auth_mode") or "shared").lower() == "firebase":
@@ -907,6 +916,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
+            return
+        if path == "/whoami":
+            human_json(self, {
+                "ok": True,
+                "auth": "firebase" if self.uid else "shared",
+                "uid": self.uid,
+                "aud": self.claims.get("aud") if self.claims else None,
+                "exp": self.claims.get("exp") if self.claims else None,
+            })
             return
         if path == "/list":
             self.handle_list(query)
