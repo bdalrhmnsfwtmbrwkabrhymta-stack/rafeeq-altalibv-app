@@ -79,6 +79,7 @@ import com.hawas.study.dofaati.ui.theme.DofaatiAmiriTitleText
 import com.hawas.study.dofaati.ui.theme.DofaatiCard
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
 import com.hawas.study.dofaati.ui.theme.DofaatiLtrText
+import kotlinx.coroutines.delay
 
 @Composable
 fun DofaatiNavigation(
