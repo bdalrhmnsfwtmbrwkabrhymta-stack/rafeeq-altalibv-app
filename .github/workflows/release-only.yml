@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 864 — walk_batches_e2e فقط (2026-12-22 11:23)
+# qa trigger: 868 — walk_batches_e2e فقط (2026-12-22 13:27)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
