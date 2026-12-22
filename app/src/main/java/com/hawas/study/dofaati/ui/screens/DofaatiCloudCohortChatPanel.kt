@@ -160,6 +160,10 @@ fun DofaatiCloudCohortChatPanel(
     }
 }
 
+/**
+ * Renders the authenticated live cohort chat room, including the room switcher and live member
+ * count header, the real-time Firestore message list, and the text/voice/file message composer.
+ */
 @Composable
 private fun SignedInCloudCohortChatContent(
     uid: String,
