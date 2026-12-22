@@ -514,7 +514,10 @@ service cloud.firestore {
     // عشان البحث بالاسم أو الكود. المحتوى نفسه مش هنا.
     // ---------------------------------------------------------
     match /batch_index/{cohortId} {
-      allow get, list: if isSignedIn() && isValidId(cohortId);
+      // البحث بالاسم بيعمل list على الكوليكشن كله، وساعتها cohortId بيبقى null
+      // فالشرط على المعرّف بيتحط على القراءة المفردة بس.
+      allow get: if isSignedIn() && isValidId(cohortId);
+      allow list: if isSignedIn();
 
       allow create: if isSignedIn() &&
                        isNotBanned() &&
