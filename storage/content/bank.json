@@ -1,0 +1,3970 @@
+{
+ "count": 305,
+ "questions": [
+  {
+   "id": "p1",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "ما هي وحدة قياس شدة التيار الكهربي؟",
+   "options": [
+    "الأمبير",
+    "الفولت",
+    "الأوم"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p2",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "تُقاس المقاومة الكهربية بوحدة؟",
+   "options": [
+    "الوبر",
+    "التسلا",
+    "الأوم"
+   ],
+   "correct": 2,
+   "explanation": ""
+  },
+  {
+   "id": "p3",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "ما هي وحدة قياس الطول في النظام الدولي؟",
+   "options": [
+    "المتر",
+    "الكيلوجرام",
+    "الثانية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p4",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "حسب قانون نيوتن الثاني: القوة تساوي؟",
+   "options": [
+    "الكتلة × التسارع",
+    "الشغل ÷ الزمن",
+    "المسافة ÷ الزمن"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p5",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "ما وحدة قياس كثافة الفيض المغناطيسي؟",
+   "options": [
+    "التسلا",
+    "الجول",
+    "الواط"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p6",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "قانون أوم يربط بين فرق الجهد والتيار بـ:",
+   "options": [
+    "V = I × R",
+    "P = I × R",
+    "E = m × c²"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p7",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "وحدة قياس الفيض المغناطيسي الكلي هي:",
+   "options": [
+    "الوبر",
+    "الهنري",
+    "الفاراد"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p8",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "جهاز يُستخدم لقياس شدة التيار الكهربي في الدائرة:",
+   "options": [
+    "الأميتر",
+    "الفولتميتر",
+    "الأوميتر"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p9",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "يوصل الفولتميتر في الدوائر الكهربية على:",
+   "options": [
+    "التوازي",
+    "التوالي",
+    "التعامد"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p10",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "معامل الحث الذاتي لملف يُقاس بوحدة:",
+   "options": [
+    "الهنري",
+    "التسلا",
+    "الكولوم"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p11",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "عند زيادة طول الموصل للضعف فإن مقاومته:",
+   "options": [
+    "تزداد للضعف",
+    "تقل للنصف",
+    "تظل ثابتة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p12",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "المقاومة النوعية لمادة موصل تتوقف على:",
+   "options": [
+    "نوع المادة والحرارة",
+    "طول السلك",
+    "مساحة المقطع"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p13",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "قاعدة تُستخدم لتحديد اتجاه التيار المستحث في سلك مستقيم:",
+   "options": [
+    "فلمنج لليد اليمنى",
+    "فلمنج لليد اليسرى",
+    "أمبير لليد اليمنى"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p14",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "التيارات الدوامية المتولدة في القلب الحديدي للمحول تُقلل بـ:",
+   "options": [
+    "شرائح معزولة",
+    "قلب مصمت",
+    "زيادة التردد"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p15",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "وحدة قياس السعة الكهربية للمكثف هي:",
+   "options": [
+    "الفاراد",
+    "الأوم",
+    "الهنري"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p16",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "في دائرة الرنين تكون المعاوقة الكلية مساوية لـ:",
+   "options": [
+    "المقاومة الأومية R",
+    "المفاعلة الحثية XL",
+    "الصفر"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p17",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "طاقة الفوتون تتناسب طرديًا مع:",
+   "options": [
+    "تردده",
+    "طوله الموجي",
+    "كتلته السكونية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p18",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "الظاهرة الكهروضوئية تثبت الطبيعة الجسيمية لـ:",
+   "options": [
+    "الضوء",
+    "الإلكترون",
+    "البروتون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p19",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: معادلة أينشتاين لتكافؤ الكتلة والطاقة هي؟",
+   "options": [
+    "E = mc²",
+    "F = ma",
+    "V = IR"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p20",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: قانون كيرشوف الأول يعتمد على مبدأ حفظ:",
+   "options": [
+    "الشحنة الكهربية",
+    "الطاقة",
+    "كمية التحرك"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "p21",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: الليزر يعتمد في عمله على الانبعاث:",
+   "options": [
+    "المستحث",
+    "التلقائي",
+    "الأيوني"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c1",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "ما هو الرمز الكيميائي لعنصر الحديد؟",
+   "options": [
+    "Fe",
+    "Cu",
+    "Au"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c2",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "تفاعل الحمض مع القلوي لتكوين ملح وماء يُسمى؟",
+   "options": [
+    "التعادل",
+    "الأكسدة",
+    "التبخر"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c3",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "ما هو الغاز الأكثر وفرة في الغلاف الجوي؟",
+   "options": [
+    "النيتروجين",
+    "الأكسجين",
+    "الهيدروجين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c4",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "العدد الذري لعنصر الكربون هو؟",
+   "options": [
+    "6",
+    "12",
+    "8"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c5",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "الرمز الكيميائي للذهب هو؟",
+   "options": [
+    "Ag",
+    "Au",
+    "Al"
+   ],
+   "correct": 1,
+   "explanation": ""
+  },
+  {
+   "id": "c6",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "درجة الـ pH للمحلول المتعادل عند 25°م تساوي؟",
+   "options": [
+    "7",
+    "1",
+    "14"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c7",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "العنصر الانتقالي الذي يُستخدم في جلفنة المعادن لحمايتها:",
+   "options": [
+    "الخارصين Zn",
+    "النحاس Cu",
+    "الفضة Ag"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c8",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "خام الهيماتيت هو أحد أهم خامات عنصر:",
+   "options": [
+    "الحديد",
+    "الألومنيوم",
+    "المنجنيز"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c9",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "الغاز الذي يعكر ماء الجير الرائق هو:",
+   "options": [
+    "ثاني أكسيد الكربون",
+    "الأكسجين",
+    "النيتروجين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c10",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "الصيغة العامة للألكانات المشبعة هي:",
+   "options": [
+    "CnH2n+2",
+    "CnH2n",
+    "CnH2n-2"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c11",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أبسط هيدروكربون أروماتي حلقي هو:",
+   "options": [
+    "البنزين العطري",
+    "الميثان",
+    "الإيثين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c12",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "العامل الحفاز في طريقة هابر-بوش لتحضير النشادر:",
+   "options": [
+    "الحديد",
+    "النيكل المجزأ",
+    "البلاتين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c13",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "القطب الذي تحدث عنده عملية الأكسدة في الخلية الجلفانية:",
+   "options": [
+    "الأنود",
+    "الكاثود",
+    "القنطرة الملحية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c14",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "قانون فعل الكتلة الذي يربط سرعة التفاعل بالتركيز وضعه:",
+   "options": [
+    "جولدبرج وفاج",
+    "لوشاتيليه",
+    "فاندر فالس"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c15",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "المحلول الذي قيمة pH له تساوي 2 يعتبر:",
+   "options": [
+    "حامضيًا قويًا",
+    "قاعديًا قويًا",
+    "متعادلًا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c16",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "تفاعل الإيثين مع الهيدروجين في وجود النيكل يُسمى:",
+   "options": [
+    "هدرجة",
+    "هلجنة",
+    "بلمرة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c17",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "المركب العضوي المستخدم قديمًا كمخدر جراحي غير آمن:",
+   "options": [
+    "الكلوروفورم",
+    "الهالوثان",
+    "الإيثانول"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c18",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: المجموعة الوظيفية في الكحولات هي؟",
+   "options": [
+    "الهيدروكسيل -OH",
+    "الكربوكسيل -COOH",
+    "الأمين -NH2"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c19",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: تفاعل حمض عضوي مع كحول ينتج إستر وماء ويسمى:",
+   "options": [
+    "الأسترة",
+    "التصبن",
+    "التكسير الحراري"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "c20",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: كمية الكهرباء اللازمة لترسيب المكافئ الجرامي هي:",
+   "options": [
+    "واحد فاراداي",
+    "واحد كولوم",
+    "واحد أمبير"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b1",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما هي العضية المسؤولة عن إنتاج الطاقة في الخلية؟",
+   "options": [
+    "الميتوكوندريا",
+    "النواة",
+    "الريبوسوم"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b2",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "تحدث عملية البناء الضوئي داخل؟",
+   "options": [
+    "البلاستيدات الخضراء",
+    "الفجوة العصارية",
+    "الليسوسوم"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b3",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما اسم الحمض النووي الحامل للمعلومات الوراثية؟",
+   "options": [
+    "DNA",
+    "ATP",
+    "ADP"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b4",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "عدد الكروموسومات في الخلية الجسدية للإنسان؟",
+   "options": [
+    "46 كروموسوم",
+    "23 كروموسوم",
+    "44 كروموسوم"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b5",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما الهرمون المسؤول عن خفض نسبة السكر في الدم؟",
+   "options": [
+    "الأنسولين",
+    "الأدرينالين",
+    "الجلوكاجون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b6",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "تُصنع البروتينات داخل الخلية بواسطة؟",
+   "options": [
+    "الريبوسومات",
+    "الميتوكوندريا",
+    "الشبكة الملساء"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b7",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "عدد فقرات العمود الفقري في الإنسان البالغ:",
+   "options": [
+    "33 فقرة",
+    "24 فقرة",
+    "26 فقرة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b8",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "الوحدة الوظيفية للانقباض العضلي في العضلة الهيكلية هي:",
+   "options": [
+    "القطعة العضلية",
+    "الوتر",
+    "الرباط"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b9",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "الغدة التي تُلقب بسيدة الغدد الصماء في الجسم هي:",
+   "options": [
+    "الغدة النخامية",
+    "الغدة الدرقية",
+    "الغدة الكظرية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b10",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "هرمون الطوارئ الذي يفرزه نخاع الغدة الكظرية:",
+   "options": [
+    "الأدرينالين",
+    "الثيروكسين",
+    "الكالسيتونين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b11",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "الأجسام المضادة تُنتج في الدم بواسطة الخلايا الليمفاوية:",
+   "options": [
+    "البائية البلازمية",
+    "التائية المساعدة",
+    "القاتلة الطبيعية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b12",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "المادة التي تترسب على جدران خلايا الفلين لمنع نفاذ الماء:",
+   "options": [
+    "السيوبرين",
+    "السيليلوز",
+    "البكتين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b13",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "الرباط الذي يربط العضلة بالعظم عند المفاصل هو:",
+   "options": [
+    "الوتر (وتر أخيل)",
+    "الرباط الصليبي",
+    "الغضروف"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b14",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "إنزيم يفصل شريطي DNA عن بعضهما أثناء التضاعف:",
+   "options": [
+    "اللولب",
+    "البلمرة",
+    "الربط"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b15",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "الكودون الذي يبدأ عملية ترجمة البروتين على mRNA هو:",
+   "options": [
+    "AUG",
+    "UAA",
+    "UGA"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b16",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "نبات يغلق أوراقه عند اللمس بفضل الدعامة الفسيولوجية:",
+   "options": [
+    "المستحية",
+    "البازلاء",
+    "الفول"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b17",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: القاعدة النيتروجينية المميزة لـ RNA بدل الثايمين؟",
+   "options": [
+    "اليوراسيل",
+    "الجوانين",
+    "السيتوزين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b18",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: الخلايا المناعية التي تنضج في الغدة التيموسية هي:",
+   "options": [
+    "الخلايا التائية T",
+    "الخلايا البائية B",
+    "الخلايا البلعمية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "b19",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: الرابطة الكيميائية التي تربط الأحماض الأمينية معًا:",
+   "options": [
+    "الرابطة الببتيدية",
+    "الرابطة الهيدروجينية",
+    "الرابطة الأيونية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m1",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "مشتقة الدالة د(س) = س² تساوي؟",
+   "options": [
+    "2س",
+    "س",
+    "2"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m2",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "قيمة جا(30°) تساوي؟",
+   "options": [
+    "0.5",
+    "1",
+    "0.866"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m3",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "مجموع زوايا المثلث الداخلية يساوي؟",
+   "options": [
+    "180°",
+    "90°",
+    "360°"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m4",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "إذا كانت 3س + 6 = 15 فإن س تساوي؟",
+   "options": [
+    "3",
+    "5",
+    "9"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m5",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "قيمة لو₁₀(100) تساوي؟",
+   "options": [
+    "2",
+    "10",
+    "1"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m6",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "مشتقة الدالة الثابتة تساوي دائمًا؟",
+   "options": [
+    "صفر",
+    "واحد",
+    "نفسها"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m7",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "مشتقة الدالة جا(س) بالنسبة إلى س هي:",
+   "options": [
+    "جتا(س)",
+    "-جا(س)",
+    "ظا(س)"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m8",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "تكامل الدالة 2س بالنسبة إلى س يساوي:",
+   "options": [
+    "س² + ث",
+    "2 + ث",
+    "س³ + ث"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m9",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "قيمة المضروب 4! (أربعة مضروب) تساوي:",
+   "options": [
+    "24",
+    "16",
+    "12"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m10",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "ميل المستقيم الموازي لمحور السينات يساوي:",
+   "options": [
+    "صفر",
+    "1",
+    "غير معرف"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m11",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "قيمة جتا(0°) تساوي:",
+   "options": [
+    "1",
+    "0",
+    "-1"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m12",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "قيمة ظا(45°) تساوي:",
+   "options": [
+    "1",
+    "0.5",
+    "جذر 3"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m13",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "مشتقة الدالة الأسية الطبيعية هـ^س هي:",
+   "options": [
+    "هـ^س",
+    "س × هـ",
+    "لو(س)"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m14",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "معادلة الكرة التي مركزها نقطة الأصل ونصف قطرها نق:",
+   "options": [
+    "س²+ص²+ع²=نق²",
+    "س+ص+ع=نق",
+    "س²+ص²=نق"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m15",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "الضرب القياسي لمتجهين متعامدين يساوي دائمًا:",
+   "options": [
+    "صفر",
+    "واحد",
+    "حاصل ضرب معياريهما"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m16",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "عدد أقطار الشكل الرباعي المحدب يساوي:",
+   "options": [
+    "قطران",
+    "3 أقطار",
+    "4 أقطار"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m17",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: قيمة جا²(س) + جتا²(س) تساوي؟",
+   "options": [
+    "1",
+    "0",
+    "2"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m18",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: نهاية (جا س ÷ س) عندما تؤول س إلى الصفر تساوي:",
+   "options": [
+    "1",
+    "0",
+    "ما لا نهاية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "m19",
+   "subject": "MATH",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: مربع العدد التخيلي ت² في الأعداد المركبة يساوي:",
+   "options": [
+    "-1",
+    "1",
+    "صفر"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a1",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "ما إعراب كلمة (العلمُ) في جملة: العلمُ نورٌ؟",
+   "options": [
+    "مبتدأ مرفوع",
+    "خبر مرفوع",
+    "فاعل مرفوع"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a2",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "نوع التشبيه في جملة «الجندي كالأسد في الشجاعة»؟",
+   "options": [
+    "تشبيه مفصل",
+    "تشبيه بليغ",
+    "استعارة مكنية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a3",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "«كان وأخواتها» تدخل على الجملة الاسمية فتـ:",
+   "options": [
+    "ترفع المبتدأ وتنصب الخبر",
+    "تنصب المبتدأ وترفع الخبر",
+    "تجر المبتدأ"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a4",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "الجمع الصحيح لكلمة «دُنيا» جمعًا مؤنثًا سالمًا؟",
+   "options": [
+    "دُنييات",
+    "دُنيات",
+    "دَنايا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a5",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "مؤسس مدرسة الإحياء والبعث في الشعر العربي؟",
+   "options": [
+    "محمود سامي البارودي",
+    "العقاد",
+    "إيليا أبو ماضي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a6",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "ما نوع المحسّن البديعي بين (الليل والنهار)؟",
+   "options": [
+    "طباق إيجاب",
+    "جناس تام",
+    "سجع"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a7",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "«إنّ وأخواتها» حروف ناسخة تدخل على الجملة الاسمية فتـ:",
+   "options": [
+    "تنصب المبتدأ وترفع الخبر",
+    "ترفع المبتدأ وتنصب الخبر",
+    "تجزم الفعل"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a8",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "الاسم المشتق الذي يدل على من قام بالفعل يُسمى:",
+   "options": [
+    "اسم الفاعل",
+    "اسم المفعول",
+    "اسم الزمان"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a9",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "إعراب الاسم الواقع بعد «لولا» في الغالب يكون:",
+   "options": [
+    "مبتدأ خبره محذوف",
+    "فاعلًا مرفوعًا",
+    "مضافًا إليه"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a10",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "نوع الصورة البيانية في «ابتسم الحظ للمجتهد»:",
+   "options": [
+    "استعارة مكنية",
+    "استعارة تصريحية",
+    "تشبيه مجمل"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a11",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "علامة جزم الفعل المضارع المعتل الآخر مثل (يسعى):",
+   "options": [
+    "حذف حرف العلة",
+    "السكون",
+    "حذف النون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a12",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "من شعراء مدرسة الديوان في الأدب الحديث:",
+   "options": [
+    "العقاد والمازني",
+    "أحمد شوقي",
+    "خليل مطران"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a13",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "رائد الاتجاه الوجداني في الشعر العربي الحديث هو:",
+   "options": [
+    "خليل مطران",
+    "حافظ إبراهيم",
+    "البارودي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a14",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "المصدر الصريح من الفعل الخماسي «تقدَّمَ» هو:",
+   "options": [
+    "تقدُّم",
+    "تقديم",
+    "إقدام"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a15",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "اتفاق فواصل الجمل في الحرف الأخير في النثر يُسمى:",
+   "options": [
+    "السجع",
+    "التصريع",
+    "التورية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a16",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "الأفعال الخمسة تُرفع بثبوت النون وتُنصب وتُجزم بـ:",
+   "options": [
+    "حذف النون",
+    "الفتحة",
+    "السكون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a17",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: ما إعراب «نورٌ» في جملة «العلمُ نورٌ»؟",
+   "options": [
+    "خبر مرفوع",
+    "مفعول به",
+    "حال منصوب"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a18",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: تشابه كلمتين في اللفظ واختلافهما في المعنى يُسمى:",
+   "options": [
+    "الجناس",
+    "الطباق",
+    "المقابلة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "a19",
+   "subject": "ARABIC",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: المخصوص بالمدح مع «نِعْمَ» يُعرب:",
+   "options": [
+    "مبتدأً مؤخرًا",
+    "حالًا منصوبًا",
+    "تمييزًا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e1",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "Choose the correct form: She ___ to school every day.",
+   "options": [
+    "goes",
+    "go",
+    "going"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e2",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "What is the past participle of 'write'?",
+   "options": [
+    "written",
+    "wrote",
+    "writing"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e3",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "The antonym of 'ancient' is:",
+   "options": [
+    "modern",
+    "old",
+    "historic"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e4",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "I have lived in Cairo ___ 2018.",
+   "options": [
+    "since",
+    "for",
+    "ago"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e5",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "If you heat ice, it ___.",
+   "options": [
+    "melts",
+    "melted",
+    "will melting"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e6",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "A synonym for 'enormous' is:",
+   "options": [
+    "huge",
+    "tiny",
+    "narrow"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e7",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "While I ___ my lessons, the phone rang.",
+   "options": [
+    "was studying",
+    "studied",
+    "study"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e8",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "He is good ___ solving difficult physics problems.",
+   "options": [
+    "at",
+    "in",
+    "on"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e9",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "The new hospital ___ built last year.",
+   "options": [
+    "was",
+    "is",
+    "has"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e10",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "You should avoid ___ late before an exam.",
+   "options": [
+    "staying up",
+    "to stay",
+    "stay"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e11",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "She asked me where I ___ the previous day.",
+   "options": [
+    "had been",
+    "am",
+    "will be"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e12",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "This is the scientist ___ discovered the treatment.",
+   "options": [
+    "who",
+    "which",
+    "whose"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e13",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "We look forward to ___ our goals this year.",
+   "options": [
+    "achieving",
+    "achieve",
+    "achieved"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e14",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "Neither Adel nor his friends ___ late today.",
+   "options": [
+    "are",
+    "is",
+    "was"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e15",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "If I had studied harder, I ___ full marks.",
+   "options": [
+    "would have got",
+    "will get",
+    "got"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e16",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "The word 'sustainable' is closest in meaning to:",
+   "options": [
+    "eco-friendly",
+    "temporary",
+    "harmful"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e17",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "Boss Challenge: By next year, we ___ our final exams.",
+   "options": [
+    "will have finished",
+    "finished",
+    "are finish"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e18",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "Boss Challenge: No sooner had he arrived ___ the train left.",
+   "options": [
+    "than",
+    "when",
+    "then"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "e19",
+   "subject": "ENGLISH",
+   "grade": "GRADE_3",
+   "question": "Boss Challenge: I had my car ___ at the service center.",
+   "options": [
+    "repaired",
+    "repair",
+    "repairing"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f1",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "معنى كلمة «Bonjour» بالفرنسية؟",
+   "options": [
+    "صباح الخير",
+    "مساء الخير",
+    "وداعًا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f2",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "تصريف فعل être مع الضمير Je هو:",
+   "options": [
+    "suis",
+    "es",
+    "est"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f3",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "أداة المعرفة المناسبة لاسم مفرد مذكر هي:",
+   "options": [
+    "le",
+    "la",
+    "les"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f4",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "العدد «quinze» بالفرنسية يعني:",
+   "options": [
+    "15",
+    "5",
+    "50"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f5",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "كلمة «le livre» معناها:",
+   "options": [
+    "الكتاب",
+    "القلم",
+    "المدرسة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f6",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "تصريف فعل avoir مع الضمير Nous:",
+   "options": [
+    "avons",
+    "avez",
+    "ont"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f7",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "كلمة «l'école» بالفرنسية تعني:",
+   "options": [
+    "المدرسة",
+    "النادي",
+    "المنزل"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f8",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "أداة التجزئة المناسبة مع كلمة مذكر تبدأ بساكن (pain):",
+   "options": [
+    "du",
+    "de la",
+    "des"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f9",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "فصل الصيف بالفرنسية يُسمى:",
+   "options": [
+    "l'été",
+    "l'hiver",
+    "le printemps"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f10",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "تصريف فعل aller مع الضمير Je في المضارع:",
+   "options": [
+    "vais",
+    "vas",
+    "va"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f11",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "أداة الاستفهام التي تسأل عن المكان «أين» هي:",
+   "options": [
+    "Où",
+    "Quand",
+    "Qui"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f12",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "أداة الاستفهام التي تسأل عن العاقل «مَن» هي:",
+   "options": [
+    "Qui",
+    "Que",
+    "Comment"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f13",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "اللون الأزرق باللغة الفرنسية هو:",
+   "options": [
+    "bleu",
+    "rouge",
+    "vert"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f14",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "كلمة «merci beaucoup» تعني:",
+   "options": [
+    "شكرًا جزيلًا",
+    "عفوًا",
+    "إلى اللقاء"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f15",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "لنفي الجملة في الفرنسية نضع الفعل بين:",
+   "options": [
+    "ne ... pas",
+    "le ... la",
+    "un ... une"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f16",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: جمع كلمة «un ami» هو:",
+   "options": [
+    "des amis",
+    "les ami",
+    "un amis"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f17",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: زمن المستقبل القريب يتكون من تصريف فعل:",
+   "options": [
+    "aller + المصدر",
+    "avoir + اسم المفعول",
+    "être + الصفة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "f18",
+   "subject": "FRENCH",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: صفة الملكية المناسبة لـ (أبي - père) مع Je:",
+   "options": [
+    "mon",
+    "ma",
+    "mes"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h1",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "من هو مؤسس الدولة الطولونية في مصر؟",
+   "options": [
+    "أحمد بن طولون",
+    "محمد علي",
+    "صلاح الدين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h2",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "ما هي عاصمة الدولة العباسية في عهد هارون الرشيد؟",
+   "options": [
+    "بغداد",
+    "دمشق",
+    "القاهرة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h3",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "في أي عام انتصر المصريون في حرب أكتوبر المجيدة؟",
+   "options": [
+    "1973",
+    "1956",
+    "1967"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h4",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "القائد المسلم الذي انتصر في معركة حطين عام 1187م؟",
+   "options": [
+    "صلاح الدين الأيوبي",
+    "قطز",
+    "بيبرس"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h5",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "من القائد الذي صدّ المغول في معركة عين جالوت؟",
+   "options": [
+    "سيف الدين قطز",
+    "عمرو بن العاص",
+    "جوهر الصقلي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h6",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "افتُتحت قناة السويس للملاحة العالمية عام:",
+   "options": [
+    "1869",
+    "1805",
+    "1952"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h7",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "الكتاب الموسوعي الذي ألّفه علماء الحملة الفرنسية عن مصر:",
+   "options": [
+    "وصف مصر",
+    "خطط المقريزي",
+    "مقدمة ابن خلدون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h8",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "حجر رشيد الذي فك رموزه شامبليون كشف أسرار اللغة:",
+   "options": [
+    "المصرية القديمة",
+    "الفارسية",
+    "اللاتينية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h9",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "أنشأ محمد علي مدرسة عسكرية لتدريب الضباط في:",
+   "options": [
+    "أسوان",
+    "دمياط",
+    "العريش"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h10",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "زعيم الثورة العرابية عام 1881م للمطالبة بحقوق الشعب:",
+   "options": [
+    "أحمد عرابي",
+    "سعد زغلول",
+    "مصطفى كامل"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h11",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "مؤسس الحزب الوطني عام 1907م وصاحب جريدة اللواء:",
+   "options": [
+    "مصطفى كامل",
+    "محمد فريد",
+    "عدلي يكن"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h12",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "قائد ثورة 1919م الشعبية في مصر هو الزعيم:",
+   "options": [
+    "سعد زغلول",
+    "أحمد عرابي",
+    "محمود سامي البارودي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h13",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "تأسست جامعة الدول العربية عام 1945م واختير مقرها في:",
+   "options": [
+    "القاهرة",
+    "تونس",
+    "الرياض"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h14",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "تم تأميم شركة قناة السويس شركة مساهمة مصرية في يوليو:",
+   "options": [
+    "1956",
+    "1952",
+    "1973"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h15",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "صاحب خطة الخداع الاستراتيجي في حرب أكتوبر المشير:",
+   "options": [
+    "أحمد إسماعيل",
+    "سعد الدين الشاذلي",
+    "الجمسي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h16",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "رئيس أركان حرب القوات المسلحة صاحب خطة المآذن العالية:",
+   "options": [
+    "سعد الدين الشاذلي",
+    "أحمد إسماعيل",
+    "عبد المنعم رياض"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h17",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: مؤسس مصر الحديثة الذي تولى الحكم عام 1805م؟",
+   "options": [
+    "محمد علي باشا",
+    "الخديوي إسماعيل",
+    "سعيد باشا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h18",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: معاهدة السلام عام 1979م أدت لاسترداد كامل:",
+   "options": [
+    "شبه جزيرة سيناء",
+    "السودان",
+    "الشام"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "h19",
+   "subject": "HISTORY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: استردت مصر طابا عام 1989م عن طريق:",
+   "options": [
+    "التحكيم الدولي",
+    "الحرب العسكرية",
+    "المقايضة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g1",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "ما هو أكبر محيطات العالم من حيث المساحة؟",
+   "options": [
+    "المحيط الهادئ",
+    "المحيط الهندي",
+    "المحيط الأطلسي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g2",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "أي كوكب يُعرف بالكوكب الأحمر؟",
+   "options": [
+    "المريخ",
+    "الزهرة",
+    "عطارد"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g3",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "أطول نهر في قارة أفريقيا والعالم هو:",
+   "options": [
+    "نهر النيل",
+    "نهر الكونغو",
+    "نهر النيجر"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g4",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "المضيق الذي يربط البحر الأحمر بخليج عدن هو:",
+   "options": [
+    "باب المندب",
+    "جبل طارق",
+    "هرمز"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g5",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "أعلى قمة جبلية في العالم هي قمة:",
+   "options": [
+    "إيفرست",
+    "كليمنجارو",
+    "الألب"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g6",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "الدولة العربية التي تمر بها قناة السويس هي:",
+   "options": [
+    "مصر",
+    "المغرب",
+    "عُمان"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g7",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "العالم الذي وضع كتاب «الجغرافيا السياسية» عام 1897م:",
+   "options": [
+    "فريدريك راتزل",
+    "رودلف كيلين",
+    "ابن خلدون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g8",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "الدولة التي تتكون من عدة جزر مثل اليابان وإندونيسيا تسمى:",
+   "options": [
+    "دولة بحرية مجزأة",
+    "دولة حبيسة",
+    "دولة شريطية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g9",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "الدولة التي لا تطل على أي مسطحات مائية مفتوحة تسمى:",
+   "options": [
+    "دولة حبيسة",
+    "دولة هامشية",
+    "دولة بحرية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g10",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "جبال تفصل بين إسبانيا وفرنسا كحدود طبيعية منيعة:",
+   "options": [
+    "جبال البرانس",
+    "جبال الأنديز",
+    "جبال الهيمالايا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g11",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "أكبر تكتل اقتصادي متكامل في القارة الأوروبية هو:",
+   "options": [
+    "الاتحاد الأوروبي",
+    "الكوميسا",
+    "النافتا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g12",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "تكتل اقتصادي أفريقي يضم دول شرق وجنوب أفريقيا ومصر:",
+   "options": [
+    "الكوميسا COMESA",
+    "الإيكواس",
+    "الأبيك"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g13",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "النظام السياسي في فرنسا يُصنف دستوريًا بأنه نظام:",
+   "options": [
+    "شبه رئاسي",
+    "برلماني ملكي",
+    "حزبي مغلق"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g14",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "عاصمة جمهورية مصر العربية وقلبها السياسي والثقافي:",
+   "options": [
+    "القاهرة",
+    "الإسكندرية",
+    "أسوان"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g15",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "مضيق يصل بين الخليج العربي وخليج عُمان هو مضيق:",
+   "options": [
+    "هرمز",
+    "جبل طارق",
+    "البوسفور"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g16",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "مضيق يفصل بين المغرب وإسبانيا ويربط الأطلسي بالمتوسط:",
+   "options": [
+    "جبل طارق",
+    "باب المندب",
+    "داردنيل"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g17",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: خط الطول الرئيسي الذي درجته صفر هو خط:",
+   "options": [
+    "جرينتش",
+    "الاستواء",
+    "السرطان"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g18",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: المياه التي تلي المياه الإقليمية نحو أعالي البحار:",
+   "options": [
+    "المياه التكميلية",
+    "المياه الداخلية",
+    "البحيرات"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "g19",
+   "subject": "GEOGRAPHY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: المقر الدائم لمنظمة الأمم المتحدة يقع في مدينة:",
+   "options": [
+    "نيويورك",
+    "جنيف",
+    "باريس"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph1",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "مؤسس علم المنطق الصوري القديم هو الفيلسوف:",
+   "options": [
+    "أرسطو",
+    "سقراط",
+    "ديكارت"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph2",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "المقولة الشهيرة «أنا أفكر إذن أنا موجود» تنسب إلى:",
+   "options": [
+    "ديكارت",
+    "أفلاطون",
+    "ابن خلدون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph3",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "الاستدلال الذي ننتقل فيه من العام إلى الخاص يُسمى:",
+   "options": [
+    "الاستنباط",
+    "الاستقراء",
+    "الحدس"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph4",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "القضية التي يكون فيها المحمول والموضوع متكافئين تسمى:",
+   "options": [
+    "قضية تحليلية",
+    "قضية متناقضة",
+    "قياسًا فاسدًا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph5",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "الفرع الفلسفي الذي يدرس القيم والأخلاق الطبية يُسمى:",
+   "options": [
+    "البيوتيقا",
+    "الأنطولوجيا",
+    "الجماليات"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph6",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "الشك الذي يهدف إلى الوصول لليقين يُسمى شكًا:",
+   "options": [
+    "منهجيًا",
+    "مذهبيًا",
+    "مطلقًا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph7",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "الفيلسوف العربي المسلم الملقب بـ «المعلم الثاني» هو:",
+   "options": [
+    "الفارابي",
+    "الكندي",
+    "ابن رشد"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph8",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "الطبيب العربي صاحب كتاب «القانون في الطب» هو:",
+   "options": [
+    "ابن سينا",
+    "الرازي",
+    "ابن النفيس"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph9",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "الفيلسوف الإنجليزي الذي نقد أوهام العقل الأربعة وأسس الاستقراء:",
+   "options": [
+    "فرانسيس بيكون",
+    "جون لوك",
+    "برتراند راسل"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph10",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "أوهام تنشأ عن أخطاء اللغة والتباس الألفاظ عند بيكون:",
+   "options": [
+    "أوهام السوق",
+    "أوهام الكهف",
+    "أوهام المسرح"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph11",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "العالِم العربي الذي استخدم المنهج التجريبي في البصريات:",
+   "options": [
+    "الحسن بن الهيثم",
+    "جابر بن حيان",
+    "الخوارزمي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph12",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "أحد معايير الأخلاق الطبية الحديثة ويعني عدم إلحاق الأذى:",
+   "options": [
+    "عدم الإيذاء",
+    "المنفعة فقط",
+    "التبعية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph13",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "علم التحكم والاتصال الآلي في الكائنات والآلات يُسمى:",
+   "options": [
+    "السيبرنطيقا",
+    "الميتافيزيقا",
+    "البراجماتية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph14",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "القيمة الفلسفية التي تمنح الفرد القدرة على الاختيار المسؤول:",
+   "options": [
+    "الحرية الإنسانية",
+    "الحتمية",
+    "الجبرية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph15",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "الاستقراء الذي يفحص جميع جزئيات الظاهرة دون استثناء:",
+   "options": [
+    "الاستقراء التام",
+    "الاستقراء الناقص",
+    "المماثلة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph16",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: الفيلسوف العربي صاحب كتاب «مقدمة في علم العمران»؟",
+   "options": [
+    "ابن خلدون",
+    "الفارابي",
+    "الكندي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph17",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: رابط الوصل المنطقي (ق ∧ ك) يصدق فقط إذا:",
+   "options": [
+    "صدقت القضيتان معًا",
+    "كذبت القضيتان",
+    "صدقت إحداهما فقط"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ph18",
+   "subject": "PHILOSOPHY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: الفيلسوف الذي دعا لاحترام حقوق الأجيال القادمة:",
+   "options": [
+    "هانز يوناس",
+    "بيتر سنجر",
+    "ألد ليوبولد"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps1",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "مؤسس أول معمل تجريبي لعلم النفس عام 1879م هو:",
+   "options": [
+    "فونت",
+    "فرويد",
+    "بافلوف"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps2",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "صاحب نظرية «التعلم الشرطي الكلاسيكي» هو العالم:",
+   "options": [
+    "بافلوف",
+    "ثورندايك",
+    "كوهلر"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps3",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "العالم الذي قسم الذكاءات إلى «ذكاءات متعددة» هو:",
+   "options": [
+    "جاردنر",
+    "سبيرمان",
+    "بينيه"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps4",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "المؤسس الحقيقي لعلم الاجتماع (العمران البشري) هو:",
+   "options": [
+    "ابن خلدون",
+    "أوجست كونت",
+    "دوركايم"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps5",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "المرحلة التي تتميز بالنمو السريع والبحث عن الهوية هي:",
+   "options": [
+    "المراهقة",
+    "الطفولة المبكرة",
+    "الشيخوخة"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps6",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "عملية تحويل المثيرات الحسية إلى معانٍ مفهومة تُسمى:",
+   "options": [
+    "الإدراك",
+    "النسيان",
+    "الكبت"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps7",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "القدرة على استخدام اللغة والتعبير البلاغي بطلاقة تُسمى ذكاءً:",
+   "options": [
+    "لغويًا",
+    "حركيًا",
+    "بصريًا مكانيًا"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps8",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "نظرية التعلم بـ «الفهم والاستبصار» قدمها علماء مدرسة:",
+   "options": [
+    "الجشطلت",
+    "السلوكية",
+    "التحليل النفسي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps9",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "حيلة دفاعية لا شعورية يُبعد بها الفرد الذكريات المؤلمة:",
+   "options": [
+    "الكبت",
+    "التسامي",
+    "التعويض"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps10",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "عملية اجتماعية تهدف لتحقيق هدف مشترك بين الأفراد:",
+   "options": [
+    "التعاون الاجتماعي",
+    "الصراع",
+    "التنافس السلبي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps11",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "الغدة التي تفرز هرمون الثيروكسين المؤثر في النشاط والنمو:",
+   "options": [
+    "الغدة الدرقية",
+    "الغدة الصنوبرية",
+    "الغدة اللعابية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps12",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "أحد مبادئ التعلم الجيد ويعتمد على رغبة الطالب الداخلية:",
+   "options": [
+    "الدافعية",
+    "التشتت",
+    "الحفظ الآلي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps13",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "تركيز الشعور والذهن في مثير معين دون غيره يُسمى:",
+   "options": [
+    "الانتباه",
+    "الإحساس",
+    "الاسترجاع"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps14",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "العمل الذي يقوم به الفرد لخدمة مجتمعه دون انتظار مقابل مادي:",
+   "options": [
+    "العمل التطوعي",
+    "العمل الإجباري",
+    "الاغتراب"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps15",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "العالم الفرنسي الذي أطلق مصطلح «السوسيولوجيا» حديثًا:",
+   "options": [
+    "أوجست كونت",
+    "ماكس فيبر",
+    "جون ديوي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps16",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: قانون «الأثر» في التعلم بالمحاولة والخطأ وضعه العالم:",
+   "options": [
+    "ثورندايك",
+    "واطسون",
+    "ماسلو"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps17",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: صاحب هرم الحاجات الإنسانية وصولًا لتحقيق الذات:",
+   "options": [
+    "أبراهام ماسلو",
+    "سيجموند فرويد",
+    "ألبورت"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "ps18",
+   "subject": "PSYCHOLOGY",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: الظاهرة الاجتماعية عند إميل دوركايم تتسم بـ:",
+   "options": [
+    "الجبر والإلزام",
+    "الفردية المؤقتة",
+    "الاختيار المطلق"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc1",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "وحدة بناء الكائن الحي الأساسية هي:",
+   "options": [
+    "الخلية",
+    "الذرة",
+    "الجزيء"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc2",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "الغاز الذي تمتصه النباتات الخضراء في عملية البناء الضوئي:",
+   "options": [
+    "ثاني أكسيد الكربون",
+    "الأكسجين",
+    "النيتروجين"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc3",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "أقرب كواكب المجموعة الشمسية إلى الشمس هو كوكب:",
+   "options": [
+    "عطارد",
+    "الزهرة",
+    "المريخ"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc4",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "العضية المسؤولة عن إنتاج الطاقة في الخلية الحية:",
+   "options": [
+    "الميتوكوندريا",
+    "الريبوسوم",
+    "الجسم المركزي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc5",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "الجسيمات موجبة الشحنة داخل نواة الذرة تُسمى:",
+   "options": [
+    "البروتونات",
+    "الإلكترونات",
+    "النيوترونات"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc6",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "تحول المادة من الحالة الصلبة إلى السائلة بالحرارة يُسمى:",
+   "options": [
+    "الانصهار",
+    "التبخير",
+    "التكثف"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc7",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "وحدة قياس القوة في النظام الدولي للوحدات:",
+   "options": [
+    "النيوتن",
+    "الجول",
+    "الواط"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc8",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "الكوكب الذي يُعرف بـ «الكوكب الأحمر» هو:",
+   "options": [
+    "المريخ",
+    "المشتري",
+    "زحل"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc9",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "الرمز الكيميائي لجزيء الماء النقي هو:",
+   "options": [
+    "H2O",
+    "CO2",
+    "NaCl"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc10",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "الطبقة الجوية التي تحمي الأرض من الأشعة فوق البنفسجية الضارة:",
+   "options": [
+    "طبقة الأوزون",
+    "التربة السطحية",
+    "الميزوسفير"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc11",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "الجهاز المسؤول عن ضخ الدم وتوزيعه في جسم الإنسان:",
+   "options": [
+    "الجهاز الدوري",
+    "الجهاز الهضمي",
+    "الجهاز العصبي"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc12",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "مقدار سرعة الضوء في الفراغ يساوي تقريبًا:",
+   "options": [
+    "300 ألف كم/ث",
+    "340 م/ث",
+    "1500 م/ث"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc13",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "فلز سائل في درجة حرارة الغرفة يُستخدم في الترمومترات:",
+   "options": [
+    "الزئبق",
+    "الحديد",
+    "النحاس"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc14",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "الطاقة المختزنة في الجسم بسبب موضعه أو ارتفاعه تُسمى طاقة:",
+   "options": [
+    "وضع",
+    "حركة",
+    "صوتية"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc15",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "المادة الوراثية المسؤولة عن نقل الصفات من الآباء للأبناء:",
+   "options": [
+    "DNA",
+    "ATP",
+    "HCl"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc16",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: القانون الذي ينص على أن «لكل فعل رد فعل مساوٍ له في المقدار ومضاد في الاتجاه»:",
+   "options": [
+    "قانون نيوتن الثالث",
+    "قانون نيوتن الأول",
+    "قانون أوم"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc17",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: أكبر كواكب المجموعة الشمسية حجمًا وكتلةً هو:",
+   "options": [
+    "المشتري",
+    "زحل",
+    "نبتون"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "sc18",
+   "subject": "SCIENCE",
+   "grade": "GRADE_3",
+   "question": "تحدي الزعيم: التفاعل الكيميائي بين حمض وقلوي لتكوين ملح وماء يُسمى تفاعل:",
+   "options": [
+    "التعادل",
+    "الأكسدة",
+    "الانحلال الحراري"
+   ],
+   "correct": 0,
+   "explanation": ""
+  },
+  {
+   "id": "phys2025_q1",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "إذا كان الشغل المبذول لنقل كمية من الشحنة الكهربية مقدارها 2 C داخل المصدر وخارجه هو 12 J، فهذا يعني أن …………",
+   "options": [
+    "ممانعة المصدر لمرور التيار الكهربي 6 Ω",
+    "شدة التيار الكهربي المار بالمصدر 6 A",
+    "القوة الدافعة الكهربية للمصدر 6 V"
+   ],
+   "correct": 2,
+   "explanation": "الصح: القوة الدافعة الكهربية = الشغل ÷ الشحنة = 12 ÷ 2 = 6 V."
+  },
+  {
+   "id": "phys2025_q2",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "أي التغيرات الآتية يؤدي إلى زيادة المقاومة الكهربية لسلك معدني؟",
+   "options": [
+    "خفض درجة حرارة السلك",
+    "تقليل مساحة مقطع السلك",
+    "تقليل طول السلك"
+   ],
+   "correct": 1,
+   "explanation": "الصح: المقاومة تتناسب عكسيًا مع مساحة المقطع، فتقليل مساحة المقطع يزيد المقاومة."
+  },
+  {
+   "id": "phys2025s_q1",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "التيار الكهربي المار خلال موصل معدني متصل بقطبي مصدر جهد ناتج عن سريان …………",
+   "options": [
+    "إلكترونات حرة من الطرف الأعلى جهدًا إلى الطرف الأقل جهدًا",
+    "أيونات موجبة من الطرف الأقل جهدًا إلى الطرف الأعلى جهدًا",
+    "إلكترونات حرة من الطرف الأقل جهدًا إلى الطرف الأعلى جهدًا"
+   ],
+   "correct": 2,
+   "explanation": "الصح: الإلكترونات الحرة سالبة الشحنة، فتتحرك من الطرف الأقل جهدًا إلى الطرف الأعلى جهدًا."
+  },
+  {
+   "id": "phys2025s_q2",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "ثلاثة أسلاك X و Y و Z من نفس المعدن، أطوالها (ℓ، 2ℓ، ℓ) ومساحات مقطعها (2A، A، A) على الترتيب، فإذا كانت مقاومة السلك (X) تساوي R، فإن مقاومتي السلكين (Y) و (Z) هما …………",
+   "options": [
+    "مقاومة Y = 2R، ومقاومة Z = 4R",
+    "مقاومة Y = R، ومقاومة Z = 2R",
+    "مقاومة Y = 4R، ومقاومة Z = 2R"
+   ],
+   "correct": 2,
+   "explanation": "الصح: R = ρℓ/2A، و Y = ρ(2ℓ)/A = 4R، و Z = ρℓ/A = 2R."
+  },
+  {
+   "id": "phys2025s_q18",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "ملف لولي من سلك معزول ملفوف حول قلب معدني، أثناء مرور تيار كهربي مستمر خلال الملف، فإن القلب المعدني …………",
+   "options": [
+    "تولد خلاله تيارات دوامية في نفس اتجاه تيار الملف",
+    "تولد خلاله تيارات دوامية عكس اتجاه تيار الملف",
+    "لا تولد خلاله تيارات دوامية"
+   ],
+   "correct": 2,
+   "explanation": "الصح: التيار المستمر يعطي فيضًا مغناطيسيًا ثابتًا، فلا يتغير الفيض فلا تتولد تيارات دوامية."
+  },
+  {
+   "id": "phys2025s_q21",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "ملفان متجاوران L1 و L2، يمر في الملف L1 تيار متردد تردده 50 Hz ومتغير قيمته من الصفر إلى 2 A خلال ربع دورة للتيار، فإذا كان معامل الحث المتبادل بين الملفين يساوي 1.5 H، فإن القيمة المتوسطة للقوة الدافعة الكهربية المستحثة في الملف L2 خلال هذه الفترة الزمنية تساوي …………",
+   "options": [
+    "500 V",
+    "600 V",
+    "400 V"
+   ],
+   "correct": 1,
+   "explanation": "الصح: زمن ربع الدورة = 0.005 s، والقوة الدافعة المتوسطة = M × (ΔI ÷ Δt) = 1.5 × 2 ÷ 0.005 = 600 V."
+  },
+  {
+   "id": "phys2025s_q24",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "ما العبارة التي تصف أحد خصائص المحول الكهربي المستخدم عند مناطق توزيع الطاقة الكهربية؟",
+   "options": [
+    "الجهد الكهربي عبر الملف الابتدائي أقل من الجهد الكهربي عبر الملف الثانوي",
+    "عدد لفات الملف الابتدائي أقل من عدد لفات الملف الثانوي",
+    "قيمة التيار في الملف الابتدائي أقل من قيمة التيار في الملف الثانوي"
+   ],
+   "correct": 2,
+   "explanation": "الصح: محول التوزيع خافض للجهد، فجهده الابتدائي أعلى وعدده اللفات أكبر، لكن تياره الابتدائي أقل من تياره الثانوي."
+  },
+  {
+   "id": "phys2025s_q25",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "محول كهربي خافض كفاءته 100% يعمل على فرق جهد متردد 220 V، وله ملفان ثانويان (X) و (Y): الملف (X) يغذي جرسًا كهربيًا فرق الجهد عبره 20 V ويمر به تيار 1 A، والملف (Y) يغذي مصباحًا فرق الجهد عبره 19 V ويمر به تيار 0.8 A. فما قيمة التيار المار في الملف الابتدائي؟",
+   "options": [
+    "0.2 A",
+    "0.16 A",
+    "0.11 A"
+   ],
+   "correct": 1,
+   "explanation": "الصح: القدرة الخارجة = (20 × 1) + (19 × 0.8) = 35.2 W، وبما أن الكفاءة 100% فإن تيار الملف الابتدائي = 35.2 ÷ 220 = 0.16 A."
+  },
+  {
+   "id": "phys2025s_q29",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "دائرة كهربية تتكون من مصدر متردد تردده (100/π) Hz ومجموعة من المكثفات المتماثلة سعة كل منها C. عندما وصلت المكثفات معًا على التوالي كانت المفاعلة السعوية بالدائرة 200 Ω، وعندما وصلت معًا على التوازي كانت المفاعلة السعوية 12.5 Ω، فإن عدد المكثفات يكون …………",
+   "options": [
+    "8 مكثفات",
+    "4 مكثفات",
+    "16 مكثفًا"
+   ],
+   "correct": 1,
+   "explanation": "الصح: النسبة بين المفاعلة على التوالي والمفاعلة على التوازي = مربع عدد المكثفات = 200 ÷ 12.5 = 16، فعدد المكثفات 4."
+  },
+  {
+   "id": "phys2025s_q30",
+   "subject": "PHYSICS",
+   "grade": "GRADE_3",
+   "question": "دائرة كهربية على التوالي فيها ملف حثه الذاتي 200 mH ومقاومة أومية 24 Ω ومكثف سعته 150 µF، تتصل بمصدر متردد 220 V تردده 50 Hz. ما قيمة كل من المعاوقة الكلية بالدائرة وزاوية الطور بين الجهد الكلي والتيار؟ (اعتبر π = 3.14)",
+   "options": [
+    "المعاوقة 24 Ω، وزاوية الطور 0°",
+    "المعاوقة 48 Ω، وزاوية الطور 30.2°",
+    "المعاوقة 48 Ω، وزاوية الطور 60°"
+   ],
+   "correct": 2,
+   "explanation": "الصح: المفاعلة الحثية 62.8 Ω والمفاعلة السعوية 21.2 Ω، فالمفاعلة الكلية 41.6 Ω، والمعاوقة = جذر(24² + 41.6²) = 48 Ω، وزاوية الطور = 60°."
+  },
+  {
+   "id": "chem2025_q2",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "عنصر انتقالي (A) العزم المغناطيسي لأيونِه (A2+) أقل من العزم المغناطيسي لذرته. أي الاختيارات التالية يعد صحيحًا بالنسبة لهذا العنصر؟",
+   "options": [
+    "هو أحد فلزات العملة",
+    "له أعلى عزم مغناطيسي في سلسلته",
+    "له حالة تأكسد أعلى من رقم مجموعته"
+   ],
+   "correct": 1,
+   "explanation": "الصح: العزم المغناطيسي للكروم هو الأعلى في سلسلته (٦ إلكترونات مفردة)، وعند التحول إلى Cr2+ يقل إلى ٤ مفردة."
+  },
+  {
+   "id": "chem2025_q4",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أي الاختيارات التالية يُعبّر عن الترتيب الصحيح لبعض العمليات اللازمة للحصول على سبيكة تُستخدم في صناعة زبركات السيارات من خام الحديد؟",
+   "options": [
+    "تحميص – إزالة شوائب – اختزال – إضافة منجنيز",
+    "تركيز – اختزال – إزالة شوائب – إضافة فاناديوم",
+    "تلبيد – إزالة شوائب – اختزال – تفاعل مع الفاناديوم"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الصلب المستخدم في الزبركات هو صلب الفاناديوم، ترتيبه: تركيز ثم اختزال ثم إزالة الشوائب ثم إضافة الفاناديوم."
+  },
+  {
+   "id": "chem2025_q5",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "سبيكة تتكون من عنصر غير انتقالي وعنصر آخر انتقالي كلاهما من السلسلة الانتقالية الأولى، المستوى الفرعي الأعلى طاقة لكليهما مكتمل بالإلكترونات. أي الاختيارات التالية يعبر عن استخدام هذه السبيكة؟",
+   "options": [
+    "أواني لحفظ الأحماض",
+    "طلاء المقابض الحديدية",
+    "زبركات السيارات"
+   ],
+   "correct": 1,
+   "explanation": "الصح: سبيكة النحاس الأصفر (النحاس مع الخارصين) تُستخدم في طلاء المقابض الحديدية."
+  },
+  {
+   "id": "chem2025_q6",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "عنصر انتقالي في الدورة الرابعة يحتوي أيونُه X2+ على خمسة إلكترونات مفردة، أي مما يعد صحيحًا؟",
+   "options": [
+    "يستخدم XO2 كعامل مؤكسد",
+    "يستخدم العنصر (X) في صناعة سبيكة البرونز",
+    "يستخدم العنصر (X) في صناعة زبركات السيارات"
+   ],
+   "correct": 0,
+   "explanation": "الصح: الأيون بخمسة إلكترونات مفردة هو Mn2+ (3d5)، وثاني أكسيد المنجنيز MnO2 عامل مؤكسد."
+  },
+  {
+   "id": "chem2025_q8",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "تم إضافة حمض الهيدروكلوريك المخفف إلى ثلاثة أملاح صلبة (A) و(B) و(C) كلٌ على حدة: في حالة (A) تصاعد غاز عديم اللون، وفي حالة (B) تصاعد غاز يتأكسد في الهواء، وفي حالة (C) لم يحدث تفاعل. أي مما يعبر عن كل من أيونات هذه الأملاح؟",
+   "options": [
+    "أنيون (A): NO2 (−)، أنيون (B): S2O3 (2−)، أنيون (C): SO3 (2−)",
+    "أنيون (A): CO3 (2−)، أنيون (B): NO2 (−)، أنيون (C): PO4 (3−)",
+    "أنيون (A): CO3 (2−)، أنيون (B): SO3 (2−)، أنيون (C): PO4 (3−)"
+   ],
+   "correct": 1,
+   "explanation": "الصح: (A) غاز CO2 عديم اللون من الكربونات، (B) غاز NO يتأكسد في الهواء من النيتريت، (C) الفوسفات لا تتفاعل مع الحمض المخفف."
+  },
+  {
+   "id": "chem2025_q9",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أضيف حمض نيتريك مخفف إلى الملح الصلب (X) فتصاعد غاز يتأكسد في الهواء، وعند إضافة محلول كبريتات الصوديوم إلى محلول الملح (X) تكوَّن راسب أبيض. أي الاختيارات التالية يعبر عن الصيغة الكيميائية للملح (X)؟",
+   "options": [
+    "Ca(NO2)2",
+    "Cu(NO2)2",
+    "Pb(HCO3)2"
+   ],
+   "correct": 0,
+   "explanation": "الصح: الغاز الذي يتأكسد في الهواء هو NO من النيتريت، والراسب الأبيض مع كبريتات الصوديوم هو CaSO4 فالكايتون Ca2+ والملح Ca(NO2)2."
+  },
+  {
+   "id": "chem2025_q10",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أي مما لا يميّز بين الكاشف الرئيسي لكايتونات كل من المجموعة التحليلية الأولى والمجموعة التحليلية الثالثة؟",
+   "options": [
+    "محلول كلوريد حديد (II)",
+    "محلول كبريتات الحديد (III)",
+    "محلول كلوريد الصوديوم"
+   ],
+   "correct": 2,
+   "explanation": "الصح: الكاشف الرئيسي للأولى HCl وللثالثة NH4OH، وكلوريد الصوديوم لا يتفاعل مع أي منهما فلا يميّز بينهما."
+  },
+  {
+   "id": "chem2025_q11",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "عند إضافة محلول أسيتات الرصاص (II) إلى محلول الملح (X) تكوَّن راسب أبيض، وعند إضافة محلول النشادر إلى محلول الملح (X) تكوَّن راسب أبيض مخضر. أي الاختيارات التالية يعبر عن الملح (X)؟",
+   "options": [
+    "FeSO4",
+    "Fe2(SO4)3",
+    "Fe(NO3)2"
+   ],
+   "correct": 0,
+   "explanation": "الصح: الراسب الأبيض مع الأسيتات يدل على الكبريتات (PbSO4)، والراسب الأبيض المخضر مع النشادر يدل على Fe2+، فالملح FeSO4."
+  },
+  {
+   "id": "chem2025_q12",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "ملح (X) يمكن الكشف عن شقيه باستخدام الكاشف (Y). أي الاختيارات التالية يُمثّل الملح (X) والكاشف (Y)؟",
+   "options": [
+    "الملح (X) نترات الفضة، الكاشف (Y) حمض الهيدروكلوريك المخفف",
+    "الملح (X) كلوريد الألومنيوم، الكاشف (Y) محلول هيدروكسيد الصوديوم",
+    "الملح (X) كبريتات الحديد (III)، الكاشف (Y) محلول هيدروكسيد الباريوم"
+   ],
+   "correct": 2,
+   "explanation": "الصح: هيدروكسيد الباريوم يعطي مع الكبريتات راسب أبيض BaSO4 ومع الحديد راسب بني Fe(OH)3، فيُكشف عن الشقين بكاشف واحد."
+  },
+  {
+   "id": "chem2025_q13",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أُذيب 9.636 g من CuSO4.XH2O في الماء، ثم أُضيف إليه وفرة من محلول BaCl2 فتكوَّن راسب كتلته 9 g. أي مما يلي يُعبِّر عن قيمة (X)؟ [Ba = 137, S = 32, O = 16, Cu = 63.5, Cl = 35.5, H = 1]",
+   "options": [
+    "6",
+    "5",
+    "4"
+   ],
+   "correct": 1,
+   "explanation": "الصح: مولات الراسب = 9 ÷ 233 ≈ 0.0386، والكتلة المولية = 9.636 ÷ 0.0386 ≈ 249.5، وكتلة الماء = 249.5 − 159.5 = 90 أي X = 5."
+  },
+  {
+   "id": "chem2025_q14",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "عينة نقية من كربونات الصوديوم كتلتها 5.3 g أُذيبت في الماء، ثم أُضيف إليها 100 mL من (0.5 M) HCl، ثم وفرة من محلول كلوريد الماغنسيوم. أي مما يلي يُعبِّر عن كتلة الراسب المتكوِّن؟",
+   "options": [
+    "4.20 g",
+    "2.10 g",
+    "1.05 g"
+   ],
+   "correct": 1,
+   "explanation": "الصح: مولات Na2CO3 = 0.05 ومولات HCl = 0.05، فيتبقى 0.025 mol كربونات تتفاعل مع MgCl2 وتعطي 0.025 × 84 = 2.1 g راسب."
+  },
+  {
+   "id": "chem2025_q15",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "في التفاعل المتزن: A2(g) + B2(g) ⇌ 2AB(g) وحرارة ممتصة و Kc = 80. إذا علمت أن [B2] = 2 M و[A2] = 2 M، أي مما يلي يمثل [AB] المحتمل عند رفع درجة الحرارة؟",
+   "options": [
+    "0.223 M",
+    "0.100 M",
+    "0.300 M"
+   ],
+   "correct": 1,
+   "explanation": "الصح: Kc = [A2][B2] ÷ [AB]² أي 80 = 4 ÷ [AB]² فيكون [AB] = 0.223، ورفع الحرارة يزيد Kc فيقل التركيز عن 0.223 أي 0.100 M."
+  },
+  {
+   "id": "chem2025_q16",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "في التفاعل المتزن: 2AB3(g) ⇌ A2(g) + 3B2(g) و ΔH < 0. أي التغيرات الآتية يزيد من سرعة التفاعل العكسي؟",
+   "options": [
+    "خفض الضغط مع التبريد",
+    "خفض الضغط مع التسخين",
+    "تقليل حجم الإناء مع التسخين"
+   ],
+   "correct": 1,
+   "explanation": "الصح: التفاعل العكسي يزيد بخفض الضغط (عدد مولات الغاز يزيد) ومع التسخين لأنه طارد للحرارة."
+  },
+  {
+   "id": "chem2025_q17",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "في التفاعل المتزن: 2SO2(g) + O2(g) ⇌ 2SO3(g)، أي مما يُعبّر عن دور خامس أكسيد الفاناديوم كعامل حفاز لهذا التفاعل؟",
+   "options": [
+    "يزيد عدد الجزيئات التي تتفاعل عند التصادم",
+    "يزيد طاقة تنشيط المواد المتفاعلة",
+    "يقلل من تركيز المواد الناتجة فقط"
+   ],
+   "correct": 0,
+   "explanation": "الصح: العامل الحفاز يقلل طاقة التنشيط فيزداد عدد الجزيئات التي تتفاعل عند التصادم."
+  },
+  {
+   "id": "chem2025_q18",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "حمض ضعيف درجة تأينه تساوي 0.03% وتركيزه 0.2 M تكون قيمة pOH له تساوي …………",
+   "options": [
+    "11.78",
+    "9.78",
+    "4.22"
+   ],
+   "correct": 1,
+   "explanation": "الصح: [H+] = C α = 0.2 × 0.0003 = 6 × 10⁻⁵ فـ pH = 4.22 و pOH = 14 − 4.22 = 9.78."
+  },
+  {
+   "id": "chem2025_q19",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "لتر من حمض النيتريك تركيزه 0.1 M وعدد المولات غير المتأينة منه 0.0933 mol، أي مما يلي يمثل قيمة ثابت تأين الحمض؟",
+   "options": [
+    "4.5 × 10⁻⁵",
+    "4.5 × 10⁻⁴",
+    "6.7 × 10⁻³"
+   ],
+   "correct": 1,
+   "explanation": "الصح: المتأين = 0.1 − 0.0933 = 0.0067 و α = 0.067، و Ka = C α² = 0.1 × (0.067)² = 4.5 × 10⁻⁴."
+  },
+  {
+   "id": "chem2025_q20",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "عند إضافة قطرات من محلول هيدروكسيد الصوديوم للتفاعل المتزن: H2SO3(aq) + H2O(l) ⇌ H3O+(aq) + HSO3−(aq)، أي الاختيارات التالية يُعد صحيحًا؟",
+   "options": [
+    "يزداد تفكك الحمض ويزداد pH للمحلول",
+    "يقل تفكك الحمض ويزداد pH للمحلول",
+    "يزداد تفكك الحمض ويقل pH للمحلول"
+   ],
+   "correct": 0,
+   "explanation": "الصح: هيدروكسيد الصوديوم يستهلك H3O+ فينشط الاتجاه الطردي، فيزداد التفكك ويزداد pH."
+  },
+  {
+   "id": "chem2025_q21",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "إذا كان Ksp لملح X2Y = 8.75 × 10⁻¹¹ عند 25°C وكتلته المولية 248 g/mol، فأي مما يلي يمثل كتلة الملح الذائبة في 100 mL من محلوله المشبع عند نفس درجة الحرارة؟",
+   "options": [
+    "0.003 g",
+    "0.007 g",
+    "0.009 g"
+   ],
+   "correct": 1,
+   "explanation": "الصح: s = الجذر الثالث لـ (8.75 × 10⁻¹¹ ÷ 4) = 2.8 × 10⁻⁴ M، والكتلة = 2.8 × 10⁻⁴ × 248 × 0.1 = 0.007 g."
+  },
+  {
+   "id": "chem2025_q22",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "من جهود الأقطاب: X2+ + 2e− → X جهدها −0.41 V، و Y → Y2+ + 2e− جهدها −0.23 V. أي الاختيارات التالية يمثل التفاعل: Y + X2+ → X + Y2+؟",
+   "options": [
+    "غير تلقائي، وكتلة القطب (X) تقل",
+    "تلقائي، وكتلة القطب (X) تقل",
+    "تلقائي، وكتلة القطب (Y) تقل"
+   ],
+   "correct": 1,
+   "explanation": "الصح: emf = 0.41 + 0.23 = +0.64 V فالتفاعل تلقائي، و X يتأكسد فتقل كتلة قطبه."
+  },
+  {
+   "id": "chem2025_q23",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "عند استخدام قطبين مما سبق لتكوين خلية emf لها 1.61 V، أي الاختيارات التالية يُعبّر عن التغير الحادث عند استبدال أحد هذه الأقطاب بالقطب الثالث؟",
+   "options": [
+    "تزداد قيمة emf ويظل اتجاه التيار كما هو",
+    "تقل قيمة emf ويظل اتجاه التيار كما هو",
+    "تزداد قيمة emf وينعكس اتجاه التيار"
+   ],
+   "correct": 0,
+   "explanation": "الصح: emf = 2.37 − 0.76 = 1.61 V، وبعد الاستبدال = 2.37 + 0.23 = 2.6 V فتزداد ولا يتغير اتجاه التيار."
+  },
+  {
+   "id": "chem2025_q24",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "التفاعل التالي يُمثّل خلية كهروكيميائية: X2+(aq) + 2Y(s) → X(s) + 2Y+(aq)، إذا كان X2+ + 2e− → X جهدها −0.56 V و Y+ + e− → Y جهدها +0.23 V. فأي مما يلي يمثل نوع الخلية وقيمة القوة الدافعة الكهربية (emf) لها؟",
+   "options": [
+    "جلفانية، و emf = +0.23 V",
+    "تحليلية، و emf = −0.79 V",
+    "جلفانية، و emf = +0.79 V"
+   ],
+   "correct": 1,
+   "explanation": "الصح: emf = جهد اختزال X − جهد اختزال Y = −0.56 − 0.23 = −0.79 V، وسالبة فالخلية تحليلية."
+  },
+  {
+   "id": "chem2025_q25",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أي الاختيارات التالية يُعبّر عما يحدث لهيدروجين مجموعة الهيدروكسيل أثناء تشغيل خلية الوقود؟",
+   "options": [
+    "يحدث له أكسدة ويفقد إلكترونًا",
+    "يحدث له اختزال ويكتسب 4 إلكترونات",
+    "لا يحدث له أكسدة ولا اختزال"
+   ],
+   "correct": 2,
+   "explanation": "الصح: في خلية الوقود 2H2 + 4OH− → 4H2O + 4e−، وعدد تأكسد الهيدروجين في OH− يساوي +1 وفي H2O +1 فلا يتغير."
+  },
+  {
+   "id": "chem2025_q26",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "من جدول جهود الأقطاب: A → A2+ جهدها −1.2 V، B → B2+ جهدها −2.87 V، C2+ → C جهدها −1.2 V، D2+ → D جهدها −0.12 V. أي الاختيارات التالية يُعد صحيحًا؟",
+   "options": [
+    "العنصر (A) يمثل حماية كاثودية بالنسبة للعنصر (B)",
+    "العنصر (C) يمثل حماية أنودية بالنسبة للعنصر (A)",
+    "العنصر (D) يمثل قطبًا مضحيًا بالنسبة للعنصر (C)"
+   ],
+   "correct": 1,
+   "explanation": "الصح: C جهد أكسدته +1.2 V و A جهد أكسدته −1.2 V، فالعنصر (C) أنشط فيحمي (A) حماية أنودية."
+  },
+  {
+   "id": "chem2025_q27",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أي مما يلي يُمثّل التفاعل الحادث عند الكاثود في خلية تحليلية تحتوي على مصهور بروميد البوتاسيوم؟",
+   "options": [
+    "Br2 + 2e− → 2Br−",
+    "2Br− → Br2 + 2e−",
+    "2K+ + 2e− → 2K"
+   ],
+   "correct": 2,
+   "explanation": "الصح: عند الكاثود يحدث اختزال: 2K+ + 2e− → 2K."
+  },
+  {
+   "id": "chem2025_q28",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "عند إمرار تيار كهربي شدته 5 A لمدة 15 دقيقة في مصهور كلوريد البوتاسيوم KCl نقي كتلته 5 g، أي مما يلي صحيح؟ [K = 39 , Cl = 35.5]",
+   "options": [
+    "يتحلل المصهور بالكامل وترسب 1.82 g من البوتاسيوم",
+    "يتحلل المصهور بالكامل وتصاعد 1.65 g من الكلور",
+    "لم يتحلل المصهور بالكامل وتبقى 1.53 g دون تحلل"
+   ],
+   "correct": 2,
+   "explanation": "الصح: كمية الكهربية = 5 × 15 × 60 = 4500 C أي 0.0466 F، فيترسب 1.82 g بوتاسيوم ويتحلل 3.47 g من KCl، ويتبقى 5 − 3.47 = 1.53 g."
+  },
+  {
+   "id": "chem2025_q29",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أثناء طلاء الحديد بالنحاس كهربيًا استُخدم ساق من النحاس غير النقي. أي مما يلي يمثل التغير المحتمل في كتل هذه الأقطاب في نهاية عملية الطلاء؟",
+   "options": [
+    "تقل كتلة الأنود 5 g، وتزداد كتلة الكاثود 5 g",
+    "تقل كتلة الأنود 5 g، وتزداد كتلة الكاثود 4 g",
+    "تزداد كتلة الأنود 4 g، وتقل كتلة الكاثود 5 g"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الأنود يفقد شوائب تذوب أو تسقط فتقل كتلته 5 g، والكاثود يزداد 4 g فقط لأن جزءًا من النحاس لا يترسب عليه."
+  },
+  {
+   "id": "chem2025_q31",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أي مما يلي يمثل المركب الناتج من إعادة التشكيل الحلقي لـ 3-إيثيل هكسان ثم هدرجة الناتج؟",
+   "options": [
+    "إيثيل بنزين",
+    "ميثيل هكسان حلقي",
+    "إيثيل هكسان حلقي"
+   ],
+   "correct": 2,
+   "explanation": "الصح: إعادة التشكيل الحلقي لـ 3-إيثيل هكسان تعطي إيثيل بنزين، وهدرجته تعطي إيثيل هكسان حلقي."
+  },
+  {
+   "id": "chem2025_q35",
+   "subject": "CHEMISTRY",
+   "grade": "GRADE_3",
+   "question": "أي مما يلي يمثل الناتج النهائي للعمليات التالية: نزع الماء في وجود عامل حفاز من 3-ميثيل-1-بيوتانول ثم هيدرة حفزية للناتج؟",
+   "options": [
+    "كيتون",
+    "كحول ثانوي",
+    "كحول أولي"
+   ],
+   "correct": 1,
+   "explanation": "الصح: نزع الماء يعطي 3-ميثيل-1-بيوتين، والهيدرة الحفزية (ماركوفنيكوف) تعطي 3-ميثيل-2-بيوتانول، فالناتج كحول ثانوي."
+  },
+  {
+   "id": "bio2025_q1",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "كم عدد العظام التي تربط الهيكل الطرفي بالهيكل المحوري؟",
+   "options": [
+    "2",
+    "4",
+    "6"
+   ],
+   "correct": 2,
+   "explanation": "الصح: 6 عظام — الترقوة واللوح في الحزام الصدري، وعظمتا الحوض في الحزام الحوضي."
+  },
+  {
+   "id": "bio2025_q2",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي أجزاء الجهاز الهيكلي التالية لا يُعد نسيجًا ضامًا؟",
+   "options": [
+    "العظام",
+    "المفاصل",
+    "الأوتار"
+   ],
+   "correct": 1,
+   "explanation": "الصح: المفاصل أماكن التقاء العظام وليست نسيجًا، أما العظام والأوتار والأربطة فأنسجة ضامة."
+  },
+  {
+   "id": "bio2025_q3",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما المنطقة أو المناطق من الليفة العضلية التي لا تحتوي على روابط مستعرضة؟",
+   "options": [
+    "المنطقة الداكنة فقط",
+    "المناطق المضيئة وشبه المضيئة",
+    "المناطق الداكنة وشبه المضيئة"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الروابط المستعرضة تمتد بين الأكتين وتصل في منطقة التداخل، فلا توجد في المنطقة المضيئة (أكتين فقط) ولا شبه المضيئة (مبوسين فقط)."
+  },
+  {
+   "id": "bio2025_q4",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما وجه الشبه بين الأسيتيل كولين وهرمون الأوكسيتوسين؟",
+   "options": [
+    "الانتقال عبر تيار الدم",
+    "التأثير على ضغط الدم",
+    "التأثير على نفس نوع النسيج"
+   ],
+   "correct": 2,
+   "explanation": "الصح: الأسيتيل كولين يؤثر على العضلات (انقباضها) والأوكسيتوسين يؤثر على عضلات الرحم، فكلاهما يؤثر على النسيج العضلي."
+  },
+  {
+   "id": "bio2025_q5",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما العضو الذي يستهدفه هرمون الباراثورمون في جسم الإنسان؟",
+   "options": [
+    "الدم",
+    "الغدد الجاردرقية",
+    "العظام"
+   ],
+   "correct": 2,
+   "explanation": "الصح: الباراثورمون يستهدف العظام فيحرر الكالسيوم منها إلى الدم."
+  },
+  {
+   "id": "bio2025_q6",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما السبب في معاناة شخص من نقص مستوى أيونات الصوديوم في الدم عن المستوى الطبيعي؟",
+   "options": [
+    "نقص هرمون الألدوستيرون",
+    "زيادة هرمون الألدوستيرون",
+    "نقص هرمون الباراثورمون"
+   ],
+   "correct": 0,
+   "explanation": "الصح: الألدوستيرون يعيد امتصاص الصوديوم في الكليتين، فنقصه يسبب نقص الصوديوم في الدم."
+  },
+  {
+   "id": "bio2025_q7",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "إذا احتوت حافظة جرثومية لعفن الخبز على 200 خلية جرثومية، فكم عدد الجراثيم التي تنتج مباشرةً من انقسام هذه الخلايا في هذه الحافظة؟",
+   "options": [
+    "200",
+    "400",
+    "800"
+   ],
+   "correct": 1,
+   "explanation": "الصح: كل خلية جرثومية تنقسم ميتوزيًا إلى جرثومتين، فعدد الجراثيم = 200 × 2 = 400."
+  },
+  {
+   "id": "bio2025_q12",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي العبارات التالية غير صحيحة عن ثمرة الموز؟",
+   "options": [
+    "تلعب الأوكسينات دورًا في تكوينها",
+    "لم تُخصب بويضاتها",
+    "لم يشارك المبيض في تكوينها"
+   ],
+   "correct": 2,
+   "explanation": "الصح: ثمرة الموز تنتج بكريةً (بدون تلقيح) لكنها تتكون من المبيض، فالعبارة الخاطئة هي عدم مشاركة المبيض."
+  },
+  {
+   "id": "bio2025_q13",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي مما يلي يُعد من خصائص بذور الفروع؟",
+   "options": [
+    "بذور لاإندوسبيرمية",
+    "بذور إندوسبيرمية",
+    "بذور وحيدة الفلقة"
+   ],
+   "correct": 1,
+   "explanation": "الصح: بذور الفروع إندوسبيرمية."
+  },
+  {
+   "id": "bio2025_q17",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "يمكن للبويضات غير المخصبة أن تتحول لاجنسيًا إلى أفراد جديدة من خلال جميع الوسائل التالية ما عدا …………",
+   "options": [
+    "الاستنساخ",
+    "الحق",
+    "التوالد البكري"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الحق (ICSI) يحتاج حيوانًا منويًا، فهو ليس تكاثرًا لاجنسيًا."
+  },
+  {
+   "id": "bio2025_q18",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي مما يلي يمكن أن يكون الفارق بين البريونات المضادة للبكتيريا وإنزيمات نزع السمية لدى النباتات؟",
+   "options": [
+    "قدرتها على التفاعل مع السموم",
+    "وحدات بنائها",
+    "الأنواع النباتية التي تُنتجها"
+   ],
+   "correct": 2,
+   "explanation": "الصح حسب مفتاح الامتحان: الأنواع النباتية التي تُنتجها."
+  },
+  {
+   "id": "bio2025_q19",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما الخلايا المناعية التي لا تتكون في نخاع العظام؟",
+   "options": [
+    "وحيدة النواة",
+    "التائية الذاكرة",
+    "القاتلة الطبيعية"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الخلايا التائية تنضج في الغدة التيموسية، فالتائية الذاكرة لا تتكون في نخاع العظام."
+  },
+  {
+   "id": "bio2025_q20",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي مكونات الجهاز المناعي تُعد المتممات مكمِّلةً لعملها؟",
+   "options": [
+    "جميع أنواع الخلايا اللمعية",
+    "المواد الكيميائية المساعدة",
+    "الأجسام المضادة"
+   ],
+   "correct": 2,
+   "explanation": "الصح: المتممات تكمل عمل الأجسام المضادة."
+  },
+  {
+   "id": "bio2025_q21",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي طرق العمل التالية للأجسام المضادة تشترك فيها المتممات؟",
+   "options": [
+    "التعادل والتحلل",
+    "التحلل وإبطال مفعول السموم",
+    "الترسيب والتلازن"
+   ],
+   "correct": 1,
+   "explanation": "الصح: المتممات تشترك مع الأجسام المضادة في التحلل وإبطال مفعول السموم."
+  },
+  {
+   "id": "bio2025_q22",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما الصفة المشتركة بين السموم الليمفاوية والإنترفيرونات؟",
+   "options": [
+    "كلاهما يدمر خلايا الجسم المصابة بالفيروسات",
+    "كلاهما يمنع الفيروس من دخول خلايا الجسم",
+    "كلاهما تفرزه الخلايا المناعية"
+   ],
+   "correct": 2,
+   "explanation": "الصح: كلاهما تفرزه الخلايا المناعية."
+  },
+  {
+   "id": "bio2025_q23",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما الخلايا التي لا تتأثر بالليمفوكينات؟",
+   "options": [
+    "البائية البلازمية",
+    "التائية المساعدة",
+    "التائية السامة"
+   ],
+   "correct": 1,
+   "explanation": "الصح: التائية المساعدة هي التي تفرز الليمفوكينات، فلا تتأثر بها."
+  },
+  {
+   "id": "bio2025_q24",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "إذا كان عدد قواعد الأدينين في خمس لفات في قطعة من جزيء DNA يساوي 20، فكم عدد درجات السلم التي تحتوي كل منها على ثلاث روابط هيدروجينية في هذه القطعة؟",
+   "options": [
+    "20",
+    "30",
+    "60"
+   ],
+   "correct": 1,
+   "explanation": "الصح: 5 لفات = 50 زوجًا، والأدينين 20 فالثايمين 20، ويتبقى 60 قاعدة = 30 زوجًا من الجوانين والسيتوزين، وكل زوج منها بثلاث روابط هيدروجينية."
+  },
+  {
+   "id": "bio2025_q25",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي الأطراف (النهايات) التالية يبدأ عنده عمل إنزيم البريميز أثناء عملية تضاعف DNA؟",
+   "options": [
+    "الطرف (5') من الشريط القالب",
+    "الطرف (5') من الشريط الجديد",
+    "الطرف (3') من الشريط الجديد"
+   ],
+   "correct": 1,
+   "explanation": "الصح: البريميز يبني بادئًا قصيرًا يبدأ من الطرف (5') للشريط الجديد."
+  },
+  {
+   "id": "bio2025_q26",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "إذا علمت أن نواة قطر الخميرة تحتوي على 16 كروموسومًا وبلازميد واحد، فكم عدد جزيئات DNA التي سيتم تضاعفها قبل انقسام الخلية؟",
+   "options": [
+    "16",
+    "17",
+    "34"
+   ],
+   "correct": 1,
+   "explanation": "الصح: 16 كروموسومًا + بلازميد واحد = 17 جزيئًا تتضاعف قبل الانقسام."
+  },
+  {
+   "id": "bio2025_q28",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "تُورث الطفرات في الإنسان إذا كانت طفرات …………",
+   "options": [
+    "جينية",
+    "كروموسومية",
+    "مشيجية"
+   ],
+   "correct": 2,
+   "explanation": "الصح: الطفرة المشيجية هي التي تنتقل إلى الأبناء."
+  },
+  {
+   "id": "bio2025_q29",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "كم عدد القواعد النيتروجينية التي تميز جزيئات tRNA في تركيبها عن بعضها البعض؟",
+   "options": [
+    "صفر",
+    "3",
+    "6"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الثلاث قواعد الخاصة بالكودون المضاد هي التي تميز كل tRNA عن غيره."
+  },
+  {
+   "id": "bio2025_q30",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي الإنزيمات التالية يقوم بفصل شريطي جزيء DNA أثناء نسخ جزء tRNA في حويصلات النواة؟",
+   "options": [
+    "إنزيم الليوب",
+    "إنزيم بلمرة DNA",
+    "إنزيم بلمرة tRNA"
+   ],
+   "correct": 2,
+   "explanation": "الصح: إنزيم بلمرة tRNA هو الذي يفصل الشريطين أثناء النسخ."
+  },
+  {
+   "id": "bio2025_q31",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي العبارات التالية صحيحة عن الكيراتين والثيروكسين؟",
+   "options": [
+    "يتكون كلاهما من نفس تتابع الأحماض الأمينية",
+    "يُبنى كلاهما عند نفس النوع من الريوسومات",
+    "يُبنى كلاهما من نفس الجين في الجينوم البشري"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الاثنان بروتينان يُبنيان عند نفس النوع من الريوسومات، لكن تتابع الأحماض الأمينية والجين مختلف."
+  },
+  {
+   "id": "bio2025_q33",
+   "subject": "BIOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي التقنيات التالية تعتمد على حدوث تضاعف الحمض النووي خارج الخلايا الحية؟",
+   "options": [
+    "تزاوج شريطين من DNA من نوعين مختلفين نتيجة تكامل القواعد النيتروجينية",
+    "إدخال جين إنتاج الهيموجلوبين على البلازميدات المستخلصة من أحد أنواع البكتيريا",
+    "استخدام جهاز PCR في إنتاج قطع من DNA آلاف المرات خلال دقائق"
+   ],
+   "correct": 2,
+   "explanation": "الصح: PCR يضاعف DNA خارج الخلايا الحية."
+  },
+  {
+   "id": "geo2024_q1",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "تم تحويل معظم المناطق الصحراوية بالوادي الجديد إلى مناطق إنتاج زراعي، ما العلم الذي كان له الدور الأساسي في ذلك؟",
+   "options": [
+    "الجيولوجيا الطبيعية",
+    "جيولوجيا المياه الجوفية",
+    "الجيولوجيا التركيبية"
+   ],
+   "correct": 1,
+   "explanation": "الصح: استصلاح الأراضي الصحراوية بالوادي الجديد اعتمد على البحث عن المياه الجوفية، وده موضوع جيولوجيا المياه الجوفية."
+  },
+  {
+   "id": "geo2024_q4",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "القطاع (X) يتكون من طبقات أفقية متوازية يفصل بينها فتات من الحصى المستدير، والقطاع (Z) يتكون من طبقات أفقية متوازية يفصل بينها حبال بازلتية نارية. ما نوع عدم التوافق في القطاعين (X) و(Z) على الترتيب؟",
+   "options": [
+    "(X) انقطاعي و(Z) متباين",
+    "(X) و(Z) كلاهما متباين",
+    "(X) متباين و(Z) انقطاعي"
+   ],
+   "correct": 0,
+   "explanation": "الصح: (X) طبقات رسوبية متوازية يفصلها حصى مستدير، أي سطح تعرية، وده عدم توافق انقطاعي. و(Z) يفصل بين طبقته حبل بازلتي ناري، وده متباين."
+  },
+  {
+   "id": "geo2024_q6",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي المواد الآتية لها أجسام هندسية طبيعية مصمتة؟",
+   "options": [
+    "الخزف",
+    "الفحم",
+    "الجبس"
+   ],
+   "correct": 2,
+   "explanation": "الصح: الجبس معدن له شكل بلوري، أي جسم هندسي مصمت طبيعي، أما الخزف والفحم والزجاج فمواد مصنعة."
+  },
+  {
+   "id": "geo2024_q7",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "رتب الأنظمة البلورية التالية تنازليًا من حيث درجة التماثل البلوري: المعين القائم، ثلاثي الميل، أحادي الميل، المكعبي.",
+   "options": [
+    "المكعبي ثم المعين القائم ثم أحادي الميل ثم ثلاثي الميل",
+    "المكعبي ثم أحادي الميل ثم المعين القائم ثم ثلاثي الميل",
+    "أحادي الميل ثم ثلاثي الميل ثم المكعبي ثم المعين القائم"
+   ],
+   "correct": 0,
+   "explanation": "الصح: درجة التماثل تقل كلما اختلفت أطوال المحاور والزوايا، فالترتيب المكعبي ثم المعين القائم ثم أحادي الميل ثم ثلاثي الميل."
+  },
+  {
+   "id": "geo2024_q8",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "عند وضع شريحة من معدن على صفحات كتاب ثم رؤية الكلمات واضحة من خلالها، فإن المحتمل أن يكون المعدن ...........",
+   "options": [
+    "السفاليرايت الأصفر",
+    "الجالينا",
+    "الهيماتيت"
+   ],
+   "correct": 0,
+   "explanation": "الصح: رؤية الكلمات بوضوح معناها إن المعدن شفاف، والسفاليرايت الأصفر قد يكون شفافًا، أما الجالينا والهيماتيت فمعتمان."
+  },
+  {
+   "id": "geo2024_q9",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "من الجدول التالي، ما المجموعة المعدنية التي ينتمي إليها المعدنان (1) و(2)؟ المعدن (1): لونه أبيض وانفصامه معيني. المعدن (2): لونه أخضر ثابت.",
+   "options": [
+    "الكبريتيدات",
+    "السيليكات",
+    "الكربونات"
+   ],
+   "correct": 2,
+   "explanation": "الصح: (1) الكالسيت أبيض وانفصامه معيني، و(2) المالاكيت أخضر ثابت، وكلاهما من الكربونات."
+  },
+  {
+   "id": "geo2024_q10",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما نوع الصخور التي تظهر في صورة وسائد ولونها أسود داكن؟",
+   "options": [
+    "حامضي متداخل",
+    "فوق قاعدي سطحي",
+    "قاعدي متداخل"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الشكل الوسائدي يدل على تبريد سريع تحت الماء، أي صخر سطحي، واللون الأسود الداكن يدل على إنه فوق قاعدي."
+  },
+  {
+   "id": "geo2024_q12",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "أي الصخور التالية يمكن أن يتواجد بها حفريات؟",
+   "options": [
+    "الشست والنيس",
+    "الرخام والنيس",
+    "الحجر الجيري والشست"
+   ],
+   "correct": 2,
+   "explanation": "الصح: الحجر الجيري صخر رسوبي بيحتوي على حفريات، والشست قد يحتوي على حفريات مشوهة."
+  },
+  {
+   "id": "geo2024_q13",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "عند تعرض رواسب قطرها 50 ميكرون لظروف مختلفة في منطقتين: المنطقة (X) تعرضت للضغط الشديد والحرارة، والمنطقة (Z) تعرضت للتضاغط فقط. فإن الصخور الناتجة يكون تصنيفها هو ...........",
+   "options": [
+    "متحول متورق (X) ورسوبي فتاتي (Z)",
+    "رسوبي فتاتي (X) ومتحول كلي (Z)",
+    "متحول متورق (X) و(Z) الاتنين متحول متورق"
+   ],
+   "correct": 0,
+   "explanation": "الصح: الطفل بالضغط والحرارة يتحول إلى صخر متحول متورق، وبالتضاغط فقط يفضل رسوبي فتاتي."
+  },
+  {
+   "id": "geo2025_q34",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "أثبتت دراسة مصرية أسترالية لجبال النوبة بالصحراء الشرقية أن صخور هذه المنطقة تحتوي على كميات اقتصادية من الذهب، ما فرع علم الجيولوجيا المسئول عن تلك الدراسة؟",
+   "options": [
+    "علم المعادن",
+    "علم الجيوكيمياء",
+    "علم الطبقات"
+   ],
+   "correct": 1,
+   "explanation": "الصح: دراسة تركيب الصخور الكيميائي ونسبة العناصر فيها هو علم الجيوكيمياء."
+  },
+  {
+   "id": "geo2025_q37",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما المعدن الذي ينفصم في أكثر من اتجاه وريقه لافزي؟",
+   "options": [
+    "البيريت",
+    "الكالسيت",
+    "الجرافيت"
+   ],
+   "correct": 1,
+   "explanation": "الصح: الكالسيت ينفصم في ثلاثة اتجاهات وريقه لافزي."
+  },
+  {
+   "id": "geo2025_q38",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "ما الصخر الناري الناتج من تبرد اللافا ويحتوي على أوليفين وأمفيبول؟",
+   "options": [
+    "الأنديزيت",
+    "الريوليت",
+    "البازلت"
+   ],
+   "correct": 2,
+   "explanation": "الصح: البازلت صخر ناري سطحي ناتج من تبرد اللافا ويحتوي على أوليفين وأمفيبول."
+  },
+  {
+   "id": "geo2025_q39",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "من أشكال الصخور النارية تحت السطحية …………",
+   "options": [
+    "اللاكوليث والباثوليث",
+    "المقدوفات البركانية واللوبوليث",
+    "اللاكوليث والبريشيا البركانية"
+   ],
+   "correct": 0,
+   "explanation": "الصح: اللاكوليث والباثوليث من الأشكال تحت السطحية، أما المقدوفات والبريشيا فسطحية."
+  },
+  {
+   "id": "geo2025_q41",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "وجد أحد الطلاب خلال رحلة جيولوجية كميات كثيرة من بلورات مكعبة مذاقها ملحي قرب بحيرة في منطقة حارة جافة، ما نوع هذا الصخر؟",
+   "options": [
+    "رسوبي بيوكيميائي",
+    "رسوبي كيميائي",
+    "متحول كلي"
+   ],
+   "correct": 1,
+   "explanation": "الصح: البلورات المكعبة الملحية تكونت بتبخر الماء في منطقة حارة جافة، فهي رواسب كيميائية."
+  },
+  {
+   "id": "geo2025_q42",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "يتراوح قطر حبيبات حصور المصدر بين …………",
+   "options": [
+    "500 ميكرون إلى 80 ميكرون",
+    "200 ميكرون إلى 62 ميكرون",
+    "50 ميكرون إلى 3 ميكرون"
+   ],
+   "correct": 2,
+   "explanation": "الصح: حصور المصدر يتراوح قطره بين 50 ميكرون و3 ميكرون."
+  },
+  {
+   "id": "geo2025_q43",
+   "subject": "GEOLOGY",
+   "grade": "GRADE_3",
+   "question": "عندما يفقد عامل النقل قدرته على حمل الفتات، فإن العملية التي تترتب على ذلك مباشرةً هي …………",
+   "options": [
+    "التصخر",
+    "الترسيب",
+    "التحول"
+   ],
+   "correct": 1,
+   "explanation": "الصح: لما عامل النقل يفقد قدرته على الحمل بيحصل الترسيب مباشرةً."
+  }
+ ]
+}
