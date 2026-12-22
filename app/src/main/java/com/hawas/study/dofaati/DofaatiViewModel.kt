@@ -123,6 +123,43 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         watchAllPendingRequests()
         watchSupervisedBatchRequests()
         purgeIndexJoinCodesOnce()
+        restoreBatchesFromCloudOnce()
+    }
+
+    /**
+     * استرجاع «دفعاتي» من السحابة بعد الدخول. كانت القائمة محلية بس، فأي إعادة
+     * تثبيت أو تغيير جهاز كان بيضيّع الدفعات من الشاشة رغم إنها على السيرفر.
+     * بتتنفذ مرة واحدة كل تشغيل للتطبيق (ومش بتلمس دفعة موجودة أصلاً).
+     */
+    private var restoredForUid: String? = null
+
+    fun restoreBatchesFromCloudOnce() {
+        val uid = cloud.currentUid ?: return
+        if (restoredForUid == uid) return
+        if (!cloud.isSignedIn) return
+        restoredForUid = uid
+        viewModelScope.launch(Dispatchers.IO) {
+            cloud.restoreMyBatches()
+                .onSuccess { batches ->
+                    val localIds = allBatches.value.map { it.id }.toSet()
+                    val missing = batches.filter { it.batchId !in localIds }
+                    missing.forEach { batch ->
+                        runCatching { mirrorCloudBatch(batch, asMember = true) }
+                            .onFailure {
+                                android.util.Log.w("Dofaati", "restore save failed ${batch.batchId}: ${it.message}")
+                            }
+                    }
+                    android.util.Log.i(
+                        "Dofaati",
+                        "restoreBatchesFromCloud: cloud=${batches.size} local=${localIds.size} restored=${missing.size}"
+                    )
+                }
+                .onFailure {
+                    // فشل الاسترجاع ما بيمنعش الشاشة: بنسجّله وبنكمّل بالقائمة المحلية.
+                    android.util.Log.w("Dofaati", "restoreBatchesFromCloud failed: ${it.message}")
+                    if (restoredForUid == uid) restoredForUid = null
+                }
+        }
     }
 
     /**

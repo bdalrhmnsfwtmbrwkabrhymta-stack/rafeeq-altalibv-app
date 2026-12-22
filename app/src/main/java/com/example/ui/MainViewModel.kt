@@ -2781,7 +2781,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            val currentFbUser = firebaseAuthRepo.currentFirebaseUserOrNull()
+            // بعد تسجيل خروج ودخول بحساب تاني، FirebaseAuth ممكن يكون لسه بيتهيّأ،
+            // فالسطر القديم كان بيرجع null ويقول «انتهت الجلسة» ويرجّع المستخدم للدخول.
+            // بنستنى لحد ٣ ثواني ونجرّب الـinstance المباشر كمان قبل ما نحكم بالفشل.
+            var currentFbUser = firebaseAuthRepo.currentFirebaseUserOrNull()
+            if (currentFbUser == null) {
+                repeat(15) {
+                    if (currentFbUser == null) {
+                        kotlinx.coroutines.delay(200)
+                        currentFbUser = firebaseAuthRepo.currentFirebaseUserOrNull()
+                            ?: runCatching {
+                                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                            }.getOrNull()
+                    }
+                }
+            }
             if (currentFbUser == null) {
                 val msg = "انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مرة أخرى."
                 authErrorMessage.value = msg

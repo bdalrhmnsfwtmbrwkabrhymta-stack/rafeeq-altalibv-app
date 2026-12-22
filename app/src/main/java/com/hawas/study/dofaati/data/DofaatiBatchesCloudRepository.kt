@@ -346,6 +346,60 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
+    /**
+     * استرجاع «دفعاتي» من السحابة: كل عضوية المستخدم على السيرفر (collection group
+     * على members) + بيانات كل دفعة من فهرس البحث. بيتنادى بعد الدخول، عشان
+     * تغيير الجهاز أو إعادة التثبيت ما يضيّعش الدفعات من الشاشة.
+     */
+    suspend fun restoreMyBatches(): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.success(emptyList())
+        try {
+            val uid = requireUid()
+            val memberships = fs.collectionGroup("members")
+                .whereEqualTo("userId", uid)
+                .get()
+                .await()
+            val batchIds = memberships.documents
+                .mapNotNull { doc ->
+                    doc.getString("cohortId")?.takeIf { it.isNotBlank() }
+                        ?: doc.reference.parent.parent?.id
+                }
+                .distinct()
+            val restored = mutableListOf<CloudBatch>()
+            batchIds.forEach { batchId ->
+                val indexSnap = runCatching {
+                    fs.collection("batch_index").document(batchId).get().await()
+                }.getOrNull()
+                val base = indexSnap?.toCloudBatch() ?: runCatching {
+                    fs.collection("cohorts").document(batchId).get().await().toCloudBatch()
+                }.getOrNull()
+                if (base != null) {
+                    val cohortSnap = runCatching {
+                        fs.collection("cohorts").document(batchId).get().await()
+                    }.getOrNull()
+                    restored += base.copy(
+                        approvalRequired = cohortSnap?.getBoolean("approvalRequired") ?: base.approvalRequired,
+                        subjectNames = (cohortSnap?.get("subjectNames") as? List<*>)
+                            ?.mapNotNull { it as? String }
+                            ?.filter { it.isNotBlank() }
+                            ?: base.subjectNames,
+                        imageBase64 = cohortSnap?.getString("imageBase64").orEmpty()
+                    )
+                }
+            }
+            android.util.Log.i(
+                "Dofaati",
+                "restoreMyBatches: memberships=${memberships.size()} batches=${restored.size}"
+            )
+            Result.success(restored)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("Dofaati", "restoreMyBatches failed: ${e.message}")
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, true)))
+        }
+    }
+
     /** حالة طلبي أنا في الدفعة دي (PENDING/APPROVED/REJECTED) أو null لو مبعتش. */
     fun observeMyRequest(batchId: String): Flow<CloudJoinRequest?> {
         val uid = currentUid ?: return kotlinx.coroutines.flow.flowOf(null)

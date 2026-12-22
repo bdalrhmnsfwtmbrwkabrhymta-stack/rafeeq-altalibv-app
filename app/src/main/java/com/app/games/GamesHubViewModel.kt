@@ -12,6 +12,7 @@ import com.app.games.curriculum.QuestionPackStore
 import com.app.games.curriculum.StageKind
 import com.app.games.curriculum.UnitProgress
 import com.app.games.curriculum.UnitProgressStore
+import com.app.games.curriculum.GradeSubjectQuestionService
 import com.app.games.curriculum.UnitQuestionService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -80,6 +81,9 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
     private val askedPromptHistory = mutableSetOf<String>()
 
     private val curriculumRepository = CurriculumRepository(application)
+
+    /** توليد أسئلة لكل (صف × مادة) — مش بس الصفوف اللي عندها محتوى مكتوب. */
+    private val gradeSubjectQuestions = GradeSubjectQuestionService(application)
     private val questionStore = QuestionPackStore(application)
     private val questionService = UnitQuestionService(curriculumRepository, questionStore)
     private val progressStore = UnitProgressStore(application)
@@ -565,10 +569,40 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             val aiQuestions = CurriculumGameBridge.toGameQuestions(aiDeck?.items.orEmpty(), unit, kind)
             val useAi = aiQuestions.size >= 3
 
-            val bankDeck = if (useAi) null else runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
+            // لو مسار الوحدة رجع أقل من ٣، بنجرّب توليد (صف × مادة) عشان الصفوف اللي
+            // ملهاش محتوى مكتوب تقدر تلعب برضه — والبنك يبقى بديل معلن بس.
+            var gradeDeckMessage: String? = null
+            var gradeQuestions: List<GameQuestion> = emptyList()
+            if (!useAi) {
+                val gradeDeck = withContext(Dispatchers.IO) {
+                    withTimeoutOrNull(AI_DECK_TIMEOUT_MS) {
+                        runCatching {
+                            gradeSubjectQuestions.deckFor(
+                                grade = CurriculumGameBridge.gradeOf(unit.gradeId),
+                                subject = CurriculumGameBridge.subjectOf(unit.subjectId),
+                                topic = unit.title,
+                                count = 12
+                            )
+                        }.getOrNull()
+                    }
+                }
+                gradeDeckMessage = gradeDeck?.message?.takeIf { it.isNotBlank() }
+                gradeQuestions = CurriculumGameBridge.toGameQuestions(gradeDeck?.items.orEmpty(), unit, kind)
+                android.util.Log.i(
+                    "GamesQuestions",
+                    "startUnitStage صف+مادة unit=${unit.unitId} source=${gradeDeck?.source} items=${gradeQuestions.size}"
+                )
+            }
+            val useGrade = !useAi && gradeQuestions.size >= 3
+
+            val bankDeck = if (useAi || useGrade) null else runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
             val bankQuestions = CurriculumGameBridge.toGameQuestions(bankDeck?.items.orEmpty(), unit, kind)
 
-            val questions = if (useAi) aiQuestions else bankQuestions
+            val questions = when {
+                useAi -> aiQuestions
+                useGrade -> gradeQuestions
+                else -> bankQuestions
+            }
             android.util.Log.i(
                 "GamesQuestions",
                 "startUnitStage المصدر=${if (useAi) "AI" else "BANK"} unit=${unit.unitId} stage=$stageIndex " +
@@ -588,10 +622,11 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 return@launch
             }
 
-            val sourceNote = if (useAi) {
-                "أسئلة مولّدة بالذكاء الاصطناعي للوحدة دي."
-            } else {
-                "الأسئلة دي من البنك الجاهز — التوليد بالذكاء الاصطناعي مش متاح دلوقتي."
+            val sourceNote = when {
+                useAi -> "أسئلة مولّدة بالذكاء الاصطناعي للوحدة دي."
+                useGrade -> "أسئلة مولّدة بالذكاء الاصطناعي لصفك والمادة دي."
+                else -> gradeDeckMessage
+                    ?: "الأسئلة دي من البنك الجاهز — التوليد بالذكاء الاصطناعي مش متاح دلوقتي."
             }
             _uiState.update {
                 it.copy(
