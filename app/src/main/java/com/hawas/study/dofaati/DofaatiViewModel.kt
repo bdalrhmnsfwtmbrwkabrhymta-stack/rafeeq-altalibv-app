@@ -242,6 +242,45 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** أعضاء الدفعة من السيرفر (اسم + دور) — عشان المشرف يشوف مين مشرف ويرقّي حد. */
+    private val _cloudMembers = MutableStateFlow<List<com.hawas.study.dofaati.data.CloudMember>>(emptyList())
+    val cloudMembers: StateFlow<List<com.hawas.study.dofaati.data.CloudMember>> = _cloudMembers.asStateFlow()
+    private var cloudMembersJob: Job? = null
+
+    fun watchCloudMembers(batchId: String?) {
+        cloudMembersJob?.cancel()
+        if (batchId.isNullOrBlank() || !cloud.isSignedIn) {
+            _cloudMembers.value = emptyList()
+            return
+        }
+        cloudMembersJob = viewModelScope.launch {
+            cloud.observeMembers(batchId)
+                .catch { emit(emptyList()) }
+                .collect { _cloudMembers.value = it }
+        }
+    }
+
+    /** ترقية عضو لمشرف (أو رجوعه عضو). القواعد بتسمح للمشرف بس. */
+    fun setMemberSupervisor(memberUid: String, makeSupervisor: Boolean) {
+        val batchId = _activeBatchId.value ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = cloud.setMemberRole(
+                batchId,
+                memberUid,
+                if (makeSupervisor) "SUPERVISOR" else "STUDENT"
+            )
+            withContext(Dispatchers.Main) {
+                setBanner(
+                    if (result.isSuccess) {
+                        if (makeSupervisor) "العضو بقى مشرف على الدفعة." else "العضو رجع عضو عادي."
+                    } else {
+                        "مش قادر أغيّر الصلاحية دلوقتي. جرّب تاني."
+                    }
+                )
+            }
+        }
+    }
+
     /** صورة الدفعة الحالية، من السيرفر، وبتتحدّث لحظيًا. */
     private val _batchImage = MutableStateFlow("")
     val batchImage: StateFlow<String> = _batchImage.asStateFlow()

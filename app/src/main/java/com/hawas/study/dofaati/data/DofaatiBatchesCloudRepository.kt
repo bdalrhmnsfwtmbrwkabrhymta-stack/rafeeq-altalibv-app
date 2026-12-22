@@ -37,6 +37,15 @@ data class CloudBatch(
     val imageBase64: String = ""
 )
 
+/** عضو في الدفعة على السيرفر: الاسم والدور (STUDENT أو SUPERVISOR). */
+data class CloudMember(
+    val uid: String,
+    val displayName: String,
+    val role: String
+) {
+    val isSupervisor: Boolean get() = role == "SUPERVISOR"
+}
+
 /** طلب انضمام بحالته على السيرفر: PENDING أو APPROVED أو REJECTED. */
 data class CloudJoinRequest(
     val userId: String,
@@ -501,6 +510,51 @@ class DofaatiBatchesCloudRepository(
             .map { it.exists() }
             .catch { emit(false) }
     }
+
+    /** كل أعضاء الدفعة (الاسم والدور) — للمشرف عشان يرقّي مشرفين تانيين. */
+    fun observeMembers(batchId: String): Flow<List<CloudMember>> {
+        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(emptyList())
+        return db.collection("cohorts").document(batchId)
+            .collection("members")
+            .snapshots()
+            .map { snapshot ->
+                snapshot.documents.mapNotNull { doc ->
+                    val uid = doc.getString("userId") ?: doc.id
+                    CloudMember(
+                        uid = uid,
+                        displayName = doc.getString("displayName").orEmpty().ifBlank { "عضو" },
+                        role = doc.getString("role") ?: "STUDENT"
+                    )
+                }
+            }
+            .catch { emit(emptyList()) }
+    }
+
+    /** ترقية عضو لمشرف أو رجوعه عضو — القواعد بتسمح بيها للمشرف بس، والدور لوحده. */
+    suspend fun setMemberRole(batchId: String, memberUid: String, role: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val fs = firestore ?: return@withContext Result.failure(
+                IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
+            )
+            if (role != "SUPERVISOR" && role != "STUDENT") {
+                return@withContext Result.failure(IllegalArgumentException("دور غير معروف"))
+            }
+            val path = "cohorts/$batchId/members/$memberUid"
+            try {
+                requireUid()
+                refreshTokenIfSignedIn()
+                fs.collection("cohorts").document(batchId)
+                    .collection("members").document(memberUid)
+                    .update("role", role)
+                    .await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.UPDATE, path)
+                Result.failure(IllegalStateException(CloudErrorMessages.forWrite(e.message, isSignedIn)))
+            }
+        }
 
     private fun DocumentSnapshot.toCloudBatch(): CloudBatch? {
         if (!exists()) return null

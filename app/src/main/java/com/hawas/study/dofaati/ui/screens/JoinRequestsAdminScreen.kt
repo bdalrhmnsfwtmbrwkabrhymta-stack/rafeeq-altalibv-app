@@ -54,6 +54,8 @@ fun JoinRequestsAdminScreen(
     }
     val allJoinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
     val allMembers by viewModel.batchMembers.collectAsStateWithLifecycle()
+    val cloudMembers by viewModel.cloudMembers.collectAsStateWithLifecycle()
+    LaunchedEffect(batch?.id) { viewModel.watchCloudMembers(batch?.id) }
 
     val joinRequests = remember(allJoinRequests, batch) {
         if (batch == null) emptyList() else allJoinRequests.filter { it.batchId == batch.id }
@@ -259,6 +261,54 @@ fun JoinRequestsAdminScreen(
                     fontSize = 15.sp,
                     color = DofaatiColors.NavyInk
                 )
+            }
+
+            item {
+                Text(
+                    text = "صلاحيات المشرفين (${cloudMembers.size})",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = DofaatiColors.NavyInk
+                )
+            }
+
+            items(cloudMembers, key = { it.uid }) { member ->
+                DofaatiCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                member.displayName,
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = DofaatiColors.NavyInk
+                            )
+                            Text(
+                                text = if (member.isSupervisor) "مشرف — يقدر يقبل الطلبات" else "عضو",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 12.sp,
+                                color = if (member.isSupervisor) DofaatiColors.AmberGold else DofaatiColors.SlateMuted
+                            )
+                        }
+                        TextButton(
+                            onClick = { viewModel.setMemberSupervisor(member.uid, !member.isSupervisor) },
+                            modifier = Modifier.testTag("btn_toggle_supervisor_${member.uid}")
+                        ) {
+                            Text(
+                                text = if (member.isSupervisor) "رجّعه عضو" else "خليه مشرف",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
             }
 
             items(members, key = { it.id }) { member ->
