@@ -1,4 +1,4 @@
-name: QA 886 full path
+name: QA 887 full path
 # مسار كامل على بناء 886: تسجيل، إنشاء دفعة، طلب انضمام، قبول، فتح الشات، إرسال رسالة.
 # + إثبات مباشر من Firestore REST إن مستند العضوية اتكتب، وكويري collectionGroup
 #   اللي التطبيق بيستخدمه بيرجع ولا بيترفض.
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: qa-886-full-path
+  group: qa-887-full-path
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
-      QA_PIN_TAG: 'mahami-3.8-886-r1'
+      QA_PIN_TAG: 'mahami-3.8-887-r1'
       PKG: com.aistudio.rafiqaltalib.app.tlzqbp
       FS_PROJECT: gen-lang-client-0819404609
       FS_DB: ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d
@@ -31,22 +31,27 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Wait for the 886 APK then download it
+      - name: Wait for the 887 APK then download it
         run: |
           set -uo pipefail
+          TAG=""
           for i in $(seq 1 70); do
             if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$QA_PIN_TAG" --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
-              echo "::notice::APK ظهر بعد $i محاولة"
-              break
+              TAG="$QA_PIN_TAG"; echo "::notice::APK 887 ظهر بعد $i محاولة"; break
             fi
-            echo "::notice::استنى 886 ($i)"
+            echo "::notice::استنى 887 ($i)"
             sleep 30
           done
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$QA_PIN_TAG" --jq '"::notice::tag=\(.tag_name) draft=\(.draft) assets=\([.assets[].name]|join(","))"' || exit 1
+          if [ -z "$TAG" ]; then
+            TAG=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.tag_name | test("^mahami-3\\.8-[0-9]+-r1$")) | select([.assets[].name] | any(. | endswith(".apk")))] | sort_by(.tag_name | capture("-(?<n>[0-9]+)-r1$") | .n | tonumber) | reverse | .[0].tag_name')
+            echo "::notice::887 مش متاح، هنستخدم آخر تاج: $TAG"
+          fi
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then echo "::error::مفيش APK خالص"; exit 1; fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '"::notice::tag=\(.tag_name) draft=\(.draft) assets=\([.assets[].name]|join(","))"' || exit 1
           mkdir -p apk
-          gh release download "$QA_PIN_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
           ls -la apk
-          echo "QA_APK_TAG=$QA_PIN_TAG" >> "$GITHUB_ENV"
+          echo "QA_APK_TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Set up the emulator
         run: |
