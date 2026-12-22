@@ -122,6 +122,27 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     init {
         watchAllPendingRequests()
         watchSupervisedBatchRequests()
+        purgeIndexJoinCodesOnce()
+    }
+
+    /**
+     * migration لمرة واحدة على الجهاز: بتشيل حقل code من مستندات فهرس البحث
+     * القديمة (تسريب كود الدخول). بتتنفذ مرة واحدة لكل نسخة، وبتسجّل النتيجة في اللوج.
+     */
+    private fun purgeIndexJoinCodesOnce() {
+        if (!cloud.isSignedIn) return
+        val prefs = appContext.getSharedPreferences("dofaati_migrations", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("batch_index_code_purged_v1", false)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            cloud.purgeIndexJoinCodes()
+                .onSuccess { cleaned ->
+                    prefs.edit().putBoolean("batch_index_code_purged_v1", true).apply()
+                    android.util.Log.i("Dofaati", "batch_index code purge done: cleaned=$cleaned")
+                }
+                .onFailure { err ->
+                    android.util.Log.w("Dofaati", "batch_index code purge failed: ${err.message}")
+                }
+        }
     }
 
     /**
@@ -671,12 +692,21 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     fun deleteBatch(batchId: String) {
         viewModelScope.launch(Dispatchers.IO) {
+            // السيرفر الأول: الطلبات والأعضاء والفهرس والكود وبعدين الدفعة نفسها،
+            // عشان مايفضلش subcollections يتيمة. لو فشل، بنكمل الحذف المحلي
+            // ونقول للمستخدم إن الحذف من السيرفر ما تمّش.
+            val remote = if (cloud.isSignedIn) cloud.deleteBatchEverywhere(batchId) else null
             localStore.deleteBatch(batchId)
             withContext(Dispatchers.Main) {
                 if (_activeBatchId.value == batchId) {
                     _activeBatchId.value = batches.value.firstOrNull { it.id != batchId }?.id
                 }
-                _statusBannerMessage.value = "تم حذف الدفعة"
+                _statusBannerMessage.value = when {
+                    remote == null -> "تم حذف الدفعة"
+                    remote.isSuccess -> "تم حذف الدفعة من جهازك ومن السيرفر"
+                    else -> "اتحذفت من جهازك، لكن حذفها من السيرفر فشل: " +
+                        (remote.exceptionOrNull()?.message?.take(120) ?: "خطأ غير معروف")
+                }
                 if (currentRoute != DofaatiRoute.HUB) {
                     navigateBack()
                 }

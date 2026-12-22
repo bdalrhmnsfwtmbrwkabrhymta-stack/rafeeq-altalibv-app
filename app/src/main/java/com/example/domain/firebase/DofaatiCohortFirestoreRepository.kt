@@ -262,17 +262,25 @@ class DofaatiCohortFirestoreRepository(
     fun observeCohortRooms(): Flow<List<CloudCohortRoom>> = flow {
         val fs = firestore ?: throw IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         val uid = requireUid()
-        val path = "cohorts"
+        // القواعد بتمنع سرد cohorts لأي مستخدم (خصوصية). القائمة بتيجي من فهرس
+        // البحث batch_index اللي فيه بيانات تعريف بس (اسم + صف + عدد الطلاب).
+        val path = "batch_index"
         emitAll(
-            fs.collection("cohorts")
-                .whereEqualTo("visibility", "PUBLIC_COHORT")
+            fs.collection("batch_index")
                 .limit(40)
                 .snapshots()
                 .map { snapshot ->
-                    snapshot.toObjects(
-                        CloudCohortRoom::class.java,
-                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                    ).sortedByDescending { it.updatedAt ?: it.createdAt ?: Timestamp(0, 0) }
+                    snapshot.documents.map { doc ->
+                        val data = doc.data.orEmpty()
+                        CloudCohortRoom(
+                            id = doc.id,
+                            cohortId = (data["cohortId"] as? String)?.takeIf { it.isNotBlank() } ?: doc.id,
+                            title = (data["title"] as? String).orEmpty(),
+                            educationalStage = (data["educationalStage"] as? String) ?: "HIGH_SCHOOL",
+                            gradeYear = (data["gradeYear"] as? String) ?: "",
+                            creatorUid = (data["creatorUid"] as? String).orEmpty()
+                        )
+                    }.filter { it.title.isNotBlank() }
                 }
                 .catch { error ->
                     val firestoreError = generateSequence(error) { it.cause }
@@ -371,7 +379,7 @@ class DofaatiCohortFirestoreRepository(
             IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         )
         val cohortId = sanitizeCohortId(rawCohortId)
-        val cleanText = text.trim().take(2000)
+        val cleanText = text.trim().take(5000)
         val validType = when (attachmentType.uppercase()) {
             "IMAGE", "FILE", "LINK", "AUDIO" -> attachmentType.uppercase()
             else -> "NONE"

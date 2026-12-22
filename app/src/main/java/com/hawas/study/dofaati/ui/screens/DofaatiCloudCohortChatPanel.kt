@@ -185,6 +185,7 @@ private fun SignedInCloudCohortChatContent(
     }
 
     var rooms by remember { mutableStateOf<List<CloudCohortRoom>>(emptyList()) }
+    var roomsError by remember { mutableStateOf<String?>(null) }
     var messages by remember { mutableStateOf<List<CloudCohortMessage>>(emptyList()) }
     var memberCount by remember { mutableIntStateOf(1) }
     var isJoiningRoom by remember { mutableStateOf(true) }
@@ -424,8 +425,14 @@ private fun SignedInCloudCohortChatContent(
         cohortRepo.observeCohortRooms()
             .catch { e ->
                 if (e is CancellationException) throw e
+                // مفيش بلع للأخطاء: لو قائمة الدفعات فشلت، السبب يظهر للمستخدم.
+                roomsError = "مش قادر أجيب قائمة الدفعات: " +
+                    (e.message?.take(120) ?: "خطأ غير معروف")
             }
-            .collect { list -> rooms = list }
+            .collect { list ->
+                rooms = list
+                roomsError = null
+            }
     }
 
     // 3. Observe live messages & member count once joined
@@ -523,6 +530,22 @@ private fun SignedInCloudCohortChatContent(
                         Icon(Icons.Default.Add, contentDescription = "غرفة جديدة", modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("غرفة جديدة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                roomsError?.let { msg ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = msg,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
                     }
                 }
 

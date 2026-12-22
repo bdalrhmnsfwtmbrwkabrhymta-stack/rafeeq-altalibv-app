@@ -370,6 +370,76 @@ class DofaatiBatchesCloudRepository(
             .map { snapshot -> snapshot.documents.mapNotNull { it.toCloudRequest() } }
     }
 
+    /**
+     * migration لمرة واحدة: بتشيل حقل code (كود دخول الدفعة) من مستندات فهرس البحث
+     * القديمة. النسخ القديمة من التطبيق كانت بتكتبه، وأي حساب مسجل يقدر يقرأ
+     * الفهرس للبحث بالاسم — يعني الكود كان بيتسرب. القواعد بتسمح بحذف الحقل ده بس.
+     */
+    suspend fun purgeIndexJoinCodes(): Result<Int> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.success(0)
+        try {
+            requireUid()
+            val snap = fs.collection("batch_index").limit(300).get().await()
+            var cleaned = 0
+            snap.documents.forEach { doc ->
+                if (doc.contains("code")) {
+                    runCatching {
+                        fs.collection("batch_index").document(doc.id)
+                            .update("code", FieldValue.delete())
+                            .await()
+                        cleaned++
+                    }
+                }
+            }
+            android.util.Log.i("Dofaati", "purgeIndexJoinCodes: cleaned=$cleaned of ${snap.size()}")
+            Result.success(cleaned)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, true)))
+        }
+    }
+
+    /**
+     * حذف الدفعة من السيرفر بالكامل: الطلبات والأعضاء والفهرس والكود، وبعدين الدفعة.
+     * من غير كده بتفضل subcollections يتيمة ملهاش صاحب.
+     */
+    suspend fun deleteBatchEverywhere(batchId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
+        )
+        try {
+            requireUid()
+            val batchRef = fs.collection("cohorts").document(batchId)
+            val batchSnap = runCatching { batchRef.get().await() }.getOrNull()
+            val joinCode = batchSnap?.data?.get("inviteCode") as? String
+            // ١) الطلبات
+            runCatching {
+                batchRef.collection("requests").limit(300).get().await().documents.forEach { doc ->
+                    runCatching { doc.reference.delete().await() }
+                }
+            }
+            // ٢) الأعضاء
+            runCatching {
+                batchRef.collection("members").limit(300).get().await().documents.forEach { doc ->
+                    runCatching { doc.reference.delete().await() }
+                }
+            }
+            // ٣) فهرس البحث والكود
+            runCatching { fs.collection("batch_index").document(batchId).delete().await() }
+            if (!joinCode.isNullOrBlank()) {
+                runCatching { fs.collection("cohort_codes").document(joinCode).delete().await() }
+            }
+            // ٤) الدفعة نفسها
+            batchRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, true)))
+        }
+    }
+
     /** إرسال طلب انضمام بحالة PENDING. */
     suspend fun requestJoin(
         batchId: String,

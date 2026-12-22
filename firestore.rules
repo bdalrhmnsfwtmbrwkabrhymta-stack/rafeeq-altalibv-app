@@ -231,7 +231,7 @@ service cloud.firestore {
              data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
              data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
              data.senderInitial is string && data.senderInitial.size() >= 1 && data.senderInitial.size() <= 4 &&
-             data.text is string && data.text.size() <= 2000 &&
+             data.text is string && data.text.size() <= 5000 &&
              data.attachmentType in ['NONE', 'IMAGE', 'FILE', 'LINK', 'AUDIO'] &&
              (!('audioDurationSec' in data) || data.audioDurationSec == null || (data.audioDurationSec is int && data.audioDurationSec >= 0 && data.audioDurationSec <= 600)) &&
              data.reactions is map && data.reactions.size() <= 10 &&
@@ -554,6 +554,14 @@ service cloud.firestore {
                        incoming().creatorUid == existing().creatorUid &&
                        isValidBatchIndex(incoming(), cohortId) &&
                        isCohortSupervisor(cohortId);
+
+      // تنضيف التسريب: مستندات الفهرس القديمة فيها حقل code (كود دخول الدفعة).
+      // القاعدة دي بتسمح بحذف الحقل ده بس — أي كتابة تانية مرفوضة.
+      allow update: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(cohortId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['code']) &&
+                       !('code' in incoming());
 
       // تنضيف الفهرس بعد حذف الدفعة: القاعدة القديمة كانت بتقرأ الدفعة المحذوفة
       // فبترجع false وتخلي الفهرس يتيم. بنقرأ من مستند الفهرس نفسه.
