@@ -121,6 +121,57 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         watchAllPendingRequests()
+        watchSupervisedBatchRequests()
+    }
+
+    /**
+     * إشعار طلب انضمام: بيراقب طلبات كل دفعة المستخدم مشرف عليها طول ما العملية شغالة،
+     * وأول ما يوصل طلب جديد بيطلع إشعار حقيقي. الطلبات الموجودة قبل فتح التطبيق
+     * بتتحسب «خط أساس» ومش بتعمل إشعار (عشان ما يتفجّعش بعدد قديم).
+     */
+    private val supervisedRequestJobs = mutableMapOf<String, Job>()
+    private val seenRequestKeys = mutableSetOf<String>()
+    private val seededBatches = mutableSetOf<String>()
+
+    private fun watchSupervisedBatchRequests() {
+        viewModelScope.launch {
+            batches.collect { list ->
+                val ids = list.map { it.id }.toSet()
+                supervisedRequestJobs.keys.toList().filter { it !in ids }.forEach { stale ->
+                    supervisedRequestJobs.remove(stale)
+                    seededBatches.remove(stale)
+                }
+                list.filter { it.id !in supervisedRequestJobs }.forEach { batch ->
+                    if (!cloud.isSignedIn) return@forEach
+                    supervisedRequestJobs[batch.id] = viewModelScope.launch {
+                        cloud.observeJoinRequests(batch.id)
+                            .catch { error ->
+                                android.util.Log.w("Dofaati", "join request watch failed: ${error.message}")
+                                emit(emptyList())
+                            }
+                            .collect { requests ->
+                                val pending = requests.filter { it.isPending }
+                                val keys = pending.map { "${batch.id}|${it.userId}" }.toSet()
+                                if (seededBatches.add(batch.id)) {
+                                    // أول قراءة للدفعة: خط الأساس فقط.
+                                    seenRequestKeys.addAll(keys)
+                                    return@collect
+                                }
+                                val fresh = pending.filter { "${batch.id}|${it.userId}" !in seenRequestKeys }
+                                seenRequestKeys.addAll(keys)
+                                fresh.forEach { request ->
+                                    com.hawas.study.dofaati.JoinRequestNotifier.notifyNewRequest(
+                                        context = appContext,
+                                        batchTitle = batch.name,
+                                        studentName = request.displayName.ifBlank { "طالب" },
+                                        pendingCount = pending.size
+                                    )
+                                }
+                            }
+                    }
+                }
+            }
+        }
     }
 
     /**
