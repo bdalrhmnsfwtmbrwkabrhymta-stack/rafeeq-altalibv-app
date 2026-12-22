@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 856 — walk + matrix على google_apis، وprobe App Check على playstore (2026-12-22 08:14)
+# qa trigger: 857 — سكربت سطر-بسطر (الـrunner بينفّذ كل سطر لوحده) + qa_games_nav.py (2026-12-22 08:39)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
@@ -300,17 +300,6 @@ jobs:
             set +e
             adb install -r apk/*.apk; echo "::notice::install exit=$?"
             mkdir -p qa-out
-            python3 - <<'PY' > /tmp/acc_ok.sh
-            import random, string
-            rnd = "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(6))
-            pwd = "Qa" + rnd + "2026x"
-            print("export QA_EMAIL_A='qa-a-%s@example.com'" % rnd)
-            print("export QA_PASS_A='%s'" % pwd)
-            print("export QA_EMAIL_B='qa-b-%s@example.com'" % rnd)
-            print("export QA_PASS_B='%s'" % pwd)
-            PY
-            . /tmp/acc_ok.sh
-            echo "::notice::accounts A=${QA_EMAIL_A:-EMPTY} B=${QA_EMAIL_B:-EMPTY}"
             timeout 2700 python3 -u tools/walk_batches_e2e.py --out qa-out
             echo "::notice::walk exit=$?"
             adb logcat -d -v time > qa-out/logcat_walk.txt
@@ -319,48 +308,8 @@ jobs:
             adb shell am force-stop com.aistudio.rafiqaltalib.app.tlzqbp
             adb shell monkey -p com.aistudio.rafiqaltalib.app.tlzqbp -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
             sleep 8
-            python3 - <<'PY'
-            import re, subprocess, time, xml.etree.ElementTree as ET
-            def sh(c):
-                return subprocess.run(c, shell=True, capture_output=True, text=True).stdout
-            def nodes():
-                sh("adb shell uiautomator dump /sdcard/g.xml")
-                x = sh("adb shell cat /sdcard/g.xml")
-                out = []
-                try:
-                    root = ET.fromstring(x)
-                except Exception:
-                    return out
-                for n in root.iter("node"):
-                    t = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).strip()
-                    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
-                    if t and m:
-                        x1, y1, x2, y2 = map(int, m.groups())
-                        out.append((t, (x1 + x2) // 2, (y1 + y2) // 2))
-                return out
-            def tap(label):
-                for t, cx, cy in nodes():
-                    if label in t:
-                        sh("adb shell input tap %d %d" % (cx, cy))
-                        time.sleep(3)
-                        return t
-                return None
-            print("NAV start:", [t for t, _, _ in nodes()][:14])
-            got = tap("الأدوات")
-            print("NAV tools:", got)
-            if got is None:
-                for lab in ("الألعاب", "مركز الألعاب"):
-                    if tap(lab):
-                        print("NAV games:", lab)
-                        break
-            else:
-                for lab in ("الألعاب", "مركز الألعاب", "العب"):
-                    if tap(lab):
-                        print("NAV games:", lab)
-                        break
-            print("NAV end:", [t for t, _, _ in nodes()][:14])
-            PY
-            timeout 2700 python3 -u qa_matrix.py --out qa-out --email-a "$QA_EMAIL_A" --pass-a "$QA_PASS_A" --email-b "$QA_EMAIL_B" --pass-b "$QA_PASS_B"
+            python3 -u tools/qa_games_nav.py | sed 's/^/::notice::NAV /'
+            timeout 2700 python3 -u qa_matrix.py --out qa-out
             echo "::notice::qa_matrix exit=$?"
             adb logcat -d -v time > qa-out/logcat_full.txt
             grep -a "GamesQuestions" qa-out/logcat_full.txt qa-out/logcat_walk.txt | tail -12 | sed 's/^/::notice::GQ /'
