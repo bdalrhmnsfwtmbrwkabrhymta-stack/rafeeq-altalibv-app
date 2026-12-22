@@ -264,6 +264,7 @@ fun DofaatiHubScreen(
         viewModel.watchBatchImage(activeBatch?.id)
     }
     val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
+    val restoreError by viewModel.restoreError.collectAsStateWithLifecycle()
     val pendingRequestList by viewModel.pendingRequestList.collectAsStateWithLifecycle()
     val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
 
@@ -419,6 +420,26 @@ fun DofaatiHubScreen(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.5.sp,
                                 color = if (myRequestStatus == "REJECTED") Color(0xFF991B1B) else Color(0xFF075985),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
+                if (restoreError != null) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFFEF3C7),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("restore_error")
+                        ) {
+                            Text(
+                                text = restoreError.orEmpty(),
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.5.sp,
+                                color = Color(0xFF92400E),
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                             )
                         }

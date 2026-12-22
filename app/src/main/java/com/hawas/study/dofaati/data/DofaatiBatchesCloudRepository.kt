@@ -400,8 +400,13 @@ class DofaatiBatchesCloudRepository(
         val fs = firestore ?: return@withContext Result.success(emptyList())
         try {
             val uid = requireUid()
+            // لازم فلتر على معرّف المستند كمان: قاعدة الـcollection-group بتشترط
+            // memberUid == request.auth.uid، والـmemberUid جزء من المسار — مفيش طريقة
+            // تثبتها غير إن الكويري نفسه يقيّد الـdocumentId. من غير الفلتر ده Firestore
+            // بيرفض الـlisten كله بـPERMISSION_DENIED و«دفعاتي» تفضل فاضية.
             val memberships = fs.collectionGroup("members")
                 .whereEqualTo("userId", uid)
+                .whereEqualTo(com.google.firebase.firestore.FieldPath.documentId(), uid)
                 .get()
                 .await()
             val batchIds = memberships.documents
@@ -410,8 +415,23 @@ class DofaatiBatchesCloudRepository(
                         ?: doc.reference.parent.parent?.id
                 }
                 .distinct()
+            // المشرف كمان بيتبني من نفس المستند اللي الإنشاء بيكتبه (batch_index)
+            // فمستحيل يحصل اختلاف بين create وlist.
+            val supervisedIds = runCatching {
+                fs.collection("batch_index")
+                    .whereEqualTo("creatorUid", uid)
+                    .limit(100)
+                    .get().await()
+                    .documents
+                    .map { it.id }
+            }.getOrElse { emptyList() }
+            val allIds = (batchIds + supervisedIds).distinct()
+            android.util.Log.i(
+                "Dofaati",
+                "restoreMyBatches: memberships=${memberships.size()} supervisedIndex=${supervisedIds.size} total=${allIds.size}"
+            )
             val restored = mutableListOf<CloudBatch>()
-            batchIds.forEach { batchId ->
+            allIds.forEach { batchId ->
                 val indexSnap = runCatching {
                     fs.collection("batch_index").document(batchId).get().await()
                 }.getOrNull()

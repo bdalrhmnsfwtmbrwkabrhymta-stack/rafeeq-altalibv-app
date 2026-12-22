@@ -148,6 +148,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
      */
     private var restoredForUid: String? = null
 
+    /** رسالة حقيقية للمستخدم لو استرجاع «دفعاتي» من السيرفر فشل — بدل ما نشاور صفر ونوهمه. */
+    private val _restoreError = MutableStateFlow<String?>(null)
+    val restoreError: StateFlow<String?> = _restoreError.asStateFlow()
+
     fun restoreBatchesFromCloudOnce() {
         val uid = cloud.currentUid ?: return
         if (restoredForUid == uid) return
@@ -156,6 +160,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch(Dispatchers.IO) {
             cloud.restoreMyBatches()
                 .onSuccess { batches ->
+                    _restoreError.value = null
                     val localIds = allBatches.value.map { it.id }.toSet()
                     val missing = batches.filter { it.batchId !in localIds }
                     missing.forEach { batch ->
@@ -171,6 +176,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 }
                 .onFailure {
                     // فشل الاسترجاع ما بيمنعش الشاشة: بنسجّله وبنكمّل بالقائمة المحلية.
+                    _restoreError.value = "تعذّر تحميل دفعاتك من السيرفر — اسحب لتحديث أو جرّب تاني"
                     android.util.Log.w("Dofaati", "restoreBatchesFromCloud failed: ${it.message}")
                     if (restoredForUid == uid) restoredForUid = null
                 }
