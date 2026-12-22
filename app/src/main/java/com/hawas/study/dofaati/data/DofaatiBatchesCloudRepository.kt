@@ -253,12 +253,18 @@ class DofaatiBatchesCloudRepository(
                     )
                 ).await()
             }.onFailure { e ->
-                // الدفعة نفسها اتعملت خلاص. العضوية بتتعالج لاحقًا بـensureMembership،
-                // ومش صح إن المستخدم يشوف خطأ صلاحيات على دفعة موجودة فعلاً.
+                // ممنوع الفشل الصامت: لو عضوية المشرف ما اتكتبتش، القواعد هتمنعه من
+                // الشات والموافقة، والطالب هيقعد مستني. بنسجّل الخطأ ونرجّعه للمستخدم
+                // كتحذير حقيقي مع إن الدفعة نفسها اتعملت.
                 android.util.Log.e(
-                    "DOFAATI_WRITE",
-                    "members write failed path=cohorts/$batchId/members/$uid raw=" + (e.message ?: ""),
-                    e
+                    "Dofaati",
+                    "SUPERVISOR_MEMBERSHIP_FAILED batch=$batchId uid=$uid err=${e.message}"
+                )
+                // الدفعة اتعملت لكن المشرف مش عضو فيها: القواعد هتمنعه من الموافقة
+                // والشات، فالطالب هيقعد مستني. بنفشّل العملية برسالة حقيقية بدل ما نكمل بصمت.
+                throw IllegalStateException(
+                    "اتعملت الدفعة، لكن تعذّر تسجيلك مشرفًا فيها: " +
+                        CloudErrorMessages.fromRaw(e.message, true)
                 )
             }
 
