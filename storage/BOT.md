@@ -16,20 +16,41 @@
 curl -fsSL https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/feature/calls/storage/install-bot.sh | bash
 ```
 
-السكربت بيسأل على توكن البوت من BotFather لو مش موجود في `~/rafiq-server/telegram.token`
-(من غير ما يظهر على الشاشة). أو مرّره من غير سؤال:
+**قبل التثبيت — فحص بدون أي تغيير** (بينزّل كل الملفات في مجلد مؤقت ويتأكد منها):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/feature/calls/storage/install-bot.sh | bash -s -- --check
+```
+
+**التثبيت:** السكربت بيسأل على **توكن البوت** لو مش موجود في `~/rafiq-server/telegram.token`،
+من غير ما يظهر على الشاشة. تجيبه من تليجرام: **@BotFather** → `/mybots` → **متعلم** → **API Token**.
+أو مرّره من غير سؤال:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/feature/calls/storage/install-bot.sh -o /tmp/ib.sh
 MUTAALIM_BOT_TOKEN='123456:ABC...' bash /tmp/ib.sh
 ```
 
-السكربت بيعمل: تنزيل `bot.py` + نصوص القرآن → يكتب التوكن بصلاحية `600` →
-يفحصه بـ `getMe` → يطبع توقيت النظام وتوقيت القاهرة → يثبّت ويشغّل الخدمة →
+السكربت بيعمل: تنزيل `bot.py` + النصوص + الكهف PDF → يكتب التوكن بصلاحية `600` →
+يفحصه بـ `getMe` (لو غلط بيقف) → يطبع توقيت النظام وتوقيت القاهرة → يثبّت ويشغّل الخدمة →
 يطبع آخر اللوج.
 
 بيحتاج `~/rafiq-server/internal.secret` (بيعمله `install.sh` بتاع السيرفر) عشان
 يقرا جدول الطالب من السيرفر المحلي.
+
+**مش محتاج أي مفتاح Gemini.** البوت كله (أذكار، جدول، نق، مؤقت، جمعة) شغال محلي
+من غير أي موديل. لما نضيف «امتحنّي» بالـAI ساعتها بس هيحتاج مفتاح في
+`~/rafiq-server/gemini.key` بصلاحية `600` — خطوة منفصلة، مش جزء من التثبيت.
+
+**بعد التثبيت — اتأكد بنفسك:**
+
+| التجربة | المتوقع |
+|---|---|
+| `/start` | ترحيب + طريقة الربط |
+| `/today` | «مفيش جلسات» أو جلسات النهاردة |
+| `/athkar` | أذكار الصباح + آية الكرسي + المعوذات |
+| `/friday` | الكهف PDF + آية الكرسي |
+| `sudo journalctl -u mutaalim-bot -n 20` | `بدء البوت @motaaalim_helper_bot` |
 
 ## ٢) التوقيت — مهم
 
@@ -109,6 +130,7 @@ MUTAALIM_BOT_TOKEN='123456:ABC...' bash /tmp/ib.sh
 ~/rafiq-server/assets/sura18.pdf    سورة الكهف PDF (١ ميجا، ١١ صفحة)
 ~/rafiq-server/bot.db               chats, daily, nags, kv (فيه file_id المحفوظ)
 ~/rafiq-server/bot.log              اللوج (٢ ميجا × ٢)
+~/rafiq-server/content/bank.json    بنك ٣٠٥ سؤال بشرح (لسه مش موصول بالبوت)
 ```
 
 `bot.db` بيتبني لوحده أول تشغيل. مسحه = الطلاب لازم يربطوا تاني.
@@ -124,7 +146,17 @@ MUTAALIM_BOT_TOKEN='123456:ABC...' bash /tmp/ib.sh
   `assets/ayat_alkursi.jpg` البوت هيبعتها كـ`sendPhoto` لوحدها (بنفس فكرة
   الـ`file_id`)، من غير أي تعديل في الكود.
 
-## ٧) لما يحصل مشكلة
+## ٧) بنك الأسئلة (جاهز، لسه مش موصول)
+
+`content/bank.json` — **٣٠٥ سؤال** من ١٣ مادة، كلهم ٣ اختيارات، **وكلهم ليهم شرح**
+(«الصح: <الإجابة>، <السبب>»). اتحوّلوا من بنك التطبيق (`HighSchoolCurriculumBank`)
+بسكربت `bank_to_json.py`، والشروح اتولدت بـGemini flash-lite واتدققت لغويًا
+بسكربت `bank_explain.py`.
+
+**لسه مش موصول بالبوت** — ده هيبقى أساس «امتحنّي» (المرحلة الجاية). لو حد سأل
+«إيه اللي في البوت دلوقتي؟» الإجابة: مفيش أسئلة لسه.
+
+## ٨) لما يحصل مشكلة
 
 ```bash
 sudo systemctl status mutaalim-bot
