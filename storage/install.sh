@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
 # تثبيت سيرفر متعلم على اللابتوب (Ubuntu) — سطر واحد:
-#   curl -fsSL https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/feature/mahami/storage/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/feature/calls/storage/install.sh | bash
 set -euo pipefail
 
-BRANCH="feature/mahami"
-RAW="https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/${BRANCH}/storage"
+BRANCH="${RAFIQ_BRANCH:-feature/calls}"
+RAW="${RAFIQ_RAW:-https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/${BRANCH}/storage}"
 U="${USER:-$(id -un)}"
 H="${HOME}"
+CHECK_ONLY=0
+if [ "${1:-}" = "--check" ]; then
+  CHECK_ONLY=1
+  H="$(mktemp -d)"
+  echo "== وضع الفحص: هننزل كل الملفات في ${H} ونتأكد منهم من غير أي تثبيت =="
+fi
 BASE="${H}/rafiq-server"
+UNIT_DIR="${UNIT_DIR:-/etc/systemd/system}"
 UNIT_SRC="${BASE}/mutaalim-storage.service"
 BACKUP_UNIT_SRC="${BASE}/mutaalim-storage-backup.service"
 BACKUP_TIMER_SRC="${BASE}/mutaalim-storage-backup.timer"
 SPEED_UNIT_SRC="${BASE}/mutaalim-storage-speedtest.service"
 SPEED_TIMER_SRC="${BASE}/mutaalim-storage-speedtest.timer"
-UNIT_DST="/etc/systemd/system/mutaalim-storage.service"
-BACKUP_UNIT_DST="/etc/systemd/system/mutaalim-storage-backup.service"
-BACKUP_TIMER_DST="/etc/systemd/system/mutaalim-storage-backup.timer"
-SPEED_UNIT_DST="/etc/systemd/system/mutaalim-storage-speedtest.service"
-SPEED_TIMER_DST="/etc/systemd/system/mutaalim-storage-speedtest.timer"
+UNIT_DST="${UNIT_DIR}/mutaalim-storage.service"
+BACKUP_UNIT_DST="${UNIT_DIR}/mutaalim-storage-backup.service"
+BACKUP_TIMER_DST="${UNIT_DIR}/mutaalim-storage-backup.timer"
+SPEED_UNIT_DST="${UNIT_DIR}/mutaalim-storage-speedtest.service"
+SPEED_TIMER_DST="${UNIT_DIR}/mutaalim-storage-speedtest.timer"
 PROJECT_ID="gen-lang-client-0819404609"
 PROJECT_NUMBER="538453565193"
 DATABASE_ID="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d"
@@ -34,14 +41,53 @@ command -v python3 >/dev/null || { echo "python3 مش موجود"; exit 1; }
 python3 -c 'import sqlite3' || { echo "مكتبة sqlite3 مش موجودة في python3"; exit 1; }
 echo "python3: $(python3 -V 2>&1) — sqlite: $(python3 -c 'import sqlite3;print(sqlite3.sqlite_version)')"
 
-echo "3/11 تنزيل الملفات"
-curl -fsSL "${RAW}/server.py" -o "${BASE}/server.py"
-curl -fsSL "${RAW}/mutaalim-storage.service" -o "${UNIT_SRC}"
-curl -fsSL "${RAW}/mutaalim-storage-backup.service" -o "${BACKUP_UNIT_SRC}"
-curl -fsSL "${RAW}/mutaalim-storage-backup.timer" -o "${BACKUP_TIMER_SRC}"
-curl -fsSL "${RAW}/mutaalim-storage-speedtest.service" -o "${SPEED_UNIT_SRC}"
-curl -fsSL "${RAW}/mutaalim-storage-speedtest.timer" -o "${SPEED_TIMER_SRC}"
+# تنزيل ملف واحد مع رسالة واضحة لو فشل (بدل ما السكربت يموت بـ404 مبهم)
+fetch() {
+  local rel="$1" dest="$2" min="${3:-1}" code size
+  code="$(curl -sSL -w '%{http_code}' --retry 2 --retry-delay 2 -o "${dest}" "${RAW}/${rel}" 2>/dev/null || echo 000)"
+  if [ "${code}" != "200" ]; then
+    echo "  ✗ ${rel} → HTTP ${code}"
+    echo "    الرابط: ${RAW}/${rel}"
+    return 1
+  fi
+  size="$(wc -c < "${dest}" | tr -d ' ')"
+  if [ "${size}" -lt "${min}" ]; then
+    echo "  ✗ ${rel} → الملف نزل فاضي (${size} بايت)"
+    return 1
+  fi
+  echo "  ✓ ${rel} (${size} بايت)"
+}
+
+echo "3/11 تنزيل الملفات من فرع ${BRANCH}"
+FAILED=0
+fetch "server.py" "${BASE}/server.py" 5000 || FAILED=1
+fetch "mutaalim-storage.service" "${UNIT_SRC}" 100 || FAILED=1
+fetch "mutaalim-storage-backup.service" "${BACKUP_UNIT_SRC}" 50 || FAILED=1
+fetch "mutaalim-storage-backup.timer" "${BACKUP_TIMER_SRC}" 50 || FAILED=1
+fetch "mutaalim-storage-speedtest.service" "${SPEED_UNIT_SRC}" 50 || FAILED=1
+fetch "mutaalim-storage-speedtest.timer" "${SPEED_TIMER_SRC}" 50 || FAILED=1
+if [ "${FAILED}" -ne 0 ]; then
+  echo "تنزيل الملفات فشل — مش هكمّل عشان ما نسيبش تثبيت ناقص."
+  echo "راجع إن الفرع ${BRANCH} فيه الملفات دي: ${RAW}/"
+  exit 1
+fi
 chmod +x "${BASE}/server.py"
+
+# تدقيق الملفات اللي نزلت
+python3 -c 'import py_compile,sys; py_compile.compile(sys.argv[1], doraise=True)' "${BASE}/server.py" \
+  || { echo "server.py نزل بس مش سليم (مش بيتفسّر)"; exit 1; }
+for unit in "${UNIT_SRC}" "${BACKUP_UNIT_SRC}" "${SPEED_UNIT_SRC}"; do
+  grep -q '^\[Service\]' "${unit}" || { echo "الملف ${unit} مش unit سليم"; exit 1; }
+done
+for timer in "${BACKUP_TIMER_SRC}" "${SPEED_TIMER_SRC}"; do
+  grep -q '^\[Timer\]' "${timer}" || { echo "الملف ${timer} مش timer سليم"; exit 1; }
+done
+echo "  كل الملفات نزلت وسليمة"
+if [ "${CHECK_ONLY}" = "1" ]; then
+  echo "== الفحص نجح: ${RAW} كله 200 والملفات سليمة =="
+  rm -rf "${H}"
+  exit 0
+fi
 
 echo "4/11 إعدادات (config.json) — مش بيتمسح لو موجود"
 if [ ! -f "${BASE}/config.json" ]; then
@@ -133,6 +179,7 @@ sudo systemctl enable --now mutaalim-storage-speedtest.timer
 python3 "${BASE}/server.py" --speedtest || true
 echo "المؤقت: $(systemctl is-active mutaalim-storage-speedtest.timer 2>/dev/null || true)"
 
+echo "بصمة server.py: $(sha256sum "${BASE}/server.py" | cut -c1-12)"
 echo "البيانات:  ${BASE}/data"
 echo "الشات:     ${BASE}/data/chat.db"
 echo "النسخ:     ${BASE}/backups (آخر ٧)"

@@ -7,9 +7,15 @@
 #   curl -fsSL .../install-bot.sh -o /tmp/ib.sh && MUTAALIM_BOT_TOKEN='123:ABC' bash /tmp/ib.sh
 set -euo pipefail
 
-BRANCH="feature/calls"
-RAW="https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/${BRANCH}/storage"
+BRANCH="${RAFIQ_BRANCH:-feature/calls}"
+RAW="${RAFIQ_RAW:-https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/${BRANCH}/storage}"
 U="${USER:-$(id -un)}"
+CHECK_ONLY=0
+if [ "${1:-}" = "--check" ]; then
+  CHECK_ONLY=1
+  HOME="$(mktemp -d)"
+  echo "== وضع الفحص: هننزل كل الملفات في ${HOME} ونتأكد منهم من غير أي تثبيت =="
+fi
 BASE="${HOME}/rafiq-server"
 UNIT_SRC="${BASE}/mutaalim-bot.service"
 UNIT_DST="/etc/systemd/system/mutaalim-bot.service"
@@ -27,16 +33,47 @@ command -v python3 >/dev/null || { echo "python3 مش موجود"; exit 1; }
 python3 -c 'import sqlite3, urllib.request' || { echo "مكتبات python3 الناقصة"; exit 1; }
 echo "python3: $(python3 -V 2>&1)"
 
-echo "3/8 تنزيل ملفات البوت"
-curl -fsSL "${RAW}/bot.py" -o "${BASE}/bot.py"
-curl -fsSL "${RAW}/mutaalim-bot.service" -o "${UNIT_SRC}"
+fetch() {
+  local rel="$1" dest="$2" min="${3:-1}" code size
+  code="$(curl -sSL -w '%{http_code}' --retry 2 --retry-delay 2 -o "${dest}" "${RAW}/${rel}" 2>/dev/null || echo 000)"
+  if [ "${code}" != "200" ]; then
+    echo "  ✗ ${rel} → HTTP ${code}"
+    echo "    الرابط: ${RAW}/${rel}"
+    return 1
+  fi
+  size="$(wc -c < "${dest}" | tr -d ' ')"
+  if [ "${size}" -lt "${min}" ]; then
+    echo "  ✗ ${rel} → الملف نزل فاضي (${size} بايت)"
+    return 1
+  fi
+  echo "  ✓ ${rel} (${size} بايت)"
+}
+
+echo "3/8 تنزيل ملفات البوت من فرع ${BRANCH}"
+FAILED=0
+fetch "bot.py" "${BASE}/bot.py" 10000 || FAILED=1
+fetch "mutaalim-bot.service" "${UNIT_SRC}" 100 || FAILED=1
 for name in alkahf ayat_alkursi muawwidhat; do
-  curl -fsSL "${RAW}/content/${name}.txt" -o "${BASE}/content/${name}.txt"
+  fetch "content/${name}.txt" "${BASE}/content/${name}.txt" 100 || FAILED=1
 done
-curl -fsSL "${RAW}/assets/sura18.pdf" -o "${BASE}/assets/sura18.pdf"
+fetch "assets/sura18.pdf" "${BASE}/assets/sura18.pdf" 100000 || FAILED=1
+if [ "${FAILED}" -ne 0 ]; then
+  echo "تنزيل الملفات فشل — مش هكمّل."
+  echo "راجع إن الفرع ${BRANCH} فيه الملفات دي: ${RAW}/"
+  exit 1
+fi
 chmod +x "${BASE}/bot.py"
+python3 -c 'import py_compile,sys; py_compile.compile(sys.argv[1], doraise=True)' "${BASE}/bot.py" \
+  || { echo "bot.py نزل بس مش سليم (مش بيتفسّر)"; exit 1; }
+grep -q '^\[Service\]' "${UNIT_SRC}" || { echo "mutaalim-bot.service مش unit سليم"; exit 1; }
+head -c 4 "${BASE}/assets/sura18.pdf" | grep -q '%PDF' || { echo "sura18.pdf مش PDF سليم"; exit 1; }
 echo "bot.py: $(wc -l < "${BASE}/bot.py") سطر"
 echo "الكهف:  $(grep -c '﴿' "${BASE}/content/alkahf.txt") آية نص + PDF $(du -h "${BASE}/assets/sura18.pdf" | cut -f1)"
+if [ "${CHECK_ONLY}" = "1" ]; then
+  echo "== الفحص نجح: ${RAW} كله 200 والملفات سليمة =="
+  rm -rf "${HOME}"
+  exit 0
+fi
 
 echo "4/8 توكن البوت"
 if [ -n "${MUTAALIM_BOT_TOKEN:-}" ]; then
