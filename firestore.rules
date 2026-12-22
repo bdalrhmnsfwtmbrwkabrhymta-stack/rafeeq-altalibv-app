@@ -534,9 +534,11 @@ service cloud.firestore {
     // المستخدم بيقدر يقرا مستندات عضويته هو بس (collection group query على members).
     // ---------------------------------------------------------
     match /{path=**}/members/{memberUid} {
-      allow list: if isSignedIn() &&
-                     memberUid == request.auth.uid &&
-                     resource.data.userId == request.auth.uid;
+      // collection-group query: الـ{memberUid} wildcard مش قيمة، فشرط
+      // memberUid == request.auth.uid مستحيل يتحقق من قيود الكويري وFirestore
+      // بيرفض الـlisten كله. الأمان محفوظ: أي كويري على المسار ده لازم يقيّد
+      // userId == auth.uid، فمستحيل يرجع عضوية حد تاني.
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
     // ---------------------------------------------------------
