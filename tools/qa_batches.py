@@ -279,6 +279,12 @@ def app_start():
     time.sleep(4)
 
 
+def hide_keyboard():
+    """يقفل الكيبورد ويستنى الشاشة ترجع لمكانها (من غير ما يخرج من الشاشة)."""
+    sh("adb shell input keyevent 111")
+    time.sleep(0.7)
+
+
 def complete_profile_if_asked():
     """بعد أول دخول بحساب جديد التطبيق بيطلب استكمال بيانات (موبايل + مرحلة)."""
     for _ in range(3):
@@ -287,43 +293,46 @@ def complete_profile_if_asked():
             note("شاشة استكمال البيانات ظهرت — بنكملها")
             # الخانات بترتيب الشاشة: [0] الاسم (فاضي لحسابات الاختبار)، [1] رقم الموبايل.
             # الإيميل مش خانة كتابة، فالـEditTexts اتنين بس.
-            # 888 فشلت هنا لأن الكتابة العربية مش بتوصل بالـadb، فخانة الاسم فضلت فاضية
-            # والمحاولة التانية كتبت الرقم جواها → «يرجى إدخال رقم الموبايل».
-            # دلوقتي: بنستهدف بالترتيب، بنمسح قبل الكتابة، وبنأكد إن القيمة وصلت.
+            # 888: الكتابة العربية مش بتوصل بالـadb فخانة الاسم فضلت فاضية.
+            # 890: الكيبورد الرقمي فضل مفتوح فالنقر التاني وقع على الكيبورد (333 زيادة)
+            #      وزرار «تأكيد والمتابعة» كان مستخبي وراه.
+            # القاعدة دلوقتي: اكتب → اقفل الكيبورد → اقرا الشاشة من جديد → وبعدها انقر.
             values = ["QA Student", "01000000000"]
             filled = 0
             for idx, value in enumerate(values):
                 ok = False
-                for attempt in range(2):
-                    nodes = dump_ui()
-                    fields = [n for n in nodes if "EditText" in n["cls"]]
+                for attempt in range(3):
+                    fields = [n for n in dump_ui() if "EditText" in n["cls"]]
                     if idx >= len(fields):
                         note("خانة %d مش موجودة على الشاشة" % idx)
                         break
-                    f = fields[idx]
-                    if f["text"].strip() == value:
+                    if fields[idx]["text"].strip() == value:
                         ok = True
                         break
-                    sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
-                    time.sleep(0.8)
-                    if f["text"].strip():
-                        sh("adb shell input keyevent 123")
-                        sh("adb shell input keyevent " + " ".join(["67"] * 25))
-                        time.sleep(0.4)
+                    sh("adb shell input tap %d %d" % (fields[idx]["cx"], fields[idx]["cy"]))
+                    time.sleep(0.9)
+                    sh("adb shell input keyevent 123")
+                    sh("adb shell input keyevent " + " ".join(["67"] * 30))
+                    time.sleep(0.4)
                     type_text(value)
-                    time.sleep(0.5)
-                    sh("adb shell input keyevent 111")
-                    time.sleep(0.5)
-                    nodes = dump_ui()
-                    fields = [n for n in nodes if "EditText" in n["cls"]]
+                    time.sleep(0.6)
+                    hide_keyboard()
+                    fields = [n for n in dump_ui() if "EditText" in n["cls"]]
                     if idx < len(fields) and fields[idx]["text"].strip() == value:
                         ok = True
                         break
+                    note("خانة %d: القيمة اللي على الشاشة %r — محاولة تانية" % (idx, fields[idx]["text"] if idx < len(fields) else None))
                 if ok:
                     filled += 1
                 else:
-                    note("خانة %d (%s) ماتعبّتش: %r" % (idx, value))
+                    note("خانة %d (%s) ماتعبّتش" % (idx, value))
             note("خانات اتعبّت: %d" % filled)
+            hide_keyboard()
+            for _try in range(3):
+                if find(dump_ui(), "تأكيد والمتابعة"):
+                    break
+                hide_keyboard()
+                time.sleep(1.0)
             tap_when("تأكيد والمتابعة", timeout=12, wait=4)
             if find(dump_ui(), "استكمال بيانات الحساب"):
                 note("لسه على شاشة استكمال البيانات — محاولة تانية")
