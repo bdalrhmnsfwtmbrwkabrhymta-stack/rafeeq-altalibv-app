@@ -449,7 +449,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     // مفيش بلع للأخطاء: لو السيرفر رفض، المشرف لازم يعرف.
                     android.util.Log.w("Dofaati", "observeJoinRequests failed: ${error.message}")
                     withContext(Dispatchers.Main) {
-                        setBanner("مش قادر أجيب طلبات الانضمام: ${error.message?.take(120) ?: "خطأ غير معروف"}")
+                        setBanner("مش قادر أجيب طلبات الانضمام دلوقتي. اسحب لتحديث أو جرّب تاني.")
                     }
                     emit(emptyList())
                 }

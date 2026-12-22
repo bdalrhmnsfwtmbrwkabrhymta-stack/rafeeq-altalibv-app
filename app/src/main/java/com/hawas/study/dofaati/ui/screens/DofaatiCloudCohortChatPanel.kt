@@ -414,7 +414,9 @@ private fun SignedInCloudCohortChatContent(
                 isJoiningRoom = false
                 isConfirmedMember = repaired
                 if (!repaired) {
-                    streamError = "انت مش عضو في الدفعة دي. اطلب الانضمام بكود الدفعة الأول."
+                    // التحقق ممكن يكون فشل (صلاحيات/شبكة) مش بالضرورة «مش عضو».
+                    streamError = "مش قادر أتأكد من عضويتك في الدفعة دلوقتي. " +
+                        "لو انت مش عضو، اطلب الانضمام بكود الدفعة؛ ولو انت عضو، اسحب لتحديث."
                 }
             }
         }
