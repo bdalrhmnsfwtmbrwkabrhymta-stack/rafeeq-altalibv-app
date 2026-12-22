@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 860 — qa_matrix v2 من الريبو + walk_games + رفع كل ملفات اللوج (2026-12-22 09:54)
+# qa trigger: 861 — qa_batches.py (مصفوفة الدفعات ١٥ بند) + walk_games + qa_matrix v2 (2026-12-22 10:00)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
@@ -301,9 +301,13 @@ jobs:
             set +e
             adb install -r apk/*.apk; echo "::notice::install exit=$?"
             mkdir -p qa-out
-            timeout 2700 python3 -u tools/walk_batches_e2e.py --out qa-out
-            echo "::notice::walk exit=$?"
-            adb logcat -d -v time > qa-out/logcat_walk.txt
+            APK_PATH=$(ls apk/*.apk | head -1) timeout 2400 python3 -u tools/qa_batches.py --out qa-batches --keep-accounts
+            echo "::notice::qa_batches exit=$?"
+            adb logcat -d -v time > qa-out/logcat_batches.txt
+            grep -c "FATAL EXCEPTION" qa-out/logcat_batches.txt | sed 's/^/::notice::FATAL_count=/'
+            grep -a -A6 "FATAL EXCEPTION" qa-out/logcat_batches.txt | head -30 | sed 's/^/::notice::FATAL /'
+            grep -a "DofaatiViewModel" qa-out/logcat_batches.txt | head -5 | sed 's/^/::notice::DOFAATI /'
+            sed -n '1,90p' qa-batches/batches_report.txt | sed 's/^/::notice::QB /' 
             curl -sSL -o walk_games.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/walk_games.py"
             curl -sSL -o walk_dofaati.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/walk_dofaati.py"
             echo "::notice::walk_games lines=$(wc -l < walk_games.py) walk_dofaati lines=$(wc -l < walk_dofaati.py)"
@@ -339,6 +343,9 @@ jobs:
           gh release upload "$TAG" qa-out.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
           gh release upload "$TAG" qa-out/*.png --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" qa-out/*.txt qa-out/*.jsonl --repo "$GITHUB_REPOSITORY" --clobber || true
+          tar -czf qa-batches.tar.gz qa-batches 2>/dev/null || true
+          gh release upload "$TAG" qa-batches.tar.gz --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" qa-batches/*.png qa-batches/*.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name' | wc -l | sed 's/^/::notice::published assets=/' 
 
   qa_appcheck:
