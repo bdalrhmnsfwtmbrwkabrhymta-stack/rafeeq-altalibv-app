@@ -90,6 +90,7 @@ def dump_ui():
                     "text": (n.get("text") or "").strip(),
                     "desc": (n.get("content-desc") or "").strip(),
                     "cls": n.get("class") or "",
+                    "pwd": (n.get("password") or "") == "true",
                     "cx": (x1 + x2) // 2,
                     "cy": (y1 + y2) // 2,
                 })
@@ -283,16 +284,24 @@ def login(email, password):
     wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
     nodes = dump_ui()
     if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
-        f = find(nodes, "اسم المستخدم أو البريد")
+        f = next((n for n in nodes if "EditText" in n["cls"] and not n.get("pwd")), None)
+        if f is None:
+            f = find(nodes, "اسم المستخدم أو البريد")
         if f:
             sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
-            time.sleep(0.7)
+            time.sleep(0.9)
             type_text(email)
+            time.sleep(0.6)
         nodes = dump_ui()
-        f = find(nodes, "كلمة المرور")
+        # خانة الباسورد: خاصية password="true" بالظبط. قبل كده كنا بندوّر على
+        # «كلمة المرور» فبنطابق زرار «نسيت كلمة المرور؟» ونكتب في خانة الإيميل.
+        f = next((n for n in nodes if n.get("pwd")), None)
+        if f is None:
+            edits = [n for n in nodes if "EditText" in n["cls"]]
+            f = edits[1] if len(edits) > 1 else None
         if f:
             sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
-            time.sleep(0.7)
+            time.sleep(0.9)
             type_text(password)
         sh("adb shell input keyevent 111")  # ESC لإخفاء الكيبورد
         time.sleep(0.5)
