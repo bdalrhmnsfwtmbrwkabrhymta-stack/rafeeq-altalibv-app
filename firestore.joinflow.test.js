@@ -178,3 +178,41 @@ test("العضو العادي مش قادر يرقّي حد ولا يشيل حد
   await assertFails(members(studentDb).doc(STUDENT2).update({ role: "SUPERVISOR" }));
   await assertFails(members(studentDb).doc(STUDENT2).delete());
 });
+
+test("إنشاء دفعة بنفس حقول التطبيق (serverTimestamp) مسموح", async () => {
+  const adminDb = testEnv.authenticatedContext(ADMIN).firestore();
+  const { serverTimestamp } = require("firebase/firestore");
+  const ref = adminDb.collection("cohorts").doc("batch_created_by_test");
+  await assertSucceeds(
+    ref.set({
+      cohortId: "batch_created_by_test",
+      title: "دفعة جديدة",
+      educationalStage: "ثانوي",
+      gradeYear: "الصف الثالث الثانوي",
+      creatorUid: ADMIN,
+      code: "12345678",
+      pinnedNotice: "",
+      visibility: "PUBLIC_COHORT",
+      approvalRequired: true,
+      subjectNames: ["الفيزياء"],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+  // العضوية كمشرف بعد إنشاء الدفعة
+  await assertSucceeds(
+    adminDb.collection("cohorts").doc("batch_created_by_test").collection("members").doc(ADMIN).set({
+      userId: ADMIN,
+      cohortId: "batch_created_by_test",
+      displayName: "مستر أحمد",
+      gradeYear: "الصف الثالث الثانوي",
+      role: "SUPERVISOR",
+      joinedAt: serverTimestamp(),
+    })
+  );
+});
+
+test("حساب جديد مش قادر يعدّد كل الدفعات", async () => {
+  const db = testEnv.authenticatedContext(STUDENT3).firestore();
+  await assertFails(db.collection("cohorts").get());
+});

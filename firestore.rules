@@ -559,7 +559,9 @@ service cloud.firestore {
 
     match /cohorts/{cohortId} {
       allow get: if isSignedIn() && isValidId(cohortId) && (existing().visibility == 'PUBLIC_COHORT' || isAdmin());
-      allow list: if isSignedIn();
+      // مفيش تعديد لكل الدفعات: أي حساب جديد مايشوفش دفعات محدش بعتله عليها.
+      // البحث بيمشي على batch_index، والفتح بالمعرّف أو الكود.
+      allow list: if isSignedIn() && isAdmin();
 
       allow create: if isSignedIn() &&
                        isNotBanned() &&
