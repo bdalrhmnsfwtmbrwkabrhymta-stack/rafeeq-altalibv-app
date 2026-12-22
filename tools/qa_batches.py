@@ -313,10 +313,14 @@ def logout():
 
 
 def open_batches():
-    if not tap_when("دفعاتي", timeout=25, optional=True):
-        tap_when("المزيد", "القائمة", timeout=10, optional=True)
-        tap_when("دفعاتي", timeout=15, optional=True)
-    return wait_for("اعمل دفعة", "ادخل بكود", "دفعاتك", timeout=35) is not None
+    """يفتح قسم «دفعات» من الشريط السفلي. الاسم الظاهر على الشريط هو «دفعات» مش «دفعاتي»."""
+    if not tap_when("دفعات", exact=True, timeout=20, optional=True):
+        tap_when("دفعاتي", timeout=8, optional=True)
+    hub = wait_for("اعمل دفعة", "ادخل بكود", "دفعاتك", timeout=40)
+    if not hub:
+        note("قسم دفعات مفتحش — نص الشاشة: %s" % screen_texts()[:300])
+        return False
+    return True
 
 
 def create_batch(name):
@@ -403,6 +407,10 @@ def main():
             shot("login_A")
             ok_hub = open_batches()
             shot("hub_A")
+            if not ok_hub:
+                note("وقفت: مش قادر أوصل قسم «دفعات» — باقي البنود مش هتتحسب")
+                record(1, "الوصول لقسم دفعات", "FAIL", "نص الشاشة: %s" % screen_texts()[:200])
+                return 3
             code, txt = create_batch(batch_name)
             shot("batch_created")
             record(1, "إنشاء دفعة (المشرف)", "تم إنشاء" in txt or code != "", "code=%s" % code)
