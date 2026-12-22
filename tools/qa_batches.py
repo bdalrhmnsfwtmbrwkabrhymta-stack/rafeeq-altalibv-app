@@ -382,6 +382,28 @@ def main():
             record(1, "إنشاء دفعة (المشرف)", "تم إنشاء" in txt or code != "", "code=%s" % code)
             record(2, "كود الدفعة ظاهر", bool(code), "code=%s" % code)
 
+        # ١ب: إنشاء دفعة بصورة (القاعدة بترفض imageBase64 أكبر من ٧٠٠,٠٠٠ حرف)
+        with item("1b", "إنشاء دفعة بصورة"):
+            sh("adb logcat -c")
+            img_ok = tap_text("صورة الدفعة", "صورة", "إضافة صورة", optional=True, wait=3)
+            if img_ok:
+                tap_text("المعرض", "الصور", "Gallery", optional=True, wait=3)
+                nodes = dump_ui()
+                cand = [n for n in nodes if n["cx"] > 0 and n["cy"] > 200 and not n["text"]]
+                if cand:
+                    sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
+                    time.sleep(2)
+                tap_text("قص", "تم", "موافق", optional=True, wait=3)
+            tap_text("إنشاء", "اعمل", "تأكيد", "حفظ", wait=5)
+            txt = screen_texts()
+            shot("batch_with_image")
+            rc, log, _ = sh("adb logcat -d -s DofaatiCloud | grep -a 'imageBase64Len' | tail -1")
+            m = re.search(r"imageBase64Len=(\d+)", log or "")
+            img_len = int(m.group(1)) if m else -1
+            record("1b", "إنشاء دفعة بصورة (تحت حد ٧٠٠ ألف)",
+                   ("تم إنشاء" in txt) and (img_len == -1 or img_len <= 650000),
+                   "imageBase64Len=%s / %s" % (img_len, log.strip()[:120]))
+
         # ١٤: كود غلط لازم يرجع خطأ حقيقي (مش «طلبك وصل»)
         with item(14, "فشل صامت في مسار الانضمام"):
             logout()
