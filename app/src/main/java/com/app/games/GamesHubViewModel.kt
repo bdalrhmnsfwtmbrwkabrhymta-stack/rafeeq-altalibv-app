@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class GamesHubUiState(
     val selectedGrade: HighSchoolGrade = HighSchoolGrade.GRADE_3,
@@ -532,6 +533,11 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
      * توليد الـAI بيشتغل في الخلفية بعد كده وبيخزّن ناتجه في الكاش للمرحلة الجاية —
      * فمفيش أي مسار ممكن يوقف الشاشة أو يعلّقها.
      */
+    private companion object {
+        /** أقصى انتظار لتوليد أسئلة الجولة قبل ما نرجع للبنك الجاهز. */
+        const val AI_DECK_TIMEOUT_MS = 20_000L
+    }
+
     fun startUnitStage(unitId: String, stageIndex: Int) {
         val unit = curriculumRepository.unitById(unitId)
         if (unit == null) {
@@ -540,87 +546,69 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             return
         }
         val kind = StageKind.forIndex(stageIndex)
-        val immediateDeck = runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
-        val questions = CurriculumGameBridge.toGameQuestions(immediateDeck?.items.orEmpty(), unit, kind)
-        android.util.Log.i(
-            "GamesQuestions",
-            "startUnitStage فوري unit=${unit.unitId} stage=$stageIndex items=${questions.size}"
-        )
-        if (questions.size < 3) {
-            // المخزون قليل؟ منقفش اللاعب: نطلب توليد فعلي من الذكاء الاصطناعي ونستخدمه.
-            _uiState.update {
-                it.copy(
-                    isGeneratingQuestions = true,
-                    statusBannerMessage = "بنجهّز أسئلة الوحدة من الذكاء الاصطناعي…"
-                )
-            }
-            viewModelScope.launch(Dispatchers.IO) {
-                val aiDeck = runCatching { questionService.deckFor(unit, kind) }.getOrNull()
-                val aiQuestions = CurriculumGameBridge.toGameQuestions(aiDeck?.items.orEmpty(), unit, kind)
-                android.util.Log.i(
-                    "GamesQuestions",
-                    "startUnitStage AI unit=${unit.unitId} stage=$stageIndex source=${aiDeck?.source} items=${aiQuestions.size}"
-                )
-                withContext(Dispatchers.Main) {
-                    if (aiQuestions.size < 3) {
-                        _uiState.update {
-                            it.copy(
-                                isGeneratingQuestions = false,
-                                statusBannerMessage = aiDeck?.message?.takeIf { m -> m.isNotBlank() }
-                                    ?: immediateDeck?.message
-                                    ?: "الأسئلة مش جاهزة دلوقتي — التوليد رجع فاضي. جرّب تاني أو العب وضع الاختبار العادي."
-                            )
-                        }
-                        return@withContext
-                    }
-                    _uiState.update {
-                        it.copy(
-                            isGeneratingQuestions = false,
-                            unitId = unitId,
-                            unitTitle = unit.title,
-                            unitSubjectTitle = unit.subjectTitle,
-                            unitGradeTitle = unit.gradeTitle,
-                            stageIndex = stageIndex,
-                            unitPathVisible = false,
-                            questionSourceNote = "أسئلة مولّدة بالذكاء الاصطناعي للوحدة دي.",
-                            activeRunStageNumber = stageIndex,
-                            activeRunSessionId = it.activeRunSessionId + 1,
-                            activeRunQuestions = aiQuestions,
-                            activeRunFromUnit = true
-                        )
-                    }
-                }
-            }
-            return
-        }
+
+        // التوليد بالذكاء الاصطناعي هو المصدر الأساسي لكل جولة.
+        // البنك الأوفلاين بقى بديل معلن: بنستخدمه بس لو التوليد فشل أو رجع أقل من ٣ أسئلة،
+        // وبنقول للمستخدم صريح إن الأسئلة من البنك.
         _uiState.update {
             it.copy(
-                isGeneratingQuestions = false,
-                unitId = unitId,
-                unitTitle = unit.title,
-                unitSubjectTitle = unit.subjectTitle,
-                unitGradeTitle = unit.gradeTitle,
-                stageIndex = stageIndex,
-                unitPathVisible = false,
-                questionSourceNote = immediateDeck?.message?.takeIf { it.isNotBlank() },
-                activeRunStageNumber = stageIndex,
-                activeRunSessionId = it.activeRunSessionId + 1,
-                activeRunQuestions = questions,
-                activeRunFromUnit = true
+                isGeneratingQuestions = true,
+                statusBannerMessage = "بنجهّز أسئلة جديدة للوحدة من الذكاء الاصطناعي…"
             )
         }
-        // الخلفية: نولّد أسئلة AI وندققها ونخزّنها — نستخدمها في الجولة الجاية لو خلصت في وقتها
-        viewModelScope.launch(Dispatchers.IO) {
-            runCatching {
-                val aiDeck = questionService.deckFor(unit, kind)
-                if (aiDeck.source != UnitQuestionService.Source.OFFLINE && aiDeck.items.size >= 3) {
-                    android.util.Log.i(
-                        "GamesQuestions",
-                        "deck جاهز في الخلفية unit=${unit.unitId} stage=$stageIndex source=${aiDeck.source} items=${aiDeck.items.size}"
+        viewModelScope.launch {
+            val aiDeck = withContext(Dispatchers.IO) {
+                withTimeoutOrNull(AI_DECK_TIMEOUT_MS) {
+                    runCatching { questionService.deckFor(unit, kind) }.getOrNull()
+                }
+            }
+            val aiQuestions = CurriculumGameBridge.toGameQuestions(aiDeck?.items.orEmpty(), unit, kind)
+            val useAi = aiQuestions.size >= 3
+
+            val bankDeck = if (useAi) null else runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
+            val bankQuestions = CurriculumGameBridge.toGameQuestions(bankDeck?.items.orEmpty(), unit, kind)
+
+            val questions = if (useAi) aiQuestions else bankQuestions
+            android.util.Log.i(
+                "GamesQuestions",
+                "startUnitStage المصدر=${if (useAi) "AI" else "BANK"} unit=${unit.unitId} stage=$stageIndex " +
+                    "items=${questions.size} aiItems=${aiQuestions.size} bankItems=${bankQuestions.size} " +
+                    "aiSource=${aiDeck?.source} bankNote=${bankDeck?.message.orEmpty().take(80)}"
+            )
+
+            if (questions.size < 3) {
+                _uiState.update {
+                    it.copy(
+                        isGeneratingQuestions = false,
+                        statusBannerMessage = aiDeck?.message?.takeIf { m -> m.isNotBlank() }
+                            ?: bankDeck?.message?.takeIf { m -> m.isNotBlank() }
+                            ?: "الأسئلة مش جاهزة دلوقتي — التوليد والبنك رجعوا فاضيين. جرّب تاني أو العب وضع الاختبار العادي."
                     )
                 }
-            }.onFailure {
-                android.util.Log.w("GamesQuestions", "توليد الخلفية فشل: ${it.message}")
+                return@launch
+            }
+
+            val sourceNote = if (useAi) {
+                "أسئلة مولّدة بالذكاء الاصطناعي للوحدة دي."
+            } else {
+                "الأسئلة دي من البنك الجاهز — التوليد بالذكاء الاصطناعي مش متاح دلوقتي."
+            }
+            _uiState.update {
+                it.copy(
+                    isGeneratingQuestions = false,
+                    unitId = unitId,
+                    unitTitle = unit.title,
+                    unitSubjectTitle = unit.subjectTitle,
+                    unitGradeTitle = unit.gradeTitle,
+                    stageIndex = stageIndex,
+                    unitPathVisible = false,
+                    questionSourceNote = sourceNote,
+                    statusBannerMessage = sourceNote,
+                    activeRunStageNumber = stageIndex,
+                    activeRunSessionId = it.activeRunSessionId + 1,
+                    activeRunQuestions = questions,
+                    activeRunFromUnit = true
+                )
             }
         }
     }

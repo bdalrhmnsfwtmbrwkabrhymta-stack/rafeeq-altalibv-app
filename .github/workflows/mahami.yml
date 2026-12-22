@@ -55,6 +55,12 @@ jobs:
           exit 0
       - name: Build the sideload release
         run: gradle :app:assembleRelease --stacktrace --no-daemon
+      - name: Grade coverage matrix (unit test)
+        continue-on-error: true
+        run: |
+          gradle :app:testDebugUnitTest --tests '*GradeCoverageMatrixTest*' --no-daemon -q 2>&1 | tee /tmp/coverage.log || true
+          grep -a "GRADE COVERAGE MATRIX\|gradesWithContent\|^[A-Z_0-9]*\s" /tmp/coverage.log | head -80 | sed "s/^/::notice::COV /" || true
+          find app/build/test-results -name "*.xml" -path "*Coverage*" -exec grep -ao "GRADE COVERAGE MATRIX.*" {} \; 2>/dev/null | head -5 || true
       - name: Stage and verify the draft download
         env:
           GH_TOKEN: ${{ github.token }}
