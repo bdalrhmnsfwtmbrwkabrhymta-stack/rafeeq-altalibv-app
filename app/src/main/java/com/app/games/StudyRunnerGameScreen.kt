@@ -1195,8 +1195,9 @@ fun StudyRunnerGameScreen(
                     )
                 }
 
-                // 2E. Draw 3 Stage-Specific 3D Architectural Answer Gates (Only during QUESTION_APPROACH!)
-                if (runPhase == RunPhase.QUESTION_APPROACH && gateZ in 0.04f..1.03f) {
+                // 2E. البوابات الـ3D القديمة (الشرايط الزرقا عند الأفق) اتشالت:
+                // الاختيارات بقت في لوحات الإجابة فوق، فمفيش حاجة مكررة أو مقصوصة.
+                if (false && runPhase == RunPhase.QUESTION_APPROACH && gateZ in 0.04f..1.03f) {
                     val gy = projectY(gateZ)
                     val hw = halfWidthAt(gateZ)
                     val gateW = (hw * 2f) / 3f * 0.90f
@@ -1636,9 +1637,9 @@ fun StudyRunnerGameScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(start = 10.dp, end = 10.dp, bottom = 132.dp)
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(start = 8.dp, end = 8.dp, top = 168.dp)
                             .testTag("gate_answer_boards"),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Bottom
@@ -1663,7 +1664,7 @@ fun StudyRunnerGameScreen(
                                 shadowElevation = if (isMyLane) 10.dp else 4.dp,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 74.dp)
+                                    .heightIn(min = 96.dp)
                                     .testTag("gate_answer_board_$laneIdx")
                             ) {
                                 Column(
@@ -1685,12 +1686,12 @@ fun StudyRunnerGameScreen(
                                     Text(
                                         text = optionText.ifBlank { "—" },
                                         color = Color.White,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = if (isMyLane) FontWeight.ExtraBold else FontWeight.SemiBold,
                                         textAlign = TextAlign.Center,
-                                        lineHeight = 17.sp,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis,
+                                        lineHeight = 19.sp,
+                                        maxLines = 4,
+                                        overflow = TextOverflow.Visible,
                                         style = androidx.compose.ui.text.TextStyle(
                                             textDirection = if (optionText.any { it in 'a'..'z' || it in 'A'..'Z' })
                                                 androidx.compose.ui.text.style.TextDirection.Ltr
