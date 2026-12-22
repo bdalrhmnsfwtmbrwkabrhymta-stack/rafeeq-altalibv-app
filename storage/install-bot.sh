@@ -20,7 +20,7 @@ echo "المستخدم: ${U}"
 echo "المسار:   ${BASE}"
 
 echo "1/8 تجهيز المجلدات"
-mkdir -p "${BASE}/content"
+mkdir -p "${BASE}/content" "${BASE}/assets"
 
 echo "2/8 التأكد من python3"
 command -v python3 >/dev/null || { echo "python3 مش موجود"; exit 1; }
@@ -33,9 +33,10 @@ curl -fsSL "${RAW}/mutaalim-bot.service" -o "${UNIT_SRC}"
 for name in alkahf ayat_alkursi muawwidhat; do
   curl -fsSL "${RAW}/content/${name}.txt" -o "${BASE}/content/${name}.txt"
 done
+curl -fsSL "${RAW}/assets/sura18.pdf" -o "${BASE}/assets/sura18.pdf"
 chmod +x "${BASE}/bot.py"
 echo "bot.py: $(wc -l < "${BASE}/bot.py") سطر"
-echo "الكهف:  $(grep -c '﴿' "${BASE}/content/alkahf.txt") آية"
+echo "الكهف:  $(grep -c '﴿' "${BASE}/content/alkahf.txt") آية نص + PDF $(du -h "${BASE}/assets/sura18.pdf" | cut -f1)"
 
 echo "4/8 توكن البوت"
 if [ -n "${MUTAALIM_BOT_TOKEN:-}" ]; then
@@ -115,5 +116,5 @@ sudo journalctl -u mutaalim-bot -n 8 --no-pager || true
 
 echo
 echo "البوت شغال. افتح تليجرام وابعت /start لـ @motaaalim_helper_bot."
-echo "ملفات:  ${BASE}/bot.py  ${BASE}/bot.db  ${BASE}/content/  ${BASE}/bot.log"
+echo "ملفات:  ${BASE}/bot.py  ${BASE}/bot.db  ${BASE}/content/  ${BASE}/assets/  ${BASE}/bot.log"
 echo "أوامر:  sudo systemctl restart mutaalim-bot   |   sudo journalctl -u mutaalim-bot -f"

@@ -4,7 +4,7 @@
 مذاكرة على مواعيده. مكتوب بـ Python stdlib بس (من غير أي pip package) وبيكلّم
 تليجرام و سيرفر التخزين مباشرة.
 
-الملفات: `bot.py` — `mutaalim-bot.service` — `install-bot.sh` — `content/*.txt`
+الملفات: `bot.py` — `mutaalim-bot.service` — `install-bot.sh` — `content/*.txt` — `assets/sura18.pdf`
 
 ---
 
@@ -53,7 +53,7 @@ MUTAALIM_BOT_TOKEN='123456:ABC...' bash /tmp/ib.sh
 | ١٢:٣٠ | صلاة على النبي ﷺ |
 | ١٧:٠٠ | أذكار المساء |
 | ١٨:٠٠ | صلاة على النبي ﷺ |
-| ٠٨:٠٠ الجمعة | جمعة مباركة + آية الكرسي + سورة الكهف كاملة |
+| ٠٨:٠٠ الجمعة | جمعة مباركة + آية الكرسي + سورة الكهف PDF (١١ صفحة) |
 | معاد الجلسة | تذكير بزرارين: «ذاكرت ✅» و «بعد شوية ⏰» |
 
 كل واحدة بتتبعت **مرة واحدة في اليوم** لكل شات.
@@ -106,17 +106,23 @@ MUTAALIM_BOT_TOKEN='123456:ABC...' bash /tmp/ib.sh
 ~/rafiq-server/content/ayat_alkursi.txt
 ~/rafiq-server/content/muawwidhat.txt
 ~/rafiq-server/telegram.token       التوكن (600)
-~/rafiq-server/bot.db               chats, daily, nags, kv
+~/rafiq-server/assets/sura18.pdf    سورة الكهف PDF (١ ميجا، ١١ صفحة)
+~/rafiq-server/bot.db               chats, daily, nags, kv (فيه file_id المحفوظ)
 ~/rafiq-server/bot.log              اللوج (٢ ميجا × ٢)
 ```
 
 `bot.db` بيتبني لوحده أول تشغيل. مسحه = الطلاب لازم يربطوا تاني.
 
-## ٦) الصور
+## ٦) الملفات المرفوعة (الكهف + آية الكرسي)
 
-الكهف وآية الكرسي دلوقتي **نص** من `content/`. لو الصور جاهزة، تحطها في
-`~/rafiq-server/content/` بأسماء `alkahf.jpg` / `ayat_alkursi.jpg` وتتظبط
-`send_friday` عشان تبعت `sendPhoto` الأول وبعدها النص. (مستني الصور.)
+- **سورة الكهف**: `assets/sura18.pdf` — بتتبعت يوم الجمعة كـ`sendDocument`
+  (١ ميجا، ١١ صفحة A4). أول مرة البوت بيرفع الملف، وبعد كده بيحفظ
+  `file_id` في `bot.db` ويبعته بيه على طول من غير رفع تاني (أسرع وأخف).
+  لو الملف اتغيّر (الحجم أو التاريخ)، البوت بيرفعه من جديد لوحده.
+  لو الملف مش موجود، بيرجع يبعت النص من `content/alkahf.txt`.
+- **آية الكرسي**: دلوقتي نص من `content/ayat_alkursi.txt`. أول ما تحط صورة
+  `assets/ayat_alkursi.jpg` البوت هيبعتها كـ`sendPhoto` لوحدها (بنفس فكرة
+  الـ`file_id`)، من غير أي تعديل في الكود.
 
 ## ٧) لما يحصل مشكلة
 

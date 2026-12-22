@@ -1247,6 +1247,16 @@ class Handler(BaseHTTPRequestHandler):
                 }
             human_json(self, payload)
             return
+        # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
+        if path in ("/link/lookup", "/schedule") and self._internal_ok():
+            self.uid = None
+            self.id_token = None
+            self.claims = None
+            if path == "/link/lookup":
+                self.handle_link_lookup(query)
+            else:
+                self.handle_schedule_get(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -1482,6 +1492,12 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
+        if path == "/link/claim" and self._internal_ok():
+            self.uid = None
+            self.id_token = None
+            self.claims = None
+            self.handle_link_claim(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return

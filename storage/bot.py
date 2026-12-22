@@ -43,6 +43,7 @@ SECRET_FILE = os.environ.get("RAFIQ_INTERNAL_SECRET_FILE") or os.path.join(BASE_
 DB_FILE = os.environ.get("RAFIQ_BOT_DB") or os.path.join(BASE_DIR, "bot.db")
 LOG_FILE = os.environ.get("RAFIQ_BOT_LOG") or os.path.join(BASE_DIR, "bot.log")
 CONTENT_DIR = os.environ.get("RAFIQ_BOT_CONTENT") or os.path.join(HERE, "content")
+ASSETS_DIR = os.environ.get("RAFIQ_BOT_ASSETS") or os.path.join(HERE, "assets")
 SERVER = os.environ.get("RAFIQ_SERVER", "http://127.0.0.1:8088").rstrip("/")
 API_BASE = os.environ.get("RAFIQ_TELEGRAM_API", "https://api.telegram.org")
 POLL_TIMEOUT = 25
@@ -312,6 +313,73 @@ def send_long(chat_id, text, chunk=3800):
             time.sleep(1.1)
 
 
+def _multipart(fields, file_field, file_path):
+    boundary = "----mutaalim" + os.urandom(10).hex()
+    chunks = []
+    for key, value in fields.items():
+        chunks.append(("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+                       % (boundary, key, value)).encode("utf-8"))
+    name = os.path.basename(file_path)
+    kind = "image/jpeg" if name.lower().endswith((".jpg", ".jpeg")) else "application/pdf"
+    chunks.append(("--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\n"
+                   "Content-Type: %s\r\n\r\n" % (boundary, file_field, name, kind)).encode("utf-8"))
+    with open(file_path, "rb") as handle:
+        chunks.append(handle.read())
+    chunks.append(("\r\n--%s--\r\n" % boundary).encode("utf-8"))
+    return b"".join(chunks), "multipart/form-data; boundary=" + boundary
+
+
+def tg_upload(method, chat_id, file_path, field="document", caption=""):
+    """رفع ملف لتليجرام (multipart) — sendDocument/sendPhoto."""
+    if not TOKEN:
+        LOG.warning("التوكن مش موجود — مش هرفع %s", file_path)
+        return None
+    fields = {"chat_id": str(chat_id)}
+    if caption:
+        fields["caption"] = caption[:1000]
+    body, content_type = _multipart(fields, field, file_path)
+    url = "%s/bot%s/%s" % (API_BASE, TOKEN, method)
+    request = urllib.request.Request(url, data=body, headers={"Content-Type": content_type},
+                                     method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=180) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        if not data.get("ok"):
+            LOG.warning("تليجرام رفض رفع %s: %s", file_path, data.get("description"))
+            return None
+        return data.get("result")
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("رفع %s فشل: %s", file_path, error)
+        return None
+
+
+def send_file(chat_id, file_path, caption="", cache_key=None, photo=False):
+    """بيبعت ملف، وبيحفظ file_id بعد أول مرة عشان ما نرفعوش تاني."""
+    method = "sendPhoto" if photo else "sendDocument"
+    field = "photo" if photo else "document"
+    stamp = "%s:%s" % (os.path.getsize(file_path), int(os.path.getmtime(file_path))) \
+        if os.path.exists(file_path) else ""
+    if cache_key and stamp:
+        cached = kv_get("file_id:%s" % cache_key)
+        if cached and kv_get("file_stamp:%s" % cache_key) == stamp:
+            result = tg(method, chat_id=chat_id, **{field: cached, "caption": caption[:1000]})
+            if result:
+                LOG.info("اتبعت %s بالـfile_id المحفوظ", cache_key)
+                return result
+            LOG.warning("file_id المحفوظ مش شغال لـ%s — هرفع من جديد", cache_key)
+    if not stamp:
+        LOG.warning("الملف مش موجود: %s", file_path)
+        return None
+    result = tg_upload(method, chat_id, file_path, field=field, caption=caption)
+    if result and cache_key:
+        file_id = (result.get(field) or {}).get("file_id")
+        if file_id:
+            kv_set("file_id:%s" % cache_key, file_id)
+            kv_set("file_stamp:%s" % cache_key, stamp)
+            LOG.info("file_id جديد لـ%s: %s", cache_key, file_id)
+    return result
+
+
 # ---------------- سيرفر متعلم ----------------
 def server_call(method, path, body=None):
     if not SECRET:
@@ -509,9 +577,18 @@ def show_schedule(chat_id, row):
 def send_friday(chat_id):
     send(chat_id, FRIDAY_INTRO)
     time.sleep(0.5)
-    send(chat_id, content("ayat_alkursi.txt"))
+    kursi_image = os.path.join(ASSETS_DIR, "ayat_alkursi.jpg")
+    if os.path.exists(kursi_image):
+        send_file(chat_id, kursi_image, caption="آية الكرسي", cache_key="ayat_alkursi_img", photo=True)
+    else:
+        send(chat_id, content("ayat_alkursi.txt"))
     time.sleep(0.5)
-    send_long(chat_id, content("alkahf.txt"))
+    sura_pdf = os.path.join(ASSETS_DIR, "sura18.pdf")
+    if os.path.exists(sura_pdf):
+        send_file(chat_id, sura_pdf, caption="سورة الكهف — اقرأها بهدوء ☕",
+                  cache_key="sura18_pdf")
+    else:
+        send_long(chat_id, content("alkahf.txt"))
 
 
 def handle_update(update):

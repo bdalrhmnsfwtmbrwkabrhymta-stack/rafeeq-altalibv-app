@@ -89,7 +89,13 @@ def fake_tg(method, **params):
     return {"message_id": len(sent)}
 
 
+def fake_upload(method, chat_id, file_path, field="document", caption=""):
+    sent.append((method, {"chat_id": chat_id, field: file_path, "caption": caption}))
+    return {"message_id": len(sent), field: {"file_id": "FILEID-" + os.path.basename(file_path).upper()}}
+
+
 bot.tg = fake_tg
+bot.tg_upload = fake_upload
 bot.server_call = fake_server
 bot.TOKEN = "testtoken"
 bot.SECRET = "testsecret"
@@ -229,12 +235,31 @@ def main():
     set_clock("2026-12-25 08:00")   # الجمعة
     bot.tick()
     check("24) رسالة الجمعة اتبعتت", any("جمعة مباركة" in t for t in texts()))
-    check("25) الكهف اتبعت على أجزاء", sum(1 for t in texts() if "سُورَةُ" in t or "﴿" in t) >= 2,
-          sum(1 for t in texts() if "﴿" in t))
+    docs = [p.get("document") for m, p in sent if m == "sendDocument" and p.get("chat_id") == 500]
+    check("25) الكهف اتبعت PDF", len(docs) == 1 and str(docs[0]).endswith("sura18.pdf"), docs)
+    check("25b) الـfile_id اتخزن بعد أول إرسال",
+          bot.kv_get("file_id:sura18_pdf") == "FILEID-SURA18.PDF", bot.kv_get("file_id:sura18_pdf"))
     clear()
     set_clock("2026-12-25 08:30")
     bot.tick()
     check("26) الجمعة مش بتتكرر نفس اليوم", not any("جمعة مباركة" in t for t in texts()))
+
+    # الجمعة اللي بعدها: لازم يبعت بالـfile_id المحفوظ من غير رفع تاني
+    clear()
+    set_clock("2027-01-01 08:00")   # الجمعة الجاية
+    bot.tick()
+    docs = [p.get("document") for m, p in sent if m == "sendDocument" and p.get("chat_id") == 500]
+    check("26b) الجمعة الجاية بالـfile_id من غير رفع",
+          docs == ["FILEID-SURA18.PDF"], docs)
+
+    # لو الـPDF مش موجود: يرجع للنص
+    clear()
+    bot.ASSETS_DIR = os.path.join(ROOT, "مفيش-أصول")
+    set_clock("2027-01-08 08:00")
+    bot.tick()
+    check("26c) لو الـPDF مش موجود بيرجع لنص الكهف",
+          any("﴿" in t for t in texts()) and not any(m == "sendDocument" for m, _p in sent))
+    bot.ASSETS_DIR = "/workspace/storage/assets"
 
     # ١٤) شات مش متكلم في جروب
     clear()
