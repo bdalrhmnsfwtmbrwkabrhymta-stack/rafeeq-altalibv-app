@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '859'
+      MUTAALIM_VERSION_CODE: '860'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -81,13 +81,29 @@ jobs:
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
             --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 | قسم مهام + الشنطة' \
             --notes 'Temporary sideload build for the tasks section. Not a production or Play Store release.'
+      - name: Publish the release (not a draft)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1"
+          for i in 1 2 3 4 5; do
+            if gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false; then
+              echo "::notice::RELEASE PUBLISHED $TAG"
+              exit 0
+            fi
+            echo "محاولة النشر $i فشلت — إعادة بعد ١٠ ثواني"
+            sleep 10
+          done
+          echo "::error::فشل نشر الـrelease $TAG — لسه draft"
+          exit 1
 
   visual:
     if: github.ref == 'refs/heads/feature/mahami'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '859'
+      MUTAALIM_VERSION_CODE: '860'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -100,13 +116,6 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - run: gradle :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon
-      - name: Publish the release (not a draft)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release edit "mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1" \
-            --repo "$GITHUB_REPOSITORY" --draft=false || true
-
       - name: Build the on-device test APK
         run: |
           set +e
