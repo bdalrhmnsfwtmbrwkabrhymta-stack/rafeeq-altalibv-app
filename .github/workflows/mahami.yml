@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '874'
+      MUTAALIM_VERSION_CODE: '875'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '874'
+      MUTAALIM_VERSION_CODE: '875'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -175,6 +175,13 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             mkdir -p qa-batches || true
             APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 1500 python3 tools/qa_batches.py --out qa-batches || true
+            # مشي الألعاب (نفس البيلد): مركز الألعاب ← مسار الوحدة ← مرحلة بالاستنزاف ٧٥ ثانية
+            adb install -r app/build/outputs/apk/debug/app-debug.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            mkdir -p games-out || true
+            timeout 900 python3 tools/walk_games.py --out games-out --play-seconds 75 || true
+            tail -45 games-out/walk_games.log 2>/dev/null | sed "s/^/::notice::GAMES /" || true
+            ls games-out/*.png 2>/dev/null | wc -l | sed "s/^/::notice::GAMESPNG=/" || true
             echo "=== BATCH TABLE ==="
             tail -60 qa-batches/batches_report.txt 2>/dev/null | sed "s/^/::notice::BATCH /" || true
             echo "=== RESTORE LOG ==="
@@ -192,11 +199,15 @@ jobs:
           if [ -d walk-mahami-output ]; then COUNT=$(ls walk-mahami-output/*.png 2>/dev/null | wc -l); fi
           echo "png count: $COUNT"
           if [ "$COUNT" -eq 0 ]; then echo "no screenshots, uploading logs only"; fi
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
-            --title "مهام ${MUTAALIM_VERSION_CODE} | صور من الجهاز" \
-            --notes 'Screenshots from the emulator walk of the tasks section.' \
-            || echo "release exists"
-          if [ "$COUNT" -gt 0 ]; then gh release upload "$TAG" walk-mahami-output/*.png --repo "$GITHUB_REPOSITORY" --clobber; fi
+          if [ "$COUNT" -gt 0 ]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "مهام ${MUTAALIM_VERSION_CODE} | صور من الجهاز" \
+              --notes 'Screenshots from the emulator walk of the tasks section.' \
+              || echo "release exists"
+            gh release upload "$TAG" walk-mahami-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            echo "مفيش مشي عام في التشغيل ده — مش بننشئ تاج صور فاضي"
+          fi
           gh release upload "$TAG" walk-mahami-output/walk_mahami.log --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/instr_report.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
@@ -204,12 +215,33 @@ jobs:
           gh release upload "$TAG" walk-mahami-output/task_alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/task_alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           if [ -d qa-batches ]; then
+            # تشغيل أخضر من غير صورة = تشغيل كاذب: بنفشّل الخطوة لو مجلد الصور فاضي.
+            SHOTS=$(find qa-batches -name '*.png' | wc -l)
+            echo "batches png count: $SHOTS"
+            if [ "$SHOTS" -eq 0 ]; then
+              echo "::error::مفيش ولا صورة في qa-batches — المصفوفة مشغّلتش أو وقعت قبل أول لقطة"
+              exit 1
+            fi
             BTAG="batches-qa-${MUTAALIM_VERSION_CODE}-r1"
             gh release create "$BTAG" --repo "$GITHUB_REPOSITORY" \
               --title "Batches QA ${MUTAALIM_VERSION_CODE}" \
               --notes 'Batches matrix (15 items) with two accounts: screenshots + PASS/FAIL report.' \
               || echo "batches release exists"
             find qa-batches -type f -size -20M | head -150 | xargs -r gh release upload "$BTAG" --repo "$GITHUB_REPOSITORY" --clobber || true
+          fi
+          if [ -d games-out ]; then
+            GSHOTS=$(find games-out -name '*.png' | wc -l)
+            echo "games png count: $GSHOTS"
+            if [ "$GSHOTS" -eq 0 ]; then
+              echo "::error::مفيش ولا صورة في games-out — مشي الألعاب مشغّلش"
+              exit 1
+            fi
+            GTAG="games-qa-${MUTAALIM_VERSION_CODE}-r1"
+            gh release create "$GTAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Games QA ${MUTAALIM_VERSION_CODE}" \
+              --notes 'Games walk: hub, unit path, stage (track+sky), result screen after 75s drain.' \
+              || echo "games release exists"
+            find games-out -type f -size -20M | head -80 | xargs -r gh release upload "$GTAG" --repo "$GITHUB_REPOSITORY" --clobber || true
           fi
           if [ -d qa-out ]; then
             QA_TAG="qa-matrix-${MUTAALIM_VERSION_CODE}-r1"

@@ -1652,14 +1652,15 @@ fun StudyRunnerGameScreen(
                         for (laneIdx in 0..2) {
                             val optionText = cleanQuestionText(activeGateQuestion.options.getOrElse(laneIdx) { "" })
                             val isMyLane = laneIdx == currentLane
+                            // اللوحة اللي اللاعب واقف قصادها مالهاش لون «مختار»:
+                            // اللون الأزرق كان بيخلي اللوحة التالتة تبان محددة على طول.
                             val boardColor = when {
                                 isMyLane && isBossGateActive -> Color(0xFFF59E0B)
-                                isMyLane -> Color(0xFF2563EB)
                                 else -> Color(0xE6111827)
                             }
                             val borderColor = when {
                                 isMyLane && isBossGateActive -> Color(0xFFFACC15)
-                                isMyLane -> Color(0xFF60A5FA)
+                                isMyLane -> Color(0xCCFFFFFF)
                                 else -> Color(0x80FFFFFF)
                             }
                             Surface(
@@ -1987,13 +1988,20 @@ private fun PowerUpHudButton(
         border = BorderStroke(1.5.dp, if (enabled || active) accent else Color.White.copy(alpha = 0.22f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(5.dp))
-            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(5.dp))
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                title,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
+            Spacer(Modifier.width(4.dp))
             Surface(
                 shape = CircleShape,
                 color = Color.White.copy(alpha = 0.22f)
