@@ -123,6 +123,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         // watchAllPendingRequests آمن هنا لأنه بيستخدم localStore بس.
         watchAllPendingRequests()
         purgeIndexJoinCodesOnce()
+        loadPendingCohorts()
     }
 
     /**
@@ -146,6 +147,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             // بيشوف قائمة دفعات مش بتاعته.
             viewModelScope.launch(Dispatchers.IO) {
                 runCatching { localStore.wipeAllForAccountChange() }
+                clearAllPendingCohorts()
                 withContext(Dispatchers.Main) {
                     _activeBatchId.value = null
                     _statusBannerMessage.value =
@@ -177,6 +179,55 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     /** رسالة حقيقية للمستخدم لو استرجاع «دفعاتي» من السيرفر فشل — بدل ما نشاور صفر ونوهمه. */
     private val _restoreError = MutableStateFlow<String?>(null)
     val restoreError: StateFlow<String?> = _restoreError.asStateFlow()
+
+    // ---- الدفعات المعلّقة: الطالب بعت الكود ولسه مستني موافقة المشرف ----
+    private val pendingPrefs by lazy {
+        appContext.getSharedPreferences("dofaati_pending_cohorts", Context.MODE_PRIVATE)
+    }
+
+    private val _pendingCohorts = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** معرّف الدفعة → اسمها، للطلبات اللي لسه مستنية موافقة. */
+    val pendingCohorts: StateFlow<Map<String, String>> = _pendingCohorts.asStateFlow()
+
+    private fun loadPendingCohorts() {
+        val raw = pendingPrefs.getString("map", null) ?: return
+        val map = runCatching {
+            val json = org.json.JSONObject(raw)
+            json.keys().asSequence().associateWith { json.optString(it, "") }
+        }.getOrDefault(emptyMap())
+        _pendingCohorts.value = map
+    }
+
+    /** تسجيل إن الطالب بعت طلب انضمام لدفعة — من لحظة الإرسال، مش بعد الموافقة. */
+    fun rememberPendingCohort(batchId: String, title: String) {
+        if (batchId.isBlank()) return
+        val map = _pendingCohorts.value.toMutableMap()
+        map[batchId] = title.ifBlank { map[batchId] ?: "دفعة" }
+        _pendingCohorts.value = map
+        persistPendingCohorts(map)
+        android.util.Log.i("Dofaati", "pending cohort saved: $batchId (${map[batchId]})")
+    }
+
+    private fun clearPendingCohort(batchId: String) {
+        if (batchId.isBlank() || batchId !in _pendingCohorts.value) return
+        val map = _pendingCohorts.value.toMutableMap()
+        map.remove(batchId)
+        _pendingCohorts.value = map
+        persistPendingCohorts(map)
+        android.util.Log.i("Dofaati", "pending cohort cleared: $batchId")
+    }
+
+    private fun clearAllPendingCohorts() {
+        _pendingCohorts.value = emptyMap()
+        pendingPrefs.edit().remove("map").apply()
+    }
+
+    private fun persistPendingCohorts(map: Map<String, String>) {
+        val json = org.json.JSONObject()
+        map.forEach { (k, v) -> json.put(k, v) }
+        pendingPrefs.edit().putString("map", json.toString()).apply()
+    }
 
     fun restoreBatchesFromCloudOnce() {
         val uid = cloud.currentUid ?: return
@@ -939,6 +990,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             }
             "PENDING" -> {
                 mirrorCloudBatch(batch, asMember = false)
+                rememberPendingCohort(batch.batchId, batch.title)
                 setBanner("طلبك في «${batch.title}» لسه مستني موافقة المشرف.")
                 return JoinByCodeResult.REQUEST_SENT
             }
@@ -962,6 +1014,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             return JoinByCodeResult.SERVER_ERROR
         }
         mirrorCloudBatch(batch, asMember = false)
+        rememberPendingCohort(batch.batchId, batch.title)
         setBanner("تم إرسال طلب انضمامك إلى «${batch.title}» بانتظار موافقة المشرف.")
         return JoinByCodeResult.REQUEST_SENT
     }
@@ -1024,6 +1077,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             null
         }
         localStore.saveJoinedBatch(local, member)
+        if (asMember) clearPendingCohort(batch.batchId)
         if (!asMember) {
             localStore.addJoinRequest(
                 DofaatiJoinRequest(

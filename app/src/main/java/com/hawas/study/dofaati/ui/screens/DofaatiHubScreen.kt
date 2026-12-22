@@ -305,6 +305,9 @@ fun DofaatiHubScreen(
     }
     val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
     val restoreError by viewModel.restoreError.collectAsStateWithLifecycle()
+    // الدفعات اللي اتبعت لها طلب ولسه مستنية موافقة — بتظهر من المعرّف المحفوظ
+    // على الجهاز، حتى لو قراءة الدفعة من السيرفر مرفوضة قبل الموافقة.
+    val pendingCohorts by viewModel.pendingCohorts.collectAsStateWithLifecycle()
     val pendingRequestList by viewModel.pendingRequestList.collectAsStateWithLifecycle()
     val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
 
@@ -391,6 +394,38 @@ fun DofaatiHubScreen(
                         onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
                         onEnterCode = { showJoinCodeDialog = true }
                     )
+                }
+                item {
+                    val pendingOnly = pendingCohorts.filterKeys { id -> batches.none { it.id == id } }
+                    if (pendingOnly.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pendingOnly.forEach { (id, title) ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = Color(0xFFE0F2FE),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("pending_batch_card")
+                                ) {
+                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                        Text(
+                                            text = "طلبك في «$title» لسه مستني موافقة المشرف",
+                                            fontFamily = ReadexProFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = Color(0xFF075985)
+                                        )
+                                        Text(
+                                            text = "هتظهر الدفعة هنا أول ما المشرف يقبل، من غير ما تكتب الكود تاني.",
+                                            fontFamily = ReadexProFontFamily,
+                                            fontSize = 11.5.sp,
+                                            color = Color(0xFF075985)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 item {
                     DofaatiCard {

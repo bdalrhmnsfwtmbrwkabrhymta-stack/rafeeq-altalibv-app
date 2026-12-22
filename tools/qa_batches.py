@@ -279,6 +279,27 @@ def app_start():
     time.sleep(4)
 
 
+def complete_profile_if_asked():
+    """بعد أول دخول بحساب جديد التطبيق بيطلب استكمال بيانات (موبايل + مرحلة)."""
+    for _ in range(3):
+        nodes = dump_ui()
+        if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
+            note("شاشة استكمال البيانات ظهرت — بنكملها")
+            phone = next((n for n in nodes if "EditText" in n["cls"]), None)
+            if phone:
+                sh("adb shell input tap %d %d" % (phone["cx"], phone["cy"]))
+                time.sleep(0.8)
+                type_text("01000000000")
+                time.sleep(0.5)
+                sh("adb shell input keyevent 111")
+                time.sleep(0.5)
+            tap_when("تأكيد والمتابعة", timeout=15, wait=4)
+            wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
+            return True
+        time.sleep(2.0)
+    return False
+
+
 def login(email, password):
     app_start()
     wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
@@ -306,7 +327,8 @@ def login(email, password):
         sh("adb shell input keyevent 111")  # ESC لإخفاء الكيبورد
         time.sleep(0.5)
         tap_text("تسجيل الدخول", wait=3)
-        wait_for("الرئيسية", "دفعاتي", "مركز الألعاب", "دفعاتك", timeout=40)
+        complete_profile_if_asked()
+        wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
         return True
     # ممكن يكون داخل بالفعل
     return False
