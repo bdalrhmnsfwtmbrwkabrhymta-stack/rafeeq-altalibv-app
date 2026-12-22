@@ -467,7 +467,7 @@ class DofaatiBatchesCloudRepository(
             }
             android.util.Log.i(
                 "Dofaati",
-                "restoreMyBatches: memberships=${memberships.size()} batches=${restored.size}"
+                "restoreMyBatches: batches=${restored.size}"
             )
             Result.success(restored)
         } catch (e: CancellationException) {
