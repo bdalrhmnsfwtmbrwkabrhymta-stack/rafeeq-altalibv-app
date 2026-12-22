@@ -65,6 +65,11 @@ fun DofaatiCloudCohortChatPanel(
     val authRepo = remember(context) { FirebaseAuthRepository(context.applicationContext) }
     val cohortRepo = remember(context) { DofaatiCohortFirestoreRepository(context.applicationContext) }
     val prefsRepo = remember(context) { UserPreferencesRepository(context.applicationContext) }
+    val localStore = remember(context) {
+        com.hawas.study.dofaati.data.DofaatiLocalStore(
+            com.hawas.study.dofaati.data.DofaatiDatabase.getInstance(context.applicationContext).dofaatiDao()
+        )
+    }
 
     val userSettings by prefsRepo.userSettingsFlow.collectAsStateWithLifecycle(initialValue = UserSettings())
     val currentUser by remember(authRepo) { authRepo.safeAuthStateFlow() }
@@ -454,7 +459,12 @@ private fun SignedInCloudCohortChatContent(
             launch {
                 cohortRepo.observeCohortMemberCount(activeCohortId)
                     .catch { e -> if (e is CancellationException) throw e }
-                    .collect { count -> memberCount = count.coerceAtLeast(1) }
+                    .collect { count ->
+                        memberCount = count.coerceAtLeast(1)
+                        if (cohortId.isNotBlank()) {
+                            runCatching { localStore.updateBatchStudentsCount(cohortId, count) }
+                        }
+                    }
             }
         }
     }

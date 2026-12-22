@@ -767,7 +767,12 @@ class DofaatiLocalStore(private val dao: DofaatiDao) {
             val filesBySubject = fileEntities.groupingBy { it.subjectId }.eachCount()
             val subjectsByBatch = subjectEntities.groupBy { it.batchId }
 
-            batchEntities.map { batch ->
+            // عدّاد «دفعاتك» كان بيعدّ صفوف Room كلها، وكانت فيه صفوف يتيمة/مكررة
+            // بتتجمّع من استرجاعات قديمة. بنشيل الصفوف الفاضية وبنعدّ الـid الفريد.
+            batchEntities
+                .filter { it.id.isNotBlank() && it.name.isNotBlank() }
+                .distinctBy { it.id }
+                .map { batch ->
                 val subjects = (subjectsByBatch[batch.id] ?: emptyList()).map { s ->
                     s.toDomain(
                         recordingsCount = lessonsBySubject[s.id] ?: 0,
