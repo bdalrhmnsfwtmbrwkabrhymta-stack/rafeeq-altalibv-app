@@ -1,0 +1,11 @@
+[Unit]
+Description=Rafiq storage — نسخة احتياطية يومية من قاعدة الشات
+After=mutaalim-storage.service
+
+[Service]
+Type=oneshot
+User=USER
+Group=USER
+WorkingDirectory=/home/USER/rafiq-server
+ExecStart=/usr/bin/python3 /home/USER/rafiq-server/server.py --backup
+Nice=10

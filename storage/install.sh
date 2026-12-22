@@ -9,40 +9,63 @@ U="${USER:-$(id -un)}"
 H="${HOME}"
 BASE="${H}/rafiq-server"
 UNIT_SRC="${BASE}/mutaalim-storage.service"
+BACKUP_UNIT_SRC="${BASE}/mutaalim-storage-backup.service"
+BACKUP_TIMER_SRC="${BASE}/mutaalim-storage-backup.timer"
 UNIT_DST="/etc/systemd/system/mutaalim-storage.service"
+BACKUP_UNIT_DST="/etc/systemd/system/mutaalim-storage-backup.service"
+BACKUP_TIMER_DST="/etc/systemd/system/mutaalim-storage-backup.timer"
 
 echo "== تثبيت سيرفر متعلم (ملفات + شات) =="
 echo "المستخدم: ${U}"
 echo "المسار:   ${BASE}"
 
-echo "1/8 تجهيز المجلدات"
-mkdir -p "${BASE}/data"
+echo "1/10 تجهيز المجلدات"
+mkdir -p "${BASE}/data" "${BASE}/backups"
 
-echo "2/8 التأكد من python3 و sqlite3"
+echo "2/10 التأكد من python3 و sqlite3"
 command -v python3 >/dev/null || { echo "python3 مش موجود"; exit 1; }
 python3 -c 'import sqlite3' || { echo "مكتبة sqlite3 مش موجودة في python3"; exit 1; }
 echo "python3: $(python3 -V 2>&1) — sqlite: $(python3 -c 'import sqlite3;print(sqlite3.sqlite_version)')"
 
-echo "3/8 تنزيل الملفات"
+echo "3/10 تنزيل الملفات"
 curl -fsSL "${RAW}/server.py" -o "${BASE}/server.py"
-curl -fsSL "${RAW}/push.py" -o "${BASE}/push.py"
-curl -fsSL "${RAW}/setup-fcm.sh" -o "${BASE}/setup-fcm.sh"
 curl -fsSL "${RAW}/mutaalim-storage.service" -o "${UNIT_SRC}"
-chmod +x "${BASE}/server.py" "${BASE}/push.py" "${BASE}/setup-fcm.sh"
+curl -fsSL "${RAW}/mutaalim-storage-backup.service" -o "${BACKUP_UNIT_SRC}"
+curl -fsSL "${RAW}/mutaalim-storage-backup.timer" -o "${BACKUP_TIMER_SRC}"
+chmod +x "${BASE}/server.py"
 
-echo "4/8 فك الحجب ومسح أي unit قديم"
+echo "4/10 إعدادات (config.json) — مش بيتمسح لو موجود"
+if [ ! -f "${BASE}/config.json" ]; then
+  cat > "${BASE}/config.json" <<'JSON'
+{
+  "auth_mode": "shared",
+  "firebase_project_id": "",
+  "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
+  "membership_check": false,
+  "membership_cache_seconds": 60
+}
+JSON
+  chmod 600 "${BASE}/config.json"
+  echo "اتعمل config.json جديد (توكن مشترك، من غير Firebase)"
+else
+  echo "config.json موجود — سيبه زي ما هو"
+fi
+
+echo "5/10 فك الحجب ومسح أي unit قديم"
 sudo systemctl unmask mutaalim-storage 2>/dev/null || true
 sudo systemctl stop mutaalim-storage 2>/dev/null || true
 sudo rm -f "${UNIT_DST}"
 
-echo "5/8 كتابة الـunit"
+echo "6/10 كتابة الـunits"
 sed "s/USER/${U}/g" "${UNIT_SRC}" | sudo tee "${UNIT_DST}" >/dev/null
+sed "s/USER/${U}/g" "${BACKUP_UNIT_SRC}" | sudo tee "${BACKUP_UNIT_DST}" >/dev/null
+sed "s/USER/${U}/g" "${BACKUP_TIMER_SRC}" | sudo tee "${BACKUP_TIMER_DST}" >/dev/null
 sudo systemctl daemon-reload
 
-echo "6/8 تشغيل الخدمة"
+echo "7/10 تشغيل الخدمة"
 sudo systemctl enable --now mutaalim-storage
 
-echo "7/8 فحص"
+echo "8/10 فحص"
 sleep 2
 ACTIVE="$(systemctl is-active mutaalim-storage 2>/dev/null || true)"
 HEALTH="$(curl -s --max-time 5 http://127.0.0.1:8088/health || true)"
@@ -55,7 +78,7 @@ if [ "${ACTIVE}" != "active" ] || [ -z "${HEALTH}" ]; then
   exit 1
 fi
 
-echo "8/8 فحص الشات (لازم يرد 401 من غير توكن)"
+echo "9/10 فحص الشات (لازم يرد 401 من غير توكن)"
 CHAT_CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 'http://127.0.0.1:8088/msgs?room=test' || true)"
 echo "GET /msgs: ${CHAT_CODE}"
 if [ "${CHAT_CODE}" != "401" ]; then
@@ -65,7 +88,15 @@ if [ "${CHAT_CODE}" != "401" ]; then
   exit 1
 fi
 
+echo "10/10 النسخة الاحتياطية اليومية"
+sudo systemctl enable --now mutaalim-storage-backup.timer
+python3 "${BASE}/server.py" --backup || true
+echo "المؤقت: $(systemctl is-active mutaalim-storage-backup.timer 2>/dev/null || true)"
+systemctl list-timers mutaalim-storage-backup.timer --no-pager 2>/dev/null | head -3 || true
+
 echo "البيانات:  ${BASE}/data"
 echo "الشات:     ${BASE}/data/chat.db"
+echo "النسخ:     ${BASE}/backups (آخر ٧)"
+echo "الإعدادات: ${BASE}/config.json"
 echo "التوكن:    ${BASE}/token"
 echo "DONE"

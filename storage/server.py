@@ -34,10 +34,21 @@
     POST   /forward         {room,sender,sender_name,message_id,client_id}
     GET    /msgs بيرجّع كمان: attachments[], reactions[], reply_preview, forwarded_preview
 
-التوثيق: هيدر X-Token أو ?token= (ماعدا /health).
+التوثيق (ماعدا /health):
+    Authorization: Bearer <Firebase ID token>   → مصادقة Firebase (uid = صاحب التوكن)
+    X-Token: <التوكن المشترك>                   → للتجربة الداخلية (auth_mode: shared أو both)
+    الإعدادات في ~/rafiq-server/config.json وبتتقرا من غير restart:
+        auth_mode: shared | firebase | both
+        firebase_project_id / firestore_database_id
+        membership_check: يتأكد من عضوية الدفعة في Firestore
+
+النسخ الاحتياطي:
+    python3 server.py --backup   → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
 """
 
+import base64
 import collections
+import glob
 import hashlib
 import hmac
 import json
@@ -51,7 +62,9 @@ import sqlite3
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -61,6 +74,9 @@ DATA_DIR = os.environ.get("RAFIQ_DATA") or os.path.join(BASE_DIR, "data")
 TOKEN_FILE = os.environ.get("RAFIQ_TOKEN_FILE") or os.path.join(BASE_DIR, "token")
 LOG_FILE = os.environ.get("RAFIQ_LOG") or os.path.join(BASE_DIR, "server.log")
 CHAT_DB = os.environ.get("RAFIQ_CHAT_DB") or os.path.join(DATA_DIR, "chat.db")
+CONFIG_FILE = os.environ.get("RAFIQ_CONFIG") or os.path.join(BASE_DIR, "config.json")
+BACKUP_DIR = os.environ.get("RAFIQ_BACKUP_DIR") or os.path.join(BASE_DIR, "backups")
+BACKUP_KEEP = 7
 MAX_UPLOAD = 500 * 1024 * 1024          # 500 ميجا
 CHUNK = 1024 * 1024                      # ميجا في المرة — مفيش قراءة كاملة في الرام
 LOG_MAX_BYTES = 5 * 1024 * 1024
@@ -152,16 +168,333 @@ def safe_rel_path(raw):
     return cleaned
 
 
+CORS_HEADERS = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type, X-Token, Authorization",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+}
+
+
 def human_json(handler, payload, status=200, headers=None):
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(body)))
     handler.send_header("Cache-Control", "no-store")
+    for name, value in CORS_HEADERS.items():
+        handler.send_header(name, value)
     for name, value in (headers or {}).items():
         handler.send_header(name, value)
     handler.end_headers()
     handler.wfile.write(body)
+
+
+# ---------------- الإعدادات ----------------
+DEFAULT_CONFIG = {
+    "auth_mode": "shared",              # shared | firebase | both
+    "firebase_project_id": "",          # مطلوب لو auth_mode فيه firebase
+    "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
+    "membership_check": False,          # يتأكد من Firestore إن العضو في الدفعة
+    "membership_cache_seconds": 60,
+}
+
+_CONFIG_CACHE = {"mtime": None, "data": None}
+
+
+def current_config():
+    """بيقرا config.json وبيعيد القراءة لو الملف اتغير (من غير restart)."""
+    global _CONFIG_CACHE
+    try:
+        mtime = os.path.getmtime(CONFIG_FILE)
+    except OSError:
+        mtime = 0
+    if _CONFIG_CACHE["data"] is not None and _CONFIG_CACHE["mtime"] == mtime:
+        return _CONFIG_CACHE["data"]
+    data = dict(DEFAULT_CONFIG)
+    if mtime:
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+                loaded = json.load(handle)
+            if isinstance(loaded, dict):
+                for key in DEFAULT_CONFIG:
+                    if key in loaded:
+                        data[key] = loaded[key]
+        except Exception as error:  # noqa: BLE001
+            LOG.warning("config.json فيه مشكلة: %s", error)
+    _CONFIG_CACHE = {"mtime": mtime, "data": data}
+    return data
+
+
+# ---------------- Firebase ID token (JWT RS256) ----------------
+GOOGLE_CERTS_URL = (
+    "https://www.googleapis.com/robot/v1/metadata/x509/"
+    "securetoken@system.gserviceaccount.com"
+)
+RSA_OID = bytes.fromhex("2a864886f70d010101")
+SHA256_DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
+_CERTS = {"data": {}, "expires": 0.0}
+
+
+def firebase_certs():
+    """مفاتيح جوجل العامة (kid → شهادة PEM) مع كاش."""
+    now = time.time()
+    if _CERTS["data"] and now < _CERTS["expires"]:
+        return _CERTS["data"]
+    url = os.environ.get("RAFIQ_FIREBASE_CERTS_URL") or GOOGLE_CERTS_URL
+    max_age = 3600
+    if url.startswith("file://"):
+        with open(url[7:], "r", encoding="utf-8") as handle:
+            raw = handle.read()
+        max_age = 60
+    else:
+        request = urllib.request.Request(url, headers={"User-Agent": "rafiq-server"})
+        with urllib.request.urlopen(request, timeout=10) as response:
+            raw = response.read().decode("utf-8")
+            match = re.search(r"max-age=(\d+)", response.headers.get("Cache-Control", ""))
+            if match:
+                max_age = int(match.group(1))
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("رد مفاتيح جوجل مش JSON object")
+    _CERTS["data"] = data
+    _CERTS["expires"] = now + max(60, min(max_age, 21600))
+    return data
+
+
+def _der_tlv(data, offset):
+    """(tag, بداية القيمة, نهاية القيمة) لعنصر DER."""
+    if offset + 2 > len(data):
+        raise ValueError("DER قصير")
+    tag = data[offset]
+    offset += 1
+    length = data[offset]
+    offset += 1
+    if length & 0x80:
+        count = length & 0x7F
+        if count == 0 or offset + count > len(data):
+            raise ValueError("طول DER غلط")
+        length = int.from_bytes(data[offset:offset + count], "big")
+        offset += count
+    if offset + length > len(data):
+        raise ValueError("DER اتجاوز")
+    return tag, offset, offset + length
+
+
+def rsa_from_cert(pem):
+    """(n, e) من شهادة X.509 بصيغة PEM — من غير مكتبات خارجية."""
+    body = "".join(line for line in pem.splitlines() if "-----" not in line).strip()
+    der = base64.b64decode(body)
+    _tag, start, _end = _der_tlv(der, 0)              # Certificate
+    _tag, tbs_start, tbs_end = _der_tlv(der, start)   # tbsCertificate
+    index = tbs_start
+    while index < tbs_end:
+        tag, vstart, vend = _der_tlv(der, index)
+        if tag == 0x30:
+            try:
+                inner_tag, inner_start, inner_end = _der_tlv(der, vstart)
+                if inner_tag == 0x30:                  # AlgorithmIdentifier
+                    oid_tag, oid_start, oid_end = _der_tlv(der, inner_start)
+                    if oid_tag == 0x06 and der[oid_start:oid_end] == RSA_OID:
+                        bit_tag, bit_start, _bit_end = _der_tlv(der, inner_end)
+                        if bit_tag == 0x03:            # BIT STRING → RSAPublicKey
+                            seq_tag, seq_start, _seq_end = _der_tlv(der, bit_start + 1)
+                            if seq_tag == 0x30:
+                                mod_tag, mod_start, mod_end = _der_tlv(der, seq_start)
+                                exp_tag, exp_start, exp_end = _der_tlv(der, mod_end)
+                                if mod_tag == 0x02 and exp_tag == 0x02:
+                                    return (int.from_bytes(der[mod_start:mod_end], "big"),
+                                            int.from_bytes(der[exp_start:exp_end], "big"))
+            except ValueError:
+                pass
+        index = vend
+    raise ValueError("مفيش مفتاح RSA في الشهادة")
+
+
+def b64url_decode(text):
+    padding = "=" * (-len(text) % 4)
+    return base64.urlsafe_b64decode(text + padding)
+
+
+def verify_firebase_token(token):
+    """(info, خطأ) — بيتأكد من التوقيع والصلاحية والمشروع."""
+    project = str(current_config().get("firebase_project_id") or "").strip()
+    if not project:
+        return None, "firebase_project_id مش متظبط في config.json"
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None, "مش JWT"
+    try:
+        header = json.loads(b64url_decode(parts[0]))
+        claims = json.loads(b64url_decode(parts[1]))
+        signature = b64url_decode(parts[2])
+    except Exception:  # noqa: BLE001
+        return None, "JWT تالف"
+    if not isinstance(header, dict) or not isinstance(claims, dict):
+        return None, "JWT تالف"
+    if header.get("alg") != "RS256":
+        return None, "alg لازم RS256"
+    kid = header.get("kid")
+    try:
+        certs = firebase_certs()
+    except Exception as error:  # noqa: BLE001
+        return None, "مش قادر أجيب مفاتيح جوجل: %s" % error
+    pem = certs.get(kid) if isinstance(certs, dict) else None
+    if not pem:  # يمكن مفتاح جديد اتضاف — نجدد مرة واحدة
+        _CERTS["expires"] = 0.0
+        try:
+            pem = firebase_certs().get(kid)
+        except Exception:  # noqa: BLE001
+            pem = None
+    if not pem:
+        return None, "kid مش معروف"
+    try:
+        modulus, exponent = rsa_from_cert(pem)
+    except Exception as error:  # noqa: BLE001
+        return None, "شهادة مش مقروءة: %s" % error
+    size = (modulus.bit_length() + 7) // 8
+    if len(signature) != size:
+        return None, "طول التوقيع غلط"
+    digest = hashlib.sha256((parts[0] + "." + parts[1]).encode("ascii")).digest()
+    padding = size - 3 - len(SHA256_DIGEST_INFO) - len(digest)
+    if padding < 8:
+        return None, "مفتاح صغير أوي"
+    expected = b"\x00\x01" + b"\xff" * padding + b"\x00" + SHA256_DIGEST_INFO + digest
+    actual = pow(int.from_bytes(signature, "big"), exponent, modulus).to_bytes(size, "big")
+    if not hmac.compare_digest(actual, expected):
+        return None, "التوقيع غلط"
+    now = int(time.time())
+    try:
+        expires = int(claims.get("exp", 0))
+        issued = int(claims.get("iat", 0))
+    except (TypeError, ValueError):
+        return None, "exp/iat غلط"
+    if expires <= now:
+        return None, "التوكن منتهي"
+    if issued > now + 120:
+        return None, "iat في المستقبل"
+    if claims.get("aud") != project:
+        return None, "aud مش بتاع المشروع"
+    if claims.get("iss") != "https://securetoken.google.com/" + project:
+        return None, "iss مش بتاع المشروع"
+    uid = claims.get("sub") or claims.get("user_id")
+    if not isinstance(uid, str) or not uid or len(uid) > 128:
+        return None, "sub غلط"
+    return {"uid": uid, "claims": claims}, None
+
+
+# ---------------- عضوية الدفعة من Firestore ----------------
+FIRESTORE_BASE = os.environ.get("RAFIQ_FIRESTORE_BASE") or "https://firestore.googleapis.com"
+_MEMBER_CACHE = {}
+_MEMBER_LOCK = threading.Lock()
+
+
+def member_cache_get(key):
+    now = time.time()
+    with _MEMBER_LOCK:
+        item = _MEMBER_CACHE.get(key)
+        if item is None:
+            return None
+        if item[0] > now:
+            return item[1]
+        _MEMBER_CACHE.pop(key, None)
+    return None
+
+
+def member_cache_put(key, value, ttl):
+    with _MEMBER_LOCK:
+        if len(_MEMBER_CACHE) > 5000:
+            now = time.time()
+            for stale in [k for k, v in _MEMBER_CACHE.items() if v[0] <= now]:
+                _MEMBER_CACHE.pop(stale, None)
+        _MEMBER_CACHE[key] = (time.time() + ttl, value)
+
+
+def firestore_get(id_token, path):
+    """(status, json) — قراءة مستند من Firestore بتوكن المستخدم نفسه (القواعد بتتطبق)."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, None
+    url = "%s/v1/projects/%s/databases/%s/documents/%s" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""),
+        urllib.parse.quote(path, safe="/"))
+    request = urllib.request.Request(url, headers={
+        "Authorization": "Bearer " + id_token,
+        "User-Agent": "rafiq-server",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=6) as response:
+            return response.status, json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        return error.code, None
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("Firestore فشل: %s", error)
+        return 0, None
+
+
+def is_batch_member(id_token, uid, room):
+    """عضو في الدفعة؟ بيقرا من Firestore: cohorts/{room}/members/{uid} أو groups/{room}.memberUids."""
+    config = current_config()
+    if not config.get("membership_check"):
+        return True
+    key = uid + "|" + room
+    cached = member_cache_get(key)
+    if cached is not None:
+        return cached
+    ttl = int(config.get("membership_cache_seconds") or 60)
+    status, _body = firestore_get(id_token, "cohorts/%s/members/%s" % (room, uid))
+    if status == 200:
+        member_cache_put(key, True, ttl)
+        return True
+    if status not in (403, 404):
+        member_cache_put(key, False, 10)  # فشل شبكة → نقفل مؤقتًا
+        return False
+    status, body = firestore_get(id_token, "groups/%s" % room)
+    if status == 200 and isinstance(body, dict):
+        fields = body.get("fields") or {}
+        values = (((fields.get("memberUids") or {}).get("arrayValue") or {}).get("values") or [])
+        if any(item.get("stringValue") == uid for item in values if isinstance(item, dict)):
+            member_cache_put(key, True, ttl)
+            return True
+        member_cache_put(key, False, 30)
+        return False
+    if status in (403, 404):
+        member_cache_put(key, False, 30)
+        return False
+    member_cache_put(key, False, 10)
+    return False
+
+
+# ---------------- نسخة احتياطية ----------------
+def run_backup(keep=BACKUP_KEEP):
+    """نسخة يومية من chat.db (SQLite backup API — آمنة مع WAL) مع الاحتفاظ بآخر keep نسخ."""
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S") + "-%03d" % (int(time.time() * 1000) % 1000)
+    target = os.path.join(BACKUP_DIR, "chat-%s.db" % stamp)
+    source = sqlite3.connect(CHAT_DB, timeout=30)
+    try:
+        destination = sqlite3.connect(target)
+        try:
+            with destination:
+                source.backup(destination)
+        finally:
+            destination.close()
+    finally:
+        source.close()
+    backups = sorted(glob.glob(os.path.join(BACKUP_DIR, "chat-*.db")))
+    removed = 0
+    for old in backups[:-keep] if keep > 0 else []:
+        try:
+            os.remove(old)
+            removed += 1
+        except OSError as error:
+            LOG.warning("مسح نسخة قديمة فشل %s: %s", old, error)
+    kept = sorted(glob.glob(os.path.join(BACKUP_DIR, "chat-*.db")))
+    print("نسخة احتياطية: %s (%d بايت) — عدد النسخ: %d — اتمسح: %d"
+          % (target, os.path.getsize(target), len(kept), removed), flush=True)
+    return 0
 
 
 # ---------------- قاعدة بيانات الشات ----------------
@@ -470,15 +803,49 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # اللوج بتاعنا بدل stderr
         LOG.info("%s - %s", self.address_string(), fmt % args)
 
-    def _authorized(self, query):
-        supplied = self.headers.get("X-Token") or (query.get("token", [""])[0] if query else "")
-        if not supplied:
-            return False
-        return hmac.compare_digest(supplied, TOKEN)
-
     def _split(self):
         parsed = urllib.parse.urlsplit(self.path)
         return parsed.path, urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+
+    def _auth(self, query):
+        """(uid, id_token) — توكن مشترك بيرجّع uid=None. بيرفض بنفسه لو فشل."""
+        header = self.headers.get("Authorization", "")
+        self.uid = None
+        self.id_token = None
+        self.shared_token = False
+        if header.lower().startswith("bearer "):
+            info, error = verify_firebase_token(header[7:].strip())
+            if error:
+                self._reject(401, "توكن Firebase مرفوض: " + error)
+                return False
+            self.uid = info["uid"]
+            self.id_token = header[7:].strip()
+            return True
+        if (current_config().get("auth_mode") or "shared").lower() == "firebase":
+            self._reject(401, "لازم Firebase ID token (Authorization: Bearer)")
+            return False
+        supplied = self.headers.get("X-Token") or (query.get("token", [""])[0] if query else "")
+        if not supplied or not hmac.compare_digest(supplied, TOKEN):
+            self._reject(401, "توكن غلط أو ناقص")
+            return False
+        self.shared_token = True
+        return True
+
+    def _allow_room(self, room):
+        """بيتأكد إن المستخدم المسجل عضو في الدفعة (لو المصادقة مفعّلة)."""
+        if self.uid is None:
+            return True
+        if is_batch_member(self.id_token, self.uid, room):
+            return True
+        self._reject(403, "مش عضو في الدفعة دي")
+        return False
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        for name, value in CORS_HEADERS.items():
+            self.send_header(name, value)
+        self.end_headers()
 
     def _reject(self, status, message, extra=None, headers=None):
         # بنقفل الاتصال: ممكن يكون فيه body لسه ما اتقراش، والقفل بيمنع تلوّث الطلب اللي بعده
@@ -538,7 +905,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             human_json(self, {"ok": True, "uptime": round(time.time() - STARTED_AT, 1)})
             return
-        if not self._authorized(query):
+        if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
         if path == "/list":
@@ -588,7 +955,9 @@ class Handler(BaseHTTPRequestHandler):
         if room is None:
             self._reject(400, "room مطلوب (أحرف إنجليزي/أرقام/_ - . : @ وبحد أقصى ٦٤)")
             return
-        viewer = query.get("sender", [""])[0]
+        if not self._allow_room(room):
+            return
+        viewer = self.uid if self.uid is not None else query.get("sender", [""])[0]
         viewer = self._clean_id(viewer) if viewer else None
         since_id, error = self._int_param(query, "since_id", 0)
         if error:
@@ -655,21 +1024,28 @@ class Handler(BaseHTTPRequestHandler):
                 "preview": preview_of(row),
                 "last": message,
             })
+        if self.uid is not None and current_config().get("membership_check"):
+            rooms = [item for item in rooms
+                     if is_batch_member(self.id_token, self.uid, item["room"])]
         human_json(self, {"ok": True, "rooms": rooms, "count": len(rooms)})
 
     def handle_unread(self, query):
-        sender = self._clean_id(query.get("sender", [""])[0])
+        sender = self.uid if self.uid is not None else self._clean_id(query.get("sender", [""])[0])
         if sender is None:
             self._reject(400, "sender مطلوب")
             return
         raw_room = query.get("room", [""])[0]
+        room = None
+        if raw_room:
+            room = self._clean_id(raw_room)
+            if room is None:
+                self._reject(400, "room غير صالح")
+                return
+            if not self._allow_room(room):
+                return
         with _DB_LOCK:
             conn = db()
-            if raw_room:
-                room = self._clean_id(raw_room)
-                if room is None:
-                    self._reject(400, "room غير صالح")
-                    return
+            if room:
                 last_row = conn.execute(
                     "SELECT last_id FROM reads WHERE room = ? AND sender = ?", (room, sender)
                 ).fetchone()
@@ -703,6 +1079,9 @@ class Handler(BaseHTTPRequestHandler):
             {"room": row["room"], "unread": row["unread"], "last_id": row["last_id"]}
             for row in rows
         ]
+        if self.uid is not None and current_config().get("membership_check"):
+            rooms = [item for item in rooms
+                     if is_batch_member(self.id_token, self.uid, item["room"])]
         human_json(self, {"ok": True, "sender": sender, "rooms": rooms})
 
     def handle_download(self, raw):
@@ -737,7 +1116,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
-        if not self._authorized(query):
+        if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
         if path == "/msg":
@@ -752,50 +1131,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/read":
             self.handle_read(query)
             return
-        if path == "/notify":
-            self.handle_notify(query)
-            return
         self._reject(404, "مسار مش موجود")
-
-    def handle_notify(self, query):
-        """إشعار FCM للأجهزة المسجّلة، واختياريًا لناس معيّنين بـuids."""
-        data, error = self._read_json()
-        if error:
-            self._reject(400, error)
-            return
-        title = data.get("title") or "متعلم"
-        body = data.get("body") or ""
-        route = data.get("route") or "dofaati"
-        batch_id = data.get("batchId") or ""
-        uids = data.get("uids") or []
-        if not isinstance(title, str) or not isinstance(body, str):
-            self._reject(400, "title/body لازم نصوص")
-            return
-        if not isinstance(uids, list) or any(not isinstance(uid, str) for uid in uids):
-            self._reject(400, "uids لازم لستة نصوص")
-            return
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        try:
-            import push
-        except Exception as error:  # noqa: BLE001
-            self._reject(503, "push.py مش متاح: %s" % str(error)[:120])
-            return
-        try:
-            access = push.access_token()
-            targets = push.devices(uids or None, access)
-            if not targets:
-                human_json(self, {"ok": True, "sent": 0, "note": "مفيش أجهزة مسجّلة"})
-                return
-            sent, failed = push.send(
-                targets,
-                title[:120],
-                body[:400],
-                {"route": str(route)[:40], "batchId": str(batch_id)[:64]},
-                access,
-            )
-            human_json(self, {"ok": True, "sent": sent, "failed": len(failed)})
-        except Exception as error:  # noqa: BLE001
-            self._reject(500, "الإرسال فشل: %s" % str(error)[:160])
 
     def handle_msg(self, query):
         data, error = self._read_json()
@@ -807,9 +1143,11 @@ class Handler(BaseHTTPRequestHandler):
         if room is None:
             self._reject(400, "room مطلوب (إنجليزي/أرقام/_ - . : @ وبحد أقصى ٦٤)")
             return
-        sender = self._clean_id(data.get("sender"))
+        sender = self.uid if self.uid is not None else self._clean_id(data.get("sender"))
         if sender is None:
             self._reject(400, "sender مطلوب (إنجليزي/أرقام/_ - . : @ وبحد أقصى ٦٤)")
+            return
+        if not self._allow_room(room):
             return
 
         sender_name = data.get("sender_name") or ""
@@ -983,7 +1321,7 @@ class Handler(BaseHTTPRequestHandler):
         if error:
             self._reject(400, error)
             return
-        sender = self._clean_id(data.get("sender"))
+        sender = self.uid if self.uid is not None else self._clean_id(data.get("sender"))
         if sender is None:
             self._reject(400, "sender مطلوب")
             return
@@ -1012,10 +1350,15 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         with _DB_LOCK:
+            target = db().execute("SELECT room FROM messages WHERE id = ?", (message_id,)).fetchone()
+        if target is None:
+            self._reject(404, "الرسالة مش موجودة")
+            return
+        if not self._allow_room(target["room"]):
+            return
+
+        with _DB_LOCK:
             conn = db()
-            if conn.execute("SELECT 1 FROM messages WHERE id = ?", (message_id,)).fetchone() is None:
-                self._reject(404, "الرسالة مش موجودة")
-                return
             existing = conn.execute(
                 "SELECT emoji FROM reactions WHERE message_id = ? AND sender = ?",
                 (message_id, sender),
@@ -1053,9 +1396,11 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         room = self._clean_id(data.get("room"))
-        sender = self._clean_id(data.get("sender"))
+        sender = self.uid if self.uid is not None else self._clean_id(data.get("sender"))
         if room is None or sender is None:
             self._reject(400, "room و sender مطلوبين")
+            return
+        if not self._allow_room(room):
             return
         sender_name = data.get("sender_name") or ""
         if not isinstance(sender_name, str):
@@ -1083,11 +1428,15 @@ class Handler(BaseHTTPRequestHandler):
 
         created_at = int(time.time() * 1000)
         with _DB_LOCK:
+            source = db().execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+        if source is None:
+            self._reject(404, "الرسالة الأصلية مش موجودة")
+            return
+        if not self._allow_room(source["room"]):
+            return
+
+        with _DB_LOCK:
             conn = db()
-            source = conn.execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
-            if source is None:
-                self._reject(404, "الرسالة الأصلية مش موجودة")
-                return
             if client_id:
                 existing = conn.execute(
                     "SELECT * FROM messages WHERE client_id = ?", (client_id,)
@@ -1141,9 +1490,11 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         room = self._clean_id(data.get("room"))
-        sender = self._clean_id(data.get("sender"))
+        sender = self.uid if self.uid is not None else self._clean_id(data.get("sender"))
         if room is None or sender is None:
             self._reject(400, "room و sender مطلوبين")
+            return
+        if not self._allow_room(room):
             return
         try:
             last_id = int(data.get("last_id", 0))
@@ -1180,7 +1531,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- PUT ----------
     def do_PUT(self):
         path, query = self._split()
-        if not self._authorized(query):
+        if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
         if not path.startswith("/f/"):
@@ -1242,7 +1593,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
-        if not self._authorized(query):
+        if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
         if not path.startswith("/f/"):
@@ -1269,6 +1620,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    if "--backup" in sys.argv:
+        return run_backup()
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
