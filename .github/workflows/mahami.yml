@@ -5,7 +5,10 @@ name: Mahami section build
 on:
   push:
     branches: [feature/mahami]
-    paths: ['.github/workflows/mahami.yml']
+    # مفيش paths filter: أي دفعة على الفرع بتبني. قبل كده الـCI كان بيشتغل بس لما
+    # ملف الـworkflow نفسه يتغيّر، فأي إصلاح في الكود كان بيعدي من غير بيلد ولا APK.
+    paths-ignore:
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:
