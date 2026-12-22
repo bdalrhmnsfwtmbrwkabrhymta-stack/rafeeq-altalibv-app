@@ -132,9 +132,9 @@ def wait_for(*labels, timeout=30, exact=False):
     return None
 
 
-def tap_when(*labels, timeout=30, wait=1.5, optional=False):
+def tap_when(*labels, timeout=30, wait=1.5, optional=False, exact=False):
     """يستنى الزر يظهر (٣٠ ثانية افتراضيًا) وبعدين يدوس عليه."""
-    n = wait_for(*labels, timeout=timeout)
+    n = wait_for(*labels, timeout=timeout, exact=exact)
     if not n:
         if not optional:
             note("مالقيتش زر بعد %s ثانية: %s" % (timeout, " / ".join(labels)))
