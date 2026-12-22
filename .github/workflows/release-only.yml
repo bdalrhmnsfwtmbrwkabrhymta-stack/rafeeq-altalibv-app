@@ -17,6 +17,7 @@ name: Release only
 # 750: home palette measured from the reference image (E4F3F6 header/hero, 35728E primary, F8F8F8 page)
 # 751: card/icon geometry measured from the reference (white cards, E3EDF1 icon squares, 24dp radius, 18dp margins)
 # 730: drop the MediaRecorder audioSessionId calls (no such API) that broke the compile
+# 817: مهمة qa لتشغيل qa_matrix.py على APK الباني + walk دفعاتي
 # 816: walk دفعاتي — كتابة البحث حرف حرف (خانة Compose بتلخبط النص السريع)
 # 815: walk دفعاتي — البحث بالاسم بعد الرجوع من الشات
 # 814: walk دفعاتي — تسجيل نتيجة الموافقة، والبحث بالاسم من تاب دفعات
@@ -100,14 +101,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '816'
+      MUTAALIM_VERSION_CODE: '818'
       MUTAALIM_VERSION_NAME: '3.7'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
-      APK_NAME: mutaalim-3.7-lectures-816.apk
-      RELEASE_TAG: lectures-3.7-816-r1
+      APK_NAME: mutaalim-3.7-lectures-818.apk
+      RELEASE_TAG: lectures-3.7-818-r1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -204,7 +205,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '816'
+      MUTAALIM_VERSION_CODE: '818'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -257,12 +258,73 @@ jobs:
           gh release upload "$TAG" batches-output/walk_batches.log --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" batches-output/walk_stdout.log --repo "$GITHUB_REPOSITORY" --clobber || true
 
+  # مهمة QA: تنزّل APK الباني (أول بيلد أخضر) وتشغّل مصفوفة المختبِر + مشي دفعاتي
+  qa:
+    if: github.ref == 'refs/heads/chore/home-cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      QA_APK_TAG: 'mahami-3.8-836-r1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download the builder APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p apk
+          gh release download "$QA_APK_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
+          ls -la apk
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the QA matrix and the batches walk
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: |
+            set +e
+            adb install -r apk/*.apk; echo "::notice::install exit=$?"
+            mkdir -p qa-out
+            curl -sSL -o qa_matrix.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/qa_matrix.py"
+            echo "::notice::qa_matrix lines=$(wc -l < qa_matrix.py)"
+            eval "$(python3 tools/qa_accounts.py)"
+            echo "::notice::accounts $QA_EMAIL_A / $QA_EMAIL_B"
+            timeout 2400 python3 -u qa_matrix.py --out qa-out --email-a "$QA_EMAIL_A" --pass-a "$QA_PASS_A" --email-b "$QA_EMAIL_B" --pass-b "$QA_PASS_B"
+            echo "::notice::qa_matrix exit=$?"
+            timeout 2400 python3 -u tools/walk_batches_e2e.py --out qa-out
+            echo "::notice::walk_batches exit=$?"
+            adb logcat -d -v time > qa-out/logcat_full.txt
+            ls qa-out | wc -l | sed "s/^/::notice::qa files=/"
+            tail -30 qa-out/qa_report.txt 2>/dev/null | sed "s/^/::notice::QR /"
+            sed -n "/الملخص/,$p" qa-out/walk_batches.log 2>/dev/null | sed "s/^/::notice::WB /"
+      - name: Publish qa-out
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="qa-${QA_APK_TAG}"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "QA ${QA_APK_TAG}" --notes "qa-out + logcat كامل" || echo "release exists"
+          tar -czf qa-out.tar.gz qa-out
+          gh release upload "$TAG" qa-out.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" qa-out/*.png --repo "$GITHUB_REPOSITORY" --clobber || true
+
   visual:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: '816'
+      MUTAALIM_VERSION_CODE: '818'
     steps:
       - uses: actions/checkout@v4
         with:
