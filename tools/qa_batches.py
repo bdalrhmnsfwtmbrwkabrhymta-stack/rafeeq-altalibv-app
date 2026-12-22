@@ -411,6 +411,7 @@ def login(email, password):
         time.sleep(0.5)
         tap_text("تسجيل الدخول", wait=3)
         complete_profile_if_asked()
+        dismiss_overlays()
         wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
         return True
     # ممكن يكون داخل بالفعل
@@ -433,8 +434,25 @@ def logout():
 
 def dismiss_overlays():
     """بيقفل أي شاشة/مودال بيفتح لوحده بعد الدخول (أذكار، تنبيهات، شيتات)."""
-    for _ in range(4):
+    for _ in range(6):
         nodes = dump_ui()
+        # شيت «تحديد الموقع» اللي بيطلع أول دخول (بيغطي الشاشة كلها)
+        if find(nodes, "تحديد الموقع"):
+            note("شاشة تحديد الموقع ظهرت — بنختار القاهرة")
+            tap_text("القاهرة", wait=3, optional=True)
+            nodes = dump_ui()
+            if find(nodes, "تحديد الموقع"):
+                tap_text("إخفاء قائمة المدن", wait=2, optional=True)
+                sh("adb shell input keyevent 4")
+                time.sleep(1.5)
+            continue
+        # حوار صلاحيات النظام
+        perm = find(nodes, "أثناء استخدام التطبيق", "السماح", "Allow", "While using the app")
+        if perm:
+            note("حوار صلاحيات — بنسمح")
+            sh("adb shell input tap %d %d" % (perm["cx"], perm["cy"]))
+            time.sleep(1.5)
+            continue
         hit = find(nodes, "إغلاق", "تم", "لاحقًا", "لاحقا", "ليس الآن", "تخطي")
         if hit:
             sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
