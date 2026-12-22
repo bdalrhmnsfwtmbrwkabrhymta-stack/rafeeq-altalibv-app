@@ -1,5 +1,7 @@
 name: Release only
 
+# qa trigger: 856 — تشغيل مهمة qa على أحدث بيلد (2026-12-22 07:47)
+
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
 # trigger 720 rebuild
