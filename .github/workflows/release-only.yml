@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 856 — تشغيل مهمة qa على أحدث بيلد (2026-12-22 07:47)
+# qa trigger: 856 — walk + matrix على google_apis، وprobe App Check على playstore (2026-12-22 08:14)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
@@ -274,8 +274,8 @@ jobs:
       - name: Resolve the newest builder build and download its APK
         run: |
           set -euo pipefail
-          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=60" \
-                --jq '[.[] | select(.tag_name | startswith("mahami-3.8-")) | select([.assets[].name] | any(. | endswith(".apk")))] | sort_by(.created_at) | reverse | .[0].tag_name')
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                --jq '[.[] | select(.tag_name | test("^mahami-3\\.8-[0-9]+-r1$")) | select([.assets[].name] | any(. | endswith(".apk")))] | sort_by(.tag_name | capture("-(?<n>[0-9]+)-r1$") | .n | tonumber) | reverse | .[0].tag_name')
           if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then echo "::error::مفيش build عليه APK"; exit 1; fi
           echo "QA_APK_TAG=$TAG" >> "$GITHUB_ENV"
           echo "::notice::builder tag=$TAG"
@@ -287,11 +287,11 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run the batches walk and then the QA matrix on the logged-in session
+      - name: Batches walk, then the QA matrix on the logged-in session
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
-          target: google_apis_playstore
+          target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
@@ -300,26 +300,70 @@ jobs:
             set +e
             adb install -r apk/*.apk; echo "::notice::install exit=$?"
             mkdir -p qa-out
-            # الحسابات: نقرا سطور export السليمة بس — سطر فيه اقتباس مكسور كان بيوقف الـeval كله
-            python3 tools/qa_accounts.py > /tmp/acc.sh 2>/tmp/acc.err
-            grep -E "^export QA_(EMAIL|PASS)_[AB]=" /tmp/acc.sh > /tmp/acc_ok.sh
+            python3 - <<'PY' > /tmp/acc_ok.sh
+            import random, string
+            rnd = "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(6))
+            pwd = "Qa" + rnd + "2026x"
+            print("export QA_EMAIL_A='qa-a-%s@example.com'" % rnd)
+            print("export QA_PASS_A='%s'" % pwd)
+            print("export QA_EMAIL_B='qa-b-%s@example.com'" % rnd)
+            print("export QA_PASS_B='%s'" % pwd)
+            PY
             . /tmp/acc_ok.sh
             echo "::notice::accounts A=${QA_EMAIL_A:-EMPTY} B=${QA_EMAIL_B:-EMPTY}"
-            head -c 300 /tmp/acc.err | sed 's/^/::notice::ACCERR /'
-            # ١) مسار الدفعات — بيعمل تسجيل دخول حقيقي ويسيبه مفتوح على حساب A
             timeout 2700 python3 -u tools/walk_batches_e2e.py --out qa-out
             echo "::notice::walk exit=$?"
-            # ٢) qa_matrix على نفس الجلسة المفتوحة (بنعيد فتح التطبيق بس، من غير مسح بيانات)
+            adb logcat -d -v time > qa-out/logcat_walk.txt
             curl -sSL -o qa_matrix.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/qa_matrix.py"
             echo "::notice::qa_matrix lines=$(wc -l < qa_matrix.py)"
             adb shell am force-stop com.aistudio.rafiqaltalib.app.tlzqbp
             adb shell monkey -p com.aistudio.rafiqaltalib.app.tlzqbp -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
             sleep 8
-            adb shell uiautomator dump /sdcard/qa_pre.xml > /dev/null 2>&1
-            adb shell cat /sdcard/qa_pre.xml > qa-out/pre_matrix_ui.xml
+            python3 - <<'PY'
+            import re, subprocess, time, xml.etree.ElementTree as ET
+            def sh(c):
+                return subprocess.run(c, shell=True, capture_output=True, text=True).stdout
+            def nodes():
+                sh("adb shell uiautomator dump /sdcard/g.xml")
+                x = sh("adb shell cat /sdcard/g.xml")
+                out = []
+                try:
+                    root = ET.fromstring(x)
+                except Exception:
+                    return out
+                for n in root.iter("node"):
+                    t = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).strip()
+                    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+                    if t and m:
+                        x1, y1, x2, y2 = map(int, m.groups())
+                        out.append((t, (x1 + x2) // 2, (y1 + y2) // 2))
+                return out
+            def tap(label):
+                for t, cx, cy in nodes():
+                    if label in t:
+                        sh("adb shell input tap %d %d" % (cx, cy))
+                        time.sleep(3)
+                        return t
+                return None
+            print("NAV start:", [t for t, _, _ in nodes()][:14])
+            got = tap("الأدوات")
+            print("NAV tools:", got)
+            if got is None:
+                for lab in ("الألعاب", "مركز الألعاب"):
+                    if tap(lab):
+                        print("NAV games:", lab)
+                        break
+            else:
+                for lab in ("الألعاب", "مركز الألعاب", "العب"):
+                    if tap(lab):
+                        print("NAV games:", lab)
+                        break
+            print("NAV end:", [t for t, _, _ in nodes()][:14])
+            PY
             timeout 2700 python3 -u qa_matrix.py --out qa-out --email-a "$QA_EMAIL_A" --pass-a "$QA_PASS_A" --email-b "$QA_EMAIL_B" --pass-b "$QA_PASS_B"
             echo "::notice::qa_matrix exit=$?"
             adb logcat -d -v time > qa-out/logcat_full.txt
+            grep -a "GamesQuestions" qa-out/logcat_full.txt qa-out/logcat_walk.txt | tail -12 | sed 's/^/::notice::GQ /'
             ls qa-out | wc -l | sed 's/^/::notice::qa files=/'
             sed -n '/الملخص/,$p' qa-out/walk_batches.log 2>/dev/null | sed 's/^/::notice::WB /'
             tail -40 qa-out/qa_report.txt 2>/dev/null | sed 's/^/::notice::QR /'
@@ -332,6 +376,53 @@ jobs:
           tar -czf qa-out.tar.gz qa-out
           gh release upload "$TAG" qa-out.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
           gh release upload "$TAG" qa-out/*.png --repo "$GITHUB_REPOSITORY" --clobber || true
+
+  qa_appcheck:
+    if: github.ref == 'refs/heads/chore/home-cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve the newest builder build and download its APK
+        run: |
+          set -euo pipefail
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                --jq '[.[] | select(.tag_name | test("^mahami-3\\.8-[0-9]+-r1$")) | select([.assets[].name] | any(. | endswith(".apk")))] | sort_by(.tag_name | capture("-(?<n>[0-9]+)-r1$") | .n | tonumber) | reverse | .[0].tag_name')
+          echo "::notice::appcheck tag=$TAG"
+          mkdir -p apk
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: App Check probe on a playstore image
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: |
+            set +e
+            adb install -r apk/*.apk; echo "::notice::install exit=$?"
+            adb logcat -c
+            adb shell monkey -p com.aistudio.rafiqaltalib.app.tlzqbp -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+            sleep 45
+            adb logcat -d -v time > appcheck_playstore.txt
+            echo "::notice::appcheck_403_count=$(grep -ac 'App attestation failed' appcheck_playstore.txt)"
+            echo "::notice::appcheck_total_lines=$(wc -l < appcheck_playstore.txt)"
+            grep -a "AppCheck" appcheck_playstore.txt | grep -av "at com\.\|at java\.\|at android\." | tail -6 | sed 's/^/::notice::AC /'
+            grep -a "StandardIntegrity" appcheck_playstore.txt | tail -5 | sed 's/^/::notice::PI /'
+            adb exec-out screencap -p > appcheck_playstore.png
+            echo "::notice::appcheck_png=$(wc -c < appcheck_playstore.png)"
+
   visual:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
