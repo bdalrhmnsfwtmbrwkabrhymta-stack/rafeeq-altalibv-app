@@ -18,7 +18,8 @@ if [ "${1:-}" = "--check" ]; then
 fi
 BASE="${HOME}/rafiq-server"
 UNIT_SRC="${BASE}/mutaalim-bot.service"
-UNIT_DST="/etc/systemd/system/mutaalim-bot.service"
+UNIT_DIR="${UNIT_DIR:-/etc/systemd/system}"
+UNIT_DST="${UNIT_DIR}/mutaalim-bot.service"
 TOKEN_FILE="${BASE}/telegram.token"
 
 echo "== تثبيت بوت متعلم =="
