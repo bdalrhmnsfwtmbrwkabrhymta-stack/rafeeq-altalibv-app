@@ -672,13 +672,18 @@ def record_call_message(conn, call_id, now_ms):
     )
 
 
+# STUN عام مجاني — لازم على الأقل ده عشان الـP2P يشتغل من ورا NAT عادي
+DEFAULT_STUN = ("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
+
+
 def ice_servers(uid):
-    """STUN دائم + TURN بصلاحية مؤقتة (TURN REST) لو السر متظبط في الإعدادات."""
+    """STUN (افتراضي مجاني) + TURN بصلاحية مؤقتة (TURN REST) لو متظبط في الإعدادات."""
     config = current_config()
     servers = []
-    for url in (config.get("ice_stun") or []):
-        if isinstance(url, str) and url.strip():
-            servers.append({"urls": url.strip()})
+    stun = [url for url in (config.get("ice_stun") or DEFAULT_STUN)
+            if isinstance(url, str) and url.strip()]
+    if stun:
+        servers.append({"urls": [url.strip() for url in stun]})
     turn_url = str(config.get("turn_url") or "").strip()
     secret = str(config.get("turn_secret") or "").strip()
     if turn_url and secret:

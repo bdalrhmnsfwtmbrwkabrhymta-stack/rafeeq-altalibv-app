@@ -77,6 +77,18 @@ def main():
         check("8) /health لسه من غير توكن", get("/health")[0] == 200)
         check("9) باقي المسارات لسه مقفولة", get("/list")[0] == 401)
 
+        # ١٠) STUN افتراضي حتى لو config.json مفيهوش ice_stun
+        request = urllib.request.Request(BASE + "/call/ice", headers={"X-Token": TOKEN})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                ice = json.loads(response.read().decode())
+        except Exception as error:  # noqa: BLE001
+            ice = {"error": str(error)}
+        servers = ice.get("ice_servers") or []
+        check("10) /call/ice بيرجّع STUN افتراضي من غير إعدادات",
+              bool(servers) and any("stun" in str(item.get("urls")) for item in servers), servers)
+        check("11) /call/ice من غير توكن = 401", get("/call/ice")[0] == 401)
+
         passed = sum(1 for _n, ok, _d in results if ok)
         print("\n== %d/%d نجحوا ==" % (passed, len(results)))
         return 0 if passed == len(results) else 1

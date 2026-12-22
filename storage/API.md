@@ -101,7 +101,11 @@ GET  /call/ice                                        → {ok, ice_servers[]}
 - **long-poll:** السيرفر بيمسك الطلب لحد `wait` ثانية (أقصى ٢٥) وبيرد **لحظة** ما يجيله إشارة — التأخير RTT واحد، مش دورة polling.
 - المكالمة بتتقفل لوحدها `missed` بعد **٤٥ ثانية** رنين، وبتتسجل في الشات كرسالة `kind:"call"` جواها `{call_id, status, duration}`.
 - `409` لو الطرف التاني مشغول في مكالمة.
-- `ice_servers` جاهزة للـ`RTCPeerConnection` (STUN دائم + TURN مؤقت بصلاحية ساعة). **مفتاح TURN على السيرفر بس.**
+- `ice_servers` جاهزة للـ`RTCPeerConnection`:
+  - **STUN افتراضي مجاني** (Google) بيرجع على طول حتى لو `config.json` فاضي — من غيره الـP2P مش بيشتغل من ورا NAT عادي.
+  - **TURN** بيظهر بس لو `turn_url` + `turn_secret` متظبطين في `config.json` (بيانات مؤقتة بنظام TURN REST بصلاحية ساعة). **السر على السيرفر بس.**
+- **مكالمة ١:١** بتشتغل P2P بـSTUN على طول. لو الطرفين ورا NAT متماثل (شبكات موبايل كتير) لازم TURN.
+- **مكالمة جماعية** محتاجة سيرفر ميديا (LiveKit) على جهاز بـUDP مفتوح للنت — اللابتوب ورا راوتر، فالـUDP محتاج فتح بورتات على الراوتر أو VPS. Signaling بتاعنا جاهز، الناقص هو مسار الميديا بس.
 
 **تسلسل التطبيق:** المتصل `/call/start` → الطرف التاني `/call/incoming` → `/call/signal accept` → المتصل `/call/signal offer` → المستلم `/call/poll` يستلم offer ويبعت `answer` → الاتنين يتبادلوا `ice` عبر `/call/signal` + `/call/poll` → أي طرف `hangup`.
 
