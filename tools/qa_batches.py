@@ -64,9 +64,13 @@ def shot(name):
 
 
 def dump_ui():
-    for _ in range(3):
-        rc, xml, _ = sh("adb exec-out uiautomator dump /dev/tty")
-        if rc == 0 and "<hierarchy" in xml:
+    for attempt in range(4):
+        if attempt % 2 == 0:
+            sh("adb shell uiautomator dump /sdcard/qa_ui.xml")
+            rc, xml, _ = sh("adb shell cat /sdcard/qa_ui.xml")
+        else:
+            rc, xml, _ = sh("adb exec-out uiautomator dump /dev/tty")
+        if "<hierarchy" in xml:
             start = xml.find("<?xml")
             if start < 0:
                 start = xml.find("<hierarchy")
@@ -246,6 +250,7 @@ def fs_delete_doc(api_key, id_token, project, database, doc_path):
 # ---------------------------------------------------------------- أدوات التقرير
 
 def record(n, title, ok, evidence=""):
+    ok = ok is True  # أي حاجة غير True الصريحة = FAIL (كان فيه PASS غلط لما نمرر نص "FAIL")
     RESULTS.append((n, title, "PASS" if ok else "FAIL", evidence))
     note("بند %s: %s → %s %s" % (n, title, "PASS" if ok else "FAIL", evidence))
 
@@ -409,7 +414,7 @@ def main():
             shot("hub_A")
             if not ok_hub:
                 note("وقفت: مش قادر أوصل قسم «دفعات» — باقي البنود مش هتتحسب")
-                record(1, "الوصول لقسم دفعات", "FAIL", "نص الشاشة: %s" % screen_texts()[:200])
+                record(1, "الوصول لقسم دفعات", False, "نص الشاشة: %s" % screen_texts()[:200])
                 return 3
             code, txt = create_batch(batch_name)
             shot("batch_created")
