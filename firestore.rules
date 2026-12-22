@@ -540,6 +540,10 @@ service cloud.firestore {
       // userId == auth.uid، فمستحيل يرجع عضوية حد تاني.
       allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
+    // طلبات الانضمام: المستخدم يقدر يلاقي طلباته هو (collection group)
+    match /{path=**}/requests/{requesterUid} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
 
     // ---------------------------------------------------------
     // Batch search index & code lookup
