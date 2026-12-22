@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 868 pinned — walk_batches_e2e فقط (2026-12-22 13:58)
+# qa trigger: 876 — batches + games بالدرين (2026-12-22 16:28)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
@@ -267,7 +267,7 @@ jobs:
     timeout-minutes: 150
     env:
       GH_TOKEN: ${{ github.token }}
-      QA_PIN_TAG: 'mahami-3.8-868-r1'
+      QA_PIN_TAG: 'mahami-3.8-876-r1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -311,6 +311,16 @@ jobs:
             grep -a "DofaatiViewModel" qa-out/logcat_walk.txt | head -5 | sed 's/^/::notice::DOFAATI /'
             sed -n '/الملخص/,$p' qa-out/walk_batches.log 2>/dev/null | sed 's/^/::notice::WB /'
             ls qa-out | wc -l | sed 's/^/::notice::qa files=/'
+            curl -sSL -o walk_games.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/walk_games.py" || true
+            curl -sSL -o walk_dofaati.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/walk_dofaati.py" || true
+            python3 -u tools/qa_patch_games.py walk_games.py | sed 's/^/::notice::PG /'
+            python3 -m py_compile walk_games.py; echo "::notice::walk_games compiles=$?"
+            adb logcat -c || true
+            timeout 1500 python3 -u walk_games.py --out qa-out --play-seconds 170 || true
+            echo "::notice::walk_games exit=$?"
+            adb logcat -d -v time > qa-out/logcat_games.txt || true
+            grep -a "GamesQuestions" qa-out/logcat_games.txt | tail -15 | sed 's/^/::notice::GQ /'
+            grep -aE "مسار الوحدة|المرحلة|بوابات|النتيجة|درين|خلص مشي|مالقيتش|بدأت" qa-out/walk_games.log | tail -25 | sed 's/^/::notice::WG /'
             echo "::notice::qa_step_done"
       - name: Publish qa-out
         if: always()
