@@ -23,3 +23,7 @@ public/assets/aistudio/
 *.aab
 *-debug.log
 
+
+# node/python scratch
+node_modules/
+__pycache__/

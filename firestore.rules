@@ -597,6 +597,8 @@ service cloud.firestore {
                          incoming().keys().hasAll(['userId', 'cohortId', 'displayName', 'gradeYear', 'joinedAt']) &&
                          incoming().keys().hasOnly(['userId', 'cohortId', 'displayName', 'gradeYear', 'role', 'joinedAt']) &&
                          (!('role' in incoming()) || incoming().role in ['SUPERVISOR', 'STUDENT']) &&
+                         // ما حدش يرقّي نفسه لمشرف: الدور ده بيتحط من مشرف موجود بس
+                         (!('role' in incoming()) || incoming().role == 'STUDENT' || isCohortSupervisor(cohortId)) &&
                          isValidCohortMember(incoming(), cohortId, memberUid) &&
                          exists(/databases/$(database)/documents/cohorts/$(cohortId)) &&
                          (isCohortSupervisor(cohortId) || hasApprovedRequest(cohortId, memberUid) || cohortAllowsDirectJoin(cohortId));
@@ -609,6 +611,14 @@ service cloud.firestore {
                          incoming().cohortId == existing().cohortId &&
                          incoming().joinedAt == existing().joinedAt &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'gradeYear']);
+
+        // تعدد المشرفين: مشرف موجود بيرقّي عضو لمشرف أو يرجّعه عضو (الدور بس، مفيش أي حقل تاني).
+        allow update: if isSignedIn() &&
+                         isCohortSupervisor(cohortId) &&
+                         isValidId(cohortId) &&
+                         isValidId(memberUid) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['role']) &&
+                         incoming().role in ['SUPERVISOR', 'STUDENT'];
 
         // العضو يقدر يمشي، والمشرف يقدر يشيل عضو.
         allow delete: if isSignedIn() && isValidId(cohortId) && isValidId(memberUid) &&
