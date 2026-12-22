@@ -338,17 +338,19 @@ object StageThemeEngine {
     }
 
     fun paletteFor(stageNumber: Int): StageVisualPalette = when (stageNumber) {
+        // المرحلة ١ بالستايل المسطح الفاتح (زي الفيديو المرجعي):
+        // سما لبني باهت، أرض رملية، تراك لافندر، وخطوط مسارات بنفسجي غامق رفيع.
         1 -> StageVisualPalette(
-            skyTop = Color(0xFFFFF4DC),
-            skyBottom = Color(0xFFF6D9A8),
-            horizonGlow = Color(0xFFFFFBEB),
-            trackTop = Color(0xFF1E56B6),
-            trackBottom = Color(0xFF1D4ED8),
-            laneLineColor = Color(0xFF38BDF8),
-            railColor = Color(0xFF38BDF8),
-            gateFrameColors = listOf(Color(0xFF38BDF8), Color(0xFF38BDF8), Color(0xFF38BDF8)),
-            gateGlowColors = listOf(Color(0xFF7DD3FC), Color(0xFF7DD3FC), Color(0xFF7DD3FC)),
-            hudBadgeBg = Color(0xDD1E3A5F),
+            skyTop = Color(0xFFEAF3F6),
+            skyBottom = Color(0xFFF8F4EA),
+            horizonGlow = Color(0xFFFFFFFF),
+            trackTop = Color(0xFFEDE9F8),
+            trackBottom = Color(0xFFDED8F2),
+            laneLineColor = Color(0xFF4C3F8F),
+            railColor = Color(0xFFE4D6B8),
+            gateFrameColors = listOf(Color(0xFF4C3F8F), Color(0xFF4C3F8F), Color(0xFF4C3F8F)),
+            gateGlowColors = listOf(Color(0xFFEDE9F8), Color(0xFFEDE9F8), Color(0xFFEDE9F8)),
+            hudBadgeBg = Color(0xCCFFFFFF),
             isDarkEnvironment = false
         )
         2 -> StageVisualPalette(
