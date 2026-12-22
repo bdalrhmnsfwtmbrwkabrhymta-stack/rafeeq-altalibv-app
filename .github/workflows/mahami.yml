@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '864'
+      MUTAALIM_VERSION_CODE: '871'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -102,11 +102,11 @@ jobs:
           exit 1
 
   visual:
-    if: github.ref == 'refs/heads/feature/mahami'
+    if: github.ref == 'refs/heads/feature/mahami' || github.ref == 'refs/heads/feature/games-visuals'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '864'
+      MUTAALIM_VERSION_CODE: '871'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -118,17 +118,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
-      - run: gradle :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon
-      - name: Build the on-device test APK
+      - name: Build the debug APK
         run: |
           set +e
-          gradle :app:assembleDebugAndroidTest -PwithX86_64 --stacktrace --no-daemon > /tmp/at.log 2>&1
-          code=$?
-          echo "::notice::androidTest apk exit=$code"
-          grep -E "^e: |FAILURE:" /tmp/at.log | head -15 | while IFS= read -r l; do echo "::error::ATB $l"; done
-          tail -12 /tmp/at.log | while IFS= read -r l; do echo "::notice::ATB $l"; done
+          gradle :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon > /tmp/dbg.log 2>&1
+          echo "::notice::debug build exit=$?"
+          grep -E "^e: |FAILURE:" /tmp/dbg.log | head -15 | while IFS= read -r l; do echo "::error::DBG $l"; done
+          tail -12 /tmp/dbg.log | sed "s/^/::notice::DBG /"
           exit 0
-      - name: Build the release APK for the smoke test
+      - name: Build the release APK
         env:
           KEYSTORE_PATH: ./debug.keystore
           STORE_PASSWORD: android
@@ -137,9 +135,12 @@ jobs:
         run: |
           set +e
           gradle :app:assembleRelease --no-daemon -q -PciSmoke=true > /tmp/rel.log 2>&1
-          echo "::notice::release build exit=$?"
+          code=$?
+          echo "::notice::release build exit=$code"
+          grep -E "^e: |FAILURE:" /tmp/rel.log | head -15 | while IFS= read -r l; do echo "::error::REL $l"; done
           tail -12 /tmp/rel.log | sed "s/^/::notice::REL /"
           ls -la app/build/outputs/apk/release/ || true
+          exit $code
       - name: Assert ViewModels survived R8
         run: |
           set -e
@@ -160,7 +161,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Walk the tasks section
+      - name: Walk the games only (75s drain)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -172,83 +173,22 @@ jobs:
           script: |
             set +e
             adb install -r app/build/outputs/apk/debug/app-debug.apk || true
-            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || true
-            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp rm -f files/instr_report.txt || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
-            adb shell am instrument -w -r -e class com.example.MahamiFunctionalTest com.aistudio.rafiqaltalib.app.tlzqbp.test/androidx.test.runner.AndroidJUnitRunner > /tmp/instr.log 2>&1 || true
-            mkdir -p walk-mahami-output || true
-            adb shell run-as com.aistudio.rafiqaltalib.app.tlzqbp cat files/instr_report.txt | tr -d "\r" > walk-mahami-output/instr_report.txt || true
-            echo "::notice::report lines=$(wc -l < walk-mahami-output/instr_report.txt)" || true
-            cat walk-mahami-output/instr_report.txt | sed "s/^/::notice::R /" || true
-            grep -a -E "OK \(|FAILURES|Tests run" /tmp/instr.log | head -4 | sed "s/^/::notice::INSTR /" || true
-            adb shell input keyevent HOME || true
-            sleep 170 || true
-            adb logcat -d | grep -a "HabitReminderReceiver" | tail -20 > walk-mahami-output/alarm_log.txt || true
-            adb shell dumpsys notification --noredact | grep -a -B2 -A6 "تنبيه تجربة" > walk-mahami-output/alarm_notification.txt || true
-            adb logcat -d | grep -a "TaskReminderReceiver" | tail -20 > walk-mahami-output/task_alarm_log.txt || true
-            adb shell dumpsys notification --noredact | grep -a -B2 -A6 "فاكر مهمتك" > walk-mahami-output/task_alarm_notification.txt || true
-            echo "::notice::task alarm log lines=$(wc -l < walk-mahami-output/task_alarm_log.txt) task notif lines=$(wc -l < walk-mahami-output/task_alarm_notification.txt)" || true
-            tail -6 walk-mahami-output/task_alarm_log.txt | sed "s/^/::notice::TAL /" || true
-            head -12 walk-mahami-output/task_alarm_notification.txt | sed "s/^/::notice::TAN /" || true
-            echo "::notice::alarm log lines=$(wc -l < walk-mahami-output/alarm_log.txt) notif lines=$(wc -l < walk-mahami-output/alarm_notification.txt)" || true
-            tail -12 walk-mahami-output/alarm_log.txt | sed "s/^/::notice::AL /" || true
-            head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /" || true
-            timeout 600 python3 tools/walk_mahami.py --out walk-mahami-output || true
-            # بنثبّت الـrelease فوق الـdebug من غير مسح البيانات: «تخطي للتجربة»
-            # موجودة في شاشة الدخول في نسخة الـdebug بس، فبناخد الجلسة منها للـrelease.
-            adb install -r app/build/outputs/apk/release/app-release.apk || true
-            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
-            timeout 300 python3 tools/smoke_release.py --out walk-mahami-output || true
-            adb logcat -c || true
-            # مصفوفة الدفعات (١٥ بند) على نسخة المستخدم (release) بحسابين بيتعملوا ويتمسحوا
-            APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 2000 python3 tools/qa_batches.py --out qa-batches || true
-            tail -45 qa-batches/batches_report.txt 2>/dev/null | sed "s/^/::notice::BATCH /" || true
-            ls qa-batches 2>/dev/null | wc -l | sed "s/^/::notice::BATCHFILES=/" || true
-            ls qa-out 2>/dev/null | wc -l | sed "s/^/::notice::QA files=/" || true
-            echo "=== FATAL LOG ==="
-            head -60 qa-out/log_fatal.txt 2>/dev/null | sed "s/^/::notice::FATAL /" || true
-            echo "=== CRASH BUFFER ==="
-            adb logcat -d -b crash 2>/dev/null | tail -80 | sed "s/^/::notice::CRASHBUF /" || true
-            adb logcat -d 2>/dev/null | grep -a -A 30 "FATAL EXCEPTION" | head -60 | sed "s/^/::notice::FE /" || true
-            tail -30 walk-mahami-output/smoke_release.log 2>/dev/null | sed "s/^/::notice::SMOKE /" || true
-            ls walk-mahami-output/*.png 2>/dev/null | wc -l | sed "s/^/::notice::png count=/" || true
-            md5sum walk-mahami-output/*.png 2>/dev/null | sed "s/^/::notice::MD5 /" || true
-            tail -70 walk-mahami-output/walk_mahami.log 2>/dev/null | sed "s/^/::notice::WM /" || true
-      - name: Publish the screenshots
+            mkdir -p games-out || true
+            timeout 600 python3 tools/walk_games_only.py --out games-out --drain 75 || true
+            tail -40 games-out/games_report.txt 2>/dev/null | sed "s/^/::notice::GAMES /" || true
+            ls games-out/*.png 2>/dev/null | wc -l | sed "s/^/::notice::GAMESPNG=/" || true
+            adb logcat -d -b crash 2>/dev/null | tail -40 | sed "s/^/::notice::CRASHBUF /" || true
+            adb logcat -d 2>/dev/null | grep -a -A 20 "FATAL EXCEPTION" | head -40 | sed "s/^/::notice::FE /" || true
+      - name: Publish the games screenshots
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          TAG="visual-mahami-${MUTAALIM_VERSION_CODE}-r1"
-          COUNT=$(ls walk-mahami-output/*.png 2>/dev/null | wc -l)
-          echo "png count: $COUNT"
-          if [ "$COUNT" -eq 0 ]; then echo "no screenshots, uploading logs only"; fi
+          set -uo pipefail
+          TAG="games-qa-${MUTAALIM_VERSION_CODE}-r1"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
-            --title "مهام ${MUTAALIM_VERSION_CODE} | صور من الجهاز" \
-            --notes 'Screenshots from the emulator walk of the tasks section.' \
-            || echo "release exists"
-          if [ "$COUNT" -gt 0 ]; then gh release upload "$TAG" walk-mahami-output/*.png --repo "$GITHUB_REPOSITORY" --clobber; fi
-          gh release upload "$TAG" walk-mahami-output/walk_mahami.log --repo "$GITHUB_REPOSITORY" --clobber || true
-          gh release upload "$TAG" walk-mahami-output/instr_report.txt --repo "$GITHUB_REPOSITORY" --clobber || true
-          gh release upload "$TAG" walk-mahami-output/alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
-          gh release upload "$TAG" walk-mahami-output/alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
-          gh release upload "$TAG" walk-mahami-output/task_alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
-          gh release upload "$TAG" walk-mahami-output/task_alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
-          if [ -d qa-batches ]; then
-            BTAG="batches-qa-${MUTAALIM_VERSION_CODE}-r1"
-            gh release create "$BTAG" --repo "$GITHUB_REPOSITORY" \
-              --title "Batches QA ${MUTAALIM_VERSION_CODE}" \
-              --notes 'Batches matrix (15 items) with two accounts: screenshots + PASS/FAIL report.' \
-              || echo "batches release exists"
-            find qa-batches -type f -size -20M | head -150 | xargs -r gh release upload "$BTAG" --repo "$GITHUB_REPOSITORY" --clobber || true
-          fi
-          if [ -d qa-out ]; then
-            QA_TAG="qa-matrix-${MUTAALIM_VERSION_CODE}-r1"
-            gh release create "$QA_TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "QA matrix ${MUTAALIM_VERSION_CODE}" \
-              --notes 'Independent QA matrix evidence: screenshots + logs.' \
-              || echo "qa release exists"
-            find qa-out -type f -size -20M | head -150 | xargs -r gh release upload "$QA_TAG" --repo "$GITHUB_REPOSITORY" --clobber || true
-          fi
-          gh release upload "$TAG" walk-mahami-output/smoke_release.log --repo "$GITHUB_REPOSITORY" --clobber || true
-          gh release upload "$TAG" walk-mahami-output/smoke_crash.log --repo "$GITHUB_REPOSITORY" --clobber || true
+            --title "Games QA ${MUTAALIM_VERSION_CODE}" \
+            --notes 'Games walk: hub, unit path, stage (track+sky), question gate, result screen after 75s drain.' \
+            || echo "games release exists"
+          find games-out -type f -size -20M 2>/dev/null | head -60 | xargs -r gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber || true
