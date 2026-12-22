@@ -279,68 +279,95 @@ def app_start():
     time.sleep(4)
 
 
-def hide_keyboard():
-    """يقفل الكيبورد ويستنى الشاشة ترجع لمكانها (من غير ما يخرج من الشاشة)."""
-    sh("adb shell input keyevent 111")
-    time.sleep(0.7)
+def keyboard_shown():
+    """الكيبورد مفتوح ولا لأ — من غير ما نعتمد على ESC اللي مش بيقفله على كل الأجهزة."""
+    rc, out, _ = sh("adb shell dumpsys input_method | grep -o 'mInputShown=[a-z]*' | head -1")
+    return "true" in out
+
+
+def hide_keyboard(tries=3):
+    """يقفل الكيبورد بـBACK بس لو هو فعلًا مفتوح (عشان ما نخرجش من الشاشة)."""
+    for _ in range(tries):
+        if not keyboard_shown():
+            return True
+        sh("adb shell input keyevent 4")
+        time.sleep(0.9)
+    return not keyboard_shown()
+
+
+PROFILE_VALUES = ["QA Student", "01000000000"]
+
+
+def profile_fields():
+    return [n for n in dump_ui() if "EditText" in n["cls"]]
+
+
+def fill_profile_field(idx, value, tries=3):
+    """يعبّي خانة واحدة بالترتيب ويرجّع True لو القيمة اللي على الشاشة بقت هي المطلوبة.
+
+    درس من 888 و890: الكتابة العربية مش بتوصل بالـadb، والكيبورد الرقمي بيفضل مفتوح
+    فالنقر الجاي بيروح على أزرار الكيبورد (الرقم بقى 01000000000333) وزرار التأكيد
+    بيفضل مستخبي وراه. الحل: نكتب → ندوس Done/Next (66) → نقفل الكيبورد لو لسه مفتوح
+    → نقرا الشاشة من جديد ونتأكد من القيمة قبل أي نقر تاني.
+    """
+    for _ in range(tries):
+        fields = profile_fields()
+        if idx >= len(fields):
+            note("خانة %d مش موجودة على الشاشة" % idx)
+            return False
+        if fields[idx]["text"].strip() == value:
+            return True
+        sh("adb shell input tap %d %d" % (fields[idx]["cx"], fields[idx]["cy"]))
+        time.sleep(0.9)
+        sh("adb shell input keyevent 123")                      # MOVE_END
+        sh("adb shell input keyevent " + " ".join(["67"] * 30))  # مسح اللي موجود
+        time.sleep(0.4)
+        type_text(value)
+        time.sleep(0.6)
+        sh("adb shell input keyevent 66")                       # ImeAction Next/Done
+        time.sleep(0.6)
+        hide_keyboard(3)
+        fields = profile_fields()
+        shown = fields[idx]["text"].strip() if idx < len(fields) else None
+        if shown == value:
+            return True
+        note("خانة %d: القيمة على الشاشة %r — محاولة تانية" % (idx, shown))
+    return False
 
 
 def complete_profile_if_asked():
     """بعد أول دخول بحساب جديد التطبيق بيطلب استكمال بيانات (موبايل + مرحلة)."""
     for _ in range(3):
-        nodes = dump_ui()
-        if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
-            note("شاشة استكمال البيانات ظهرت — بنكملها")
-            # الخانات بترتيب الشاشة: [0] الاسم (فاضي لحسابات الاختبار)، [1] رقم الموبايل.
-            # الإيميل مش خانة كتابة، فالـEditTexts اتنين بس.
-            # 888: الكتابة العربية مش بتوصل بالـadb فخانة الاسم فضلت فاضية.
-            # 890: الكيبورد الرقمي فضل مفتوح فالنقر التاني وقع على الكيبورد (333 زيادة)
-            #      وزرار «تأكيد والمتابعة» كان مستخبي وراه.
-            # القاعدة دلوقتي: اكتب → اقفل الكيبورد → اقرا الشاشة من جديد → وبعدها انقر.
-            values = ["QA Student", "01000000000"]
-            filled = 0
-            for idx, value in enumerate(values):
-                ok = False
-                for attempt in range(3):
-                    fields = [n for n in dump_ui() if "EditText" in n["cls"]]
-                    if idx >= len(fields):
-                        note("خانة %d مش موجودة على الشاشة" % idx)
-                        break
-                    if fields[idx]["text"].strip() == value:
-                        ok = True
-                        break
-                    sh("adb shell input tap %d %d" % (fields[idx]["cx"], fields[idx]["cy"]))
-                    time.sleep(0.9)
-                    sh("adb shell input keyevent 123")
-                    sh("adb shell input keyevent " + " ".join(["67"] * 30))
-                    time.sleep(0.4)
-                    type_text(value)
-                    time.sleep(0.6)
-                    hide_keyboard()
-                    fields = [n for n in dump_ui() if "EditText" in n["cls"]]
-                    if idx < len(fields) and fields[idx]["text"].strip() == value:
-                        ok = True
-                        break
-                    note("خانة %d: القيمة اللي على الشاشة %r — محاولة تانية" % (idx, fields[idx]["text"] if idx < len(fields) else None))
-                if ok:
-                    filled += 1
-                else:
-                    note("خانة %d (%s) ماتعبّتش" % (idx, value))
-            note("خانات اتعبّت: %d" % filled)
-            hide_keyboard()
-            for _try in range(3):
-                if find(dump_ui(), "تأكيد والمتابعة"):
-                    break
-                hide_keyboard()
-                time.sleep(1.0)
-            tap_when("تأكيد والمتابعة", timeout=12, wait=4)
-            if find(dump_ui(), "استكمال بيانات الحساب"):
-                note("لسه على شاشة استكمال البيانات — محاولة تانية")
-                tap_when("تأكيد والمتابعة", timeout=12, wait=4)
-            tap_when("تأكيد والمتابعة", timeout=15, wait=4)
-            wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
-            return True
-        time.sleep(2.0)
+        if not find(dump_ui(), "استكمال بيانات الحساب", "تأكيد والمتابعة"):
+            time.sleep(2.0)
+            continue
+        note("شاشة استكمال البيانات ظهرت — بنكملها")
+        # الخانات بترتيب الشاشة: [0] الاسم (فاضي لحسابات الاختبار)، [1] رقم الموبايل.
+        filled = 0
+        for idx, value in enumerate(PROFILE_VALUES):
+            if fill_profile_field(idx, value):
+                filled += 1
+        note("خانات اتعبّت: %d" % filled)
+
+        for attempt in range(3):
+            # قبل أي نقر: نتأكد إن الخانتين لسه صح وإن الكيبورد مقفول
+            fields = profile_fields()
+            for idx, value in enumerate(PROFILE_VALUES):
+                shown = fields[idx]["text"].strip() if idx < len(fields) else None
+                if shown != value:
+                    note("قبل التأكيد: خانة %d بقت %r — بنصلحها" % (idx, shown))
+                    fill_profile_field(idx, value)
+            closed = hide_keyboard(4)
+            if not closed:
+                note("الكيبورد لسه مفتوح — النقر على الزرار ممكن يروح للكيبورد")
+            tap_when("تأكيد والمتابعة", timeout=15, wait=5)
+            if wait_for("الرئيسية", "دفعات", "دفعاتك", "مركز الألعاب", timeout=30):
+                return True
+            if not find(dump_ui(), "استكمال بيانات الحساب"):
+                return True
+            errs = [n["text"] for n in dump_ui() if n["text"] and ("يرجى" in n["text"] or "صيغة" in n["text"])]
+            note("لسه على شاشة استكمال البيانات — محاولة %d%s" % (attempt + 2, (" | رسالة الشاشة: " + " / ".join(errs)) if errs else ""))
+        return False
     return False
 
 
