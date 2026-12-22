@@ -284,9 +284,16 @@ class DofaatiBatchesCloudRepository(
             // تشخيص: هوية الحساب + هل فيه منع على الحساب + طول الصورة + الحقول.
             runCatching {
                 val who = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                val authUid = who?.uid.orEmpty()
+                val payloadCreator = (extendedPayload["creatorUid"] as? String).orEmpty()
                 android.util.Log.e(
                     "DOFAATI_WRITE",
-                    "createBatch diag uid=${who?.uid} emailVerified=${who?.isEmailVerified} " +
+                    "createBatch diag authUid=$authUid creatorUid=$payloadCreator " +
+                        "match=${authUid == payloadCreator} " +
+                        "authApp=${who?.let { com.google.firebase.FirebaseApp.getInstance().name }} " +
+                        "fsApp=${com.google.firebase.FirebaseApp.getInstance().name} " +
+                        "emailVerified=${who?.isEmailVerified} " +
+                        "visibility=${extendedPayload["visibility"]} " +
                         "imageBase64Len=${imageBase64.length} codeLen=${cleanCode.length} " +
                         "keys=${extendedPayload.keys.sorted()}"
                 )
