@@ -121,6 +121,29 @@ def tap_text(*labels, wait=1.2, exact=False, optional=False):
     return True
 
 
+def wait_for(*labels, timeout=30, exact=False):
+    """يستنى لحد ما نص/زر يظهر على الشاشة (الشاشات بتترسم بعد التحميل مش فورًا)."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        n = find(dump_ui(), *labels, exact=exact)
+        if n:
+            return n
+        time.sleep(1.2)
+    return None
+
+
+def tap_when(*labels, timeout=30, wait=1.5, optional=False):
+    """يستنى الزر يظهر (٣٠ ثانية افتراضيًا) وبعدين يدوس عليه."""
+    n = wait_for(*labels, timeout=timeout)
+    if not n:
+        if not optional:
+            note("مالقيتش زر بعد %s ثانية: %s" % (timeout, " / ".join(labels)))
+        return False
+    sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
+    time.sleep(wait)
+    return True
+
+
 def type_text(s):
     safe = s.replace(" ", "%s")
     sh("adb shell input text '%s'" % safe)
@@ -252,6 +275,7 @@ def app_start():
 
 def login(email, password):
     app_start()
+    wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
     nodes = dump_ui()
     if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
         f = find(nodes, "اسم المستخدم أو البريد")
@@ -267,7 +291,8 @@ def login(email, password):
             type_text(password)
         sh("adb shell input keyevent 111")  # ESC لإخفاء الكيبورد
         time.sleep(0.5)
-        tap_text("تسجيل الدخول", wait=5)
+        tap_text("تسجيل الدخول", wait=3)
+        wait_for("الرئيسية", "دفعاتي", "مركز الألعاب", "دفعاتك", timeout=40)
         return True
     # ممكن يكون داخل بالفعل
     return False
@@ -288,14 +313,14 @@ def logout():
 
 
 def open_batches():
-    if not tap_text("دفعاتي", wait=3, optional=True):
-        tap_text("المزيد", "القائمة", optional=True, wait=1.5)
-        tap_text("دفعاتي", wait=3, optional=True)
-    return find(dump_ui(), "دفعاتي") is not None
+    if not tap_when("دفعاتي", timeout=25, optional=True):
+        tap_when("المزيد", "القائمة", timeout=10, optional=True)
+        tap_when("دفعاتي", timeout=15, optional=True)
+    return wait_for("اعمل دفعة", "ادخل بكود", "دفعاتك", timeout=35) is not None
 
 
 def create_batch(name):
-    tap_text("اعمل دفعة", wait=2.5)
+    tap_when("اعمل دفعة", timeout=30)
     nodes = dump_ui()
     field = None
     for n in nodes:
@@ -308,14 +333,15 @@ def create_batch(name):
         type_text(name)
         sh("adb shell input keyevent 111")
         time.sleep(0.5)
-    tap_text("إنشاء", "اعمل", "تأكيد", "حفظ", wait=4)
+    tap_when("إنشاء", "اعمل", "تأكيد", "حفظ", timeout=15, wait=3)
+    wait_for("تم", "كود", "دفعة", timeout=25)
     txt = screen_texts()
     m = re.search(r"\b(\d{6,8})\b", txt)
     return (m.group(1) if m else ""), txt
 
 
 def join_by_code(code):
-    tap_text("ادخل بكود", wait=2.5)
+    tap_when("ادخل بكود", timeout=30)
     nodes = dump_ui()
     field = None
     for n in nodes:
