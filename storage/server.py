@@ -33,6 +33,10 @@
                             → {ok,unread,last_id} أو {ok,rooms:[{room,unread,last_id}]}
     POST   /react           {message_id,sender,emoji} — رياكشن واحد لكل عضو (نفس الإيموجي تاني = إزالة)
     POST   /forward         {room,sender,sender_name,message_id,client_id}
+    POST   /call/start      {room,to,client_id} → {ok,call_id,call}
+    POST   /call/signal     {call_id,type,payload} — accept/reject/busy/offer/answer/ice/hangup
+    GET    /call/poll       ?call_id=&since_id=&wait=20 — long-poll (بيتمسك لحد ما يجي signal)
+    GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN مؤقت)
     GET    /msgs بيرجّع كمان: attachments[], reactions[], reply_preview, forwarded_preview
 
 التوثيق (ماعدا /health):
@@ -199,6 +203,10 @@ DEFAULT_CONFIG = {
     "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
     "membership_check": False,          # يتأكد من Firestore إن العضو في الدفعة
     "membership_cache_seconds": 60,
+    "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
+    "turn_url": "",                      # مثال: turn:relay.metered.ca:80
+    "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
+    "turn_ttl": 3600,
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
@@ -474,6 +482,96 @@ def is_batch_member(id_token, uid, room):
     return False
 
 
+# ---------------- المكالمات ----------------
+CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
+CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
+CALL_WAIT_DEFAULT = 20
+CALL_WAIT_MAX = 25
+CALL_POLL_STEP = 0.25
+MAX_WAITERS = 300
+_WAITERS = {"count": 0}
+_WAITERS_LOCK = threading.Lock()
+
+
+def call_dict(row):
+    duration = 0
+    if row["answered_at"] and row["ended_at"]:
+        duration = max(0, int((row["ended_at"] - row["answered_at"]) / 1000))
+    return {
+        "id": row["id"],
+        "room": row["room"],
+        "caller": row["caller"],
+        "callee": row["callee"],
+        "state": row["state"],
+        "created_at": row["created_at"],
+        "answered_at": row["answered_at"],
+        "ended_at": row["ended_at"],
+        "ended_reason": row["ended_reason"],
+        "duration": duration,
+    }
+
+
+def expire_calls(conn, now_ms):
+    """المكالمات اللي رنّت أكتر من ٤٥ ثانية بتبقى missed وتتقفل."""
+    limit = now_ms - CALL_RING_TIMEOUT * 1000
+    stale = conn.execute(
+        "SELECT * FROM calls WHERE state = 'RINGING' AND created_at < ?", (limit,)
+    ).fetchall()
+    for row in stale:
+        conn.execute(
+            "UPDATE calls SET state = 'ENDED', ended_at = ?, ended_reason = 'missed' WHERE id = ?",
+            (now_ms, row["id"]),
+        )
+        record_call_message(conn, row["id"], now_ms)
+
+
+def record_call_message(conn, call_id, now_ms):
+    """بيسجّل المكالمة في الشات (idempotent بمفتاح client_id)."""
+    row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+    if row is None:
+        return
+    duration = 0
+    if row["answered_at"] and row["ended_at"]:
+        duration = max(0, int((row["ended_at"] - row["answered_at"]) / 1000))
+    body = json.dumps({
+        "call_id": row["id"],
+        "status": row["ended_reason"] or "ended",
+        "duration": duration,
+        "caller": row["caller"],
+        "callee": row["callee"],
+    }, ensure_ascii=False)
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO messages
+            (room, sender, sender_name, kind, body, file_path, created_at, client_id,
+             reply_to, forwarded_from, forwarded_room)
+        VALUES (?, ?, '', 'call', ?, NULL, ?, ?, NULL, NULL, NULL)
+        """,
+        (row["room"], row["caller"], body, now_ms, "call-%d" % row["id"]),
+    )
+
+
+def ice_servers(uid):
+    """STUN دائم + TURN بصلاحية مؤقتة (TURN REST) لو السر متظبط في الإعدادات."""
+    config = current_config()
+    servers = []
+    for url in (config.get("ice_stun") or []):
+        if isinstance(url, str) and url.strip():
+            servers.append({"urls": url.strip()})
+    turn_url = str(config.get("turn_url") or "").strip()
+    secret = str(config.get("turn_secret") or "").strip()
+    if turn_url and secret:
+        ttl = int(config.get("turn_ttl") or 3600)
+        username = "%d:%s" % (int(time.time()) + ttl, uid or "guest")
+        digest = hmac.new(secret.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()
+        servers.append({
+            "urls": [item.strip() for item in turn_url.split(",") if item.strip()],
+            "username": username,
+            "credential": base64.b64encode(digest).decode("ascii"),
+        })
+    return servers
+
+
 # ---------------- نسخة احتياطية ----------------
 def run_backup(keep=BACKUP_KEEP):
     """نسخة يومية من chat.db (SQLite backup API — آمنة مع WAL) مع الاحتفاظ بآخر keep نسخ."""
@@ -564,6 +662,32 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_reactions_message ON reactions(message_id)",
+    """
+    CREATE TABLE IF NOT EXISTS calls (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        room         TEXT    NOT NULL,
+        caller       TEXT    NOT NULL,
+        callee       TEXT    NOT NULL,
+        state        TEXT    NOT NULL DEFAULT 'RINGING',
+        created_at   INTEGER NOT NULL,
+        answered_at  INTEGER,
+        ended_at     INTEGER,
+        ended_reason TEXT,
+        client_id    TEXT UNIQUE
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_calls_state ON calls(state, created_at)",
+    """
+    CREATE TABLE IF NOT EXISTS call_signals (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        call_id    INTEGER NOT NULL,
+        sender     TEXT    NOT NULL,
+        type       TEXT    NOT NULL,
+        payload    TEXT,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_call_signals_call ON call_signals(call_id, id)",
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -938,6 +1062,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/unread":
             self.handle_unread(query)
             return
+        if path == "/call/poll":
+            self.handle_call_poll(query)
+            return
+        if path == "/call/incoming":
+            self.handle_call_incoming(query)
+            return
+        if path == "/call/ice":
+            human_json(self, {"ok": True, "ice_servers": ice_servers(self.uid)})
+            return
         if path.startswith("/f/"):
             self.handle_download(path[3:])
             return
@@ -1148,6 +1281,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/read":
             self.handle_read(query)
+            return
+        if path == "/call/start":
+            self.handle_call_start(query)
+            return
+        if path == "/call/signal":
+            self.handle_call_signal(query)
             return
         self._reject(404, "مسار مش موجود")
 
@@ -1501,6 +1640,293 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info("تحويل %d → %d في %s", message_id, new_id, room)
         human_json(self, {"ok": True, "id": new_id, "created_at": created_at,
                           "duplicate": False, "message": message})
+
+    # ---------- المكالمات ----------
+    def _wait_slot(self):
+        """بيحدد عدد الطلبات الممسوكة في نفس الوقت (كل واحد thread)."""
+        with _WAITERS_LOCK:
+            if _WAITERS["count"] >= MAX_WAITERS:
+                return False
+            _WAITERS["count"] += 1
+            return True
+
+    def _wait_release(self):
+        with _WAITERS_LOCK:
+            if _WAITERS["count"] > 0:
+                _WAITERS["count"] -= 1
+
+    def _call_party(self, data, key="sender"):
+        if self.uid is not None:
+            return self.uid
+        return self._clean_id(data.get(key)) if isinstance(data, dict) else None
+
+    def handle_call_start(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        room = self._clean_id(data.get("room"))
+        callee = self._clean_id(data.get("to"))
+        caller = self._call_party(data)
+        if room is None or callee is None or caller is None:
+            self._reject(400, "room و to و sender مطلوبين")
+            return
+        if callee == caller:
+            self._reject(400, "مينفعش تتصل بنفسك")
+            return
+        if not self._allow_room(room):
+            return
+        client_id = data.get("client_id")
+        if client_id in (None, ""):
+            client_id = None
+        elif not isinstance(client_id, str) or not CLIENT_ID_RE.match(client_id.strip()):
+            self._reject(400, "client_id غير صالح")
+            return
+        else:
+            client_id = client_id.strip()
+
+        allowed, wait = rate_check("call:" + caller, 20)
+        if not allowed:
+            self._reject(429, "مكالمات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            expire_calls(conn, now)
+            if client_id:
+                existing = conn.execute(
+                    "SELECT * FROM calls WHERE client_id = ?", (client_id,)
+                ).fetchone()
+                if existing is not None:
+                    human_json(self, {"ok": True, "call_id": existing["id"],
+                                      "duplicate": True, "call": call_dict(existing)})
+                    return
+            busy = conn.execute(
+                """
+                SELECT * FROM calls
+                WHERE state IN ('RINGING', 'ACTIVE')
+                  AND (caller IN (?, ?) OR callee IN (?, ?))
+                ORDER BY id DESC LIMIT 1
+                """,
+                (caller, callee, caller, callee),
+            ).fetchone()
+            if busy is not None:
+                self._reject(409, "مشغول في مكالمة تانية", extra={"busy": True, "call_id": busy["id"]})
+                return
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                cursor = conn.execute(
+                    "INSERT INTO calls (room, caller, callee, state, created_at, client_id)"
+                    " VALUES (?, ?, ?, 'RINGING', ?, ?)",
+                    (room, caller, callee, now, client_id),
+                )
+                call_id = cursor.lastrowid
+                conn.execute(
+                    "INSERT INTO call_signals (call_id, sender, type, payload, created_at)"
+                    " VALUES (?, ?, 'invite', ?, ?)",
+                    (call_id, caller, json.dumps({"room": room}, ensure_ascii=False), now),
+                )
+                conn.execute("COMMIT")
+            except sqlite3.IntegrityError:
+                conn.execute("ROLLBACK")
+                existing = conn.execute(
+                    "SELECT * FROM calls WHERE client_id = ?", (client_id,)
+                ).fetchone() if client_id else None
+                if existing is None:
+                    self._reject(500, "فشل بدء المكالمة")
+                    return
+                human_json(self, {"ok": True, "call_id": existing["id"], "duplicate": True,
+                                  "call": call_dict(existing)})
+                return
+            except Exception as error:  # noqa: BLE001
+                conn.execute("ROLLBACK")
+                LOG.warning("بدء مكالمة فشل: %s", error)
+                self._reject(500, "فشل بدء المكالمة")
+                return
+            row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+
+        LOG.info("مكالمة %d في %s: %s → %s", call_id, room, caller, callee)
+        human_json(self, {"ok": True, "call_id": call_id, "duplicate": False, "call": call_dict(row)})
+
+    def handle_call_signal(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        if not call_id:
+            self._reject(400, "call_id لازم يكون رقم صحيح")
+            return
+        raw_type = data.get("type")
+        kind = raw_type.strip().lower() if isinstance(raw_type, str) else ""
+        if kind not in CALL_TYPES:
+            self._reject(400, "type لازم يكون واحد من: " + ", ".join(CALL_TYPES))
+            return
+        sender = self._call_party(data)
+        if sender is None:
+            self._reject(400, "sender مطلوب")
+            return
+        payload = data.get("payload")
+        payload_text = None
+        if payload is not None:
+            try:
+                payload_text = json.dumps(payload, ensure_ascii=False)
+            except (TypeError, ValueError):
+                self._reject(400, "payload مش JSON صالح")
+                return
+            if len(payload_text) > 32 * 1024:
+                self._reject(400, "payload أكبر من ٣٢ كيلو")
+                return
+
+        allowed, wait = rate_check("sig:" + sender, 300)
+        if not allowed:
+            self._reject(429, "إشارات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            expire_calls(conn, now)
+            row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            if sender not in (row["caller"], row["callee"]):
+                self._reject(403, "مش طرف في المكالمة")
+                return
+            if row["state"] == "ENDED":
+                human_json(self, {"ok": True, "closed": True, "signal_id": None, "call": call_dict(row)})
+                return
+            if kind == "accept":
+                if sender != row["callee"]:
+                    self._reject(403, "القبول من اللي بيتصل بيه بس")
+                    return
+                conn.execute("UPDATE calls SET state = 'ACTIVE', answered_at = ? WHERE id = ?",
+                             (now, call_id))
+            elif kind in ("reject", "busy"):
+                if sender != row["callee"]:
+                    self._reject(403, "الرفض من اللي بيتصل بيه بس")
+                    return
+                conn.execute(
+                    "UPDATE calls SET state = 'ENDED', ended_at = ?, ended_reason = ? WHERE id = ?",
+                    (now, kind, call_id))
+            elif kind == "hangup":
+                conn.execute(
+                    "UPDATE calls SET state = 'ENDED', ended_at = ?, ended_reason = 'hangup' WHERE id = ?",
+                    (now, call_id))
+            cursor = conn.execute(
+                "INSERT INTO call_signals (call_id, sender, type, payload, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (call_id, sender, kind, payload_text, now),
+            )
+            signal_id = cursor.lastrowid
+            if kind in ("reject", "busy", "hangup"):
+                record_call_message(conn, call_id, now)
+            row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED", "signal_id": signal_id,
+                          "call": call_dict(row)})
+
+    def handle_call_poll(self, query):
+        call_id, error = self._int_param(query, "call_id", None)
+        if error or not call_id:
+            self._reject(400, "call_id مطلوب")
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        sender = self.uid if self.uid is not None else self._clean_id(query.get("sender", [""])[0])
+        if sender is None:
+            self._reject(400, "sender مطلوب")
+            return
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            row = None
+            signals = []
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    expire_calls(conn, int(time.time() * 1000))
+                    row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+                    if row is None:
+                        self._reject(404, "المكالمة مش موجودة")
+                        return
+                    if sender not in (row["caller"], row["callee"]):
+                        self._reject(403, "مش طرف في المكالمة")
+                        return
+                    signals = conn.execute(
+                        "SELECT * FROM call_signals WHERE call_id = ? AND id > ? AND sender <> ?"
+                        " ORDER BY id ASC LIMIT 50",
+                        (call_id, since_id, sender),
+                    ).fetchall()
+                if signals or row["state"] == "ENDED" or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+
+        items = []
+        for signal in signals:
+            try:
+                body = json.loads(signal["payload"]) if signal["payload"] else None
+            except (TypeError, ValueError):
+                body = None
+            items.append({
+                "id": signal["id"],
+                "sender": signal["sender"],
+                "type": signal["type"],
+                "payload": body,
+                "created_at": signal["created_at"],
+            })
+        human_json(self, {
+            "ok": True,
+            "call": call_dict(row),
+            "signals": items,
+            "last_id": items[-1]["id"] if items else since_id,
+        })
+
+    def handle_call_incoming(self, query):
+        callee = self.uid if self.uid is not None else self._clean_id(query.get("callee", [""])[0])
+        if callee is None:
+            self._reject(400, "callee مطلوب")
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            row = None
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    expire_calls(conn, int(time.time() * 1000))
+                    row = conn.execute(
+                        "SELECT * FROM calls WHERE callee = ? AND state = 'RINGING'"
+                        " ORDER BY id DESC LIMIT 1", (callee,)
+                    ).fetchone()
+                if row is not None or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        human_json(self, {"ok": True, "call": call_dict(row) if row else None})
 
     def handle_read(self, query):
         data, error = self._read_json()
