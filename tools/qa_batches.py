@@ -286,15 +286,18 @@ def complete_profile_if_asked():
         if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
             note("شاشة استكمال البيانات ظهرت — بنكملها")
             # خانة الموبايل = أول EditText فاضي (خانة الاسم قبلها ومتعبّية من الحساب)
-            edits = [n for n in nodes if "EditText" in n["cls"]]
-            phone = next((n for n in edits if not n["text"]), edits[-1] if edits else None)
-            if phone:
-                sh("adb shell input tap %d %d" % (phone["cx"], phone["cy"]))
+            # بنملّي كل خانة فاضية بالترتيب: الاسم الأول، وبعده رقم الموبايل.
+            # (حسابات الاختبار بتتعمل من غير اسم، فخانة الاسم بتبقى فاضية كمان.)
+            empties = [n for n in nodes if "EditText" in n["cls"] and not n["text"]]
+            values = ["طالب اختبار", "01000000000"]
+            for idx, field in enumerate(empties[:2]):
+                sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
                 time.sleep(0.8)
-                type_text("01000000000")
+                type_text(values[idx])
                 time.sleep(0.5)
                 sh("adb shell input keyevent 111")
                 time.sleep(0.5)
+            note("خانات فاضية اتعبّت: %d" % min(len(empties), 2))
             tap_when("تأكيد والمتابعة", timeout=15, wait=4)
             wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
             return True
