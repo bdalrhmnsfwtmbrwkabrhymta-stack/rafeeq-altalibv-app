@@ -396,27 +396,17 @@ class DofaatiBatchesCloudRepository(
      * على members) + بيانات كل دفعة من فهرس البحث. بيتنادى بعد الدخول، عشان
      * تغيير الجهاز أو إعادة التثبيت ما يضيّعش الدفعات من الشاشة.
      */
+    /** تحذير جزئي لآخر استرجاع (مثلاً العضويات مرفوضة) — الشاشة بتعرضه للمستخدم. */
+    @Volatile
+    var lastRestoreWarning: String? = null
+        private set
+
     suspend fun restoreMyBatches(): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.success(emptyList())
         try {
             val uid = requireUid()
-            // لازم فلتر على معرّف المستند كمان: قاعدة الـcollection-group بتشترط
-            // memberUid == request.auth.uid، والـmemberUid جزء من المسار — مفيش طريقة
-            // تثبتها غير إن الكويري نفسه يقيّد الـdocumentId. من غير الفلتر ده Firestore
-            // بيرفض الـlisten كله بـPERMISSION_DENIED و«دفعاتي» تفضل فاضية.
-            val memberships = fs.collectionGroup("members")
-                .whereEqualTo("userId", uid)
-                .whereEqualTo(com.google.firebase.firestore.FieldPath.documentId(), uid)
-                .get()
-                .await()
-            val batchIds = memberships.documents
-                .mapNotNull { doc ->
-                    doc.getString("cohortId")?.takeIf { it.isNotBlank() }
-                        ?: doc.reference.parent.parent?.id
-                }
-                .distinct()
-            // المشرف كمان بيتبني من نفس المستند اللي الإنشاء بيكتبه (batch_index)
-            // فمستحيل يحصل اختلاف بين create وlist.
+            // ١) فهرس البحث الأول — نفس المستند اللي الإنشاء بيكتبه (creatorUid).
+            //    ده مسار المشرف، ولازم يشتغل حتى لو كويري العضويات مرفوض من القواعد.
             val supervisedIds = runCatching {
                 fs.collection("batch_index")
                     .whereEqualTo("creatorUid", uid)
@@ -425,10 +415,33 @@ class DofaatiBatchesCloudRepository(
                     .documents
                     .map { it.id }
             }.getOrElse { emptyList() }
-            val allIds = (batchIds + supervisedIds).distinct()
+
+            // ٢) العضويات (collection-group على members). لو القواعد رفضتها، ما نكسرش
+            //    الاسترجاع: بنكمّل بالفهرس ونطلّع تحذير للمستخدم على الشاشة.
+            var membershipWarning: String? = null
+            val batchIds = runCatching {
+                fs.collectionGroup("members")
+                    .whereEqualTo("userId", uid)
+                    .get()
+                    .await()
+                    .documents
+                    .mapNotNull { doc ->
+                        doc.getString("cohortId")?.takeIf { it.isNotBlank() }
+                            ?: doc.reference.parent.parent?.id
+                    }
+                    .distinct()
+            }.getOrElse { e ->
+                membershipWarning = "عضوياتك في الدفعات مش بتتحمّل من السيرفر دلوقتي"
+                android.util.Log.w("Dofaati", "memberships query denied: ${e.message}")
+                emptyList()
+            }
+            lastRestoreWarning = membershipWarning
+
+            val allIds = (supervisedIds + batchIds).distinct()
             android.util.Log.i(
                 "Dofaati",
-                "restoreMyBatches: memberships=${memberships.size()} supervisedIndex=${supervisedIds.size} total=${allIds.size}"
+                "restoreMyBatches: supervisedIndex=${supervisedIds.size} memberships=${batchIds.size} " +
+                    "warning=$membershipWarning total=${allIds.size}"
             )
             val restored = mutableListOf<CloudBatch>()
             allIds.forEach { batchId ->

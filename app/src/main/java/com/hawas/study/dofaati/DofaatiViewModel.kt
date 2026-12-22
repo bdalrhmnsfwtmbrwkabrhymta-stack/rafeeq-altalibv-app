@@ -160,7 +160,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch(Dispatchers.IO) {
             cloud.restoreMyBatches()
                 .onSuccess { batches ->
-                    _restoreError.value = null
+                    _restoreError.value = cloud.lastRestoreWarning
                     val localIds = allBatches.value.map { it.id }.toSet()
                     val missing = batches.filter { it.batchId !in localIds }
                     missing.forEach { batch ->
