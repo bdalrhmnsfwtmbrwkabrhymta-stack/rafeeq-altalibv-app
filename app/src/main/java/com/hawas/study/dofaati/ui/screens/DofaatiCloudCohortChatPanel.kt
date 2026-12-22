@@ -65,11 +65,6 @@ fun DofaatiCloudCohortChatPanel(
     val authRepo = remember(context) { FirebaseAuthRepository(context.applicationContext) }
     val cohortRepo = remember(context) { DofaatiCohortFirestoreRepository(context.applicationContext) }
     val prefsRepo = remember(context) { UserPreferencesRepository(context.applicationContext) }
-    val localStore = remember(context) {
-        com.hawas.study.dofaati.data.DofaatiLocalStore(
-            com.hawas.study.dofaati.data.DofaatiDatabase.getInstance(context.applicationContext).dofaatiDao()
-        )
-    }
 
     val userSettings by prefsRepo.userSettingsFlow.collectAsStateWithLifecycle(initialValue = UserSettings())
     val currentUser by remember(authRepo) { authRepo.safeAuthStateFlow() }
@@ -177,6 +172,11 @@ private fun SignedInCloudCohortChatContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val localStore = remember(context) {
+        com.hawas.study.dofaati.data.DofaatiLocalStore(
+            com.hawas.study.dofaati.data.DofaatiDatabase.getInstance(context.applicationContext).dofaatiDao()
+        )
+    }
 
     // الدفعة اللي اتفتح شاتها هي المصدر الأول. الإعداد العام بيبقى احتياطي بس،
     // عشان مايتفتحش شات دفعة تانية غير اللي الطالب دخلها.
@@ -461,8 +461,8 @@ private fun SignedInCloudCohortChatContent(
                     .catch { e -> if (e is CancellationException) throw e }
                     .collect { count ->
                         memberCount = count.coerceAtLeast(1)
-                        if (cohortId.isNotBlank()) {
-                            runCatching { localStore.updateBatchStudentsCount(cohortId, count) }
+                        if (activeCohortId.isNotBlank()) {
+                            runCatching { localStore.updateBatchStudentsCount(activeCohortId, count) }
                         }
                     }
             }
