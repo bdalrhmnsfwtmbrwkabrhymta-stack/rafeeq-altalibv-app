@@ -641,30 +641,9 @@ def run_speedtest():
     result["line_up_mbps"] = _bench(
         lambda size: _speed_upload("https://speed.cloudflare.com/__up", size), "رفع الخط")
 
-    public = str(current_config().get("public_url") or "").rstrip("/")
-    if TOKEN and public:
-        stamp = int(time.time())
-        headers = {"X-Token": TOKEN}
-        uploaded = {}
-
-        def funnel_put(size):
-            path = "_speedtest/up-%d-%d.bin" % (stamp, size)
-            uploaded[size] = path
-            return _speed_upload("%s/f/%s" % (public, path), size, method="PUT", headers=headers)
-
-        result["funnel_up_mbps"] = _bench(funnel_put, "رفع للمسار العام")
-        if uploaded:
-            result["funnel_down_mbps"] = _bench(
-                lambda size: _speed_download("%s/f/%s" % (public, uploaded.get(size) or list(uploaded.values())[0]),
-                                             headers=headers), "تنزيل من المسار العام")
-        for path in uploaded.values():
-            try:
-                request = urllib.request.Request("%s/f/%s" % (public, path), headers=dict(headers, **{"User-Agent": SPEED_UA}), method="DELETE")
-                urllib.request.urlopen(request, timeout=30).read()
-            except Exception:  # noqa: BLE001
-                pass
-
-    up = result.get("funnel_up_mbps") or result.get("line_up_mbps") or 0
+    # ملاحظة: قياس المسار العام من اللابتوب نفسه بيطلع غلط (Tailscale MagicDNS
+    # بيحوّل اسم الـts.net للـIP الداخلي، فالطلب بيفضل محلي). الرقم المعتمد هو رقم الخط.
+    up = result.get("line_up_mbps") or 0
     result["relayed_calls_estimate"] = int((up * 1000 / 80) * 0.6) if up else 0
     result["ok"] = bool(result.get("line_down_mbps") or result.get("line_up_mbps"))
     try:
@@ -675,10 +654,6 @@ def run_speedtest():
     print("قياس السرعة %s" % result["at_text"], flush=True)
     print("  تنزيل الخط: %.2f ميجابت/ث" % (result.get("line_down_mbps") or 0), flush=True)
     print("  رفع الخط:   %.2f ميجابت/ث" % (result.get("line_up_mbps") or 0), flush=True)
-    if result.get("funnel_up_mbps"):
-        print("  رفع للمسار العام: %.2f ميجابت/ث" % result["funnel_up_mbps"], flush=True)
-    if result.get("funnel_down_mbps"):
-        print("  تنزيل من المسار العام: %.2f ميجابت/ث" % result["funnel_down_mbps"], flush=True)
     print("  مكالمات relayed متزامنة مقدّرة: %d" % result["relayed_calls_estimate"], flush=True)
     return 0 if result["ok"] else 1
 
@@ -1174,8 +1149,6 @@ class Handler(BaseHTTPRequestHandler):
                     "at": speed.get("at"),
                     "line_down_mbps": speed.get("line_down_mbps"),
                     "line_up_mbps": speed.get("line_up_mbps"),
-                    "funnel_down_mbps": speed.get("funnel_down_mbps"),
-                    "funnel_up_mbps": speed.get("funnel_up_mbps"),
                     "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
                 }
             human_json(self, payload)

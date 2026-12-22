@@ -121,36 +121,14 @@ def main():
     line_up = bench("الخط — رفع (Cloudflare)", lambda size: upload(
         "%s/__up" % CLOUDFLARE, size))
 
-    funnel_down = funnel_up = {}
-    if TOKEN:
-        headers = {"X-Token": TOKEN}
-        stamp = int(time.time())
-        funnel_up = bench("المسار الحقيقي — رفع للرابط العام", lambda size: put(
-            "%s/f/_speedtest/up-%d-%d.bin" % (PUBLIC, stamp, size), size, headers))
-        funnel_down = bench("المسار الحقيقي — تنزيل من الرابط العام", lambda size: download(
-            "%s/f/_speedtest/up-%d-%d.bin?token=%s" % (PUBLIC, stamp, size, TOKEN), headers=headers),
-            runs=1)
-        # تنظيف
-        for _name, size in SIZES:
-            try:
-                cleanup_headers = dict(headers)
-                cleanup_headers["User-Agent"] = UA
-                request = urllib.request.Request(
-                    "%s/f/_speedtest/up-%d-%d.bin" % (PUBLIC, stamp, size),
-                    headers=cleanup_headers, method="DELETE")
-                urllib.request.urlopen(request, timeout=30).read()
-            except Exception:  # noqa: BLE001
-                pass
-    else:
-        print("\n== المسار الحقيقي ==\n  اتخطى: التوكن مش موجود في ~/rafiq-server/token")
+    # مفيش قياس للمسار العام هنا: من اللابتوب نفسه اسم الـts.net بيتحوّل للـIP الداخلي
+    # (Tailscale MagicDNS)، فالطلب بيفضل محلي والرقم بيطلع مستحيل. رقم الخط هو المعتمد.
+    print("\n== المسار العام ==\n  اتخطى: القياس من اللابتوب نفسه بيعدي محليًا (MagicDNS) والرقم بيطلع غلط")
 
-    up_speed = funnel_up.get("٥ ميجا") or line_up.get("٥ ميجا") or 0.0
+    up_speed = line_up.get("٥ ميجا") or 0.0
     print("\n== الخلاصة ==")
     print("  رفع الخط:            %.2f ميجابت/ث" % (line_up.get("٥ ميجا", 0.0) or 0.0))
     print("  تنزيل الخط:          %.2f ميجابت/ث" % (line_down.get("٥ ميجا", 0.0) or 0.0))
-    if funnel_up:
-        print("  رفع على المسار:      %.2f ميجابت/ث" % (funnel_up.get("٥ ميجا", 0.0) or 0.0))
-        print("  تنزيل على المسار:    %.2f ميجابت/ث" % (funnel_down.get("٥ ميجا", 0.0) or 0.0))
     if up_speed:
         calls = int((up_speed * 1000 / 80) * 0.6)
         print("  مكالمات relayed متزامنة مقدّرة (٨٠ كيلوبت للمكالمة، ٦٠٪ استخدام): %d" % calls)
