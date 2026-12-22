@@ -174,6 +174,33 @@ def type_at(idx, value, log, tries=3):
     return False
 
 
+def type_slow(idx, value, log, tries=2):
+    """يكتب حرف حرف. خانة البحث في Compose بتلخبط النص لما يتبعت كله مرة واحدة."""
+    for _ in range(tries):
+        hide_keyboard()
+        fields = edit_nodes(dump_xml())
+        if len(fields) <= idx:
+            log("عدد خانات الكتابة %d — مش لاقي خانة رقم %d" % (len(fields), idx + 1))
+            return False
+        f = fields[idx]
+        tap(f["cx"], f["cy"])
+        fields = edit_nodes(dump_xml())
+        if len(fields) > idx:
+            f = fields[idx]
+        if f["text"]:
+            clear_edits()
+        for ch in value:
+            sh('adb shell input text "%s"' % ("%s" if ch == " " else ch), timeout=30)
+            time.sleep(0.35)
+        time.sleep(0.8)
+        fields = edit_nodes(dump_xml())
+        got = fields[idx]["text"] if len(fields) > idx else ""
+        log("نص خانة %d بعد الكتابة البطيئة: %r" % (idx + 1, got))
+        if value in got:
+            return True
+    return False
+
+
 def field_index_for(label, log):
     """رقم خانة الكتابة اللي النص label جواها."""
     xml = dump_xml()
@@ -671,7 +698,8 @@ def main():
                     break
                 back()
             if find(dump_xml(), "دور على دفعتك"):
-                ok_search = type_label("دور على دفعتك", batch_name, log) or type_at(0, batch_name, log)
+                idx = field_index_for("دور على دفعتك", log)
+                ok_search = type_slow(idx if idx is not None else 0, batch_name, log)
                 time.sleep(3)
                 xml = dump_xml()
                 log("نتيجة البحث: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
