@@ -179,6 +179,13 @@ class DofaatiBatchesCloudRepository(
                 "approvalRequired" to approvalRequired,
                 "subjectNames" to subjectNames.take(20)
             ) + (if (imageBase64.isNotBlank()) mapOf("imageBase64" to imageBase64) else emptyMap())
+            // سطر تشخيص واحد: أسماء الحقول اللي بتتبعت فعلًا + طول الصورة.
+            android.util.Log.i(
+                "DofaatiCloud",
+                "cohort create payload keys=" + extendedPayload.keys.sorted() +
+                    " imageBase64Len=" + imageBase64.length +
+                    " visibility=" + extendedPayload["visibility"]
+            )
             try {
                 fs.collection("cohorts").document(batchId).set(extendedPayload).await()
                 // المشرف لازم يكون عضو في دفعته، وإلا القواعد هتمنعه يكتب في الشات.

@@ -918,22 +918,39 @@ private fun BatchImageCropDialog(
     }
 }
 
-/** تحويل صورة مقصوصة لـbase64 بحجم مناسب للتخزين على مستند الدفعة. */
+/**
+ * تحويل صورة مقصوصة لـbase64 بحجم مناسب لمستند الدفعة.
+ *
+ * القاعدة في Firestore بترفض أي imageBase64 أكبر من ٧٠٠,٠٠٠ حرف بـPERMISSION_DENIED
+ * (وده اللي المستخدم شافه وهو بيعمل صورة للدفعة). فبنضغط لحد ما ندخل تحت الحد
+ * بهامش أمان — بالجودة الأول، وبعدين بالمقاس.
+ */
 private fun encodeBatchBanner(bitmap: android.graphics.Bitmap): String {
-    val maxWidth = 1000
-    val scaled = if (bitmap.width > maxWidth) {
-        android.graphics.Bitmap.createScaledBitmap(
-            bitmap,
-            maxWidth,
-            (bitmap.height * maxWidth / bitmap.width).coerceAtLeast(1),
-            true
-        )
-    } else {
-        bitmap
+    val limit = 650_000
+    var maxWidth = 1000
+    var quality = 78
+    while (true) {
+        val scaled = if (bitmap.width > maxWidth) {
+            android.graphics.Bitmap.createScaledBitmap(
+                bitmap,
+                maxWidth,
+                (bitmap.height * maxWidth / bitmap.width).coerceAtLeast(1),
+                true
+            )
+        } else {
+            bitmap
+        }
+        val out = java.io.ByteArrayOutputStream()
+        scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, quality, out)
+        val encoded = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        if (encoded.length <= limit) return encoded
+        if (quality > 50) quality -= 10 else maxWidth = (maxWidth * 3) / 4
+        if (maxWidth < 200) {
+            maxWidth = 200
+            quality = 50
+        }
     }
-    val out = java.io.ByteArrayOutputStream()
-    scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 78, out)
-    return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+}
 }
 
 /** فك الصورة من الـURI مع تصغير مبدئي عشان شاشة القص تبقى سريعة. */
