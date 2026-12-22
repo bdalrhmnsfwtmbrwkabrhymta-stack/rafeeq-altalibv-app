@@ -66,12 +66,15 @@ fetch "mutaalim-storage-backup.service" "${BACKUP_UNIT_SRC}" 50 || FAILED=1
 fetch "mutaalim-storage-backup.timer" "${BACKUP_TIMER_SRC}" 50 || FAILED=1
 fetch "mutaalim-storage-speedtest.service" "${SPEED_UNIT_SRC}" 50 || FAILED=1
 fetch "mutaalim-storage-speedtest.timer" "${SPEED_TIMER_SRC}" 50 || FAILED=1
+fetch "calltest.py" "${BASE}/calltest.py" 1000 || FAILED=1
+fetch "netcheck.py" "${BASE}/netcheck.py" 1000 || FAILED=1
+fetch "ROUTER-PORTS.md" "${BASE}/ROUTER-PORTS.md" 200 || FAILED=1
 if [ "${FAILED}" -ne 0 ]; then
   echo "تنزيل الملفات فشل — مش هكمّل عشان ما نسيبش تثبيت ناقص."
   echo "راجع إن الفرع ${BRANCH} فيه الملفات دي: ${RAW}/"
   exit 1
 fi
-chmod +x "${BASE}/server.py"
+chmod +x "${BASE}/server.py" "${BASE}/calltest.py" "${BASE}/netcheck.py"
 
 # تدقيق الملفات اللي نزلت
 python3 -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding="utf-8").read())' "${BASE}/server.py" \
@@ -185,4 +188,6 @@ echo "الشات:     ${BASE}/data/chat.db"
 echo "النسخ:     ${BASE}/backups (آخر ٧)"
 echo "الإعدادات: ${BASE}/config.json"
 echo "التوكن:    ${BASE}/token"
+echo "فحص مكالمة: python3 ${BASE}/calltest.py"
+echo "بورتات الراوتر: ${BASE}/ROUTER-PORTS.md (أو python3 ${BASE}/netcheck.py)"
 echo "DONE"
