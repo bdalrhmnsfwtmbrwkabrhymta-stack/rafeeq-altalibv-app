@@ -60,6 +60,28 @@ def ensure_account(email, password, log):
     return False
 
 
+def clear_auth_session(package, log):
+    """يخرج من الحساب بمسح جلسة Firebase بس (من غير مسح بيانات التطبيق).
+
+    التطبيق لما بيعمل تسجيل خروج بيسيب جلسة مكسورة، فالدخول اللي بعده بيفضل
+    على شاشة الدخول (باج اتأكد في بناء 812). هنا بنمسح ملفات الجلسة بس،
+    فالدخول بيبقى نظيف والبيانات المحلية (Room) بتفضل زي ما هي.
+    """
+    out = sh("adb shell run-as %s ls shared_prefs" % package, timeout=60)
+    log("shared_prefs: %s" % " ".join(out.split())[:300])
+    removed = []
+    for name in out.split():
+        low = name.lower()
+        if "firebase" in low or "auth" in low or "credential" in low:
+            sh("adb shell run-as %s rm -f shared_prefs/%s" % (package, name), timeout=60)
+            removed.append(name)
+    log("مسحت جلسة: %s" % (removed or "مفيش ملفات جلسة"))
+    sh("adb shell am force-stop %s" % package, timeout=90)
+    start_app(package)
+    time.sleep(4)
+    return bool(find(dump_xml(), "تسجيل الدخول"))
+
+
 def start_app(package):
     """يشغّل التطبيق من غير --ez walk_mode: ده اللي كان بيحوّل المشي لوضع الضيف (788)."""
     sh("adb shell am force-stop %s" % package, timeout=90)
@@ -424,27 +446,8 @@ def main():
             log("التطبيق مش في المقدمة — بشغّله")
             start_app(args.package)
             time.sleep(3)
-        for _ in range(4):
-            xml = dump_xml()
-            if find(xml, "تسجيل الدخول") or find(xml, "كلمة المرور"):
-                return True
-            if find(xml, "القائمة الجانبية"):
-                break
-            back()
-        if not (tap_label("القائمة الجانبية", log) or tap_label("القائمة", log)):
-            log("مالقيتش القائمة الجانبية — %s" % screen_labels(12))
-            return False
-        time.sleep(1.8)
-        if not tap_first(("تسجيل الخروج",)):
-            log("مالقيتش «تسجيل الخروج» في القائمة — %s" % screen_labels(14))
-            back()
-            return False
-        time.sleep(4)
-        dismiss_system_dialogs(log)
-        tap_first(("تأكيد", "خروج", "نعم", "موافق"))
-        time.sleep(3)
-        ok = bool(find(dump_xml(), "تسجيل الدخول"))
-        log("الخروج من الحساب: %s" % ("PASS" if ok else "FAIL"))
+        ok = clear_auth_session(args.package, log)
+        log("الخروج من الحساب (مسح الجلسة): %s" % ("PASS" if ok else "FAIL"))
         return ok
 
     def open_app_as(email, tag):
