@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '856'
+      MUTAALIM_VERSION_CODE: '857'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -61,12 +61,6 @@ jobs:
           gradle :app:testDebugUnitTest --tests '*GradeCoverageMatrixTest*' --no-daemon -q 2>&1 | tee /tmp/coverage.log || true
           grep -a "GRADE COVERAGE MATRIX\|gradesWithContent\|^[A-Z_0-9]*\s" /tmp/coverage.log | head -80 | sed "s/^/::notice::COV /" || true
           find app/build/test-results -name "*.xml" -path "*Coverage*" -exec grep -ao "GRADE COVERAGE MATRIX.*" {} \; 2>/dev/null | head -5 || true
-      - name: Publish the release (not a draft)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release edit "mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1" \
-            --repo "$GITHUB_REPOSITORY" --draft=false || true
       - name: Stage and verify the draft download
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '856'
+      MUTAALIM_VERSION_CODE: '857'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,6 +100,13 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - run: gradle :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon
+      - name: Publish the release (not a draft)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1" \
+            --repo "$GITHUB_REPOSITORY" --draft=false || true
+
       - name: Build the on-device test APK
         run: |
           set +e
