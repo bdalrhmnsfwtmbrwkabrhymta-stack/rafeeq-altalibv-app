@@ -449,6 +449,10 @@ class DofaatiBatchesCloudRepository(
                 "restoreMyBatches: supervisedIndex=${supervisedIds.size} extraMemberships=${extraIds.size} " +
                     "local=${localOnly.size} localMembers=${memberIds.size} total=${allIds.size}"
             )
+            // إصلاح ذاتي قبل البناء: أي دفعة طلبي عليها مقبول وعضويتها ناقصة بتتكتب هنا.
+            localOnly.filter { it !in memberIds }.forEach { id ->
+                runCatching { healMembershipIfApproved(id, "", "") }
+            }
             val restored = mutableListOf<CloudBatch>()
             allIds.forEach { batchId ->
                 val indexSnap = runCatching {
@@ -678,6 +682,40 @@ class DofaatiBatchesCloudRepository(
     /**
      * الطالب بيكمّل عضويته بعد الموافقة. القواعد بتسمح بيها بس لو الطلب APPROVED.
      */
+    /**
+     * إصلاح ذاتي: لو طلب انضمامي APPROVED ومستند العضوية مش موجود (حصل زمان لما
+     * كانت الكتابة بترجع 403)، بكتبه أنا دلوقتي. القاعدة بتسمح لصاحب الطلب المقبول.
+     */
+    suspend fun healMembershipIfApproved(
+        batchId: String,
+        displayName: String,
+        gradeYear: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext false
+        val uid = currentUid ?: return@withContext false
+        try {
+            val memberRef = fs.collection("cohorts").document(batchId)
+                .collection("members").document(uid)
+            if (runCatching { memberRef.get().await().exists() }.getOrDefault(false)) {
+                return@withContext false
+            }
+            val status = runCatching {
+                fs.collection("cohorts").document(batchId)
+                    .collection("requests").document(uid).get().await()
+                    .getString("status")
+            }.getOrNull()
+            if (status != "APPROVED") return@withContext false
+            val ok = ensureMembership(batchId, displayName, gradeYear).isSuccess
+            android.util.Log.i("Dofaati", "healMembershipIfApproved $batchId ok=$ok")
+            ok
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("Dofaati", "healMembershipIfApproved failed: ${e.message}")
+            false
+        }
+    }
+
     suspend fun ensureMembership(
         batchId: String,
         displayName: String,
