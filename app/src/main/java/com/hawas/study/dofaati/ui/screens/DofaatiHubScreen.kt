@@ -223,7 +223,19 @@ fun DofaatiHubScreen(
         return
     }
 
-    if (hubQuery.isNotBlank()) {
+    // خانة البحث: ما نبدّلش الشاشة من أول حرف (ده كان بيدمّر مربع الكتابة والحروف
+    // بتوصل بترتيب غلط). بنستنى ٤٠٠ms من غير كتابة، وبعدها نعرض شاشة النتائج.
+    var showSearchResults by remember { mutableStateOf(false) }
+    LaunchedEffect(hubQuery) {
+        if (hubQuery.isBlank()) {
+            showSearchResults = false
+        } else {
+            delay(400)
+            showSearchResults = true
+        }
+    }
+
+    if (showSearchResults && hubQuery.isNotBlank()) {
         DofaatiBatchSearchScreen(
             viewModel = viewModel,
             query = hubQuery,
@@ -238,9 +250,11 @@ fun DofaatiHubScreen(
     }
 
     val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
-    LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
+    // الطالب اللي طلبه مستني ماعندوش دفعة نشطة، فبنتابع طلبه بالدفعة اللي في الطلب نفسه.
+    val watchedRequestBatchId = activeBatch?.id ?: joinRequests.firstOrNull()?.batchId
+    LaunchedEffect(activeBatch?.id, watchedRequestBatchId, viewModel.cloudSignedIn) {
         viewModel.watchPendingRequests(activeBatch?.id)
-        viewModel.watchMyRequestStatus(activeBatch?.id)
+        viewModel.watchMyRequestStatus(watchedRequestBatchId)
         viewModel.watchBatchImage(activeBatch?.id)
     }
     val myRequestStatus by viewModel.myRequestStatus.collectAsStateWithLifecycle()
