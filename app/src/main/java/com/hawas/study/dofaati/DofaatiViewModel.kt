@@ -116,6 +116,48 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val _myRequestStatus = MutableStateFlow<String?>(null)
     val myRequestStatus: StateFlow<String?> = _myRequestStatus.asStateFlow()
     private var myRequestJob: Job? = null
+    // كل دفعة بعتها لها طلب واتعملها watcher — عشان الموافقة توصل والطالب مش فاتح الشاشة.
+    private val myRequestJobs = mutableMapOf<String, Job>()
+
+    init {
+        watchAllPendingRequests()
+    }
+
+    /**
+     * بيراقب كل طلبات الانضمام المستنية المسجّلة على الجهاز، فمهما كان الطالب فين
+     * في التطبيق (أو قفل وفتح) أول ما المشرف يوافق بيدخل الدفعة لوحده.
+     */
+    fun watchAllPendingRequests() {
+        viewModelScope.launch {
+            localStore.observeJoinRequests().collect { requests ->
+                val ids = requests
+                    .filter { it.id.startsWith("req_cloud_") && it.batchId.isNotBlank() }
+                    .map { it.batchId }
+                    .toSet()
+                myRequestJobs.keys.toList().filter { it !in ids }.forEach { stale ->
+                    myRequestJobs.remove(stale)?.cancel()
+                }
+                ids.filter { it !in myRequestJobs }.forEach { batchId -> watchMyRequestFor(batchId) }
+            }
+        }
+    }
+
+    private fun watchMyRequestFor(batchId: String) {
+        myRequestJobs[batchId] = viewModelScope.launch {
+            cloud.observeMyRequest(batchId)
+                .catch { emit(null) }
+                .collect { request ->
+                    when (request?.status) {
+                        "APPROVED" -> completeMembershipIfApproved(batchId)
+                        "REJECTED" -> {
+                            myRequestJobs.remove(batchId)?.cancel()
+                            localStore.deleteJoinRequest("req_cloud_$batchId")
+                            setBanner("المشرف رفض طلب انضمامك.")
+                        }
+                    }
+                }
+        }
+    }
 
     fun watchMyRequestStatus(batchId: String?) {
         myRequestJob?.cancel()
@@ -148,20 +190,36 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 gradeYear = "الصف الثالث الثانوي"
             )
             if (joined.isFailure) return@launch
-            val batch = allBatches.value.firstOrNull { it.id == batchId } ?: return@launch
-            localStore.saveJoinedBatch(
-                batch,
-                DofaatiBatchMember(
-                    id = "mem_cloud_$batchId",
-                    batchId = batchId,
-                    name = name,
-                    roleLabel = "عضو",
-                    isAdmin = false
+            val batch = allBatches.value.firstOrNull { it.id == batchId } ?: cloud.getBatchOnce(batchId)
+            if (batch != null) {
+                // بيسجّل الدفعة والعضوية على الجهاز من نفس بيانات السيرفر.
+                mirrorCloudBatch(batch, asMember = true)
+            } else {
+                localStore.saveJoinedBatch(
+                    DofaatiBatch(
+                        id = batchId,
+                        name = "دفعة",
+                        code = "",
+                        logoColorHex = 0xFF1E3A8A,
+                        adminName = "مشرف الدفعة",
+                        studentsCount = 1,
+                        subjects = emptyList(),
+                        uploadPermission = UploadPermissionMode.ADMIN_ONLY,
+                        requireApproval = true,
+                        pinnedNotice = ""
+                    ),
+                    DofaatiBatchMember(
+                        id = "mem_cloud_$batchId",
+                        batchId = batchId,
+                        name = name,
+                        roleLabel = "عضو",
+                        isAdmin = false
+                    )
                 )
-            )
+            }
             localStore.deleteJoinRequest("req_cloud_$batchId")
             _activeBatchId.value = batchId
-            setBanner("تمت الموافقة على طلبك — دخلت دفعة «${batch.name}».")
+            setBanner("تمت الموافقة على طلبك — دخلت دفعة «${batch?.name ?: "الدفعة"}».")
         }
     }
 
@@ -694,6 +752,27 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         mirrorCloudBatch(batch, asMember = false)
         setBanner("تم إرسال طلب انضمامك إلى «${batch.title}» بانتظار موافقة المشرف.")
         return JoinByCodeResult.REQUEST_SENT
+    }
+
+    /**
+     * بيسجّل طلب انضمام اتبعت من شاشة البحث، عشان المتابعة التلقائية للموافقة
+     * تشتغل حتى لو الطالب قفل الشاشة أو التطبيق.
+     */
+    fun rememberPendingRequest(batchId: String, studentName: String) {
+        if (batchId.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val name = studentName.trim().ifBlank { _currentUserName.value.trim().ifBlank { "طالب" } }
+            localStore.addJoinRequest(
+                DofaatiJoinRequest(
+                    id = "req_cloud_$batchId",
+                    batchId = batchId,
+                    studentName = name,
+                    studentInitial = name.take(1).ifBlank { "ط" },
+                    requestedAt = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date()),
+                    note = "طلب انضمام من البحث"
+                )
+            )
+        }
     }
 
     /**

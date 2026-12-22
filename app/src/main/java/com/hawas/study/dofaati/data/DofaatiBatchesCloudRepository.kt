@@ -324,6 +324,19 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
+    /** جلب دفعة واحدة بالمعرّف من السيرفر (للدفعات اللي لسه مش على الجهاز). */
+    suspend fun getBatchOnce(batchId: String): CloudBatch? = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext null
+        if (batchId.isBlank()) return@withContext null
+        try {
+            fs.collection("cohorts").document(batchId).get().await().toCloudBatch()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** حالة طلبي أنا في الدفعة دي (PENDING/APPROVED/REJECTED) أو null لو مبعتش. */
     fun observeMyRequest(batchId: String): Flow<CloudJoinRequest?> {
         val uid = currentUid ?: return kotlinx.coroutines.flow.flowOf(null)

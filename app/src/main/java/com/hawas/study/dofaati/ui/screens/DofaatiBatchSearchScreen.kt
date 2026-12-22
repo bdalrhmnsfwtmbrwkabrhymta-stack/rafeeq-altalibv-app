@@ -114,6 +114,7 @@ fun DofaatiBatchSearchScreen(
                     else -> {
                         val res = cloud.requestJoin(batch.batchId, myName)
                         if (res.isSuccess) {
+                            viewModel.rememberPendingRequest(batch.batchId, myName)
                             statuses = statuses + (batch.batchId to "PENDING")
                             noticeIsError = false
                             notice = "بعتنالك طلب انضمام لـ«${batch.title}». استنى موافقة المشرف قبل ما يفتح المحتوى."
