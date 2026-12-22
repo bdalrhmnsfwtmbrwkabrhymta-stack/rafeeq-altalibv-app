@@ -1,0 +1,20 @@
+[Unit]
+Description=متعلم — بوت تليجرام (@motaaalim_helper_bot)
+After=network-online.target mutaalim-storage.service
+Wants=network-online.target mutaalim-storage.service
+
+[Service]
+Type=simple
+User=USER
+Group=USER
+WorkingDirectory=/home/USER/rafiq-server
+ExecStart=/usr/bin/python3 /home/USER/rafiq-server/bot.py
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Africa/Cairo
+Restart=always
+RestartSec=5
+Nice=5
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target
