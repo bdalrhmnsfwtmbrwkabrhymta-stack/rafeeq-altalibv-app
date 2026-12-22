@@ -90,11 +90,13 @@ beforeEach(async () => {
   });
 });
 
-test("الطالب بيلاقي الدفعة في البحث ويشوف بياناتها العامة", async () => {
+test("الطالب بيلاقي الدفعة في البحث ويشوف بياناتها العامة من الفهرس بس", async () => {
   const db = testEnv.authenticatedContext(STUDENT).firestore();
+  // بيانات التعريف (اسم/صف/عدد) من فهرس البحث — من غير أي كود دخول.
   await assertSucceeds(db.collection("batch_index").doc(COHORT).get());
   await assertSucceeds(db.collection("batch_index").where("title", "==", "دفعة الثالث الثانوي").get());
-  await assertSucceeds(cohortDoc(db).get());
+  // مستند الدفعة نفسه للأعضاء بس: مشروع قبل الانضمام يقراه = ممنوع.
+  await assertFails(cohortDoc(db).get());
 });
 
 test("الطالب يبعت طلب انضمام PENDING", async () => {
