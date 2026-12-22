@@ -708,6 +708,76 @@ def main():
             else:
                 result("البحث بالاسم لاقى الدفعة", False, "خانة البحث مش ظاهرة")
 
+    # ---------- 7) الخروج من التطبيق والدخول بحساب تاني ----------
+    log("--- بند ١٢: الخروج من التطبيق والدخول بحساب تاني ---")
+    for _ in range(4):
+        if find(dump_xml(), "القائمة الجانبية"):
+            break
+        back()
+    signed_out = False
+    if tap_label("القائمة الجانبية", log):
+        time.sleep(1.8)
+        if tap_first(("تسجيل الخروج",)):
+            time.sleep(4)
+            dismiss_system_dialogs(log)
+            tap_first(("تأكيد", "نعم", "موافق", "خروج"))
+            time.sleep(3)
+            signed_out = bool(find(dump_xml(), "تسجيل الدخول"))
+    log("الخروج من التطبيق: %s | %s" % (signed_out, screen_labels(10)))
+    session_ok = False
+    if signed_out:
+        login_with(email_a)
+        time.sleep(2)
+        finish_onboarding("a4")
+        for _ in range(10):
+            if any(m in dump_xml() for m in HOME_MARKERS):
+                session_ok = True
+                break
+            time.sleep(1.5)
+    log("بعد الدخول بحساب تاني: %s | %s" % (shot(args.out, "E81_switch_account"), screen_labels(16)))
+    result("الخروج من التطبيق والدخول بحساب تاني", session_ok)
+
+    # ---------- 8) مسح بيانات التطبيق وإعادة الدخول ----------
+    log("--- بند ١٣: مسح بيانات التطبيق وإعادة تسجيل الدخول ---")
+    sh("adb shell pm clear %s" % args.package, timeout=90)
+    start_app(args.package)
+    time.sleep(3)
+    for _ in range(15):
+        if find(dump_xml(), "تسجيل الدخول") or find(dump_xml(), "كلمة المرور"):
+            break
+        time.sleep(2)
+    dismiss_system_dialogs(log)
+    login_with(email_a)
+    time.sleep(2)
+    finish_onboarding("a5")
+    open_dofaati("a5")
+    xml = dump_xml()
+    log("دفعاتي بعد مسح البيانات: %s | %s" % (shot(args.out, "E82_after_clear"), screen_labels(18)))
+    result("الدفعات بترجع من السحابة بعد مسح البيانات", batch_name in xml)
+
+    # ---------- 9) حذف دفعة ----------
+    log("--- بند ١٤: حذف دفعة ---")
+    delete_ok = False
+    card = find(dump_xml(), batch_name)
+    if card:
+        tap(card["cx"], card["cy"])
+        time.sleep(3)
+        tap_first(("شات الدفعة",))
+        time.sleep(3)
+        if tap_first(("الطلبات",)):
+            time.sleep(3)
+            log("شاشة الطلبات قبل الحذف: %s | %s" % (shot(args.out, "E83_before_delete"), screen_labels(18)))
+            if tap_scroll(("حذف الدفعة",)):
+                time.sleep(2)
+                tap_first(("حذف", "تأكيد", "نعم"))
+                time.sleep(6)
+                back()
+                time.sleep(2)
+                xml = dump_xml()
+                log("بعد الحذف: %s | %s" % (shot(args.out, "E84_after_delete"), screen_labels(18)))
+                delete_ok = batch_name not in xml
+    result("حذف دفعة", delete_ok)
+
     log("آخر صورة: %s" % shot(args.out, "E99_last"))
     log("======= الملخص =======")
     for v in verdicts:
