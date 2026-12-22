@@ -195,21 +195,11 @@ class DofaatiBatchesCloudRepository(
             )
             try {
                 fs.collection("cohorts").document(batchId).set(extendedPayload).await()
-                // المشرف لازم يكون عضو في دفعته، وإلا القواعد هتمنعه يكتب في الشات.
-                runCatching {
-                    fs.collection("cohorts").document(batchId)
-                        .collection("members").document(uid)
-                        .set(
-                            mapOf(
-                                "userId" to uid,
-                                "cohortId" to batchId,
-                                "displayName" to cleanName,
-                                "gradeYear" to cleanGrade,
-                                "role" to "SUPERVISOR",
-                                "joinedAt" to FieldValue.serverTimestamp()
-                            )
-                        ).await()
-                }
+                // ملاحظة مهمة: ممنوع نكتب عضوية المشرف هنا كمان. فيه كتابة واحدة بس
+                // بعد الفهرسة والكود تحت. الكتابة التانية بتتحول لـUPDATE، وقاعدة
+                // العضوية بتشترط incoming().joinedAt == existing().joinedAt — وأي
+                // serverTimestamp جديد بيغيّرها فالسيرفر بيرفض بـPERMISSION_DENIED
+                // (وده بالظبط اللي كان بيحصل على تليفون المستخدم).
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -661,9 +651,14 @@ class DofaatiBatchesCloudRepository(
         try {
             val uid = requireUid()
             refreshTokenIfSignedIn()
-            fs.collection("cohorts").document(batchId)
+            val memberRef = fs.collection("cohorts").document(batchId)
                 .collection("members").document(uid)
-                .set(
+            // لو العضوية موجودة بالفعل ما نكتبهاش تاني: القاعدة بترفض أي UPDATE
+            // بيغيّر joinedAt (بتشترط incoming().joinedAt == existing().joinedAt).
+            if (memberRef.get().await().exists()) {
+                Result.success(Unit)
+            } else {
+                memberRef.set(
                     mapOf(
                         "userId" to uid,
                         "cohortId" to batchId,
@@ -672,9 +667,9 @@ class DofaatiBatchesCloudRepository(
                         "role" to "STUDENT",
                         "joinedAt" to FieldValue.serverTimestamp()
                     )
-                )
-                .await()
-            Result.success(Unit)
+                ).await()
+                Result.success(Unit)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
