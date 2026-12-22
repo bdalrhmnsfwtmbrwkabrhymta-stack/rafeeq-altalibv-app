@@ -255,30 +255,45 @@ class DofaatiBatchesCloudRepository(
                 ).await()
             }
 
-            runCatching {
-                fs.collection("cohorts").document(batchId).collection("members").document(uid).set(
-                    mapOf(
-                        "userId" to uid,
-                        "cohortId" to batchId,
-                        "displayName" to cleanName,
-                        "gradeYear" to cleanGrade,
-                        "role" to "SUPERVISOR",
-                        "joinedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            }.onFailure { e ->
-                // ممنوع الفشل الصامت: لو عضوية المشرف ما اتكتبتش، القواعد هتمنعه من
-                // الشات والموافقة، والطالب هيقعد مستني. بنسجّل الخطأ ونرجّعه للمستخدم
-                // كتحذير حقيقي مع إن الدفعة نفسها اتعملت.
+            // عضوية المشرف: القواعد بتشترط userId==auth.uid وdisplayName وgradeYear
+            // نص ١–٨٠ حرف (أي واحد فاضي = PERMISSION_DENIED). بنضمن القيم وبنحاول
+            // بالترتيب: كامل → بدون role، ولو الاتنين فشلوا بنمسح الدفعة (rollback)
+            // عشان ما نسيبهاش يتيمة من غير مشرف زي ما حصل قبل كده.
+            val memberFull = mapOf(
+                "userId" to uid,
+                "cohortId" to batchId,
+                "displayName" to cleanName.take(80).ifBlank { "مشرف الدفعة" },
+                "gradeYear" to cleanGrade.take(80).ifBlank { "الصف الثالث الثانوي" },
+                "role" to "SUPERVISOR",
+                "joinedAt" to FieldValue.serverTimestamp()
+            )
+            val memberNoRole = memberFull - "role"
+            val memberWrite = runCatching {
+                fs.collection("cohorts").document(batchId).collection("members").document(uid)
+                    .set(memberFull).await()
+            }.recoverCatching {
+                fs.collection("cohorts").document(batchId).collection("members").document(uid)
+                    .set(memberNoRole).await()
+            }
+            if (memberWrite.isFailure) {
+                val err = memberWrite.exceptionOrNull()
                 android.util.Log.e(
                     "Dofaati",
-                    "SUPERVISOR_MEMBERSHIP_FAILED batch=$batchId uid=$uid err=${e.message}"
+                    "SUPERVISOR_MEMBERSHIP_FAILED batch=$batchId uid=$uid err=${err?.message} " +
+                        "displayNameLen=${memberFull["displayName"].toString().length} " +
+                        "gradeYearLen=${memberFull["gradeYear"].toString().length} " +
+                        "userIdMatchesAuth=${memberFull["userId"] == uid} " +
+                        "keys=${memberFull.keys.sorted()}"
                 )
-                // الدفعة اتعملت لكن المشرف مش عضو فيها: القواعد هتمنعه من الموافقة
-                // والشات، فالطالب هيقعد مستني. بنفشّل العملية برسالة حقيقية بدل ما نكمل بصمت.
+                // ممنوع نسيبة يتيم: بنمسح الدفعة اللي اتعملت للتو لو العضوية فشلت.
+                runCatching {
+                    fs.collection("cohorts").document(batchId).delete().await()
+                }
                 throw IllegalStateException(
-                    "اتعملت الدفعة، لكن تعذّر تسجيلك مشرفًا فيها: " +
-                        CloudErrorMessages.fromRaw(e.message, true)
+                    "تعذّر تسجيلك مشرفًا على الدفعة، فاتلغى إنشاؤها. " +
+                        CloudErrorMessages.fromRaw(err?.message, true) +
+                        " · displayName=${memberFull["displayName"].toString().length} حرف" +
+                        " · gradeYear=${memberFull["gradeYear"].toString().length} حرف"
                 )
             }
 
