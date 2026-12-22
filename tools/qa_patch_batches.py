@@ -12,6 +12,40 @@
 import sys
 
 
+NEW_LOGIN = '''def login(email, password):
+    app_start()
+    nodes = dump_ui()
+    if not find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
+        return False
+    edits = [n for n in nodes if "EditText" in n["cls"]]
+    if len(edits) >= 2:
+        sh("adb shell input tap %d %d" % (edits[0]["cx"], edits[0]["cy"]))
+        time.sleep(0.8)
+        type_text(email)
+        sh("adb shell input tap %d %d" % (edits[1]["cx"], edits[1]["cy"]))
+        time.sleep(0.8)
+        type_text(password)
+    else:
+        f = find(nodes, "اسم المستخدم أو البريد")
+        if f:
+            sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+            time.sleep(0.7)
+            type_text(email)
+        nodes = dump_ui()
+        f = find(nodes, "كلمة المرور")
+        if f:
+            sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+            time.sleep(0.7)
+            type_text(password)
+    sh("adb shell input keyevent 111")
+    time.sleep(0.6)
+    tap_text("تسجيل الدخول", wait=5)
+    _qa_onboard()
+    return True
+
+
+'''
+
 HELPER = '''
 def _qa_onboard():
     """يعدّي «استكمال بيانات الحساب» + الموقع + الترحيب لأول دخول."""
@@ -63,7 +97,21 @@ def patch(path):
     else:
         print("WARN: dump anchor not found")
 
-    if "_qa_onboard" not in src:
+    # ٣) login(): الخانتين بتتقرا كـEditText بالترتيب — الضغط على النص (label) مش بيفوكس
+    #    الخانة على Compose، فالإيميل والباسورد كانوا بيتكتبوا في نفس الخانة.
+    start = src.find("def login(email, password):")
+    if start >= 0:
+        nxt = src.find("\ndef ", start + 10)
+        new_login = NEW_LOGIN if nxt > start else NEW_LOGIN.rstrip() + "\n"
+        if "edits = [n for n in nodes if \"EditText\" in n[\"cls\"]]" not in src:
+            src = src[:start] + new_login + src[nxt + 1:] if nxt > start else src[:start] + new_login
+            print("PATCH: login() types into the two EditText fields by index")
+        else:
+            print("SKIP: login already patched")
+    else:
+        print("WARN: login() not found")
+
+    if "def _qa_onboard" not in src:
         anchor = "def login(email, password):"
         if anchor in src:
             src = src.replace(anchor, HELPER.lstrip("\n") + anchor, 1)
