@@ -331,7 +331,7 @@ fun DrawScope.drawTrackObstacle3D(
         ObstacleType.TALL_BLOCKER -> {
             // رصة كتب: لازم تغيّر المسار
             val bookW = obsW * 0.94f
-            val bookH = 26f * depthScale
+            val bookH = 30f * depthScale
             val gap = 3f * depthScale
             val spineColors = listOf(Color(0xFFF9A8D4), Color(0xFFA5C8F5), Color(0xFFA7E0C8))
             for (k in 0 until 3) {
@@ -374,14 +374,14 @@ fun DrawScope.drawTrackObstacle3D(
                 drawLine(
                     color = pc.copy(alpha = fade),
                     start = Offset(px, cupTop + 6f * depthScale),
-                    end = Offset(px + tilt, cupTop - 26f * depthScale),
-                    strokeWidth = 5f * depthScale,
+                    end = Offset(px + tilt, cupTop - 34f * depthScale),
+                    strokeWidth = 7f * depthScale,
                     cap = StrokeCap.Round
                 )
                 drawCircle(
                     color = ink.copy(alpha = 0.55f * fade),
                     radius = 2.6f * depthScale,
-                    center = Offset(px + tilt, cupTop - 26f * depthScale)
+                    center = Offset(px + tilt, cupTop - 34f * depthScale)
                 )
             }
             val cup = Path().apply {
@@ -403,7 +403,7 @@ fun DrawScope.drawTrackObstacle3D(
 
         ObstacleType.TIRE_STACK -> {
             // بلوكات مركّبة: تنطّ فوقها
-            val blockH = 22f * depthScale
+            val blockH = 26f * depthScale
             val blockColors = listOf(Color(0xFFA5C8F5), Color(0xFFF9A8D4), Color(0xFFA7E0C8))
             for (k in 0 until 3) {
                 val bw = obsW * (0.62f - k * 0.05f)
@@ -473,8 +473,9 @@ fun DrawScope.drawTrackObstacle3D(
         }
     }
 
-    // سهم تلميح مسطح: فوق للعوائق اللي بتتنط، وتحت للعائق اللي بتتزحلق تحته
-    if (z in 0.16f..0.86f) {
+    // سهم تلميح مسطح: فوق للعوائق اللي بتتنط، وتحت للعائق اللي بتتزحلق تحته.
+    // رصة الكتب مش بتتنط ولا بتتزحلق — لازم تغيير مسار، فمفيش سهم عليها.
+    if (z in 0.16f..0.86f && obstacle.type != ObstacleType.TALL_BLOCKER) {
         val pulse = 0.45f + 0.35f * sin(timeSec * 6f)
         val jumpTypes = obstacle.type == ObstacleType.LOW_BARRICADE || obstacle.type == ObstacleType.TIRE_STACK
         val hintH = when (obstacle.type) {
