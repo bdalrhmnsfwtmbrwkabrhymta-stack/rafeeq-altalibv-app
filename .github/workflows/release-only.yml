@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 861 — qa_batches.py (مصفوفة الدفعات ١٥ بند) + walk_games + qa_matrix v2 (2026-12-22 10:00)
+# qa trigger: 862 — patch qa_batches (uiautomator dump + onboarding) + walk_games + qa_matrix v2 (2026-12-22 10:27)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
@@ -301,6 +301,7 @@ jobs:
             set +e
             adb install -r apk/*.apk; echo "::notice::install exit=$?"
             mkdir -p qa-out
+            python3 -u tools/qa_patch_batches.py tools/qa_batches.py | sed 's/^/::notice::PB /'
             APK_PATH=$(ls apk/*.apk | head -1) timeout 2400 python3 -u tools/qa_batches.py --out qa-batches --keep-accounts
             echo "::notice::qa_batches exit=$?"
             adb logcat -d -v time > qa-out/logcat_batches.txt
@@ -333,6 +334,7 @@ jobs:
             ls qa-out | wc -l | sed 's/^/::notice::qa files=/'
             sed -n '/الملخص/,$p' qa-out/walk_batches.log 2>/dev/null | sed 's/^/::notice::WB /'
             tail -40 qa-out/qa_report.txt 2>/dev/null | sed 's/^/::notice::QR /'
+            echo "::notice::qa_step_done"
       - name: Publish qa-out
         if: always()
         run: |
