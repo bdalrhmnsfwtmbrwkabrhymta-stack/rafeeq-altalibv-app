@@ -926,7 +926,7 @@ private fun BatchImageCropDialog(
  * بهامش أمان — بالجودة الأول، وبعدين بالمقاس.
  */
 private fun encodeBatchBanner(bitmap: android.graphics.Bitmap): String {
-    val limit = 650_000
+    val limit = 640_000 // ≈٤٨٠ كيلوبايت بعد الـbase64 (هامش تحت حد ٧٠٠ ألف حرف)
     var maxWidth = 1000
     var quality = 78
     while (true) {

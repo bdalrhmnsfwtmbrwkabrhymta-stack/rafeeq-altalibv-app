@@ -281,6 +281,22 @@ class DofaatiBatchesCloudRepository(
         } catch (e: Exception) {
             val raw = e.message ?: ""
             android.util.Log.e("DOFAATI_WRITE", "createBatch failed path=$path raw=$raw", e)
+            // تشخيص: هوية الحساب + هل فيه منع على الحساب + طول الصورة + الحقول.
+            runCatching {
+                val who = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                android.util.Log.e(
+                    "DOFAATI_WRITE",
+                    "createBatch diag uid=${who?.uid} emailVerified=${who?.isEmailVerified} " +
+                        "imageBase64Len=${imageBase64.length} codeLen=${cleanCode.length} " +
+                        "keys=${extendedPayload.keys.sorted()}"
+                )
+            }
+            runCatching {
+                val who = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                fs.collection("bans").document(who?.uid.orEmpty()).get().await().let { snap ->
+                    android.util.Log.e("DOFAATI_WRITE", "createBatch diag bannedDocExists=${snap.exists()}")
+                }
+            }
             handleFirestoreError(e, OperationType.WRITE, path)
             val friendly = CloudErrorMessages.forWrite(e.message, isSignedIn)
             Result.failure(
