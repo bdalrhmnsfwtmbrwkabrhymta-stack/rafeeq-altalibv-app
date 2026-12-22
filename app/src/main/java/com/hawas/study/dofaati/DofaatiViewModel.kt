@@ -120,9 +120,24 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val myRequestJobs = mutableMapOf<String, Job>()
 
     init {
+        // watchAllPendingRequests آمن هنا لأنه بيستخدم localStore بس.
         watchAllPendingRequests()
-        watchSupervisedBatchRequests()
         purgeIndexJoinCodesOnce()
+    }
+
+    /**
+     * مراقبة طلبات دفعات المشرف + استرجاع «دفعاتي» من السحابة.
+     *
+     * ممنوع نناديها من init: الخصائص اللي بعديها (batches / allBatches) بتتبني
+     * بترتيب التعريف، فالكوروتين كان بيلحق يشتغل وهي لسه null → NPE وكراش
+     * (DofaatiViewModel.kt:196). بتتنادى من شاشة «دفعاتي» بعد ما الـViewModel يبقى جاهز.
+     */
+    private var cloudWatchersStarted = false
+
+    fun startCloudWatchers() {
+        if (cloudWatchersStarted) return
+        cloudWatchersStarted = true
+        watchSupervisedBatchRequests()
         restoreBatchesFromCloudOnce()
     }
 

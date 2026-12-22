@@ -252,7 +252,7 @@ fun DofaatiHubScreen(
 
     // استرجاع الدفعات من السحابة أول ما المستخدم يبقى داخل بحساب (تغيير جهاز/إعادة تثبيت).
     LaunchedEffect(viewModel.cloudSignedIn) {
-        if (viewModel.cloudSignedIn) viewModel.restoreBatchesFromCloudOnce()
+        if (viewModel.cloudSignedIn) viewModel.startCloudWatchers()
     }
 
     val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
