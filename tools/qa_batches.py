@@ -288,16 +288,27 @@ def complete_profile_if_asked():
             # خانة الموبايل = أول EditText فاضي (خانة الاسم قبلها ومتعبّية من الحساب)
             # بنملّي كل خانة فاضية بالترتيب: الاسم الأول، وبعده رقم الموبايل.
             # (حسابات الاختبار بتتعمل من غير اسم، فخانة الاسم بتبقى فاضية كمان.)
-            empties = [n for n in nodes if "EditText" in n["cls"] and not n["text"]]
+            # نقرا الشاشة قبل كل خانة (الشاشة بتتغيّر بعد الكتابة)، ونتأكد إن الرقم اتكتب.
             values = ["طالب اختبار", "01000000000"]
-            for idx, field in enumerate(empties[:2]):
+            filled = 0
+            for value in values:
+                nodes = dump_ui()
+                empties = [n for n in nodes if "EditText" in n["cls"] and not n["text"]]
+                if not empties:
+                    break
+                field = empties[0]
                 sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-                time.sleep(0.8)
-                type_text(values[idx])
-                time.sleep(0.5)
+                time.sleep(0.9)
+                type_text(value)
+                time.sleep(0.6)
                 sh("adb shell input keyevent 111")
-                time.sleep(0.5)
-            note("خانات فاضية اتعبّت: %d" % min(len(empties), 2))
+                time.sleep(0.6)
+                filled += 1
+            note("خانات اتعبّت: %d" % filled)
+            tap_when("تأكيد والمتابعة", timeout=12, wait=4)
+            if find(dump_ui(), "استكمال بيانات الحساب"):
+                note("لسه على شاشة استكمال البيانات — محاولة تانية")
+                tap_when("تأكيد والمتابعة", timeout=12, wait=4)
             tap_when("تأكيد والمتابعة", timeout=15, wait=4)
             wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
             return True
