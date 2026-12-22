@@ -190,15 +190,16 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 gradeYear = "الصف الثالث الثانوي"
             )
             if (joined.isFailure) return@launch
-            val batch = allBatches.value.firstOrNull { it.id == batchId } ?: cloud.getBatchOnce(batchId)
-            if (batch != null) {
+            val localName = allBatches.value.firstOrNull { it.id == batchId }?.name
+            val cloudBatch = cloud.getBatchOnce(batchId)
+            if (cloudBatch != null) {
                 // بيسجّل الدفعة والعضوية على الجهاز من نفس بيانات السيرفر.
-                mirrorCloudBatch(batch, asMember = true)
+                mirrorCloudBatch(cloudBatch, asMember = true)
             } else {
                 localStore.saveJoinedBatch(
                     DofaatiBatch(
                         id = batchId,
-                        name = "دفعة",
+                        name = localName ?: "دفعة",
                         code = "",
                         logoColorHex = 0xFF1E3A8A,
                         adminName = "مشرف الدفعة",
@@ -219,7 +220,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             }
             localStore.deleteJoinRequest("req_cloud_$batchId")
             _activeBatchId.value = batchId
-            setBanner("تمت الموافقة على طلبك — دخلت دفعة «${batch?.name ?: "الدفعة"}».")
+            setBanner("تمت الموافقة على طلبك — دخلت دفعة «${cloudBatch?.title ?: localName ?: "الدفعة"}».")
         }
     }
 
