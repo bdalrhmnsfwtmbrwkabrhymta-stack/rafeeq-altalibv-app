@@ -27,8 +27,10 @@ echo "3/8 تنزيل الملفات"
 curl -fsSL "${RAW}/server.py" -o "${BASE}/server.py"
 curl -fsSL "${RAW}/push.py" -o "${BASE}/push.py"
 curl -fsSL "${RAW}/setup-fcm.sh" -o "${BASE}/setup-fcm.sh"
+curl -fsSL "${RAW}/deploy_rules.py" -o "${BASE}/deploy_rules.py"
+curl -fsSL "https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/${BRANCH}/firestore.rules" -o "${BASE}/firestore.rules"
 curl -fsSL "${RAW}/mutaalim-storage.service" -o "${UNIT_SRC}"
-chmod +x "${BASE}/server.py" "${BASE}/push.py" "${BASE}/setup-fcm.sh"
+chmod +x "${BASE}/server.py" "${BASE}/push.py" "${BASE}/setup-fcm.sh" "${BASE}/deploy_rules.py"
 
 echo "4/8 فك الحجب ومسح أي unit قديم"
 sudo systemctl unmask mutaalim-storage 2>/dev/null || true
