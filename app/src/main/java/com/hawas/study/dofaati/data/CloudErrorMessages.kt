@@ -17,6 +17,9 @@ object CloudErrorMessages {
     const val NOT_FOUND = "مفيش البيانات المطلوبة."
     const val ALREADY_EXISTS = "الحاجة دي موجودة بالفعل."
     const val UNKNOWN = "حصلت مشكلة غير متوقعة. جرّب تاني."
+    const val APP_CHECK_FAILED =
+        "مشكلة تحقق الجهاز (App Check) — التطبيق مش قادر يثبت إنه نسخة أصلية على الجهاز ده. " +
+            "لو المشكلة مستمرة، اتحقق من إعداد App Check أو جرّب تحديث خدمات Google Play."
 
     fun isPermissionDenied(rawMessage: String?): Boolean {
         val m = rawMessage?.lowercase().orEmpty()
@@ -50,6 +53,9 @@ object CloudErrorMessages {
     /** بيحوّل أي رسالة سيرفر لرسالة عربي مفهومة، على حسب حالة تسجيل الدخول. */
     fun fromRaw(rawMessage: String?, signedIn: Boolean): String {
         return when {
+            rawMessage?.lowercase()?.let { m ->
+                m.contains("app check") || m.contains("appcheck") || m.contains("attestation")
+            } == true -> APP_CHECK_FAILED
             isPermissionDenied(rawMessage) -> if (signedIn) NOT_ALLOWED else NOT_SIGNED_IN
             isOffline(rawMessage) -> OFFLINE
             rawMessage?.lowercase()?.contains("not_found") == true -> NOT_FOUND
