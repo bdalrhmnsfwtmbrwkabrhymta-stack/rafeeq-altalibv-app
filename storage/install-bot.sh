@@ -64,7 +64,7 @@ if [ "${FAILED}" -ne 0 ]; then
   exit 1
 fi
 chmod +x "${BASE}/bot.py"
-python3 -c 'import py_compile,sys; py_compile.compile(sys.argv[1], doraise=True)' "${BASE}/bot.py" \
+python3 -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding="utf-8").read())' "${BASE}/bot.py" \
   || { echo "bot.py نزل بس مش سليم (مش بيتفسّر)"; exit 1; }
 grep -q '^\[Service\]' "${UNIT_SRC}" || { echo "mutaalim-bot.service مش unit سليم"; exit 1; }
 head -c 4 "${BASE}/assets/sura18.pdf" | grep -q '%PDF' || { echo "sura18.pdf مش PDF سليم"; exit 1; }

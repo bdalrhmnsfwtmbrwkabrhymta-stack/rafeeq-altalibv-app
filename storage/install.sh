@@ -74,7 +74,7 @@ fi
 chmod +x "${BASE}/server.py"
 
 # تدقيق الملفات اللي نزلت
-python3 -c 'import py_compile,sys; py_compile.compile(sys.argv[1], doraise=True)' "${BASE}/server.py" \
+python3 -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding="utf-8").read())' "${BASE}/server.py" \
   || { echo "server.py نزل بس مش سليم (مش بيتفسّر)"; exit 1; }
 for unit in "${UNIT_SRC}" "${BACKUP_UNIT_SRC}" "${SPEED_UNIT_SRC}"; do
   grep -q '^\[Service\]' "${unit}" || { echo "الملف ${unit} مش unit سليم"; exit 1; }
