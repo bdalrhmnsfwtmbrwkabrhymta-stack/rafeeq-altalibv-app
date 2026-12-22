@@ -19,9 +19,9 @@ jobs:
   release:
     if: github.ref == 'refs/heads/feature/mahami'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '848'
+      MUTAALIM_VERSION_CODE: '849'
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      MUTAALIM_VERSION_CODE: '848'
+      MUTAALIM_VERSION_CODE: '849'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -174,7 +174,7 @@ jobs:
             echo "::notice::alarm log lines=$(wc -l < walk-mahami-output/alarm_log.txt) notif lines=$(wc -l < walk-mahami-output/alarm_notification.txt)" || true
             tail -12 walk-mahami-output/alarm_log.txt | sed "s/^/::notice::AL /" || true
             head -20 walk-mahami-output/alarm_notification.txt | sed "s/^/::notice::AN /" || true
-            timeout 1200 python3 tools/walk_mahami.py --out walk-mahami-output || true
+            timeout 600 python3 tools/walk_mahami.py --out walk-mahami-output || true
             # بنثبّت الـrelease فوق الـdebug من غير مسح البيانات: «تخطي للتجربة»
             # موجودة في شاشة الدخول في نسخة الـdebug بس، فبناخد الجلسة منها للـrelease.
             adb install -r app/build/outputs/apk/release/app-release.apk || true
