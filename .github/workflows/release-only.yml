@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 858 — patch qa_matrix (ديالوج الكراش + تبويب الأدوات) + qa_games_nav.py (2026-12-22 09:07)
+# qa trigger: 859 — walk_games.py (مسار الوحدة + لعب فعلي + بوابة السؤال + النتيجة) قبل qa_matrix (2026-12-22 09:33)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
@@ -303,6 +303,16 @@ jobs:
             timeout 2700 python3 -u tools/walk_batches_e2e.py --out qa-out
             echo "::notice::walk exit=$?"
             adb logcat -d -v time > qa-out/logcat_walk.txt
+            curl -sSL -o walk_games.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/walk_games.py"
+            curl -sSL -o walk_dofaati.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/walk_dofaati.py"
+            echo "::notice::walk_games lines=$(wc -l < walk_games.py) walk_dofaati lines=$(wc -l < walk_dofaati.py)"
+            adb logcat -c
+            timeout 1200 python3 -u walk_games.py --out qa-out --play-seconds 170
+            echo "::notice::walk_games exit=$?"
+            adb logcat -d -v time > qa-out/logcat_games.txt
+            grep -a "GamesQuestions" qa-out/logcat_games.txt | tail -20 | sed 's/^/::notice::GQ /'
+            grep -aE "startUnitStage|prefetch|Source=" qa-out/logcat_games.txt | tail -8 | sed 's/^/::notice::GQ2 /'
+            grep -aE "مسار الوحدة|المرحلة|بوابات|النتيجة|لوج مسار|خلص مشي|مالقيتش|بدأت" qa-out/walk_games.log | tail -25 | sed 's/^/::notice::WG /'
             curl -sSL -o qa_matrix.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/qa_matrix.py"
             echo "::notice::qa_matrix lines=$(wc -l < qa_matrix.py)"
             python3 -u tools/qa_patch_matrix.py qa_matrix.py | sed 's/^/::notice::PT /'
