@@ -19,7 +19,7 @@
     GET    /f/<path>        تنزيل (streaming + Content-Disposition)
     DELETE /f/<path>        حذف
     GET    /list?prefix=    قايمة [{path,size,mtime}]
-    GET    /health          {"ok":true,"uptime":...}
+    GET    /health          {"ok":true,"uptime":...,"speedtest":{...}} — أرقام آخر قياس سرعة
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
 مسارات الشات:
@@ -47,8 +47,9 @@
         firebase_project_id / firestore_database_id
         membership_check: يتأكد من عضوية الدفعة في Firestore
 
-النسخ الاحتياطي:
-    python3 server.py --backup   → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
+النسخ الاحتياطي والقياس:
+    python3 server.py --backup      → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
+    python3 server.py --speedtest   → ~/rafiq-server/speedtest.json (و/health بيرجّعه)
 """
 
 import base64
@@ -207,6 +208,7 @@ DEFAULT_CONFIG = {
     "turn_url": "",                      # مثال: turn:relay.metered.ca:80
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
     "turn_ttl": 3600,
+    "public_url": "https://2009.tail8bfb3b.ts.net",
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
@@ -570,6 +572,135 @@ def ice_servers(uid):
             "credential": base64.b64encode(digest).decode("ascii"),
         })
     return servers
+
+
+# ---------------- قياس السرعة ----------------
+SPEED_FILE = os.environ.get("RAFIQ_SPEED_FILE") or os.path.join(BASE_DIR, "speedtest.json")
+SPEED_UA = "Mozilla/5.0 (X11; Linux x86_64) rafiq-speedtest/1.0"
+SPEED_PLAN = ((5 * 1024 * 1024, 2), (10 * 1024 * 1024, 1))   # (الحجم، عدد المرات)
+_SPEED_CACHE = {"mtime": None, "data": None}
+
+
+def _mbps(byte_count, seconds):
+    if seconds <= 0:
+        return 0.0
+    return round((byte_count * 8) / seconds / 1_000_000, 2)
+
+
+def _speed_download(url, headers=None, timeout=60):
+    hdrs = {"User-Agent": SPEED_UA}
+    hdrs.update(headers or {})
+    request = urllib.request.Request(url, headers=hdrs)
+    started = time.perf_counter()
+    total = 0
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        while True:
+            block = response.read(256 * 1024)
+            if not block:
+                break
+            total += len(block)
+    return total, time.perf_counter() - started
+
+
+def _speed_upload(url, size, method="POST", headers=None, timeout=90):
+    blob = b"\0" * size
+    hdrs = {"User-Agent": SPEED_UA, "Content-Type": "application/octet-stream"}
+    hdrs.update(headers or {})
+    request = urllib.request.Request(url, data=blob, headers=hdrs, method=method)
+    started = time.perf_counter()
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            response.read()
+    except urllib.error.HTTPError as error:
+        if error.code >= 400:
+            raise
+    return size, time.perf_counter() - started
+
+
+def _bench(fn, label):
+    samples = []
+    for size, runs in SPEED_PLAN:
+        for _ in range(runs):
+            try:
+                count, seconds = fn(size)
+            except Exception as error:  # noqa: BLE001
+                LOG.warning("قياس %s فشل: %s", label, error)
+                continue
+            samples.append(_mbps(count, seconds))
+    if not samples:
+        return None
+    return round(sum(samples) / len(samples), 2)
+
+
+def run_speedtest():
+    """بياخد الأرقام ويحفظها في speedtest.json (اللي /health بيرجّعه)."""
+    started = int(time.time())
+    result = {"at": started, "at_text": time.strftime("%Y-%m-%d %H:%M:%S")}
+    result["line_down_mbps"] = _bench(
+        lambda size: _speed_download("https://speed.cloudflare.com/__down?bytes=%d" % size), "تنزيل الخط")
+    result["line_up_mbps"] = _bench(
+        lambda size: _speed_upload("https://speed.cloudflare.com/__up", size), "رفع الخط")
+
+    public = str(current_config().get("public_url") or "").rstrip("/")
+    if TOKEN and public:
+        stamp = int(time.time())
+        headers = {"X-Token": TOKEN}
+        uploaded = {}
+
+        def funnel_put(size):
+            path = "_speedtest/up-%d-%d.bin" % (stamp, size)
+            uploaded[size] = path
+            return _speed_upload("%s/f/%s" % (public, path), size, method="PUT", headers=headers)
+
+        result["funnel_up_mbps"] = _bench(funnel_put, "رفع للمسار العام")
+        if uploaded:
+            result["funnel_down_mbps"] = _bench(
+                lambda size: _speed_download("%s/f/%s" % (public, uploaded.get(size) or list(uploaded.values())[0]),
+                                             headers=headers), "تنزيل من المسار العام")
+        for path in uploaded.values():
+            try:
+                request = urllib.request.Request("%s/f/%s" % (public, path), headers=dict(headers, **{"User-Agent": SPEED_UA}), method="DELETE")
+                urllib.request.urlopen(request, timeout=30).read()
+            except Exception:  # noqa: BLE001
+                pass
+
+    up = result.get("funnel_up_mbps") or result.get("line_up_mbps") or 0
+    result["relayed_calls_estimate"] = int((up * 1000 / 80) * 0.6) if up else 0
+    result["ok"] = bool(result.get("line_down_mbps") or result.get("line_up_mbps"))
+    try:
+        with open(SPEED_FILE, "w", encoding="utf-8") as handle:
+            json.dump(result, handle, ensure_ascii=False, indent=2)
+    except OSError as error:
+        LOG.warning("حفظ نتيجة السرعة فشل: %s", error)
+    print("قياس السرعة %s" % result["at_text"], flush=True)
+    print("  تنزيل الخط: %.2f ميجابت/ث" % (result.get("line_down_mbps") or 0), flush=True)
+    print("  رفع الخط:   %.2f ميجابت/ث" % (result.get("line_up_mbps") or 0), flush=True)
+    if result.get("funnel_up_mbps"):
+        print("  رفع للمسار العام: %.2f ميجابت/ث" % result["funnel_up_mbps"], flush=True)
+    if result.get("funnel_down_mbps"):
+        print("  تنزيل من المسار العام: %.2f ميجابت/ث" % result["funnel_down_mbps"], flush=True)
+    print("  مكالمات relayed متزامنة مقدّرة: %d" % result["relayed_calls_estimate"], flush=True)
+    return 0 if result["ok"] else 1
+
+
+def last_speedtest():
+    """آخر نتيجة محفوظة (بيتقرا في /health)."""
+    try:
+        mtime = os.path.getmtime(SPEED_FILE)
+    except OSError:
+        return None
+    if _SPEED_CACHE["mtime"] == mtime and _SPEED_CACHE["data"] is not None:
+        return _SPEED_CACHE["data"]
+    try:
+        with open(SPEED_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if not isinstance(data, dict):
+            data = None
+    except (OSError, ValueError):
+        data = None
+    _SPEED_CACHE["mtime"] = mtime
+    _SPEED_CACHE["data"] = data
+    return data
 
 
 # ---------------- نسخة احتياطية ----------------
@@ -1036,7 +1167,18 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, query = self._split()
         if path == "/health":
-            human_json(self, {"ok": True, "uptime": round(time.time() - STARTED_AT, 1)})
+            payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1)}
+            speed = last_speedtest()
+            if speed:
+                payload["speedtest"] = {
+                    "at": speed.get("at"),
+                    "line_down_mbps": speed.get("line_down_mbps"),
+                    "line_up_mbps": speed.get("line_up_mbps"),
+                    "funnel_down_mbps": speed.get("funnel_down_mbps"),
+                    "funnel_up_mbps": speed.get("funnel_up_mbps"),
+                    "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
+                }
+            human_json(self, payload)
             return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
@@ -2066,6 +2208,8 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     if "--backup" in sys.argv:
         return run_backup()
+    if "--speedtest" in sys.argv:
+        return run_speedtest()
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
     server = ThreadingHTTPServer((HOST, PORT), Handler)

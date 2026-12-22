@@ -1,0 +1,10 @@
+[Unit]
+Description=قياس سرعة النت يوميًا (النتيجة بتظهر في /health)
+
+[Timer]
+OnCalendar=*-*-* 05:00:00
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target
