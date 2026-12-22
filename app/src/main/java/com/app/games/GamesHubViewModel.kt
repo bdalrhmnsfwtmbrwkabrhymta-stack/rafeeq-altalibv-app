@@ -542,6 +542,12 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         const val AI_DECK_TIMEOUT_MS = 20_000L
     }
 
+    /**
+     * «العب» لازم يبدأ فورًا. مفيش انتظار شبكة قبل المرحلة:
+     *  - لو فيه كيس مولّد جاهز في الكاش → بنستخدمه على طول.
+     *  - غير كده بنبدأ بالبنك/الأوفلاين فورًا، والتوليد بيشتغل في الخلفية للجولة الجاية.
+     * وبنقول للمستخدم صريح مصدر الأسئلة.
+     */
     fun startUnitStage(unitId: String, stageIndex: Int) {
         val unit = curriculumRepository.unitById(unitId)
         if (unit == null) {
@@ -551,83 +557,45 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
         }
         val kind = StageKind.forIndex(stageIndex)
 
-        // التوليد بالذكاء الاصطناعي هو المصدر الأساسي لكل جولة.
-        // البنك الأوفلاين بقى بديل معلن: بنستخدمه بس لو التوليد فشل أو رجع أقل من ٣ أسئلة،
-        // وبنقول للمستخدم صريح إن الأسئلة من البنك.
-        _uiState.update {
-            it.copy(
-                isGeneratingQuestions = true,
-                statusBannerMessage = "بنجهّز أسئلة جديدة للوحدة من الذكاء الاصطناعي…"
-            )
-        }
         viewModelScope.launch {
-            val aiDeck = withContext(Dispatchers.IO) {
-                withTimeoutOrNull(AI_DECK_TIMEOUT_MS) {
-                    runCatching { questionService.deckFor(unit, kind) }.getOrNull()
-                }
+            // ١) الكاش: من غير أي شبكة (allowGeneration = false)
+            val cachedDeck = withContext(Dispatchers.IO) {
+                runCatching { questionService.deckFor(unit, kind, allowGeneration = false) }.getOrNull()
             }
-            val aiQuestions = CurriculumGameBridge.toGameQuestions(aiDeck?.items.orEmpty(), unit, kind)
-            val useAi = aiQuestions.size >= 3
+            val cachedQuestions = CurriculumGameBridge.toGameQuestions(cachedDeck?.items.orEmpty(), unit, kind)
 
-            // لو مسار الوحدة رجع أقل من ٣، بنجرّب توليد (صف × مادة) عشان الصفوف اللي
-            // ملهاش محتوى مكتوب تقدر تلعب برضه — والبنك يبقى بديل معلن بس.
-            var gradeDeckMessage: String? = null
-            var gradeQuestions: List<GameQuestion> = emptyList()
-            if (!useAi) {
-                val gradeDeck = withContext(Dispatchers.IO) {
-                    withTimeoutOrNull(AI_DECK_TIMEOUT_MS) {
-                        runCatching {
-                            gradeSubjectQuestions.deckFor(
-                                grade = CurriculumGameBridge.gradeOf(unit.gradeId),
-                                subject = CurriculumGameBridge.subjectOf(unit.subjectId),
-                                topic = unit.title,
-                                count = 12
-                            )
-                        }.getOrNull()
-                    }
-                }
-                gradeDeckMessage = gradeDeck?.message?.takeIf { it.isNotBlank() }
-                gradeQuestions = CurriculumGameBridge.toGameQuestions(gradeDeck?.items.orEmpty(), unit, kind)
-                android.util.Log.i(
-                    "GamesQuestions",
-                    "startUnitStage صف+مادة unit=${unit.unitId} source=${gradeDeck?.source} items=${gradeQuestions.size}"
-                )
-            }
-            val useGrade = !useAi && gradeQuestions.size >= 3
+            // ٢) البديل الفوري: بنك الوحدة/الأوفلاين
+            val offlineDeck = if (cachedQuestions.size >= 3) null else
+                runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
+            val offlineQuestions = CurriculumGameBridge.toGameQuestions(offlineDeck?.items.orEmpty(), unit, kind)
 
-            val bankDeck = if (useAi || useGrade) null else runCatching { questionService.offlineDeck(unit, kind) }.getOrNull()
-            val bankQuestions = CurriculumGameBridge.toGameQuestions(bankDeck?.items.orEmpty(), unit, kind)
+            val useAi = cachedQuestions.size >= 3
+            val questions = if (useAi) cachedQuestions else offlineQuestions
 
-            val questions = when {
-                useAi -> aiQuestions
-                useGrade -> gradeQuestions
-                else -> bankQuestions
-            }
             android.util.Log.i(
                 "GamesQuestions",
-                "startUnitStage المصدر=${if (useAi) "AI" else "BANK"} unit=${unit.unitId} stage=$stageIndex " +
-                    "items=${questions.size} aiItems=${aiQuestions.size} bankItems=${bankQuestions.size} " +
-                    "aiSource=${aiDeck?.source} bankNote=${bankDeck?.message.orEmpty().take(80)}"
+                "startUnitStage المصدر=${if (useAi) "ai_cache" else "bank"} unit=${unit.unitId} stage=$stageIndex " +
+                    "items=${questions.size} cached=${cachedQuestions.size} bank=${offlineQuestions.size} " +
+                    "cachedSource=${cachedDeck?.source}"
             )
 
             if (questions.size < 3) {
                 _uiState.update {
                     it.copy(
                         isGeneratingQuestions = false,
-                        statusBannerMessage = aiDeck?.message?.takeIf { m -> m.isNotBlank() }
-                            ?: bankDeck?.message?.takeIf { m -> m.isNotBlank() }
-                            ?: "الأسئلة مش جاهزة دلوقتي — التوليد والبنك رجعوا فاضيين. جرّب تاني أو العب وضع الاختبار العادي."
+                        statusBannerMessage = offlineDeck?.message?.takeIf { m -> m.isNotBlank() }
+                            ?: "الأسئلة مش جاهزة دلوقتي — جرّب تاني بعد شوية أو العب وضع الاختبار العادي."
                     )
                 }
                 return@launch
             }
 
-            val sourceNote = when {
-                useAi -> "أسئلة مولّدة بالذكاء الاصطناعي للوحدة دي."
-                useGrade -> "أسئلة مولّدة بالذكاء الاصطناعي لصفك والمادة دي."
-                else -> gradeDeckMessage
-                    ?: "الأسئلة دي من البنك الجاهز — التوليد بالذكاء الاصطناعي مش متاح دلوقتي."
+            val sourceNote = if (useAi) {
+                "أسئلة مولّدة بالذكاء الاصطناعي للوحدة دي."
+            } else {
+                "الأسئلة دي من البنك الجاهز — والجديدة بتتجهّز للجولة الجاية."
             }
+
             _uiState.update {
                 it.copy(
                     isGeneratingQuestions = false,
@@ -645,6 +613,48 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                     activeRunFromUnit = true
                 )
             }
+
+            // ٣) توليد في الخلفية للجولة الجاية — من غير ما نوقف اللاعب.
+            launch(Dispatchers.IO) {
+                val aiDeck = withTimeoutOrNull(AI_DECK_TIMEOUT_MS) {
+                    runCatching { questionService.deckFor(unit, kind) }.getOrNull()
+                }
+                android.util.Log.i(
+                    "GamesQuestions",
+                    "startUnitStage prefetch unit=${unit.unitId} stage=$stageIndex source=${aiDeck?.source} items=${aiDeck?.items?.size ?: 0}"
+                )
+                if ((aiDeck?.items?.size ?: 0) < 3) {
+                    val gradeDeck = withTimeoutOrNull(AI_DECK_TIMEOUT_MS) {
+                        runCatching {
+                            gradeSubjectQuestions.deckFor(
+                                grade = CurriculumGameBridge.gradeOf(unit.gradeId),
+                                subject = CurriculumGameBridge.subjectOf(unit.subjectId),
+                                topic = unit.title,
+                                count = 12
+                            )
+                        }.getOrNull()
+                    }
+                    android.util.Log.i(
+                        "GamesQuestions",
+                        "startUnitStage صف+مادة unit=${unit.unitId} source=${gradeDeck?.source} items=${gradeDeck?.items?.size ?: 0}"
+                    )
+                }
+            }
+        }
+    }
+
+    /** توليد مسبق للكيس أول ما مسار الوحدة يفتح، عشان أول «العب» يلاقي أسئلة جاهزة. */
+    fun prefetchUnitDeck(unitId: String?) {
+        val id = unitId?.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val unit = curriculumRepository.unitById(id) ?: return@launch
+            val deck = withTimeoutOrNull(AI_DECK_TIMEOUT_MS) {
+                runCatching { questionService.deckFor(unit, StageKind.forIndex(0)) }.getOrNull()
+            }
+            android.util.Log.i(
+                "GamesQuestions",
+                "prefetchUnitDeck unit=${unit.unitId} source=${deck?.source} items=${deck?.items?.size ?: 0}"
+            )
         }
     }
 

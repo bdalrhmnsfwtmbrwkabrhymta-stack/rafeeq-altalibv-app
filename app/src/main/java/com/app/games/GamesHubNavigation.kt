@@ -53,6 +53,10 @@ fun GamesHubNavigation(
     val activeStage = uiState.activeRunStageNumber
     val unitProgress by gamesViewModel.unitProgress.collectAsStateWithLifecycle()
     if (uiState.unitPathVisible) {
+        // توليد مسبق للكيس أول ما المسار يفتح، عشان «العب» يلاقي أسئلة جاهزة فورًا.
+        androidx.compose.runtime.LaunchedEffect(uiState.unitId) {
+            gamesViewModel.prefetchUnitDeck(uiState.unitId)
+        }
         com.app.games.curriculum.UnitPathScreen(
             unitTitle = uiState.unitTitle,
             subjectTitle = uiState.unitSubjectTitle,
