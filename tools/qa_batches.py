@@ -285,7 +285,9 @@ def complete_profile_if_asked():
         nodes = dump_ui()
         if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
             note("شاشة استكمال البيانات ظهرت — بنكملها")
-            phone = next((n for n in nodes if "EditText" in n["cls"]), None)
+            # خانة الموبايل = أول EditText فاضي (خانة الاسم قبلها ومتعبّية من الحساب)
+            edits = [n for n in nodes if "EditText" in n["cls"]]
+            phone = next((n for n in edits if not n["text"]), edits[-1] if edits else None)
             if phone:
                 sh("adb shell input tap %d %d" % (phone["cx"], phone["cy"]))
                 time.sleep(0.8)
