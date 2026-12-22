@@ -170,7 +170,6 @@ class DofaatiBatchesCloudRepository(
                 "educationalStage" to cleanStage,
                 "gradeYear" to cleanGrade,
                 "creatorUid" to uid,
-                "code" to cleanCode,
                 "pinnedNotice" to "",
                 "visibility" to "PUBLIC_COHORT",
                 "createdAt" to FieldValue.serverTimestamp(),
@@ -310,10 +309,12 @@ class DofaatiBatchesCloudRepository(
             val indexSnap = fs.collection("batch_index").document(batchId).get().await()
             val batch = indexSnap.toCloudBatch()
                 ?: return@withContext Result.failure(NoSuchElementException("مفيش دفعة بالكود ده"))
-            // إعدادات الدفعة الحقيقية (الموافقة والمواد) على مستند الدفعة نفسه، مش على الفهرس.
-            val cohortSnap = fs.collection("cohorts").document(batchId).get().await()
-            val approvalRequired = cohortSnap.getBoolean("approvalRequired") ?: true
-            val subjectNames = (cohortSnap.get("subjectNames") as? List<*>)
+            // إعدادات الدفعة الحقيقية على مستند الدفعة، ومستند الدفعة للأعضاء بس دلوقتي
+            // (القواعد بتمنع قراءته لغير الأعضاء). فالطالب اللي لسه بيطلب الانضمام
+            // بيكمّل ببيانات الفهرس، والافتراضي «موافقة مطلوبة» عشان مايدخلش بالكود على طول.
+            val cohortSnap = runCatching { fs.collection("cohorts").document(batchId).get().await() }.getOrNull()
+            val approvalRequired = cohortSnap?.getBoolean("approvalRequired") ?: true
+            val subjectNames = (cohortSnap?.get("subjectNames") as? List<*>)
                 ?.mapNotNull { it as? String }
                 ?.filter { it.isNotBlank() }
                 ?: emptyList()
@@ -321,7 +322,7 @@ class DofaatiBatchesCloudRepository(
                 batch.copy(
                     approvalRequired = approvalRequired,
                     subjectNames = subjectNames,
-                    imageBase64 = cohortSnap.getString("imageBase64").orEmpty()
+                    imageBase64 = cohortSnap?.getString("imageBase64").orEmpty()
                 )
             )
         } catch (e: CancellationException) {
