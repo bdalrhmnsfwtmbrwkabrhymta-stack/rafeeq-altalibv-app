@@ -235,7 +235,8 @@ fun StudyRunnerGameScreen(
         }
     }
     val activeThemeSpec = remember(dynamicThemeStage) { StageThemeEngine.stageFor(dynamicThemeStage) }
-    val palette = remember(dynamicThemeStage) { StageThemeEngine.paletteFor(dynamicThemeStage) }
+    // الستايل المرجعي: فلات باستيل فاتح في كل المراحل (مش الكاتدرائية الغامقة).
+    val palette = remember(dynamicThemeStage) { StageThemeEngine.paletteFor(1) }
 
     // Score, Economy & Distance Stats
     var trackCoinsEarned by remember(stageNumber, runSessionId) { mutableIntStateOf(0) }
@@ -1065,21 +1066,25 @@ fun StudyRunnerGameScreen(
                     }
                 }
         ) {
-            // 1. Calm, Steady 3D Stage Artwork Backdrop (Transitions dynamically as player advances through worlds!)
-            Image(
-                painter = painterResource(id = StageThemeEngine.backdropResForStage(dynamicThemeStage)),
-                contentDescription = activeThemeSpec.nameAr,
-                contentScale = ContentScale.Crop,
-                // TopCenter: يثبّت أفق الصورة ويقص من الأرضية مش من السما
-                alignment = Alignment.TopCenter,
+            // 1. سماء فلات فاتحة (ستايل المرجع) بدل صورة الخلفية الغامقة:
+            // تدرّج بسيط من لبني فاتح لرمل فاتح مع شريط أفق أبيض.
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = 1.04f
-                        scaleY = 1.04f
-                        translationX = (-activeLaneOffset * 10f) + shakeX
+                        translationX = shakeX
                         translationY = shakeY
                     }
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.00f to palette.skyTop,
+                                0.28f to palette.horizonGlow,
+                                0.36f to palette.skyBottom,
+                                1.00f to palette.trackBottom
+                            )
+                        )
+                    )
             )
 
             // 2. 60 FPS AAA 3D World, Twin-Rail Track, Photorealistic 3D Obstacles, Gold Coins & Portals Canvas
