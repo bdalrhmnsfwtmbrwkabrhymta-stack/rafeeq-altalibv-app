@@ -273,6 +273,18 @@ def item(n, title):
 
 # ---------------------------------------------------------------- خطوات التطبيق
 
+def disable_ime():
+    """يقفل الـIME خالص: الكتابة بـ`adb shell input text` مش محتاجة كيبورد،
+    والكيبورد هو اللي كان بيغطي زرار «تأكيد والمتابعة» ويحوّل النقر لأرقام."""
+    rc, out, _ = sh("adb shell ime list -s")
+    ids = [l.strip() for l in out.splitlines() if l.strip() and "." in l.strip()]
+    for i in ids:
+        sh("adb shell ime disable %s" % i)
+    sh("adb shell settings put secure show_ime_with_hard_keyboard 0")
+    time.sleep(1.0)
+    note("IME اتقفل: %s" % (", ".join(ids) if ids else "مفيش IME متسجل"))
+
+
 def app_start():
     sh("adb shell am force-stop %s" % PKG)
     sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % PKG)
@@ -519,6 +531,8 @@ def main():
             note("فشل إنشاء حساب الاختبار — وقفت")
             return 2
         acc[tag] = {"email": mail, "uid": body["localId"], "token": body["idToken"]}
+
+    disable_ime()
 
     batch_name = "دفعة اختبار %s" % stamp
     code = ""
