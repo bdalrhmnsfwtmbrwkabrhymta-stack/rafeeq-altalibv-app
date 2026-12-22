@@ -4,7 +4,7 @@ name: Mahami section build
 # بيصوّر الأربع شاشات (يومي / مهامي / عاداتي / تقويمي) عشان تتقارن بالمرجع بالصورة.
 on:
   push:
-    branches: [feature/mahami, feature/mahami-final]
+    branches: [feature/mahami, feature/mahami-final, 'antigravity-**']
     # مفيش paths filter: أي دفعة على الفرع بتبني. قبل كده الـCI كان بيشتغل بس لما
     # ملف الـworkflow نفسه يتغيّر، فأي إصلاح في الكود كان بيعدي من غير بيلد ولا APK.
     paths-ignore:
@@ -20,11 +20,11 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/feature/mahami' || github.ref == 'refs/heads/feature/mahami-final'
+    if: startsWith(github.ref, 'refs/heads/feature/mahami') || startsWith(github.ref, 'refs/heads/antigravity-')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '889'
+      MUTAALIM_VERSION_CODE: ${{ startsWith(github.ref, 'refs/heads/antigravity-') && '891' || '890' }}
       MUTAALIM_VERSION_NAME: '3.8'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
@@ -81,9 +81,14 @@ jobs:
           sha256sum "$src"
           echo "::notice::APK size=$(stat -c %s "$src") bytes sha256=$(sha256sum "$src" | cut -d' ' -f1)"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
-          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 | قسم مهام + الشنطة' \
-            --notes 'Temporary sideload build for the tasks section. Not a production or Play Store release.'
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "التاج $RELEASE_TAG موجود — بنستبدل الـAPK"
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
+              --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 | قسم مهام + الشنطة' \
+              --notes 'Temporary sideload build for the tasks section. Not a production or Play Store release.'
+          fi
       - name: Publish the release (not a draft)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,11 +107,11 @@ jobs:
           exit 1
 
   visual:
-    if: github.ref == 'refs/heads/feature/mahami' || github.ref == 'refs/heads/feature/mahami-final'
+    if: startsWith(github.ref, 'refs/heads/feature/mahami') || startsWith(github.ref, 'refs/heads/antigravity-')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '889'
+      MUTAALIM_VERSION_CODE: ${{ startsWith(github.ref, 'refs/heads/antigravity-') && '891' || '890' }}
     steps:
       - uses: actions/checkout@v4
         with:

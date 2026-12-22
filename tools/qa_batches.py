@@ -285,25 +285,44 @@ def complete_profile_if_asked():
         nodes = dump_ui()
         if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
             note("شاشة استكمال البيانات ظهرت — بنكملها")
-            # خانة الموبايل = أول EditText فاضي (خانة الاسم قبلها ومتعبّية من الحساب)
-            # بنملّي كل خانة فاضية بالترتيب: الاسم الأول، وبعده رقم الموبايل.
-            # (حسابات الاختبار بتتعمل من غير اسم، فخانة الاسم بتبقى فاضية كمان.)
-            # نقرا الشاشة قبل كل خانة (الشاشة بتتغيّر بعد الكتابة)، ونتأكد إن الرقم اتكتب.
-            values = ["طالب اختبار", "01000000000"]
+            # الخانات بترتيب الشاشة: [0] الاسم (فاضي لحسابات الاختبار)، [1] رقم الموبايل.
+            # الإيميل مش خانة كتابة، فالـEditTexts اتنين بس.
+            # 888 فشلت هنا لأن الكتابة العربية مش بتوصل بالـadb، فخانة الاسم فضلت فاضية
+            # والمحاولة التانية كتبت الرقم جواها → «يرجى إدخال رقم الموبايل».
+            # دلوقتي: بنستهدف بالترتيب، بنمسح قبل الكتابة، وبنأكد إن القيمة وصلت.
+            values = ["QA Student", "01000000000"]
             filled = 0
-            for value in values:
-                nodes = dump_ui()
-                empties = [n for n in nodes if "EditText" in n["cls"] and not n["text"]]
-                if not empties:
-                    break
-                field = empties[0]
-                sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-                time.sleep(0.9)
-                type_text(value)
-                time.sleep(0.6)
-                sh("adb shell input keyevent 111")
-                time.sleep(0.6)
-                filled += 1
+            for idx, value in enumerate(values):
+                ok = False
+                for attempt in range(2):
+                    nodes = dump_ui()
+                    fields = [n for n in nodes if "EditText" in n["cls"]]
+                    if idx >= len(fields):
+                        note("خانة %d مش موجودة على الشاشة" % idx)
+                        break
+                    f = fields[idx]
+                    if f["text"].strip() == value:
+                        ok = True
+                        break
+                    sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+                    time.sleep(0.8)
+                    if f["text"].strip():
+                        sh("adb shell input keyevent 123")
+                        sh("adb shell input keyevent " + " ".join(["67"] * 25))
+                        time.sleep(0.4)
+                    type_text(value)
+                    time.sleep(0.5)
+                    sh("adb shell input keyevent 111")
+                    time.sleep(0.5)
+                    nodes = dump_ui()
+                    fields = [n for n in nodes if "EditText" in n["cls"]]
+                    if idx < len(fields) and fields[idx]["text"].strip() == value:
+                        ok = True
+                        break
+                if ok:
+                    filled += 1
+                else:
+                    note("خانة %d (%s) ماتعبّتش: %r" % (idx, value))
             note("خانات اتعبّت: %d" % filled)
             tap_when("تأكيد والمتابعة", timeout=12, wait=4)
             if find(dump_ui(), "استكمال بيانات الحساب"):
