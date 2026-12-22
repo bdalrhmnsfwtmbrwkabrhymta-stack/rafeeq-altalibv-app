@@ -99,6 +99,10 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 private const val OBSTACLE_WAVES_PER_QUESTION = 3
+// أول ٨ ثواني طريق فاضي (زي المرجع): اللاعب يتظبط قبل أي عقبة.
+private const val START_GRACE_SEC = 8f
+// وبعد كده العقبات تزيد بالتدريج لحد ما توصل لسرعتها الكاملة بعد ٤٠ ثانية.
+private const val DIFFICULTY_RAMP_SEC = 40f
 
 private fun selectQuestionAt(questions: List<GameQuestion>, index: Int): GameQuestion {
     if (questions.isNotEmpty()) {
@@ -360,7 +364,7 @@ fun StudyRunnerGameScreen(
         pendingSlideOnLand = false
         landingSquashSec = 0f
         val jumpFactor = sqrt(character.jumpDurationMultiplier.coerceIn(0.85f, 1.35f))
-        playerVelY = 4.75f * jumpFactor
+        playerVelY = 5.0f * jumpFactor
         playerHeightNorm = 0.01f
         audioEngine.playJump()
         spawnShockwave(playerLaneX - 1f, Color(0xFF38BDF8))
@@ -509,7 +513,13 @@ fun StudyRunnerGameScreen(
                 if (landingSquashSec > 0f) landingSquashSec = (landingSquashSec - dt).coerceAtLeast(0f)
 
                 if (playerHeightNorm > 0f || playerVelY > 0f) {
-                    val gravity = if (isFastDropping) -32.0f else (-14.4f / character.jumpDurationMultiplier.coerceIn(0.85f, 1.35f))
+                    // وزن النطة: صعود أخف من الهبوط، فالنطة بتحس إن ليها ثقل بدل ما تبقى طايرة.
+                    val baseGravity = -14.4f / character.jumpDurationMultiplier.coerceIn(0.85f, 1.35f)
+                    val gravity = when {
+                        isFastDropping -> -32.0f
+                        playerVelY > 0f -> baseGravity * 0.86f
+                        else -> baseGravity * 1.22f
+                    }
                     playerVelY += gravity * dt
                     playerHeightNorm += playerVelY * dt
 
@@ -624,7 +634,7 @@ fun StudyRunnerGameScreen(
                 // 5. State Machine: OBSTACLE_SPRINT -> QUESTION_WARNING -> QUESTION_APPROACH
                 when (runPhase) {
                     RunPhase.OBSTACLE_SPRINT -> {
-                        if (wavesSpawnedInCycle < OBSTACLE_WAVES_PER_QUESTION) {
+                        if (wavesSpawnedInCycle < OBSTACLE_WAVES_PER_QUESTION && runTimeSec >= START_GRACE_SEC) {
                             waveSpawnCooldown -= dt
                             if (waveSpawnCooldown <= 0f) {
                                 totalWavesGenerated += 1
@@ -638,7 +648,9 @@ fun StudyRunnerGameScreen(
                                 nextEntityId += 24L
                                 obstaclesOnTrack.addAll(wave.obstacles)
                                 coinsOnTrack.addAll(wave.coins)
-                                waveSpawnCooldown = (1.54f / worldSpeed).coerceIn(1.02f, 1.82f)
+                                // تدرّج: أول اللعب العقبات بتيجي أبطأ، وبعد DIFFICULTY_RAMP_SEC بتبقى بالمعدل الأصلي.
+                                val rampFactor = 1f + 0.85f * (1f - (runTimeSec / DIFFICULTY_RAMP_SEC).coerceIn(0f, 1f))
+                                waveSpawnCooldown = (1.54f / worldSpeed).coerceIn(1.02f, 1.82f) * rampFactor
                             }
                         }
 
