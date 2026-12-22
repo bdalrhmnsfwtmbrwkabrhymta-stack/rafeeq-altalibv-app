@@ -1,6 +1,6 @@
 name: Release only
 
-# qa trigger: 859 — walk_games.py (مسار الوحدة + لعب فعلي + بوابة السؤال + النتيجة) قبل qa_matrix (2026-12-22 09:33)
+# qa trigger: 860 — qa_matrix v2 من الريبو + walk_games + رفع كل ملفات اللوج (2026-12-22 09:54)
 
 # Manual dispatch only at rest. The exact tested branch can be armed for one push
 # limited to this file when the owner approves a temporary sideload release.
@@ -279,6 +279,7 @@ jobs:
           if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then echo "::error::مفيش build عليه APK"; exit 1; fi
           echo "QA_APK_TAG=$TAG" >> "$GITHUB_ENV"
           echo "::notice::builder tag=$TAG"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '"::notice::builder draft=\(.draft) apk=\([.assets[]|select(.name|endswith(".apk"))|.size]|first)"'
           mkdir -p apk
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
           ls -la apk
@@ -313,7 +314,7 @@ jobs:
             grep -a "GamesQuestions" qa-out/logcat_games.txt | tail -20 | sed 's/^/::notice::GQ /'
             grep -aE "startUnitStage|prefetch|Source=" qa-out/logcat_games.txt | tail -8 | sed 's/^/::notice::GQ2 /'
             grep -aE "مسار الوحدة|المرحلة|بوابات|النتيجة|لوج مسار|خلص مشي|مالقيتش|بدأت" qa-out/walk_games.log | tail -25 | sed 's/^/::notice::WG /'
-            curl -sSL -o qa_matrix.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/qa_matrix.py"
+            cp tools/qa_matrix.py qa_matrix.py
             echo "::notice::qa_matrix lines=$(wc -l < qa_matrix.py)"
             python3 -u tools/qa_patch_matrix.py qa_matrix.py | sed 's/^/::notice::PT /'
             python3 -m py_compile qa_matrix.py; echo "::notice::qa_matrix compiles=$?"
@@ -337,6 +338,8 @@ jobs:
           tar -czf qa-out.tar.gz qa-out
           gh release upload "$TAG" qa-out.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
           gh release upload "$TAG" qa-out/*.png --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" qa-out/*.txt qa-out/*.jsonl --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name' | wc -l | sed 's/^/::notice::published assets=/' 
 
   qa_appcheck:
     if: github.ref == 'refs/heads/chore/home-cleanup'
