@@ -262,31 +262,34 @@ jobs:
   qa:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
-      QA_APK_TAG: 'mahami-3.8-836-r1'
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download the builder APK
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Resolve the newest builder build and download its APK
         run: |
           set -euo pipefail
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=60" \
+                --jq '[.[] | select(.tag_name | startswith("mahami-3.8-")) | select([.assets[].name] | any(. | endswith(".apk")))] | sort_by(.created_at) | reverse | .[0].tag_name')
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then echo "::error::مفيش build عليه APK"; exit 1; fi
+          echo "QA_APK_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "::notice::builder tag=$TAG"
           mkdir -p apk
-          gh release download "$QA_APK_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
           ls -la apk
       - name: Set up the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run the QA matrix and the batches walk
+      - name: Run the batches walk and then the QA matrix on the logged-in session
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
-          target: google_apis
+          target: google_apis_playstore
           arch: x86_64
           profile: pixel_6
           disable-animations: true
@@ -295,22 +298,31 @@ jobs:
             set +e
             adb install -r apk/*.apk; echo "::notice::install exit=$?"
             mkdir -p qa-out
+            # الحسابات: نقرا سطور export السليمة بس — سطر فيه اقتباس مكسور كان بيوقف الـeval كله
+            python3 tools/qa_accounts.py > /tmp/acc.sh 2>/tmp/acc.err
+            grep -E "^export QA_(EMAIL|PASS)_[AB]=" /tmp/acc.sh > /tmp/acc_ok.sh
+            . /tmp/acc_ok.sh
+            echo "::notice::accounts A=${QA_EMAIL_A:-EMPTY} B=${QA_EMAIL_B:-EMPTY}"
+            head -c 300 /tmp/acc.err | sed 's/^/::notice::ACCERR /'
+            # ١) مسار الدفعات — بيعمل تسجيل دخول حقيقي ويسيبه مفتوح على حساب A
+            timeout 2700 python3 -u tools/walk_batches_e2e.py --out qa-out
+            echo "::notice::walk exit=$?"
+            # ٢) qa_matrix على نفس الجلسة المفتوحة (بنعيد فتح التطبيق بس، من غير مسح بيانات)
             curl -sSL -o qa_matrix.py "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/feature/mahami/tools/qa_matrix.py"
             echo "::notice::qa_matrix lines=$(wc -l < qa_matrix.py)"
-            eval "$(python3 tools/qa_accounts.py)"
-            echo "::notice::accounts $QA_EMAIL_A / $QA_EMAIL_B"
-            timeout 2400 python3 -u qa_matrix.py --out qa-out --email-a "$QA_EMAIL_A" --pass-a "$QA_PASS_A" --email-b "$QA_EMAIL_B" --pass-b "$QA_PASS_B"
+            adb shell am force-stop com.aistudio.rafiqaltalib.app.tlzqbp
+            adb shell monkey -p com.aistudio.rafiqaltalib.app.tlzqbp -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+            sleep 8
+            adb shell uiautomator dump /sdcard/qa_pre.xml > /dev/null 2>&1
+            adb shell cat /sdcard/qa_pre.xml > qa-out/pre_matrix_ui.xml
+            timeout 2700 python3 -u qa_matrix.py --out qa-out --email-a "$QA_EMAIL_A" --pass-a "$QA_PASS_A" --email-b "$QA_EMAIL_B" --pass-b "$QA_PASS_B"
             echo "::notice::qa_matrix exit=$?"
-            timeout 2400 python3 -u tools/walk_batches_e2e.py --out qa-out
-            echo "::notice::walk_batches exit=$?"
             adb logcat -d -v time > qa-out/logcat_full.txt
-            ls qa-out | wc -l | sed "s/^/::notice::qa files=/"
-            tail -30 qa-out/qa_report.txt 2>/dev/null | sed "s/^/::notice::QR /"
-            sed -n "/الملخص/,$p" qa-out/walk_batches.log 2>/dev/null | sed "s/^/::notice::WB /"
+            ls qa-out | wc -l | sed 's/^/::notice::qa files=/'
+            sed -n '/الملخص/,$p' qa-out/walk_batches.log 2>/dev/null | sed 's/^/::notice::WB /'
+            tail -40 qa-out/qa_report.txt 2>/dev/null | sed 's/^/::notice::QR /'
       - name: Publish qa-out
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TAG="qa-${QA_APK_TAG}"
@@ -318,7 +330,6 @@ jobs:
           tar -czf qa-out.tar.gz qa-out
           gh release upload "$TAG" qa-out.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
           gh release upload "$TAG" qa-out/*.png --repo "$GITHUB_REPOSITORY" --clobber || true
-
   visual:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
