@@ -11,7 +11,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.example.MainActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -35,9 +34,9 @@ object MutaalimPush {
         manager.createNotificationChannel(channel)
     }
 
-    fun saveToken(token: String, uid: String) {
+    fun saveToken(context: Context, token: String, uid: String) {
         runCatching {
-            FirebaseFirestore.getInstance().collection(COLLECTION).document(token)
+            com.example.domain.firebase.resolveFirestoreDatabase(context).collection(COLLECTION).document(token)
                 .set(
                     mapOf(
                         "token" to token,
@@ -56,7 +55,7 @@ object MutaalimPush {
         runCatching {
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 val token = if (task.isSuccessful) task.result else null
-                if (!token.isNullOrBlank()) saveToken(token, uid)
+                if (!token.isNullOrBlank()) saveToken(context, token, uid)
             }
         }
     }
@@ -96,7 +95,7 @@ object MutaalimPush {
 class MutaalimMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        MutaalimPush.saveToken(token, uid)
+        MutaalimPush.saveToken(this, token, uid)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {

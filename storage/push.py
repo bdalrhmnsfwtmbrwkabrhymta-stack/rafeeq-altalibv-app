@@ -20,6 +20,8 @@ import urllib.parse
 import urllib.request
 
 KEY_PATH = os.environ.get("RAFIQ_FCM_KEY") or os.path.expanduser("~/rafiq-server/fcm-service-account.json")
+# قاعدة Firestore المسماة (مش (default)) — نفس اللي التطبيق بيستخدمها
+DB_ID = os.environ.get("RAFIQ_FIRESTORE_DB") or "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d"
 SCOPES = "https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore"
 _token_cache = {"value": None, "exp": 0}
 
@@ -142,8 +144,8 @@ def devices(uids=None, token=None):
     account = service_account()
     project = account["project_id"]
     token = token or access_token()
-    base = ("https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/push_tokens"
-            % project)
+    base = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/push_tokens"
+            % (project, DB_ID))
     found, page = [], None
     while True:
         url = base + "?pageSize=300" + ("&pageToken=" + page if page else "")
