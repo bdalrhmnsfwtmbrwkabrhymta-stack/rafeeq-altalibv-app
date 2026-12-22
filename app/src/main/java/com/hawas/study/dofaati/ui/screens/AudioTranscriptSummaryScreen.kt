@@ -110,6 +110,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.domain.ai.FirebaseAiLogicClient
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
@@ -833,7 +834,8 @@ object LectureStore {
  */
 class LectureAi(private val context: Context) {
 
-    private val modelName = "gemini-3.8-flash"
+    // نفس موديل التطبيق المعرّف في FirebaseAiLogicClient (مش اسم مخترع)
+    private val modelName = FirebaseAiLogicClient.PRIMARY_MODEL
 
     private fun model(json: Boolean = false) = Firebase.ai(backend = GenerativeBackend.googleAI())
         .generativeModel(

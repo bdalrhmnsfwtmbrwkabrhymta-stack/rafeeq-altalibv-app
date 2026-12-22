@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
 import com.example.data.preferences.UserPreferencesRepository
+import com.example.domain.ai.FirebaseAiLogicClient
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
@@ -190,7 +191,7 @@ class DofaatiAiClient(private val context: Context) {
         if (FirebaseApp.getApps(context).isNotEmpty()) {
             return@withContext runCatching {
                 val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                    modelName = "gemini-3.8-flash",
+                    modelName = FirebaseAiLogicClient.PRIMARY_MODEL,
                     generationConfig = generationConfig {
                         this.temperature = temperature
                         responseMimeType = "application/json"

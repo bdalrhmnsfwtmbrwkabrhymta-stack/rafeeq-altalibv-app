@@ -13,8 +13,12 @@ interface PublicChatRepository {
     suspend fun sendMessage(
         senderName: String,
         senderPhotoUrl: String?,
-        text: String
+        text: String,
+        replyTo: PublicChatMessage? = null
     ): Result<Unit>
+
+    /** يضيف/يشيل رياكشن (إيموجي) من الرسالة باسم المستخدم الحالي. */
+    suspend fun toggleReaction(messageId: String, emoji: String): Result<Unit>
 
     suspend fun editMessage(
         messageId: String,

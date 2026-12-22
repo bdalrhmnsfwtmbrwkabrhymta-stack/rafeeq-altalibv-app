@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1223,7 +1224,7 @@ fun StudyRunnerGameScreen(
                             frameColor = frameColor,
                             glowColor = glowColor,
                             highlightGold = highlightGold,
-                            optionLabel = optionLabel,
+                            optionLabel = "",
                             textPaint = gateTextPaint
                         )
                     }
@@ -1620,6 +1621,83 @@ fun StudyRunnerGameScreen(
                                         else androidx.compose.ui.text.style.TextDirection.Rtl
                                     )
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================================================================
+            // ANSWER BOARDS — تلات لوحات إجابة فوق المسارات التلاتة، جوّه الشاشة،
+            // كل لوحة فوق مسارها بمسافة واضحة. بتظهر وقت بوابة السؤال بس.
+            // ================================================================
+            if (runPhase == RunPhase.QUESTION_APPROACH) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(start = 10.dp, end = 10.dp, bottom = 132.dp)
+                            .testTag("gate_answer_boards"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        for (laneIdx in 0..2) {
+                            val optionText = cleanQuestionText(activeGateQuestion.options.getOrElse(laneIdx) { "" })
+                            val isMyLane = laneIdx == currentLane
+                            val boardColor = when {
+                                isMyLane && isBossGateActive -> Color(0xFFF59E0B)
+                                isMyLane -> Color(0xFF2563EB)
+                                else -> Color(0xE6111827)
+                            }
+                            val borderColor = when {
+                                isMyLane && isBossGateActive -> Color(0xFFFACC15)
+                                isMyLane -> Color(0xFF60A5FA)
+                                else -> Color(0x80FFFFFF)
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = boardColor,
+                                border = BorderStroke(if (isMyLane) 2.5.dp else 1.5.dp, borderColor),
+                                shadowElevation = if (isMyLane) 10.dp else 4.dp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 74.dp)
+                                    .testTag("gate_answer_board_$laneIdx")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = when (laneIdx) {
+                                            0 -> "١"
+                                            1 -> "٢"
+                                            else -> "٣"
+                                        },
+                                        color = borderColor,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        text = optionText.ifBlank { "—" },
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (isMyLane) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 17.sp,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = androidx.compose.ui.text.TextStyle(
+                                            textDirection = if (optionText.any { it in 'a'..'z' || it in 'A'..'Z' })
+                                                androidx.compose.ui.text.style.TextDirection.Ltr
+                                            else androidx.compose.ui.text.style.TextDirection.Rtl
+                                        )
+                                    )
+                                }
                             }
                         }
                     }

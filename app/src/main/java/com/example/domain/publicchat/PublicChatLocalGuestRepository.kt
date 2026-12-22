@@ -42,7 +42,8 @@ class PublicChatLocalGuestRepository private constructor() : PublicChatRepositor
     override suspend fun sendMessage(
         senderName: String,
         senderPhotoUrl: String?,
-        text: String
+        text: String,
+        replyTo: PublicChatMessage?
     ): Result<Unit> {
         val cleanText = text.trim()
         if (cleanText.isBlank()) {
@@ -60,9 +61,32 @@ class PublicChatLocalGuestRepository private constructor() : PublicChatRepositor
             senderName = cleanSender,
             senderPhotoUrl = senderPhotoUrl?.trim()?.takeIf { it.isNotBlank() },
             text = cleanText,
-            createdAtMillis = System.currentTimeMillis()
+            createdAtMillis = System.currentTimeMillis(),
+            replyToId = replyTo?.id,
+            replyToName = replyTo?.senderName,
+            replyToText = replyTo?.text?.take(140)
         )
         messagesFlow.update { current -> (current + newMsg).takeLast(PUBLIC_CHAT_LIMIT.toInt()) }
+        return Result.success(Unit)
+    }
+
+    override suspend fun toggleReaction(messageId: String, emoji: String): Result<Unit> {
+        val clean = emoji.trim()
+        if (clean.isEmpty()) return Result.failure(IllegalArgumentException("إيموجي غير صالح."))
+        messagesFlow.update { current ->
+            current.map { msg ->
+                if (msg.id != messageId) return@map msg
+                val reactions = (msg.reactions ?: emptyMap()).toMutableMap()
+                val mine = reactions[clean].orEmpty()
+                if (GUEST_UID in mine) {
+                    val left = mine.filterNot { it == GUEST_UID }
+                    if (left.isEmpty()) reactions.remove(clean) else reactions[clean] = left
+                } else {
+                    reactions[clean] = mine + GUEST_UID
+                }
+                msg.copy(reactions = reactions.takeIf { it.isNotEmpty() })
+            }
+        }
         return Result.success(Unit)
     }
 

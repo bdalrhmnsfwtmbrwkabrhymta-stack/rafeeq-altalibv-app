@@ -24,6 +24,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -85,6 +90,7 @@ import com.example.domain.publicchat.PublicChatLocalGuestRepository
 import com.example.domain.publicchat.PublicChatMessage
 import com.example.domain.publicchat.PublicChatRepository
 import com.example.ui.MainViewModel
+import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -151,6 +157,11 @@ fun AfkarMutallimScreen(
     var isMutatingMessage by remember { mutableStateOf(false) }
     var deletingMessage by remember { mutableStateOf<PublicChatMessage?>(null) }
 
+    // ردود ورياكشنز
+    var replyingTo by remember { mutableStateOf<PublicChatMessage?>(null) }
+    var reactingTo by remember { mutableStateOf<PublicChatMessage?>(null) }
+    var isReacting by remember { mutableStateOf(false) }
+
     BackHandler(onBack = onNavigateBack)
 
     // Real-time stream of latest 100 messages (Firestore when signed in; local in-memory in debug guest mode)
@@ -211,6 +222,29 @@ fun AfkarMutallimScreen(
                             Toast.LENGTH_LONG
                         ).show()
                     }
+                }
+            }
+        )
+    }
+
+    // Reaction Picker Dialog
+    reactingTo?.let { targetMsg ->
+        ReactionPickerDialog(
+            message = targetMsg,
+            currentUid = currentUid,
+            isSaving = isReacting,
+            onDismiss = { if (!isReacting) reactingTo = null },
+            onPick = { emoji ->
+                scope.launch {
+                    isReacting = true
+                    repository.toggleReaction(targetMsg.id, emoji).onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            err.localizedMessage ?: "تعذر حفظ التفاعل.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    isReacting = false
                 }
             }
         )
@@ -428,7 +462,7 @@ fun AfkarMutallimScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "مساحة حوار نصية فقط لمشاركة أفكار المذاكرة (حتى 1000 حرف، بدون صور أو صوت).",
+                                text = "مساحة حوار نصية لمشاركة أفكار المذاكرة (حتى 5000 حرف، بدون صور أو صوت) • تقدر ترد وتتفاعل بالإيموجي.",
                                 style = typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant,
                                 maxLines = 2,
@@ -505,9 +539,23 @@ fun AfkarMutallimScreen(
                                     PublicChatMessageCard(
                                         message = msg,
                                         isMine = isMine,
+                                        currentUid = currentUid,
                                         onReportClick = { reportingMessage = msg },
                                         onEditClick = { editingMessage = msg },
-                                        onDeleteClick = { deletingMessage = msg }
+                                        onDeleteClick = { deletingMessage = msg },
+                                        onReplyClick = { replyingTo = msg },
+                                        onReactClick = { reactingTo = msg },
+                                        onReactionChipClick = { emoji ->
+                                            scope.launch {
+                                                repository.toggleReaction(msg.id, emoji).onFailure { err ->
+                                                    Toast.makeText(
+                                                        context,
+                                                        err.localizedMessage ?: "تعذر حفظ التفاعل.",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -527,6 +575,47 @@ fun AfkarMutallimScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
+                        replyingTo?.let { target ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "رد على ${target.senderName.ifBlank { "مستخدم" }}",
+                                            style = typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = colorScheme.primary,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = target.text.replace("\n", " ").take(120),
+                                            style = typography.labelSmall,
+                                            color = colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { replyingTo = null },
+                                        modifier = Modifier.testTag("btn_cancel_reply")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "إلغاء الرد",
+                                            tint = colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom,
@@ -579,11 +668,13 @@ fun AfkarMutallimScreen(
                                             val res = repository.sendMessage(
                                                 senderName = currentUserName,
                                                 senderPhotoUrl = currentUserPhotoUrl,
-                                                text = draft
+                                                text = draft,
+                                                replyTo = replyingTo
                                             )
                                             isSending = false
                                             res.onSuccess {
                                                 textInput = ""
+                                                replyingTo = null
                                             }.onFailure { err ->
                                                 Toast.makeText(
                                                     context,
@@ -623,14 +714,14 @@ fun AfkarMutallimScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "الحد الأقصى 1000 حرف • نص فقط",
+                                text = "الحد الأقصى 5000 حرف • نص فقط",
                                 style = typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                             )
                             Text(
                                 text = "${textInput.length} / $PUBLIC_CHAT_MAX_CHARS",
                                 style = typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (textInput.length >= 900) {
+                                color = if (textInput.length >= PUBLIC_CHAT_MAX_CHARS - 100) {
                                     colorScheme.error
                                 } else {
                                     colorScheme.onSurfaceVariant
@@ -648,9 +739,13 @@ fun AfkarMutallimScreen(
 private fun PublicChatMessageCard(
     message: PublicChatMessage,
     isMine: Boolean,
+    currentUid: String?,
     onReportClick: () -> Unit,
     onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    onReplyClick: () -> Unit,
+    onReactClick: () -> Unit,
+    onReactionChipClick: (String) -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -758,12 +853,87 @@ private fun PublicChatMessageCard(
 
             Spacer(modifier = Modifier.height(9.dp))
 
+            // الرد على رسالة: شريط صغير فيه اسم صاحب الرسالة ومقتطف منها
+            if (!message.replyToId.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 7.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(colorScheme.primary.copy(alpha = 0.75f))
+                        )
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ردًا على ${message.replyToName.orEmpty().ifBlank { "مستخدم" }}",
+                                style = typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = message.replyToText.orEmpty(),
+                                style = typography.labelSmall,
+                                color = colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+
             // Message Text Body
             Text(
                 text = message.text,
                 style = typography.bodyMedium.copy(lineHeight = 23.sp),
                 color = colorScheme.onSurface
             )
+
+            val summary = message.reactionSummary()
+            val mineReactions = message.myReactions(currentUid)
+            if (summary.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    summary.take(8).forEach { (emoji, count) ->
+                        val isMineReaction = emoji in mineReactions
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (isMineReaction) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isMineReaction) colorScheme.primary.copy(alpha = 0.6f) else Color.Transparent
+                            ),
+                            modifier = Modifier
+                                .clickable { onReactionChipClick(emoji) }
+                                .testTag("chip_reaction_${message.id}_$emoji")
+                        ) {
+                            Text(
+                                text = "$emoji $count",
+                                style = typography.labelMedium,
+                                color = colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -776,6 +946,49 @@ private fun PublicChatMessageCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = onReactClick,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("btn_react_public_msg_${message.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FavoriteBorder,
+                            contentDescription = "تفاعل",
+                            tint = colorScheme.primary.copy(alpha = 0.9f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "تفاعل",
+                            style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = colorScheme.primary.copy(alpha = 0.9f)
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onReplyClick,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("btn_reply_public_msg_${message.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Reply,
+                            contentDescription = "رد",
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "رد",
+                            style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = colorScheme.onSurfaceVariant
+                        )
+                    }
+
                 // Report Button on EVERY message (minimum 48dp touch target)
                 TextButton(
                     onClick = onReportClick,
@@ -796,6 +1009,7 @@ private fun PublicChatMessageCard(
                         style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = colorScheme.error.copy(alpha = 0.85f)
                     )
+                }
                 }
 
                 if (isMine) {
@@ -1040,6 +1254,100 @@ private fun EditPublicMessageDialog(
             }
         )
     }
+}
+
+/** كل الإيموجي المتاحة للتفاعل، مقسومة على مجموعات. */
+private val REACTION_EMOJI_GROUPS: List<Pair<String, List<String>>> = listOf(
+    "وجوه" to listOf(
+        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰",
+        "😘", "😗", "😙", "😚", "😋", "😛", "😝", "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🥳", "😏", "😒",
+        "😞", "😔", "😟", "😕", "🙁", "☹️", "😣", "😖", "😫", "😩", "🥺", "😢", "😭", "😤", "😠", "😡",
+        "🤯", "😳", "🥵", "🥶", "😱", "😨", "😰", "😥", "😓", "🤗", "🤔", "🤭", "🤫", "🤥", "😶", "😐",
+        "😑", "😬", "🙄", "😯", "😦", "😧", "😮", "😲", "🥱", "😴", "🤤", "😪", "😵", "🤐", "🥴", "🤢"
+    ),
+    "إيدين وقلوب" to listOf(
+        "👍", "👎", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇", "☝️", "✋", "🤚", "🖐️",
+        "🖖", "👋", "🤝", "🙏", "✍️", "💪", "👏", "🙌", "👐", "🤲", "❤️", "🧡", "💛", "💚", "💙", "💜",
+        "🖤", "🤍", "🤎", "💔", "❣️", "💕", "💞", "💓", "💗", "💖", "💘", "💝", "💟", "🔥", "⭐", "🌟"
+    ),
+    "دراسة ومدرسة" to listOf(
+        "📚", "📖", "📕", "📗", "📘", "📙", "📓", "📒", "📝", "✏️", "🖊️", "🖋️", "🖍️", "📐", "📏", "🧮",
+        "🎓", "🏫", "🧑‍🏫", "👨‍🏫", "👩‍🏫", "🧪", "🔬", "🔭", "🧬", "⚗️", "🖥️", "💻", "⌨️", "🖨️", "📱", "🔔",
+        "💡", "🎯", "🏆", "🥇", "🥈", "🥉", "🎖️", "📅", "⏰", "⌛", "⏳", "✅", "❌", "⚠️", "❓", "❗"
+    )
+)
+
+@Composable
+private fun ReactionPickerDialog(
+    message: PublicChatMessage,
+    currentUid: String?,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val mine = message.myReactions(currentUid)
+
+    AlertDialog(
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        title = {
+            Text(
+                text = "تفاعل على الرسالة",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = message.text.take(160),
+                    style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                REACTION_EMOJI_GROUPS.forEach { group ->
+                    Text(
+                        text = group.first,
+                        style = typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colorScheme.primary
+                    )
+                    group.second.chunked(8).forEach { rowEmojis ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            rowEmojis.forEach { emoji ->
+                                val selected = emoji in mine
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(
+                                            if (selected) colorScheme.primaryContainer else Color.Transparent
+                                        )
+                                        .clickable(enabled = !isSaving) { onPick(emoji) }
+                                        .testTag("reaction_pick_$emoji"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(text = emoji, fontSize = 19.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, enabled = !isSaving) { Text("تم") }
+        }
+    )
 }
 
 private fun formatPublicChatTimestamp(millis: Long): String {

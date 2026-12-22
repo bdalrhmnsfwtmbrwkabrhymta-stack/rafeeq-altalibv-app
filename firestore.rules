@@ -300,10 +300,31 @@ service cloud.firestore {
              );
     }
 
+    // الردود والرياكشنز: حقول اختيارية على مستند الرسالة نفسه.
+    function isValidPublicChatReactions(data) {
+      return !('reactions' in data) || data.reactions == null || (
+               data.reactions is map &&
+               data.reactions.size() <= 20 &&
+               data.reactions.keys().all(k, k is string && k.size() >= 1 && k.size() <= 16) &&
+               data.reactions.values().all(v, v is list && v.size() >= 0 && v.size() <= 500)
+             );
+    }
+
+    function isValidPublicChatReply(data) {
+      return (!('replyToId' in data) || data.replyToId == null ||
+                (data.replyToId is string && data.replyToId.size() >= 1 && data.replyToId.size() <= 128)) &&
+             (!('replyToName' in data) || data.replyToName == null ||
+                (data.replyToName is string && data.replyToName.size() <= 80)) &&
+             (!('replyToText' in data) || data.replyToText == null ||
+                (data.replyToText is string && data.replyToText.size() <= 140));
+    }
+
     function isValidPublicChatMessageCore(data) {
       return data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
              data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
-             data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 5000 &&
+             isValidPublicChatReply(data) &&
+             isValidPublicChatReactions(data) &&
              (!('senderPhotoUrl' in data) || data.senderPhotoUrl == null || (data.senderPhotoUrl is string && data.senderPhotoUrl.size() <= 500)) &&
              (!('isDeleted' in data) || data.isDeleted == null || data.isDeleted is bool) &&
              (!('deletedBy' in data) || data.deletedBy == null || (data.deletedBy is string && data.deletedBy.size() <= 128)) &&
@@ -534,7 +555,12 @@ service cloud.firestore {
                        isValidBatchIndex(incoming(), cohortId) &&
                        isCohortSupervisor(cohortId);
 
-      allow delete: if isSignedIn() && isValidId(cohortId) && isCohortSupervisor(cohortId);
+      // تنضيف الفهرس بعد حذف الدفعة: القاعدة القديمة كانت بتقرأ الدفعة المحذوفة
+      // فبترجع false وتخلي الفهرس يتيم. بنقرأ من مستند الفهرس نفسه.
+      allow delete: if isSignedIn() &&
+                       isNotBanned() &&
+                       isValidId(cohortId) &&
+                       (existing().creatorUid == request.auth.uid || isAdmin() || isCohortSupervisor(cohortId));
     }
 
     // كود الدفعة بيفتح اسم الدفعة بس. مفيش سرد للأكواد.
@@ -869,7 +895,8 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
                        isValidId(messageId) &&
                        incoming().keys().hasAll(['senderUid', 'senderName', 'text', 'createdAt']) &&
-                       incoming().keys().hasOnly(['senderUid', 'senderName', 'senderPhotoUrl', 'text', 'createdAt']) &&
+                       incoming().keys().hasOnly(['senderUid', 'senderName', 'senderPhotoUrl', 'text', 'createdAt',
+                                                  'replyToId', 'replyToName', 'replyToText', 'reactions']) &&
                        isValidPublicChatMessageCore(incoming()) &&
                        incoming().senderUid == request.auth.uid &&
                        isNotBanned();
@@ -890,7 +917,12 @@ service cloud.firestore {
                           incoming().isDeleted == true &&
                           incoming().deletedBy == request.auth.uid &&
                           isValidTimestamp(incoming().deletedAt) &&
-                          incoming().diff(existing()).affectedKeys().hasOnly(['isDeleted', 'deletedBy', 'deletedAt']))
+                          incoming().diff(existing()).affectedKeys().hasOnly(['isDeleted', 'deletedBy', 'deletedAt'])) ||
+                         // رياكشن: أي مستخدم مسجل غير محظور، وبس حقل reactions بيتغير.
+                         (isNotBanned() &&
+                          (!('isDeleted' in existing()) || existing.isDeleted != true) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['reactions']) &&
+                          isValidPublicChatReactions(incoming()))
                        );
 
       // Only the message author or verified admin can hard-delete

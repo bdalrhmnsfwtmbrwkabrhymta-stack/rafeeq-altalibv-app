@@ -94,12 +94,13 @@ class PublicChatFirestoreRepository(
     }
 
     /**
-     * Sends a text-only public chat message (max 1000 chars, no media or voice).
+     * Sends a text-only public chat message (no media or voice), with an optional reply.
      */
     override suspend fun sendMessage(
         senderName: String,
         senderPhotoUrl: String?,
-        text: String
+        text: String,
+        replyTo: PublicChatMessage?
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore
             ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
@@ -132,7 +133,13 @@ class PublicChatFirestoreRepository(
                 "senderPhotoUrl" to cleanPhoto,
                 "text" to cleanText,
                 "createdAt" to FieldValue.serverTimestamp()
-            ).filterValues { it != null }
+            )
+            if (replyTo != null && replyTo.id.isNotBlank()) {
+                payload["replyToId"] = replyTo.id.take(128)
+                payload["replyToName"] = replyTo.senderName.trim().take(80)
+                payload["replyToText"] = replyTo.text.trim().replace("\n", " ").take(140)
+            }
+            payload.entries.removeAll { it.value == null }
 
             @Suppress("UNCHECKED_CAST")
             fs.collection(PUBLIC_CHAT_COLLECTION)
@@ -255,6 +262,54 @@ class PublicChatFirestoreRepository(
         )
     }
 
+    /**
+     * يضيف أو يشيل إيموجي من رياكشنز الرسالة. القواعد تسمح بتغيير حقل reactions بس،
+     * وأي مستخدم مسجل غير محظور يقدر يعملها.
+     */
+    override suspend fun toggleReaction(messageId: String, emoji: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val fs = firestore
+                ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
+            val cleanEmoji = emoji.trim()
+            if (cleanEmoji.isEmpty() || cleanEmoji.length > 16) {
+                return@withContext Result.failure(IllegalArgumentException("إيموجي غير صالح."))
+            }
+            val path = "$PUBLIC_CHAT_COLLECTION/$messageId"
+            try {
+                val uid = requireUid()
+                if (ModerationHelper.isUserBanned(fs, uid)) {
+                    return@withContext Result.failure(IllegalStateException(BANNED_SEND_MESSAGE))
+                }
+                val doc = fs.collection(PUBLIC_CHAT_COLLECTION).document(messageId).get().await()
+                if (!doc.exists()) {
+                    return@withContext Result.failure(IllegalStateException("الرسالة لم تعد موجودة."))
+                }
+                @Suppress("UNCHECKED_CAST")
+                val current = ((doc.data?.get("reactions") as? Map<String, Any?>) ?: emptyMap())
+                    .mapValues { entry ->
+                        (entry.value as? List<*>)?.mapNotNull { it as? String }?.distinct().orEmpty()
+                    }
+                    .filterValues { it.isNotEmpty() }
+                    .toMutableMap()
+                val mine = current[cleanEmoji].orEmpty()
+                if (uid in mine) {
+                    val left = mine.filterNot { it == uid }
+                    if (left.isEmpty()) current.remove(cleanEmoji) else current[cleanEmoji] = left
+                } else {
+                    current[cleanEmoji] = mine + uid
+                }
+                fs.collection(PUBLIC_CHAT_COLLECTION).document(messageId)
+                    .update("reactions", current)
+                    .await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                handleFirestoreError(e, OperationType.UPDATE, path)
+                Result.failure(IllegalStateException(translateFirestoreMessage(e, "تعذر حفظ التفاعل.")))
+            }
+        }
+
     private fun parseMessage(doc: DocumentSnapshot): PublicChatMessage? {
         if (!doc.exists()) return null
         val data = doc.data ?: return null
@@ -265,6 +320,12 @@ class PublicChatFirestoreRepository(
         val senderPhotoUrl = (data["senderPhotoUrl"] as? String)?.takeIf { it.isNotBlank() }
         val text = (data["text"] as? String).orEmpty()
         val createdTs = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+        @Suppress("UNCHECKED_CAST")
+        val rawReactions = data["reactions"] as? Map<String, Any?>
+        val reactions = rawReactions?.mapNotNull { (emoji, uids) ->
+            val list = (uids as? List<*>)?.mapNotNull { it as? String }?.distinct().orEmpty()
+            if (emoji.isBlank() || list.isEmpty()) null else emoji to list
+        }?.toMap()
 
         return PublicChatMessage(
             id = doc.id,
@@ -273,7 +334,11 @@ class PublicChatFirestoreRepository(
             senderPhotoUrl = senderPhotoUrl,
             text = text,
             createdAt = createdTs,
-            createdAtMillis = createdTs?.toDate()?.time ?: System.currentTimeMillis()
+            createdAtMillis = createdTs?.toDate()?.time ?: System.currentTimeMillis(),
+            replyToId = (data["replyToId"] as? String)?.takeIf { it.isNotBlank() },
+            replyToName = (data["replyToName"] as? String)?.takeIf { it.isNotBlank() },
+            replyToText = (data["replyToText"] as? String)?.takeIf { it.isNotBlank() },
+            reactions = reactions?.takeIf { it.isNotEmpty() }
         )
     }
 
@@ -295,7 +360,7 @@ class PublicChatFirestoreRepository(
             FirebaseFirestoreException.Code.UNAVAILABLE ->
                 "تعذر الاتصال بخادم الحساب السحابي. تحقق من اتصال الإنترنت وحاول مرة أخرى."
             FirebaseFirestoreException.Code.INVALID_ARGUMENT ->
-                "صيغة البيانات غير صالحة (تأكد أن النص لا يتجاوز 1000 حرف)."
+                "صيغة البيانات غير صالحة (تأكد أن النص لا يتجاوز $PUBLIC_CHAT_MAX_CHARS حرف)."
             else -> err.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
         }
     }
