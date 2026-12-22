@@ -546,11 +546,49 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
             "startUnitStage فوري unit=${unit.unitId} stage=$stageIndex items=${questions.size}"
         )
         if (questions.size < 3) {
+            // المخزون قليل؟ منقفش اللاعب: نطلب توليد فعلي من الذكاء الاصطناعي ونستخدمه.
             _uiState.update {
                 it.copy(
-                    isGeneratingQuestions = false,
-                    statusBannerMessage = immediateDeck?.message ?: "الأسئلة مش جاهزة، جرّب تاني."
+                    isGeneratingQuestions = true,
+                    statusBannerMessage = "بنجهّز أسئلة الوحدة من الذكاء الاصطناعي…"
                 )
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                val aiDeck = runCatching { questionService.deckFor(unit, kind) }.getOrNull()
+                val aiQuestions = CurriculumGameBridge.toGameQuestions(aiDeck?.items.orEmpty(), unit, kind)
+                android.util.Log.i(
+                    "GamesQuestions",
+                    "startUnitStage AI unit=${unit.unitId} stage=$stageIndex source=${aiDeck?.source} items=${aiQuestions.size}"
+                )
+                withContext(Dispatchers.Main) {
+                    if (aiQuestions.size < 3) {
+                        _uiState.update {
+                            it.copy(
+                                isGeneratingQuestions = false,
+                                statusBannerMessage = aiDeck?.message?.takeIf { m -> m.isNotBlank() }
+                                    ?: immediateDeck?.message
+                                    ?: "الأسئلة مش جاهزة دلوقتي — التوليد رجع فاضي. جرّب تاني أو العب وضع الاختبار العادي."
+                            )
+                        }
+                        return@withContext
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isGeneratingQuestions = false,
+                            unitId = unitId,
+                            unitTitle = unit.title,
+                            unitSubjectTitle = unit.subjectTitle,
+                            unitGradeTitle = unit.gradeTitle,
+                            stageIndex = stageIndex,
+                            unitPathVisible = false,
+                            questionSourceNote = "أسئلة مولّدة بالذكاء الاصطناعي للوحدة دي.",
+                            activeRunStageNumber = stageIndex,
+                            activeRunSessionId = it.activeRunSessionId + 1,
+                            activeRunQuestions = aiQuestions,
+                            activeRunFromUnit = true
+                        )
+                    }
+                }
             }
             return
         }
