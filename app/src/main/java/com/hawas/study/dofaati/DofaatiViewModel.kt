@@ -754,6 +754,47 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val _activeBatchId = MutableStateFlow<String?>(null)
     val activeBatchId: StateFlow<String?> = _activeBatchId.asStateFlow()
 
+    /** آخر نشاط لكل دفعة (ms) — من updatedAt اللي بيرجع مع /batch. مش متخزن في الداتابيز
+     *  عن قصد: ترقية النسخة بتعمل destructive migration، والريكوردات المحلية تتبهدل. */
+    private val _batchActivity = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val batchActivity: StateFlow<Map<String, Long>> = _batchActivity.asStateFlow()
+
+    /** آخر رسالتين في شات الدفعة، لكارت الشات في صفحة الدفعة. */
+    private val _batchChatPreview = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+    val batchChatPreview: StateFlow<List<Pair<String, String>>> = _batchChatPreview.asStateFlow()
+    private var batchPreviewJob: Job? = null
+
+    /** بيفتح صفحة الدفعة ويبدأ يراقب آخر رسالتين. */
+    fun openBatchPage(batchId: String) {
+        selectBatch(batchId)
+        watchBatchChatPreview(batchId)
+        navigateTo(DofaatiRoute.BATCH)
+    }
+
+    fun watchBatchChatPreview(batchId: String) {
+        if (batchId.isBlank()) return
+        batchPreviewJob?.cancel()
+        _batchChatPreview.value = emptyList()
+        batchPreviewJob = viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                cohortRepo.observeCohortMessages(batchId).collect { msgs ->
+                    _batchChatPreview.value = msgs.takeLast(2).map { m ->
+                        val who = m.senderName.ifBlank { "عضو" }
+                        val body = when {
+                            m.deleted -> "الرسالة اتشالت"
+                            m.text.isNotBlank() -> m.text
+                            m.attachmentType == "AUDIO" -> "ريكورد " + "%d:%02d".format(m.audioDurationSec / 60, m.audioDurationSec % 60)
+                            m.attachmentType == "IMAGE" -> "صورة"
+                            !m.attachmentName.isNullOrBlank() -> m.attachmentName.orEmpty()
+                            else -> "مرفق"
+                        }
+                        who to body
+                    }
+                }
+            }.onFailure { android.util.Log.w("Dofaati", "batch preview failed: ${it.message}") }
+        }
+    }
+
     private val _selectedSubjectId = MutableStateFlow<String?>(null)
     val selectedSubjectId: StateFlow<String?> = _selectedSubjectId.asStateFlow()
 
@@ -1311,8 +1352,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             subjects = subjects,
             uploadPermission = existingLocal?.uploadPermission ?: UploadPermissionMode.ADMIN_ONLY,
             requireApproval = batch.approvalRequired,
-            pinnedNotice = existingLocal?.pinnedNotice.orEmpty()
+            pinnedNotice = existingLocal?.pinnedNotice.orEmpty(),
+            lastActivityAt = batch.updatedAt
         )
+        if (batch.updatedAt > 0) {
+            _batchActivity.value = _batchActivity.value + (batch.batchId to batch.updatedAt)
+        }
         val member = DofaatiBatchMember(
             id = if (isOwner) "mem_owner_${batch.batchId}" else "mem_cloud_${batch.batchId}",
             batchId = batch.batchId,
