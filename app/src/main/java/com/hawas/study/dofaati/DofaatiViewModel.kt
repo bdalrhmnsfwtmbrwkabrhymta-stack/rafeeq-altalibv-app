@@ -588,7 +588,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             runCatching {
                 cloud.setCohortUploadPermission(
                     batchId,
-                    if (adminOnly) "ADMIN_ONLY" else "ALL"
+                    if (adminOnly) {
+                        com.hawas.study.dofaati.data.CohortUploadPermission.ADMIN_ONLY
+                    } else {
+                        com.hawas.study.dofaati.data.CohortUploadPermission.ALL
+                    }
                 )
             }.onSuccess { _uploadAdminOnly.value = adminOnly }
         }
@@ -598,7 +602,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         if (batchId.isNullOrBlank()) return
         viewModelScope.launch {
             runCatching { cloud.getCohortUploadPermission(batchId) }
-                .onSuccess { mode -> _uploadAdminOnly.value = (mode != "ALL") }
+                .onSuccess { mode ->
+                    _uploadAdminOnly.value =
+                        mode != com.hawas.study.dofaati.data.CohortUploadPermission.ALL
+                }
         }
     }
 

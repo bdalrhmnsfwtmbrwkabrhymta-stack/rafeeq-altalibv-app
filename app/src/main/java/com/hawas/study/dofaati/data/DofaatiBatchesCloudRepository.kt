@@ -1092,7 +1092,7 @@ class DofaatiBatchesCloudRepository(
             )
             try {
                 fs.collection("cohorts").document(batchId)
-                    .update("uploadPermission", mode)
+                    .update(CohortUploadPermission.FIELD, mode)
                     .await()
                 Result.success(Unit)
             } catch (t: Throwable) {
@@ -1107,7 +1107,7 @@ class DofaatiBatchesCloudRepository(
             )
             try {
                 val snap = fs.collection("cohorts").document(batchId).get().await()
-                Result.success(snap.getString("uploadPermission") ?: "ALL")
+                Result.success(snap.getString(CohortUploadPermission.FIELD) ?: CohortUploadPermission.ALL)
             } catch (t: Throwable) {
                 Result.failure(t)
             }
@@ -1375,3 +1375,10 @@ data class CloudCohortMember(
     val isAdmin: Boolean = false,
     val isBanned: Boolean = false
 )
+
+/** حقل صلاحية الإرسال في وثيقة الدفعة. القيم مطابقة تماماً لما تتحقق منه قواعد Firestore. */
+object CohortUploadPermission {
+    const val FIELD = "uploadPermission"
+    const val ALL = "ALL"
+    const val ADMIN_ONLY = "ADMIN_ONLY"
+}
