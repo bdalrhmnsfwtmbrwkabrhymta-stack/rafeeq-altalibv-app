@@ -20,6 +20,8 @@ class HawasApplication : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + appExceptionHandler)
 
     override fun onCreate() {
+        // item zero: keep the incoming-call poll alive so a call rings with the app closed
+        com.example.notifications.IncomingCallService.start(this)
         super.onCreate()
         installBackgroundCrashShield()
         com.example.ui.theme.AndroidTypefaces.init(this)

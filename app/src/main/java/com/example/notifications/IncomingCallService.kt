@@ -9,9 +9,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.example.BuildConfig
@@ -42,6 +45,8 @@ class IncomingCallService : Service() {
     private var loop: Job? = null
     private val prefs by lazy { UserPreferencesRepository(this) }
     private var ringingCallId: String? = null
+    private var ringtone: Ringtone? = null
+    private var vibrator: Vibrator? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -120,15 +125,10 @@ class IncomingCallService : Service() {
         val calls = NotificationChannel(CHANNEL_CALLS, "المكالمات الواردة", NotificationManager.IMPORTANCE_HIGH).apply {
             setShowBadge(true)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-            setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0L, 800L, 600L, 800L)
+            // audio and vibration come from the looping ringer, not the channel,
+            // so a call rings until it is answered or dismissed instead of once
+            setSound(null, null)
+            enableVibration(false)
         }
         nm.createNotificationChannel(service)
         nm.createNotificationChannel(calls)
@@ -170,9 +170,46 @@ class IncomingCallService : Service() {
         val fullScreenAllowed = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()
         if (fullScreenAllowed) builder.setFullScreenIntent(openPi, true)
         runCatching { nm.notify(CALL_NOTIFICATION_ID, builder.build()) }
+        startRinger()
+    }
+
+    /** Looping ringtone plus repeating vibration until the call is answered or declined. */
+    @Suppress("DEPRECATION")
+    private fun startRinger() {
+        if (ringtone != null) return
+        runCatching {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ringtone = RingtoneManager.getRingtone(applicationContext, uri)?.apply {
+                audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                if (Build.VERSION.SDK_INT >= 28) isLooping = true
+                play()
+            }
+            val pattern = longArrayOf(0L, 1_000L, 1_000L)
+            val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            if (v != null) {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(VibrationEffect.createWaveform(pattern, 0))
+                } else {
+                    v.vibrate(pattern, 0)
+                }
+            }
+            vibrator = v
+        }
+    }
+
+    private fun stopRinger() {
+        runCatching { ringtone?.stop() }
+        ringtone = null
+        runCatching { vibrator?.cancel() }
+        vibrator = null
     }
 
     private fun cancelIncoming() {
+        stopRinger()
         runCatching {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.cancel(CALL_NOTIFICATION_ID)
