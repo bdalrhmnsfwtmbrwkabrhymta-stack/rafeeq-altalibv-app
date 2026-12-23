@@ -1,6 +1,13 @@
 package com.example.domain.firebase
 
 import android.content.Context
+import com.example.data.preferences.UserPreferencesRepository
+import com.hawas.study.dofaati.data.BatchBackend
+import com.example.domain.server.ServerChatClient
+import com.example.domain.server.ServerStorageClient
+import com.example.domain.server.isBatchForbidden
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -39,7 +46,9 @@ class DofaatiCohortFirestoreRepository(
         } catch (_: Throwable) {
             null
         }
-    }
+    },
+    /** عميل شات الدفعة على السيرفر (§13). null = المفتاح على Firestore. */
+    private val serverClientProvider: (suspend () -> ServerChatClient?)? = null
 ) {
     constructor(context: Context) : this(
         dbProvider = {
@@ -56,7 +65,8 @@ class DofaatiCohortFirestoreRepository(
             } catch (_: Throwable) {
                 null
             }
-        }
+        },
+        serverClientProvider = { serverChatClientOrNull(context.applicationContext) }
     )
 
     constructor(db: FirebaseFirestore) : this(dbProvider = { db })
@@ -66,6 +76,17 @@ class DofaatiCohortFirestoreRepository(
 
     private val auth: FirebaseAuth?
         get() = authProvider()
+
+    @Volatile
+    private var cachedServerClient: ServerChatClient? = null
+
+    /** عميل الشات على السيرفر — null لو المفتاح على Firestore أو الإعدادات ناقصة. */
+    private suspend fun serverClient(): ServerChatClient? {
+        cachedServerClient?.let { return it }
+        val client = runCatching { serverClientProvider?.invoke() }.getOrNull()
+        if (client != null) cachedServerClient = client
+        return client
+    }
 
     private fun requireUid(): String {
         return auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
@@ -330,6 +351,54 @@ class DofaatiCohortFirestoreRepository(
      * Real-time messages stream for a cohort room (query filter aligned 1:1 with allow list rule).
      */
     fun observeCohortMessages(rawCohortId: String): Flow<List<CloudCohortMessage>> = flow {
+        val server = serverClient()
+        if (server != null) {
+            emitAll(serverCohortMessages(server, rawCohortId))
+            return@flow
+        }
+        emitAll(firestoreCohortMessages(rawCohortId))
+    }
+
+    /**
+     * شات الدفعة من السيرفر: صفحة أولى، وبعدها long-poll واحد (BATCH-API.md §13).
+     * الرسالة اللي بتتغيّر (رياكشن أو مسح) بتيجي في نفس الرد، فبنستبدلها في مكانها.
+     */
+    private fun serverCohortMessages(
+        server: ServerChatClient,
+        rawCohortId: String
+    ): Flow<List<CloudCohortMessage>> = flow {
+        val cohortId = sanitizeCohortId(rawCohortId)
+        val first = server.page(cohortId, limit = 50)
+        val firstFailure = first.exceptionOrNull()
+        if (firstFailure != null) {
+            if (firstFailure.isBatchForbidden()) throw firstFailure
+            emit(emptyList())
+            return@flow
+        }
+        val byId = LinkedHashMap<String, CloudCohortMessage>()
+        first.getOrNull()?.messages?.forEach { byId[it.id] = it }
+        emit(byId.values.toList())
+        var sinceId = first.getOrNull()?.lastId ?: 0L
+        var sinceUpdated = first.getOrNull()?.lastUpdated ?: 0L
+        while (true) {
+            val result = server.poll(cohortId, sinceId, sinceUpdated)
+            val failure = result.exceptionOrNull()
+            if (failure != null) {
+                if (failure.isBatchForbidden()) throw failure
+                delay(3_000)
+                continue
+            }
+            val page = result.getOrNull() ?: continue
+            if (page.messages.isNotEmpty()) {
+                page.messages.forEach { byId[it.id] = it }
+                emit(byId.values.toList())
+            }
+            sinceId = page.lastId
+            sinceUpdated = page.lastUpdated
+        }
+    }
+
+    private fun firestoreCohortMessages(rawCohortId: String): Flow<List<CloudCohortMessage>> = flow {
         val fs = firestore ?: throw IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
         val uid = requireUid()
         val cohortId = sanitizeCohortId(rawCohortId)
@@ -417,6 +486,21 @@ class DofaatiCohortFirestoreRepository(
         }
         if (cleanText.isEmpty() && validType == "NONE") {
             return@withContext Result.failure(IllegalArgumentException("الرسالة فارغة."))
+        }
+        serverClient()?.let { server ->
+            val attachmentPath = attachmentUrl
+                ?.substringAfter("/f/", missingDelimiterValue = "")
+                ?.takeIf { it.startsWith("batches/") }
+            return@withContext server.send(
+                batchId = cohortId,
+                text = cleanText,
+                clientId = java.util.UUID.randomUUID().toString(),
+                replyToId = replyToId,
+                attachmentType = validType,
+                attachmentPath = attachmentPath,
+                attachmentName = attachmentName,
+                audioDurationSec = audioDurationSec
+            )
         }
         var docPath = "cohorts/$cohortId/messages"
         try {
@@ -570,6 +654,10 @@ class DofaatiCohortFirestoreRepository(
         val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
         val cohortId = sanitizeCohortId(rawCohortId)
         val path = "cohorts/$cohortId/messages/$messageId"
+        serverClient()?.let { server ->
+            if (messageId.isBlank()) return@withContext Result.failure(IllegalArgumentException("رسالة غير معروفة"))
+            return@withContext server.react(cohortId, messageId, emoji)
+        }
         try {
             requireUid()
             require(messageId.isNotBlank())
@@ -596,8 +684,11 @@ class DofaatiCohortFirestoreRepository(
 
     suspend fun deleteOwnMessage(rawCohortId: String, messageId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
             val cohortId = sanitizeCohortId(rawCohortId)
+            serverClient()?.let { server ->
+                return@withContext server.delete(cohortId, messageId)
+            }
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
             val path = "cohorts/$cohortId/messages/$messageId"
             try {
                 requireUid()
@@ -685,3 +776,31 @@ class DofaatiCohortFirestoreRepository(
     }
 }
 
+/**
+ * يبني عميل شات الدفعة من إعدادات الجهاز، أو null لو المفتاح على Firestore.
+ * بره الـconstructor عن قصد: أي inline lambda جوّه تفويض الـconstructor بتحاول تلمس `this`.
+ */
+private suspend fun serverChatClientOrNull(appContext: Context): ServerChatClient? {
+    if (!BatchBackend.isServer) return null
+    return runCatching {
+        val settings = UserPreferencesRepository(appContext).userSettingsFlow.first()
+        if (settings.serverBaseUrl.isBlank()) {
+            null
+        } else {
+            ServerChatClient(
+                ServerStorageClient(
+                    baseUrl = settings.serverBaseUrl,
+                    token = settings.serverToken,
+                    firebaseIdTokenProvider = {
+                        runCatching {
+                            FirebaseAuth.getInstance().currentUser
+                                ?.getIdToken(false)
+                                ?.await()
+                                ?.token
+                        }.getOrNull()
+                    }
+                )
+            )
+        }
+    }.getOrNull()
+}

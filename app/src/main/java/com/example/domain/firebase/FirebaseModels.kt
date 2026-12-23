@@ -121,6 +121,10 @@ data class CloudCohortMessage(
     val attachmentUrl: String? = null,
     val audioDurationSec: Int = 0,
     val reactions: Map<String, Long> = emptyMap(),
+    /** السيرفر بيعمل مسح ناعم: الرسالة تفضل بعلامة deleted ونص فاضي. Firestore مابيكتبهاش. */
+    val deleted: Boolean = false,
+    /** السيرفر بيقول مين يقدر يمسح (صاحب الرسالة أو مشرف). */
+    val canDelete: Boolean = false,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
