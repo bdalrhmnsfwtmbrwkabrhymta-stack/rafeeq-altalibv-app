@@ -1,0 +1,235 @@
+package com.example.domain.call
+
+import android.content.Context
+import android.media.AudioManager
+import org.webrtc.AudioSource
+import org.webrtc.AudioTrack
+import org.webrtc.DataChannel
+import org.webrtc.IceCandidate
+import org.webrtc.MediaConstraints
+import org.webrtc.MediaStream
+import org.webrtc.PeerConnection
+import org.webrtc.PeerConnectionFactory
+import org.webrtc.RtpReceiver
+import org.webrtc.SdpObserver
+import org.webrtc.SessionDescription
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * محرك صوت mesh للمكالمة الجماعية: PeerConnection واحد لكل مشارك، صوت فقط.
+ * المفتاح هو uid المشارك نفسه اللي السيرفر بيستخدمه في target.
+ */
+class MeshAudioEngine(private val appContext: Context) {
+
+    private class PeerSession(val pc: PeerConnection) {
+        val pendingRemoteIce = mutableListOf<IceCandidate>()
+        var remoteDescriptionSet = false
+    }
+
+    private val peers = mutableMapOf<String, PeerSession>()
+    private var factory: PeerConnectionFactory? = null
+    private var audioSource: AudioSource? = null
+    private var localTrack: AudioTrack? = null
+    private var audioManager: AudioManager? = null
+    private var previousSpeakerphone: Boolean? = null
+    private var previousAudioMode: Int? = null
+    private var muted = false
+
+    var onLocalIceCandidate: ((peerUid: String, candidate: IceCandidate) -> Unit)? = null
+    var onPeerConnectionState: ((peerUid: String, state: PeerConnection.IceConnectionState) -> Unit)? = null
+
+    fun prepare() {
+        if (factory != null) return
+        ensureFactoryInitialized()
+        val f = PeerConnectionFactory.builder().createPeerConnectionFactory()
+        factory = f
+        val constraints = MediaConstraints().apply {
+            mandatory.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
+            mandatory.add(MediaConstraints.KeyValuePair("googNoiseSuppression", "true"))
+            mandatory.add(MediaConstraints.KeyValuePair("googAutoGainControl", "true"))
+        }
+        val source = f.createAudioSource(constraints)
+        audioSource = source
+        localTrack = f.createAudioTrack("meshAudio0", source).apply { setEnabled(!muted) }
+        val am = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (am != null) {
+            audioManager = am
+            previousSpeakerphone = am.isSpeakerphoneOn
+            previousAudioMode = am.mode
+            runCatching {
+                am.mode = AudioManager.MODE_IN_COMMUNICATION
+                am.isSpeakerphoneOn = true
+            }
+        }
+    }
+
+    fun ensurePeer(peerUid: String, iceServers: List<IceServerSpec>): Boolean {
+        if (peers.containsKey(peerUid)) return true
+        prepare()
+        val f = factory ?: return false
+        val servers = iceServers.map { spec ->
+            PeerConnection.IceServer.builder(spec.urls)
+                .apply {
+                    if (spec.username.isNotBlank()) setUsername(spec.username)
+                    if (spec.credential.isNotBlank()) setPassword(spec.credential)
+                }
+                .createIceServer()
+        }
+        val config = PeerConnection.RTCConfiguration(servers).apply {
+            sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+            bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
+            rtcpMuxPolicy = PeerConnection.RtcpMuxPolicy.REQUIRE
+            continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
+        }
+        val observer = object : PeerConnection.Observer {
+            override fun onSignalingChange(newState: PeerConnection.SignalingState?) = Unit
+            override fun onIceConnectionChange(newState: PeerConnection.IceConnectionState?) {
+                if (newState != null) onPeerConnectionState?.invoke(peerUid, newState)
+            }
+            override fun onIceConnectionReceivingChange(receiving: Boolean) = Unit
+            override fun onIceGatheringChange(newState: PeerConnection.IceGatheringState?) = Unit
+            override fun onIceCandidate(candidate: IceCandidate?) {
+                if (candidate != null) onLocalIceCandidate?.invoke(peerUid, candidate)
+            }
+            override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) = Unit
+            override fun onAddStream(stream: MediaStream?) = Unit
+            override fun onRemoveStream(stream: MediaStream?) = Unit
+            override fun onDataChannel(channel: DataChannel?) = Unit
+            override fun onRenegotiationNeeded() = Unit
+            override fun onAddTrack(receiver: RtpReceiver?, mediaStreams: Array<out MediaStream>?) = Unit
+        }
+        val pc = f.createPeerConnection(config, observer) ?: return false
+        localTrack?.let { track -> runCatching { pc.addTrack(track, listOf("mesh-$peerUid")) } }
+        peers[peerUid] = PeerSession(pc)
+        return true
+    }
+
+    fun createOffer(peerUid: String, onSuccess: (SessionDescription) -> Unit, onFailure: (String) -> Unit) {
+        val session = peers[peerUid] ?: return onFailure("الاتصال غير مهيّأ")
+        val constraints = MediaConstraints().apply {
+            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"))
+        }
+        session.pc.createOffer(object : SimpleSdpObserver() {
+            override fun onCreateSuccess(sdp: SessionDescription?) {
+                if (sdp == null) {
+                    onFailure("فشل إنشاء Offer")
+                    return
+                }
+                session.pc.setLocalDescription(object : SimpleSdpObserver() {
+                    override fun onSetSuccess() = onSuccess(sdp)
+                    override fun onSetFailure(error: String?) = onFailure(error ?: "فشل حفظ Local SDP")
+                }, sdp)
+            }
+            override fun onCreateFailure(error: String?) = onFailure(error ?: "فشل إنشاء Offer")
+        }, constraints)
+    }
+
+    fun createAnswer(peerUid: String, onSuccess: (SessionDescription) -> Unit, onFailure: (String) -> Unit) {
+        val session = peers[peerUid] ?: return onFailure("الاتصال غير مهيّأ")
+        val constraints = MediaConstraints().apply {
+            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+            mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"))
+        }
+        session.pc.createAnswer(object : SimpleSdpObserver() {
+            override fun onCreateSuccess(sdp: SessionDescription?) {
+                if (sdp == null) {
+                    onFailure("فشل إنشاء SDP Answer")
+                    return
+                }
+                session.pc.setLocalDescription(object : SimpleSdpObserver() {
+                    override fun onSetSuccess() = onSuccess(sdp)
+                    override fun onSetFailure(error: String?) = onFailure(error ?: "فشل حفظ Local Answer")
+                }, sdp)
+            }
+            override fun onCreateFailure(error: String?) = onFailure(error ?: "فشل إنشاء Answer")
+        }, constraints)
+    }
+
+    fun setRemoteDescription(
+        peerUid: String,
+        type: SessionDescription.Type,
+        sdp: String,
+        onSuccess: () -> Unit = {},
+        onFailure: (String) -> Unit = {}
+    ) {
+        val session = peers[peerUid] ?: return onFailure("الاتصال غير مهيّأ")
+        session.pc.setRemoteDescription(object : SimpleSdpObserver() {
+            override fun onSetSuccess() {
+                synchronized(session.pendingRemoteIce) {
+                    session.remoteDescriptionSet = true
+                    session.pendingRemoteIce.forEach { session.pc.addIceCandidate(it) }
+                    session.pendingRemoteIce.clear()
+                }
+                onSuccess()
+            }
+            override fun onSetFailure(error: String?) = onFailure(error ?: "فشل حفظ Remote SDP")
+        }, SessionDescription(type, sdp))
+    }
+
+    fun addRemoteIceCandidate(peerUid: String, sdpMid: String, sdpMLineIndex: Int, candidateSdp: String) {
+        val session = peers[peerUid] ?: return
+        val candidate = IceCandidate(sdpMid, sdpMLineIndex, candidateSdp)
+        synchronized(session.pendingRemoteIce) {
+            if (!session.remoteDescriptionSet) {
+                session.pendingRemoteIce.add(candidate)
+            } else {
+                session.pc.addIceCandidate(candidate)
+            }
+        }
+    }
+
+    fun removePeer(peerUid: String) {
+        val session = peers.remove(peerUid) ?: return
+        runCatching { session.pc.close() }
+        runCatching { session.pc.dispose() }
+    }
+
+    fun setMuted(value: Boolean) {
+        muted = value
+        runCatching { localTrack?.setEnabled(!value) }
+    }
+
+    fun setSpeakerphone(enabled: Boolean) {
+        runCatching { audioManager?.isSpeakerphoneOn = enabled }
+    }
+
+    fun peerCount(): Int = peers.size
+
+    fun dispose() {
+        peers.keys.toList().forEach { removePeer(it) }
+        runCatching { localTrack?.dispose() }
+        localTrack = null
+        runCatching { audioSource?.dispose() }
+        audioSource = null
+        runCatching { factory?.dispose() }
+        factory = null
+        runCatching {
+            audioManager?.isSpeakerphoneOn = previousSpeakerphone ?: false
+            previousAudioMode?.let { audioManager?.mode = it }
+        }
+        audioManager = null
+    }
+
+    private fun ensureFactoryInitialized() {
+        if (!initialized.compareAndSet(false, true)) return
+        runCatching {
+            PeerConnectionFactory.initialize(
+                PeerConnectionFactory.InitializationOptions.builder(appContext.applicationContext)
+                    .setEnableInternalTracer(false)
+                    .createInitializationOptions()
+            )
+        }
+    }
+
+    private open class SimpleSdpObserver : SdpObserver {
+        override fun onCreateSuccess(sdp: SessionDescription?) = Unit
+        override fun onSetSuccess() = Unit
+        override fun onCreateFailure(error: String?) = Unit
+        override fun onSetFailure(error: String?) = Unit
+    }
+
+    companion object {
+        private val initialized = AtomicBoolean(false)
+    }
+}
