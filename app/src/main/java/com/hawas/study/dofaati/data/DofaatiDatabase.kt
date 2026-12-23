@@ -351,6 +351,7 @@ data class DofaatiJoinRequestEntity(
 data class DofaatiBatchMemberEntity(
     @PrimaryKey val id: String,
     val batchId: String,
+    val uid: String = "",
     val name: String,
     val roleLabel: String,
     val isAdmin: Boolean,
@@ -359,6 +360,7 @@ data class DofaatiBatchMemberEntity(
     fun toDomain(): DofaatiBatchMember = DofaatiBatchMember(
         id = id,
         batchId = batchId,
+        uid = uid,
         name = name,
         roleLabel = roleLabel,
         isAdmin = isAdmin,
@@ -369,6 +371,7 @@ data class DofaatiBatchMemberEntity(
         fun fromDomain(member: DofaatiBatchMember): DofaatiBatchMemberEntity = DofaatiBatchMemberEntity(
             id = member.id,
             batchId = member.batchId,
+            uid = member.uid,
             name = member.name,
             roleLabel = member.roleLabel,
             isAdmin = member.isAdmin,
@@ -727,7 +730,7 @@ interface DofaatiDao {
         DofaatiScheduleEventEntity::class,
         DofaatiQuizAttemptEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class DofaatiDatabase : RoomDatabase() {

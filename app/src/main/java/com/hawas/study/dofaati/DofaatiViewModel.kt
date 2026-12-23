@@ -425,6 +425,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     DofaatiBatchMember(
                         id = "mem_cloud_$batchId",
                         batchId = batchId,
+                        uid = cloud.currentUid.orEmpty(),
                         name = name,
                         roleLabel = "عضو",
                         isAdmin = false
@@ -629,9 +630,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
      * ما بيشوفش مواد ولا ملفات ولا شات الدفعة حتى لو دخل عليها من البحث.
      */
     val batches: StateFlow<List<DofaatiBatch>> = combine(
-        allBatches, batchMembers, _currentUserName
-    ) { all, members, name ->
-        BatchAccessRules.accessibleBatches(all, members, name)
+        allBatches, batchMembers, com.example.domain.firebase.FirebaseSessionManager.activeUidFlow
+    ) { all, members, activeUid ->
+        val uid = activeUid?.takeIf { it.isNotBlank() } ?: cloud.currentUid.orEmpty()
+        BatchAccessRules.accessibleBatches(all, members, uid)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Real Audio Recording & Playback State
@@ -794,6 +796,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         val adminMember = DofaatiBatchMember(
             id = "mem_admin_$batchId",
             batchId = batchId,
+            uid = cloud.currentUid.orEmpty(),
             name = creatorName,
             roleLabel = "مشرف الدفعة",
             isAdmin = true
@@ -953,8 +956,9 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun batchAccessState(batchId: String): BatchAccessState {
-        val myName = _currentUserName.value.trim()
-        if (BatchAccessRules.isMember(batchMembers.value, batchId, myName)) {
+        val myUid = com.example.domain.firebase.FirebaseSessionManager.currentUidOrAuthUid()
+            ?: cloud.currentUid.orEmpty()
+        if (BatchAccessRules.isMember(batchMembers.value, batchId, myUid)) {
             return BatchAccessState.MEMBER
         }
         return BatchAccessState.NOT_MEMBER
@@ -1102,6 +1106,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         val member = DofaatiBatchMember(
             id = if (isOwner) "mem_owner_${batch.batchId}" else "mem_cloud_${batch.batchId}",
             batchId = batch.batchId,
+            uid = cloud.currentUid.orEmpty(),
             name = userName,
             roleLabel = if (isOwner) "مشرف الدفعة" else "عضو",
             isAdmin = isOwner
@@ -1508,10 +1513,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     fun approveJoinRequest(requestId: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val req = localStore.getJoinRequestById(requestId) ?: return@launch
+            val requestUid = requestId.removePrefix("req_cloud_").removePrefix("req_").trim()
             localStore.deleteJoinRequest(requestId)
             val newMember = DofaatiBatchMember(
                 id = "mem_${System.currentTimeMillis()}",
                 batchId = req.batchId,
+                uid = requestUid,
                 name = req.studentName,
                 roleLabel = "عضو",
                 isAdmin = false
@@ -1521,7 +1528,6 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             if (batch != null) {
                 localStore.updateBatchStudentsCount(batch.id, batch.studentsCount + 1)
             }
-            val requestUid = requestId.removePrefix("req_cloud_").removePrefix("req_").trim()
             if (cloud.isSignedIn && req.batchId.isNotBlank() && requestUid.isNotBlank()) {
                 cohortRepo.approveJoinRequest(
                     cohortId = req.batchId,

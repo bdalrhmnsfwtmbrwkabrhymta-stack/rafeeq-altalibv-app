@@ -30,6 +30,7 @@ import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 data class FirestoreSyncUiState(
@@ -371,6 +372,123 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (t: Throwable) {
             t.printStackTrace()
         }
+        startStudySnapshotSyncWatcher()
+    }
+
+    private data class StudySyncBundle(
+        val subjects: List<SubjectEntity>,
+        val tasks: List<TaskEntity>,
+        val exams: List<ExamCountdownEntity>,
+        val pomodoroLogs: List<PomodoroLogEntity>
+    )
+
+    private var lastUploadedStudyHash: Int? = null
+
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    private fun startStudySnapshotSyncWatcher() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val studyDataFlow = combine(subjects, tasks, examCountdowns, pomodoroLogs) { sub, tsk, exm, logs ->
+                StudySyncBundle(sub, tsk, exm, logs)
+            }
+            combine(activeUidFlow, userSettings, studyDataFlow) { uid, settings, bundle ->
+                Triple(uid, settings, bundle)
+            }
+                .debounce(3_000L)
+                .collect { (uid, settings, bundle) ->
+                    val activeUid = uid?.takeIf { it.isNotBlank() } ?: return@collect
+                    if (!settings.serverStorageEnabled || settings.serverBaseUrl.isBlank()) return@collect
+                    if (isGuestMode.value) return@collect
+
+                    val payloadHash = listOf(
+                        activeUid,
+                        settings.serverBaseUrl,
+                        bundle.subjects.map { Triple(it.id, it.name, it.targetWeeklyHours) },
+                        bundle.tasks.filter { !it.isArchived }.map {
+                            listOf(it.id, it.subjectId, it.title, it.dueDateMillis, it.priority, it.isCompleted)
+                        },
+                        bundle.exams.map {
+                            listOf(it.id, it.subjectId, it.examTitle, it.examTimestampMillis, it.location, it.totalTopics, it.studiedTopics)
+                        },
+                        bundle.pomodoroLogs.filter { it.sessionType == "FOCUS" && it.durationMinutes > 0 }.size
+                    ).hashCode()
+                    if (payloadHash == lastUploadedStudyHash) return@collect
+
+                    val res = uploadStudySnapshotInternal(activeUid, settings, bundle)
+                    if (res.isSuccess) {
+                        lastUploadedStudyHash = payloadHash
+                    } else {
+                        android.util.Log.w("StudySync", "PUT /study skipped/failed: ${res.exceptionOrNull()?.message}")
+                    }
+                }
+        }
+    }
+
+    private suspend fun uploadStudySnapshotInternal(
+        uid: String,
+        settings: UserSettings,
+        bundle: StudySyncBundle
+    ): Result<Unit> {
+        val client = com.example.domain.server.ServerStorageClient(
+            baseUrl = settings.serverBaseUrl,
+            token = settings.serverToken,
+            firebaseIdTokenProvider = {
+                runCatching {
+                    com.google.firebase.auth.FirebaseAuth.getInstance()
+                        .currentUser?.getIdToken(false)?.await()?.token
+                }.getOrNull()
+            }
+        )
+        val subjectPayloads = bundle.subjects.take(60).map { s ->
+            com.example.domain.server.StudySubjectPayload(
+                id = s.id.toString(),
+                name = s.name.trim().ifBlank { "مادة" },
+                targetWeeklyHours = s.targetWeeklyHours.coerceIn(0, 168)
+            )
+        }
+        val taskPayloads = bundle.tasks
+            .filter { !it.isArchived }
+            .take(500)
+            .map { t ->
+                com.example.domain.server.StudyTaskPayload(
+                    id = t.id.toString(),
+                    subjectId = t.subjectId?.toString().orEmpty(),
+                    title = t.title.trim().ifBlank { "واجب" },
+                    dueAtMillis = t.dueDateMillis.coerceAtLeast(0L),
+                    priority = t.priority.ifBlank { "MEDIUM" },
+                    done = t.isCompleted
+                )
+            }
+        val examPayloads = bundle.exams
+            .take(100)
+            .map { e ->
+                com.example.domain.server.StudyExamPayload(
+                    id = e.id.toString(),
+                    subjectId = e.subjectId?.toString().orEmpty(),
+                    title = e.examTitle.trim().ifBlank { "امتحان" },
+                    atMillis = e.examTimestampMillis.coerceAtLeast(0L),
+                    location = e.location.trim(),
+                    totalTopics = e.totalTopics.coerceAtLeast(0),
+                    studiedTopics = e.studiedTopics.coerceAtLeast(0)
+                )
+            }
+        val sessionPayloads = bundle.pomodoroLogs
+            .filter { it.sessionType == "FOCUS" && it.durationMinutes in 1..600 }
+            .sortedByDescending { it.timestampMillis }
+            .take(3000)
+            .map { log ->
+                com.example.domain.server.StudySessionPayload(
+                    subjectId = log.subjectId?.toString().orEmpty(),
+                    minutes = log.durationMinutes.coerceIn(1, 600),
+                    startedAtMillis = log.timestampMillis.coerceAtLeast(0L)
+                )
+            }
+        return client.uploadStudySnapshot(
+            senderUid = uid,
+            subjects = subjectPayloads,
+            tasks = taskPayloads,
+            exams = examPayloads,
+            sessions = sessionPayloads
+        )
     }
 
     // App Unlock & Security

@@ -22,10 +22,11 @@ class BatchAccessRulesTest {
         subjects = emptyList()
     )
 
-    private fun member(batchId: String, name: String, admin: Boolean = false) =
+    private fun member(batchId: String, uid: String, name: String = "طالب", admin: Boolean = false) =
         DofaatiBatchMember(
-            id = "m_${batchId}_$name",
+            id = "m_${batchId}_$uid",
             batchId = batchId,
+            uid = uid,
             name = name,
             roleLabel = if (admin) "مشرف الدفعة" else "عضو",
             isAdmin = admin
@@ -34,9 +35,9 @@ class BatchAccessRulesTest {
     @Test
     fun `member sees only the batch he joined`() {
         val all = listOf(batch("b1", "دفعة أولى"), batch("b2", "دفعة تانية"))
-        val members = listOf(member("b1", "عبد الرحمن", admin = true))
+        val members = listOf(member("b1", uid = "uid_owner_1", name = "عبد الرحمن", admin = true))
 
-        val visible = BatchAccessRules.accessibleBatches(all, members, "عبد الرحمن")
+        val visible = BatchAccessRules.accessibleBatches(all, members, "uid_owner_1")
 
         assertEquals(1, visible.size)
         assertEquals("b1", visible.first().id)
@@ -48,35 +49,35 @@ class BatchAccessRulesTest {
         // لسه مفيش عضوية — الطلب بس عند المشرف.
         val members = emptyList<DofaatiBatchMember>()
 
-        val visible = BatchAccessRules.accessibleBatches(all, members, "عبد الرحمن")
+        val visible = BatchAccessRules.accessibleBatches(all, members, "uid_student_1")
 
         assertTrue(visible.isEmpty())
-        assertFalse(BatchAccessRules.isMember(members, "b1", "عبد الرحمن"))
+        assertFalse(BatchAccessRules.isMember(members, "b1", "uid_student_1"))
     }
 
     @Test
-    fun `another students membership does not open the batch`() {
+    fun `another students membership with same display name does not open the batch`() {
         val all = listOf(batch("b1", "دفعة أولى"))
-        val members = listOf(member("b1", "زميل تاني"))
+        val members = listOf(member("b1", uid = "uid_other_student", name = "عبد الرحمن"))
 
-        val visible = BatchAccessRules.accessibleBatches(all, members, "عبد الرحمن")
+        val visible = BatchAccessRules.accessibleBatches(all, members, "uid_me")
 
         assertTrue(visible.isEmpty())
     }
 
     @Test
-    fun `membership matching ignores surrounding spaces`() {
+    fun `membership matching ignores surrounding spaces on uid`() {
         val all = listOf(batch("b1", "دفعة أولى"))
-        val members = listOf(member("b1", " عبد الرحمن "))
+        val members = listOf(member("b1", uid = " uid_123 ", name = "عبد الرحمن"))
 
-        assertTrue(BatchAccessRules.isMember(members, "b1", "عبد الرحمن"))
-        assertEquals(1, BatchAccessRules.accessibleBatches(all, members, "عبد الرحمن").size)
+        assertTrue(BatchAccessRules.isMember(members, "b1", "uid_123"))
+        assertEquals(1, BatchAccessRules.accessibleBatches(all, members, "uid_123").size)
     }
 
     @Test
-    fun `an empty user name never matches a membership`() {
+    fun `an empty uid never matches a membership`() {
         val all = listOf(batch("b1", "دفعة أولى"))
-        val members = listOf(member("b1", ""))
+        val members = listOf(member("b1", uid = "", name = "عبد الرحمن"))
 
         assertTrue(BatchAccessRules.accessibleBatches(all, members, "  ").isEmpty())
     }

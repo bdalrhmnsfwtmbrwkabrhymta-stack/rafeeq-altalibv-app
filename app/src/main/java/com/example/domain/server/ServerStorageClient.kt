@@ -225,6 +225,119 @@ class ServerStorageClient(
         }
     }
 
+    /**
+     * رفع snapshot المذاكرة (مواد، واجبات، امتحانات، جلسات) عبر PUT /study
+     * مطابق لـ storage/API.md قسم ٥ — بدون أي توكن ثابت في الكود.
+     */
+    suspend fun uploadStudySnapshot(
+        senderUid: String,
+        subjects: List<StudySubjectPayload>,
+        tasks: List<StudyTaskPayload>,
+        exams: List<StudyExamPayload>,
+        sessions: List<StudySessionPayload>
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (root.isBlank()) {
+            return@withContext Result.failure(ServerStorageException(0, "عنوان السيرفر مش مضبوط"))
+        }
+        val cleanSender = senderUid.trim().take(64)
+        if (cleanSender.isBlank()) {
+            return@withContext Result.failure(ServerStorageException(401, "المستخدم غير مسجّل الدخول"))
+        }
+        val bearer = resolveBearerIfNeeded()
+        if (token.isBlank() && bearer.isNullOrBlank()) {
+            return@withContext Result.failure(ServerStorageException(401, "لا يوجد توكن مصادقة للسيرفر"))
+        }
+
+        val cappedSubjects = subjects.take(60)
+        val cappedTasks = tasks.take(500)
+        val cappedExams = exams.take(100)
+        var sessionsLimit = sessions.size.coerceAtMost(3000)
+
+        fun buildPayloadBytes(maxSessions: Int): ByteArray {
+            val json = JSONObject().apply {
+                put("sender", cleanSender)
+                put("subjects", org.json.JSONArray().apply {
+                    cappedSubjects.forEach { s ->
+                        put(JSONObject().apply {
+                            put("id", s.id)
+                            put("name", s.name)
+                            put("target_weekly_hours", s.targetWeeklyHours.coerceIn(0, 168))
+                        })
+                    }
+                })
+                put("tasks", org.json.JSONArray().apply {
+                    cappedTasks.forEach { t ->
+                        put(JSONObject().apply {
+                            put("id", t.id)
+                            put("subject_id", t.subjectId)
+                            put("title", t.title)
+                            put("due_at", t.dueAtMillis)
+                            put("priority", t.priority)
+                            put("done", t.done)
+                        })
+                    }
+                })
+                put("exams", org.json.JSONArray().apply {
+                    cappedExams.forEach { e ->
+                        put(JSONObject().apply {
+                            put("id", e.id)
+                            put("subject_id", e.subjectId)
+                            put("title", e.title)
+                            put("at", e.atMillis)
+                            put("location", e.location)
+                            put("total_topics", e.totalTopics.coerceAtLeast(0))
+                            put("studied_topics", e.studiedTopics.coerceAtLeast(0))
+                        })
+                    }
+                })
+                put("sessions", org.json.JSONArray().apply {
+                    sessions.take(maxSessions).forEach { sess ->
+                        put(JSONObject().apply {
+                            put("subject_id", sess.subjectId)
+                            put("minutes", sess.minutes.coerceIn(1, 600))
+                            put("started_at", sess.startedAtMillis)
+                        })
+                    }
+                })
+            }
+            return json.toString().toByteArray(Charsets.UTF_8)
+        }
+
+        // احترام حد جسم طلب JSON (٦٤ كيلو في API.md)
+        var bodyBytes = buildPayloadBytes(sessionsLimit)
+        while (bodyBytes.size > 60_000 && sessionsLimit > 0) {
+            sessionsLimit = (sessionsLimit / 2).coerceAtLeast(0)
+            bodyBytes = buildPayloadBytes(sessionsLimit)
+        }
+
+        val connection = (URL("$root/study").openConnection() as HttpURLConnection).apply {
+            requestMethod = "PUT"
+            doOutput = true
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (token.isNotBlank()) {
+                setRequestProperty("X-Token", token)
+            } else if (!bearer.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $bearer")
+            }
+            setFixedLengthStreamingMode(bodyBytes.size)
+        }
+        try {
+            connection.outputStream.use { it.write(bodyBytes) }
+            val code = connection.responseCode
+            val body = readBody(connection, code)
+            if (code !in 200..299) {
+                return@withContext Result.failure(ServerStorageException(code, friendly(code, body)))
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(ServerStorageException(0, e.message ?: "تعذّر رفع بيانات المذاكرة للسيرفر"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun openGet(targetUrl: String, bearer: String?): HttpURLConnection =
         (URL(targetUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -282,3 +395,34 @@ class ServerStorageClient(
 }
 
 class ServerStorageException(val code: Int, message: String) : Exception(message)
+
+data class StudySubjectPayload(
+    val id: String,
+    val name: String,
+    val targetWeeklyHours: Int
+)
+
+data class StudyTaskPayload(
+    val id: String,
+    val subjectId: String,
+    val title: String,
+    val dueAtMillis: Long,
+    val priority: String,
+    val done: Boolean
+)
+
+data class StudyExamPayload(
+    val id: String,
+    val subjectId: String,
+    val title: String,
+    val atMillis: Long,
+    val location: String,
+    val totalTopics: Int,
+    val studiedTopics: Int
+)
+
+data class StudySessionPayload(
+    val subjectId: String,
+    val minutes: Int,
+    val startedAtMillis: Long
+)

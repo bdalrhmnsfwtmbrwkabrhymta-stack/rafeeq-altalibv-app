@@ -149,6 +149,7 @@ data class DofaatiJoinRequest(
 data class DofaatiBatchMember(
     val id: String,
     val batchId: String = "",
+    val uid: String = "",
     val name: String,
     val roleLabel: String,
     val isAdmin: Boolean,
