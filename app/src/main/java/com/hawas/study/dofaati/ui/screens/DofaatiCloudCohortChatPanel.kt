@@ -1,12 +1,19 @@
 package com.hawas.study.dofaati.ui.screens
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.net.Uri
+import android.os.Build
+import android.provider.OpenableColumns
 import android.util.Base64
+import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -39,21 +46,100 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.preferences.UserSettings
 import com.example.domain.firebase.CloudCohortMessage
 import com.example.domain.firebase.CloudCohortRoom
 import com.example.domain.firebase.DofaatiCohortFirestoreRepository
 import com.example.domain.firebase.FirebaseAuthRepository
+import com.example.domain.server.ServerStorageClient
+import com.google.firebase.auth.FirebaseAuth
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlin.math.abs
 
 private val QUICK_REACTION_EMOJIS = listOf("❤️", "👍", "🔥", "😂", "🤲", "👏")
+
+private data class PickedUriMeta(
+    val uri: Uri,
+    val displayName: String,
+    val mimeType: String,
+    val extension: String,
+    val sizeBytes: Long
+)
+
+private fun inspectPickedUri(
+    context: Context,
+    uri: Uri,
+    fallbackMime: String,
+    fallbackExt: String
+): PickedUriMeta {
+    val resolver = context.contentResolver
+    var name: String? = null
+    var size = -1L
+    runCatching {
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+            ?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameIdx >= 0 && !cursor.isNull(nameIdx)) name = cursor.getString(nameIdx)
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) size = cursor.getLong(sizeIdx)
+                }
+            }
+    }
+    if (size <= 0L) {
+        size = runCatching {
+            resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+        }.getOrDefault(-1L)
+    }
+    val resolvedMime = resolver.getType(uri)?.takeIf { it.isNotBlank() } ?: fallbackMime
+    val extFromName = name?.substringAfterLast('.', "")?.lowercase()?.takeIf { it.length in 1..8 }
+    val extFromMime = MimeTypeMap.getSingleton().getExtensionFromMimeType(resolvedMime)?.lowercase()
+    val ext = (extFromName ?: extFromMime ?: fallbackExt).replace(Regex("[^a-z0-9]"), "").ifBlank { fallbackExt }
+    val finalName = name?.takeIf { it.isNotBlank() } ?: "attachment_${System.currentTimeMillis()}.$ext"
+    return PickedUriMeta(
+        uri = uri,
+        displayName = finalName.take(140),
+        mimeType = resolvedMime,
+        extension = ext,
+        sizeBytes = size
+    )
+}
+
+private fun formatVoiceClock(totalSec: Int): String {
+    val safe = totalSec.coerceAtLeast(0)
+    val mins = safe / 60
+    val secs = safe % 60
+    return String.format(Locale.US, "%02d:%02d", mins, secs)
+}
+
+private fun formatBytesReadable(bytes: Long): String {
+    if (bytes <= 0L) return ""
+    val kb = bytes / 1024.0
+    val mb = kb / 1024.0
+    return if (mb >= 1.0) {
+        String.format(Locale.US, "%.1f MB", mb)
+    } else {
+        String.format(Locale.US, "%.0f KB", kb.coerceAtLeast(1.0))
+    }
+}
 
 @Composable
 fun DofaatiCloudCohortChatPanel(
@@ -172,9 +258,28 @@ private fun SignedInCloudCohortChatContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val localStore = remember(context) {
-        com.hawas.study.dofaati.data.DofaatiLocalStore(
-            com.hawas.study.dofaati.data.DofaatiDatabase.getInstance(context.applicationContext).dofaatiDao()
+    val localStore = remember(context, uid) {
+        com.hawas.study.dofaati.data.DofaatiLocalStore(context.applicationContext)
+    }
+
+    val isServerStorageActive = userSettings.serverStorageEnabled && userSettings.serverBaseUrl.isNotBlank()
+    var cachedFirebaseIdToken by remember(uid) { mutableStateOf<String?>(null) }
+    LaunchedEffect(uid) {
+        cachedFirebaseIdToken = runCatching {
+            FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+        }.getOrNull()
+    }
+    val storageClient = remember(userSettings.serverBaseUrl, userSettings.serverToken, uid) {
+        ServerStorageClient(
+            baseUrl = userSettings.serverBaseUrl,
+            token = userSettings.serverToken,
+            firebaseIdTokenProvider = {
+                runCatching {
+                    FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+                }.getOrNull().also { latest ->
+                    if (!latest.isNullOrBlank()) cachedFirebaseIdToken = latest
+                }
+            }
         )
     }
 
@@ -196,157 +301,445 @@ private fun SignedInCloudCohortChatContent(
 
     // Composer state
     var messageInput by remember { mutableStateOf("") }
+    var replyToMessageId by remember { mutableStateOf<String?>(null) }
     var replyPreview by remember { mutableStateOf<String?>(null) }
     var pendingImageBase64 by remember { mutableStateOf<String?>(null) }
     var pendingFileTitle by remember { mutableStateOf<String?>(null) }
     var pendingFileUrl by remember { mutableStateOf<String?>(null) }
     var pendingFileBase64 by remember { mutableStateOf<String?>(null) }
+    var pendingRawAttachment by remember { mutableStateOf<PickedUriMeta?>(null) }
+    var pendingRawAttachmentType by remember { mutableStateOf<String?>(null) } // "IMAGE" or "FILE"
+    var uploadProgressFraction by remember { mutableFloatStateOf(0f) }
+    var isUploadingToServer by remember { mutableStateOf(false) }
+
     var viewerBytes by remember { mutableStateOf<ByteArray?>(null) }
     var viewerName by remember { mutableStateOf("") }
+    var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
+    var isDownloadingAttachmentId by remember { mutableStateOf<String?>(null) }
     var isSending by remember { mutableStateOf(false) }
 
+    // Voice recording & playback state
     var isRecordingVoice by remember { mutableStateOf(false) }
-    var voiceRecorder by remember { mutableStateOf<android.media.MediaRecorder?>(null) }
-    var voiceStartedAt by remember { mutableStateOf(0L) }
+    var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var activeVoiceOutputFile by remember { mutableStateOf<File?>(null) }
+    var voiceStartedAt by remember { mutableLongStateOf(0L) }
+    var recordingElapsedSec by remember { mutableIntStateOf(0) }
+    var liveVoiceAmplitudes by remember { mutableStateOf<List<Float>>(List(18) { 0.2f }) }
+    var recordedVoicePreviewFile by remember { mutableStateOf<File?>(null) }
+    var recordedVoicePreviewSec by remember { mutableIntStateOf(0) }
+
     var playingVoiceId by remember { mutableStateOf<String?>(null) }
-    var voicePlayer by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var isVoicePaused by remember { mutableStateOf(false) }
+    var loadingVoiceId by remember { mutableStateOf<String?>(null) }
+    var voicePlaybackProgress by remember { mutableFloatStateOf(0f) }
+    var voicePlaybackPositionSec by remember { mutableIntStateOf(0) }
+    var voicePlayer by remember { mutableStateOf<MediaPlayer?>(null) }
 
     fun stopVoicePlayer() {
+        runCatching { voicePlayer?.stop() }
         runCatching { voicePlayer?.release() }
         voicePlayer = null
         playingVoiceId = null
+        isVoicePaused = false
+        voicePlaybackProgress = 0f
+        voicePlaybackPositionSec = 0
     }
 
-    fun playVoice(message: CloudCohortMessage) {
-        val b64 = message.attachmentPreviewBase64 ?: return
-        if (playingVoiceId == message.id) {
+    fun releaseRecorderSilently() {
+        val rec = voiceRecorder
+        voiceRecorder = null
+        isRecordingVoice = false
+        if (rec != null) {
+            runCatching { rec.stop() }
+            runCatching { rec.release() }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            releaseRecorderSilently()
             stopVoicePlayer()
-            return
+            runCatching { activeVoiceOutputFile?.delete() }
+            runCatching { recordedVoicePreviewFile?.delete() }
+        }
+    }
+
+    // Live timer & amplitude meter during voice recording
+    LaunchedEffect(isRecordingVoice) {
+        if (!isRecordingVoice) return@LaunchedEffect
+        while (isActive && isRecordingVoice) {
+            val elapsed = ((System.currentTimeMillis() - voiceStartedAt) / 1000L).toInt().coerceAtLeast(0)
+            recordingElapsedSec = elapsed
+            val amp = runCatching { (voiceRecorder?.maxAmplitude ?: 0) / 20_000f }
+                .getOrDefault(0.18f)
+                .coerceIn(0.12f, 1f)
+            liveVoiceAmplitudes = (liveVoiceAmplitudes.drop(1) + amp)
+            if (elapsed >= 600) {
+                // Max 10 min per firestore.rules audioDurationSec <= 600
+                break
+            }
+            delay(120L)
+        }
+    }
+
+    // Live playback progress updater
+    LaunchedEffect(playingVoiceId, isVoicePaused) {
+        val currentId = playingVoiceId ?: return@LaunchedEffect
+        while (isActive && playingVoiceId == currentId && !isVoicePaused) {
+            val mp = voicePlayer ?: break
+            val pos = runCatching { mp.currentPosition }.getOrDefault(0).coerceAtLeast(0)
+            val dur = runCatching { mp.duration }.getOrDefault(0).coerceAtLeast(1)
+            voicePlaybackProgress = (pos.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+            voicePlaybackPositionSec = (pos / 1000).coerceAtLeast(0)
+            delay(100L)
+        }
+    }
+
+    fun playLocalAudioFile(audioId: String, file: File) {
+        if (playingVoiceId == audioId) {
+            val mp = voicePlayer
+            if (mp != null) {
+                if (isVoicePaused) {
+                    runCatching { mp.start() }
+                    isVoicePaused = false
+                } else if (runCatching { mp.isPlaying }.getOrDefault(false)) {
+                    runCatching { mp.pause() }
+                    isVoicePaused = true
+                } else {
+                    stopVoicePlayer()
+                }
+                return
+            }
         }
         runCatching {
-            val bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
-            val cacheDir: java.io.File = context.cacheDir
-            val f = java.io.File(cacheDir, "voice_" + message.id.ifBlank { System.currentTimeMillis().toString() } + ".m4a")
-            f.writeBytes(bytes)
             stopVoicePlayer()
-            voicePlayer = android.media.MediaPlayer().apply {
-                setDataSource(f.absolutePath)
+            voicePlayer = MediaPlayer().apply {
+                setDataSource(file.absolutePath)
                 prepare()
                 start()
                 setOnCompletionListener { stopVoicePlayer() }
             }
-            playingVoiceId = message.id
+            playingVoiceId = audioId
+            isVoicePaused = false
+            voicePlaybackProgress = 0f
+            voicePlaybackPositionSec = 0
+        }.onFailure {
+            stopVoicePlayer()
+            Toast.makeText(context, "مش قادر أشغّل التسجيل ده", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun playVoice(message: CloudCohortMessage) {
+        val msgId = message.id.ifBlank { "voice_${message.createdAt?.seconds ?: System.currentTimeMillis()}" }
+        if (playingVoiceId == msgId && voicePlayer != null) {
+            playLocalAudioFile(msgId, File(""))
+            return
+        }
+        val url = message.attachmentUrl?.takeIf { it.isNotBlank() }
+        if (url != null) {
+            val safeKey = msgId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+            val cached = File(context.cacheDir, "voice_url_$safeKey.m4a")
+            if (cached.exists() && cached.length() > 0L) {
+                playLocalAudioFile(msgId, cached)
+                return
+            }
+            if (loadingVoiceId == msgId) return
+            loadingVoiceId = msgId
+            scope.launch {
+                val downloaded = runCatching {
+                    storageClient.downloadUrlToFile(url, cached)
+                    cached
+                }
+                loadingVoiceId = null
+                downloaded.onSuccess { file ->
+                    playLocalAudioFile(msgId, file)
+                }.onFailure { err ->
+                    runCatching { cached.delete() }
+                    Toast.makeText(
+                        context,
+                        err.message ?: "تعذّر تحميل الرسالة الصوتية",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            return
+        }
+
+        val b64 = message.attachmentPreviewBase64
+        if (b64.isNullOrBlank()) {
+            Toast.makeText(context, "ملف الصوت مش متاح", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching {
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            val safeKey = msgId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+            val f = File(context.cacheDir, "voice_b64_$safeKey.m4a")
+            if (!f.exists() || f.length() == 0L) {
+                f.writeBytes(bytes)
+            }
+            playLocalAudioFile(msgId, f)
         }.onFailure {
             Toast.makeText(context, "مش قادر أشغّل التسجيل ده", Toast.LENGTH_SHORT).show()
         }
     }
 
-    fun startVoiceRecording() {
-        if (isRecordingVoice) return
-        val cacheDir: java.io.File = context.cacheDir
-        val out = java.io.File(cacheDir, "voice_record_" + System.currentTimeMillis() + ".m4a")
+    fun startVoiceRecordingInternal() {
+        if (isRecordingVoice || isSending) return
+        stopVoicePlayer()
+        runCatching { recordedVoicePreviewFile?.delete() }
+        recordedVoicePreviewFile = null
+        recordedVoicePreviewSec = 0
+
+        val out = File(context.cacheDir, "voice_record_${System.currentTimeMillis()}.m4a")
         val ok = runCatching {
-            val rec = if (android.os.Build.VERSION.SDK_INT >= 31) {
-                android.media.MediaRecorder(context)
+            val rec = if (Build.VERSION.SDK_INT >= 31) {
+                MediaRecorder(context)
             } else {
                 @Suppress("DEPRECATION")
-                android.media.MediaRecorder()
+                MediaRecorder()
             }
-            rec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
-            rec.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
-            rec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             rec.setAudioChannels(1)
-            rec.setAudioSamplingRate(16_000)
-            rec.setAudioEncodingBitRate(24_000)
+            if (isServerStorageActive) {
+                rec.setAudioSamplingRate(44_100)
+                rec.setAudioEncodingBitRate(64_000)
+            } else {
+                rec.setAudioSamplingRate(16_000)
+                rec.setAudioEncodingBitRate(24_000)
+            }
             rec.setOutputFile(out.absolutePath)
             rec.prepare()
             rec.start()
             voiceRecorder = rec
+            activeVoiceOutputFile = out
             voiceStartedAt = System.currentTimeMillis()
+            recordingElapsedSec = 0
+            liveVoiceAmplitudes = List(18) { 0.2f }
             true
         }.getOrDefault(false)
         if (ok) {
             isRecordingVoice = true
         } else {
+            runCatching { out.delete() }
             Toast.makeText(context, "مش قادر أبدأ التسجيل. اتأكد من إذن المايك.", Toast.LENGTH_LONG).show()
         }
     }
 
-    fun stopVoiceRecordingAndSend() {
-        val rec = voiceRecorder ?: return
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startVoiceRecordingInternal()
+        } else {
+            Toast.makeText(context, "التسجيل الصوتي بيحتاج إذن الميكروفون", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun requestAndStartVoiceRecording() {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            startVoiceRecordingInternal()
+        } else {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    fun cancelVoiceRecordingOrPreview() {
+        if (playingVoiceId == "voice_preview_local") {
+            stopVoicePlayer()
+        }
+        releaseRecorderSilently()
+        runCatching { activeVoiceOutputFile?.delete() }
+        activeVoiceOutputFile = null
+        runCatching { recordedVoicePreviewFile?.delete() }
+        recordedVoicePreviewFile = null
+        recordedVoicePreviewSec = 0
+        recordingElapsedSec = 0
+    }
+
+    fun stopVoiceRecordingToPreview(): Pair<File, Int>? {
+        val rec = voiceRecorder ?: return null
         val seconds = ((System.currentTimeMillis() - voiceStartedAt) / 1000L).toInt().coerceIn(1, 600)
-        val cacheDir: java.io.File = context.cacheDir
-        var file: java.io.File? = null
-        try {
-            rec.stop()
-        } catch (ignored: RuntimeException) {
-        }
-        try {
-            rec.release()
-        } catch (ignored: RuntimeException) {
-        }
-        val recorded: Array<java.io.File>? = cacheDir.listFiles()
-        if (recorded != null) {
-            for (candidate in recorded) {
-                if (!candidate.name.startsWith("voice_record_")) continue
-                val current = file
-                if (current == null || candidate.lastModified() > current.lastModified()) {
-                    file = candidate
-                }
-            }
-        }
+        val file = activeVoiceOutputFile
         voiceRecorder = null
+        activeVoiceOutputFile = null
         isRecordingVoice = false
+        runCatching { rec.stop() }
+        runCatching { rec.release() }
         if (file == null || !file.exists() || file.length() == 0L) {
+            runCatching { file?.delete() }
             Toast.makeText(context, "التسجيل فاضي، جرّب تاني", Toast.LENGTH_SHORT).show()
-            return
+            return null
         }
-        if (file.length() > 520_000L) {
-            Toast.makeText(context, "التسجيل طويل أوي. جرّب تسجيل أقصر من دقيقتين.", Toast.LENGTH_LONG).show()
-            file.delete()
-            return
+        recordedVoicePreviewFile = file
+        recordedVoicePreviewSec = seconds
+        return file to seconds
+    }
+
+    fun uploadAndSendVoiceFile(file: File, durationSec: Int) {
+        if (isSending) return
+        if (playingVoiceId == "voice_preview_local") {
+            stopVoicePlayer()
         }
-        val b64 = android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
-        file.delete()
+        val replyIdSnapshot = replyToMessageId
+        val replySnapshot = replyPreview
+        replyToMessageId = null
+        replyPreview = null
+        recordedVoicePreviewFile = null
+        recordedVoicePreviewSec = 0
+        isSending = true
+        isUploadingToServer = isServerStorageActive
+        uploadProgressFraction = 0f
+
         scope.launch {
-            val res = cohortRepo.sendMessage(
-                rawCohortId = activeCohortId,
-                senderName = displayName,
-                text = "",
-                attachmentType = "AUDIO",
-                attachmentName = "تسجيل صوتي",
-                attachmentPreviewBase64 = b64,
-                audioDurationSec = seconds
-            )
-            res.onFailure { err ->
-                Toast.makeText(context, com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true), Toast.LENGTH_SHORT).show()
+            try {
+                if (isServerStorageActive) {
+                    if (file.length() > ServerStorageClient.MAX_BYTES) {
+                        Toast.makeText(context, "التسجيل أكبر من ٥٠٠ ميجا", Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    val pathHint = ServerStorageClient.suggestPath(activeCohortId, "voice", "m4a")
+                    val uploadedPath = storageClient.uploadFile(
+                        file = file,
+                        contentType = "audio/mp4",
+                        pathHint = pathHint
+                    ) { sent, total ->
+                        uploadProgressFraction = (sent.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f)
+                    }
+                    val downloadUrl = storageClient.downloadUrl(uploadedPath)
+                    val res = cohortRepo.sendMessage(
+                        rawCohortId = activeCohortId,
+                        senderName = displayName,
+                        text = "",
+                        replyToId = replyIdSnapshot,
+                        replyToPreview = replySnapshot,
+                        attachmentType = "AUDIO",
+                        attachmentName = "تسجيل صوتي",
+                        attachmentPreviewBase64 = null,
+                        attachmentUrl = downloadUrl,
+                        audioDurationSec = durationSec.coerceIn(1, 600)
+                    )
+                    res.onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } else {
+                    if (file.length() > 520_000L) {
+                        Toast.makeText(
+                            context,
+                            "التسجيل طويل أوي وميزة السيرفر مقفولة. فعّل سيرفر الملفات أو سجّل مقطع أقصر.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@launch
+                    }
+                    val b64 = withContext(Dispatchers.IO) {
+                        Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+                    }
+                    val res = cohortRepo.sendMessage(
+                        rawCohortId = activeCohortId,
+                        senderName = displayName,
+                        text = "",
+                        replyToId = replyIdSnapshot,
+                        replyToPreview = replySnapshot,
+                        attachmentType = "AUDIO",
+                        attachmentName = "تسجيل صوتي",
+                        attachmentPreviewBase64 = b64,
+                        audioDurationSec = durationSec.coerceIn(1, 600)
+                    )
+                    res.onFailure { err ->
+                        Toast.makeText(
+                            context,
+                            com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    e.message ?: "تعذّر رفع الرسالة الصوتية للسيرفر",
+                    Toast.LENGTH_LONG
+                ).show()
+            } finally {
+                runCatching { file.delete() }
+                isUploadingToServer = false
+                uploadProgressFraction = 0f
+                isSending = false
             }
         }
     }
 
-    // إرسال ملف من التليفون: بنقراه ونبعته مرفق جوه الرسالة (مفيش تخزين خارجي).
-    val filePicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    fun stopVoiceRecordingAndSend() {
+        val captured = stopVoiceRecordingToPreview() ?: return
+        uploadAndSendVoiceFile(captured.first, captured.second)
+    }
+
+    // إرسال ملف من التليفون: بأصله كاملًا على ServerStorageClient لحد ٥٠٠ ميجا بدون تحميله في الرام.
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
-                val read = runCatching {
-                    var name: String? = null
-                    context.contentResolver.query(uri, null, null, null, null)?.use { c ->
-                        val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                        if (c.moveToFirst() && idx >= 0) name = c.getString(idx)
+                val meta = withContext(Dispatchers.IO) {
+                    inspectPickedUri(context, uri, fallbackMime = "application/octet-stream", fallbackExt = "bin")
+                }
+                if (isServerStorageActive) {
+                    when {
+                        meta.sizeBytes == 0L -> {
+                            Toast.makeText(context, "الملف فاضي", Toast.LENGTH_SHORT).show()
+                        }
+                        meta.sizeBytes > ServerStorageClient.MAX_BYTES -> {
+                            Toast.makeText(
+                                context,
+                                "الملف أكبر من ٥٠٠ ميجا — الحد الأقصى ٥٠٠ ميجا",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        else -> {
+                            pendingImageBase64 = null
+                            pendingFileBase64 = null
+                            pendingFileUrl = null
+                            pendingRawAttachment = meta
+                            pendingRawAttachmentType = "FILE"
+                            pendingFileTitle = meta.displayName
+                            Toast.makeText(context, "الملف جاهز بأصله — دوس إرسال 📎", Toast.LENGTH_SHORT).show()
+                        }
                     }
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    name to bytes
-                }.getOrNull()
-                val bytes = read?.second
-                when {
-                    bytes == null || bytes.isEmpty() -> Toast.makeText(context, "مش قادر أقرا الملف ده", Toast.LENGTH_SHORT).show()
-                    bytes.size > 500_000 -> Toast.makeText(context, "الملف كبير أوي — اختار ملف أصغر من ٥٠٠ كيلو", Toast.LENGTH_LONG).show()
-                    else -> {
-                        pendingFileBase64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-                        pendingFileTitle = read?.first?.take(140) ?: "ملف"
-                        Toast.makeText(context, "الملف جاهز — دوس إرسال", Toast.LENGTH_SHORT).show()
+                } else {
+                    val bytes = withContext(Dispatchers.IO) {
+                        runCatching {
+                            if (meta.sizeBytes > 500_000L) null
+                            else context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        }.getOrNull()
+                    }
+                    when {
+                        meta.sizeBytes > 500_000L || (bytes != null && bytes.size > 500_000) -> {
+                            Toast.makeText(
+                                context,
+                                "ميزة سيرفر الملفات مقفولة — الحد بدون السيرفر ٥٠٠ كيلو",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        bytes == null || bytes.isEmpty() -> {
+                            Toast.makeText(context, "مش قادر أقرا الملف ده", Toast.LENGTH_SHORT).show()
+                        }
+                        else -> {
+                            pendingRawAttachment = null
+                            pendingRawAttachmentType = null
+                            pendingFileBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                            pendingFileTitle = meta.displayName
+                            Toast.makeText(context, "الملف جاهز — دوس إرسال", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             }
@@ -357,17 +750,118 @@ private fun SignedInCloudCohortChatContent(
     var showAttachLinkDialog by remember { mutableStateOf(false) }
     var reactionMenuForId by remember { mutableStateOf<String?>(null) }
 
-    // Zero-permission Android Photo Picker with ACTION_OPEN_DOCUMENT fallback
+    // اختيار الصورة: ممنوع أي ضغط لما سيرفر التخزين مفعّل — بنرفع الأصل زي ما هو لحد ٥٠٠ ميجا.
     val launchImagePicker = com.example.studytools.files.rememberSingleImagePickerWithFallback { uri: Uri? ->
         if (uri != null) {
             scope.launch {
-                val encoded = DofaatiCohortFirestoreRepository.compressImageUriForFirestore(context, uri)
-                if (encoded != null) {
-                    pendingImageBase64 = encoded
-                    Toast.makeText(context, "تم تجهيز الصورة للإرسال 📸", Toast.LENGTH_SHORT).show()
+                if (isServerStorageActive) {
+                    val meta = withContext(Dispatchers.IO) {
+                        inspectPickedUri(context, uri, fallbackMime = "image/jpeg", fallbackExt = "jpg")
+                    }
+                    when {
+                        meta.sizeBytes == 0L -> {
+                            Toast.makeText(context, "الصورة فاضية", Toast.LENGTH_SHORT).show()
+                        }
+                        meta.sizeBytes > ServerStorageClient.MAX_BYTES -> {
+                            Toast.makeText(context, "حجم الصورة أكبر من ٥٠٠ ميجا", Toast.LENGTH_LONG).show()
+                        }
+                        else -> {
+                            pendingImageBase64 = null
+                            pendingFileBase64 = null
+                            pendingFileUrl = null
+                            pendingRawAttachment = meta
+                            pendingRawAttachmentType = "IMAGE"
+                            pendingFileTitle = meta.displayName
+                            Toast.makeText(context, "تم تجهيز الصورة بجودتها الأصلية 📸", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 } else {
-                    Toast.makeText(context, "تعذر ضغط الصورة، اختر صورة أخرى", Toast.LENGTH_SHORT).show()
+                    val encoded = DofaatiCohortFirestoreRepository.compressImageUriForFirestore(context, uri)
+                    if (encoded != null) {
+                        pendingRawAttachment = null
+                        pendingRawAttachmentType = null
+                        pendingImageBase64 = encoded
+                        Toast.makeText(context, "تم تجهيز الصورة للإرسال 📸", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, "تعذر تجهيز الصورة، اختر صورة أخرى", Toast.LENGTH_SHORT).show()
+                    }
                 }
+            }
+        }
+    }
+
+    fun openRemoteOrLocalAttachment(msg: CloudCohortMessage) {
+        val b64 = msg.attachmentPreviewBase64
+        val url = msg.attachmentUrl
+        if (!b64.isNullOrBlank()) {
+            val bytes = runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrNull()
+            if (bytes != null) {
+                viewerBytes = bytes
+                viewerName = msg.attachmentName ?: "ملف"
+                return
+            }
+        }
+        if (url.isNullOrBlank()) {
+            Toast.makeText(context, "الملف مش موجود", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (msg.attachmentType == "IMAGE") {
+            fullScreenImageUrl = url
+            return
+        }
+        val isOurServer = userSettings.serverBaseUrl.isNotBlank() &&
+            url.startsWith(userSettings.serverBaseUrl.trim().trimEnd('/'))
+        if (!isOurServer) {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }.onFailure {
+                Toast.makeText(context, "الرابط غير صالح", Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
+        if (isDownloadingAttachmentId == msg.id) return
+        isDownloadingAttachmentId = msg.id
+        scope.launch {
+            val rawName = (msg.attachmentName ?: "attachment").replace(Regex("[\\\\/:*?\"<>|]"), "_")
+            val targetDir = File(context.cacheDir, "shared_chat_files").apply { mkdirs() }
+            val targetFile = File(targetDir, "${msg.id.take(12)}_$rawName")
+            val downloaded = runCatching {
+                if (!targetFile.exists() || targetFile.length() == 0L) {
+                    storageClient.downloadUrlToFile(url, targetFile)
+                }
+                targetFile
+            }
+            isDownloadingAttachmentId = null
+            downloaded.onSuccess { file ->
+                val ext = file.extension.lowercase()
+                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+                val opened = runCatching {
+                    val contentUri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file
+                    )
+                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(contentUri, mime)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(viewIntent, msg.attachmentName ?: "فتح الملف"))
+                }
+                if (opened.isFailure) {
+                    if (file.length() <= 15L * 1024 * 1024) {
+                        viewerBytes = runCatching { file.readBytes() }.getOrNull()
+                        viewerName = msg.attachmentName ?: file.name
+                    } else {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }.onFailure {
+                            Toast.makeText(context, "مفيش تطبيق على جهازك بيفتح النوع ده من الملفات", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }.onFailure { err ->
+                runCatching { targetFile.delete() }
+                Toast.makeText(context, err.message ?: "تعذّر تنزيل الملف", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -397,7 +891,6 @@ private fun SignedInCloudCohortChatContent(
             "PENDING" -> {
                 isJoiningRoom = false
                 streamError = "طلبك في الدفعة دي لسه مستني موافقة المشرف. أول ما يوافق هتدخل الشات لوحده."
-                // إعادة فحص خفيفة كل ١٠ ثواني طول ما الطلب مستني، عشان الدخول يحصل لوحده.
                 kotlinx.coroutines.delay(10_000)
                 membershipRetry++
             }
@@ -410,12 +903,10 @@ private fun SignedInCloudCohortChatContent(
                 streamError = "الدفعة دي مش موجودة على السيرفر. راجع الكود مع المشرف."
             }
             else -> {
-                // لو أنا صاحب الدفعة وعندي عضوية ناقصة، بتتصلّح هنا.
                 val repaired = cohortRepo.ensureSupervisorMembershipIfCreator(activeCohortId)
                 isJoiningRoom = false
                 isConfirmedMember = repaired
                 if (!repaired) {
-                    // التحقق ممكن يكون فشل (صلاحيات/شبكة) مش بالضرورة «مش عضو».
                     streamError = "مش قادر أتأكد من عضويتك في الدفعة دلوقتي. " +
                         "لو انت مش عضو، اطلب الانضمام بكود الدفعة؛ ولو انت عضو، اسحب لتحديث."
                 }
@@ -423,12 +914,11 @@ private fun SignedInCloudCohortChatContent(
         }
     }
 
-    // 2. Observe available public rooms
+    // 2. Observe available rooms for current user
     LaunchedEffect(uid) {
         cohortRepo.observeCohortRooms()
             .catch { e ->
                 if (e is CancellationException) throw e
-                // مفيش بلع للأخطاء: لو قائمة الدفعات فشلت، السبب يظهر للمستخدم.
                 roomsError = "مش قادر أجيب قائمة الدفعات: " +
                     (e.message?.take(120) ?: "خطأ غير معروف")
             }
@@ -479,6 +969,57 @@ private fun SignedInCloudCohortChatContent(
         )
     }
 
+    fullScreenImageUrl?.let { imgUrl ->
+        Dialog(onDismissRequest = { fullScreenImageUrl = null }) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF0F172A),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+            ) {
+                Box(modifier = Modifier.padding(10.dp)) {
+                    val req = remember(imgUrl, userSettings.serverToken, cachedFirebaseIdToken) {
+                        ImageRequest.Builder(context)
+                            .data(imgUrl)
+                            .crossfade(true)
+                            .apply {
+                                val base = userSettings.serverBaseUrl.trim().trimEnd('/')
+                                if (base.isNotBlank() && imgUrl.startsWith(base)) {
+                                    if (userSettings.serverToken.isNotBlank() && !imgUrl.contains("token=")) {
+                                        addHeader("X-Token", userSettings.serverToken)
+                                    } else if (userSettings.serverToken.isBlank() && !cachedFirebaseIdToken.isNullOrBlank()) {
+                                        addHeader("Authorization", "Bearer $cachedFirebaseIdToken")
+                                    }
+                                }
+                            }
+                            .build()
+                    }
+                    AsyncImage(
+                        model = req,
+                        contentDescription = "معاينة الصورة بالأصل",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 220.dp, max = 560.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                    IconButton(
+                        onClick = { fullScreenImageUrl = null },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(6.dp)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f))
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق", tint = Color.White)
+                    }
+                }
+            }
+        }
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         // Room Switcher & Live Member Count Strip
         Surface(
@@ -495,8 +1036,8 @@ private fun SignedInCloudCohortChatContent(
                     val roomBitmap = remember(roomImage) {
                         runCatching {
                             if (roomImage.isBlank()) null else {
-                                val bytes = android.util.Base64.decode(roomImage, android.util.Base64.DEFAULT)
-                                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                val bytes = Base64.decode(roomImage, Base64.DEFAULT)
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                             }
                         }.getOrNull()
                     }
@@ -544,7 +1085,7 @@ private fun SignedInCloudCohortChatContent(
                 roomsError?.let { msg ->
                     Spacer(modifier = Modifier.height(6.dp))
                     Surface(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -624,7 +1165,7 @@ private fun SignedInCloudCohortChatContent(
                     Text("👋 أهلًا بك في شات دفعتك السحابي!", fontWeight = FontWeight.Black, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "ابدأ بأول رسالة، أو شارك صورة ملخص أو رابط امتحان مع زملاء صفك.",
+                        text = "ابدأ بأول رسالة، أو شارك تسجيل صوتي أو صورة بجودتها الأصلية أو ملف لحد ٥٠٠ ميجا.",
                         color = Color(0xFF64748B),
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center
@@ -641,10 +1182,19 @@ private fun SignedInCloudCohortChatContent(
                         val isMe = msg.senderUid == uid
                         val roomCreator = rooms.firstOrNull { it.cohortId == activeCohortId }?.creatorUid
                         val iAmSupervisor = !roomCreator.isNullOrBlank() && roomCreator == uid
+                        val msgAudioKey = msg.id.ifBlank { "voice_${msg.createdAt?.seconds ?: 0L}" }
+                        val isThisAudioActive = playingVoiceId == msgAudioKey
                         CloudChatMessageBubble(
                             message = msg,
                             isMe = isMe,
-                            isPlayingAudio = playingVoiceId == msg.id,
+                            serverBaseUrl = userSettings.serverBaseUrl,
+                            serverToken = userSettings.serverToken,
+                            firebaseIdToken = cachedFirebaseIdToken,
+                            isPlayingAudio = isThisAudioActive && !isVoicePaused,
+                            isAudioLoading = loadingVoiceId == msgAudioKey,
+                            audioProgress = if (isThisAudioActive) voicePlaybackProgress else 0f,
+                            audioElapsedSec = if (isThisAudioActive) voicePlaybackPositionSec else 0,
+                            isDownloadingFile = isDownloadingAttachmentId == msg.id,
                             onPlayAudio = { playVoice(msg) },
                             showReactionPicker = reactionMenuForId == msg.id,
                             onToggleReactionPicker = {
@@ -657,10 +1207,20 @@ private fun SignedInCloudCohortChatContent(
                                 }
                             },
                             onReply = {
-                                replyPreview = "${msg.senderName}: ${msg.text.ifBlank { msg.attachmentName ?: "مرفق" }}".take(120)
+                                reactionMenuForId = null
+                                val snippet = when {
+                                    msg.text.isNotBlank() -> msg.text
+                                    msg.attachmentType == "AUDIO" -> "🎤 رسالة صوتية (${formatVoiceClock(msg.audioDurationSec)})"
+                                    msg.attachmentType == "IMAGE" -> "📸 صورة"
+                                    !msg.attachmentName.isNullOrBlank() -> "📎 ${msg.attachmentName}"
+                                    else -> "مرفق"
+                                }
+                                replyToMessageId = msg.id.takeIf { it.isNotBlank() }
+                                replyPreview = "${msg.senderName}: $snippet".take(120)
                             },
                             canDelete = isMe || iAmSupervisor,
                             onDelete = {
+                                reactionMenuForId = null
                                 scope.launch {
                                     val res = cohortRepo.deleteMessage(activeCohortId, msg.id)
                                     res.onFailure { err ->
@@ -672,30 +1232,7 @@ private fun SignedInCloudCohortChatContent(
                                     }
                                 }
                             },
-                            onOpenFile = {
-                                val b64 = msg.attachmentPreviewBase64
-                                if (b64.isNullOrBlank() && msg.attachmentUrl.isNullOrBlank()) {
-                                    Toast.makeText(context, "الملف مش موجود", Toast.LENGTH_SHORT).show()
-                                } else if (!b64.isNullOrBlank()) {
-                                    val bytes = runCatching {
-                                        android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
-                                    }.getOrNull()
-                                    if (bytes == null) {
-                                        Toast.makeText(context, "مش قادر أقرا الملف ده", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        viewerBytes = bytes
-                                        viewerName = msg.attachmentName ?: "ملف"
-                                    }
-                                } else {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse(msg.attachmentUrl))
-                                        )
-                                    }.onFailure {
-                                        Toast.makeText(context, "الرابط غير صالح", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            },
+                            onOpenFile = { openRemoteOrLocalAttachment(msg) },
                             onOpenLink = { url ->
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -709,35 +1246,101 @@ private fun SignedInCloudCohortChatContent(
             }
         }
 
+        // Upload progress indicator bar
+        if (isUploadingToServer) {
+            Surface(
+                color = Color(0xFFEEF2FF),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    val pct = (uploadProgressFraction * 100).toInt().coerceIn(0, 100)
+                    Text(
+                        text = "جاري رفع المرفق بأصله إلى السيرفر... $pct%",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF3730A3)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    if (uploadProgressFraction > 0f) {
+                        LinearProgressIndicator(
+                            progress = { uploadProgressFraction },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = Color(0xFF4F46E5)
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = Color(0xFF4F46E5)
+                        )
+                    }
+                }
+            }
+        }
+
         // Reply or Attachment Preview Strip
-        if (replyPreview != null || pendingImageBase64 != null || pendingFileUrl != null) {
+        if (
+            replyPreview != null ||
+            pendingImageBase64 != null ||
+            pendingFileBase64 != null ||
+            pendingFileUrl != null ||
+            pendingRawAttachment != null
+        ) {
             Surface(
                 color = Color(0xFFE0E7FF),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (pendingRawAttachment != null && pendingRawAttachmentType == "IMAGE") {
+                        AsyncImage(
+                            model = pendingRawAttachment?.uri,
+                            contentDescription = "معاينة الصورة",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        )
+                    }
                     Text(
                         text = buildString {
                             replyPreview?.let { append("↩️ رد على: $it ") }
-                            if (pendingImageBase64 != null) append("📸 صورة جاهزة ")
-                            pendingFileTitle?.let { append("📎 $it") }
+                            if (pendingImageBase64 != null || pendingRawAttachmentType == "IMAGE") {
+                                val sizeTxt = pendingRawAttachment?.sizeBytes?.let { formatBytesReadable(it) }.orEmpty()
+                                append(if (sizeTxt.isNotBlank()) "📸 صورة أصلية ($sizeTxt) " else "📸 صورة جاهزة ")
+                            }
+                            if (pendingRawAttachmentType == "FILE" || pendingFileBase64 != null || pendingFileUrl != null) {
+                                val sizeTxt = pendingRawAttachment?.sizeBytes?.let { formatBytesReadable(it) }.orEmpty()
+                                val title = pendingFileTitle ?: "ملف"
+                                append(if (sizeTxt.isNotBlank()) "📎 $title ($sizeTxt)" else "📎 $title")
+                            }
                         },
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         color = Color(0xFF1E1B4B),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
                         onClick = {
+                            replyToMessageId = null
                             replyPreview = null
                             pendingImageBase64 = null
+                            pendingFileBase64 = null
                             pendingFileTitle = null
                             pendingFileUrl = null
+                            pendingRawAttachment = null
+                            pendingRawAttachmentType = null
                         },
+                        enabled = !isSending,
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(Icons.Default.Close, contentDescription = "إلغاء", tint = Color(0xFF1E1B4B), modifier = Modifier.size(18.dp))
@@ -746,7 +1349,7 @@ private fun SignedInCloudCohortChatContent(
             }
         }
 
-        // Bottom Composer Bar
+        // Bottom Composer Bar (WhatsApp-style voice recording/preview bar OR text/attachment composer)
         Surface(
             color = Color.White,
             shadowElevation = 6.dp,
@@ -754,110 +1357,329 @@ private fun SignedInCloudCohortChatContent(
                 .fillMaxWidth()
                 .imePadding()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                IconButton(
-                    onClick = { if (isRecordingVoice) stopVoiceRecordingAndSend() else startVoiceRecording() },
+            if (isRecordingVoice || recordedVoicePreviewFile != null) {
+                val previewFile = recordedVoicePreviewFile
+                val isPreviewPlaying = playingVoiceId == "voice_preview_local" && !isVoicePaused
+                Row(
                     modifier = Modifier
-                        .size(48.dp)
-                        .testTag("cloud_chat_record_btn")
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .testTag("cloud_chat_voice_bar"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = if (isRecordingVoice) Icons.Default.Stop else Icons.Default.Mic,
-                        contentDescription = if (isRecordingVoice) "إيقاف وإرسال التسجيل" else "تسجيل صوتي",
-                        tint = if (isRecordingVoice) Color(0xFFDC2626) else Color(0xFF4F46E5)
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        launchImagePicker()
-                    },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("cloud_chat_attach_photo_btn")
-                ) {
-                    Icon(Icons.Default.Photo, contentDescription = "إرفاق صورة", tint = Color(0xFF4F46E5))
-                }
-                IconButton(
-                    onClick = { runCatching { filePicker.launch("*/*") } },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("cloud_chat_attach_file_btn")
-                ) {
-                    Icon(Icons.Default.AttachFile, contentDescription = "إرفاق ملف", tint = Color(0xFF4F46E5))
-                }
-                IconButton(
-                    onClick = { showAttachLinkDialog = true },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("cloud_chat_attach_link_btn")
-                ) {
-                    Icon(Icons.Default.AttachFile, contentDescription = "إرفاق ملف أو رابط", tint = Color(0xFF4F46E5))
-                }
+                    // Cancel / Trash button
+                    IconButton(
+                        onClick = { cancelVoiceRecordingOrPreview() },
+                        enabled = !isSending,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFEE2E2))
+                            .testTag("cloud_chat_voice_cancel_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "إلغاء التسجيل",
+                            tint = Color(0xFFDC2626)
+                        )
+                    }
 
-                OutlinedTextField(
-                    value = messageInput,
-                    onValueChange = { messageInput = it },
-                    placeholder = { Text("اكتب رسالة لدفعتك...", fontSize = 13.sp) },
-                    maxLines = 3,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("cloud_chat_message_input")
-                )
-
-                FilledIconButton(
-                    onClick = {
-                        if (isSending) return@FilledIconButton
-                        val textToSend = messageInput.trim()
-                        val attType = when {
-                            pendingImageBase64 != null -> "IMAGE"
-                            pendingFileBase64 != null -> "FILE"
-                            pendingFileUrl != null -> "LINK"
-                            else -> "NONE"
-                        }
-                        if (textToSend.isBlank() && attType == "NONE") return@FilledIconButton
-                        isSending = true
-                        val replySnapshot = replyPreview
-                        val imgSnapshot = pendingImageBase64
-                        val fileTitleSnapshot = pendingFileTitle
-                        val fileUrlSnapshot = pendingFileUrl
-                        val fileB64Snapshot = pendingFileBase64
-                        messageInput = ""
-                        replyPreview = null
-                        pendingImageBase64 = null
-                        pendingFileBase64 = null
-                        pendingFileTitle = null
-                        pendingFileUrl = null
-                        scope.launch {
-                            val res = cohortRepo.sendMessage(
-                                rawCohortId = activeCohortId,
-                                senderName = displayName,
-                                text = textToSend,
-                                replyToPreview = replySnapshot,
-                                attachmentType = attType,
-                                attachmentName = fileTitleSnapshot,
-                                attachmentPreviewBase64 = imgSnapshot ?: fileB64Snapshot,
-                                attachmentUrl = fileUrlSnapshot
+                    if (isRecordingVoice) {
+                        // Live recording timer & waveform
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFFEF2F2))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFDC2626))
                             )
-                            isSending = false
-                            res.onFailure { err ->
-                                Toast.makeText(context, com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true), Toast.LENGTH_SHORT).show()
+                            Text(
+                                text = formatVoiceClock(recordingElapsedSec),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = Color(0xFF991B1B),
+                                modifier = Modifier.testTag("cloud_chat_voice_timer")
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(22.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                liveVoiceAmplitudes.forEach { amp ->
+                                    Box(
+                                        modifier = Modifier
+                                            .width(3.dp)
+                                            .fillMaxHeight(amp.coerceIn(0.18f, 1f))
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(Color(0xFFDC2626))
+                                    )
+                                }
                             }
                         }
-                    },
-                    enabled = !isSending,
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF4F46E5)),
+
+                        // Stop to preview button
+                        IconButton(
+                            onClick = { stopVoiceRecordingToPreview() },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFF1F5F9))
+                                .testTag("cloud_chat_voice_stop_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Stop,
+                                contentDescription = "إيقاف للمعاينة",
+                                tint = Color(0xFF0F172A)
+                            )
+                        }
+
+                        // Direct WhatsApp-style Send button
+                        FilledIconButton(
+                            onClick = { stopVoiceRecordingAndSend() },
+                            enabled = !isSending,
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF16A34A)),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("cloud_chat_record_btn")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال التسجيل", tint = Color.White)
+                        }
+                    } else if (previewFile != null) {
+                        // Recorded voice preview bar before sending
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFEEF2FF))
+                                .clickable { playLocalAudioFile("voice_preview_local", previewFile) }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isPreviewPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = if (isPreviewPlaying) "إيقاف مؤقت" else "استماع للتسجيل",
+                                tint = Color(0xFF4F46E5),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            VoiceWaveformBars(
+                                seedKey = previewFile.name,
+                                progress = if (playingVoiceId == "voice_preview_local") voicePlaybackProgress else 0f,
+                                activeColor = Color(0xFF4F46E5),
+                                inactiveColor = Color(0xFFA5B4FC),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(22.dp)
+                            )
+                            Text(
+                                text = formatVoiceClock(
+                                    if (playingVoiceId == "voice_preview_local") voicePlaybackPositionSec else recordedVoicePreviewSec
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                                color = Color(0xFF312E81)
+                            )
+                        }
+
+                        FilledIconButton(
+                            onClick = { uploadAndSendVoiceFile(previewFile, recordedVoicePreviewSec) },
+                            enabled = !isSending,
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF16A34A)),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("cloud_chat_voice_send_btn")
+                        ) {
+                            if (isSending) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال التسجيل الصوتي", tint = Color.White)
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(
                     modifier = Modifier
-                        .size(48.dp)
-                        .testTag("cloud_chat_send_btn")
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال", tint = Color.White)
+                    IconButton(
+                        onClick = { requestAndStartVoiceRecording() },
+                        enabled = !isSending,
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFEEF2FF))
+                            .testTag("cloud_chat_record_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = "تسجيل صوتي",
+                            tint = Color(0xFF4F46E5)
+                        )
+                    }
+                    IconButton(
+                        onClick = { launchImagePicker() },
+                        enabled = !isSending,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("cloud_chat_attach_photo_btn")
+                    ) {
+                        Icon(Icons.Default.Photo, contentDescription = "إرفاق صورة", tint = Color(0xFF4F46E5))
+                    }
+                    IconButton(
+                        onClick = { runCatching { filePicker.launch("*/*") } },
+                        enabled = !isSending,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("cloud_chat_attach_file_btn")
+                    ) {
+                        Icon(Icons.Default.AttachFile, contentDescription = "إرفاق ملف", tint = Color(0xFF4F46E5))
+                    }
+                    IconButton(
+                        onClick = { showAttachLinkDialog = true },
+                        enabled = !isSending,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("cloud_chat_attach_link_btn")
+                    ) {
+                        Icon(Icons.Default.Link, contentDescription = "إرفاق رابط", tint = Color(0xFF4F46E5))
+                    }
+
+                    OutlinedTextField(
+                        value = messageInput,
+                        onValueChange = { messageInput = it },
+                        placeholder = { Text("اكتب رسالة لدفعتك...", fontSize = 13.sp) },
+                        maxLines = 3,
+                        shape = RoundedCornerShape(22.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("cloud_chat_message_input")
+                    )
+
+                    FilledIconButton(
+                        onClick = {
+                            if (isSending) return@FilledIconButton
+                            val textToSend = messageInput.trim()
+                            val rawMeta = pendingRawAttachment
+                            val rawType = pendingRawAttachmentType
+                            val attType = when {
+                                rawMeta != null && rawType != null -> rawType
+                                pendingImageBase64 != null -> "IMAGE"
+                                pendingFileBase64 != null -> "FILE"
+                                pendingFileUrl != null -> "LINK"
+                                else -> "NONE"
+                            }
+                            if (textToSend.isBlank() && attType == "NONE") return@FilledIconButton
+
+                            isSending = true
+                            val replyIdSnapshot = replyToMessageId
+                            val replySnapshot = replyPreview
+                            val imgSnapshot = pendingImageBase64
+                            val fileTitleSnapshot = pendingFileTitle
+                            val fileUrlSnapshot = pendingFileUrl
+                            val fileB64Snapshot = pendingFileBase64
+
+                            messageInput = ""
+                            replyToMessageId = null
+                            replyPreview = null
+                            pendingImageBase64 = null
+                            pendingFileBase64 = null
+                            pendingFileTitle = null
+                            pendingFileUrl = null
+                            pendingRawAttachment = null
+                            pendingRawAttachmentType = null
+
+                            scope.launch {
+                                try {
+                                    var finalAttachmentUrl = fileUrlSnapshot
+                                    if (rawMeta != null && rawType != null) {
+                                        isUploadingToServer = true
+                                        uploadProgressFraction = 0f
+                                        val kind = if (rawType == "IMAGE") "img" else "files"
+                                        val pathHint = ServerStorageClient.suggestPath(
+                                            cohortId = activeCohortId,
+                                            kind = kind,
+                                            extension = rawMeta.extension
+                                        )
+                                        val uploadedPath = storageClient.uploadUri(
+                                            context = context,
+                                            uri = rawMeta.uri,
+                                            contentType = rawMeta.mimeType,
+                                            pathHint = pathHint
+                                        ) { sent, total ->
+                                            uploadProgressFraction =
+                                                (sent.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f)
+                                        }
+                                        finalAttachmentUrl = storageClient.downloadUrl(uploadedPath)
+                                    }
+
+                                    val res = cohortRepo.sendMessage(
+                                        rawCohortId = activeCohortId,
+                                        senderName = displayName,
+                                        text = textToSend,
+                                        replyToId = replyIdSnapshot,
+                                        replyToPreview = replySnapshot,
+                                        attachmentType = attType,
+                                        attachmentName = fileTitleSnapshot ?: rawMeta?.displayName,
+                                        attachmentPreviewBase64 = if (rawMeta != null) null else (imgSnapshot ?: fileB64Snapshot),
+                                        attachmentUrl = finalAttachmentUrl
+                                    )
+                                    res.onFailure { err ->
+                                        Toast.makeText(
+                                            context,
+                                            com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        e.message ?: "تعذّر رفع المرفق إلى السيرفر",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                } finally {
+                                    isUploadingToServer = false
+                                    uploadProgressFraction = 0f
+                                    isSending = false
+                                }
+                            }
+                        },
+                        enabled = !isSending,
+                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF4F46E5)),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("cloud_chat_send_btn")
+                    ) {
+                        if (isSending) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال", tint = Color.White)
+                        }
+                    }
                 }
             }
         }
@@ -897,19 +1719,19 @@ private fun SignedInCloudCohortChatContent(
         )
     }
 
-    // Attach File / Study Link Dialog
+    // Attach Study Link Dialog
     if (showAttachLinkDialog) {
         var titleInput by remember { mutableStateOf("") }
         var urlInput by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAttachLinkDialog = false },
-            title = { Text("مشاركة ملف PDF أو رابط ملخص 📎", fontWeight = FontWeight.Bold) },
+            title = { Text("مشاركة رابط دراسي 🔗", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = titleInput,
                         onValueChange = { titleInput = it },
-                        label = { Text("عنوان الملف أو الملخص") },
+                        label = { Text("عنوان الرابط أو الملخص") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -927,7 +1749,11 @@ private fun SignedInCloudCohortChatContent(
                     onClick = {
                         val url = urlInput.trim()
                         if (url.startsWith("http://") || url.startsWith("https://")) {
-                            pendingFileTitle = titleInput.trim().ifBlank { "ملف دراسي مشترك" }
+                            pendingRawAttachment = null
+                            pendingRawAttachmentType = null
+                            pendingImageBase64 = null
+                            pendingFileBase64 = null
+                            pendingFileTitle = titleInput.trim().ifBlank { "رابط دراسي مشترك" }
                             pendingFileUrl = url
                             showAttachLinkDialog = false
                         } else {
@@ -944,10 +1770,52 @@ private fun SignedInCloudCohortChatContent(
 }
 
 @Composable
+private fun VoiceWaveformBars(
+    seedKey: String,
+    progress: Float,
+    activeColor: Color,
+    inactiveColor: Color,
+    modifier: Modifier = Modifier,
+    barCount: Int = 22
+) {
+    val heights = remember(seedKey, barCount) {
+        val baseHash = abs(seedKey.hashCode().takeIf { it != Int.MIN_VALUE } ?: 1337)
+        List(barCount) { idx ->
+            val v = ((baseHash + idx * 37) % 100) / 100f
+            (0.26f + (v * 0.74f)).coerceIn(0.26f, 1f)
+        }
+    }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+    ) {
+        heights.forEachIndexed { idx, fraction ->
+            val threshold = (idx + 1).toFloat() / barCount.toFloat()
+            val filled = progress > 0f && progress >= threshold - (0.5f / barCount)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(fraction)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (filled) activeColor else inactiveColor)
+            )
+        }
+    }
+}
+
+@Composable
 private fun CloudChatMessageBubble(
     message: CloudCohortMessage,
     isMe: Boolean,
+    serverBaseUrl: String = "",
+    serverToken: String = "",
+    firebaseIdToken: String? = null,
     isPlayingAudio: Boolean = false,
+    isAudioLoading: Boolean = false,
+    audioProgress: Float = 0f,
+    audioElapsedSec: Int = 0,
+    isDownloadingFile: Boolean = false,
     onPlayAudio: () -> Unit = {},
     showReactionPicker: Boolean,
     onToggleReactionPicker: () -> Unit,
@@ -958,16 +1826,21 @@ private fun CloudChatMessageBubble(
     canDelete: Boolean = false,
     onOpenFile: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val timeText = remember(message.createdAt) {
         val date = message.createdAt?.toDate()
         if (date != null) SimpleDateFormat("hh:mm a", Locale("ar")).format(date) else "الآن"
     }
-    val decodedBitmap = remember(message.attachmentPreviewBase64) {
-        message.attachmentPreviewBase64?.let { b64 ->
-            runCatching {
-                val bytes = Base64.decode(b64, Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            }.getOrNull()
+    val decodedBitmap = remember(message.attachmentPreviewBase64, message.attachmentType) {
+        if (message.attachmentType == "AUDIO" || message.attachmentType == "FILE") {
+            null
+        } else {
+            message.attachmentPreviewBase64?.let { b64 ->
+                runCatching {
+                    val bytes = Base64.decode(b64, Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
         }
     }
 
@@ -1028,7 +1901,7 @@ private fun CloudChatMessageBubble(
                         Text(
                             text = "↩️ ${message.replyToPreview}",
                             fontSize = 11.sp,
-                            color = if (isMe) Color(0xFFE0E7FF) else Color(0xFF475569),
+                            color = if (isMe) Color.White else Color(0xFF475569),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -1036,20 +1909,101 @@ private fun CloudChatMessageBubble(
                     }
                 }
 
-                if (decodedBitmap != null) {
+                // 1. IMAGE attachment (uncompressed server URL via Coil OR legacy Base64 fallback)
+                if (message.attachmentType == "IMAGE" && !message.attachmentUrl.isNullOrBlank()) {
+                    val imgReq = remember(message.attachmentUrl, serverToken, firebaseIdToken) {
+                        ImageRequest.Builder(context)
+                            .data(message.attachmentUrl)
+                            .crossfade(true)
+                            .apply {
+                                val base = serverBaseUrl.trim().trimEnd('/')
+                                if (base.isNotBlank() && message.attachmentUrl.startsWith(base)) {
+                                    if (serverToken.isNotBlank() && !message.attachmentUrl.contains("token=")) {
+                                        addHeader("X-Token", serverToken)
+                                    } else if (serverToken.isBlank() && !firebaseIdToken.isNullOrBlank()) {
+                                        addHeader("Authorization", "Bearer $firebaseIdToken")
+                                    }
+                                }
+                            }
+                            .build()
+                    }
+                    AsyncImage(
+                        model = imgReq,
+                        contentDescription = message.attachmentName ?: "صورة مرفقة",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 140.dp, max = 240.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onOpenFile() }
+                    )
+                } else if (decodedBitmap != null) {
                     Image(
                         bitmap = decodedBitmap.asImageBitmap(),
                         contentDescription = "صورة مرفقة",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 210.dp)
+                            .heightIn(max = 220.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { onOpenFile() }
                     )
                 }
 
-                if (!message.attachmentUrl.isNullOrBlank()) {
+                // 2. FILE attachment (up to 500MB on ServerStorageClient or legacy Base64)
+                if (message.attachmentType == "FILE") {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isMe) Color.White.copy(alpha = 0.18f) else Color(0xFFE0E7FF),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenFile() }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (isDownloadingFile) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    color = if (isMe) Color.White else Color(0xFF4F46E5),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.InsertDriveFile,
+                                    contentDescription = "فتح الملف",
+                                    tint = if (isMe) Color.White else Color(0xFF4F46E5),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = message.attachmentName ?: "ملف مشترك",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isMe) Color.White else Color(0xFF1E1B4B),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (isDownloadingFile) "جاري التنزيل..." else "اضغط للفتح أو التنزيل",
+                                    fontSize = 10.5.sp,
+                                    color = if (isMe) Color.White.copy(alpha = 0.8f) else Color(0xFF4338CA)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 3. LINK attachment (external URLs)
+                if (
+                    !message.attachmentUrl.isNullOrBlank() &&
+                    message.attachmentType != "IMAGE" &&
+                    message.attachmentType != "FILE" &&
+                    message.attachmentType != "AUDIO"
+                ) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = if (isMe) Color.White.copy(alpha = 0.18f) else Color(0xFFE0E7FF),
@@ -1063,13 +2017,13 @@ private fun CloudChatMessageBubble(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                Icons.Default.AttachFile,
-                                contentDescription = "فتح المرفق",
+                                Icons.Default.Link,
+                                contentDescription = "فتح الرابط",
                                 tint = if (isMe) Color.White else Color(0xFF4F46E5),
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = message.attachmentName ?: "افتح الملف / الرابط المشترك",
+                                text = message.attachmentName ?: "افتح الرابط المشترك",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isMe) Color.White else Color(0xFF1E1B4B),
@@ -1080,62 +2034,61 @@ private fun CloudChatMessageBubble(
                     }
                 }
 
-                if (message.attachmentType == "FILE" && !message.attachmentName.isNullOrBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isMe) Color.White.copy(alpha = 0.18f) else Color(0xFFE0E7FF),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenFile() }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.AttachFile,
-                                contentDescription = "فتح الملف",
-                                tint = if (isMe) Color.White else Color(0xFF4F46E5),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = message.attachmentName ?: "ملف",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isMe) Color.White else Color(0xFF1E1B4B),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
+                // 4. WhatsApp-style AUDIO voice message player
                 if (message.attachmentType == "AUDIO") {
+                    val totalSec = message.audioDurationSec.coerceAtLeast(1)
+                    val shownSec = if (isPlayingAudio || audioProgress > 0f) audioElapsedSec else totalSec
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (isMe) Color.White.copy(alpha = 0.18f) else Color(0xFFEEF2FF))
                             .clickable { onPlayAudio() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                             .testTag("cloud_chat_audio")
                     ) {
-                        Icon(
-                            imageVector = if (isPlayingAudio) Icons.Default.Stop else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlayingAudio) "إيقاف التسجيل" else "تشغيل التسجيل",
-                            tint = if (isMe) Color.White else Color(0xFF4F46E5),
-                            modifier = Modifier.size(20.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(if (isMe) Color.White else Color(0xFF4F46E5)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isAudioLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    color = if (isMe) Color(0xFF4F46E5) else Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (isPlayingAudio) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (isPlayingAudio) "إيقاف مؤقت" else "تشغيل التسجيل",
+                                    tint = if (isMe) Color(0xFF4F46E5) else Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        VoiceWaveformBars(
+                            seedKey = message.id.ifBlank { "${message.senderUid}_${message.audioDurationSec}" },
+                            progress = audioProgress,
+                            activeColor = if (isMe) Color.White else Color(0xFF4F46E5),
+                            inactiveColor = if (isMe) Color.White.copy(alpha = 0.42f) else Color(0xFFA5B4FC),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(22.dp)
                         )
                         Text(
-                            text = "تسجيل صوتي · ${message.audioDurationSec.coerceAtLeast(1)} ث",
-                            fontSize = 12.sp,
+                            text = formatVoiceClock(shownSec),
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isMe) Color.White else Color(0xFF4F46E5)
+                            color = if (isMe) Color.White else Color(0xFF312E81)
                         )
                     }
                 }
+
                 if (message.text.isNotBlank()) {
                     Text(
                         text = message.text,
@@ -1202,4 +2155,3 @@ private fun CloudChatMessageBubble(
         }
     }
 }
-

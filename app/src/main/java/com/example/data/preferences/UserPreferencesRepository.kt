@@ -139,7 +139,10 @@ data class UserSettings(
     val cohortId: String = "eg_high_school_3",
     val planSummary: String = "",
     val studySubjectsCsv: String = "",
-    val selectedCurriculumScope: String = "المنهج كامل"
+    val selectedCurriculumScope: String = "المنهج كامل",
+    val serverBaseUrl: String = com.example.BuildConfig.SERVER_BASE_URL,
+    val serverToken: String = com.example.BuildConfig.SERVER_TOKEN,
+    val serverStorageEnabled: Boolean = com.example.BuildConfig.SERVER_STORAGE_ENABLED
 ) {
     val lastReadSurahName: String get() = quranBookmarkSurahName
     val lastReadAyahNumber: Int get() = quranBookmarkAyah
@@ -264,6 +267,9 @@ class UserPreferencesRepository(private val context: Context) {
         val KEY_SELECTED_CURRICULUM_SCOPE = stringPreferencesKey("selected_curriculum_scope")
         val KEY_PHONE_NUMBER = stringPreferencesKey("phone_number")
         val KEY_PHOTO_URL = stringPreferencesKey("photo_url")
+        val KEY_SERVER_BASE_URL = stringPreferencesKey("server_base_url")
+        val KEY_SERVER_TOKEN = stringPreferencesKey("server_token")
+        val KEY_SERVER_STORAGE_ENABLED = booleanPreferencesKey("server_storage_enabled")
     }
 
     val userSettingsFlow: Flow<UserSettings> = context.dataStore.data
@@ -393,7 +399,13 @@ class UserPreferencesRepository(private val context: Context) {
                 cohortId = prefs[KEY_COHORT_ID] ?: "eg_high_school_3",
                 planSummary = prefs[KEY_PLAN_SUMMARY] ?: "",
                 studySubjectsCsv = prefs[KEY_STUDY_SUBJECTS_CSV] ?: "",
-                selectedCurriculumScope = prefs[KEY_SELECTED_CURRICULUM_SCOPE] ?: "المنهج كامل"
+                selectedCurriculumScope = prefs[KEY_SELECTED_CURRICULUM_SCOPE] ?: "المنهج كامل",
+                serverBaseUrl = prefs[KEY_SERVER_BASE_URL]?.takeIf { it.isNotBlank() }
+                    ?: com.example.BuildConfig.SERVER_BASE_URL,
+                serverToken = prefs[KEY_SERVER_TOKEN]?.takeIf { it.isNotBlank() }
+                    ?: com.example.BuildConfig.SERVER_TOKEN,
+                serverStorageEnabled = prefs[KEY_SERVER_STORAGE_ENABLED]
+                    ?: com.example.BuildConfig.SERVER_STORAGE_ENABLED
             )
         }
 
@@ -942,6 +954,66 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateUserGmail(gmail: String) {
         context.dataStore.edit { prefs ->
             prefs[KEY_USER_GMAIL] = gmail.trim()
+        }
+    }
+
+    suspend fun updateServerBaseUrl(baseUrl: String) {
+        context.dataStore.edit { prefs ->
+            val trimmed = baseUrl.trim()
+            if (trimmed.isBlank()) prefs.remove(KEY_SERVER_BASE_URL) else prefs[KEY_SERVER_BASE_URL] = trimmed
+        }
+    }
+
+    suspend fun updateServerToken(token: String) {
+        context.dataStore.edit { prefs ->
+            val trimmed = token.trim()
+            if (trimmed.isBlank()) prefs.remove(KEY_SERVER_TOKEN) else prefs[KEY_SERVER_TOKEN] = trimmed
+        }
+    }
+
+    suspend fun updateServerStorageEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_SERVER_STORAGE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateServerStorageConfig(
+        baseUrl: String,
+        token: String,
+        enabled: Boolean = com.example.BuildConfig.SERVER_STORAGE_ENABLED
+    ) {
+        context.dataStore.edit { prefs ->
+            val cleanUrl = baseUrl.trim()
+            val cleanToken = token.trim()
+            if (cleanUrl.isBlank()) prefs.remove(KEY_SERVER_BASE_URL) else prefs[KEY_SERVER_BASE_URL] = cleanUrl
+            if (cleanToken.isBlank()) prefs.remove(KEY_SERVER_TOKEN) else prefs[KEY_SERVER_TOKEN] = cleanToken
+            prefs[KEY_SERVER_STORAGE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun clearAccountSessionOnSignOut() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(KEY_USER_NAME)
+            prefs.remove(KEY_PHONE_NUMBER)
+            prefs.remove(KEY_PHOTO_URL)
+            prefs.remove(KEY_WHATSAPP_NUMBER)
+            prefs.remove(KEY_TELEGRAM_NUMBER)
+            prefs.remove(KEY_IS_TELEGRAM_LINKED)
+            prefs.remove(KEY_TELEGRAM_CHAT_ID)
+            prefs.remove(KEY_STUDENT_PASSWORD)
+            prefs.remove(KEY_USER_GMAIL)
+            prefs.remove(KEY_SAVED_LOGIN_PHONE)
+            prefs.remove(KEY_SAVED_LOGIN_PIN)
+            prefs.remove(KEY_IS_ONBOARDING_COMPLETED)
+            prefs.remove(KEY_IS_SETUP_COMPLETED)
+            prefs.remove(KEY_COHORT_ID)
+            prefs.remove(KEY_PLAN_SUMMARY)
+            prefs.remove(KEY_STUDY_SUBJECTS_CSV)
+            prefs.remove(KEY_FIREBASE_LAST_UPDATE)
+            prefs.remove(KEY_STUDENT_POINTS)
+            prefs.remove(KEY_PLAYER_LEVEL)
+            prefs.remove(KEY_PLAYER_XP)
+            prefs.remove(KEY_PLAYER_RANK)
         }
     }
 }

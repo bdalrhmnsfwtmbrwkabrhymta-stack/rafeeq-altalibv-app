@@ -113,6 +113,7 @@ data class CloudCohortMessage(
     val senderName: String = "",
     val senderInitial: String = "ط",
     val text: String = "",
+    val replyToId: String? = null,
     val replyToPreview: String? = null,
     val attachmentType: String = "NONE",
     val attachmentName: String? = null,

@@ -299,13 +299,22 @@ fun DofaatiHubScreen(
     }
 
     val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
+    val cloudMembers by viewModel.cloudMembers.collectAsStateWithLifecycle()
     LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
         viewModel.watchPendingRequests(activeBatch?.id)
         viewModel.watchBatchImage(activeBatch?.id)
+        viewModel.watchCloudMembers(activeBatch?.id)
     }
     val restoreError by viewModel.restoreError.collectAsStateWithLifecycle()
     val pendingRequestList by viewModel.pendingRequestList.collectAsStateWithLifecycle()
     val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
+    val liveMembersCount = remember(cloudMembers, activeBatch) {
+        when {
+            cloudMembers.isNotEmpty() -> cloudMembers.size
+            activeBatch != null -> activeBatch.studentsCount.coerceAtLeast(1)
+            else -> 0
+        }
+    }
 
     // العدد من السيرفر أولًا (ده اللي بيشوفه المشرف فورًا)، والنسخة المحلية احتياطي.
     val activeJoinRequestsCount = remember(joinRequests, activeBatch, cloudPendingRequests) {
@@ -335,6 +344,15 @@ fun DofaatiHubScreen(
                         onQueryChange = { hubQuery = it },
                         onNavigateBackToApp = onNavigateBackToApp
                     )
+                }
+                if (pendingRequestList.isNotEmpty()) {
+                    item {
+                        PendingJoinRequestsNoticeCard(
+                            requests = pendingRequestList,
+                            onApprove = { uid -> viewModel.decideCloudRequest(uid, approve = true) },
+                            onReject = { uid -> viewModel.decideCloudRequest(uid, approve = false) }
+                        )
+                    }
                 }
                 item {
                     Row(
@@ -373,6 +391,7 @@ fun DofaatiHubScreen(
                             batch = activeBatch,
                             imageBase64 = batchImage,
                             allBatches = batches,
+                            liveMembersCount = liveMembersCount,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
                             onSwitchBatch = { nextId -> viewModel.selectBatch(nextId) },
                             onDelete = { showDeleteBatchDialog = true }
@@ -428,15 +447,6 @@ fun DofaatiHubScreen(
                                 )
                             }
                         }
-                    }
-                }
-                item {
-                    if (pendingRequestList.isNotEmpty()) {
-                        PendingJoinRequestsNoticeCard(
-                            requests = pendingRequestList,
-                            onApprove = { uid -> viewModel.decideCloudRequest(uid, approve = true) },
-                            onReject = { uid -> viewModel.decideCloudRequest(uid, approve = false) }
-                        )
                     }
                 }
                 if (restoreError != null) {
@@ -539,6 +549,15 @@ fun DofaatiHubScreen(
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 item { DofaatiHubTopHeader(onNavigateBackToApp = onNavigateBackToApp) }
+                if (pendingRequestList.isNotEmpty()) {
+                    item {
+                        PendingJoinRequestsNoticeCard(
+                            requests = pendingRequestList,
+                            onApprove = { uid -> viewModel.decideCloudRequest(uid, approve = true) },
+                            onReject = { uid -> viewModel.decideCloudRequest(uid, approve = false) }
+                        )
+                    }
+                }
                 item {
                     QuickBatchActionsRow(
                         onCreateBatch = { viewModel.navigateTo(DofaatiRoute.CREATE_BATCH) },
@@ -551,6 +570,7 @@ fun DofaatiHubScreen(
                             batch = activeBatch,
                             imageBase64 = batchImage,
                             allBatches = batches,
+                            liveMembersCount = liveMembersCount,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
                             onSwitchBatch = { viewModel.selectBatch(it) },
                             onDelete = { showDeleteBatchDialog = true }
@@ -1142,6 +1162,7 @@ fun BatchDashboardCard(
     batch: DofaatiBatch,
     allBatches: List<DofaatiBatch>,
     imageBase64: String = "",
+    liveMembersCount: Int = batch.studentsCount,
     onOpenChat: () -> Unit,
     onSwitchBatch: (String) -> Unit,
     onDelete: () -> Unit = {}
@@ -1215,7 +1236,7 @@ fun BatchDashboardCard(
                             color = Color(0xFF1F262C)
                         )
                         Text(
-                            text = "${batch.studentsCount} عضو · ${batch.subjects.size} مادة",
+                            text = "$liveMembersCount عضو · ${batch.subjects.size} مادة",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.5.sp,

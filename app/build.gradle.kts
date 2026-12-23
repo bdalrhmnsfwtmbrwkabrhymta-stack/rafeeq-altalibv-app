@@ -28,6 +28,19 @@ android {
     val ciSmoke = (project.findProperty("ciSmoke") as String?)?.toBoolean() ?: false
     buildConfigField("boolean", "CI_SMOKE", ciSmoke.toString())
 
+    val serverStorageEnabled = (project.findProperty("serverStorageEnabled") as String?)?.toBoolean()
+      ?: System.getenv("MUTAALIM_SERVER_STORAGE_ENABLED")?.toBoolean()
+      ?: true
+    val serverBaseUrl = ((project.findProperty("serverBaseUrl") as String?)
+      ?: System.getenv("MUTAALIM_SERVER_BASE_URL")
+      ?: "https://2009.tail8bfb3b.ts.net").replace("\\", "\\\\").replace("\"", "\\\"")
+    val serverToken = ((project.findProperty("serverToken") as String?)
+      ?: System.getenv("MUTAALIM_SERVER_TOKEN")
+      ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
+    buildConfigField("boolean", "SERVER_STORAGE_ENABLED", serverStorageEnabled.toString())
+    buildConfigField("String", "SERVER_BASE_URL", "\"$serverBaseUrl\"")
+    buildConfigField("String", "SERVER_TOKEN", "\"$serverToken\"")
+
     ndk {
       // إثبات الجسر فقط: محاكي الـCI على x86_64، ومكتبة زاجِل بتتبني للاتنين.
       abiFilters += listOf("arm64-v8a", "x86_64")

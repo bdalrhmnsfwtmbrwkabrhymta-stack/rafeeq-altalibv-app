@@ -392,12 +392,13 @@ class DofaatiCohortFirestoreRepository(
     }
 
     /**
-     * Send a message (with optional reply quote, compressed image thumbnail, or file/link metadata).
+     * Send a message (with optional reply target & quote, image, audio, or file/link metadata).
      */
     suspend fun sendMessage(
         rawCohortId: String,
         senderName: String,
         text: String,
+        replyToId: String? = null,
         replyToPreview: String? = null,
         attachmentType: String = "NONE",
         attachmentName: String? = null,
@@ -428,12 +429,14 @@ class DofaatiCohortFirestoreRepository(
                 .collection("messages").document()
             docPath = docRef.path
 
+            val cleanReplyToId = replyToId?.trim()?.take(128)?.ifBlank { null }
             val payload = mutableMapOf<String, Any?>(
                 "cohortId" to cohortId,
                 "senderUid" to uid,
                 "senderName" to cleanSender,
                 "senderInitial" to initial,
                 "text" to cleanText,
+                "replyToId" to cleanReplyToId,
                 "replyToPreview" to replyToPreview?.trim()?.take(200)?.ifBlank { null },
                 "attachmentType" to validType,
                 "attachmentName" to attachmentName?.trim()?.take(140)?.ifBlank { null },
@@ -447,13 +450,110 @@ class DofaatiCohortFirestoreRepository(
                 "updatedAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null }
 
-            @Suppress("UNCHECKED_CAST")
-            docRef.set(payload as Map<String, Any>).await()
+            try {
+                @Suppress("UNCHECKED_CAST")
+                docRef.set(payload as Map<String, Any>).await()
+            } catch (e: FirebaseFirestoreException) {
+                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && cleanReplyToId != null) {
+                    val fallbackPayload = payload.toMutableMap().apply { remove("replyToId") }
+                    @Suppress("UNCHECKED_CAST")
+                    docRef.set(fallbackPayload as Map<String, Any>).await()
+                } else {
+                    throw e
+                }
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * قبول طلب انضمام على السيرفر: يحدّث حالة الطلب إلى APPROVED ويكتب العضوية
+     * في cohorts/{cohortId}/members/{requestUid} فورًا مع إعادة المحاولة.
+     */
+    suspend fun approveJoinRequest(
+        cohortId: String,
+        requestUid: String,
+        requesterName: String = ""
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني.")
+        )
+        val safeCohortId = sanitizeCohortId(cohortId)
+        val safeRequestUid = requestUid.trim()
+        if (safeCohortId.isBlank() || safeRequestUid.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("بيانات طلب الانضمام غير مكتملة."))
+        }
+        val path = "cohorts/$safeCohortId/requests/$safeRequestUid"
+        try {
+            val uid = requireUid()
+            val cohortRef = fs.collection("cohorts").document(safeCohortId)
+            val requestRef = cohortRef.collection("requests").document(safeRequestUid)
+            val reqSnap = runCatching { requestRef.get().await() }.getOrNull()
+            val resolvedName = requesterName.trim()
+                .ifBlank { reqSnap?.getString("displayName")?.trim().orEmpty() }
+                .ifBlank { "طالب" }
+                .take(80)
+            val resolvedGrade = reqSnap?.getString("gradeYear")?.trim()
+                ?.takeIf { it.isNotBlank() }?.take(80)
+                ?: "الصف الثالث الثانوي"
+
+            if (reqSnap?.exists() == true) {
+                requestRef.update(
+                    mapOf(
+                        "status" to "APPROVED",
+                        "decidedBy" to uid,
+                        "decidedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+
+            val memberRef = cohortRef.collection("members").document(safeRequestUid)
+            var memberError: Exception? = null
+            var memberWritten = false
+            for (attempt in 1..3) {
+                try {
+                    memberRef.set(
+                        mapOf(
+                            "userId" to safeRequestUid,
+                            "cohortId" to safeCohortId,
+                            "displayName" to resolvedName,
+                            "gradeYear" to resolvedGrade,
+                            "role" to "STUDENT",
+                            "joinedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                    memberWritten = true
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    memberError = e
+                    android.util.Log.w(
+                        "Dofaati",
+                        "approveJoinRequest member write retry cohort=$safeCohortId uid=$safeRequestUid attempt=$attempt/3 err=${e.message}"
+                    )
+                    if (attempt < 3) kotlinx.coroutines.delay(250L * attempt)
+                }
+            }
+            if (!memberWritten) {
+                val err = memberError ?: IllegalStateException("تعذّر تسجيل عضوية الطالب على السيرفر")
+                handleFirestoreError(err, OperationType.WRITE, memberRef.path)
+                return@withContext Result.failure(err)
+            }
+            runCatching {
+                fs.collection("batch_index").document(safeCohortId)
+                    .update("studentsCount", FieldValue.increment(1)).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
             Result.failure(e)
         }
     }

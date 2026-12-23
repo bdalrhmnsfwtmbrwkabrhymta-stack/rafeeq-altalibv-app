@@ -64,9 +64,14 @@ data class PrayerScheduleItem(
     val isNext: Boolean = false
 )
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
-    val db = AppDatabase.getInstance(application)
+    val db: AppDatabase
+        get() = AppDatabase.getInstance(getApplication(), com.example.domain.firebase.FirebaseSessionManager.currentUidOrAuthUid())
+    private fun dbForUid(uid: String?): AppDatabase = AppDatabase.getInstance(getApplication(), uid)
+    private val activeUidFlow = com.example.domain.firebase.FirebaseSessionManager.activeUidFlow
+
     val prefsRepo = UserPreferencesRepository(application)
     val soundManager = SoundEffectsManager.getInstance(application)
     val aiRepository = GeminiAiRepository()
@@ -78,77 +83,77 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val userSettings: StateFlow<UserSettings> = prefsRepo.userSettingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserSettings())
 
-    // Database Flows
-    val tasks: StateFlow<List<TaskEntity>> = db.taskDao().getAllActiveTasks()
+    // UID-scoped Database Flows
+    val tasks: StateFlow<List<TaskEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).taskDao().getAllActiveTasks() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val archivedTasks: StateFlow<List<TaskEntity>> = db.taskDao().getArchivedTasks()
+    val archivedTasks: StateFlow<List<TaskEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).taskDao().getArchivedTasks() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val subjects: StateFlow<List<SubjectEntity>> = db.subjectDao().getAllSubjects()
+    val subjects: StateFlow<List<SubjectEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).subjectDao().getAllSubjects() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val schedulePlans: StateFlow<List<SchedulePlanEntity>> = db.scheduleDao().getAllPlans()
+    val schedulePlans: StateFlow<List<SchedulePlanEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).scheduleDao().getAllPlans() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val scheduleSessions: StateFlow<List<ScheduleSessionEntity>> = db.scheduleDao().getAllSessions()
+    val scheduleSessions: StateFlow<List<ScheduleSessionEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).scheduleDao().getAllSessions() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val examCountdowns: StateFlow<List<ExamCountdownEntity>> = db.scheduleDao().getAllExams()
+    val examCountdowns: StateFlow<List<ExamCountdownEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).scheduleDao().getAllExams() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val notes: StateFlow<List<NoteEntity>> = db.noteDao().getAllNotes()
+    val notes: StateFlow<List<NoteEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).noteDao().getAllNotes() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val habits: StateFlow<List<HabitEntity>> = db.habitDao().getAllHabits()
+    val habits: StateFlow<List<HabitEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).habitDao().getAllHabits() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val flashcardDecks: StateFlow<List<FlashcardDeckEntity>> = db.flashcardDao().getAllDecks()
+    val flashcardDecks: StateFlow<List<FlashcardDeckEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).flashcardDao().getAllDecks() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val dictionaryWords: StateFlow<List<DictionaryWordEntity>> = db.dictionaryDao().getAllWords()
+    val dictionaryWords: StateFlow<List<DictionaryWordEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).dictionaryDao().getAllWords() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val favoriteWords: StateFlow<List<DictionaryWordEntity>> = db.dictionaryDao().getFavoriteWords()
+    val favoriteWords: StateFlow<List<DictionaryWordEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).dictionaryDao().getFavoriteWords() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val documents: StateFlow<List<DocumentEntity>> = db.documentDao().getAllDocuments()
+    val documents: StateFlow<List<DocumentEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).documentDao().getAllDocuments() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val clipboardHistory: StateFlow<List<ClipboardHistoryEntity>> = db.clipboardDao().getAllClipboards()
+    val clipboardHistory: StateFlow<List<ClipboardHistoryEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).clipboardDao().getAllClipboards() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val voiceNotes: StateFlow<List<VoiceNoteEntity>> = db.voiceNoteDao().getAllVoiceNotes()
+    val voiceNotes: StateFlow<List<VoiceNoteEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).voiceNoteDao().getAllVoiceNotes() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val ideaVault: StateFlow<List<IdeaVaultEntity>> = db.ideaVaultDao().getAllIdeas()
+    val ideaVault: StateFlow<List<IdeaVaultEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).ideaVaultDao().getAllIdeas() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val ideas: StateFlow<List<IdeaVaultEntity>> = ideaVault
 
-    val pomodoroLogs: StateFlow<List<PomodoroLogEntity>> = db.pomodoroDao().getAllLogs()
+    val pomodoroLogs: StateFlow<List<PomodoroLogEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).pomodoroDao().getAllLogs() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val pomodoroPresets: StateFlow<List<PomodoroPresetEntity>> = db.pomodoroDao().getAllPresets()
+    val pomodoroPresets: StateFlow<List<PomodoroPresetEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).pomodoroDao().getAllPresets() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Gamification Flows
-    val quests: StateFlow<List<QuestEntity>> = db.questDao().getAllQuests()
+    val quests: StateFlow<List<QuestEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).questDao().getAllQuests() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val activeQuests: StateFlow<List<QuestEntity>> = db.questDao().getActiveQuests()
+    val activeQuests: StateFlow<List<QuestEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).questDao().getActiveQuests() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val completedQuests: StateFlow<List<QuestEntity>> = db.questDao().getCompletedQuests()
+    val completedQuests: StateFlow<List<QuestEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).questDao().getCompletedQuests() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val levelHistory: StateFlow<List<LevelHistoryEntity>> = db.levelHistoryDao().getAllLevelHistory()
+    val levelHistory: StateFlow<List<LevelHistoryEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).levelHistoryDao().getAllLevelHistory() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val systemLogs: StateFlow<List<SystemLogEntity>> = db.systemLogDao().getAllSystemLogs()
+    val systemLogs: StateFlow<List<SystemLogEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).systemLogDao().getAllSystemLogs() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val userCollections: StateFlow<List<UserCollectionEntity>> = db.userCollectionDao().getAllCollections()
+    val userCollections: StateFlow<List<UserCollectionEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).userCollectionDao().getAllCollections() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Security & App UI States
@@ -273,12 +278,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Flashcards Extra
     val weakFlashcards = MutableStateFlow<List<FlashcardEntity>>(emptyList())
-    val getAllCardsFlow: Flow<List<FlashcardEntity>> = db.flashcardDao().getAllCardsFlow()
-    val getDueCardsFlow: Flow<List<FlashcardEntity>> = db.flashcardDao().getDueCardsFlow()
-    fun getAllCardsFlow(): Flow<List<FlashcardEntity>> = db.flashcardDao().getAllCardsFlow()
-    fun getDueCardsFlow(timestamp: Long = System.currentTimeMillis()): Flow<List<FlashcardEntity>> = db.flashcardDao().getDueCardsFlow(timestamp)
-    fun getDueCardsForDeck(deckId: Long, nowMillis: Long = System.currentTimeMillis()): Flow<List<FlashcardEntity>> = db.flashcardDao().getDueCardsForDeck(deckId, nowMillis)
-    fun getCardsForDeckFlow(deckId: Long): Flow<List<FlashcardEntity>> = db.flashcardDao().getCardsForDeckFlow(deckId)
+    val getAllCardsFlow: Flow<List<FlashcardEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).flashcardDao().getAllCardsFlow() }
+    val getDueCardsFlow: Flow<List<FlashcardEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).flashcardDao().getDueCardsFlow() }
+    fun getAllCardsFlow(): Flow<List<FlashcardEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).flashcardDao().getAllCardsFlow() }
+    fun getDueCardsFlow(timestamp: Long = System.currentTimeMillis()): Flow<List<FlashcardEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).flashcardDao().getDueCardsFlow(timestamp) }
+    fun getDueCardsForDeck(deckId: Long, nowMillis: Long = System.currentTimeMillis()): Flow<List<FlashcardEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).flashcardDao().getDueCardsForDeck(deckId, nowMillis) }
+    fun getCardsForDeckFlow(deckId: Long): Flow<List<FlashcardEntity>> = activeUidFlow.flatMapLatest { uid -> dbForUid(uid).flashcardDao().getCardsForDeckFlow(deckId) }
 
     // Quran State
     val allSurahs = MutableStateFlow<List<SurahDetail>>(emptyList())
@@ -2589,10 +2594,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             res.onSuccess { profile ->
                 isGuestMode.value = false
+                com.example.domain.firebase.FirebaseSessionManager.notifyUserSignedIn(getApplication(), profile.uid)
                 firebaseUser.value = firebaseAuthRepo.currentFirebaseUserOrNull()
+                val sameReturningUser = userSettings.value.isOnboardingCompleted &&
+                    !profile.email.isNullOrBlank() &&
+                    userSettings.value.userGmail.equals(profile.email, ignoreCase = true)
                 resolveAuthenticatedUserCloudAccount(
                     profile = profile,
-                    allowOfflineReturningPass = true,
+                    allowOfflineReturningPass = sameReturningUser,
                     defaultAuthProvider = "EMAIL_PASSWORD"
                 )
                 isAuthLoading.value = false
@@ -3230,14 +3239,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    suspend fun signOutFirebaseSuspend(activityContext: Context = getApplication()) {
+        isAuthLoading.value = false
+        authErrorMessage.value = null
+        isGuestMode.value = false
+        firestoreSyncState.value = FirestoreSyncUiState()
+        aiChatMessages.value = emptyList()
+        fahimMessages.value = emptyList()
+        generatedStudyPlan.value = null
+        firebaseAuthRepo.signOutSuspend(activityContext)
+        runCatching { prefsRepo.clearAccountSessionOnSignOut() }
+        firebaseUser.value = null
+        authAccountFlowState.value = AuthAccountFlowState.Unauthenticated
+    }
+
     fun signOutFirebase(activityContext: Context = getApplication()) {
         viewModelScope.launch {
-            isAuthLoading.value = false
-            authErrorMessage.value = null
-            isGuestMode.value = false
-            firebaseAuthRepo.signOutSuspend(activityContext)
-            firebaseUser.value = null
-            authAccountFlowState.value = AuthAccountFlowState.Unauthenticated
+            signOutFirebaseSuspend(activityContext)
         }
     }
 

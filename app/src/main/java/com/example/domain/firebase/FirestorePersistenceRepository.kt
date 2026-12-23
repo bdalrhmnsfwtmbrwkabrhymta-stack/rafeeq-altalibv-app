@@ -163,7 +163,8 @@ class FirestorePersistenceRepository(
         }
 
     /**
-     * Fetch the authenticated user's profile from /users/{uid}.
+     * Fetch the authenticated user's profile from /users/{uid} with a strict timeout
+     * so account switching never hangs on stalled Firestore streams.
      */
     suspend fun fetchStudentOnboardingProfile(): Result<StudentCloudProfile?> =
         withContext(Dispatchers.IO) {
@@ -173,9 +174,23 @@ class FirestorePersistenceRepository(
             var docPath = "users/unauthenticated"
             try {
                 val uid = requireAuthenticatedUid()
+                runCatching { fs.enableNetwork() }
                 val docRef = fs.collection("users").document(uid)
                 docPath = docRef.path
-                val snap = docRef.get().await()
+
+                val serverSnap = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                    docRef.get(com.google.firebase.firestore.Source.SERVER).await()
+                }
+                val snap = serverSnap ?: kotlinx.coroutines.withTimeoutOrNull(1_500L) {
+                    runCatching {
+                        docRef.get(com.google.firebase.firestore.Source.CACHE).await()
+                    }.getOrNull()
+                }
+                if (snap == null) {
+                    return@withContext Result.failure(
+                        java.util.concurrent.TimeoutException("انتهت مهلة القراءة السريعة من السحابة.")
+                    )
+                }
                 val profile = if (snap.exists()) {
                     snap.toObject(
                         StudentCloudProfile::class.java,
@@ -533,7 +548,7 @@ class FirestorePersistenceRepository(
         if (userId.isBlank() || uid != userId) return null
         val path = "users/$uid/tasks"
         return try {
-            fs.collection("users").document(uid).collection("tasks")
+            val reg = fs.collection("users").document(uid).collection("tasks")
                 .limit(50)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
@@ -543,6 +558,7 @@ class FirestorePersistenceRepository(
                     val list = snapshot?.documents?.mapNotNull { it.data } ?: emptyList()
                     onTasksUpdated(list)
                 }
+            FirebaseSessionManager.registerListener(reg)
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.LIST, path)
             null

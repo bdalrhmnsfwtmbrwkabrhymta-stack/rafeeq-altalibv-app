@@ -75,7 +75,7 @@ enum class BatchAccessState { MEMBER, PENDING, NOT_MEMBER }
 class DofaatiViewModel(application: Application) : AndroidViewModel(application) {
 
     private val appContext: Context = application.applicationContext
-    private val localStore = DofaatiLocalStore(DofaatiDatabase.getInstance(appContext).dofaatiDao())
+    private val localStore = DofaatiLocalStore(appContext)
     private val prefsRepo = UserPreferencesRepository(appContext)
     val questionRepository = BulkQuestionGeneratorRepository(appContext)
 
@@ -96,6 +96,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     // دفعاتي المشتركة: نفس كوليكشن cohorts اللي الشات شغال عليه، والقواعد هي اللي بتحمي الوصول.
     val cloud: com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository =
         com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository(appContext)
+    val cohortRepo: com.example.domain.firebase.DofaatiCohortFirestoreRepository =
+        com.example.domain.firebase.DofaatiCohortFirestoreRepository(appContext)
 
     val cloudSignedIn: Boolean get() = cloud.isSignedIn
 
@@ -107,6 +109,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val _pendingRequestList = MutableStateFlow<List<com.hawas.study.dofaati.data.CloudJoinRequest>>(emptyList())
     val pendingRequestList: StateFlow<List<com.hawas.study.dofaati.data.CloudJoinRequest>> = _pendingRequestList.asStateFlow()
     private var pendingWatchJob: Job? = null
+    private var supervisedWatcherRootJob: Job? = null
 
     /**
      * بيراقب طلبات الدفعة على السيرفر طول ما الشاشة مفتوحة، عشان المشرف
@@ -122,6 +125,24 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     init {
         runCatching { purgeLegacyPendingCohorts() }
         runCatching { purgeIndexJoinCodesOnce() }
+        com.example.domain.firebase.FirebaseSessionManager.registerSignOutCleanup("DofaatiViewModel") {
+            onUserSignedOut()
+        }
+    }
+
+    fun onUserSignedOut() {
+        cancelAllCloudStreamJobs()
+        cloudWatchersStarted = false
+        restoredForUid = null
+        restoreInFlight = false
+        _pendingCloudRequests.value = 0
+        _pendingRequestList.value = emptyList()
+        _myRequestStatus.value = null
+        _cloudMembers.value = emptyList()
+        _batchImage.value = ""
+        _restoreError.value = null
+        _activeBatchId.value = null
+        _backStack.value = listOf(DofaatiRoute.HUB)
     }
 
     /**
@@ -140,16 +161,13 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             cloudWatchersStarted = true
             viewModelScope.launch(Dispatchers.IO) {
                 cancelAllCloudStreamJobs()
-                runCatching { localStore.wipeAllForAccountChange() }
                 purgeLegacyPendingCohorts()
                 withContext(Dispatchers.Main) {
                     _activeBatchId.value = null
-                    _statusBannerMessage.value =
-                        "اتغيّر الحساب — اتمسحت دفعات الحساب القديم من الجهاز"
                 }
                 android.util.Log.i(
                     "Dofaati",
-                    "account changed on device ($previousUid -> $uid): local dofaati wiped"
+                    "account changed on device ($previousUid -> $uid): switched to uid-scoped DB"
                 )
                 restoredForUid = null
                 watchSupervisedBatchRequests()
@@ -167,6 +185,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun cancelAllCloudStreamJobs() {
+        supervisedWatcherRootJob?.cancel()
+        supervisedWatcherRootJob = null
         pendingWatchJob?.cancel()
         pendingWatchJob = null
         myRequestJob?.cancel()
@@ -287,7 +307,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val seededBatches = mutableSetOf<String>()
 
     private fun watchSupervisedBatchRequests() {
-        viewModelScope.launch {
+        supervisedWatcherRootJob?.cancel()
+        supervisedWatcherRootJob = viewModelScope.launch {
             batches.collect { list ->
                 val ids = list.map { it.id }.toSet()
                 supervisedRequestJobs.keys.toList().filter { it !in ids }.forEach { stale ->
@@ -467,7 +488,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             }
             cloud.observeMembers(batchId)
                 .catch { emit(emptyList()) }
-                .collect { _cloudMembers.value = it }
+                .collect { members ->
+                    _cloudMembers.value = members
+                    if (members.isNotEmpty()) {
+                        runCatching { localStore.updateBatchStudentsCount(batchId, members.size) }
+                    }
+                }
         }
     }
 
@@ -537,6 +563,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 requesterName = requesterName
             )
             withContext(Dispatchers.Main) {
+                if (res.isSuccess) {
+                    val remaining = _pendingRequestList.value.filterNot { it.userId == requesterUid }
+                    _pendingRequestList.value = remaining
+                    _pendingCloudRequests.value = remaining.size
+                }
                 setBanner(
                     if (res.isSuccess) {
                         if (approve) "تم قبول الطلب وإضافة العضو للدفعة." else "تم رفض الطلب."
@@ -1091,7 +1122,9 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         val sender = _currentUserName.value.ifBlank { "أنت" }
-        val replyPreview = _replyingToMessage.value?.text
+        val replyMsg = _replyingToMessage.value
+        val replyPreview = replyMsg?.text
+        val replyToId = replyMsg?.id
         val now = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date())
         val msg = DofaatiChatMessage(
             id = "msg_${System.currentTimeMillis()}",
@@ -1107,6 +1140,17 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         )
         viewModelScope.launch(Dispatchers.IO) {
             localStore.upsertChatMessage(msg)
+            if (cloud.isSignedIn) {
+                cohortRepo.sendMessage(
+                    rawCohortId = batch.id,
+                    senderName = sender,
+                    text = trimmed,
+                    replyToId = replyToId,
+                    replyToPreview = replyPreview
+                ).onFailure { err ->
+                    android.util.Log.w("Dofaati", "cohortRepo.sendMessage failed: ${err.message}")
+                }
+            }
         }
         _replyingToMessage.value = null
     }
@@ -1476,6 +1520,19 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             val batch = allBatches.value.firstOrNull { it.id == req.batchId }
             if (batch != null) {
                 localStore.updateBatchStudentsCount(batch.id, batch.studentsCount + 1)
+            }
+            val requestUid = requestId.removePrefix("req_cloud_").removePrefix("req_").trim()
+            if (cloud.isSignedIn && req.batchId.isNotBlank() && requestUid.isNotBlank()) {
+                cohortRepo.approveJoinRequest(
+                    cohortId = req.batchId,
+                    requestUid = requestUid,
+                    requesterName = req.studentName
+                ).onFailure { err ->
+                    android.util.Log.w(
+                        "Dofaati",
+                        "cohortRepo.approveJoinRequest failed cohort=${req.batchId} uid=$requestUid: ${err.message}"
+                    )
+                }
             }
         }
     }
@@ -1990,6 +2047,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     override fun onCleared() {
         super.onCleared()
+        com.example.domain.firebase.FirebaseSessionManager.unregisterSignOutCleanup("DofaatiViewModel")
+        cancelAllCloudStreamJobs()
         stopAudioPlayback()
         recorderAmplitudeJob?.cancel()
         quizTimerJob?.cancel()

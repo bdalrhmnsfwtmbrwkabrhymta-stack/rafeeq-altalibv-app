@@ -52,7 +52,6 @@ fun DofaatiJoinRequestsScreen(
     val requests by requestsFlow.collectAsStateWithLifecycle(initialValue = emptyList<CloudJoinRequest>())
 
     val pending = requests.filter { it.isPending }
-    val decided = requests.filter { !it.isPending }
 
     Column(
         modifier = Modifier
@@ -120,7 +119,7 @@ fun DofaatiJoinRequestsScreen(
         when {
             !signedIn -> Hint("طلبات الدفعات المشتركة محتاجة تسجيل دخول بحساب Google.")
             batchId.isBlank() -> Hint("اختار دفعة الأول.")
-            pending.isEmpty() && decided.isEmpty() -> Hint("مفيش طلبات انضمام لسه.")
+            pending.isEmpty() -> Hint("مفيش طلبات انضمام معلقة دلوقتي.")
             else -> {
                 LazyColumn(
                     modifier = Modifier
@@ -129,48 +128,38 @@ fun DofaatiJoinRequestsScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (pending.isNotEmpty()) {
-                        item {
-                            SectionLabel("مستني قرارك (${pending.size})")
-                        }
-                        items(pending, key = { it.userId }) { request ->
-                            RequestRow(
-                                request = request,
-                                onApprove = {
-                                    scope.launch {
-                                        val res = cloud.decideRequest(
-                                            batchId = batchId,
-                                            requesterUid = request.userId,
-                                            approve = true,
-                                            requesterName = request.displayName
-                                        )
-                                        message = if (res.isSuccess) {
-                                            "اتقبل «${request.displayName}» في الدفعة."
-                                        } else {
-                                            res.exceptionOrNull()?.message ?: "مش قادر أنفّذ القرار دلوقتي."
-                                        }
-                                    }
-                                },
-                                onReject = {
-                                    scope.launch {
-                                        val res = cloud.decideRequest(batchId, request.userId, approve = false)
-                                        message = if (res.isSuccess) {
-                                            "اترفض طلب «${request.displayName}»."
-                                        } else {
-                                            res.exceptionOrNull()?.message ?: "مش قادر أنفّذ القرار دلوقتي."
-                                        }
+                    item {
+                        SectionLabel("مستني قرارك (${pending.size})")
+                    }
+                    items(pending, key = { it.userId }) { request ->
+                        RequestRow(
+                            request = request,
+                            onApprove = {
+                                scope.launch {
+                                    val res = cloud.decideRequest(
+                                        batchId = batchId,
+                                        requesterUid = request.userId,
+                                        approve = true,
+                                        requesterName = request.displayName
+                                    )
+                                    message = if (res.isSuccess) {
+                                        "تم قبول «${request.displayName}» وإضافته للدفعة."
+                                    } else {
+                                        res.exceptionOrNull()?.message ?: "مش قادر أنفّذ القرار دلوقتي."
                                     }
                                 }
-                            )
-                        }
-                    }
-                    if (decided.isNotEmpty()) {
-                        item {
-                            SectionLabel("قرارات اتاخدت (${decided.size})")
-                        }
-                        items(decided, key = { it.userId }) { request ->
-                            RequestRow(request = request, onApprove = null, onReject = null)
-                        }
+                            },
+                            onReject = {
+                                scope.launch {
+                                    val res = cloud.decideRequest(batchId, request.userId, approve = false)
+                                    message = if (res.isSuccess) {
+                                        "اترفض طلب «${request.displayName}»."
+                                    } else {
+                                        res.exceptionOrNull()?.message ?: "مش قادر أنفّذ القرار دلوقتي."
+                                    }
+                                }
+                            }
+                        )
                     }
                 }
             }

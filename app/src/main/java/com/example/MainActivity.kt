@@ -690,14 +690,18 @@ fun MainAppContent(
                 (localCtx as? android.app.Activity)?.intent?.getBooleanExtra("walk_mode", false) ?: false
             }.getOrDefault(false)
         }
-        var showFirstLaunchLocationSheet by remember {
-            mutableStateOf(
-                !walkMode && runCatching { !com.example.domain.prayer.LocationPrayerManager.isLocationConfigured(localCtx) }
-                    .getOrDefault(false)
-            )
-        }
-        LaunchedEffect(showFirstLaunchLocationSheet) {
-            if (!showFirstLaunchLocationSheet) {
+        val shouldShowLocationSheetFromStore by remember(localCtx, walkMode) {
+            if (walkMode || runCatching { com.example.ui.dialogs.hasSavedCityLocation(localCtx) }.getOrDefault(false)) {
+                kotlinx.coroutines.flow.flowOf(false)
+            } else {
+                com.example.ui.dialogs.observeShouldShowLocationSheet(localCtx)
+            }
+        }.collectAsState(initial = null)
+        var locationSheetClosedInSession by remember { mutableStateOf(false) }
+        val showFirstLaunchLocationSheet =
+            !walkMode && !locationSheetClosedInSession && (shouldShowLocationSheetFromStore == true)
+        LaunchedEffect(shouldShowLocationSheetFromStore, locationSheetClosedInSession) {
+            if (shouldShowLocationSheetFromStore == false || locationSheetClosedInSession) {
                 runCatching {
                     com.example.domain.prayer.LocationPrayerManager.syncSavedLocationSilently(
                         localCtx,
@@ -712,10 +716,13 @@ fun MainAppContent(
             com.example.ui.dialogs.FirstLaunchLocationSheet(
                 currentCalculationMethod = userSettings.calculationMethod,
                 onLocationConfigured = {
-                    showFirstLaunchLocationSheet = false
+                    locationSheetClosedInSession = true
+                },
+                onDismiss = {
+                    locationSheetClosedInSession = true
                 }
             )
-        } else if (!walkMode) {
+        } else if (!walkMode && (shouldShowLocationSheetFromStore == false || locationSheetClosedInSession)) {
             PermissionOptimizationDialog()
         }
         // Safe hardware/gesture back handler: return to home before exiting
@@ -735,8 +742,11 @@ fun MainAppContent(
                             coroutineScope.launch { drawerState.close() }
                         },
                         onSignOut = {
-                            mainViewModel.signOutFirebase(rootContext)
-                            safeSetRoute("login")
+                            coroutineScope.launch {
+                                runCatching { drawerState.close() }
+                                mainViewModel.signOutFirebaseSuspend(rootContext)
+                                safeSetRoute("login")
+                            }
                         }
                     )
                 }

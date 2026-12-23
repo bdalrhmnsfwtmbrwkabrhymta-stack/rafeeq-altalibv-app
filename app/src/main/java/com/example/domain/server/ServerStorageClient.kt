@@ -1,0 +1,284 @@
+package com.example.domain.server
+
+import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.io.OutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.UUID
+
+/**
+ * عميل سيرفر متعلم (لابتوب المستخدم) — رفع وتنزيل الملفات بأصلها، من غير أي ضغط.
+ *
+ * مطابق لـ storage/API.md:
+ *   PUT  /f/<path>   بهيدر X-Token و Content-Length كامل والبايتات الخام (مش multipart)
+ *                    → {"ok":true,"path":"...","size":123,"sha256":"..."}
+ *   GET  /f/<path>?token=...   → الملف كـapplication/octet-stream
+ *
+ * الحدود الحقيقية على السيرفر: ٥٠٠ ميجا للملف، ومهلة سكون ١٢٠ ثانية
+ * (يعني ممنوع يتوقف الإرسال أكتر من دقيقتين — التحميل المتصل عادي).
+ *
+ * الاستخدام من الشات:
+ *   val client = ServerStorageClient(baseUrl, token)
+ *   val path = client.uploadFile(file, "audio/mp4", ServerStorageClient.suggestPath(cohortId, "voice", "m4a"))
+ *   val url  = client.downloadUrl(path)     // ده اللي يتحفظ في attachmentUrl
+ */
+class ServerStorageClient(
+    baseUrl: String,
+    private val token: String,
+    private val firebaseIdTokenProvider: (suspend () -> String?)? = null
+) {
+    private val root: String = baseUrl.trim().trimEnd('/')
+
+    /** رفع بايتات في الرام — للصور الصغيرة والرسايل الصوتية القصيرة. */
+    suspend fun upload(bytes: ByteArray, contentType: String, pathHint: String): String =
+        uploadStream(bytes.size.toLong(), contentType, pathHint) { output -> output.write(bytes) }
+
+    /** رفع ملف من القرص — للملفات الكبيرة والفيديو، من غير ما يتحمّل كله في الرام. */
+    suspend fun uploadFile(
+        file: File,
+        contentType: String,
+        pathHint: String,
+        onProgress: (uploadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): String {
+        require(file.exists() && file.length() > 0) { "الملف مش موجود أو فاضي" }
+        val total = file.length()
+        return uploadStream(total, contentType, pathHint) { output ->
+            file.inputStream().use { input ->
+                val buf = ByteArray(256 * 1024)
+                var sent = 0L
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    output.write(buf, 0, read)
+                    sent += read
+                    onProgress(sent, total)
+                }
+            }
+        }
+    }
+
+    /**
+     * رفع ملف أو صورة مباشرة من Uri بأصله كاملًا بدون أي ضغط وبدون تحميله في الرام (لحد ٥٠٠ ميجا).
+     */
+    suspend fun uploadUri(
+        context: Context,
+        uri: Uri,
+        contentType: String,
+        pathHint: String,
+        onProgress: (uploadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): String = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val exactLength = runCatching {
+            resolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                afd.length.takeIf { it > 0L }
+            }
+        }.getOrNull()
+
+        if (exactLength != null) {
+            if (exactLength > MAX_BYTES) {
+                throw ServerStorageException(413, "الملف أكبر من ٥٠٠ ميجا — قسّمه أو اضغطه")
+            }
+            return@withContext uploadStream(exactLength, contentType, pathHint) { output ->
+                val input = resolver.openInputStream(uri)
+                    ?: throw ServerStorageException(0, "مش قادر أقرا الملف من الجهاز")
+                input.use { stream ->
+                    val buf = ByteArray(256 * 1024)
+                    var sent = 0L
+                    while (true) {
+                        val read = stream.read(buf)
+                        if (read <= 0) break
+                        output.write(buf, 0, read)
+                        sent += read
+                        onProgress(sent, exactLength)
+                    }
+                }
+            }
+        }
+
+        // لو مزوّد الملفات ما رجّعش طول ثابت للـContent-Length، بننسخ البايتات الخام لملف مؤقت على القرص
+        val tempFile = File(context.cacheDir, "upload_staging_${UUID.randomUUID()}.tmp")
+        try {
+            val input = resolver.openInputStream(uri)
+                ?: throw ServerStorageException(0, "مش قادر أقرا الملف من الجهاز")
+            var copied = 0L
+            input.use { stream ->
+                tempFile.outputStream().use { out ->
+                    val buf = ByteArray(256 * 1024)
+                    while (true) {
+                        val read = stream.read(buf)
+                        if (read <= 0) break
+                        copied += read
+                        if (copied > MAX_BYTES) {
+                            throw ServerStorageException(413, "الملف أكبر من ٥٠٠ ميجا — قسّمه أو اضغطه")
+                        }
+                        out.write(buf, 0, read)
+                    }
+                }
+            }
+            if (copied <= 0L) throw ServerStorageException(0, "الملف فاضي")
+            uploadFile(tempFile, contentType, pathHint, onProgress)
+        } finally {
+            runCatching { tempFile.delete() }
+        }
+    }
+
+    /** الرابط اللي يتحفظ في الرسالة (attachmentUrl) — بيشتغل من غير هيدرز لما التوكن يكون موجود. */
+    fun downloadUrl(path: String): String {
+        val base = root + "/f/" + encodePath(path)
+        return if (token.isNotBlank()) {
+            base + "?token=" + URLEncoder.encode(token, "UTF-8")
+        } else {
+            base
+        }
+    }
+
+    /** تنزيل ملف صغير في الرام (صور مصغّرة). للملفات الكبيرة استخدم downloadToFile. */
+    suspend fun download(path: String): ByteArray = withContext(Dispatchers.IO) {
+        val bearer = resolveBearerIfNeeded()
+        val connection = openGet(downloadUrl(path), bearer)
+        try {
+            val code = connection.responseCode
+            if (code != 200) throw ServerStorageException(code, readBody(connection, code))
+            connection.inputStream.use { it.readBytes() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** تنزيل ملف كبير على القرص بالمسار. */
+    suspend fun downloadToFile(path: String, target: File) {
+        downloadUrlToFile(downloadUrl(path), target)
+    }
+
+    /** تنزيل أي رابط مرفق (attachmentUrl) على القرص لتشغيل الصوت أو فتح الملفات. */
+    suspend fun downloadUrlToFile(fullUrl: String, target: File) {
+        withContext(Dispatchers.IO) {
+            val bearer = if (root.isNotBlank() && fullUrl.startsWith(root)) resolveBearerIfNeeded() else null
+            val connection = openGet(fullUrl, bearer)
+            try {
+                val code = connection.responseCode
+                if (code != 200) throw ServerStorageException(code, friendly(code, readBody(connection, code)))
+                target.outputStream().use { output ->
+                    connection.inputStream.use { input -> input.copyTo(output, 256 * 1024) }
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    private suspend fun resolveBearerIfNeeded(): String? {
+        if (token.isNotBlank()) return null
+        return runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()
+    }
+
+    private suspend fun uploadStream(
+        length: Long,
+        contentType: String,
+        pathHint: String,
+        write: (OutputStream) -> Unit
+    ): String = withContext(Dispatchers.IO) {
+        if (root.isBlank()) {
+            throw ServerStorageException(0, "عنوان السيرفر مش مضبوط في الإعدادات")
+        }
+        if (length <= 0L) throw ServerStorageException(0, "الملف فاضي")
+        if (length > MAX_BYTES) {
+            throw ServerStorageException(413, "الملف أكبر من ٥٠٠ ميجا — قسّمه أو اضغطه")
+        }
+        val bearer = resolveBearerIfNeeded()
+        val path = normalize(pathHint)
+        val connection = (URL(root + "/f/" + encodePath(path)).openConnection() as HttpURLConnection).apply {
+            requestMethod = "PUT"
+            doOutput = true
+            connectTimeout = 15_000
+            readTimeout = 600_000
+            if (token.isNotBlank()) {
+                setRequestProperty("X-Token", token)
+            } else if (!bearer.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $bearer")
+            }
+            setRequestProperty("Content-Type", contentType)
+            // لازم طول ثابت: السيرفر بيرفض chunked وبيحتاج Content-Length
+            setFixedLengthStreamingMode(length)
+        }
+        try {
+            try {
+                connection.outputStream.use(write)
+            } catch (io: java.io.IOException) {
+                // السيرفر بيرفض (توكن غلط / حجم كبير) ويقفل بدري → الأنبوب بيتقطع
+                throw ServerStorageException(0, "الاتصال اتقطع أثناء الرفع: ${io.message}")
+            }
+            val code = connection.responseCode
+            val body = readBody(connection, code)
+            if (code != 200) throw ServerStorageException(code, friendly(code, body))
+            val returned = runCatching { JSONObject(body).optString("path") }.getOrDefault("")
+            if (returned.isBlank()) throw ServerStorageException(code, "الرد مفيهوش path: ${body.take(120)}")
+            returned
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun openGet(targetUrl: String, bearer: String?): HttpURLConnection =
+        (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 600_000
+            if (token.isNotBlank() && root.isNotBlank() && targetUrl.startsWith(root) && !targetUrl.contains("token=")) {
+                setRequestProperty("X-Token", token)
+            } else if (!bearer.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $bearer")
+            }
+        }
+
+    private fun readBody(connection: HttpURLConnection, code: Int): String {
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        return runCatching { stream?.bufferedReader()?.use { it.readText() }.orEmpty() }.getOrDefault("")
+    }
+
+    private fun friendly(code: Int, body: String): String = when (code) {
+        401 -> "التوكن غلط أو مش متسجل — راجع إعدادات السيرفر في التطبيق"
+        403 -> "مش مسموح ترفع المسار ده"
+        413 -> "الملف أكبر من ٥٠٠ ميجا"
+        408 -> "الرفع وقف أكتر من دقيقتين — جرّب تاني على نت أحسن"
+        429 -> "طلبات كتير — استنى شوية وجرّب تاني"
+        else -> "السيرفر رد $code: ${body.take(140)}"
+    }
+
+    /** ترميز كل جزء من المسار لوحده — أسماء عربية أو مسافات بتبوظ الطلب من غير كده. */
+    private fun encodePath(path: String): String =
+        path.trim().trimStart('/').split('/').joinToString("/") { segment ->
+            URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
+        }
+
+    private fun normalize(hint: String): String {
+        val clean = hint.trim().replace('\\', '/').trim('/')
+        require(clean.isNotEmpty()) { "مسار فاضي" }
+        require(!clean.contains("..")) { "مسار مرفوض: $hint" }
+        require(clean.length <= 200) { "مسار طويل أوي" }
+        return clean
+    }
+
+    companion object {
+        const val MAX_BYTES: Long = 500L * 1024 * 1024
+
+        /** مسار مقترح: batches/<cohortId>/<voice|img|files>/<uuid>.<ext> */
+        fun suggestPath(cohortId: String, kind: String, extension: String): String {
+            val cleanKind = when (kind) {
+                "voice", "img", "files" -> kind
+                else -> "files"
+            }
+            val cleanExt = extension.trim('.').lowercase().replace(Regex("[^a-z0-9]"), "").ifBlank { "bin" }
+            val cleanCohort = cohortId.trim().ifBlank { "shared" }
+            return "batches/$cleanCohort/$cleanKind/${UUID.randomUUID()}.$cleanExt"
+        }
+    }
+}
+
+class ServerStorageException(val code: Int, message: String) : Exception(message)

@@ -39,12 +39,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 private const val AUTH_TAG = "Auth"
 private const val AUTH_PREFS_NAME = "mutaallim_auth_session_prefs"
 private const val KEY_REMEMBER_ME = "remember_me"
 private const val KEY_REMEMBERED_IDENTIFIER = "remembered_identifier"
 private const val KEY_EPHEMERAL_SESSION_ONLY = "ephemeral_session_only"
+private const val KEY_EXPLICIT_SIGN_OUT = "explicit_sign_out"
 private const val KEY_USERNAME_ALIAS_PREFIX = "username_alias_"
 
 fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
@@ -123,9 +125,17 @@ class FirebaseAuthRepository(private val context: Context) {
     init {
         try {
             auth?.addAuthStateListener { firebaseAuth ->
-                _currentUser.value = firebaseAuth.currentUser?.toDomainModel()
+                val user = firebaseAuth.currentUser
+                _currentUser.value = user?.toDomainModel()
+                if (user != null) {
+                    FirebaseSessionManager.notifyUserSignedIn(context.applicationContext, user.uid)
+                }
             }
-            _currentUser.value = auth?.currentUser?.toDomainModel()
+            val initialUser = auth?.currentUser
+            _currentUser.value = initialUser?.toDomainModel()
+            if (initialUser != null) {
+                FirebaseSessionManager.notifyUserSignedIn(context.applicationContext, initialUser.uid)
+            }
         } catch (e: Throwable) {
             Log.w(AUTH_TAG, "AuthStateListener init skipped: ${e.message}")
             _currentUser.value = null
@@ -148,7 +158,12 @@ class FirebaseAuthRepository(private val context: Context) {
     // ---------------------------------------------------------
     fun isRememberMeEnabled(): Boolean = authPrefs.getBoolean(KEY_REMEMBER_ME, true)
 
-    fun getRememberedIdentifier(): String = authPrefs.getString(KEY_REMEMBERED_IDENTIFIER, "").orEmpty()
+    fun wasExplicitlySignedOut(): Boolean = authPrefs.getBoolean(KEY_EXPLICIT_SIGN_OUT, false)
+
+    fun getRememberedIdentifier(): String {
+        if (wasExplicitlySignedOut()) return ""
+        return authPrefs.getString(KEY_REMEMBERED_IDENTIFIER, "").orEmpty()
+    }
 
     fun isEphemeralSessionOnly(): Boolean = authPrefs.getBoolean(KEY_EPHEMERAL_SESSION_ONLY, false)
 
@@ -156,10 +171,19 @@ class FirebaseAuthRepository(private val context: Context) {
         authPrefs.edit().putBoolean(KEY_EPHEMERAL_SESSION_ONLY, false).apply()
     }
 
+    private fun clearSessionPrefsOnSignOut() {
+        authPrefs.edit()
+            .putBoolean(KEY_EPHEMERAL_SESSION_ONLY, false)
+            .putBoolean(KEY_EXPLICIT_SIGN_OUT, true)
+            .remove(KEY_REMEMBERED_IDENTIFIER)
+            .apply()
+    }
+
     fun saveRememberMePreference(rememberMe: Boolean, identifier: String) {
         val editor = authPrefs.edit()
             .putBoolean(KEY_REMEMBER_ME, rememberMe)
             .putBoolean(KEY_EPHEMERAL_SESSION_ONLY, !rememberMe)
+            .putBoolean(KEY_EXPLICIT_SIGN_OUT, false)
         if (rememberMe && identifier.isNotBlank()) {
             editor.putString(KEY_REMEMBERED_IDENTIFIER, identifier.trim())
         } else if (!rememberMe) {
@@ -353,7 +377,7 @@ class FirebaseAuthRepository(private val context: Context) {
     // Google Sign-In via Jetpack Credential Manager
     // ---------------------------------------------------------
     suspend fun attemptAutoSignIn(activityContext: Context): Result<FirebaseUserProfile> {
-        if (!isRememberMeEnabled() && isEphemeralSessionOnly()) {
+        if (wasExplicitlySignedOut() || (!isRememberMeEnabled() && isEphemeralSessionOnly())) {
             return Result.failure(IllegalStateException("التذكر التلقائي غير مفعّل."))
         }
         auth?.currentUser?.let { existing ->
@@ -513,25 +537,28 @@ class FirebaseAuthRepository(private val context: Context) {
 
     suspend fun signOutSuspend(activityContext: Context = context) {
         withContext(NonCancellable) {
-            clearEphemeralSessionFlag()
-            try {
-                CredentialManager.create(activityContext)
-                    .clearCredentialState(ClearCredentialStateRequest())
-            } catch (e: Exception) {
-                Log.w(AUTH_TAG, "Failed to clear credential state: ${e.message}")
-            } finally {
-                try {
-                    auth?.signOut()
-                } catch (e: Exception) {
-                    Log.w(AUTH_TAG, "Firebase signOut warning: ${e.message}")
+            clearSessionPrefsOnSignOut()
+            FirebaseSessionManager.notifyBeforeSignOut(context.applicationContext)
+            runCatching {
+                auth?.signOut()
+            }.onFailure { e ->
+                Log.w(AUTH_TAG, "Firebase signOut warning: ${e.message}")
+            }
+            _currentUser.value = null
+            runCatching {
+                withTimeout(3000) {
+                    CredentialManager.create(activityContext)
+                        .clearCredentialState(ClearCredentialStateRequest())
                 }
-                _currentUser.value = null
+            }.onFailure { e ->
+                Log.w(AUTH_TAG, "Failed to clear credential state: ${e.message}")
             }
         }
     }
 
     fun signOut() {
-        clearEphemeralSessionFlag()
+        clearSessionPrefsOnSignOut()
+        FirebaseSessionManager.notifyBeforeSignOut(context.applicationContext)
         try {
             auth?.signOut()
         } catch (e: Throwable) {

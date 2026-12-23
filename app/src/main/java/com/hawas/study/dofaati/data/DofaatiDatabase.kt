@@ -26,11 +26,16 @@ import com.hawas.study.dofaati.models.DofaatiStudyFile
 import com.hawas.study.dofaati.models.DofaatiSubject
 import com.hawas.study.dofaati.models.QuestionType
 import com.hawas.study.dofaati.models.UploadPermissionMode
+import com.example.domain.firebase.FirebaseSessionManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
 private object DofaatiJsonCodec {
     fun encodeStringList(list: List<String>): String {
@@ -729,83 +734,125 @@ abstract class DofaatiDatabase : RoomDatabase() {
     abstract fun dofaatiDao(): DofaatiDao
 
     companion object {
-        @Volatile
-        private var INSTANCE: DofaatiDatabase? = null
+        private val INSTANCES = ConcurrentHashMap<String, DofaatiDatabase>()
 
-        fun getInstance(context: Context): DofaatiDatabase {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
+        private fun dbNameForUid(uid: String?): String {
+            val safe = FirebaseSessionManager.sanitizeUidForFileName(uid)
+            return if (safe != null) "dofaati_isolated_db_$safe" else "dofaati_isolated_db_guest"
+        }
+
+        @JvmOverloads
+        fun getInstance(
+            context: Context,
+            uid: String? = FirebaseSessionManager.currentUidOrAuthUid()
+        ): DofaatiDatabase {
+            val dbName = dbNameForUid(uid)
+            INSTANCES[dbName]?.let { return it }
+            return synchronized(this) {
+                INSTANCES[dbName] ?: Room.databaseBuilder(
                     context.applicationContext,
                     DofaatiDatabase::class.java,
-                    "dofaati_isolated_db"
+                    dbName
                 )
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                     .build()
-                    .also { INSTANCE = it }
+                    .also { INSTANCES[dbName] = it }
+            }
+        }
+
+        fun onActiveUserChanged(context: Context, newUid: String?) {
+            if (newUid != null) {
+                getInstance(context.applicationContext, newUid)
             }
         }
     }
 }
 
-class DofaatiLocalStore(private val dao: DofaatiDao) {
+@OptIn(ExperimentalCoroutinesApi::class)
+class DofaatiLocalStore private constructor(
+    private val daoForUid: (String?) -> DofaatiDao,
+    private val uidFlow: Flow<String?>
+) {
+    constructor(dao: DofaatiDao) : this(
+        daoForUid = { _ -> dao },
+        uidFlow = flowOf(null)
+    )
+
+    constructor(context: Context) : this(
+        daoForUid = { targetUid ->
+            DofaatiDatabase.getInstance(
+                context.applicationContext,
+                targetUid ?: FirebaseSessionManager.currentUidOrAuthUid()
+            ).dofaatiDao()
+        },
+        uidFlow = FirebaseSessionManager.activeUidFlow
+    )
+
+    private val dao: DofaatiDao
+        get() = daoForUid(FirebaseSessionManager.currentUidOrAuthUid())
 
     fun observeQuestions(): Flow<List<DofaatiQuestionItem>> =
-        dao.observeAllQuestions().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllQuestions().map { list -> list.map { it.toDomain() } } }
 
     fun observeFlashcards(): Flow<List<DofaatiFlashcard>> =
-        dao.observeAllFlashcards().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllFlashcards().map { list -> list.map { it.toDomain() } } }
 
     fun observeBatches(): Flow<List<DofaatiBatch>> =
-        combine(
-            dao.observeAllBatches(),
-            dao.observeAllSubjects(),
-            dao.observeAllAudioLessons(),
-            dao.observeAllStudyFiles()
-        ) { batchEntities, subjectEntities, lessonEntities, fileEntities ->
-            val lessonsBySubject = lessonEntities.groupingBy { it.subjectId }.eachCount()
-            val filesBySubject = fileEntities.groupingBy { it.subjectId }.eachCount()
-            val subjectsByBatch = subjectEntities.groupBy { it.batchId }
+        uidFlow.flatMapLatest { uid ->
+            val activeDao = daoForUid(uid)
+            combine(
+                activeDao.observeAllBatches(),
+                activeDao.observeAllSubjects(),
+                activeDao.observeAllAudioLessons(),
+                activeDao.observeAllStudyFiles(),
+                activeDao.observeAllBatchMembers()
+            ) { batchEntities, subjectEntities, lessonEntities, fileEntities, memberEntities ->
+                val lessonsBySubject = lessonEntities.groupingBy { it.subjectId }.eachCount()
+                val filesBySubject = fileEntities.groupingBy { it.subjectId }.eachCount()
+                val subjectsByBatch = subjectEntities.groupBy { it.batchId }
+                val adminBatchIds = memberEntities.filter { it.isAdmin }.map { it.batchId }.toSet()
 
-            // عدّاد «دفعاتك» كان بيعدّ صفوف Room كلها، وكانت فيه صفوف يتيمة/مكررة
-            // بتتجمّع من استرجاعات قديمة. بنشيل الصفوف الفاضية وبنعدّ الـid الفريد.
-            batchEntities
-                .filter { it.id.isNotBlank() && it.name.isNotBlank() }
-                .distinctBy { it.id }
-                .map { batch ->
-                val subjects = (subjectsByBatch[batch.id] ?: emptyList()).map { s ->
-                    s.toDomain(
-                        recordingsCount = lessonsBySubject[s.id] ?: 0,
-                        filesCount = filesBySubject[s.id] ?: 0
-                    )
-                }
-                batch.toDomain(subjects)
+                // عدّاد «دفعاتك» كان بيعدّ صفوف Room كلها، وكانت فيه صفوف يتيمة/مكررة
+                // بتتجمّع من استرجاعات قديمة. بنشيل الصفوف الفاضية وبنعدّ الـid الفريد.
+                batchEntities
+                    .filter { it.id.isNotBlank() && it.name.isNotBlank() }
+                    .distinctBy { it.id }
+                    .map { batch ->
+                        val subjects = (subjectsByBatch[batch.id] ?: emptyList()).map { s ->
+                            s.toDomain(
+                                recordingsCount = lessonsBySubject[s.id] ?: 0,
+                                filesCount = filesBySubject[s.id] ?: 0
+                            )
+                        }
+                        batch.toDomain(subjects).copy(isAdmin = batch.id in adminBatchIds)
+                    }
             }
         }
 
     fun observeAudioLessons(): Flow<List<DofaatiAudioLesson>> =
-        dao.observeAllAudioLessons().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllAudioLessons().map { list -> list.map { it.toDomain() } } }
 
     fun observeStudyFiles(): Flow<List<DofaatiStudyFile>> =
-        dao.observeAllStudyFiles().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllStudyFiles().map { list -> list.map { it.toDomain() } } }
 
     fun observeChatMessages(): Flow<List<DofaatiChatMessage>> =
-        dao.observeAllChatMessages().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllChatMessages().map { list -> list.map { it.toDomain() } } }
 
     fun observeJoinRequests(): Flow<List<DofaatiJoinRequest>> =
-        dao.observeAllJoinRequests().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllJoinRequests().map { list -> list.map { it.toDomain() } } }
 
     fun observeBatchMembers(): Flow<List<DofaatiBatchMember>> =
-        dao.observeAllBatchMembers().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllBatchMembers().map { list -> list.map { it.toDomain() } } }
 
     fun observeMindMaps(): Flow<List<DofaatiMindMap>> =
-        dao.observeAllMindMaps().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllMindMaps().map { list -> list.map { it.toDomain() } } }
 
     fun observeScheduleEvents(): Flow<List<DofaatiScheduleEvent>> =
-        dao.observeAllScheduleEvents().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllScheduleEvents().map { list -> list.map { it.toDomain() } } }
 
     fun observeQuizAttempts(): Flow<List<DofaatiQuizAttempt>> =
-        dao.observeAllQuizAttempts().map { list -> list.map { it.toDomain() } }
+        uidFlow.flatMapLatest { uid -> daoForUid(uid).observeAllQuizAttempts().map { list -> list.map { it.toDomain() } } }
 
     suspend fun appendQuestions(newItems: List<DofaatiQuestionItem>) {
         if (newItems.isEmpty()) return

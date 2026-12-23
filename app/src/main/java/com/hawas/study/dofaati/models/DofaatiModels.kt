@@ -86,7 +86,8 @@ data class DofaatiBatch(
     val subjects: List<DofaatiSubject>,
     val uploadPermission: UploadPermissionMode = UploadPermissionMode.ADMIN_ONLY,
     val requireApproval: Boolean = true,
-    val pinnedNotice: String = ""
+    val pinnedNotice: String = "",
+    val isAdmin: Boolean = false
 )
 
 data class DofaatiSubject(

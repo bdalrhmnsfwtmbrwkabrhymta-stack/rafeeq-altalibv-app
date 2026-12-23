@@ -71,7 +71,10 @@ class GeminiAiRepository {
     private val fahimGeminiClient = FahimGeminiClient()
 
     suspend fun generateText(prompt: String, customApiKey: String = ""): String {
-        return generateAiResponse(prompt = prompt, customApiKey = customApiKey).getOrElse { "مرحبًا بك، أنا مساعدك الذكي في متعلم." }
+        return generateAiResponse(prompt = prompt, customApiKey = customApiKey).getOrElse { err ->
+            err.localizedMessage?.takeIf { it.isNotBlank() }
+                ?: "تعذّر الحصول على رد من المساعد الذكي حاليًا. تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
+        }
     }
 
     suspend fun generateStudyResponse(prompt: String, customApiKey: String = ""): String {
@@ -359,17 +362,23 @@ class GeminiAiRepository {
         }
 
         if (!hasGeminiKey) {
-            if (FirebaseAiLogicClient.isAvailable()) {
-                return@withContext FirebaseAiLogicClient.generateText(
+            val firebaseAttempt = runCatching {
+                FirebaseAiLogicClient.generateText(
                     prompt = prompt,
                     systemInstruction = systemInstruction,
                     imageBytesBase64 = imageBytesBase64,
                     chatHistory = chatHistory,
                     temperature = 0.25f
                 )
+            }.getOrNull()
+            if (firebaseAttempt != null && firebaseAttempt.isSuccess) {
+                return@withContext firebaseAttempt
             }
+            val fbError = firebaseAttempt?.exceptionOrNull()?.localizedMessage?.takeIf { it.isNotBlank() }
             return@withContext Result.failure(
-                IllegalStateException("تعذر الاتصال بـ Gemini AI: لم يتم تهيئة محرك الذكاء الاصطناعي ولا يوجد مفتاح GEMINI_API_KEY.")
+                IllegalStateException(
+                    fbError ?: "تعذّر الاتصال بالمساعد الذكي (Firebase AI / Gemini). تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
+                )
             )
         }
 
@@ -378,7 +387,7 @@ class GeminiAiRepository {
             effectiveModel == "gemini-3.1-flash-image-preview"
 
         if (!isSpecialExperimentalModel && !enableHighThinking) {
-            return@withContext fahimGeminiClient.generateContent(
+            val directRes = fahimGeminiClient.generateContent(
                 prompt = prompt,
                 apiKey = apiKey,
                 systemInstruction = systemInstruction,
@@ -391,6 +400,22 @@ class GeminiAiRepository {
                 enableGoogleSearch = enableGoogleSearch,
                 enableGoogleMaps = enableGoogleMaps
             )
+            if (directRes.isSuccess) {
+                return@withContext directRes
+            }
+            val firebaseFallback = runCatching {
+                FirebaseAiLogicClient.generateText(
+                    prompt = prompt,
+                    systemInstruction = systemInstruction,
+                    imageBytesBase64 = imageBytesBase64,
+                    chatHistory = chatHistory,
+                    temperature = 0.25f
+                )
+            }.getOrNull()
+            if (firebaseFallback != null && firebaseFallback.isSuccess) {
+                return@withContext firebaseFallback
+            }
+            return@withContext directRes
         }
 
         try {

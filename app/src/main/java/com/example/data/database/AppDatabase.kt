@@ -6,10 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.domain.firebase.FirebaseSessionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 @Database(
     entities = [
@@ -249,38 +251,56 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        @Volatile
-        private var INSTANCE: AppDatabase? = null
+        private val INSTANCES = ConcurrentHashMap<String, AppDatabase>()
 
-        fun getInstance(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
+        private fun dbNameForUid(uid: String?): String {
+            val safe = FirebaseSessionManager.sanitizeUidForFileName(uid)
+            return if (safe != null) "rafiq_al_talib_$safe.db" else "rafiq_al_talib.db"
+        }
+
+        @JvmOverloads
+        fun getInstance(
+            context: Context,
+            uid: String? = FirebaseSessionManager.currentUidOrAuthUid()
+        ): AppDatabase {
+            val dbName = dbNameForUid(uid)
+            INSTANCES[dbName]?.let { return it }
+            return synchronized(this) {
+                INSTANCES[dbName] ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "rafiq_al_talib.db"
+                    dbName
                 )
-                .addMigrations(
-                    MIGRATION_1_2,
-                    MIGRATION_2_3,
-                    MIGRATION_3_4,
-                    MIGRATION_4_5,
-                    MIGRATION_5_6,
-                    MIGRATION_6_7,
-                    MIGRATION_7_8,
-                    MIGRATION_8_9,
-                    MIGRATION_9_10,
-                    MIGRATION_10_11
-                )
-                .fallbackToDestructiveMigration(dropAllTables = true)
-                .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
-                .addCallback(DatabaseCallback(context))
-                .build()
-                INSTANCE = instance
-                instance
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                        MIGRATION_7_8,
+                        MIGRATION_8_9,
+                        MIGRATION_9_10,
+                        MIGRATION_10_11
+                    )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+                    .addCallback(DatabaseCallback(context.applicationContext, uid))
+                    .build()
+                    .also { INSTANCES[dbName] = it }
             }
         }
 
-        private class DatabaseCallback(private val context: Context) : RoomDatabase.Callback() {
+        fun onActiveUserChanged(context: Context, newUid: String?) {
+            if (newUid != null) {
+                getInstance(context.applicationContext, newUid)
+            }
+        }
+
+        private class DatabaseCallback(
+            private val context: Context,
+            private val scopedUid: String?
+        ) : RoomDatabase.Callback() {
             @Volatile
             private var hasSeeded = false
 
@@ -290,7 +310,7 @@ abstract class AppDatabase : RoomDatabase() {
                 hasSeeded = true
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        val instance = getInstance(context)
+                        val instance = getInstance(context, scopedUid)
                         seedInitialData(instance)
                     } catch (t: Throwable) {
                         t.printStackTrace()

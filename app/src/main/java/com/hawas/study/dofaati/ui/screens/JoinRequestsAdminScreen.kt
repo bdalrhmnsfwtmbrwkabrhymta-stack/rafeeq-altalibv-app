@@ -348,17 +348,19 @@ fun JoinRequestsAdminScreen(
                 }
             }
 
-            item {
-                OutlinedButton(
-                    onClick = { showDeleteConfirm = true },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DofaatiColors.RedAlert),
-                    border = BorderStroke(1.dp, DofaatiColors.RedAlert.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("حذف الدفعة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+            if (batch.isAdmin) {
+                item {
+                    OutlinedButton(
+                        onClick = { showDeleteConfirm = true },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = DofaatiColors.RedAlert),
+                        border = BorderStroke(1.dp, DofaatiColors.RedAlert.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("حذف الدفعة", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
