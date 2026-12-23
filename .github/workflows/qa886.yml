@@ -35,7 +35,7 @@ jobs:
         run: |
           set -uo pipefail
           TAG=""
-          for i in $(seq 1 264); do
+          for i in $(seq 1 266); do
             if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$QA_PIN_TAG" --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
               TAG="$QA_PIN_TAG"; echo "::notice::APK 893 ظهر بعد $i محاولة"; break
             fi
