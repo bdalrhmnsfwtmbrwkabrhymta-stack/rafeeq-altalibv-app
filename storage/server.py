@@ -7300,13 +7300,17 @@ def run_import_cli(dry_run=False):
     return report
 
 
+def ascii_out(text):
+    """نص آمن للترمينال: أي حرف مش ASCII بيتحوّل '?' (الترمينال عند المستخدم بيعكس العربي)."""
+    return "".join(ch if 32 <= ord(ch) < 127 else "?" for ch in str(text or ""))
+
+
 def run_batch_members_cli(cohort_id):
     """طبع أعضاء الدفعة من الداتابيز المحلية (uid, دور, اسم, وقت الانضمام) + صاحبها."""
     conn = db()
     row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
     if row is None:
-        print(json.dumps({"ok": False, "cohort": cohort_id,
-                          "error": "الدفعة مش موجودة في الداتابيز المحلية"}, ensure_ascii=False, indent=2))
+        print("not_found cohort=%s (no local row)" % cohort_id)
         return 1
     members = conn.execute(
         "SELECT uid, role, display_name, joined_at FROM cohort_members"
@@ -7314,20 +7318,15 @@ def run_batch_members_cli(cohort_id):
     requests = conn.execute(
         "SELECT uid, status, requested_at FROM cohort_requests WHERE cohort_id = ?",
         (cohort_id,)).fetchall()
-    print(json.dumps({
-        "ok": True,
-        "cohort": cohort_id,
-        "title": row["title"],
-        "creatorUid": row["creator_uid"],
-        "approvalRequired": bool(row["approval_required"]),
-        "rev": row["rev"],
-        "count": len(members),
-        "members": [{"uid": item["uid"], "role": item["role"],
-                     "displayName": item["display_name"],
-                     "joinedAt": item["joined_at"]} for item in members],
-        "requests": [{"uid": item["uid"], "status": item["status"],
-                      "requestedAt": item["requested_at"]} for item in requests],
-    }, ensure_ascii=False, indent=2))
+    print("cohort=%s creatorUid=%s approvalRequired=%s rev=%s members=%d pending=%d"
+          % (cohort_id, row["creator_uid"] or "-", "true" if row["approval_required"] else "false",
+             row["rev"], len(members), len(requests)))
+    for item in members:
+        print("member uid=%s role=%s joinedAt=%s name=%s"
+              % (item["uid"], item["role"], item["joined_at"], ascii_out(item["display_name"])))
+    for item in requests:
+        print("request uid=%s status=%s requestedAt=%s"
+              % (item["uid"], item["status"], item["requested_at"]))
     return 0
 
 
@@ -7335,8 +7334,7 @@ def run_add_member_cli(cohort_id, uid, name="", role="STUDENT", title=""):
     """يضيف عضو معتمد للدفعة في الداتابيز المحلية (لو الدفعة مش موجودة بيعملها)."""
     role = (role or "STUDENT").upper()
     if role not in BATCH_ROLES:
-        print(json.dumps({"ok": False, "error": "الدور لازم CREATOR أو SUPERVISOR أو STUDENT"},
-                         ensure_ascii=False, indent=2))
+        print("error=bad_role allowed=CREATOR,SUPERVISOR,STUDENT")
         return 1
     now = int(time.time() * 1000)
     with _DB_LOCK:
@@ -7370,9 +7368,8 @@ def run_add_member_cli(cohort_id, uid, name="", role="STUDENT", title=""):
                         {"uid": uid, "displayName": name}, uid)
         total = conn.execute(
             "SELECT COUNT(*) AS n FROM cohort_members WHERE cohort_id = ?", (cohort_id,)).fetchone()["n"]
-    print(json.dumps({"ok": True, "cohort": cohort_id, "uid": uid, "role": role,
-                      "name": name, "cohortCreated": created_cohort, "members": total},
-                     ensure_ascii=False, indent=2))
+    print("ok cohort=%s uid=%s role=%s name=%s cohortCreated=%s members=%d"
+          % (cohort_id, uid, role, ascii_out(name), "true" if created_cohort else "false", total))
     return 0
 
 
@@ -7385,14 +7382,14 @@ def main():
     if "--batch-members" in sys.argv:
         index = sys.argv.index("--batch-members")
         if index + 1 >= len(sys.argv):
-            print("الاستخدام: python3 server.py --batch-members <cohort_id>")
+            print("usage: python3 server.py --batch-members <cohort_id>")
             return 2
         return run_batch_members_cli(sys.argv[index + 1].strip())
     if "--add-member" in sys.argv:
         index = sys.argv.index("--add-member")
         if index + 2 >= len(sys.argv):
-            print('الاستخدام: python3 server.py --add-member <cohort_id> <uid>'
-                  ' [--name "QA Caller"] [--role STUDENT] [--title "دفعة"]')
+            print('usage: python3 server.py --add-member <cohort_id> <uid>'
+                  ' [--name "QA Caller"] [--role STUDENT] [--title "Batch"]')
             return 2
         cohort_arg = sys.argv[index + 1].strip()
         uid_arg = sys.argv[index + 2].strip()
@@ -7405,7 +7402,7 @@ def main():
         if "--role" in sys.argv:
             role_arg = sys.argv[sys.argv.index("--role") + 1]
         if not ID_RE.match(cohort_arg) or not ID_RE.match(uid_arg):
-            print(json.dumps({"ok": False, "error": "معرّف غير صالح"}, ensure_ascii=False, indent=2))
+            print("error=bad_id")
             return 1
         return run_add_member_cli(cohort_arg, uid_arg, name_arg, role_arg, title_arg)
     if "--export-batch" in sys.argv:
