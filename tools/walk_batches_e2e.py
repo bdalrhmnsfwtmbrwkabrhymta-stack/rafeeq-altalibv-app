@@ -439,6 +439,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--package", default=DEFAULT_PACKAGE)
     ap.add_argument("--out", default="walk-scan-output")
+    ap.add_argument("--leave", default="0")
     args = ap.parse_args()
     global OUT_DIR
     OUT_DIR = args.out
@@ -705,30 +706,60 @@ def main():
                 log("شاشة الإنشاء ما فتحتش — هدوس تاني")
                 tap_first(("اعمل دفعة", "دفعة جديدة"))
                 time.sleep(3)
-            ok_name = type_label("اسم الدفعة", batch_name, log) or type_at(0, batch_name, log)
-            log("اسم الدفعة اتكتب: %s" % ok_name)
-            hide_keyboard()
-            if tap_label("جامعة", log):
-                time.sleep(0.8)
-            if tap_label("أضف مادة", log):
-                time.sleep(1.0)
-                ok_subj = type_label("أضف مادة", "Biology", log) or type_at(1, "Biology", log)
-                log("المادة اتكتبت: %s" % ok_subj)
+            def _on_create():
+                _x = dump_xml()
+                return ("دفعة جديدة" in _x) or ("اسم الدفعة" in _x)
+
+            made = False
+            for _attempt in (1, 2):
+                if _attempt == 2:
+                    log("إعادة محاولة إنشاء الدفعة من الأول")
+                    for _ in range(3):
+                        if find(dump_xml(), "دور على دفعتك"):
+                            break
+                        back()
+                        time.sleep(1.2)
+                    if not (find(dump_xml(), "دور على دفعتك") and tap_first(("اعمل دفعة",))):
+                        log("مش قادر أرجع لشاشة الإنشاء — هوقف المحاولة التانية")
+                        break
+                    time.sleep(3.5)
+                if not _on_create():
+                    log("مش على شاشة «دفعة جديدة» — مش هدوس بشكل أعمى")
+                    break
+                ok_name = type_label("اسم الدفعة", batch_name, log) or type_at(0, batch_name, log)
+                log("اسم الدفعة اتكتب: %s" % ok_name)
                 hide_keyboard()
-                tap_scroll(("إضافة مادة", "إضافة"), tries=2)
-                time.sleep(1.5)
-                log("المواد بعد الإضافة: %s" % ("المواد الدراسية (1)" in dump_xml()))
-            log("قبل الإنشاء: %s | %s" % (shot(args.out, "E21_create_filled"), screen_labels(18)))
-            if tap_scroll(("اعمل الدفعة",)):
-                time.sleep(7)
-                dismiss_system_dialogs(log)
-                xml = dump_xml()
-                log("بعد الإنشاء: %s | %s" % (shot(args.out, "E22_after_create"), screen_labels(20)))
-                made = "تم إنشاء الدفعة" in xml or batch_name[:10] in xml
-                code = find_code(xml)
-                result("إنشاء الدفعة من داخل التطبيق", made, "كود=%s" % code)
-                tap_label("فتح الدفعة", log)
-                time.sleep(3)
+                time.sleep(1.2)
+                if _on_create() and tap_label("جامعة", log):
+                    time.sleep(0.8)
+                if not _on_create():
+                    log("الشاشة اتغيّرت بعد اختيار المرحلة — هعيد المحاولة")
+                    continue
+                if tap_label("أضف مادة", log):
+                    time.sleep(1.0)
+                    ok_subj = type_label("أضف مادة", "Biology", log) or type_at(1, "Biology", log)
+                    log("المادة اتكتبت: %s" % ok_subj)
+                    hide_keyboard()
+                    time.sleep(1.0)
+                    tap_scroll(("إضافة مادة", "إضافة"), tries=2)
+                    time.sleep(1.5)
+                    log("المواد بعد الإضافة: %s" % ("المواد الدراسية (1)" in dump_xml()))
+                log("قبل الإنشاء: %s | %s" % (shot(args.out, "E21_create_filled"), screen_labels(18)))
+                if not _on_create():
+                    log("مش على شاشة الإنشاء وقت الضغط على «اعمل الدفعة» — هعيد المحاولة")
+                    continue
+                if tap_scroll(("اعمل الدفعة",)):
+                    time.sleep(7)
+                    dismiss_system_dialogs(log)
+                    xml = dump_xml()
+                    log("بعد الإنشاء: %s | %s" % (shot(args.out, "E22_after_create"), screen_labels(20)))
+                    made = "تم إنشاء الدفعة" in xml or batch_name[:10] in xml
+                    code = find_code(xml)
+                    result("إنشاء الدفعة من داخل التطبيق", made, "كود=%s" % code)
+                    tap_label("فتح الدفعة", log)
+                    time.sleep(3)
+                    break
+                log("زرار «اعمل الدفعة» مش ظاهر — المحاولة %d" % _attempt)
             else:
                 result("إنشاء الدفعة من داخل التطبيق", False, "زرار اعمل الدفعة مش ظاهر")
         else:
@@ -942,7 +973,7 @@ def main():
 
     # ---------- 6.5) مغادرة الدفعة من الطالب + إثبات REST ----------
     log("--- بند ١٥: مغادرة الدفعة من الطالب ---")
-    if chat_b_sent and code and os.environ.get("QA_LEAVE") == "1":
+    if chat_b_sent and code and args.leave == "1":
         home_b4 = open_app_as(email_b, "b4")
         if home_b4 and open_dofaati("b4"):
             xml = dump_xml()
@@ -1039,8 +1070,8 @@ def main():
                 log("MEMBERSHIP_1MIN: cohorts/%s/members/%s → %s" % (cohort_id, uid_b, _mc3))
                 result("مفيش مسار بيعيد العضوية تلقائيًا بعد دقيقة", _mc3 == 404)
 
-    if not (chat_b_sent and code and os.environ.get("QA_LEAVE") == "1"):
-        log("بند المغادرة متخطّى (QA_LEAVE مش متظبّط على 1) — البناء ده مش فيه إصلاح المغادرة")
+    if not (chat_b_sent and code and args.leave == "1"):
+        log("بند المغادرة متخطّى (--leave مش متظبّط على 1) — البناء ده مش فيه إصلاح المغادرة")
 
     # ---------- 7) الخروج من التطبيق والدخول بحساب تاني ----------
     log("--- بند ١٢: الخروج من التطبيق والدخول بحساب تاني ---")
