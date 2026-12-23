@@ -91,6 +91,20 @@ def fs_cohort_for_user(token, uid):
     return (parts[1] if len(parts) >= 2 else ""), _st
 
 
+def fs_member_count(token, uid):
+    """عدد مستندات العضوية للمستخدم — القراءة المباشرة للمستند بترجع 403 من القواعد،
+    فبنستخدم نفس كويري التطبيق: collectionGroup(members) where userId == uid."""
+    if not (token and uid):
+        return None, 0
+    body = {"structuredQuery": {"from": [{"collectionId": "members", "allDescendants": True}],
+                                "where": {"fieldFilter": {"field": {"fieldPath": "userId"},
+                                                          "op": "EQUAL",
+                                                          "value": {"stringValue": uid}}}}}
+    _st, d = _fs_http(FS_BASE + ":runQuery", body, token)
+    docs = [r for r in (d if isinstance(d, list) else []) if r.get("document")]
+    return _st, len(docs)
+
+
 def fs_doc_status(path, token):
     _st, _d = _fs_http(FS_BASE + path, token=token)
     return _st
@@ -1002,13 +1016,13 @@ def main():
             log("REST: كود %s → cohort_id=%s (collectionGroup(members) %s) uidA=%s uidB=%s" % (
                 code, cohort_id or "؟", _qst, uid_a or "؟", uid_b or "؟"))
             if cohort_id and token_a:
-                _mc = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_a)
-                _cc = fs_doc_status("/cohorts/%s" % cohort_id, token_a)
-                log("MEMBERSHIP_LEAVE: cohorts/%s/members/%s → %s | cohorts/%s → %s" % (
-                    cohort_id, uid_b, _mc, cohort_id, _cc))
+                _mst, _mn = fs_member_count(token_a, uid_b)
+                _ast, _an = fs_member_count(token_a, uid_a)
+                log("MEMBERSHIP_LEAVE: كويري عضوية الطالب → %s عدد=%d | كويري عضوية المشرف → %s عدد=%d" % (
+                    _mst, _mn, _ast, _an))
                 if _leave_lbl:
-                    result("مستند العضوية اتمسح من Firestore REST", _mc == 404)
-                    result("الدفعة نفسها لسه موجودة في Firestore", _cc == 200)
+                    result("مستند العضوية اتمسح من Firestore (كويري)", _mst == 200 and _mn == 0)
+                    result("الدفعة نفسها لسه موجودة في Firestore", _ast == 200 and _an == 1)
             else:
                 log("MEMBERSHIP_LEAVE: مش قادر أوصل للدفعة من الـREST")
 
@@ -1061,14 +1075,14 @@ def main():
                     _x5 = dump_xml()
                     log("بعد إعادة تشغيل التطبيق: %s | %s" % (shot(args.out, "E5A_after_restart"), screen_labels(16)))
                     result("الدفعة فضلت غايبة بعد إعادة تشغيل التطبيق", batch_name not in _x5)
-                _mc2 = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_a)
-                log("MEMBERSHIP_RESTART: cohorts/%s/members/%s → %s" % (cohort_id, uid_b, _mc2))
-                result("مستند العضوية لسه 404 بعد إعادة التشغيل", _mc2 == 404)
+                _mst2, _mn2 = fs_member_count(token_a, uid_b)
+                log("MEMBERSHIP_RESTART: كويري عضوية الطالب → %s عدد=%d" % (_mst2, _mn2))
+                result("العضوية لسه متمسوحة بعد إعادة التشغيل (كويري)", _mst2 == 200 and _mn2 == 0)
                 # (د) بعد دقيقة: نتأكد إن مفيش مسار بيعيد العضوية لوحده
                 time.sleep(60)
-                _mc3 = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_a)
-                log("MEMBERSHIP_1MIN: cohorts/%s/members/%s → %s" % (cohort_id, uid_b, _mc3))
-                result("مفيش مسار بيعيد العضوية تلقائيًا بعد دقيقة", _mc3 == 404)
+                _mst3, _mn3 = fs_member_count(token_a, uid_b)
+                log("MEMBERSHIP_1MIN: كويري عضوية الطالب → %s عدد=%d" % (_mst3, _mn3))
+                result("مفيش مسار بيعيد العضوية تلقائيًا بعد دقيقة", _mst3 == 200 and _mn3 == 0)
 
     if not (chat_b_sent and code and args.leave == "1"):
         log("بند المغادرة متخطّى (--leave مش متظبّط على 1) — البناء ده مش فيه إصلاح المغادرة")
@@ -1181,10 +1195,11 @@ def main():
             xml = dump_xml()
             log("بعد الحذف: %s | %s" % (shot(args.out, "E84_after_delete"), screen_labels(18)))
             delete_ok = batch_name not in xml
-            if _del_cohort:
-                _cs = fs_doc_status("/cohorts/" + _del_cohort, _tok_a)
-                log("MEMBERSHIP_DELETE: cohorts/%s → %s" % (_del_cohort, _cs))
-                result("الدفعة اتمسحت من Firestore REST", _cs == 404)
+            _dst, _dn = fs_member_count(_tok_a, _uid_a)
+            _bst, _bn = fs_member_count(_tok_a, uid_b) if uid_b else (_dst, _dn)
+            log("MEMBERSHIP_DELETE: كويري عضوية المشرف → %s عدد=%d | كويري عضوية الطالب → %s عدد=%d" % (
+                _dst, _dn, _bst, _bn))
+            result("الدفعة اتمسحت من Firestore (كويري المشرف صفر)", _dst == 200 and _dn == 0)
         else:
             log("زرار «حذف الدفعة» مش على الكارت — مش هلف على شاشة الطلبات")
     else:
