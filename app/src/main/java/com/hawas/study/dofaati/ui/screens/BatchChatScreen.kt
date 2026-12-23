@@ -213,6 +213,8 @@ fun BatchChatScreen(
         ) {
             intent.removeExtra(com.example.notifications.IncomingCallService.EXTRA_CALL_ACCEPT)
             acceptCallWithPermission()
+            // the banner and the ringtone stop as soon as it is answered in the app
+            com.example.notifications.IncomingCallService.cancelRinging(context)
         }
     }
 

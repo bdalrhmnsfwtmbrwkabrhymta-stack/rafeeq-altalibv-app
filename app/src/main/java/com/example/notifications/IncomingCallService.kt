@@ -51,9 +51,17 @@ class IncomingCallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_CANCEL_RING -> {
+                // answered in the app or declined: silence now, keep listening for the next call
+                ringingCallId = null
+                cancelIncoming()
+                return START_STICKY
+            }
         }
         ensureChannels()
         ServiceCompat.startForeground(
@@ -230,6 +238,7 @@ class IncomingCallService : Service() {
     companion object {
         const val ACTION_STOP = "com.example.notifications.STOP_INCOMING_CALLS"
         const val ACTION_REJECT = "com.example.notifications.REJECT_CALL"
+        const val ACTION_CANCEL_RING = "com.example.notifications.CANCEL_RING"
         const val EXTRA_BASE_URL = "EXTRA_CALL_BASE_URL"
         const val EXTRA_TOKEN = "EXTRA_CALL_TOKEN"
         const val EXTRA_CALL_ID = "EXTRA_CALL_ID"
@@ -248,6 +257,15 @@ class IncomingCallService : Service() {
             }
         }
 
+        /** Silence the ringing banner right away, without stopping the poll. */
+        fun cancelRinging(context: Context) {
+            runCatching {
+                context.startService(
+                    Intent(context, IncomingCallService::class.java).setAction(ACTION_CANCEL_RING)
+                )
+            }
+        }
+
         fun stop(context: Context) {
             context.startService(Intent(context, IncomingCallService::class.java).setAction(ACTION_STOP))
         }
@@ -259,10 +277,7 @@ class IncomingCallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != IncomingCallService.ACTION_REJECT) return
         val callId = intent.getStringExtra(IncomingCallService.EXTRA_CALL_ID).orEmpty()
-        runCatching {
-            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                .cancel(IncomingCallService.CALL_NOTIFICATION_ID)
-        }
+        IncomingCallService.cancelRinging(context)
         if (callId.isBlank()) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
