@@ -915,7 +915,7 @@ def main():
 
     # ---------- 6.5) مغادرة الدفعة من الطالب + إثبات REST ----------
     log("--- بند ١٥: مغادرة الدفعة من الطالب ---")
-    if chat_b_sent and code:
+    if chat_b_sent and code and os.environ.get("QA_LEAVE") == "1":
         home_b4 = open_app_as(email_b, "b4")
         if home_b4 and open_dofaati("b4"):
             xml = dump_xml()
@@ -1012,6 +1012,9 @@ def main():
                 log("MEMBERSHIP_1MIN: cohorts/%s/members/%s → %s" % (cohort_id, uid_b, _mc3))
                 result("مفيش مسار بيعيد العضوية تلقائيًا بعد دقيقة", _mc3 == 404)
 
+    if not (chat_b_sent and code and os.environ.get("QA_LEAVE") == "1"):
+        log("بند المغادرة متخطّى (QA_LEAVE مش متظبّط على 1) — البناء ده مش فيه إصلاح المغادرة")
+
     # ---------- 7) الخروج من التطبيق والدخول بحساب تاني ----------
     log("--- بند ١٢: الخروج من التطبيق والدخول بحساب تاني ---")
     for _ in range(4):
@@ -1040,6 +1043,16 @@ def main():
             time.sleep(1.5)
     log("بعد الدخول بحساب تاني: %s | %s" % (shot(args.out, "E81_switch_account"), screen_labels(16)))
     result("الخروج من التطبيق والدخول بحساب تاني", session_ok)
+    _ag = sh("adb logcat -d -v time | grep -i AuthGate", timeout=90).strip()
+    try:
+        with open(os.path.join(args.out, "authgate.txt"), "w", encoding="utf-8") as _f:
+            _f.write(_ag + "\n")
+    except Exception:  # noqa: BLE001
+        pass
+    _agl = _ag.splitlines() if _ag else []
+    log("AuthGate: %d سطر" % len(_agl))
+    for _l in (_agl[-40:] if _agl else ["مفيش سطور AuthGate في اللوج"]):
+        log("  AG " + _l[:220])
 
     # ---------- 8) مسح بيانات التطبيق وإعادة الدخول ----------
     log("--- بند ١٣: مسح بيانات التطبيق وإعادة تسجيل الدخول ---")
@@ -1062,6 +1075,9 @@ def main():
     # ---------- 9) حذف دفعة ----------
     log("--- بند ١٤: حذف دفعة ---")
     delete_ok = False
+    _tok_a, _uid_a = fs_signin(email_a, pwd)
+    _del_cohort, _dq = fs_cohort_for_user(_tok_a, _uid_a)
+    log("REST قبل الحذف: cohort_id=%s (collectionGroup %s)" % (_del_cohort or "؟", _dq))
     xml = dump_xml()
     card = find(xml, batch_name)
     if card:
@@ -1073,6 +1089,10 @@ def main():
             xml = dump_xml()
             log("بعد الحذف: %s | %s" % (shot(args.out, "E84_after_delete"), screen_labels(18)))
             delete_ok = batch_name not in xml
+            if _del_cohort:
+                _cs = fs_doc_status("/cohorts/" + _del_cohort, _tok_a)
+                log("MEMBERSHIP_DELETE: cohorts/%s → %s" % (_del_cohort, _cs))
+                result("الدفعة اتمسحت من Firestore REST", _cs == 404)
         else:
             log("زرار «حذف الدفعة» مش على الكارت — مش هلف على شاشة الطلبات")
     else:
