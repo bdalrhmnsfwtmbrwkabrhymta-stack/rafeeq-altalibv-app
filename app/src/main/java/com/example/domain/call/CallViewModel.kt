@@ -108,6 +108,23 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                         statusMessage = "مكالمة صوتية واردة..."
                     )
                     CallRinger.start(getApplication(), CallRinger.OWNER_IN_APP)
+                    incomingRingTimeoutJob?.cancel()
+                    incomingRingTimeoutJob = viewModelScope.launch {
+                        delay(45_000L)
+                        if (_uiState.value.state == CallState.RINGING_IN &&
+                            _uiState.value.callId == incoming.callId
+                        ) {
+                            CallRinger.stop()
+                            runCatching {
+                                com.example.notifications.IncomingCallService.cancelRinging(getApplication())
+                            }
+                            val me = currentUid()
+                            if (!me.isNullOrBlank()) {
+                                runCatching { buildClient().sendSignal(incoming.callId, me, "reject") }
+                            }
+                            finishCall("انتهت مدة الرنين")
+                        }
+                    }
                     startSignalPollLoop(incoming.callId, uid)
                 } else if (res.isFailure) {
                     delay(4_000L)
@@ -117,6 +134,8 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    private var incomingRingTimeoutJob: Job? = null
 
     private suspend fun resolveCallerName(callerUid: String, room: String): String? {
         if (callerUid.isBlank()) return null
