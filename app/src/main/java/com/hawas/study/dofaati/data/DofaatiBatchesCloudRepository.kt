@@ -1239,6 +1239,9 @@ class DofaatiBatchesCloudRepository(
         displayName: String,
         reason: String = ""
     ): Result<Unit> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            return@withContext server.banMember(batchId, targetUid)
+        }
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
@@ -1274,6 +1277,9 @@ class DofaatiBatchesCloudRepository(
     /** رفع الحظر عن طالب في الدفعة. */
     suspend fun unbanMemberFromCohort(batchId: String, targetUid: String): Result<Unit> =
         withContext(Dispatchers.IO) {
+            serverClient()?.let { server ->
+                return@withContext server.unbanMember(batchId, targetUid)
+            }
             val fs = firestore ?: return@withContext Result.failure(
                 IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
             )
@@ -1293,6 +1299,10 @@ class DofaatiBatchesCloudRepository(
     /** من يمكنه الإرسال في الدفعة: "ALL" أو "ADMIN_ONLY". يكتبه المشرف فقط. */
     suspend fun setCohortUploadPermission(batchId: String, mode: String): Result<Unit> =
         withContext(Dispatchers.IO) {
+            serverClient()?.let { server ->
+                // السيرفر بيستخدم ALL / ADMIN_ONLY، وهو المصدر للحقل ده (§20).
+                return@withContext server.setUploadPermission(batchId, mode)
+            }
             val fs = firestore ?: return@withContext Result.failure(
                 IllegalStateException("خدمة السحابة غير متاحة حالياً.")
             )
@@ -1529,6 +1539,9 @@ class DofaatiBatchesCloudRepository(
     /** صورة الدفعة: بتتكتب على مستند الدفعة (المشرف/المالك بس، والقواعد هي اللي بتمنع غيره). */
     suspend fun updateBatchImage(batchId: String, imageBase64: String): Result<Unit> =
         withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            return@withContext server.updateCoverImage(batchId, imageBase64)
+        }
             val fs = firestore ?: return@withContext Result.failure(
                 IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
             )
