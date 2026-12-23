@@ -298,41 +298,38 @@ def app_start():
 
 
 def fill_profile_fields():
-    """بيملّي خانات شاشة استكمال البيانات بالاسم (placeholder) مش بالترتيب — الترتيب بيتلخبط
-    لما الكيبورد يفتح ويقفل. بيرجّع [(الليبل، اتكتب ولا لأ)]."""
+    """بيملّي خانات شاشة استكمال البيانات. الخانات بتتحرك لما الكيبورد يفتح، فالقراية
+    بتحصل والكيبورد مقفول، والخانة بتتمسح قبل الكتابة (المحاولة اللي فاتت كانت بتلزق
+    الرقم مرتين في خانة الاسم)."""
     out = []
     for label, value in (("الاسم", "طالب اختبار"), ("رقم الموبايل", "01000000000")):
         ok = False
         for attempt in range(3):
+            sh("adb shell input keyevent 111")
+            time.sleep(0.7)
             nodes = dump_ui()
-            field = None
+            fields = [n for n in nodes if "EditText" in n["cls"]]
+            if not fields:
+                note("مفيش خانات على الشاشة (%s)" % label)
+                break
+            lab = None
             for n in nodes:
-                if "EditText" not in n["cls"]:
+                if "EditText" in n["cls"]:
                     continue
                 if label in ((n["text"] or "") + " " + (n["desc"] or "")):
-                    field = n
+                    lab = n
                     break
-            if field is None:
-                lab = None
-                for n in nodes:
-                    if label in ((n["text"] or "") + " " + (n["desc"] or "")):
-                        lab = n
-                        break
-                if lab is not None:
-                    cands = sorted([n for n in nodes if "EditText" in n["cls"] and n["cy"] >= lab["cy"]],
-                                   key=lambda n: n["cy"])
-                    if cands:
-                        field = cands[0]
-            if field is None:
-                cands = sorted([n for n in nodes if "EditText" in n["cls"] and not n["text"]],
-                               key=lambda n: n["cy"])
-                if cands:
-                    field = cands[0]
-            if field is None:
-                note("مالقيتش خانة «%s»" % label)
-                break
+            if lab is not None:
+                fields.sort(key=lambda n: abs(n["cy"] - lab["cy"]))
+                field = fields[0]
+            else:
+                empty = sorted([n for n in fields if not n["text"]], key=lambda n: n["cy"])
+                field = empty[0] if empty else fields[0]
             sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-            time.sleep(0.9)
+            time.sleep(0.8)
+            sh("adb shell input keyevent KEYCODE_MOVE_END")
+            for _ in range(30):
+                sh("adb shell input keyevent KEYCODE_DEL")
             type_text(value)
             time.sleep(0.8)
             sh("adb shell input keyevent 111")
