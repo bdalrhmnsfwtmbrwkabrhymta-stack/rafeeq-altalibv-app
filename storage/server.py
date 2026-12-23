@@ -45,6 +45,8 @@
     POST   /notify          {event,cohort,...} أو {to_uid,title,body}  → إشعار FCM (يدوي/اختبار)
     POST   /notify/watch    دورة مراقبة واحدة فورًا → {new_requests,decided,sent,...}
     GET    /notify/status   متظبط؟ شغال؟ آخر إيه؟ (مش بيسرّب المفتاح)
+    GET    /notify/tokens   الأجهزة المسجلة (التوكن مقصوص) + عدد الحسابات الفريدة
+    POST   /notify/prune    تنضيف: توكنات حسابات محذوفة أو أقدم من notify_prune_days
     PUT    /schedule        {sender,sessions:[...]} → {ok,count}      (من التطبيق، موثّق)
     GET    /schedule        ?uid= → {ok,sessions,updated_at}          (داخلي)
     GET    /msgs بيرجّع كمان: attachments[], reactions[], reply_preview, forwarded_preview
@@ -76,10 +78,11 @@
 النسخ الاحتياطي والقياس:
     python3 server.py --backup      → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
     python3 server.py --speedtest   → ~/rafiq-server/speedtest.json (و/health بيرجّعه)
+    python3 server.py --notify-prune [--days 7] [--dry-run] → تنضيف توكنات الأجهزة
 """
 
 import base64
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import collections
 import glob
 import hashlib
@@ -250,6 +253,8 @@ DEFAULT_CONFIG = {
     "notify_poll_seconds": 60,           # كل قد إيه السيرفر يبص على الطلبات
     "notify_max_per_poll": 50,           # أقصى إشعارات في الدورة الواحدة (حماية من الطوفان)
     "notify_daily_cap": 2000,            # أقصى إشعار في اليوم للسيرفر كله
+    "notify_prune_days": 7,              # التوكنات الأقدم من كده بتتشال في التنضيف
+    "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
     "turn_url": "",                      # مثال: turn:relay.metered.ca:80
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
@@ -705,6 +710,8 @@ OAUTH_BASE = os.environ.get("RAFIQ_OAUTH_BASE") or "https://oauth2.googleapis.co
 FCM_BASE = os.environ.get("RAFIQ_FCM_BASE") or "https://fcm.googleapis.com"
 SCOPE_MESSAGING = "https://www.googleapis.com/auth/firebase.messaging"
 SCOPE_DATASTORE = "https://www.googleapis.com/auth/datastore"
+SCOPE_IDENTITY = "https://www.googleapis.com/auth/identitytoolkit"
+IDENTITY_BASE = os.environ.get("RAFIQ_IDENTITY_BASE") or "https://identitytoolkit.googleapis.com"
 NOTIFY_SCOPES = (SCOPE_MESSAGING, SCOPE_DATASTORE)
 _FCM_KEY = {"mtime": None, "data": None}
 _SA_TOKEN = {}
@@ -953,20 +960,120 @@ def short_doc_id(path):
     return (path or "").rstrip("/").rsplit("/", 1)[-1]
 
 
-def admin_query_tokens():
-    """كل مستندات push_tokens (للتشخيص) — الاستعلام العادي بيحتاج فلتر، فبنجيب الكوليكشن كله."""
+def admin_query_tokens(page_size=300, limit=3000):
+    """كل مستندات push_tokens مع تتبّع الصفحات — (status, [مستندات])."""
     config = current_config()
     project = str(config.get("firebase_project_id") or "").strip()
     database = str(config.get("firestore_database_id") or "").strip()
     if not project:
         return 0, []
-    url = "%s/v1/projects/%s/databases/%s/documents/push_tokens?pageSize=100" % (
+    base = "%s/v1/projects/%s/databases/%s/documents/push_tokens" % (
         FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
-    status, payload, _error = admin_request("GET", url)
-    if status != 200 or not isinstance(payload, dict):
-        return status, []
-    return status, [{"path": item.get("name", ""), "fields": item.get("fields") or {}}
-                    for item in (payload.get("documents") or [])]
+    documents = []
+    token_page = ""
+    for _ in range(50):
+        url = "%s?pageSize=%d" % (base, page_size)
+        if token_page:
+            url += "&pageToken=" + urllib.parse.quote(token_page)
+        status, payload, _error = admin_request("GET", url)
+        if status != 200 or not isinstance(payload, dict):
+            return status, documents
+        for item in (payload.get("documents") or []):
+            documents.append({"path": item.get("name", ""), "fields": item.get("fields") or {}})
+        token_page = payload.get("nextPageToken") or ""
+        if not token_page or len(documents) >= limit:
+            break
+    return 200, documents
+
+
+def parse_fs_ts(text):
+    """"2026-12-23T08:00:00.123Z" → ثواني Unix (٠ لو مش معروف)."""
+    text = str(text or "").strip()
+    if len(text) < 19:
+        return 0
+    try:
+        moment = datetime.strptime(text[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return 0
+    return int(moment.timestamp())
+
+
+def accounts_existing(uids):
+    """(set من الـuid الموجودين فعلًا في Firebase Auth، خطأ) — دفعات ١٠٠."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    if not project:
+        return None, "مشروع Firebase مش معروف"
+    url = "%s/v1/projects/%s/accounts:lookup" % (IDENTITY_BASE.rstrip("/"), project)
+    found = set()
+    for start in range(0, len(uids), 100):
+        chunk = uids[start:start + 100]
+        status, payload, error = admin_request(
+            "POST", url, {"localId": chunk}, scopes=(SCOPE_IDENTITY,))
+        if error:
+            return None, error
+        if status != 200:
+            return None, "accounts:lookup رد %s" % status
+        for user in ((payload or {}).get("users") or []):
+            local = user.get("localId")
+            if local:
+                found.add(local)
+    return found, None
+
+
+def prune_push_tokens(days=None, dry_run=False):
+    """تنضيف توكنات الأجهزة: حساب محذوف أو توكن أقدم من المدة → حذف.
+
+    الحساب المحذوف بنعرفه من Firebase Auth نفسه (accounts:lookup) — أدق من
+    إننا نبص على مستند users/{uid}، لأن المستند ده مش مضمون إنه موجود لحساب شغال.
+    """
+    if days is None:
+        try:
+            days = int(current_config().get("notify_prune_days") or 7)
+        except (TypeError, ValueError):
+            days = 7
+    days = max(1, min(days, 3650))
+    cutoff = int(time.time()) - days * 86400
+    status, documents = admin_query_tokens()
+    if status != 200:
+        return {"ok": False, "error": "قراءة التوكنات فشلت (%s)" % status}
+    devices = []
+    for document in documents:
+        fields = document["fields"]
+        devices.append({
+            "path": short_fs_path(document["path"]),
+            "uid": fs_string(fields, "uid"),
+            "updated": parse_fs_ts((fields.get("updatedAt") or {}).get("timestampValue")),
+        })
+    uids = sorted({item["uid"] for item in devices if item["uid"]})
+    existing, error = accounts_existing(uids) if uids else (set(), None)
+    if error:
+        return {"ok": False, "error": "التحقق من الحسابات فشل: %s" % error}
+    report = {"ok": True, "dry_run": bool(dry_run), "days": days, "total": len(devices),
+              "unique_uids": len(uids), "kept": 0, "deleted_dead_account": 0,
+              "deleted_stale": 0, "deleted_no_uid": 0, "failed": 0}
+    for item in devices:
+        uid = item["uid"]
+        reason = ""
+        if not uid:
+            reason = "deleted_no_uid"
+        elif existing is not None and uid not in existing:
+            reason = "deleted_dead_account"
+        elif item["updated"] and item["updated"] < cutoff:
+            reason = "deleted_stale"
+        if not reason:
+            report["kept"] += 1
+            continue
+        if dry_run:
+            report[reason] += 1
+            continue
+        if admin_delete(item["path"]) in (200, 204, 404):
+            report[reason] += 1
+        else:
+            report["failed"] += 1
+    if report["deleted_dead_account"] or report["deleted_stale"] or report["deleted_no_uid"]:
+        LOG.info("تنضيف توكنات: %s", report)
+    return report
 
 
 def push_tokens_for(uid):
@@ -2537,6 +2644,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/notify/watch":
             self.handle_notify_watch(query)
             return
+        if path == "/notify/prune":
+            self.handle_notify_prune(query)
+            return
         if path == "/msg":
             self.handle_msg(query)
             return
@@ -2752,6 +2862,9 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, "data أقصاها ١٠ مفاتيح")
             return
         payload = {clean_text(key, 40): clean_text(value, 200) for key, value in payload.items()}
+        if self.uid is None and not current_config().get("notify_shared_full", True):
+            self._reject(403, "التوكن المشترك مش مسموح يبعت إشعارات — استخدم جلسة مستخدم")
+            return
         if self.uid is not None:
             denied = [item for item in targets if not self._can_notify(self.uid, item)]
             if denied:
@@ -2817,7 +2930,35 @@ class Handler(BaseHTTPRequestHandler):
                 "token_tail": ("…" + token[-6:]) if len(token) > 6 else "…",
             })
         devices.sort(key=lambda item: item.get("updated_at") or "", reverse=True)
-        human_json(self, {"ok": True, "count": len(devices), "devices": devices[:50]})
+        uids = sorted({item["uid"] for item in devices if item["uid"]})
+        stamps = sorted(item["updated_at"] for item in devices if item.get("updated_at"))
+        human_json(self, {
+            "ok": True,
+            "count": len(devices),
+            "unique_uids": len(uids),
+            "oldest": stamps[0] if stamps else None,
+            "newest": stamps[-1] if stamps else None,
+            "devices": devices[:50],
+        })
+
+    def handle_notify_prune(self, query):
+        """POST /notify/prune — تنضيف التوكنات: حساب محذوف أو توكن قديم."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        try:
+            days = int(data.get("days") or current_config().get("notify_prune_days") or 7)
+        except (TypeError, ValueError):
+            days = 7
+        dry_run = bool(data.get("dry_run"))
+        allowed, wait = rate_check("prune:" + (self.uid or "shared"), 3, 300)
+        if not allowed:
+            self._reject(429, "التنضيف اشتغل قريب — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        report = prune_push_tokens(days=days, dry_run=dry_run)
+        human_json(self, report, 200 if report.get("ok") else 503)
 
     def handle_notify_status(self, query):
         """GET /notify/status — متظبط؟ شغال؟ آخر إيه؟"""
@@ -4014,6 +4155,19 @@ def main():
         return run_backup()
     if "--speedtest" in sys.argv:
         return run_speedtest()
+    if "--notify-prune" in sys.argv:
+        init_chat_db()
+        days = None
+        dry = "--dry-run" in sys.argv
+        for index, value in enumerate(sys.argv):
+            if value == "--days" and index + 1 < len(sys.argv):
+                try:
+                    days = int(sys.argv[index + 1])
+                except ValueError:
+                    days = None
+        report = prune_push_tokens(days=days, dry_run=dry)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
     internal_secret()  # عشان الملف يتولّد مع بدء الخدمة (البوت بيقراه)

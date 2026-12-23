@@ -360,9 +360,20 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 
 **`GET /notify/tokens`** — مين عنده أجهزة مسجلة (للتشخيص وأول اختبار حقيقي):
 ```json
-{"ok": true, "count": 2, "devices": [{"uid": "…", "platform": "android", "updated_at": "2026-12-23T07:56:00Z", "token_tail": "…AbC123"}]}
+{"ok": true, "count": 12, "unique_uids": 4, "oldest": "2026-11-02T…", "newest": "2026-12-23T…",
+ "devices": [{"uid": "…", "platform": "android", "updated_at": "2026-12-23T07:56:00Z", "token_tail": "…AbC123"}]}
 ```
-التوكن **مقصوص** (آخر ٦ حروف بس) — مش بيطلع كامل ولا بيتسجل في أي رد.
+- `count` = عدد **التوكنات**، `unique_uids` = عدد **الحسابات** الفريدة، والقايمة نفسها أول ٥٠ بس.
+- التوكن **مقصوص** (آخر ٦ حروف بس) — مش بيطلع كامل ولا بيتسجل في أي رد.
+
+**`POST /notify/prune`** — تنضيف التوكنات (`{"days": 7, "dry_run": true}` اختياري):
+```json
+{"ok": true, "dry_run": false, "days": 7, "total": 12, "unique_uids": 4, "kept": 9,
+ "deleted_dead_account": 2, "deleted_stale": 1, "deleted_no_uid": 0, "failed": 0}
+```
+- بيتشال: توكن **حسابه اتحذف من Firebase Auth** (`accounts:lookup` — أدق من إننا نبص على مستند `users/{uid}` اللي مش مضمون وجوده لحساب شغال)، أو توكن **أقدم من `days`** (`notify_prune_days`، افتراضي ٧).
+- `dry_run: true` بيعد بس من غير ما يحذف. حد ٣ مرات كل ٥ دقايق.
+- من غير HTTP خالص: `python3 server.py --notify-prune [--days 7] [--dry-run]` — مناسب لـcron أو يدوي.
 
 ### ٨.٥) اللي لازم يكون على السيرفر
 
@@ -400,6 +411,10 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 | `notify_poll_seconds` | `60` | كل قد إيه يبص (أقل حاجة ١٥) |
 | `notify_max_per_poll` | `50` | أقصى إشعارات في الدورة |
 | `notify_daily_cap` | `2000` | حد يومي للسيرفر |
+| `notify_prune_days` | `7` | التوكنات الأقدم من كده بتتشال في التنضيف |
+| `notify_shared_full` | `true` | التوكن المشترك يبعت إشعار حر لأي حد — **يتقفل في الإنتاج** |
+
+> **حد أمني مهم:** الإشعار الحر بجلسة مستخدم **مقيّد** (مشرف → عضو في دفعته، أو لنفسه). لكن **التوكن المشترك بيتجاوز القيد** لأنه أصلاً صلاحية أدمن على السيرفر كله. طول ما التطبيق بيشيل التوكن المشترك جوّاه، أي حد يستخرجه يقدر يبعت إشعارات لأي طالب — والقفل الحقيقي هو تحويل التطبيق للجلسات و`auth_mode: firebase`. وقتها حط `notify_shared_full: false` كمان.
 
 ---
 
@@ -456,13 +471,13 @@ GET /health   (من غير أي توثيق)
 | `test_auth.py` | توكن، Firebase، CORS، نسخ احتياطي | ٢٩/٢٩ |
 | `test_calls.py` | signaling، long-poll، مهلة الرنين | ٢٢/٢٢ |
 | `test_link.py` | كود الربط + الجدول + السِر الداخلي لوحده | ٢٢/٢٢ |
-| `test_health.py` | /health وتقدير المكالمات بالافتراضين | ١١/١١ |
+| `test_health.py` | /health وتقدير المكالمات بالافتراضين | ١٢/١٢ |
 | `test_study.py` | الواجبات/الامتحانات/الساعات + منع التكرار | ٢٠/٢٠ |
 | `test_bot.py` | البوت نفسه (تليجرام مزيّف) | ٥٩/٥٩ |
 | `test_bot_e2e.py` | البوت ضد السيرفر الحقيقي | ١٧/١٧ |
 | `test_upload.py` | رفع ١٥٠ ميجا + sha256 + حالات الفشل | ١٢/١٢ |
 | `test_calls_load.py` | حمل على /call/* (٨ متصلين) | ٨/٨ |
 | `test_isolation.py` | جلسات + عزل كل دفعة + روابط موقّعة + ٤٢ فحص | ٤٢/٤٢ |
-| `test_notify.py` | توقيع OAuth + FCM + الصلاحيات + تنضيف التوكنات + المراقب | ٣٠/٣٠ |
+| `test_notify.py` | توقيع OAuth + FCM + الصلاحيات + التنضيف + المراقب | ٣٦/٣٦ |
 
-**الإجمالي: ٣٤١ فحص، كلهم خضر.**
+**الإجمالي: ٣٤٨ فحص، كلهم خضر.**

@@ -58,14 +58,18 @@ DOCS = {
                                        "displayName": {"stringValue": "أحمد محمود"},
                                        "status": {"stringValue": "PENDING"}},
     "push_tokens/tok-sup": {"token": {"stringValue": "tok-sup"}, "uid": {"stringValue": SUPERVISOR},
-                            "platform": {"stringValue": "android"}},
+                            "platform": {"stringValue": "android"},
+                            "updatedAt": {"timestampValue": "2026-12-23T07:00:00Z"}},
     "push_tokens/tok-stu": {"token": {"stringValue": "tok-stu"}, "uid": {"stringValue": STUDENT},
-                            "platform": {"stringValue": "android"}},
+                            "platform": {"stringValue": "android"},
+                            "updatedAt": {"timestampValue": "2026-12-23T07:30:00Z"}},
     "push_tokens/tok-dead": {"token": {"stringValue": "tok-dead"}, "uid": {"stringValue": STUDENT},
                              "platform": {"stringValue": "android"}},
     "push_tokens/tok-other": {"token": {"stringValue": "tok-other"}, "uid": {"stringValue": OTHER},
-                              "platform": {"stringValue": "android"}},
+                              "platform": {"stringValue": "android"},
+                              "updatedAt": {"timestampValue": "2026-12-22T07:00:00Z"}},
 }
+EXISTING_ACCOUNTS = {SUPERVISOR, STUDENT, OTHER}
 SENT = []          # رسايل FCM الواصلة
 OAUTH_HITS = []    # (assertion ok?, scopes)
 
@@ -93,6 +97,10 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
                 return self._send(400, {"error": "invalid_grant"})
             return self._send(200, {"access_token": "stub-access-token", "expires_in": 3600,
                                     "token_type": "Bearer"})
+        if "accounts:lookup" in self.path:
+            body = json.loads(raw or b"{}")
+            users = [{"localId": uid} for uid in (body.get("localId") or []) if uid in EXISTING_ACCOUNTS]
+            return self._send(200, {"users": users} if users else {})
         if ":runQuery" in self.path:
             body = json.loads(raw or b"{}")
             parent = ""
@@ -337,6 +345,7 @@ def main():
         "RAFIQ_OAUTH_BASE": GOOG,
         "RAFIQ_FCM_BASE": GOOG,
         "RAFIQ_FCM_KEY_FILE": os.path.join(ROOT, "fcm-service-account.json"),
+        "RAFIQ_IDENTITY_BASE": GOOG,
     }
     proc = start_server(env_extra)
     try:
@@ -465,6 +474,12 @@ def main():
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
         check("25) التوكن المشترك يقدر يستخدم /notify للاختبار", status == 200, (status, body.get("error")))
 
+        write_config(notify_shared_full=False)
+        status, body = jcall("POST", "/notify", {"to_uid": STUDENT, "title": "t", "body": "b"})
+        check("26g) التوكن المشترك ممنوع يبعت إشعار حر لما notify_shared_full=false",
+              status == 403, (status, body.get("error")))
+        write_config()
+
         codes = []
         for _ in range(35):
             code, _body = jcall("POST", "/notify", {"to_uid": STUDENT, "title": "x", "body": "y"})
@@ -476,6 +491,38 @@ def main():
         check("26b) /notify/tokens بيعرض الأجهزة بالتوكن مقصوص",
               status == 200 and body.get("count", 0) >= 2
               and all(t.startswith("…") for t in tails), (status, tails))
+
+        status, body = jcall("GET", "/notify/tokens")
+        check("26c) /notify/tokens بيرجّع عدد الحسابات الفريدة مش التوكنات بس",
+              status == 200 and body.get("unique_uids", 0) >= 2 and body.get("newest"),
+              (body.get("count"), body.get("unique_uids")))
+
+        # توكن لحساب محذوف + توكن قديم
+        DOCS["push_tokens/tok-gone"] = {"token": {"stringValue": "tok-gone"},
+                                        "uid": {"stringValue": "uid-gone"},
+                                        "platform": {"stringValue": "android"},
+                                        "updatedAt": {"timestampValue": "2026-12-20T08:00:00Z"}}
+        DOCS["push_tokens/tok-old"] = {"token": {"stringValue": "tok-old"},
+                                       "uid": {"stringValue": OTHER},
+                                       "platform": {"stringValue": "android"},
+                                       "updatedAt": {"timestampValue": "2026-11-01T08:00:00Z"}}
+        status, body = jcall("POST", "/notify/prune", {"days": 7, "dry_run": True})
+        check("26d) تنضيف تجريبي بيعد من غير ما يحذف",
+              status == 200 and body.get("deleted_dead_account") == 1
+              and body.get("deleted_stale") == 1 and "push_tokens/tok-gone" in DOCS
+              and "push_tokens/tok-old" in DOCS, body)
+
+        status, body = jcall("POST", "/notify/prune", {"days": 7})
+        check("26e) التنضيف الحقيقي: حساب محذوف + توكن أقدم من ٧ أيام اتحذفوا",
+              status == 200 and body.get("deleted_dead_account") == 1
+              and body.get("deleted_stale") == 1
+              and "push_tokens/tok-gone" not in DOCS and "push_tokens/tok-old" not in DOCS
+              and "push_tokens/tok-sup" in DOCS, body)
+
+        status, body = jcall("POST", "/notify/prune", {"days": 7})
+        check("26f) التنضيف التاني مش بيلاقي حاجة",
+              status == 200 and body.get("deleted_dead_account") == 0 and body.get("deleted_stale") == 0,
+              body)
 
         status, body = jcall("GET", "/notify/status")
         check("27) /notify/status بيسجّل آخر عمليات",
