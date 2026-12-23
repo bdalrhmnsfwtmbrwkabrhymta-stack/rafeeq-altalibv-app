@@ -71,6 +71,16 @@ class IncomingCallService : Service() {
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         )
         if (loop == null) loop = scope.launch { pollLoop() }
+        // a call_ring push rings immediately, without waiting for the next poll
+        val pushCallId = intent?.getStringExtra(EXTRA_PUSH_CALL_ID).orEmpty()
+        if (pushCallId.isNotBlank() && pushCallId != ringingCallId) {
+            ringingCallId = pushCallId
+            showIncomingCall(
+                pushCallId,
+                intent.getStringExtra(EXTRA_PUSH_BATCH).orEmpty(),
+                intent.getStringExtra(EXTRA_PUSH_CALLER_NAME).orEmpty()
+            )
+        }
         return START_STICKY
     }
 
@@ -98,7 +108,7 @@ class IncomingCallService : Service() {
             ) {
                 if (ringingCallId != incoming.callId) {
                     ringingCallId = incoming.callId
-                    showIncomingCall(incoming)
+                    showIncomingCall(incoming.callId, incoming.room, incoming.callerName)
                 }
             } else if (ringingCallId != null) {
                 ringingCallId = null
@@ -151,21 +161,20 @@ class IncomingCallService : Service() {
         .setSilent(true)
         .build()
 
-    private fun showIncomingCall(call: CallRecord) {
+    private fun showIncomingCall(callId: String, room: String, callerName: String) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val open = callIntent(call)
+        val open = callIntent(callId, room)
         val openPi = PendingIntent.getActivity(this, 7100, open, piFlags())
         val decline = Intent(this, IncomingCallActionReceiver::class.java).apply {
             action = ACTION_REJECT
-            putExtra(EXTRA_CALL_ID, call.callId)
-            putExtra(EXTRA_CALLER_UID, call.callerUid)
+            putExtra(EXTRA_CALL_ID, callId)
         }
         val declinePi = PendingIntent.getBroadcast(this, 7101, decline, piFlags())
 
         val builder = NotificationCompat.Builder(this, CHANNEL_CALLS)
             .setSmallIcon(android.R.drawable.stat_sys_phone_call)
             .setContentTitle("مكالمة واردة")
-            .setContentText(call.callerName.takeIf { it.isNotBlank() } ?: "من أحد أعضاء الدفعة")
+            .setContentText(callerName.takeIf { it.isNotBlank() } ?: "من أحد أعضاء الدفعة")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
@@ -224,13 +233,12 @@ class IncomingCallService : Service() {
         }
     }
 
-    private fun callIntent(call: CallRecord) = Intent(this, MainActivity::class.java).apply {
+    private fun callIntent(callId: String, room: String) = Intent(this, MainActivity::class.java).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         putExtra(EXTRA_CALL_ACCEPT, true)
-        putExtra(EXTRA_CALL_ID, call.callId)
-        putExtra(EXTRA_CALLER_UID, call.callerUid)
+        putExtra(EXTRA_CALL_ID, callId)
         // routes MainActivity straight to the batch chat, which is where the call UI lives
-        putExtra(MutaalimPush.EXTRA_PUSH_BATCH, call.room)
+        if (room.isNotBlank()) putExtra(MutaalimPush.EXTRA_PUSH_BATCH, room)
     }
 
     private fun piFlags() = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -244,6 +252,9 @@ class IncomingCallService : Service() {
         const val EXTRA_CALL_ID = "EXTRA_CALL_ID"
         const val EXTRA_CALLER_UID = "EXTRA_CALLER_UID"
         const val EXTRA_CALL_ACCEPT = "EXTRA_CALL_ACCEPT"
+        const val EXTRA_PUSH_CALL_ID = "EXTRA_PUSH_CALL_ID"
+        const val EXTRA_PUSH_CALLER_NAME = "EXTRA_PUSH_CALLER_NAME"
+        const val EXTRA_PUSH_BATCH = "EXTRA_PUSH_BATCH"
         const val CHANNEL_SERVICE = "incoming_calls_service"
         const val CHANNEL_CALLS = "incoming_calls"
         const val SERVICE_NOTIFICATION_ID = 7100
@@ -251,6 +262,19 @@ class IncomingCallService : Service() {
 
         fun start(context: Context) {
             val intent = Intent(context, IncomingCallService::class.java)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
+                else context.startService(intent)
+            }
+        }
+
+        /** Ring from a call_ring push: the server already told us who is calling. */
+        fun ringFromPush(context: Context, callId: String, batchId: String, callerName: String) {
+            if (callId.isBlank()) return
+            val intent = Intent(context, IncomingCallService::class.java)
+                .putExtra(EXTRA_PUSH_CALL_ID, callId)
+                .putExtra(EXTRA_PUSH_BATCH, batchId)
+                .putExtra(EXTRA_PUSH_CALLER_NAME, callerName)
             runCatching {
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
                 else context.startService(intent)

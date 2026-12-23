@@ -141,6 +141,22 @@ class MutaalimMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
+        val callKind = data["type"] ?: data["kind"]
+        if (callKind == "call_ring") {
+            // the server told us who is calling: ring now, do not wait for the poll
+            IncomingCallService.ringFromPush(
+                context = this,
+                callId = data["callId"].orEmpty(),
+                batchId = data["batchId"].orEmpty(),
+                callerName = data["fromName"].orEmpty()
+            )
+            return
+        }
+        if (callKind == "call_cancel") {
+            // caller hung up before anyone answered: silence, post nothing
+            IncomingCallService.cancelRinging(this)
+            return
+        }
         MutaalimPush.show(
             this,
             message.notification?.title ?: data["title"],
