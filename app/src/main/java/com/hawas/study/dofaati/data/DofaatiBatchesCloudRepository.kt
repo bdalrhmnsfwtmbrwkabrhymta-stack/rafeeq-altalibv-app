@@ -724,11 +724,15 @@ class DofaatiBatchesCloudRepository(
                 .document(uid)
                 .delete()
                 .await()
-            runCatching {
+            val requestRemoved = runCatching {
                 batchRef.collection("requests")
                     .document(uid)
                     .delete()
                     .await()
+                true
+            }.getOrDefault(false)
+            if (!requestRemoved) {
+                android.util.Log.w("Dofaati", "leaveCohort: request delete failed batch=$batchId")
             }
             Result.success(Unit)
         } catch (e: CancellationException) {

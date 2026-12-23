@@ -714,7 +714,7 @@ service cloud.firestore {
                          isValidTimestamp(incoming().decidedAt);
 
         allow delete: if isSignedIn() && isValidId(cohortId) && isValidId(requesterUid) &&
-                         ((isOwner(requesterUid) && existing().status == 'PENDING') || isCohortSupervisor(cohortId));
+                         (isOwner(requesterUid) || isCohortSupervisor(cohortId));
       }
 
       // Subjects Subcollection — محتوى الدفعة، للأعضاء المعتمدين والمشرف بس.
