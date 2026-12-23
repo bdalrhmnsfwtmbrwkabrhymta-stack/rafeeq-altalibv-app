@@ -204,6 +204,16 @@ class DofaatiBatchesCloudRepository(
         val cleanName = displayName.trim().take(80).ifBlank { "مشرف الدفعة" }
         val cleanStage = educationalStage.trim().take(40).ifBlank { "ثانوي" }
         val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
+        serverClient()?.let { server ->
+            // السيرفر بيعمل كود الدعوة بنفسه (§2)، فالكود اللي المستخدم كتبه مش مستخدم هنا.
+            return@withContext server.createBatch(
+                title = cleanTitle,
+                educationalStage = cleanStage,
+                gradeYear = cleanGrade,
+                approvalRequired = approvalRequired,
+                clientOpId = newClientOpId()
+            )
+        }
         var path = "cohorts"
         var diagPayloadKeys: List<String> = emptyList()
         var diagCreatorUid: String = ""
@@ -382,8 +392,26 @@ class DofaatiBatchesCloudRepository(
     /** البحث بالاسم أو الكود الصريح فقط — لا يوجد أي اكتشاف بدون كتابة بحث. */
     fun searchByName(rawQuery: String): Flow<List<CloudBatch>> {
         val q = rawQuery.trim()
-        val db = firestore ?: return flowOf(emptyList())
         if (q.isEmpty()) return flowOf(emptyList())
+        return flow {
+            val server = serverClient()
+            if (server != null) {
+                val result = server.search(q)
+                val failure = result.exceptionOrNull()
+                if (failure != null) {
+                    if (failure.isBatchForbidden()) throw failure
+                    emit(emptyList())
+                    return@flow
+                }
+                emit(result.getOrNull().orEmpty().map { it.toCloudBatch() })
+                return@flow
+            }
+            emitAll(firestoreSearchByName(q))
+        }
+    }
+
+    private fun firestoreSearchByName(q: String): Flow<List<CloudBatch>> {
+        val db = firestore ?: return flowOf(emptyList())
         val codeDigits = normalizeAsciiDigits(q)
         return flow {
             if (codeDigits.length == 8 && codeDigits.length == q.replace(" ", "").length) {
@@ -408,13 +436,22 @@ class DofaatiBatchesCloudRepository(
 
     /** فتح دفعة بالكود: cohort_codes بيدي رقم الدفعة، وبعدين الفهرس. */
     suspend fun findBatchByCode(rawCode: String): Result<CloudBatch> = withContext(Dispatchers.IO) {
-        val fs = firestore ?: return@withContext Result.failure(
-            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
-        )
         val code = normalizeAsciiDigits(rawCode).take(8)
         if (code.length != 8) {
             return@withContext Result.failure(IllegalArgumentException("الكود ٨ أرقام"))
         }
+        serverClient()?.let { server ->
+            // البحث بالكود بيرجّع الدفعة من غير ما ينضم (§19) — نفس معنى «فتح بالكود» هنا.
+            val found = server.search(code, limit = 1).getOrElse { err ->
+                return@withContext Result.failure(err)
+            }
+            val batch = found.firstOrNull()
+                ?: return@withContext Result.failure(IllegalStateException("مفيش دفعة بالكود ده"))
+            return@withContext Result.success(batch.toCloudBatch())
+        }
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
+        )
         try {
             requireUid()
             refreshTokenIfSignedIn()
