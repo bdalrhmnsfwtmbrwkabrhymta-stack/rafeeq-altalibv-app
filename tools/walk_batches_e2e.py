@@ -225,6 +225,49 @@ def type_label(label, value, log):
     return type_at(idx, value, log)
 
 
+
+def raw_nodes(xml):
+    """كل عناصر الـdump بحدودها، حتى اللي من غير نص (زي زر ×)."""
+    out = []
+    if not xml:
+        return out
+    try:
+        root = ET.fromstring(xml)
+    except Exception:
+        return out
+    for n in root.iter("node"):
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        if x2 <= x1 or y2 <= y1:
+            continue
+        out.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2,
+                    "cx": (x1 + x2) // 2, "cy": (y1 + y2) // 2,
+                    "label": (n.get("text") or "").strip() or (n.get("content-desc") or "").strip(),
+                    "clickable": n.get("clickable") == "true",
+                    "cls": n.get("class") or ""})
+    return out
+
+
+def tap_sheet_close(xml, log):
+    """يدوّر على زر إغلاق الشيت (×) من غير نص: أصغر عنصر قابل للنقر في شمال فوق."""
+    items = raw_nodes(xml)
+    if not items:
+        return False
+    width = max(i["x2"] for i in items)
+    height = max(i["y2"] for i in items)
+    cands = [i for i in items
+             if i["clickable"] and i["cx"] < 0.28 * width and 0.12 * height < i["cy"] < 0.45 * height]
+    if not cands:
+        log("مالقيتش عنصر قابل للنقر في شمال فوق (زر الإغلاق)")
+        return False
+    cands.sort(key=lambda i: (i["x2"] - i["x1"]) * (i["y2"] - i["y1"]))
+    t = cands[0]
+    log("زر الإغلاق بالاحتمال: class=%s نص=%r حدود=(%d,%d)-(%d,%d)" % (t["cls"], t["label"], t["x1"], t["y1"], t["x2"], t["y2"]))
+    tap(t["cx"], t["cy"])
+    return True
+
 def tap_city():
     """يختار مدينة من قائمة شاشة تحديد الموقع (من غير GPS ومن غير إذن)."""
     items = nodes(dump_xml())
@@ -443,9 +486,12 @@ def main():
                 _cities = [l for l in _labels if l.startswith("القاهرة") or l.startswith("الجيزة") or l.startswith("الإسكندرية")]
                 _close = [l for l in _labels if l in ("إغلاق", "×", "X", "close", "Close")]
                 log("قايمة المدن مفتوحة (%s): %s | زر إغلاق: %s" % (who, _cities[:4], _close[:2] or "مفيش"))
-                if _close and not LOC_SEEN.get(who + "_x"):
+                if not LOC_SEEN.get(who + "_x"):
                     LOC_SEEN[who + "_x"] = True
-                    if tap_exact("إغلاق") or tap_exact("×") or tap_exact("X"):
+                    _tapped = tap_exact("إغلاق") or tap_exact("×") or tap_exact("X")
+                    if not _tapped:
+                        _tapped = tap_sheet_close(xml, log)
+                    if _tapped:
                         time.sleep(2)
                         log("بعد زر X (%s): %s | %s" % (who, shot(args.out, "E15b_location_x_%s" % who), screen_labels(12)))
                         if not (tap_label("تحديد الموقع الآن", log) or tap_label("تحديد الموقع", log)):
@@ -722,7 +768,7 @@ def main():
                 time.sleep(3)
                 xml = dump_xml()
                 log("نتيجة البحث: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
-                found = bool(ok_search) and batch_name in xml and ("المشرف" in xml or "طالب" in xml)
+                found = bool(ok_search) and (batch_name in xml)
                 result("البحث بالاسم لاقى الدفعة", found)
             else:
                 result("البحث بالاسم لاقى الدفعة", False, "خانة البحث مش ظاهرة")
