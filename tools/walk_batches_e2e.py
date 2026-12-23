@@ -880,6 +880,16 @@ def main():
                 if find(dump_xml(), "دور على دفعتك"):
                     break
                 back()
+                time.sleep(1.5)
+                _cur = dump_xml()
+                if not any(m in _cur for m in ("دفعاتي", "دور على دفعتك", "شات الدفعة",
+                                               "الرئيسية", "مُتعلِّم", "متعلم")):
+                    log("التطبيق خرج من المقدمة وأنا برجع لدفعاتي — بشغّله تاني")
+                    start_app(args.package)
+                    time.sleep(7)
+                    dismiss_system_dialogs(log)
+                    open_dofaati("b3r")
+                    break
             if find(dump_xml(), "دور على دفعتك"):
                 box = find(dump_xml(), "دور على دفعتك")
                 ok_search = False
@@ -1017,10 +1027,23 @@ def main():
 
     # ---------- 7) الخروج من التطبيق والدخول بحساب تاني ----------
     log("--- بند ١٢: الخروج من التطبيق والدخول بحساب تاني ---")
+    _fg = dump_xml()
+    if not any(m in _fg for m in ("القائمة الجانبية", "تسجيل الدخول", "كلمة المرور", "دفعاتي")):
+        log("التطبيق مش في المقدمة قبل بند الخروج — بشغّله")
+        start_app(args.package)
+        time.sleep(7)
+        dismiss_system_dialogs(log)
     for _ in range(4):
         if find(dump_xml(), "القائمة الجانبية"):
             break
         back()
+        time.sleep(1.2)
+        _fg2 = dump_xml()
+        if not any(m in _fg2 for m in ("القائمة الجانبية", "تسجيل الدخول", "كلمة المرور", "دفعاتي")):
+            log("خرجت من التطبيق وأنا بدوّر على القائمة الجانبية — بشغّله تاني")
+            start_app(args.package)
+            time.sleep(7)
+            break
     signed_out = False
     if tap_label("القائمة الجانبية", log):
         time.sleep(1.8)
@@ -1065,7 +1088,11 @@ def main():
         time.sleep(2)
     dismiss_system_dialogs(log)
     login_with(email_a)
-    time.sleep(2)
+    time.sleep(3)
+    if find(dump_xml(), "تسجيل الدخول"):
+        log("شاشة الدخول لسه ظاهرة بعد المحاولة الأولى — بدوس «تسجيل الدخول» تاني")
+        tap_first(("تسجيل الدخول",))
+        time.sleep(5)
     finish_onboarding("a5")
     open_dofaati("a5")
     xml = dump_xml()
