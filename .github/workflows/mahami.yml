@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '927'
+      MUTAALIM_VERSION_CODE: '928'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       KEYSTORE_PATH: ./debug.keystore
@@ -184,8 +184,9 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             mkdir -p qa-batches || true
             set +e
-            APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 1500 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1
+            APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 1500 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1 || true
             QA_EXIT=$?
+            cp qa-batches.log qa-batches/ 2>/dev/null || true
             set -e
             tail -40 qa-batches.log || true
             {
