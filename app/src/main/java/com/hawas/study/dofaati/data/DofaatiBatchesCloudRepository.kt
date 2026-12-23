@@ -707,6 +707,27 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
+    /** مغادرة الدفعة: يمسح عضوية المستخدم الحالي من cohorts/{batchId}/members/{uid}. */
+    suspend fun leaveCohort(batchId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
+        )
+        try {
+            val uid = requireUid()
+            fs.collection("cohorts")
+                .document(batchId)
+                .collection("members")
+                .document(uid)
+                .delete()
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, true)))
+        }
+    }
+
     /** إرسال طلب انضمام بحالة PENDING. */
     suspend fun requestJoin(
         batchId: String,

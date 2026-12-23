@@ -891,6 +891,29 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun leaveBatch(batchId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val remote = if (cloud.isSignedIn) cloud.leaveCohort(batchId) else null
+            localStore.deleteBatchMember("mem_cloud_$batchId")
+            localStore.deleteBatchMember("mem_owner_$batchId")
+            localStore.deleteBatchMember("mem_admin_$batchId")
+            localStore.deleteBatch(batchId)
+            withContext(Dispatchers.Main) {
+                if (_activeBatchId.value == batchId) {
+                    _activeBatchId.value = batches.value.firstOrNull { it.id != batchId }?.id
+                }
+                _statusBannerMessage.value = when {
+                    remote == null || remote.isSuccess -> "تمت مغادرة الدفعة"
+                    else -> "اتمسحت من جهازك، لكن مغادرتها من السيرفر فشلت: " +
+                        (remote.exceptionOrNull()?.message?.take(120) ?: "خطأ غير معروف")
+                }
+                if (currentRoute != DofaatiRoute.HUB) {
+                    navigateBack()
+                }
+            }
+        }
+    }
+
     fun addSubjectToActiveBatch(subjectName: String) {
         val batch = currentActiveBatch() ?: return
         val clean = subjectName.trim()

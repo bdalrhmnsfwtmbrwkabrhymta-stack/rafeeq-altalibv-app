@@ -105,6 +105,22 @@ fun JoinRequestsAdminScreen(
             return@Column
         }
 
+        if (!batch.isAdmin) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "مش متاح",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 15.sp,
+                    color = DofaatiColors.SlateMuted,
+                    textAlign = TextAlign.Center
+                )
+            }
+            return@Column
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),

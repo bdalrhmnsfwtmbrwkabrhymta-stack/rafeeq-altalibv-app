@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
@@ -394,7 +395,8 @@ fun DofaatiHubScreen(
                             liveMembersCount = liveMembersCount,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
                             onSwitchBatch = { nextId -> viewModel.selectBatch(nextId) },
-                            onDelete = { showDeleteBatchDialog = true }
+                            onDelete = { showDeleteBatchDialog = true },
+                            onLeave = { viewModel.leaveBatch(activeBatch.id) }
                         )
                     } else {
                         EmptyBatchWelcomeCard(
@@ -573,7 +575,8 @@ fun DofaatiHubScreen(
                             liveMembersCount = liveMembersCount,
                             onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
                             onSwitchBatch = { viewModel.selectBatch(it) },
-                            onDelete = { showDeleteBatchDialog = true }
+                            onDelete = { showDeleteBatchDialog = true },
+                            onLeave = { viewModel.leaveBatch(activeBatch.id) }
                         )
                     } else {
                         EmptyBatchWelcomeCard(
@@ -1165,7 +1168,8 @@ fun BatchDashboardCard(
     liveMembersCount: Int = batch.studentsCount,
     onOpenChat: () -> Unit,
     onSwitchBatch: (String) -> Unit,
-    onDelete: () -> Unit = {}
+    onDelete: () -> Unit = {},
+    onLeave: () -> Unit = {}
 ) {
     Surface(
         modifier = Modifier
@@ -1377,30 +1381,57 @@ fun BatchDashboardCard(
                 }
             }
 
-            // حذف الدفعة من مكان المشرف مايتوقعه: على كارت الدفعة نفسها.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onDelete() }
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .testTag("btn_delete_batch"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "حذف الدفعة",
-                    tint = Color(0xFFB91C1C),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "حذف الدفعة",
-                    fontFamily = ReadexProFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = Color(0xFFB91C1C)
-                )
+            if (batch.isAdmin) {
+                // حذف الدفعة من مكان المشرف مايتوقعه: على كارت الدفعة نفسها.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onDelete() }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .testTag("btn_delete_batch"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = "حذف الدفعة",
+                        tint = Color(0xFFB91C1C),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "حذف الدفعة",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Color(0xFFB91C1C)
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onLeave() }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .testTag("btn_leave_batch"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Logout,
+                        contentDescription = "مغادرة الدفعة",
+                        tint = Color(0xFFB91C1C),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "مغادرة الدفعة",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Color(0xFFB91C1C)
+                    )
+                }
             }
         }
     }

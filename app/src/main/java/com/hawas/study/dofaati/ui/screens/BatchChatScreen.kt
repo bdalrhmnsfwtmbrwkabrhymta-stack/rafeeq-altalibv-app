@@ -141,6 +141,7 @@ fun BatchChatScreen(
             title = "شات الدفعة",
             onNavigateBack = { viewModel.navigateBack() },
             trailingContent = {
+                if (batch?.isAdmin == true) {
                 TextButton(
                     onClick = onSwitchToAdmin,
                     colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
@@ -154,6 +155,7 @@ fun BatchChatScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
                     )
+                }
                 }
             },
             testTag = "batch_chat_header"

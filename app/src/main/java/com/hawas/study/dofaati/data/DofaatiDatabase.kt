@@ -814,7 +814,7 @@ class DofaatiLocalStore private constructor(
                 val lessonsBySubject = lessonEntities.groupingBy { it.subjectId }.eachCount()
                 val filesBySubject = fileEntities.groupingBy { it.subjectId }.eachCount()
                 val subjectsByBatch = subjectEntities.groupBy { it.batchId }
-                val adminBatchIds = memberEntities.filter { it.isAdmin && (it.uid == uid || it.uid.isBlank()) }.map { it.batchId }.toSet()
+                val adminBatchIds = memberEntities.filter { it.isAdmin && (it.uid == uid) }.map { it.batchId }.toSet()
 
                 // عدّاد «دفعاتك» كان بيعدّ صفوف Room كلها، وكانت فيه صفوف يتيمة/مكررة
                 // بتتجمّع من استرجاعات قديمة. بنشيل الصفوف الفاضية وبنعدّ الـid الفريد.
