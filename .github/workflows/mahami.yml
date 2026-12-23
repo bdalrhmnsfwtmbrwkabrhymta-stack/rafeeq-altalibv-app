@@ -175,7 +175,20 @@ jobs:
             adb install -r app/build/outputs/apk/release/app-release.apk || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             mkdir -p qa-batches || true
-            APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 1500 python3 tools/qa_batches.py --out qa-batches || true
+            set +e
+            APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 1500 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1
+            QA_EXIT=$?
+            set -e
+            tail -40 qa-batches.log || true
+            {
+              echo "### QA batches harness"
+              echo ""
+              echo "Exit code: $QA_EXIT"
+              echo ""
+              echo '```'
+              tail -40 qa-batches.log || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             # مشي الألعاب (نفس البيلد): مركز الألعاب ← مسار الوحدة ← مرحلة بالاستنزاف ٧٥ ثانية
             adb install -r app/build/outputs/apk/debug/app-debug.apk || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
