@@ -1638,7 +1638,7 @@ private fun ServerBatchSummary.toCloudBatch(): CloudBatch = CloudBatch(
     displayName = displayName,
     gradeYear = gradeYear,
     isAdmin = role == "SUPERVISOR" || role == "CREATOR",
-    isBanned = false
+    isBanned = this.banned
 )
 
 /** طلب انضمام من /batch/<id>/requests -> الشكل اللي شاشة الطلبات بتقراه. */
