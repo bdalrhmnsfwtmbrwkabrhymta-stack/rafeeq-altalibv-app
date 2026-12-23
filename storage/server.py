@@ -89,6 +89,8 @@
 النسخ الاحتياطي والقياس:
     python3 server.py --backup      → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
     python3 server.py --speedtest   → ~/rafiq-server/speedtest.json (و/health بيرجّعه)
+    python3 server.py --batch-members <cohort_id>   → أعضاء الدفعة من الداتابيز المحلية
+    python3 server.py --add-member <cohort_id> <uid> [--name] [--role] [--title]
     python3 server.py --notify-prune [--days 7] [--dry-run] → تنضيف توكنات الأجهزة
     python3 server.py --wipe-batches [--dry-run] → مسح كل الملفات المرفوعة تحت data/
 """
@@ -1444,6 +1446,20 @@ def cohort_member_uids(cohort):
     cached = member_cache_get(cache_key)
     if cached is not None:
         return cached, None
+    # الدفعة معروفة محليًا → الأعضاء من الداتابيز المحلية (Firestore بره المسار)
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT creator_uid FROM cohorts WHERE id = ?", (cohort,)).fetchone()
+        if row is not None:
+            uids = [item["uid"] for item in conn.execute(
+                "SELECT uid FROM cohort_members WHERE cohort_id = ? ORDER BY joined_at",
+                (cohort,))]
+            creator = row["creator_uid"] or ""
+            if creator and creator not in uids:
+                uids.insert(0, creator)
+            member_cache_put(cache_key, uids,
+                             int(current_config().get("membership_cache_seconds") or 60))
+            return uids, None
     status, documents = admin_query("members", "cohortId", cohort, parent="cohorts/%s" % cohort)
     if status not in (200, 404):
         return [], "قراءة الأعضاء فشلت (%s)" % status
@@ -3546,7 +3562,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
                        # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
-                       "features": ["files", "chat", "calls", "study", "sessions", "notify"],
+                       "features": ["files", "chat", "calls", "study", "sessions", "notify",
+                                    "batch", "batch-chat"],
                        "notify": {"ready": fcm_ready(),
                                   "watch": bool(current_config().get("notify_watch", True))}}
             speed = last_speedtest()
@@ -7283,12 +7300,114 @@ def run_import_cli(dry_run=False):
     return report
 
 
+def run_batch_members_cli(cohort_id):
+    """طبع أعضاء الدفعة من الداتابيز المحلية (uid, دور, اسم, وقت الانضمام) + صاحبها."""
+    conn = db()
+    row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+    if row is None:
+        print(json.dumps({"ok": False, "cohort": cohort_id,
+                          "error": "الدفعة مش موجودة في الداتابيز المحلية"}, ensure_ascii=False, indent=2))
+        return 1
+    members = conn.execute(
+        "SELECT uid, role, display_name, joined_at FROM cohort_members"
+        " WHERE cohort_id = ? ORDER BY joined_at, uid", (cohort_id,)).fetchall()
+    requests = conn.execute(
+        "SELECT uid, status, requested_at FROM cohort_requests WHERE cohort_id = ?",
+        (cohort_id,)).fetchall()
+    print(json.dumps({
+        "ok": True,
+        "cohort": cohort_id,
+        "title": row["title"],
+        "creatorUid": row["creator_uid"],
+        "approvalRequired": bool(row["approval_required"]),
+        "rev": row["rev"],
+        "count": len(members),
+        "members": [{"uid": item["uid"], "role": item["role"],
+                     "displayName": item["display_name"],
+                     "joinedAt": item["joined_at"]} for item in members],
+        "requests": [{"uid": item["uid"], "status": item["status"],
+                      "requestedAt": item["requested_at"]} for item in requests],
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+def run_add_member_cli(cohort_id, uid, name="", role="STUDENT", title=""):
+    """يضيف عضو معتمد للدفعة في الداتابيز المحلية (لو الدفعة مش موجودة بيعملها)."""
+    role = (role or "STUDENT").upper()
+    if role not in BATCH_ROLES:
+        print(json.dumps({"ok": False, "error": "الدور لازم CREATOR أو SUPERVISOR أو STUDENT"},
+                         ensure_ascii=False, indent=2))
+        return 1
+    now = int(time.time() * 1000)
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        created_cohort = False
+        if row is None:
+            conn.execute(
+                "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+                " approval_required, pinned_notice, image_path, subject_names, code,"
+                " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                (cohort_id, title or "دفعة", "", 0,
+                 uid if role == "CREATOR" else "", "PRIVATE", 0, "", "", "", "", now, now),
+            )
+            created_cohort = True
+        conn.execute(
+            "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+            " VALUES (?,?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+            " role=excluded.role,"
+            " display_name=CASE WHEN excluded.display_name <> '' THEN excluded.display_name"
+            " ELSE cohort_members.display_name END",
+            (cohort_id, uid, role, name, 0, now),
+        )
+        # الطلب المعلق بيتشال: العضو بقى معتمد
+        conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                     (cohort_id, uid))
+        if role == "CREATOR":
+            conn.execute("UPDATE cohorts SET creator_uid = ? WHERE id = ?", (uid, cohort_id))
+        batch_bump_rev(conn, cohort_id)
+        batch_event_add(conn, cohort_id, "member_joined",
+                        {"uid": uid, "displayName": name}, uid)
+        total = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_members WHERE cohort_id = ?", (cohort_id,)).fetchone()["n"]
+    print(json.dumps({"ok": True, "cohort": cohort_id, "uid": uid, "role": role,
+                      "name": name, "cohortCreated": created_cohort, "members": total},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
 def main():
     if "--import-firestore" in sys.argv:
         dry = "--dry-run" in sys.argv
         report = run_import_cli(dry_run=dry)
         print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
         return 0 if report.get("ok") else 1
+    if "--batch-members" in sys.argv:
+        index = sys.argv.index("--batch-members")
+        if index + 1 >= len(sys.argv):
+            print("الاستخدام: python3 server.py --batch-members <cohort_id>")
+            return 2
+        return run_batch_members_cli(sys.argv[index + 1].strip())
+    if "--add-member" in sys.argv:
+        index = sys.argv.index("--add-member")
+        if index + 2 >= len(sys.argv):
+            print('الاستخدام: python3 server.py --add-member <cohort_id> <uid>'
+                  ' [--name "QA Caller"] [--role STUDENT] [--title "دفعة"]')
+            return 2
+        cohort_arg = sys.argv[index + 1].strip()
+        uid_arg = sys.argv[index + 2].strip()
+        name_arg = title_arg = ""
+        role_arg = "STUDENT"
+        if "--name" in sys.argv:
+            name_arg = sys.argv[sys.argv.index("--name") + 1]
+        if "--title" in sys.argv:
+            title_arg = sys.argv[sys.argv.index("--title") + 1]
+        if "--role" in sys.argv:
+            role_arg = sys.argv[sys.argv.index("--role") + 1]
+        if not ID_RE.match(cohort_arg) or not ID_RE.match(uid_arg):
+            print(json.dumps({"ok": False, "error": "معرّف غير صالح"}, ensure_ascii=False, indent=2))
+            return 1
+        return run_add_member_cli(cohort_arg, uid_arg, name_arg, role_arg, title_arg)
     if "--export-batch" in sys.argv:
         report = export_batch_json()
         print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
