@@ -1200,6 +1200,50 @@ private fun SignedInCloudCohortChatContent(
                             onToggleReactionPicker = {
                                 reactionMenuForId = if (reactionMenuForId == msg.id) null else msg.id
                             },
+                            onDownload = if (msg.attachmentUrl.isNullOrBlank()) null else ({ openRemoteOrLocalAttachment(msg) }),
+                            onShare = if (msg.attachmentUrl.isNullOrBlank()) null else ({
+                                val shareUrl = msg.attachmentUrl.orEmpty()
+                                scope.launch {
+                                    val rawName = (msg.attachmentName ?: "attachment").replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                                    val dir = File(context.cacheDir, "shared_chat_files").apply { mkdirs() }
+                                    val target = File(dir, "${msg.id.take(12)}_$rawName")
+                                    val file = runCatching {
+                                        if (!target.exists() || target.length() == 0L) {
+                                            storageClient.downloadUrlToFile(shareUrl, target)
+                                        }
+                                        target
+                                    }.getOrNull()
+                                    val mime = MimeTypeMap.getSingleton()
+                                        .getMimeTypeFromExtension(file?.extension?.lowercase().orEmpty()) ?: "*/*"
+                                    val intent = if (file != null && file.length() > 0L) {
+                                        runCatching {
+                                            val uri = FileProvider.getUriForFile(
+                                                context,
+                                                "${context.packageName}.fileprovider",
+                                                file
+                                            )
+                                            Intent(Intent.ACTION_SEND).apply {
+                                                type = mime
+                                                putExtra(Intent.EXTRA_STREAM, uri)
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                        }.getOrElse {
+                                            Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                            }
+                                        }
+                                    } else {
+                                        Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                        }
+                                    }
+                                    runCatching {
+                                        context.startActivity(Intent.createChooser(intent, "مشاركة الملف"))
+                                    }
+                                }
+                            }),
                             onReact = { emoji ->
                                 reactionMenuForId = null
                                 scope.launch {
@@ -1821,6 +1865,8 @@ private fun CloudChatMessageBubble(
     onToggleReactionPicker: () -> Unit,
     onReact: (String) -> Unit,
     onReply: () -> Unit,
+    onDownload: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
     onDelete: () -> Unit,
     onOpenLink: (String) -> Unit,
     canDelete: Boolean = false,
@@ -2140,6 +2186,20 @@ private fun CloudChatMessageBubble(
                             modifier = Modifier
                                 .clickable { onReact(emoji) }
                                 .padding(horizontal = 3.dp)
+                        )
+                    }
+                    if (onDownload != null) {
+                        Text(
+                            text = "⬇️",
+                            fontSize = 16.sp,
+                            modifier = Modifier.clickable { onDownload() }.padding(horizontal = 3.dp)
+                        )
+                    }
+                    if (onShare != null) {
+                        Text(
+                            text = "↗️",
+                            fontSize = 16.sp,
+                            modifier = Modifier.clickable { onShare() }.padding(horizontal = 3.dp)
                         )
                     }
                     IconButton(onClick = onReply, modifier = Modifier.size(32.dp)) {
