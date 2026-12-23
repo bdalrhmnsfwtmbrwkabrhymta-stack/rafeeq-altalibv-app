@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -192,7 +193,7 @@ fun FirstLaunchLocationSheet(
         onDismissRequest = { handleDismissSheet() },
         properties = DialogProperties(
             dismissOnBackPress = true,
-            dismissOnClickOutside = false,
+            dismissOnClickOutside = true,
             usePlatformDefaultWidth = false
         )
     ) {
@@ -227,8 +228,9 @@ fun FirstLaunchLocationSheet(
                                 onClick = { handleDismissSheet() },
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
+                                    .zIndex(2f)
                                     .padding(top = 10.dp, end = 10.dp)
-                                    .size(40.dp)
+                                    .size(48.dp)
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
                                     .testTag("first_launch_close_button")
