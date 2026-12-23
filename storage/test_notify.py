@@ -70,6 +70,24 @@ DOCS = {
                               "updatedAt": {"timestampValue": "2026-12-22T07:00:00Z"}},
 }
 EXISTING_ACCOUNTS = {SUPERVISOR, STUDENT, OTHER}
+# حسابات Firebase Auth المزيّفة (للقراءة والحذف) — ٣ اختبار + ٢ حقيقيين
+ACCOUNTS = {
+    "uid-e2e-1": {"localId": "uid-e2e-1", "email": "bat-e2e-1@example.com",
+                  "createdAt": "1798000000000", "lastLoginAt": "1798000100000",
+                  "providerUserInfo": [{"providerId": "password"}]},
+    "uid-e2e-2": {"localId": "uid-e2e-2", "email": "bat-e2e-2@example.com",
+                  "createdAt": "1798000200000", "lastLoginAt": "1798000300000",
+                  "providerUserInfo": [{"providerId": "password"}]},
+    "uid-e2e-3": {"localId": "uid-e2e-3", "email": "e2e-harness@example.com",
+                  "createdAt": "1798000400000", "lastLoginAt": "1798000500000",
+                  "providerUserInfo": [{"providerId": "password"}]},
+    "uid-real-1": {"localId": "uid-real-1", "email": "abdalrahman.safwat@gmail.com",
+                   "createdAt": "1797000000000", "lastLoginAt": "1798000600000",
+                   "providerUserInfo": [{"providerId": "google.com"}]},
+    "uid-real-2": {"localId": "uid-real-2", "email": "teacher@hotmail.com",
+                   "createdAt": "1797000100000", "lastLoginAt": "1798000700000",
+                   "providerUserInfo": [{"providerId": "password"}]},
+}
 SENT = []          # رسايل FCM الواصلة
 OAUTH_HITS = []    # (assertion ok?, scopes)
 
@@ -97,6 +115,12 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
                 return self._send(400, {"error": "invalid_grant"})
             return self._send(200, {"access_token": "stub-access-token", "expires_in": 3600,
                                     "token_type": "Bearer"})
+        if "accounts:batchDelete" in self.path:
+            body = json.loads(raw or b"{}")
+            for uid in (body.get("localIds") or []):
+                ACCOUNTS.pop(uid, None)
+                EXISTING_ACCOUNTS.discard(uid)
+            return self._send(200, {})
         if "accounts:lookup" in self.path:
             body = json.loads(raw or b"{}")
             users = [{"localId": uid} for uid in (body.get("localId") or []) if uid in EXISTING_ACCOUNTS]
@@ -126,6 +150,15 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
         return self._send(404, {"error": "not found"})
 
     def do_GET(self):
+        if "accounts:batchGet" in self.path:
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            start = int((query.get("pageToken") or ["0"])[0] or 0)
+            items = sorted(ACCOUNTS.values(), key=lambda item: item["localId"])
+            page = items[start:start + 2]          # صفحتين للاختبار
+            body = {"users": page}
+            if start + 2 < len(items):
+                body["nextPageToken"] = str(start + 2)
+            return self._send(200, body)
         if "/documents/" in self.path:
             path = self.path.split("/documents/", 1)[1].split("?")[0].strip("/")
             if path == "push_tokens":   # قايمة الكوليكشن (للتشخيص)
@@ -569,6 +602,52 @@ def main():
         check("26f) التنضيف التاني مش بيلاقي حاجة",
               status == 200 and body.get("deleted_dead_account") == 0 and body.get("deleted_stale") == 0,
               body)
+
+        # ---------- 6ج) إدارة الحسابات ----------
+        status, body = jcall("GET", "/admin/accounts")
+        check("24l) قايمة الحسابات: العدد والنطاقات صح (مع تتبّع الصفحات)",
+              status == 200 and body.get("total") == len(ACCOUNTS)
+              and body.get("by_domain", {}).get("example.com") == 3, (status, body.get("by_domain")))
+
+        status, body = jcall("GET", "/admin/accounts")
+        blob = json.dumps(body)
+        check("24m) مفيش أي هاش أو كلمة سر في الرد",
+              "passwordHash" not in blob and "salt" not in blob and "password" not in blob.replace("password\"", ""),
+              "clean")
+
+        status, body = jcall("GET", "/admin/accounts?suffix=example.com")
+        check("24n) الفلتر بالنطاق بيرجّع ٣ بس",
+              status == 200 and body.get("returned") == 3
+              and all(item["email"].endswith("@example.com") for item in body.get("accounts") or []),
+              body.get("returned"))
+
+        status, body = jcall("GET", "/admin/accounts?summary=1")
+        check("24o) summary=1 بيرجّع أرقام من غير قايمة",
+              status == 200 and "accounts" not in body and body.get("total") == len(ACCOUNTS), body)
+
+        status, body = jcall("POST", "/admin/accounts/purge", {"confirm": "delete", "dry_run": True})
+        check("24p) حذف تجريبي: ٣ حسابات اختبار بس، والحقيقيين مالهمش ذكر",
+              status == 200 and body.get("would_delete") == 3
+              and len(ACCOUNTS) == 5, body)
+
+        status, body = jcall("POST", "/admin/accounts/purge",
+                             {"confirm": "delete", "dry_run": True,
+                              "uids": ["uid-real-1", "uid-e2e-1"]})
+        check("24q) لو اتبعت uid لحساب Gmail صريح: بيترفض ومايتحذفش",
+              status == 200 and body.get("would_delete") == 1
+              and body.get("refused_other_domain") == ["abdalrahman.safwat@gmail.com"], body)
+
+        status, body = jcall("POST", "/admin/accounts/purge", {"confirm": "delete"})
+        check("24r) الحذف الفعلي: ٣ اتحذفوا، والحقيقيين فضلوا",
+              status == 200 and body.get("deleted") == 3
+              and set(ACCOUNTS) == {"uid-real-1", "uid-real-2"}, (body, list(ACCOUNTS)))
+
+        status, body = jcall("GET", "/admin/accounts")
+        check("24s) بعد الحذف: فاضل حسابين",
+              status == 200 and body.get("total") == 2, body.get("total"))
+
+        status, body = jcall("POST", "/admin/accounts/purge", {})
+        check("24t) من غير confirm = 400", status == 400, (status, body.get("error")))
 
         status, body = jcall("GET", "/notify/status")
         check("27) /notify/status بيسجّل آخر عمليات",

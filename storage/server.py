@@ -47,6 +47,8 @@
     POST   /notify/watch    دورة مراقبة واحدة فورًا → {new_requests,decided,sent,...}
     GET    /notify/status   متظبط؟ شغال؟ آخر إيه؟ (مش بيسرّب المفتاح)
     GET    /notify/tokens   الأجهزة المسجلة (التوكن مقصوص) + عدد الحسابات الفريدة
+    GET    /admin/accounts  قايمة حسابات Firebase Auth (قراءة، من غير أي هاش)
+    POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات نطاق example.com بس
     POST   /notify/prune    تنضيف: توكنات حسابات محذوفة أو أقدم من notify_prune_days
     PUT    /schedule        {sender,sessions:[...]} → {ok,count}      (من التطبيق، موثّق)
     GET    /schedule        ?uid= → {ok,sessions,updated_at}          (داخلي)
@@ -256,6 +258,7 @@ DEFAULT_CONFIG = {
     "notify_daily_cap": 2000,            # أقصى إشعار في اليوم للسيرفر كله
     "notify_prune_days": 7,              # التوكنات الأقدم من كده بتتشال في التنضيف
     "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
+    "purge_only_domain": "example.com",  # حذف الحسابات: النطاق المسموح بس (حاجز أمان)
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
     "turn_url": "",                      # مثال: turn:relay.metered.ca:80
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
@@ -1077,6 +1080,46 @@ def accounts_existing(uids):
             if local:
                 found.add(local)
     return found, None
+
+
+def list_auth_accounts(limit=5000):
+    """كل حسابات Firebase Auth — (قايمة, خطأ). مابيرجّعش أي هاش ولا كلمة سر."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    if not project:
+        return None, "مشروع Firebase مش معروف"
+    base = "%s/v1/projects/%s/accounts:batchGet" % (IDENTITY_BASE.rstrip("/"), project)
+    accounts = []
+    token_page = ""
+    for _ in range(60):
+        url = base + "?maxResults=1000"
+        if token_page:
+            url += "&pageToken=" + urllib.parse.quote(token_page)
+        status, payload, error = admin_request("GET", url, scopes=(SCOPE_IDENTITY,))
+        if error:
+            return None, error
+        if status != 200 or not isinstance(payload, dict):
+            return None, "accounts:batchGet رد %s: %s" % (
+                status, json.dumps(payload, ensure_ascii=False)[:200])
+        for user in (payload.get("users") or []):
+            providers = sorted({(item.get("providerId") or "") for item in (user.get("providerUserInfo") or [])
+                                if isinstance(item, dict)} - {""})
+            accounts.append({
+                "uid": user.get("localId") or "",
+                "email": user.get("email") or "",
+                "created_at": int(user.get("createdAt") or 0),
+                "last_login_at": int(user.get("lastLoginAt") or 0),
+                "providers": providers,
+                "disabled": bool(user.get("disabled")),
+            })
+        token_page = payload.get("nextPageToken") or ""
+        if not token_page or len(accounts) >= limit:
+            break
+    return accounts, None
+
+
+def account_domain(email):
+    return (email or "").rsplit("@", 1)[-1].strip().lower() if "@" in (email or "") else ""
 
 
 def prune_push_tokens(days=None, dry_run=False):
@@ -2469,6 +2512,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/notify/tokens":
             self.handle_notify_tokens(query)
             return
+        if path == "/admin/accounts":
+            self.handle_admin_accounts(query)
+            return
         if path.startswith("/f/"):
             self.handle_download(path[3:])
             return
@@ -2710,6 +2756,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/notify/prune":
             self.handle_notify_prune(query)
+            return
+        if path == "/admin/accounts/purge":
+            self.handle_admin_accounts_purge(query)
             return
         if path == "/msg":
             self.handle_msg(query)
@@ -3057,6 +3106,102 @@ class Handler(BaseHTTPRequestHandler):
             "newest": stamps[-1] if stamps else None,
             "devices": devices[:50],
         })
+
+    def handle_admin_accounts(self, query):
+        """GET /admin/accounts — قايمة حسابات Firebase Auth (قراءة بس، من غير أي هاش)."""
+        allowed, wait = rate_check("accounts:" + (self.uid or "shared"), 5, 300)
+        if not allowed:
+            self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        accounts, error = list_auth_accounts()
+        if error:
+            self._reject(503, "قراءة الحسابات فشلت: %s" % error)
+            return
+        suffix = (query.get("suffix", [""])[0] or "").strip().lower()
+        rows = accounts
+        if suffix:
+            rows = [item for item in accounts if account_domain(item["email"]) == suffix]
+        domains = {}
+        for item in accounts:
+            domains[account_domain(item["email"])] = domains.get(account_domain(item["email"]), 0) + 1
+        summary_only = (query.get("summary", [""])[0] or "") in ("1", "true", "yes")
+        payload = {
+            "ok": True,
+            "total": len(accounts),
+            "returned": len(rows),
+            "by_domain": dict(sorted(domains.items(), key=lambda pair: -pair[1])),
+            "suffix": suffix or None,
+        }
+        if not summary_only:
+            rows = sorted(rows, key=lambda item: item["created_at"])
+            payload["accounts"] = rows
+        human_json(self, payload)
+
+    def handle_admin_accounts_purge(self, query):
+        """POST /admin/accounts/purge — حذف حسابات نطاق معيّن (example.com بس).
+
+        حاجز أمان: بيرفض أي حساب نطاقه مش النطاق المسموح، حتى لو الـuid اتبعت صريح.
+        """
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        if str(data.get("confirm") or "") != "delete":
+            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+            return
+        only_domain = str(current_config().get("purge_only_domain") or "example.com").strip().lower()
+        wanted = data.get("uids")
+        dry_run = bool(data.get("dry_run"))
+        accounts, error = list_auth_accounts()
+        if error:
+            self._reject(503, "قراءة الحسابات فشلت: %s" % error)
+            return
+        if wanted is None:
+            targets = [item for item in accounts if account_domain(item["email"]) == only_domain]
+        else:
+            if not isinstance(wanted, list):
+                self._reject(400, "uids لازم قايمة")
+                return
+            by_uid = {item["uid"]: item for item in accounts}
+            targets = [by_uid[uid] for uid in wanted if uid in by_uid]
+        refused = [item for item in targets if account_domain(item["email"]) != only_domain]
+        targets = [item for item in targets if account_domain(item["email"]) == only_domain]
+        if dry_run:
+            human_json(self, {"ok": True, "dry_run": True, "only_domain": only_domain,
+                              "would_delete": len(targets),
+                              "uids": [item["uid"] for item in targets][:500],
+                              "refused_other_domain": [item["email"] for item in refused][:20]})
+            return
+        config = current_config()
+        project = str(config.get("firebase_project_id") or "").strip()
+        url = "%s/v1/projects/%s/accounts:batchDelete" % (IDENTITY_BASE.rstrip("/"), project)
+        deleted = []
+        failed = []
+        for start in range(0, len(targets), 100):
+            chunk = [item["uid"] for item in targets[start:start + 100]]
+            status, payload, error = admin_request(
+                "POST", url, {"localIds": chunk, "force": True}, scopes=(SCOPE_IDENTITY,))
+            if error or status != 200:
+                failed.extend(chunk)
+                LOG.warning("حذف حسابات فشل (%s): %s", status, error or payload)
+                continue
+            deleted.extend(chunk)
+        tokens_removed = 0
+        for uid in deleted:
+            status, documents = admin_query("push_tokens", "uid", uid)
+            if status != 200:
+                continue
+            for document in documents:
+                if admin_delete(short_fs_path(document["path"])) in (200, 204, 404):
+                    tokens_removed += 1
+        LOG.warning("حذف حسابات %s: %d اتحذف، %d فشل، %d توكن اتشال — بواسطة %s",
+                    only_domain, len(deleted), len(failed), tokens_removed, self.uid or "shared")
+        human_json(self, {"ok": True, "dry_run": False, "only_domain": only_domain,
+                          "deleted": len(deleted), "failed": len(failed),
+                          "refused_other_domain": [item["email"] for item in refused][:20],
+                          "tokens_removed": tokens_removed,
+                          "deleted_uids": deleted[:500]})
 
     def handle_notify_prune(self, query):
         """POST /notify/prune — تنضيف التوكنات: حساب محذوف أو توكن قديم."""

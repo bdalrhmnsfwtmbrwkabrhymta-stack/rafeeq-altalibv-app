@@ -393,6 +393,31 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 - **الطالب اللي بيغادر الدفعة: مفيش أي مسح ملفات** — العضوية بس في Firestore. الملفات اللي رفعها تفضل للباقي.
 - idempotent: المسح التاني بيرجع `files: 0` و`ok: true`.
 
+### ٨.٤ج) إدارة حسابات Firebase Auth (أدوات أدمن)
+
+**`GET /admin/accounts[?suffix=example.com][&summary=1]`** — قراءة بس:
+```json
+{"ok": true, "total": 103, "returned": 103,
+ "by_domain": {"example.com": 100, "gmail.com": 2, "hotmail.com": 1},
+ "accounts": [{"uid": "…", "email": "…", "created_at": 1798000000000,
+               "last_login_at": 1798000100000, "providers": ["password"], "disabled": false}]}
+```
+- **مابيرجّعش أي هاش ولا كلمة سر** (اتأكدت باختبار: `passwordHash` و`salt` مش موجودين في الرد خالص).
+- `summary=1` بيرجّع الأرقام بس من غير قايمة.
+
+**`POST /admin/accounts/purge`** — حذف حسابات نطاق واحد:
+```json
+{"confirm": "delete", "dry_run": true}
+{"confirm": "delete", "uids": ["uid1","uid2"]}
+```
+```json
+{"ok": true, "dry_run": false, "only_domain": "example.com", "deleted": 3, "failed": 0,
+ "refused_other_domain": [], "tokens_removed": 3, "deleted_uids": ["…"]}
+```
+- **حاجز أمان ثابت:** أي حساب نطاقه مش `purge_only_domain` (افتراضي `example.com`) **بيترفض** حتى لو الـuid اتبعت صريح — وبيرجع في `refused_other_domain`.
+- بعد الحذف بيشيل توكنات الأجهزة بتاعتهم من `push_tokens` تلقائيًا.
+- `dry_run: true` بيوريك العدد والـuids من غير أي حذف. **مفيش رجوع بعد الحذف.**
+
 ### ٨.٥) اللي لازم يكون على السيرفر
 
 1. **`~/rafiq-server/fcm-service-account.json`** (صلاحية `600`) — من Firebase Console → Project Settings → Service accounts → Generate new private key. **مش في git ولا في أي رد.** السيرفر بيفكّ مفتاح PKCS#8 وبيوقّع بنفسه (`pow()` — مفيش pip).
@@ -496,6 +521,6 @@ GET /health   (من غير أي توثيق)
 | `test_upload.py` | رفع ١٥٠ ميجا + sha256 + حالات الفشل | ١٢/١٢ |
 | `test_calls_load.py` | حمل على /call/* (٨ متصلين) | ٨/٨ |
 | `test_isolation.py` | جلسات + عزل كل دفعة + روابط موقّعة + ٤٢ فحص | ٤٢/٤٢ |
-| `test_notify.py` | توقيع OAuth + FCM + الصلاحيات + التنضيف + المراقب + مسح الدفعة | ٤٧/٤٧ |
+| `test_notify.py` | إشعارات + تنضيف + مسح دفعة + إدارة حسابات | ٥٦/٥٦ |
 
-**الإجمالي: ٣٥٩ فحص، كلهم خضر.**
+**الإجمالي: ٣٦٨ فحص، كلهم خضر.**
