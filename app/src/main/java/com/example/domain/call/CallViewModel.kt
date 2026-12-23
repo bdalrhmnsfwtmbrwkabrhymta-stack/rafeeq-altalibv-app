@@ -105,6 +105,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                         peerName = resolvedName,
                         statusMessage = "مكالمة صوتية واردة..."
                     )
+                    CallRinger.start(getApplication(), CallRinger.OWNER_IN_APP)
                     startSignalPollLoop(incoming.callId, uid)
                 } else if (res.isFailure) {
                     delay(4_000L)
@@ -159,6 +160,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun acceptIncomingCall() {
+        CallRinger.stop(CallRinger.OWNER_IN_APP)
         val current = _uiState.value
         if (current.state != CallState.RINGING_IN || current.callId.isBlank()) return
         val myUid = currentUid() ?: return
@@ -195,6 +197,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun rejectIncomingCall() {
+        CallRinger.stop(CallRinger.OWNER_IN_APP)
         val current = _uiState.value
         if (current.callId.isBlank()) {
             resetToIdle()
@@ -210,6 +213,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun hangup() {
+        CallRinger.stop(CallRinger.OWNER_IN_APP)
         val current = _uiState.value
         if (current.state == CallState.IDLE) return
         val myUid = currentUid()
@@ -384,6 +388,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun finishCall(reason: String) {
+        CallRinger.stop(CallRinger.OWNER_IN_APP)
         signalPollJob?.cancel()
         signalPollJob = null
         durationTimerJob?.cancel()

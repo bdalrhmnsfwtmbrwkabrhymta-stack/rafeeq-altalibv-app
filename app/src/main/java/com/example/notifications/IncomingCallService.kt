@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.example.domain.call.CallRinger
 
 /**
  * Keeps the /call/incoming long poll running while the app is not in the foreground,
@@ -191,39 +192,12 @@ class IncomingCallService : Service() {
         startRinger()
     }
 
-    /** Looping ringtone plus repeating vibration until the call is answered or declined. */
-    @Suppress("DEPRECATION")
+    /** الرنة بقت مشتركة مع شاشة المكالمة جوه التطبيق: رنة واحدة بس. */
     private fun startRinger() {
-        if (ringtone != null) return
-        runCatching {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ringtone = RingtoneManager.getRingtone(applicationContext, uri)?.apply {
-                audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                if (Build.VERSION.SDK_INT >= 28) isLooping = true
-                play()
-            }
-            val pattern = longArrayOf(0L, 1_000L, 1_000L)
-            val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            if (v != null) {
-                if (Build.VERSION.SDK_INT >= 26) {
-                    v.vibrate(VibrationEffect.createWaveform(pattern, 0))
-                } else {
-                    v.vibrate(pattern, 0)
-                }
-            }
-            vibrator = v
-        }
+        CallRinger.start(applicationContext, CallRinger.OWNER_SERVICE)
     }
-
     private fun stopRinger() {
-        runCatching { ringtone?.stop() }
-        ringtone = null
-        runCatching { vibrator?.cancel() }
-        vibrator = null
+        CallRinger.stop(CallRinger.OWNER_SERVICE)
     }
 
     private fun cancelIncoming() {
