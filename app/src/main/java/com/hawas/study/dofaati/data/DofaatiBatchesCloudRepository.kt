@@ -766,6 +766,15 @@ class DofaatiBatchesCloudRepository(
                 "requestedAt" to FieldValue.serverTimestamp()
             )
             if (note.isNotBlank()) payload["note"] = note.trim().take(200)
+            val bannedNow = runCatching {
+                fs.collection("cohorts").document(batchId)
+                    .collection("bans").document(uid).get().await().exists()
+            }.getOrDefault(false)
+            if (bannedNow) {
+                return@withContext Result.failure(
+                    IllegalStateException("أنت محظور من الدفعة دي، فمش هينفع تبعت طلب انضمام.")
+                )
+            }
             // set() على مستند موجود = update، وقواعد التحديث للمشرف بس —
             // فبنمسح الطلب القديم الأول عشان الكتابة تبقى create ويشتغل إعادة الانضمام بعد المغادرة.
             runCatching {
@@ -990,6 +999,66 @@ class DofaatiBatchesCloudRepository(
             fs.collection("cohorts").document(batchId)
                 .collection("requests").document(uid).delete().await()
             true
+        }.getOrDefault(false)
+    }
+
+    /** حظر طالب من الدفعة (المشرف بس — القواعد بتسمح له يكتب في cohorts/{id}/bans/{uid}). */
+    suspend fun banMemberFromCohort(
+        batchId: String,
+        targetUid: String,
+        displayName: String,
+        reason: String = ""
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext Result.failure(
+            IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
+        )
+        val adminUid = runCatching { requireUid() }.getOrNull()
+            ?: return@withContext Result.failure(IllegalStateException("مفيش تسجيل دخول"))
+        try {
+            val payload = mutableMapOf<String, Any>(
+                "uid" to targetUid,
+                "bannedBy" to adminUid,
+                "bannedAt" to FieldValue.serverTimestamp()
+            )
+            if (displayName.isNotBlank()) payload["displayName"] = displayName.trim().take(80)
+            if (reason.isNotBlank()) payload["reason"] = reason.trim().take(200)
+            fs.collection("cohorts").document(batchId)
+                .collection("bans").document(targetUid)
+                .set(payload)
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, true)))
+        }
+    }
+
+    /** رفع الحظر عن طالب في الدفعة. */
+    suspend fun unbanMemberFromCohort(batchId: String, targetUid: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val fs = firestore ?: return@withContext Result.failure(
+                IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
+            )
+            try {
+                fs.collection("cohorts").document(batchId)
+                    .collection("bans").document(targetUid)
+                    .delete()
+                    .await()
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(IllegalStateException(CloudErrorMessages.fromRaw(e.message, true)))
+            }
+        }
+
+    /** هل المستخدم محظور من الدفعة؟ */
+    suspend fun isBannedFromCohort(batchId: String, uid: String): Boolean = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext false
+        runCatching {
+            fs.collection("cohorts").document(batchId)
+                .collection("bans").document(uid).get().await().exists()
         }.getOrDefault(false)
     }
 
