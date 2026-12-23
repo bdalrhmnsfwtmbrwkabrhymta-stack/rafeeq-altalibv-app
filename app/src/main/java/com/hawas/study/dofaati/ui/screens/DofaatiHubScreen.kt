@@ -503,6 +503,15 @@ fun DofaatiHubScreen(
                         }
                     }
                 }
+                if (isBatchOwner) {
+                    item {
+                        HubBatchAdminSquareCard(
+                            pendingRequestsCount = activeJoinRequestsCount,
+                            onOpenMembersAdmin = { showMembersAdmin = true },
+                            onOpenAdminRequests = { showJoinRequests = true }
+                        )
+                    }
+                }
                 item {
                     HubSegmentedTabBar(
                         selectedTab = selectedTab,
@@ -557,7 +566,8 @@ fun DofaatiHubScreen(
                                 pendingRequestsCount = activeJoinRequestsCount,
                                 onOpenAdminRequests = { showJoinRequests = true },
                                 onOpenMembersAdmin = { showMembersAdmin = true },
-                                onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
+                                onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
+                                showAdminCards = false
                             )
                         }
                     }
@@ -680,7 +690,8 @@ fun DofaatiHubScreen(
                                 pendingRequestsCount = activeJoinRequestsCount,
                                 onOpenAdminRequests = { showJoinRequests = true },
                                 onOpenMembersAdmin = { showMembersAdmin = true },
-                                onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
+                                onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
+                                showAdminCards = false
                             )
                         }
                     }
@@ -1661,7 +1672,8 @@ private fun HubUpdatesAndAdminCard(
     pendingRequestsCount: Int,
     onOpenAdminRequests: () -> Unit,
     onOpenMembersAdmin: () -> Unit,
-    onOpenChat: () -> Unit
+    onOpenChat: () -> Unit,
+    showAdminCards: Boolean = true
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (batch == null) {
@@ -1695,6 +1707,7 @@ private fun HubUpdatesAndAdminCard(
             }
         }
 
+        if (!showAdminCards) return@Column
         DofaatiCard(onClick = onOpenMembersAdmin) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -2132,6 +2145,77 @@ private fun PendingJoinRequestsNoticeCard(
                     color = Color(0xFF7C2D12)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun HubBatchAdminSquareCard(
+    pendingRequestsCount: Int,
+    onOpenMembersAdmin: () -> Unit,
+    onOpenAdminRequests: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.ManageAccounts, contentDescription = null, tint = DofaatiColors.RoyalBlue)
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "إدارة الدفعة",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 16.sp,
+                    color = DofaatiColors.NavyInk
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HubAdminSquareTile(
+                    modifier = Modifier.weight(1f),
+                    title = "الأعضاء",
+                    subtitle = "حظر وصلاحيات",
+                    onClick = onOpenMembersAdmin
+                )
+                HubAdminSquareTile(
+                    modifier = Modifier.weight(1f),
+                    title = "الطلبات",
+                    subtitle = if (pendingRequestsCount > 0) "$pendingRequestsCount منتظر" else "طلبات الانضمام",
+                    onClick = onOpenAdminRequests
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubAdminSquareTile(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    DofaatiCard(onClick = onClick, modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = title,
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = DofaatiColors.NavyInk
+            )
+            Text(
+                text = subtitle,
+                fontFamily = ReadexProFontFamily,
+                fontSize = 11.sp,
+                color = DofaatiColors.RoyalBlue
+            )
         }
     }
 }
