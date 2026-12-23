@@ -176,14 +176,15 @@ class ServerStorageClient(
     suspend fun getJson(
         path: String,
         query: Map<String, String> = emptyMap(),
-        longPollSec: Int = 0
+        longPollSec: Int = 0,
+        bearerOnly: Boolean = false
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val bearer = resolveBearerIfNeeded()
+        val bearer = if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
         val qs = if (query.isEmpty()) "" else query.entries.joinToString("&") { (k, v) ->
             java.net.URLEncoder.encode(k, "UTF-8") + "=" + java.net.URLEncoder.encode(v, "UTF-8")
         }
         val target = if (qs.isBlank()) "$root$path" else "$root$path?$qs"
-        val connection = openGet(target, bearer).apply {
+        val connection = openGet(target, bearer, bearerOnly).apply {
             readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 30_000
         }
         try {
@@ -205,9 +206,10 @@ class ServerStorageClient(
     suspend fun postJson(
         path: String,
         body: JSONObject = JSONObject(),
-        longPollSec: Int = 0
+        longPollSec: Int = 0,
+        bearerOnly: Boolean = false
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val bearer = resolveBearerIfNeeded()
+        val bearer = if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
         val target = "$root$path"
         val connection = (URL(target).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -215,7 +217,7 @@ class ServerStorageClient(
             connectTimeout = 15_000
             readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 30_000
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            if (token.isNotBlank() && target.startsWith(root)) {
+            if (!bearerOnly && token.isNotBlank() && target.startsWith(root)) {
                 setRequestProperty("X-Token", token)
             } else if (!bearer.isNullOrBlank()) {
                 setRequestProperty("Authorization", "Bearer $bearer")
@@ -525,12 +527,16 @@ class ServerStorageClient(
         }
     }
 
-    private fun openGet(targetUrl: String, bearer: String?): HttpURLConnection =
+    private suspend fun requireBearer(): String? =
+        resolveBearerIfNeeded()
+            ?: runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()
+
+    private fun openGet(targetUrl: String, bearer: String?, bearerOnly: Boolean = false): HttpURLConnection =
         (URL(targetUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15_000
             readTimeout = 600_000
-            if (token.isNotBlank() && root.isNotBlank() && targetUrl.startsWith(root) && !targetUrl.contains("token=")) {
+            if (!bearerOnly && token.isNotBlank() && root.isNotBlank() && targetUrl.startsWith(root) && !targetUrl.contains("token=")) {
                 setRequestProperty("X-Token", token)
             } else if (!bearer.isNullOrBlank()) {
                 setRequestProperty("Authorization", "Bearer $bearer")
