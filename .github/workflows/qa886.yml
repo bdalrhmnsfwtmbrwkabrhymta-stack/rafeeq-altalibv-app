@@ -1,4 +1,4 @@
-name: QA 896 full path
+name: QA 897 full path
 # مسار كامل على بناء 886: تسجيل، إنشاء دفعة، طلب انضمام، قبول، فتح الشات، إرسال رسالة.
 # + إثبات مباشر من Firestore REST إن مستند العضوية اتكتب، وكويري collectionGroup
 #   اللي التطبيق بيستخدمه بيرجع ولا بيترفض.
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: qa-896-full-path
+  group: qa-897-full-path
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 240
     env:
       GH_TOKEN: ${{ github.token }}
-      QA_PIN_TAG: 'mahami-3.8-896-r1'
+      QA_PIN_TAG: 'mahami-3.8-897-r1'
       PKG: com.aistudio.rafiqaltalib.app.tlzqbp
       FS_PROJECT: gen-lang-client-0819404609
       FS_DB: ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d
@@ -81,7 +81,7 @@ jobs:
             grep -a "DofaatiViewModel" qa-out/logcat_walk.txt | head -8 | sed 's/^/::notice::DOFAATI /'
             grep -aE "collectionGroup=members|members where|PERMISSION_DENIED" qa-out/logcat_walk.txt | tail -20 | sed 's/^/::notice::MEMBERS_LOG /'
             sed -n '/الملخص/,$p' qa-out/walk_batches.log 2>/dev/null | sed 's/^/::notice::WB /'
-            grep -aE "دفعاتي عند الطالب|شات الطالب|شات المشرف|بعد إرسال|بعد القبول|مش قادر|كارت الطالب|كارت المشرف|نودات قابلة للنقر|بعد دوسة|MEMBERSHIP_LEAVE|مغادرة|cohort_id" qa-out/walk_batches.log | cut -c1-700 | sed 's/^/::notice::STEP /'
+            grep -aE "دفعاتي عند الطالب|شات الطالب|شات المشرف|بعد إرسال|بعد القبول|مش قادر|كارت الطالب|كارت المشرف|نودات قابلة للنقر|بعد دوسة|MEMBERSHIP_|مغادرة|cohort_id|AuthGate|  AG " qa-out/walk_batches.log | cut -c1-700 | sed 's/^/::notice::STEP /'
             ls qa-out | wc -l | sed 's/^/::notice::qa files=/'
 
       - name: Prove the membership document from Firestore REST
