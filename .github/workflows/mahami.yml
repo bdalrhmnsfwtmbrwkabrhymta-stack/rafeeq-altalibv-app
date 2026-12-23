@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '926'
+      MUTAALIM_VERSION_CODE: '927'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       KEYSTORE_PATH: ./debug.keystore
@@ -114,7 +114,8 @@ jobs:
     env:
       MUTAALIM_VERSION_CODE: '906'
       # تشغيل يدوي بـbatchBackend=server يبني نسخة المحاكي على السيرفر بدل فايربيز.
-      MUTAALIM_BATCH_BACKEND: ${{ github.event.inputs.batchBackend || 'firestore' }}
+      # مؤقت: تشغيل المحاكي على السيرفر للتجربة (الـrelease مش بيتأثر — افتراضيه firestore).
+      MUTAALIM_BATCH_BACKEND: 'server'
     steps:
       - uses: actions/checkout@v4
         with:
