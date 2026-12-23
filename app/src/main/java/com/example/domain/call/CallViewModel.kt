@@ -182,10 +182,10 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             com.example.notifications.IncomingCallService.cancelRinging(getApplication())
         }
+        val current = _uiState.value
         _uiState.update {
             it.copy(state = CallState.IN_CALL, statusMessage = "جاري التوصيل...")
         }
-        val current = _uiState.value
         if (current.state != CallState.RINGING_IN || current.callId.isBlank()) return
         val myUid = currentUid() ?: return
 
