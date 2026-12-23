@@ -1,9 +1,17 @@
 package com.hawas.study.dofaati.data
 
 import android.content.Context
+import com.example.data.preferences.UserPreferencesRepository
 import com.example.domain.firebase.OperationType
 import com.example.domain.firebase.handleFirestoreError
 import com.example.domain.firebase.resolveFirestoreDatabase
+import com.example.domain.server.ServerBatchClient
+import com.example.domain.server.ServerBatchMember
+import com.example.domain.server.ServerBatchMyRequest
+import com.example.domain.server.ServerBatchRequest
+import com.example.domain.server.ServerBatchSummary
+import com.example.domain.server.ServerStorageClient
+import com.example.domain.server.isBatchForbidden
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -17,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -79,7 +88,12 @@ class DofaatiBatchesCloudRepository(
         } catch (_: Throwable) {
             null
         }
-    }
+    },
+    /**
+     * عميل قراية الدفعات من سيرفر اللابتوب (storage/BATCH-API.md).
+     * null = المفتاح على Firestore، يعني كل المسارات تحت بتشتغل زي ما هي بالحرف.
+     */
+    private val serverClientProvider: (suspend () -> ServerBatchClient?)? = null
 ) {
     constructor(context: Context) : this(
         dbProvider = {
@@ -95,6 +109,34 @@ class DofaatiBatchesCloudRepository(
                 if (com.google.firebase.FirebaseApp.getApps(appCtx).isNotEmpty()) Firebase.auth else null
             } catch (_: Throwable) {
                 null
+            }
+        },
+        serverClientProvider = {
+            if (!BatchBackend.isServer) {
+                null
+            } else {
+                runCatching {
+                    val settings = UserPreferencesRepository(context.applicationContext)
+                        .userSettingsFlow.first()
+                    if (settings.serverBaseUrl.isBlank()) {
+                        null
+                    } else {
+                        ServerBatchClient(
+                            ServerStorageClient(
+                                baseUrl = settings.serverBaseUrl,
+                                token = settings.serverToken,
+                                firebaseIdTokenProvider = {
+                                    runCatching {
+                                        FirebaseAuth.getInstance().currentUser
+                                            ?.getIdToken(false)
+                                            ?.await()
+                                            ?.token
+                                    }.getOrNull()
+                                }
+                            )
+                        )
+                    }
+                }.getOrNull()
             }
         }
     )
@@ -127,6 +169,20 @@ class DofaatiBatchesCloudRepository(
         ?: throw IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
 
     private fun fs(): FirebaseFirestore? = firestore
+
+    /** عميل الدفعات على السيرفر — null لو المفتاح على Firestore أو الإعدادات ناقصة. */
+    @Volatile
+    private var cachedServerClient: ServerBatchClient? = null
+
+    private suspend fun serverClient(): ServerBatchClient? {
+        cachedServerClient?.let { return it }
+        val client = runCatching { serverClientProvider?.invoke() }.getOrNull()
+        if (client != null) cachedServerClient = client
+        return client
+    }
+
+    /** معرّف عملية فريد لكل كتابة — نفس الـid مرتين = نفس النتيجة (مفيش تكرار بعد قطعة نت). */
+    private fun newClientOpId(): String = java.util.UUID.randomUUID().toString()
 
     private fun normalizeAsciiDigits(raw: String): String = buildString {
         for (ch in raw) {
@@ -419,8 +475,11 @@ class DofaatiBatchesCloudRepository(
 
     /** جلب دفعة واحدة بالمعرّف من السيرفر (للدفعات اللي المستخدم عضو فيها أو مالكها). */
     suspend fun getBatchOnce(batchId: String): CloudBatch? = withContext(Dispatchers.IO) {
-        val fs = firestore ?: return@withContext null
         if (batchId.isBlank()) return@withContext null
+        serverClient()?.let { server ->
+            return@withContext server.getBatch(batchId).getOrNull()?.cohort?.toCloudBatch()
+        }
+        val fs = firestore ?: return@withContext null
         try {
             val cohortSnap = runCatching { fs.collection("cohorts").document(batchId).get().await() }.getOrNull()
             val indexSnap = runCatching { fs.collection("batch_index").document(batchId).get().await() }.getOrNull()
@@ -459,6 +518,12 @@ class DofaatiBatchesCloudRepository(
         localIds: List<String> = emptyList(),
         leftCohortIds: Set<String> = emptySet()
     ): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            lastRestoreWarning = null
+            return@withContext server.listBatches().map { list ->
+                list.filterNot { it.id in leftCohortIds }.map { it.toCloudBatch() }
+            }
+        }
         val fs = firestore ?: return@withContext Result.success(emptyList())
         try {
             val uid = requireUid()
@@ -622,10 +687,48 @@ class DofaatiBatchesCloudRepository(
         return true
     }
 
-    /** حالة طلبي أنا في الدفعة دي (PENDING/APPROVED/REJECTED) أو null لو مبعتش. */
-    fun observeMyRequest(batchId: String): Flow<CloudJoinRequest?> {
-        val uid = currentUid ?: return kotlinx.coroutines.flow.flowOf(null)
-        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(null)
+    /**
+     * حالة طلبي أنا في الدفعة دي (PENDING/APPROVED/REJECTED) أو null لو مبعتش.
+     *
+     * على السيرفر: `GET /batch/<id>/request/me` (§17) — الأول بدون wait، وبعد كده
+     * long-poll بـwait=20 وهو واقف على شاشة الانتظار، فبيعرف إنه اتقبل في نفس اللحظة.
+     */
+    fun observeMyRequest(batchId: String): Flow<CloudJoinRequest?> = flow {
+        val server = serverClient()
+        if (server == null) {
+            emitAll(firestoreMyRequest(batchId))
+            return@flow
+        }
+        var lastEmitted: CloudJoinRequest? = null
+        var firstCall = true
+        while (true) {
+            val result = server.myRequest(batchId, if (firstCall) 0 else 20)
+            firstCall = false
+            val failure = result.exceptionOrNull()
+            if (failure != null) {
+                // 403 = الدفعة مش موجودة أو مش متاحة — الشاشة تقفل، مفيش إعادة محاولة.
+                if (failure.isBatchForbidden()) throw failure
+                delay(5_000)
+                continue
+            }
+            val mine = result.getOrNull() ?: continue
+            // §17: APPROVED ومش عضو = ننادي /join تاني، وهيدخل فورًا.
+            if (mine.state == "APPROVED") {
+                server.join(batchId, displayName = "", clientOpId = newClientOpId())
+                delay(1_000)
+                continue
+            }
+            val mapped = mine.toCloudJoinRequest(batchId)
+            if (mapped != lastEmitted) {
+                lastEmitted = mapped
+                emit(mapped)
+            }
+        }
+    }
+
+    private fun firestoreMyRequest(batchId: String): Flow<CloudJoinRequest?> {
+        val uid = currentUid ?: return flowOf<CloudJoinRequest?>(null)
+        val db = firestore ?: return flowOf<CloudJoinRequest?>(null)
         return db.collection("cohorts").document(batchId)
             .collection("requests").document(uid)
             .snapshots()
@@ -638,8 +741,41 @@ class DofaatiBatchesCloudRepository(
      * لازم فلتر صريح (status) عشان الاستعلام يبقى مقبول من القواعد؛ الاستعلام
      * الغير مفلتر بيرجع PERMISSION_DENIED والكود القديم كان بيبلع الخطأ ويوري «مفيش طلبات».
      */
-    fun observeJoinRequests(batchId: String): Flow<List<CloudJoinRequest>> {
-        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(emptyList())
+    fun observeJoinRequests(batchId: String): Flow<List<CloudJoinRequest>> = flow {
+        val server = serverClient()
+        if (server == null) {
+            emitAll(firestoreJoinRequests(batchId))
+            return@flow
+        }
+        // long-poll واحد لكل شاشة (BATCH-API.md §12): نجيب الطلبات، ونستنى أي حدث في الدفعة.
+        var since = 0L
+        var lastSignature: List<String>? = null
+        while (true) {
+            val result = server.listRequests(batchId)
+            val failure = result.exceptionOrNull()
+            if (failure != null) {
+                // 403 مش مشكلة نت: يعني مش مشرف/عضو، والشاشة تقفل.
+                if (failure.isBatchForbidden()) throw failure
+                delay(5_000)
+                continue
+            }
+            val requests = result.getOrNull().orEmpty()
+            val signature = requests.map { "${it.uid}:${it.status}" }
+            if (signature != lastSignature) {
+                lastSignature = signature
+                emit(requests.map { it.toCloudJoinRequest(batchId) })
+            }
+            val events = server.pollEvents(batchId, since).getOrNull()
+            if (events == null) {
+                delay(3_000)
+            } else {
+                since = events.lastId
+            }
+        }
+    }
+
+    private fun firestoreJoinRequests(batchId: String): Flow<List<CloudJoinRequest>> {
+        val db = firestore ?: return flowOf(emptyList<CloudJoinRequest>())
         return db.collection("cohorts").document(batchId)
             .collection("requests")
             .whereIn("status", listOf("PENDING", "APPROVED", "REJECTED"))
@@ -682,6 +818,9 @@ class DofaatiBatchesCloudRepository(
      * من غير كده بتفضل subcollections يتيمة ملهاش صاحب.
      */
     suspend fun deleteBatchEverywhere(batchId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            return@withContext server.deleteBatch(batchId, newClientOpId())
+        }
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
@@ -727,6 +866,12 @@ class DofaatiBatchesCloudRepository(
 
     /** مغادرة الدفعة: يمسح عضوية المستخدم الحالي من cohorts/{batchId}/members/{uid} ومستند طلبه cohorts/{batchId}/requests/{uid}. */
     suspend fun leaveCohort(batchId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            val myUid = currentUid ?: return@withContext Result.failure(
+                IllegalStateException("سجّل الدخول بحساب Google الأول.")
+            )
+            return@withContext server.removeMember(batchId, myUid)
+        }
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
@@ -764,6 +909,14 @@ class DofaatiBatchesCloudRepository(
         displayName: String,
         note: String = ""
     ): Result<Unit> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            return@withContext server.join(
+                batchId = batchId,
+                displayName = displayName.trim().take(80).ifBlank { "طالب" },
+                note = note.trim().take(200),
+                clientOpId = newClientOpId()
+            ).map { }
+        }
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
@@ -826,6 +979,11 @@ class DofaatiBatchesCloudRepository(
 
     /** هل أنا عضو في الدفعة دي؟ (قراءة واحدة) */
     suspend fun isMemberOnce(batchId: String): Boolean = withContext(Dispatchers.IO) {
+        if (batchId.isBlank()) return@withContext false
+        serverClient()?.let { server ->
+            val role = server.getBatch(batchId).getOrNull()?.me?.role.orEmpty()
+            return@withContext role.isNotBlank()
+        }
         val fs = firestore ?: return@withContext false
         val uid = currentUid ?: return@withContext false
         if (batchId.isBlank()) return@withContext false
@@ -845,6 +1003,15 @@ class DofaatiBatchesCloudRepository(
      * يرجع "SUPERVISOR" أو "STUDENT" لو المستند والعضوية موجودان، أو null لو غير عضو.
      */
     suspend fun getMyRoleOnce(batchId: String): String? = withContext(Dispatchers.IO) {
+        if (batchId.isBlank()) return@withContext null
+        serverClient()?.let { server ->
+            val role = server.getBatch(batchId).getOrNull()?.me?.role.orEmpty()
+            return@withContext when (role) {
+                "CREATOR", "SUPERVISOR" -> "SUPERVISOR"
+                "STUDENT" -> "STUDENT"
+                else -> null
+            }
+        }
         val fs = firestore ?: return@withContext null
         val uid = currentUid ?: return@withContext null
         if (batchId.isBlank()) return@withContext null
@@ -886,6 +1053,14 @@ class DofaatiBatchesCloudRepository(
         requesterName: String = "",
         gradeYear: String = ""
     ): Result<Boolean> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            return@withContext server.decideRequest(
+                batchId = batchId,
+                requesterUid = requesterUid,
+                approve = approve,
+                clientOpId = newClientOpId()
+            ).map { true }
+        }
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
@@ -1006,6 +1181,10 @@ class DofaatiBatchesCloudRepository(
      */
     /** Delete the caller own join request - allowed only while it is PENDING. */
     suspend fun deleteMyJoinRequest(batchId: String): Boolean = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            val myUid = currentUid ?: return@withContext false
+            return@withContext server.cancelRequest(batchId, myUid).isSuccess
+        }
         val fs = firestore ?: return@withContext false
         val uid = runCatching { requireUid() }.getOrNull() ?: return@withContext false
         runCatching {
@@ -1019,6 +1198,10 @@ class DofaatiBatchesCloudRepository(
     /** قايمة أعضاء الدفعة مع حالة الحظر — للمشرف. */
     suspend fun listCohortMembers(batchId: String): List<CloudCohortMember> =
         withContext(Dispatchers.IO) {
+            serverClient()?.let { server ->
+                val res = server.getMembers(batchId).getOrNull() ?: return@withContext emptyList()
+                return@withContext res.members.map { it.toCloudCohortMember() }
+            }
             val fs = firestore ?: return@withContext emptyList()
             val bannedIds = runCatching {
                 fs.collection("cohorts").document(batchId)
@@ -1298,6 +1481,9 @@ class DofaatiBatchesCloudRepository(
             if (role != "SUPERVISOR" && role != "STUDENT") {
                 return@withContext Result.failure(IllegalArgumentException("دور غير معروف"))
             }
+            serverClient()?.let { server ->
+                return@withContext server.setMemberRole(batchId, memberUid, role)
+            }
             val path = "cohorts/$batchId/members/$memberUid"
             try {
                 requireUid()
@@ -1394,4 +1580,65 @@ object CohortUploadPermission {
     const val FIELD = "uploadPermission"
     const val ALL = "ALL"
     const val ADMIN_ONLY = "ADMIN_ONLY"
+}
+
+/**
+ * ردّ السيرفر -> شكل الدفعة اللي الشاشات بتقراه.
+ * الحقول اللي /batch مش بيرجّعها (كود الدخول، عدد الطلبة، صورة base64) بتفضل فاضية
+ * عن قصد: الشاشة تسيب اللي عندها بدل ما تعرض رقم مخترع.
+ */
+private fun ServerBatchSummary.toCloudBatch(): CloudBatch = CloudBatch(
+    batchId = id,
+    title = title,
+    code = "",
+    educationalStage = educationalStage,
+    gradeYear = gradeYear,
+    creatorUid = creatorUid,
+    creatorName = "",
+    studentsCount = 0,
+    approvalRequired = approvalRequired,
+    subjectNames = subjectNames,
+    imageBase64 = ""
+)
+
+/** عضو من /batch/<id>/members -> الشكل اللي شاشة الأعضاء بتقراه. */private fun ServerBatchMember.toCloudCohortMember(): CloudCohortMember = CloudCohortMember(
+    uid = this.uid,
+    displayName = displayName,
+    gradeYear = gradeYear,
+    isAdmin = role == "SUPERVISOR" || role == "CREATOR",
+    isBanned = false
+)
+
+/** طلب انضمام من /batch/<id>/requests -> الشكل اللي شاشة الطلبات بتقراه. */
+private fun ServerBatchRequest.toCloudJoinRequest(batchId: String): CloudJoinRequest = CloudJoinRequest(
+    userId = uid,
+    displayName = displayName,
+    status = status,
+    requestedAtMillis = requestedAt,
+    note = note,
+    decidedBy = "",
+    batchId = batchId
+)
+
+/** حالة /request/me -> الشكل اللي شاشة الطلب بتقراه؛ NONE/MEMBER/BANNED = مفيش طلب. */
+private fun ServerBatchMyRequest.toCloudJoinRequest(batchId: String): CloudJoinRequest? = when (state) {
+    "PENDING" -> CloudJoinRequest(
+        userId = "",
+        displayName = "",
+        status = "PENDING",
+        requestedAtMillis = requestedAt,
+        note = "",
+        decidedBy = "",
+        batchId = batchId
+    )
+    "REJECTED" -> CloudJoinRequest(
+        userId = "",
+        displayName = "",
+        status = "REJECTED",
+        requestedAtMillis = requestedAt,
+        note = "",
+        decidedBy = "",
+        batchId = batchId
+    )
+    else -> null
 }
