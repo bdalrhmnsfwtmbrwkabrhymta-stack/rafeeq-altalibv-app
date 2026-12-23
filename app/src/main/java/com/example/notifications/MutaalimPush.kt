@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /**
  * تنبيهات فورية (FCM): تسجيل توكن الجهاز في Firestore + عرض الإشعار.
@@ -137,28 +138,27 @@ object MutaalimPush {
     }
 }
 
+    /** عميل السيرفر بتوكن Bearer — مستخدم في تسجيل التوكن وسحبه. */
+    private suspend fun serverClient(context: Context): com.example.domain.server.ServerStorageClient? {
+        val app = context.applicationContext
+        val settings = com.example.data.preferences.UserPreferencesRepository(app).userSettingsFlow.first()
+        val baseUrl = settings.serverBaseUrl.takeIf { it.isNotBlank() }
+            ?: com.example.BuildConfig.SERVER_BASE_URL
+        if (baseUrl.isBlank()) return null
+        val tokenProvider: suspend () -> String? = {
+            runCatching {
+                FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+            }.getOrNull()
+        }
+        return com.example.domain.server.ServerStorageClient(baseUrl, settings.serverToken, tokenProvider)
+    }
 
     /** تسجيل التوكن على سيرفر اللابتوب كمان — من غيره مفيش دفع والتطبيق مقفول. */
     private fun postTokenToServer(context: Context, token: String) {
         val app = context.applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO).launch {
             runCatching {
-                val settings = com.example.data.preferences.UserPreferencesRepository(app)
-                    .userSettingsFlow.first()
-                val baseUrl = settings.serverBaseUrl.takeIf { it.isNotBlank() }
-                    ?: com.example.BuildConfig.SERVER_BASE_URL
-                if (baseUrl.isBlank()) return@launch
-                val client = com.example.domain.server.ServerStorageClient(
-                    baseUrl,
-                    settings.serverToken,
-                    suspend fun(): String? {
-                        return runCatching {
-                            com.google.android.gms.tasks.Tasks.await(
-                                FirebaseAuth.getInstance().currentUser?.getIdToken(false)
-                            )
-                        }.getOrNull()?.token
-                    }
-                )
+                val client = serverClient(app) ?: return@launch
                 client.postJson(
                     "/notify/token",
                     org.json.JSONObject().put("token", token).put("platform", "android"),
@@ -175,24 +175,9 @@ object MutaalimPush {
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 val token = if (task.isSuccessful) task.result else null
                 if (token.isNullOrBlank()) return@addOnCompleteListener
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                CoroutineScope(Dispatchers.IO).launch {
                     runCatching {
-                        val settings = com.example.data.preferences.UserPreferencesRepository(app)
-                            .userSettingsFlow.first()
-                        val baseUrl = settings.serverBaseUrl.takeIf { it.isNotBlank() }
-                            ?: com.example.BuildConfig.SERVER_BASE_URL
-                        if (baseUrl.isBlank()) return@launch
-                        val client = com.example.domain.server.ServerStorageClient(
-                            baseUrl,
-                            settings.serverToken,
-                            suspend fun(): String? {
-                                return runCatching {
-                                    com.google.android.gms.tasks.Tasks.await(
-                                        FirebaseAuth.getInstance().currentUser?.getIdToken(false)
-                                    )
-                                }.getOrNull()?.token
-                            }
-                        )
+                        val client = serverClient(app) ?: return@launch
                         client.deleteJson(
                             "/notify/token",
                             org.json.JSONObject().put("token", token),
