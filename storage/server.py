@@ -262,6 +262,7 @@ DEFAULT_CONFIG = {
     "notify_max_per_poll": 50,           # أقصى إشعارات في الدورة الواحدة (حماية من الطوفان)
     "notify_daily_cap": 2000,            # أقصى إشعار في اليوم للسيرفر كله
     "notify_prune_days": 7,              # التوكنات الأقدم من كده بتتشال في التنضيف
+    "notify_messages": True,             # إشعار لكل رسالة/ملف جديد في شات الدفعة
     "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
     "purge_only_domain": "example.com",  # حذف الحسابات: النطاق المسموح بس (حاجز أمان)
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
@@ -972,6 +973,51 @@ def admin_delete(path):
     return status
 
 
+def admin_query_messages(since_ms, limit=50):
+    """رسايل جديدة بعد وقت معيّن (collection group) — بحقول مختارة بس.
+
+    بنستبعد attachmentPreviewBase64 من القراءة — ممكن يوصل ٧٠٠ كيلو للرسالة الواحدة.
+    """
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    url = "%s/v1/projects/%s/databases/%s/documents:runQuery" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    moment = datetime.fromtimestamp(since_ms / 1000.0, tz=timezone.utc)
+    stamp = moment.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    query = {
+        "from": [{"collectionId": "messages", "allDescendants": True}],
+        "where": {"fieldFilter": {
+            "field": {"fieldPath": "createdAt"},
+            "op": "GREATER_THAN",
+            "value": {"timestampValue": stamp},
+        }},
+        "orderBy": [{"field": {"fieldPath": "createdAt"}, "direction": "ASCENDING"}],
+        "limit": max(1, min(limit, 200)),
+        "select": {"fields": [
+            {"fieldPath": "cohortId"}, {"fieldPath": "senderUid"},
+            {"fieldPath": "senderName"}, {"fieldPath": "text"},
+            {"fieldPath": "attachmentType"}, {"fieldPath": "attachmentName"},
+            {"fieldPath": "createdAt"},
+        ]},
+    }
+    status, payload, error = admin_request("POST", url, {"structuredQuery": query})
+    if error:
+        return 0, []
+    if status != 200 or not isinstance(payload, list):
+        _LAST_FS_ERROR["text"] = json.dumps(payload or {}, ensure_ascii=False)[:600]
+        return status, []
+    documents = []
+    for item in payload:
+        document = (item or {}).get("document")
+        if isinstance(document, dict):
+            documents.append({"path": document.get("name", ""),
+                              "fields": document.get("fields") or {}})
+    return 200, documents
+
+
 def admin_query(collection, field, value, all_descendants=False, parent=None):
     """(status, [{"path":..., "fields":{...}}]) — استعلام واحد على حقل واحد."""
     config = current_config()
@@ -1125,6 +1171,168 @@ def list_auth_accounts(limit=5000):
 
 def account_domain(email):
     return (email or "").rsplit("@", 1)[-1].strip().lower() if "@" in (email or "") else ""
+
+
+# ---------------- إشعارات شات الدفعة (رسالة/ملف جديد) ----------------
+def cohort_member_uids(cohort):
+    """(uids, خطأ) — كل أعضاء الدفعة (مع كاش)."""
+    cache_key = "mem|" + cohort
+    cached = member_cache_get(cache_key)
+    if cached is not None:
+        return cached, None
+    status, documents = admin_query("members", "cohortId", cohort, parent="cohorts/%s" % cohort)
+    if status not in (200, 404):
+        return [], "قراءة الأعضاء فشلت (%s)" % status
+    uids = []
+    for document in documents:
+        uid = fs_string(document["fields"], "userId") or short_doc_id(document["path"])
+        if uid and uid not in uids:
+            uids.append(uid)
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    member_cache_put(cache_key, uids, ttl)
+    return uids, None
+
+
+def group_member_uids(group):
+    """أعضاء مجموعة (groups/<id>.memberUids) مع كاش."""
+    cache_key = "gmem|" + group
+    cached = member_cache_get(cache_key)
+    if cached is not None:
+        return cached, None
+    status, fields = admin_get("groups/%s" % group)
+    if status != 200 or fields is None:
+        return [], "المجموعة مش موجودة (%s)" % status
+    uids = fs_array(fields, "memberUids")
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    member_cache_put(cache_key, uids, ttl)
+    return uids, None
+
+
+def message_parts(path):
+    """cohorts/<id>/messages/<mid> أو groups/<id>/messages/<mid> → (النوع, المعرّف, messageId)."""
+    bits = [part for part in short_fs_path(path).split("/") if part]
+    if len(bits) >= 4 and bits[-2] == "messages" and bits[-4] in ("cohorts", "groups"):
+        return bits[-4], bits[-3], bits[-1]
+    return "", "", ""
+
+
+def message_preview(fields):
+    """نص قصير للإشعار + نوع المحتوى."""
+    kind = fs_string(fields, "attachmentType").upper() or "NONE"
+    text = clean_text(fs_string(fields, "text"), 140)
+    name = clean_text(fs_string(fields, "attachmentName"), 60)
+    if kind == "IMAGE":
+        return ("📷 صورة" + ((": " + text) if text else "")), "image"
+    if kind == "AUDIO":
+        return "🎤 رسالة صوتية", "voice"
+    if kind == "FILE":
+        return ("📎 ملف" + (": " + name if name else "")), "file"
+    if kind == "LINK":
+        return ("🔗 رابط" + (": " + text if text else "")), "link"
+    return (text or "رسالة جديدة"), "text"
+
+
+def seen_once(key, stamp):
+    """بنسجّل الرسالة كـ«اتبعتت» — بيرجّع True أول مرة بس (منع التكرار)."""
+    conn = db()
+    cursor = conn.execute("INSERT OR IGNORE INTO notify_seen (path, ts) VALUES (?, ?)", (key, stamp))
+    return bool(cursor.rowcount)
+
+
+def meta_get(key, default=""):
+    row = db().execute("SELECT value FROM notify_meta WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row is not None else default
+
+
+def meta_put(key, value):
+    db().execute("INSERT INTO notify_meta (key, value) VALUES (?, ?)"
+                 " ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, str(value)))
+
+
+def notify_chat_message(kind, owner, message_id, fields, sender=None, budget=50):
+    """إشعار أعضاء الدفعة/المجموعة برسالة جديدة (من غير المرسل)."""
+    sender_uid = clean_text(fs_string(fields, "senderUid"), 128)
+    sender_name = clean_text(fs_string(fields, "senderName"), 60) or "عضو"
+    if sender and sender_uid and sender != sender_uid:
+        return {"skipped": "sender mismatch"}
+    if kind == "cohorts":
+        uids, error = cohort_member_uids(owner)
+        _title, cohort_title = cohort_supervisors(owner)
+    else:
+        uids, error = group_member_uids(owner)
+        status, fields_group = admin_get("groups/%s" % owner)
+        cohort_title = clean_text(fs_string(fields_group or {}, "name"), 60) or "المجموعة"
+    if error:
+        return {"skipped": error}
+    recipients = [uid for uid in uids if uid and uid != sender_uid][:max(1, budget)]
+    if not recipients:
+        return {"skipped": "مفيش مستلمين"}
+    body, content_kind = message_preview(fields)
+    data = {
+        "type": "chat_message",
+        "route": "dofaati",
+        "batchId": owner,
+        "messageId": message_id,
+        "kind": content_kind,
+        "senderUid": sender_uid,
+        "senderName": sender_name,
+        "group": "1" if kind == "groups" else "0",
+    }
+    return notify_uids(recipients, "%s · %s" % (sender_name, cohort_title), body, data,
+                       sender="watch", event="chat_message")
+
+
+def watch_messages_once(budget=50):
+    """دورة واحدة: رسايل جديدة في شات الدفعات والمجموعات → إشعار للباقي."""
+    config = current_config()
+    if not config.get("notify_messages", True):
+        return {"ok": True, "skipped": "notify_messages مقفول"}
+    since = meta_get("messages_since", "")
+    if not since:
+        # أول تشغيل: من دلوقتي — مفيش إشعارات عن تاريخ قديم
+        stamp = int(time.time() * 1000) - 5000
+        meta_put("messages_since", stamp)
+        return {"ok": True, "first_run": True, "sent": 0}
+    try:
+        since_ms = int(since)
+    except (TypeError, ValueError):
+        since_ms = int(time.time() * 1000) - 5000
+        meta_put("messages_since", since_ms)
+    # تداخل ثانية واحدة: رسالتين في نفس المللي ثانية مايضيعش واحدة،
+    # والتكرار مأمون لأن notify_seen بيمنع الإرسال المكرر
+    status, documents = admin_query_messages(max(0, since_ms - 1000))
+    if status != 200:
+        _NOTIFY_STATS["last_error"] = "قراءة الرسايل فشلت (%s)" % status
+        return {"ok": False, "error": _NOTIFY_STATS["last_error"]}
+    total = {"ok": True, "messages": 0, "sent": 0, "failed": 0, "removed": 0, "skipped": 0}
+    newest = since_ms
+    for document in documents:
+        kind, owner, message_id = message_parts(document["path"])
+        stamp = parse_fs_ts((document["fields"].get("createdAt") or {}).get("timestampValue"))
+        stamp = stamp * 1000 if stamp and stamp < 10 ** 11 else stamp
+        if stamp and stamp > newest:
+            newest = stamp
+        if not kind or not owner or not message_id:
+            continue
+        if not seen_once("%s/%s/messages/%s" % (kind, owner, message_id), int(time.time() * 1000)):
+            continue
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        result = notify_chat_message(kind, owner, message_id, document["fields"], budget=budget)
+        total["messages"] += 1
+        if "skipped" in result:
+            total["skipped"] += 1
+            continue
+        total["sent"] += result.get("sent", 0)
+        total["failed"] += result.get("failed", 0)
+        total["removed"] += result.get("removed", 0)
+        budget -= 1
+    if newest > since_ms:
+        meta_put("messages_since", newest)
+    if total["sent"] or total["messages"]:
+        LOG.info("إشعارات رسايل: %s", total)
+    return total
 
 
 # ---------------- مسح شامل: Firestore + ملفات + قاعدة الشات ----------------
@@ -1633,13 +1841,26 @@ def notify_watch_once():
     _NOTIFY_STATS["runs"] += 1
     _NOTIFY_STATS["sent"] += total["sent"]
     _NOTIFY_STATS["last_error"] = ""
+    # بعد الطلبات: رسايل شات الدفعات الجديدة
+    try:
+        messages = watch_messages_once(budget=max(1, max_per_poll - total["sent"]))
+        if messages.get("messages") or messages.get("sent"):
+            total["chat_messages"] = messages.get("messages", 0)
+            total["sent"] += messages.get("sent", 0)
+            total["failed"] += messages.get("failed", 0)
+            total["removed"] += messages.get("removed", 0)
+        if not messages.get("ok", True):
+            total["messages_error"] = messages.get("error")
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("دورة رسايل فشلت: %s", error)
+        total["messages_error"] = str(error)
     if total["sent"] or total["decided"] or total["new_requests"]:
         LOG.info("إشعارات: %s", total)
     return dict(total, ok=True)
 
 
 def notify_watcher_loop():
-    """ثريد في الخلفية: بيبص على الطلبات كل notify_poll_seconds."""
+    """ثريد في الخلفية: طلبات الانضمام + رسايل الشات كل notify_poll_seconds."""
     while True:
         interval = 60
         try:
@@ -2190,6 +2411,18 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_notify_log_ts ON notify_log(ts)",
+    """
+    CREATE TABLE IF NOT EXISTS notify_seen (
+        path TEXT PRIMARY KEY,
+        ts   INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS notify_meta (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL DEFAULT ''
+    )
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -3160,8 +3393,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _notify_event(self, event, data):
         """حدث جاهز: السيرفر بيتحقق من الصلاحية والنص بيتكتب هنا (مش من التطبيق)."""
+        if event == "chat_message":
+            self._notify_chat_message_event(data)
+            return
         if event not in ("join_request", "join_approved", "join_rejected"):
-            self._reject(400, "event مش معروف — استخدم join_request أو join_approved أو join_rejected")
+            self._reject(400, "event مش معروف — join_request | join_approved | join_rejected | chat_message")
             return
         cohort = clean_text(data.get("cohort"), 64)
         if not cohort or not ID_RE.match(cohort):
@@ -3211,6 +3447,33 @@ class Handler(BaseHTTPRequestHandler):
         result = notify_uids([target], title, body, dict(extra, batchId=cohort),
                              sender=self.uid or "shared", event=event)
         human_json(self, dict(result, ok=True, event=event, cohort=cohort))
+
+    def _notify_chat_message_event(self, data):
+        """إشعار فوري برسالة لسه مكتوبة في Firestore — التطبيق بيناديها بعد الإرسال.
+
+        مكررة مع المراقب؟ لأ: الاتنين بيمروا على notify_seen، فأول واحد بس بيبعت.
+        """
+        cohort = clean_text(data.get("cohort"), 64)
+        message_id = clean_text(data.get("message_id"), 128)
+        if not cohort or not ID_RE.match(cohort) or not message_id or not ID_RE.match(message_id):
+            self._reject(400, "cohort و message_id مطلوبين ومعرّفات صالحة")
+            return
+        is_group = str(data.get("group") or "") in ("1", "true", "yes")
+        kind = "groups" if is_group else "cohorts"
+        path = "%s/%s/messages/%s" % (kind, cohort, message_id)
+        status, fields = admin_get(path)
+        if status != 200 or fields is None:
+            self._reject(404, "الرسالة مش موجودة في Firestore")
+            return
+        if self.uid is not None and fs_string(fields, "senderUid") != self.uid:
+            self._reject(403, "مش مسموح تبعت إشعار عن رسالة مش بتاعتك")
+            return
+        if not seen_once(path, int(time.time() * 1000)):
+            human_json(self, {"ok": True, "event": "chat_message", "duplicate": True,
+                              "sent": 0, "failed": 0, "removed": 0})
+            return
+        result = notify_chat_message(kind, cohort, message_id, fields)
+        human_json(self, dict(result, ok=True, event="chat_message"))
 
     def _notify_free(self, data):
         """إشعار حر: مشرف → عضو في دفعة بيشرف عليها، أو لنفسه بس."""

@@ -52,8 +52,10 @@ DOCS = {
     "cohorts/c1": {"cohortId": {"stringValue": "c1"}, "title": {"stringValue": "الثالث الثانوي"},
                    "creatorUid": {"stringValue": SUPERVISOR}},
     "cohorts/c1/members/" + SUPERVISOR: {"userId": {"stringValue": SUPERVISOR},
+                                         "cohortId": {"stringValue": "c1"},
                                          "role": {"stringValue": "SUPERVISOR"}},
     "cohorts/c1/members/" + STUDENT: {"userId": {"stringValue": STUDENT},
+                                      "cohortId": {"stringValue": "c1"},
                                       "role": {"stringValue": "STUDENT"}},
     "cohorts/c1/requests/" + STUDENT: {"userId": {"stringValue": STUDENT},
                                        "displayName": {"stringValue": "أحمد محمود"},
@@ -89,6 +91,7 @@ ACCOUNTS = {
                    "createdAt": "1797000100000", "lastLoginAt": "1798000700000",
                    "providerUserInfo": [{"providerId": "password"}]},
 }
+NOW_ISO = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
 SENT = []          # رسايل FCM الواصلة
 OAUTH_HITS = []    # (assertion ok?, scopes)
 
@@ -238,7 +241,9 @@ def run_query(query, parent):
     descendants = bool(from_.get("allDescendants"))
     field_filter = query.get("where", {}).get("fieldFilter") or {}
     field = (field_filter.get("field") or {}).get("fieldPath") or ""
-    value = (field_filter.get("value") or {}).get("stringValue") or ""
+    raw_value = field_filter.get("value") or {}
+    value = raw_value.get("stringValue") or raw_value.get("timestampValue") or ""
+    timestamp_mode = "timestampValue" in raw_value
     found = []
     for path, fields in DOCS.items():
         bits = path.split("/")
@@ -254,7 +259,11 @@ def run_query(query, parent):
         else:
             if len(bits) != 2 or bits[0] != collection:
                 continue
-        if field and field_text(fields, field) != value:
+        if field == "createdAt" and timestamp_mode:
+            stamp = ((fields.get("createdAt") or {}).get("timestampValue") or "")
+            if not stamp or stamp <= value:
+                continue
+        elif field and field_text(fields, field) != value:
             continue
         found.append({"document": {"name": "projects/p/databases/d/documents/" + path, "fields": fields}})
     return found
@@ -563,6 +572,86 @@ def main():
                              token=None, bearer=sup_token)
         check("24k) دفعة مش موجودة في Firestore = 403 برسالة واضحة",
               status == 403 and "Firestore" in (body.get("error") or ""), (status, body.get("error")))
+
+        # ---------- 6و) إشعار رسالة جديدة في شات الدفعة ----------
+        DOCS["cohorts/c1/messages/m1"] = {
+            "cohortId": {"stringValue": "c1"},
+            "senderUid": {"stringValue": STUDENT},
+            "senderName": {"stringValue": "أحمد محمود"},
+            "text": {"stringValue": "السلام عليكم يا شباب"},
+            "attachmentType": {"stringValue": "NONE"},
+            "createdAt": {"timestampValue": NOW_ISO},
+        }
+        SENT.clear()
+        status, body = jcall("POST", "/notify",
+                             {"event": "chat_message", "cohort": "c1", "message_id": "m1"},
+                             token=None, bearer=stu_token)
+        check("24i1) إشعار برسالة جديدة = 200 وراح للمشرف مش للمرسل",
+              status == 200 and body.get("sent") == 1
+              and [item["token"] for item in SENT] == ["tok-sup"], (status, body))
+
+        check("24i2) الـpayload فيه cohort وmessageId ونوع المحتوى",
+              SENT and SENT[0]["data"].get("messageId") == "m1"
+              and SENT[0]["data"].get("batchId") == "c1"
+              and SENT[0]["data"].get("type") == "chat_message"
+              and SENT[0]["data"].get("kind") == "text"
+              and SENT[0]["data"].get("route") == "dofaati", SENT[0]["data"] if SENT else None)
+
+        check("24i3) نص الإشعار فيه اسم المرسل ونص الرسالة",
+              SENT and "أحمد محمود" in (SENT[0]["title"] or "")
+              and "السلام عليكم" in (SENT[0]["body"] or ""), SENT[0] if SENT else None)
+
+        SENT.clear()
+        status, body = jcall("POST", "/notify",
+                             {"event": "chat_message", "cohort": "c1", "message_id": "m1"},
+                             token=None, bearer=stu_token)
+        check("24i4) نفس الرسالة تاني = duplicate ومفيش إرسال مكرر",
+              status == 200 and body.get("duplicate") is True and not SENT, body)
+
+        status, body = jcall("POST", "/notify",
+                             {"event": "chat_message", "cohort": "c1", "message_id": "m1"},
+                             token=None, bearer=other_token)
+        check("24i5) حد مش المرسل مايقدرش يبعت إشعار عن الرسالة = 403", status == 403,
+              (status, body.get("error")))
+
+        DOCS["cohorts/c1/messages/m2"] = {
+            "cohortId": {"stringValue": "c1"},
+            "senderUid": {"stringValue": SUPERVISOR},
+            "senderName": {"stringValue": "أ. محمد"},
+            "text": {"stringValue": ""},
+            "attachmentType": {"stringValue": "FILE"},
+            "attachmentName": {"stringValue": "الواجب.pdf"},
+            "createdAt": {"timestampValue": NOW_ISO},
+        }
+        SENT.clear()
+        status, body = jcall("POST", "/notify",
+                             {"event": "chat_message", "cohort": "c1", "message_id": "m2"},
+                             token=None, bearer=sup_token)
+        check("24i6) ملف جديد: الإشعار بيقول ملف باسمه وراح للطالب",
+              status == 200 and body.get("sent") == 1
+              and [item["token"] for item in SENT] == ["tok-stu"]
+              and SENT[0]["data"].get("kind") == "file"
+              and "الواجب.pdf" in (SENT[0]["body"] or ""), (body, SENT[0]["body"] if SENT else None))
+
+        # المراقب في الخلفية بيلقط الرسايل كمان (من غير نداء التطبيق)
+        jcall("POST", "/notify/watch", {})          # أول دورة = بتحدد نقطة البداية
+        DOCS["cohorts/c1/messages/m3"] = {
+            "cohortId": {"stringValue": "c1"},
+            "senderUid": {"stringValue": STUDENT},
+            "senderName": {"stringValue": "أحمد محمود"},
+            "text": {"stringValue": "رسالة من غير نداء"},
+            "attachmentType": {"stringValue": "NONE"},
+            "createdAt": {"timestampValue": NOW_ISO},
+        }
+        SENT.clear()
+        status, body = jcall("POST", "/notify/watch", {})
+        check("24i7) المراقب بيلقط الرسالة لوحده من غير نداء التطبيق",
+              status == 200 and body.get("chat_messages", 0) >= 1
+              and any(item["token"] == "tok-sup" for item in SENT), (body, [i["token"] for i in SENT]))
+
+        SENT.clear()
+        status, body = jcall("POST", "/notify/watch", {})
+        check("24i8) الدورة اللي بعدها مش بتكرر نفس الرسالة", not SENT, [i["token"] for i in SENT])
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})

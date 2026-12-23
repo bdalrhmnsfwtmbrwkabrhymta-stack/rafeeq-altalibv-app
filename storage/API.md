@@ -320,8 +320,10 @@ GET  /schedule     ?uid=                    → {ok, sessions, updated_at}
 - **البديل اللي شغال:** ثريد في الخلفية كل `notify_poll_seconds` (افتراضي **٦٠ ثانية**):
   1. استعلام واحد collection-group: `requests` where `status == PENDING` → كل طلب جديد (لسه ما اتبعتش عنه) → **إشعار لمشرفي الدفعة**.
   2. لكل طلب شفناه ولسه `PENDING`: قراءة واحدة للمستند (`admin_get`) → لو الحالة بقت `APPROVED`/`REJECTED` → **إشعار لصاحب الطلب**، وبنسجّله عشان ما يتكررش أبدًا.
+  3. استعلام collection-group واحد: `messages` where `createdAt > <آخر مرة>` → كل رسالة جديدة في شات دفعة أو مجموعة → **إشعار لكل الأعضاء ما عدا اللي بعت**. الأعمدة المقروءة ٧ بس (`senderUid`, `senderName`, `text`, `attachmentType`, `attachmentName`, `cohortId`, `createdAt`) — عمدًا من غير `attachmentPreviewBase64` (مستند واحد فيه معاينة ممكن يوصل ٧٠٠ ك.ب).
 - **التكلفة:** دورة واحدة ≈ قراية للطلبات المعلقة (غالبًا ٠–٥) + قراية لكل طلب معلق. يعني **~١٤٤٠ قراية/يوم في السكون** — أقل من ٣٪ من الحد المجاني اليومي (٥٠ ألف). مفيش فهرسة مركّبة مطلوبة (فلتر واحد بس).
-- **مفيش تكرار:** حالة كل طلب متسجلة في `notify_state` (SQLite) — إشعار واحد للانضمام وإشعار واحد للقرار، خلاص.
+- **مفيش تكرار:** حالة كل طلب متسجلة في `notify_state` (SQLite) — إشعار واحد للانضمام وإشعار واحد للقرار، خلاص. وكل رسالة شات بتتسجل في `notify_seen` بنفس الطريقة، والسؤال بيمسك آخر ثانية كمان (`since - 1000ms`) عشان رسالتين في نفس المللي ثانية ما يضيعش واحدة.
+- **الإشعار بيوصل مرتين لو التطبيق نادى `/notify` كمان؟** لأ — الاتنين بيمروا على `notify_seen`، فأول واحد بس بيبعت والتاني بيرجع `duplicate: true`.
 
 ### ٨.٢) `POST /notify` (يدوي/للاختبار)
 
@@ -335,6 +337,8 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 {"event": "join_request", "cohort": "<cohortId>"}
 {"event": "join_approved", "cohort": "<cohortId>", "to_uid": "<uid>"}
 {"event": "join_rejected", "cohort": "<cohortId>", "to_uid": "<uid>"}
+{"event": "chat_message", "cohort": "<cohortId>", "message_id": "<docId>"}
+{"event": "chat_message", "cohort": "<groupId>", "message_id": "<docId>", "group": true}
 ```
 
 | الحدث | مين يبعته | بيتحقق من إيه | بيروح لمين |
@@ -342,6 +346,9 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 | `join_request` | صاحب الطلب نفسه | لازم عنده `cohorts/<id>/requests/<uid>` بحالة **PENDING** | `creatorUid` + الأعضاء `role=SUPERVISOR` |
 | `join_approved` | مشرف الدفعة | لازم يكون مشرف + حالة الطلب في Firestore **APPROVED** | صاحب الطلب |
 | `join_rejected` | مشرف الدفعة | لازم يكون مشرف + الحالة **REJECTED** | صاحب الطلب |
+| `chat_message` | اللي بعت الرسالة | لازم `senderUid` في الرسالة = صاحب الجلسة (المستند بيتقرأ من Firestore، مش من كلام التطبيق) | باقي أعضاء الدفعة/المجموعة **ما عدا المرسل** |
+
+**`chat_message`** هو اللي بيخلي الإشعار فوري بدل ما يستنى دورة المراقب (٦٠ ثانية). التطبيق بينادي `/notify` بعد ما يكتب الرسالة في Firestore، والسيرفر بيقرأ المستند بنفسه فمستحيل حد يزوّر اسم مرسل أو نص. من غير النداء ده الرسالة هتتنبّه برضه — بس في الدورة اللي بعدها.
 
 **ب) إشعار حر:**
 ```json
@@ -360,7 +367,7 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 - `message_ids` = **أسماء الرسايل اللي جوجل رجّعتها** (أول ٣) — دليل إن جوجل قبلت الطلب، وبتتسجل عشان أي تتبّع مع دعم جوجل.
 
 ### ٨.٣) `POST /notify/watch`
-بينفّذ **دورة مراقبة واحدة فورًا** وبيرجّع نفس أرقام الدورة: `{ok, new_requests, decided, sent, failed, removed, skipped}`. للتشخيص وللاختبار — مش محتاج تناديه في الإنتاج.
+بينفّذ **دورة مراقبة واحدة فورًا** وبيرجّع نفس أرقام الدورة: `{ok, new_requests, decided, sent, failed, removed, skipped}` — وبيزود `chat_messages` لو فيه رسايل شات اتبعتت عنها إشعارات في الدورة دي. للتشخيص وللاختبار — مش محتاج تناديه في الإنتاج.
 
 ### ٨.٤) `GET /notify/status`
 ```json
@@ -462,12 +469,29 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 لو FCM رجّع `UNREGISTERED` أو `INVALID_ARGUMENT` أو `SENDER_ID_MISMATCH` → **مستند `push_tokens/{token}` بيتحذف فورًا**، وباقي التوكنات بتكمّل في نفس الطلب (`removed` في الرد).
 
 ### ٨.٧) شكل الإشعار الواصل للتليفون
+
+**أ) طلب انضمام:**
 ```json
 {"title": "طلب انضمام جديد", "body": "أحمد محمود عايز ينضم لدفعة الثالث الثانوي",
  "data": {"type": "join_request", "route": "dofaati", "batchId": "c1", "requesterUid": "uid"}}
 ```
-- `route` و`batchId` هما اللي التطبيق بيحوّلهم لفتح الشاشة الصح (`MutaalimPush.show`).
-- القناة `mutaalim_push_v1` و`android.priority = HIGH`.
+
+**ب) رسالة/ملف في شات دفعة:**
+```json
+{"title": "أحمد محمود · الثالث الثانوي",
+ "body": "السلام عليكم يا شباب",
+ "data": {"type": "chat_message", "route": "dofaati", "batchId": "c1",
+          "messageId": "m1", "kind": "text",
+          "senderUid": "uid-stu", "senderName": "أحمد محمود", "group": "0"}}
+```
+- `kind` واحد من: `text` | `image` | `voice` | `file` | `link` (بيتحدد من `attachmentType`: `NONE`/`IMAGE`/`AUDIO`/`FILE`/`LINK`).
+- `body` بيتكتب في السيرفر: `📷 صورة` / `🎤 رسالة صوتية` / `📎 ملف: <اسم>` / `🔗 رابط` / نص الرسالة نفسه (أول ١٨٠ حرف).
+- `group` = `"1"` لو مجموعة و`"0"` لو دفعة، و`batchId` هو الـid في الحالتين. (مفتاح `group` نصي زي باقي الـdata — FCM ما بيقبلش غير نص.)
+- كل القيم نصية، والـ`data` ٨ مفاتيح — تحت حد ٤ ك.ب بكتير.
+
+**مفتاح فتح الشاشة الصح:** `route` + `batchId` + `messageId` + `group`. `MutaalimPush.show` بيقرا `route` و`batchId` دلوقتي؛ عشان يفتح **الرسالة نفسها** محتاج كمان `messageId` و`group` (وتفضل `kind` للعرض). لو `messageId` مش موجود (إشعارات قديمة أو طلب انضمام) يفتح الشات العادي.
+
+- القناة `mutaalim_push_v1` و`android.priority = HIGH`. عشان الصوت يشتغل والتطبيق مقفول: القناة `IMPORTANCE_HIGH` (هي كده) + إذن `POST_NOTIFICATIONS` ممنوح + التطبيق مش مقفول بالكامل (Force stop على شاومي/أندرويد بيقفل الإشعارات لحد ما يفتح تاني) + استثناء البطارية.
 
 ### ٨.٨) الأخطاء
 
@@ -476,6 +500,8 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 | مش متوّثق | **401** |
 | مش مسموح (مش مشرف / مش في الدفعة) | **403** |
 | الطلب مش موجود / event غلط / `cohort` ناقص | **404** / **400** |
+| `chat_message` من حد مش صاحب الرسالة | **403** |
+| `chat_message` والرسالة مش موجودة في Firestore | **404** |
 | حالة الطلب في Firestore مش مطابقة للحدث | **409** (وفيه `status` الحالي) |
 | زيادة الحد (٣٠/دقيقة لكل مرسل، ١٠/دقيقة للمراقب) | **429** |
 | السيرفر مش متظبط (مفيش مفتاح) | **503** |
@@ -490,6 +516,7 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 | `notify_max_per_poll` | `50` | أقصى إشعارات في الدورة |
 | `notify_daily_cap` | `2000` | حد يومي للسيرفر |
 | `notify_prune_days` | `7` | التوكنات الأقدم من كده بتتشال في التنضيف |
+| `notify_messages` | `true` | إشعارات رسايل الشات من المراقب (النداء المباشر `/notify` شغال برضه لو ده مقفول) |
 | `notify_shared_full` | `true` | التوكن المشترك يبعت إشعار حر لأي حد — **يتقفل في الإنتاج** |
 
 > **حد أمني مهم:** الإشعار الحر بجلسة مستخدم **مقيّد** (مشرف → عضو في دفعته، أو لنفسه). لكن **التوكن المشترك بيتجاوز القيد** لأنه أصلاً صلاحية أدمن على السيرفر كله. طول ما التطبيق بيشيل التوكن المشترك جوّاه، أي حد يستخرجه يقدر يبعت إشعارات لأي طالب — والقفل الحقيقي هو تحويل التطبيق للجلسات و`auth_mode: firebase`. وقتها حط `notify_shared_full: false` كمان.
