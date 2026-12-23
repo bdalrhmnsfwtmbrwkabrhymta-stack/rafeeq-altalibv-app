@@ -30,7 +30,7 @@ android {
 
     val serverStorageEnabled = (project.findProperty("serverStorageEnabled") as String?)?.toBoolean()
       ?: System.getenv("MUTAALIM_SERVER_STORAGE_ENABLED")?.toBoolean()
-      ?: false
+      ?: true
     val serverBaseUrl = ((project.findProperty("serverBaseUrl") as String?)
       ?: System.getenv("MUTAALIM_SERVER_BASE_URL")
       ?: "https://2009.tail8bfb3b.ts.net").replace("\\", "\\\\").replace("\"", "\\\"")
