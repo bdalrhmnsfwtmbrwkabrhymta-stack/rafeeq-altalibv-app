@@ -40,6 +40,7 @@
     GET    /call/poll       ?call_id=&since_id=&wait=20 — long-poll (بيتمسك لحد ما يجي signal)
     GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN مؤقت)
     POST   /link/code       {sender} → {ok,code,deep_link,expires_in}  (من التطبيق، موثّق)
+    GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
     POST   /batch/<id>/purge  {"confirm":"delete"} → مسح كل ملفات batches/<id>/ (صاحب الدفعة بس)
@@ -2692,6 +2693,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/unread":
             self.handle_unread(query)
             return
+        if path == "/link/status":
+            self.handle_link_status(query)
+            return
         if path == "/link/lookup":
             self.handle_link_lookup(query)
             return
@@ -3882,6 +3886,28 @@ class Handler(BaseHTTPRequestHandler):
             return
         human_json(self, {"ok": True, "code": code, "deep_link": deep_link(code),
                           "expires_in": CODE_TTL, "bot_username": str(current_config().get("bot_username") or "")})
+
+    def handle_link_status(self, query):
+        """GET /link/status — هل الحساب ده مربوط بتليجرام؟ (بيانات صاحبه بس)"""
+        if self.uid is None:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        allowed, wait = rate_check("linkstatus:" + self.uid, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        row = db().execute(
+            "SELECT chat_id, phone, linked_at FROM telegram_links WHERE uid = ?", (self.uid,)).fetchone()
+        if row is None:
+            human_json(self, {"ok": True, "linked": False})
+            return
+        human_json(self, {
+            "ok": True,
+            "linked": True,
+            "chat_id": row["chat_id"],
+            "linked_at": row["linked_at"],
+            "phone": row["phone"] or None,
+        })
 
     def handle_link_claim(self, query):
         if not self._internal_ok():

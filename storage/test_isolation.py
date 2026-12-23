@@ -357,6 +357,37 @@ def main():
         check("38) /whoami?path= بيشرح المسموح/المرفوض",
               status == 200 and body.get("allowed") is False and body.get("reason"), body)
 
+        # ---------- 7ج) حالة ربط تليجرام ----------
+        with open(os.path.join(ROOT, "internal.secret"), encoding="utf-8") as handle:
+            internal = handle.read().strip()
+        status, body, _ = jcall("GET", "/link/status", token=None, bearer=session)
+        check("38b) /link/status قبل الربط = linked:false",
+              status == 200 and body.get("linked") is False, (status, body))
+
+        status, body, _ = jcall("POST", "/link/code", {"sender": UID}, token=None, bearer=session)
+        code = body.get("code") or ""
+        check("38c) /link/code بيرجّع كود وديب لينك",
+              status == 200 and len(code) == 8 and "start=" + code in (body.get("deep_link") or ""), body)
+
+        status, body, _ = jcall("POST", "/link/claim", {"code": code, "chat_id": 555000111},
+                                token=None, headers={"X-Internal": internal})
+        check("38d) البوت بيربط الكود بالـchat_id", status == 200, (status, body.get("error")))
+
+        status, body, _ = jcall("GET", "/link/status", token=None, bearer=session)
+        check("38e) بعد الربط = linked:true والـchat_id صح",
+              status == 200 and body.get("linked") is True and body.get("chat_id") == 555000111
+              and body.get("linked_at"), body)
+
+        status, body, _ = jcall("GET", "/link/status")
+        check("38f) /link/status بالتوكن المشترك = 401 (محتاج حساب)",
+              status == 401, (status, body.get("error")))
+
+        other_session = craft_session(OTHER, ["c1"], int(time.time()) + 600)
+        status, body, _ = jcall("GET", "/link/status", token=None, bearer=other_session)
+        check("38g) حساب تاني مايشوفش ربط حد غيره (linked:false)",
+              status == 200 and body.get("linked") is False and body.get("chat_id") is None,
+              (status, body))
+
         # ---------- 8) الحذف ----------
         status, body, _ = jcall("DELETE", "/f/batches/c9/voice/b.ogg", token=None, bearer=session)
         check("39) حذف ملف دفعة تانية بالجلسة = 403", status == 403, body.get("error"))
