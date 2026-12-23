@@ -14,7 +14,10 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.example.BuildConfig
 import com.example.MainActivity
+import com.example.data.preferences.UserPreferencesRepository
+import com.example.domain.call.CallRecord
 import com.example.domain.call.CallSignalingClient
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -36,8 +40,7 @@ class IncomingCallService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loop: Job? = null
-    private var baseUrl: String = ""
-    private var token: String = ""
+    private val prefs by lazy { UserPreferencesRepository(this) }
     private var ringingCallId: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -47,8 +50,6 @@ class IncomingCallService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        intent?.getStringExtra(EXTRA_BASE_URL)?.takeIf { it.isNotBlank() }?.let { baseUrl = it }
-        intent?.getStringExtra(EXTRA_TOKEN)?.let { token = it }
         ensureChannels()
         ServiceCompat.startForeground(
             this,
@@ -69,11 +70,11 @@ class IncomingCallService : Service() {
     private suspend fun pollLoop() {
         while (scope.isActive) {
             val uid = FirebaseAuth.getInstance().currentUser?.uid
-            if (uid.isNullOrBlank() || baseUrl.isBlank()) {
+            val client = client()
+            if (uid.isNullOrBlank() || client == null) {
                 delay(3_000L)
                 continue
             }
-            val client = client()
             val incoming = runCatching {
                 client.pollIncoming(calleeUid = uid, waitSec = 20).getOrNull()
             }.getOrNull()
@@ -84,7 +85,7 @@ class IncomingCallService : Service() {
             ) {
                 if (ringingCallId != incoming.callId) {
                     ringingCallId = incoming.callId
-                    showIncomingCall(incoming.callId, incoming.callerUid)
+                    showIncomingCall(incoming)
                 }
             } else if (ringingCallId != null) {
                 ringingCallId = null
@@ -94,15 +95,20 @@ class IncomingCallService : Service() {
         }
     }
 
-    private fun client(): CallSignalingClient = CallSignalingClient(
+    private suspend fun client(): CallSignalingClient? {
+        val settings = runCatching { prefs.userSettingsFlow.first() }.getOrNull()
+        val baseUrl = settings?.serverBaseUrl?.takeIf { it.isNotBlank() } ?: BuildConfig.SERVER_BASE_URL
+        if (baseUrl.isBlank()) return null
+        return CallSignalingClient(
         baseUrl = baseUrl,
-        token = token,
+        token = settings?.serverToken.orEmpty(),
         bearerProvider = {
             runCatching {
                 FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
             }.getOrNull()
         }
-    )
+        )
+    }
 
     private fun ensureChannels() {
         if (Build.VERSION.SDK_INT < 26) return
@@ -137,22 +143,21 @@ class IncomingCallService : Service() {
         .setSilent(true)
         .build()
 
-    private fun showIncomingCall(callId: String, callerUid: String) {
+    private fun showIncomingCall(call: CallRecord) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val open = callIntent(callId, callerUid)
+        val open = callIntent(call)
         val openPi = PendingIntent.getActivity(this, 7100, open, piFlags())
         val decline = Intent(this, IncomingCallActionReceiver::class.java).apply {
             action = ACTION_REJECT
-            putExtra(EXTRA_CALL_ID, callId)
-            putExtra(EXTRA_BASE_URL, baseUrl)
-            putExtra(EXTRA_TOKEN, token)
+            putExtra(EXTRA_CALL_ID, call.callId)
+            putExtra(EXTRA_CALLER_UID, call.callerUid)
         }
         val declinePi = PendingIntent.getBroadcast(this, 7101, decline, piFlags())
 
         val builder = NotificationCompat.Builder(this, CHANNEL_CALLS)
             .setSmallIcon(android.R.drawable.stat_sys_phone_call)
             .setContentTitle("مكالمة واردة")
-            .setContentText("من أحد أعضاء الدفعة")
+            .setContentText(call.callerName.takeIf { it.isNotBlank() } ?: "من أحد أعضاء الدفعة")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
@@ -174,11 +179,13 @@ class IncomingCallService : Service() {
         }
     }
 
-    private fun callIntent(callId: String, callerUid: String) = Intent(this, MainActivity::class.java).apply {
+    private fun callIntent(call: CallRecord) = Intent(this, MainActivity::class.java).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         putExtra(EXTRA_CALL_ACCEPT, true)
-        putExtra(EXTRA_CALL_ID, callId)
-        putExtra(EXTRA_CALLER_UID, callerUid)
+        putExtra(EXTRA_CALL_ID, call.callId)
+        putExtra(EXTRA_CALLER_UID, call.callerUid)
+        // routes MainActivity straight to the batch chat, which is where the call UI lives
+        putExtra(MutaalimPush.EXTRA_PUSH_BATCH, call.room)
     }
 
     private fun piFlags() = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -196,12 +203,12 @@ class IncomingCallService : Service() {
         const val SERVICE_NOTIFICATION_ID = 7100
         const val CALL_NOTIFICATION_ID = 7101
 
-        fun start(context: Context, baseUrl: String, token: String) {
+        fun start(context: Context) {
             val intent = Intent(context, IncomingCallService::class.java)
-                .putExtra(EXTRA_BASE_URL, baseUrl)
-                .putExtra(EXTRA_TOKEN, token)
-            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
-            else context.startService(intent)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
+                else context.startService(intent)
+            }
         }
 
         fun stop(context: Context) {
@@ -215,19 +222,21 @@ class IncomingCallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != IncomingCallService.ACTION_REJECT) return
         val callId = intent.getStringExtra(IncomingCallService.EXTRA_CALL_ID).orEmpty()
-        val baseUrl = intent.getStringExtra(IncomingCallService.EXTRA_BASE_URL).orEmpty()
-        val token = intent.getStringExtra(IncomingCallService.EXTRA_TOKEN).orEmpty()
         runCatching {
             (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .cancel(IncomingCallService.CALL_NOTIFICATION_ID)
         }
-        if (callId.isBlank() || baseUrl.isBlank()) return
+        if (callId.isBlank()) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
+                val settings = runCatching {
+                    UserPreferencesRepository(context).userSettingsFlow.first()
+                }.getOrNull()
+                val baseUrl = settings?.serverBaseUrl?.takeIf { it.isNotBlank() } ?: BuildConfig.SERVER_BASE_URL
                 val uid = FirebaseAuth.getInstance().currentUser?.uid
-                if (!uid.isNullOrBlank()) {
-                    CallSignalingClient(baseUrl, token) {
+                if (!uid.isNullOrBlank() && baseUrl.isNotBlank()) {
+                    CallSignalingClient(baseUrl, settings?.serverToken.orEmpty()) {
                         runCatching {
                             FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
                         }.getOrNull()
