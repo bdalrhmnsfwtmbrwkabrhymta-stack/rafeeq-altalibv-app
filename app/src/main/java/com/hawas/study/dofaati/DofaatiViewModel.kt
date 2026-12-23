@@ -552,12 +552,16 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** قرار المشرف على طلب انضمام: يحدّث الطلب ويكتب العضوية فورًا مع retry وتسجيل الفشل. */
-    fun decideCloudRequest(requesterUid: String, approve: Boolean) {
-        val batchId = _activeBatchId.value ?: return
-        val requesterName = _pendingRequestList.value
-            .firstOrNull { it.userId == requesterUid }
-            ?.displayName
-            .orEmpty()
+    fun decideCloudRequest(requesterUid: String, approve: Boolean, requestBatchId: String? = null) {
+        val matchingReq = _pendingRequestList.value.firstOrNull { req ->
+            req.userId == requesterUid &&
+                (requestBatchId.isNullOrBlank() || req.batchId.isBlank() || req.batchId == requestBatchId)
+        }
+        val batchId = requestBatchId?.takeIf { it.isNotBlank() }
+            ?: matchingReq?.batchId?.takeIf { it.isNotBlank() }
+            ?: _activeBatchId.value
+            ?: return
+        val requesterName = matchingReq?.displayName.orEmpty()
         viewModelScope.launch(Dispatchers.IO) {
             val res = cloud.decideRequest(
                 batchId = batchId,
@@ -567,15 +571,18 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             )
             withContext(Dispatchers.Main) {
                 if (res.isSuccess) {
-                    val remaining = _pendingRequestList.value.filterNot { it.userId == requesterUid }
+                    val remaining = _pendingRequestList.value.filterNot { req ->
+                        req.userId == requesterUid && (req.batchId.isBlank() || req.batchId == batchId)
+                    }
                     _pendingRequestList.value = remaining
                     _pendingCloudRequests.value = remaining.size
                 }
                 setBanner(
-                    if (res.isSuccess) {
-                        if (approve) "تم قبول الطلب وإضافة العضو للدفعة." else "تم رفض الطلب."
-                    } else {
-                        "مش قادر أنفّذ القرار دلوقتي. جرّب تاني."
+                    when {
+                        !res.isSuccess -> "مش قادر أنفّذ القرار دلوقتي. جرّب تاني."
+                        !approve -> "تم رفض الطلب."
+                        res.getOrDefault(false) -> "تم قبول الطلب وإضافة العضو للدفعة."
+                        else -> "تم قبول الطالب. هيدخل الدفعة أول ما يفتح التطبيق."
                     }
                 )
             }

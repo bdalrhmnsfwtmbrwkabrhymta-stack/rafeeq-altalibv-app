@@ -57,7 +57,8 @@ data class CloudJoinRequest(
     val status: String,
     val requestedAtMillis: Long,
     val note: String,
-    val decidedBy: String
+    val decidedBy: String,
+    val batchId: String = ""
 ) {
     val isPending: Boolean get() = status == "PENDING"
     val isApproved: Boolean get() = status == "APPROVED"
@@ -1205,7 +1206,9 @@ class DofaatiBatchesCloudRepository(
             status = getString("status").orEmpty(),
             requestedAtMillis = ts,
             note = getString("note").orEmpty(),
-            decidedBy = getString("decidedBy").orEmpty()
+            decidedBy = getString("decidedBy").orEmpty(),
+            batchId = getString("cohortId")?.takeIf { it.isNotBlank() }
+                ?: reference.parent.parent?.id.orEmpty()
         )
     }
 }

@@ -360,8 +360,8 @@ fun DofaatiHubScreen(
                     item {
                         PendingJoinRequestsNoticeCard(
                             requests = pendingRequestList,
-                            onApprove = { uid -> viewModel.decideCloudRequest(uid, approve = true) },
-                            onReject = { uid -> viewModel.decideCloudRequest(uid, approve = false) }
+                            onApprove = { uid, reqBatchId -> viewModel.decideCloudRequest(uid, approve = true, requestBatchId = reqBatchId) },
+                            onReject = { uid, reqBatchId -> viewModel.decideCloudRequest(uid, approve = false, requestBatchId = reqBatchId) }
                         )
                     }
                 }
@@ -565,8 +565,8 @@ fun DofaatiHubScreen(
                     item {
                         PendingJoinRequestsNoticeCard(
                             requests = pendingRequestList,
-                            onApprove = { uid -> viewModel.decideCloudRequest(uid, approve = true) },
-                            onReject = { uid -> viewModel.decideCloudRequest(uid, approve = false) }
+                            onApprove = { uid, reqBatchId -> viewModel.decideCloudRequest(uid, approve = true, requestBatchId = reqBatchId) },
+                            onReject = { uid, reqBatchId -> viewModel.decideCloudRequest(uid, approve = false, requestBatchId = reqBatchId) }
                         )
                     }
                 }
@@ -2008,8 +2008,8 @@ private fun BatchJoinBarcode(code: String, modifier: Modifier = Modifier) {
 @Composable
 private fun PendingJoinRequestsNoticeCard(
     requests: List<com.hawas.study.dofaati.data.CloudJoinRequest>,
-    onApprove: (String) -> Unit,
-    onReject: (String) -> Unit
+    onApprove: (String, String) -> Unit,
+    onReject: (String, String) -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -2056,7 +2056,7 @@ private fun PendingJoinRequestsNoticeCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Button(
-                        onClick = { onApprove(req.userId) },
+                        onClick = { onApprove(req.userId, req.batchId) },
                         modifier = Modifier
                             .height(38.dp)
                             .testTag("approve_request_${req.userId}"),
@@ -2067,7 +2067,7 @@ private fun PendingJoinRequestsNoticeCard(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     OutlinedButton(
-                        onClick = { onReject(req.userId) },
+                        onClick = { onReject(req.userId, req.batchId) },
                         modifier = Modifier
                             .height(38.dp)
                             .testTag("reject_request_${req.userId}"),
