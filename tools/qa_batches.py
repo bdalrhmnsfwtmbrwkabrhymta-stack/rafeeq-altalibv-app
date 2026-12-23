@@ -298,35 +298,26 @@ def app_start():
 
 
 def fill_profile_fields():
-    """بيملّي خانات شاشة استكمال البيانات. الخانات بتتحرك لما الكيبورد يفتح، فالقراية
-    بتحصل والكيبورد مقفول، والخانة بتتمسح قبل الكتابة (المحاولة اللي فاتت كانت بتلزق
-    الرقم مرتين في خانة الاسم)."""
+    """بيملّي خانات شاشة استكمال البيانات بالترتيب مش بالليبل.
+
+    اتنين بس من الخانات قابلة للكتابة (الاسم والموبايل) — الإيميل للقراية بس.
+    الليبل في كومبوز مش عنده حدود موثوقة، فالنقر عليه بيودّي على خانة الاسم.
+    كمان `adb shell input text` مش بيكتب عربي، فالاسم بيتكتب لاتيني.
+    """
     out = []
-    for label, value in (("الاسم", "طالب اختبار"), ("رقم الموبايل", "01000000000")):
+    values = [("الاسم", "QA Student"), ("رقم الموبايل", "01000000000")]
+    for idx, (label, value) in enumerate(values):
         ok = False
         for attempt in range(3):
             sh("adb shell input keyevent 111")
             time.sleep(0.7)
-            nodes = dump_ui()
-            fields = [n for n in nodes if "EditText" in n["cls"]]
-            if not fields:
-                note("مفيش خانات على الشاشة (%s)" % label)
+            fields = sorted([n for n in dump_ui() if "EditText" in n["cls"]], key=lambda n: n["cy"])
+            if len(fields) <= idx:
+                note("عدد الخانات القابلة للكتابة %d — مش لاقي خانة %s" % (len(fields), label))
                 break
-            lab = None
-            for n in nodes:
-                if "EditText" in n["cls"]:
-                    continue
-                if label in ((n["text"] or "") + " " + (n["desc"] or "")):
-                    lab = n
-                    break
-            if lab is not None:
-                fields.sort(key=lambda n: abs(n["cy"] - lab["cy"]))
-                field = fields[0]
-            else:
-                empty = sorted([n for n in fields if not n["text"]], key=lambda n: n["cy"])
-                field = empty[0] if empty else fields[0]
+            field = fields[idx]
             sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-            time.sleep(0.8)
+            time.sleep(0.9)
             sh("adb shell input keyevent KEYCODE_MOVE_END")
             for _ in range(30):
                 sh("adb shell input keyevent KEYCODE_DEL")
@@ -334,11 +325,22 @@ def fill_profile_fields():
             time.sleep(0.8)
             sh("adb shell input keyevent 111")
             time.sleep(0.8)
-            if value in screen_texts():
+            txt = screen_texts()
+            if value in txt:
                 ok = True
                 break
-            note("خانة «%s» متملّتش — محاولة %d" % (label, attempt + 2))
+            note("خانة «%s» (رقم %d) متملّتش — محاولة %d" % (label, idx, attempt + 2))
         out.append((label, ok))
+    # دليل للتشخيص لو الشاشة لسه واقفة
+    if not all(ok for _, ok in out):
+        try:
+            nodes = dump_ui()
+            note("تشخيص الخانات: %s" % json.dumps(
+                [{"i": i, "text": n["text"][:20], "cy": n["cy"]}
+                 for i, n in enumerate([x for x in nodes if "EditText" in x["cls"]])],
+                ensure_ascii=False))
+        except Exception as e:  # noqa: BLE001
+            note("تشخيص الخانات فشل: %s" % e)
     return out
 
 
