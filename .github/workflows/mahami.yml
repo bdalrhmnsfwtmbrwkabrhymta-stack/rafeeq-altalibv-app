@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '911'
+      MUTAALIM_VERSION_CODE: '912'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       KEYSTORE_PATH: ./debug.keystore

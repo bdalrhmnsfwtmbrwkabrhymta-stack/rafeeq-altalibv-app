@@ -604,7 +604,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             runCatching { cloud.getCohortUploadPermission(batchId) }
                 .onSuccess { mode ->
                     _uploadAdminOnly.value =
-                        mode != com.hawas.study.dofaati.data.CohortUploadPermission.ALL
+                        mode.getOrNull() == com.hawas.study.dofaati.data.CohortUploadPermission.ADMIN_ONLY
                 }
         }
     }

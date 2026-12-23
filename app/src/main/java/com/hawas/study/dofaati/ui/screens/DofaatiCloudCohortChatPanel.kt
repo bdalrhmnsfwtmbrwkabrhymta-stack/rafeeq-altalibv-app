@@ -254,6 +254,7 @@ fun DofaatiCloudCohortChatPanel(
     // Keyed by signed-in uid so switching accounts disposes old Firestore listeners cleanly
     key(activeUid) {
         SignedInCloudCohortChatContent(
+            uploadAdminOnly = uploadAdminOnly,
             uid = activeUid,
             displayName = userSettings.userName.ifBlank { currentUser?.displayName ?: "طالب" },
             userSettings = userSettings,
@@ -271,7 +272,8 @@ private fun SignedInCloudCohortChatContent(
     userSettings: UserSettings,
     cohortRepo: DofaatiCohortFirestoreRepository,
     modifier: Modifier = Modifier,
-    batchCohortId: String = ""
+    batchCohortId: String = "",
+    uploadAdminOnly: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
