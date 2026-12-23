@@ -1,6 +1,7 @@
 package com.hawas.study.dofaati.ui.screens
 
 import android.Manifest
+import android.app.Application
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
@@ -38,8 +40,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.domain.call.CallState
+import com.example.domain.call.CallViewModel
 import com.example.ui.theme.ReadexProFontFamily
 import com.hawas.study.dofaati.DofaatiViewModel
+import com.hawas.study.dofaati.data.CloudMember
 import com.hawas.study.dofaati.models.DofaatiChatMessage
 import com.hawas.study.dofaati.ui.theme.DofaatiAdaptiveScreenContainer
 import com.hawas.study.dofaati.ui.theme.DofaatiAudioWaveform
@@ -124,12 +130,84 @@ fun BatchChatScreen(
     // تاب واحد بس: شات الدفعة المشترك. الشات المحلي اتشال خلاص.
     val isCloudCohortMode = true
 
+    val cloudMembers by viewModel.cloudMembers.collectAsStateWithLifecycle()
+    val callViewModel: CallViewModel = viewModel(
+        factory = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.getInstance(
+            context.applicationContext as Application
+        )
+    )
+    val callUiState by callViewModel.uiState.collectAsStateWithLifecycle()
+    var showCallMemberPicker by remember { mutableStateOf(false) }
+    var pendingCallTarget by remember { mutableStateOf<CloudMember?>(null) }
+    var pendingAcceptIncoming by remember { mutableStateOf(false) }
+
+    LaunchedEffect(batch?.id) {
+        viewModel.watchCloudMembers(batch?.id)
+    }
+    LaunchedEffect(cloudMembers) {
+        callViewModel.setPeerNameLookup { uid ->
+            cloudMembers.firstOrNull { it.uid == uid }?.displayName
+        }
+    }
+    DisposableEffect(Unit) {
+        callViewModel.startIncomingWatcher()
+        onDispose { callViewModel.stopIncomingWatcher() }
+    }
+
+    val callAudioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            if (pendingAcceptIncoming) {
+                pendingAcceptIncoming = false
+                callViewModel.acceptIncomingCall()
+            } else {
+                val target = pendingCallTarget
+                pendingCallTarget = null
+                val b = batch
+                if (target != null && b != null) {
+                    callViewModel.startCall(
+                        room = b.id,
+                        peerUid = target.uid,
+                        peerName = target.displayName
+                    )
+                }
+            }
+        } else {
+            pendingCallTarget = null
+            pendingAcceptIncoming = false
+            viewModel.showMessage("صلاحية الميكروفون مطلوبة للمكالمة الصوتية")
+        }
+    }
+
+    fun startCallWithPermission(target: CloudMember) {
+        val b = batch ?: return
+        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            callViewModel.startCall(room = b.id, peerUid = target.uid, peerName = target.displayName)
+        } else {
+            pendingCallTarget = target
+            callAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    fun acceptCallWithPermission() {
+        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            callViewModel.acceptIncomingCall()
+        } else {
+            pendingAcceptIncoming = true
+            callAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         viewModel.toggleVoiceRecording(hasMicPermission = granted)
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -141,21 +219,36 @@ fun BatchChatScreen(
             title = "شات الدفعة",
             onNavigateBack = { viewModel.navigateBack() },
             trailingContent = {
-                if (batch?.isAdmin == true) {
-                TextButton(
-                    onClick = onSwitchToAdmin,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                    modifier = Modifier.testTag("btn_switch_to_admin_panel")
-                ) {
-                    Icon(Icons.Default.ManageAccounts, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "الطلبات ($pendingCount)",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (batch != null) {
+                        IconButton(
+                            onClick = { showCallMemberPicker = true },
+                            modifier = Modifier.testTag("btn_start_batch_call")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Call,
+                                contentDescription = "مكالمة صوتية",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    if (batch?.isAdmin == true) {
+                        TextButton(
+                            onClick = onSwitchToAdmin,
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                            modifier = Modifier.testTag("btn_switch_to_admin_panel")
+                        ) {
+                            Icon(Icons.Default.ManageAccounts, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "الطلبات ($pendingCount)",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
                 }
             },
             testTag = "batch_chat_header"
@@ -412,6 +505,38 @@ fun BatchChatScreen(
                 }
             }
         )
+    }
+
+    if (showCallMemberPicker && batch != null) {
+        CallMemberPickerSheet(
+            members = cloudMembers,
+            currentUid = viewModel.cloud.currentUid,
+            onSelectMember = { member ->
+                showCallMemberPicker = false
+                startCallWithPermission(member)
+            },
+            onDismiss = { showCallMemberPicker = false }
+        )
+    }
+
+    when (callUiState.state) {
+        CallState.RINGING_IN -> {
+            IncomingCallOverlay(
+                uiState = callUiState,
+                onAccept = { acceptCallWithPermission() },
+                onReject = { callViewModel.rejectIncomingCall() }
+            )
+        }
+        CallState.RINGING_OUT, CallState.IN_CALL, CallState.ENDED -> {
+            ActiveCallOverlay(
+                uiState = callUiState,
+                onToggleMute = { callViewModel.toggleMute() },
+                onToggleSpeaker = { callViewModel.toggleSpeaker() },
+                onHangup = { callViewModel.hangup() }
+            )
+        }
+        CallState.IDLE -> Unit
+    }
     }
 }
 

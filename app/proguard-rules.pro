@@ -98,6 +98,10 @@
 # ------------------------------------------------------------------------------
 -dontwarn com.gemalto.jp2.JP2Decoder
 -dontwarn com.gemalto.jp2.JP2Encoder
+
+# WebRTC JNI bindings
+-keep class org.webrtc.** { *; }
+-dontwarn org.webrtc.**
 -dontwarn com.gemalto.jp2.**
 
 # ------------------------------------------------------------------------------

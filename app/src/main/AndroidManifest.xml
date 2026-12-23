@@ -42,8 +42,9 @@
     <!-- Biometrics & Security -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
-    <!-- Audio recording for Voice Notes -->
+    <!-- Audio recording for Voice Notes & Voice Calls -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Pomodoro Strict App Blocker & Usage Stats Detection -->
