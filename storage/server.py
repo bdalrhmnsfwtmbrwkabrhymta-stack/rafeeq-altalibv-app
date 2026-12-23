@@ -43,6 +43,9 @@
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    GET    /batch/search?q=&limit=  → بحث بالاسم أو بالكود (من غير كشف الأعضاء)
+    POST   /batch  {title,educationalStage,gradeYear,approvalRequired,subjectNames,code?} → إنشاء دفعة
+    POST   /batch/join-by-code {code}  → انضمام بالكود (نفس منطق /join)
     DELETE /batch/<id>  {"confirm":"delete"} → مسح الدفعة نهائيًا (صاحبها بس): صفوف + ملفات
     GET    /batch/<id>/request/me?wait=20  → حالة طلبي أنا (لغير الأعضاء كمان، long-poll اختياري)
     GET    /batch/<id>/messages?since_id=&before_id=&limit=  → رسايل الدفعة (شكل CloudCohortMessage)
@@ -156,6 +159,7 @@ MAX_ATTACHMENTS = 10                     # أقصى عدد مرفقات في ر�
 MAX_EMOJI = 64
 REACT_COUNT = 200                        # رياكشنات في الدقيقة لكل عضو
 PREVIEW_LEN = 120
+CODE_RE = re.compile(r"^\d{8}$")            # كود الدفعة: ٨ أرقام (نفس التطبيق)
 ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_ID_LEN)
 CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_CLIENT_ID)
 
@@ -1241,6 +1245,14 @@ def admin_list_docs(path, page_size=300, limit=5000):
 BATCH_ROLES = ("CREATOR", "SUPERVISOR", "STUDENT")
 
 
+COHORT_ID_ALPHABET = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+
+
+def new_cohort_id():
+    """معرّف دفعة جديد بنفس شكل معرّفات فايربيز (٢٠ حرف/رقم)."""
+    return "".join(secrets.choice(COHORT_ID_ALPHABET) for _ in range(20))
+
+
 def batch_cohort_json(row):
     """صف الدفعة → نفس أسماء حقول فايربيز اللي التطبيق بيعرفها."""
     subjects = []
@@ -1253,7 +1265,7 @@ def batch_cohort_json(row):
         "id": row["id"],
         "title": row["title"],
         "educationalStage": row["stage"] or "",
-        "gradeYear": row["grade_year"] or 0,
+        "gradeYear": ("" if row["grade_year"] is None else str(row["grade_year"])),
         "creatorUid": row["creator_uid"],
         "visibility": row["visibility"] or "PRIVATE",
         "approvalRequired": bool(row["approval_required"]),
@@ -1264,6 +1276,24 @@ def batch_cohort_json(row):
         "updatedAt": row["updated_at"],
         "rev": row["rev"],
     }
+
+
+def batch_search_json(conn, row, uid):
+    """ملخص دفعة لنتيجة بحث — غير العضو مايشوفش كود ولا عدد أعضاء ولا تعليق مثبّت."""
+    item = batch_cohort_json(row)
+    role = batch_role(conn, row, uid)
+    item["role"] = role if batch_can_view(role) else ""
+    if batch_can_view(role):
+        item["code"] = row["code"] or ""
+        item["studentsCount"] = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_members WHERE cohort_id = ?", (row["id"],)).fetchone()["n"]
+        creator = conn.execute(
+            "SELECT display_name FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+            (row["id"], row["creator_uid"] or "")).fetchone()
+        item["creatorName"] = (creator["display_name"] if creator is not None else "") or ""
+    else:
+        item.pop("pinnedNotice", None)
+    return item
 
 
 def batch_member_row(conn, cohort_id, uid):
@@ -3859,6 +3889,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/bans/me":
             self.handle_bans_me(query)
             return
+        if path == "/batch/search":
+            self.handle_batch_search(query)
+            return
         parts = [item for item in path.split("/") if item]
         if len(parts) >= 2 and parts[0] == "batch":
             cohort_id = self._clean_id(parts[1])
@@ -4189,6 +4222,12 @@ class Handler(BaseHTTPRequestHandler):
             self.handle_bans_admin(query)
             return
         parts = [item for item in path.split("/") if item]
+        if path in ("/batch", "/batch/"):
+            self.handle_batch_create(query)
+            return
+        if path == "/batch/join-by-code":
+            self.handle_batch_join_by_code(query)
+            return
         if len(parts) >= 3 and parts[0] == "batch":
             cohort_id = self._clean_id(parts[1])
             if cohort_id is None:
@@ -5894,8 +5933,11 @@ class Handler(BaseHTTPRequestHandler):
         items = []
         for row in rows:
             item = batch_cohort_json(row)
-            item["role"] = "CREATOR" if row["creator_uid"] == uid else (
+            role = "CREATOR" if row["creator_uid"] == uid else (
                 "SUPERVISOR" if (row["my_role"] or "").upper() == "SUPERVISOR" else "STUDENT")
+            item["role"] = role
+            if role in ("CREATOR", "SUPERVISOR"):
+                item["code"] = row["code"] or ""
             items.append(item)
         human_json(self, {"ok": True, "count": len(items), "batches": items})
 
@@ -5917,14 +5959,135 @@ class Handler(BaseHTTPRequestHandler):
             "SELECT COUNT(*) AS n FROM cohort_requests WHERE cohort_id = ? AND status = 'PENDING'",
             (cohort_id,)).fetchone()["n"]
         can_manage = role in ("CREATOR", "SUPERVISOR")
+        cohort_item = batch_cohort_json(row)
+        cohort_item["role"] = role
+        if can_manage:
+            cohort_item["code"] = row["code"] or ""
         human_json(self, {
             "ok": True,
-            "cohort": batch_cohort_json(row),
+            "cohort": cohort_item,
             "me": {"uid": uid, "role": role, "canSend": True,
                    "canManage": can_manage, "canModerate": can_manage,
                    "banned": batch_is_banned(conn, uid)},
             "counts": {"members": members, "pending": pending},
         })
+
+    def handle_batch_search(self, query):
+        """GET /batch/search?q=&limit= — بحث بالاسم أو بالكود. مابيسرّبش أعضاء ولا محتوى."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        raw = (query.get("q") or [""])[0]
+        q = " ".join(str(raw).split())[:80]
+        limit, error = self._int_param(query, "limit", 20)
+        if error:
+            self._reject(400, error)
+            return
+        limit = max(1, min(limit, 50))
+        if not q:
+            human_json(self, {"ok": True, "query": "", "count": 0, "batches": []})
+            return
+        with _DB_LOCK:
+            conn = db()
+            rows = []
+            if CODE_RE.match(q):
+                row = conn.execute("SELECT * FROM cohorts WHERE code = ?", (q,)).fetchone()
+                if row is not None:
+                    rows = [row]
+            if not rows:
+                escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                rows = conn.execute(
+                    "SELECT * FROM cohorts WHERE title LIKE ? ESCAPE '\\'"
+                    " ORDER BY title LIMIT ?", (escaped + "%", limit)).fetchall()
+            items = [batch_search_json(conn, row, uid) for row in rows]
+        human_json(self, {"ok": True, "query": q, "count": len(items), "batches": items})
+
+    def handle_batch_create(self, query):
+        """POST /batch — إنشاء دفعة. صاحبها بيبقى CREATOR + مشرف، والكود ٨ أرقام."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        title = " ".join(str(data.get("title") or "").split())[:80]
+        if not title:
+            self._reject(400, "title مطلوب")
+            return
+        allowed, wait = rate_check("batchnew:" + uid, 10, 3600)
+        if not allowed:
+            self._reject(429, "عملت دفعات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        stage = str(data.get("educationalStage") or "")[:60]
+        grade_raw = pick_field(data, "gradeYear", "grade_year")
+        grade = ("" if grade_raw is None else str(grade_raw))[:60]
+        visibility = str(data.get("visibility") or "PUBLIC_COHORT").upper()[:20]
+        if visibility not in ("PUBLIC_COHORT", "PRIVATE"):
+            visibility = "PUBLIC_COHORT"
+        approval = data.get("approvalRequired")
+        approval_required = 0 if approval is False else 1
+        notice = str(data.get("pinnedNotice") or "")[:300]
+        subjects_raw = data.get("subjectNames") or []
+        if not isinstance(subjects_raw, list):
+            self._reject(400, "subjectNames لازم قايمة")
+            return
+        subjects = [str(item).strip()[:60] for item in subjects_raw if str(item).strip()][:20]
+        code = str(data.get("code") or "").strip()
+        if code and not CODE_RE.match(code):
+            self._reject(400, "الكود ٨ أرقام")
+            return
+        display = " ".join(str(data.get("displayName") or data.get("creatorName") or "").split())[:80]
+        display = display or user_display_name(uid) or "مشرف الدفعة"
+        now = int(time.time() * 1000)
+        cohort_id = new_cohort_id()
+        with _DB_LOCK:
+            conn = db()
+            if code:
+                if conn.execute("SELECT 1 FROM cohorts WHERE code = ?", (code,)).fetchone():
+                    self._reject(409, "الكود ده مستخدم — جرّب غيره")
+                    return
+            else:
+                for _ in range(20):
+                    candidate = "%08d" % secrets.randbelow(10 ** 8)
+                    if conn.execute("SELECT 1 FROM cohorts WHERE code = ?",
+                                    (candidate,)).fetchone() is None:
+                        code = candidate
+                        break
+                if not code:
+                    self._reject(500, "مش قادر أولّد كود — جرّب تاني")
+                    return
+            image_path = ""
+            raw_image = data.get("imageBase64")
+            if isinstance(raw_image, str) and raw_image.strip():
+                image_path = self._batch_cover_from_base64(cohort_id, raw_image)
+            conn.execute(
+                "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+                " approval_required, pinned_notice, image_path, subject_names, code,"
+                " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                (cohort_id, title, stage, grade, uid, visibility, approval_required,
+                 notice, image_path, json.dumps(subjects, ensure_ascii=False) if subjects else "",
+                 code, now, now),
+            )
+            conn.execute(
+                "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                " VALUES (?,?, 'SUPERVISOR', ?, 0, ?)",
+                (cohort_id, uid, display, now),
+            )
+            batch_event_add(conn, cohort_id, "member_joined",
+                            {"uid": uid, "displayName": display}, uid)
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            item = batch_cohort_json(row)
+        item["role"] = "CREATOR"
+        item["code"] = code
+        item["studentsCount"] = 1
+        item["creatorName"] = display
+        LOG.info("دفعة جديدة %s لـ%s", cohort_id, uid)
+        human_json(self, {"ok": True, "id": cohort_id, "code": code, "cohort": item})
 
     def handle_batch_delete(self, query, cohort_id):
         """DELETE /batch/<id> {"confirm":"delete"} — صاحب الدفعة بس. مسح كامل، مفيش رجوع."""
@@ -5977,7 +6140,29 @@ class Handler(BaseHTTPRequestHandler):
         if error:
             self._reject(400, error)
             return
+        self._batch_join_apply(data or {}, cohort_id)
+
+    def handle_batch_join_by_code(self, query):
+        """POST /batch/join-by-code {code} — نفس منطق /join بس بالكود (٨ أرقام)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
         data = data or {}
+        code = str(data.get("code") or "").strip()
+        if not CODE_RE.match(code):
+            self._reject(400, "الكود ٨ أرقام")
+            return
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT id FROM cohorts WHERE code = ?", (code,)).fetchone()
+        if row is None:
+            self._reject(404, "مفيش دفعة بالكود ده")
+            return
+        self._batch_join_apply(data, row["id"])
+
+    def _batch_join_apply(self, data, cohort_id):
+        """الحتة المشتركة بين /join و/join-by-code."""
         uid = self._batch_uid_body(data)
         if not uid:
             self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")

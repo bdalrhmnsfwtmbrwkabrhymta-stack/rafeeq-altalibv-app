@@ -1258,6 +1258,70 @@ def main():
         status, body = jcall("GET", "/batch/ghost/request/me", token=None, bearer=late)
         check("30h) دفعة مش موجودة = 403 موحّد", status == 403, (status, body.get("error")))
 
+        # ---------- 6ف) البحث بالاسم/الكود + إنشاء دفعة + انضمام بالكود ----------
+        status, body = jcall("POST", "/batch",
+                             {"title": "دفعة البحث", "educationalStage": "ثانوي",
+                              "gradeYear": "الصف الثالث الثانوي",
+                              "approvalRequired": True,
+                              "subjectNames": ["فيزياء", "كيمياء"]},
+                             token=None, bearer=sup_session)
+        created = body.get("cohort") or {}
+        new_id = body.get("id")
+        new_code = body.get("code") or ""
+        check("33a) إنشاء دفعة: معرّف وكود ٨ أرقام وصاحبها CREATOR",
+              status == 200 and new_id and len(new_code) == 8 and new_code.isdigit()
+              and created.get("role") == "CREATOR"
+              and created.get("gradeYear") == "الصف الثالث الثانوي"
+              and created.get("subjectNames") == ["فيزياء", "كيمياء"],
+              (status, body.get("error"), new_code, created.get("gradeYear")))
+
+        status, body = jcall("GET", "/batch", token=None, bearer=sup_session)
+        mine = [item for item in body.get("batches") or [] if item["id"] == new_id]
+        check("33b) الدفعة الجديدة ظاهرة في قايمة صاحبها", status == 200 and mine, new_id)
+
+        status, body = jcall("GET", "/batch/search?q=" + urllib.parse.quote("دفعة البحث"),
+                             token=None, bearer=other_session)
+        hits = body.get("batches") or []
+        hit = hits[0] if hits else {}
+        check("33c) غير عضو يلاقيها بالبحث بالاسم",
+              status == 200 and hit.get("id") == new_id, (status, [h.get("id") for h in hits]))
+        check("33d) نتيجة البحث مابتسرّبش كود ولا عدد أعضاء ولا تعليق",
+              "code" not in hit and "studentsCount" not in hit and "pinnedNotice" not in hit,
+              sorted(hit.keys()))
+        check("33e) ولسه فيه الاسم والمرحلة والصف",
+              hit.get("title") == "دفعة البحث" and hit.get("gradeYear") == "الصف الثالث الثانوي",
+              hit.get("title"))
+
+        status, body = jcall("GET", "/batch/search?q=" + new_code, token=None, bearer=other_session)
+        by_code = (body.get("batches") or [{}])[0]
+        check("33f) البحث بالكود الثمانية بيرجّع الدفعة", status == 200 and by_code.get("id") == new_id,
+              (status, by_code.get("id")))
+
+        status, body = jcall("POST", "/batch/join-by-code", {"code": new_code},
+                             token=None, bearer=other_session)
+        check("33g) انضمام بالكود = طلب معلق (الدفعة بتوافق)",
+              status == 200 and body.get("state") == "PENDING"
+              and body.get("cohort") == new_id, (status, body.get("state")))
+
+        status, body = jcall("POST", "/batch/join-by-code", {"code": "00000000"},
+                             token=None, bearer=other_session)
+        check("33h) كود غلط = 404", status == 404, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/join-by-code", {"code": "123"},
+                             token=None, bearer=other_session)
+        check("33i) كود مش ٨ أرقام = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch/search?q=", token=None, bearer=other_session)
+        check("33j) بحث فاضي = صفر نتائج", status == 200 and body.get("count") == 0, status)
+
+        status, body = jcall("GET", "/batch/search?q=%25", token=None, bearer=other_session)
+        check("33k) علامة % مش بتتفسّر كـwildcard",
+              status == 200 and body.get("count") == 0, (status, body.get("count")))
+
+        status, body = jcall("GET", "/batch/" + new_id, token=None, bearer=sup_session)
+        check("33l) الدفعة الجديدة بتتفتح لصاحبها",
+              status == 200 and (body.get("cohort") or {}).get("code") == new_code, status)
+
         # ---------- 6ع) الطالب يقدر يكلّم عضو في دفعته ----------
         DOCS["cohorts/cb1/members/uid-late-import"] = {
             "userId": {"stringValue": "uid-late-import"},
