@@ -482,45 +482,44 @@ def main():
                 log("شاشة تحديد الموقع (%s) مرة %d: %s" % (who, LOC_SEEN[who], shot(args.out, "E15_location_%s" % who)))
                 if LOC_SEEN[who] > 1:
                     log("تنبيه: شيت الموقع ظهر تاني (%s) — المفروض يظهر مرة واحدة" % who)
-                _labels = [n["label"].strip() for n in nodes(xml) if n["label"].strip()]
-                _cities = [l for l in _labels if l.startswith("القاهرة") or l.startswith("الجيزة") or l.startswith("الإسكندرية")]
-                _close = [l for l in _labels if l in ("إغلاق", "×", "X", "close", "Close")]
-                log("قايمة المدن مفتوحة (%s): %s | زر إغلاق: %s" % (who, _cities[:4], _close[:2] or "مفيش"))
+                _rn = raw_nodes(xml)
+                try:
+                    with open(os.path.join(args.out, "dump_location_%s.xml" % who), "w", encoding="utf-8") as _f:
+                        _f.write(xml or "")
+                except Exception:  # noqa: BLE001
+                    pass
+                _maxx = max([i["x2"] for i in _rn] or [1])
+                _maxy = max([i["y2"] for i in _rn] or [1])
+                _cities = [i["label"] for i in _rn if i["label"].startswith("القاهرة") or i["label"].startswith("الجيزة") or i["label"].startswith("الإسكندرية")]
+                log("قايمة المدن مفتوحة (%s): %s" % (who, _cities[:4]))
+                _close_nodes = [i for i in _rn if ("إغلاق" in i["label"]) or ("close" in i["label"].lower())]
+                log("نود زر الإغلاق (%s): %s" % (who, [(i["label"], i["clickable"], (i["x1"], i["y1"], i["x2"], i["y2"])) for i in _close_nodes[:3]] or "مالقيتش نود فيه إغلاق"))
+                _top = [i for i in _rn if i["y2"] < 0.35 * _maxy]
+                log("أعلى نودات الشيت (%s): %s" % (who, [(i["label"][:18], i["clickable"], (i["x1"], i["y1"], i["x2"], i["y2"])) for i in _top[:12]]))
                 if not LOC_SEEN.get(who + "_x"):
                     LOC_SEEN[who + "_x"] = True
-                    _tapped = tap_exact("إغلاق") or tap_exact("×") or tap_exact("X")
-                    if not _tapped:
-                        _tapped = tap_sheet_close(xml, log)
-                    if not _tapped:
-                        _rn = raw_nodes(xml)
-                        if _rn:
-                            _w = max(i["x2"] for i in _rn)
-                            _h = max(i["y2"] for i in _rn)
-                            _tx, _ty = int(0.11 * _w), int(0.25 * _h)
-                            log("بجرّب دوسة إحداثيات على زر الإغلاق: (%d,%d) من شاشة %dx%d" % (_tx, _ty, _w, _h))
-                            tap(_tx, _ty)
+                    _tapped = False
+                    if _close_nodes:
+                        t = _close_nodes[0]
+                        log("بدوس على مركز نود الإغلاق (%s): (%d,%d) bounds=(%d,%d)-(%d,%d) clickable=%s" % (who, t["cx"], t["cy"], t["x1"], t["y1"], t["x2"], t["y2"], t["clickable"]))
+                        tap(t["cx"], t["cy"])
+                        _tapped = True
+                    else:
+                        log("مفيش نود إغلاق في الشجرة (%s) — هدوس على أصغر نود شمال فوق" % who)
+                        _c = [i for i in _rn if i["cx"] < 0.30 * _maxx and i["y2"] < 0.35 * _maxy]
+                        if _c:
+                            _c.sort(key=lambda i: (i["x2"] - i["x1"]) * (i["y2"] - i["y1"]))
+                            c = _c[0]
+                            log("أصغر نود شمال فوق (%s): (%d,%d) bounds=(%d,%d)-(%d,%d) label=%r clickable=%s" % (who, c["cx"], c["cy"], c["x1"], c["y1"], c["x2"], c["y2"], c["label"], c["clickable"]))
+                            tap(c["cx"], c["cy"])
                             _tapped = True
                     if _tapped:
-                        time.sleep(2)
+                        time.sleep(2.5)
                         _after = dump_xml()
                         _still = ("تحديد الموقع" in _after) or ("موقع الصلاة" in _after)
-                        log("بعد زر X (%s): الشيت لسه ظاهر؟ %s | %s | %s" % (who, _still,
-                            shot(args.out, "E15b_location_x_%s" % who), screen_labels(12)))
-                        if _still:
-                            _rn2 = raw_nodes(dump_xml())
-                            if _rn2:
-                                _w2 = max(i["x2"] for i in _rn2)
-                                _h2 = max(i["y2"] for i in _rn2)
-                                _tx2, _ty2 = int(0.15 * _w2), int(0.25 * _h2)
-                                log("محاولة تانية على (%d,%d)" % (_tx2, _ty2))
-                                tap(_tx2, _ty2)
-                                time.sleep(3)
-                                _after2 = dump_xml()
-                                _still2 = ("تحديد الموقع" in _after2) or ("موقع الصلاة" in _after2)
-                                log("بعد المحاولة التانية (%s): الشيت لسه ظاهر؟ %s | %s" % (who, _still2,
-                                    shot(args.out, "E15c_location_x2_%s" % who)))
+                        log("بعد دوسة زر الإغلاق (%s): الشيت لسه ظاهر؟ %s | %s" % (who, _still, shot(args.out, "E15b_location_x_%s" % who)))
                         if _still and not (tap_label("تحديد الموقع الآن", log) or tap_label("تحديد الموقع", log)):
-                            log("مالقيتش زرار لإعادة فتح شيت الموقع بعد الإغلاق (%s)" % who)
+                            log("الشيت فضل ظاهر بعد الدوسة (%s) — هكمّل باختيار مدينة" % who)
                         time.sleep(3)
                 city = tap_city()
                 if not city:
