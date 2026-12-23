@@ -88,7 +88,9 @@ data class ServerBatchMember(
     val displayName: String,
     val gradeYear: String,
     val role: String,
-    val joinedAt: Long
+    val joinedAt: Long,
+    /** السيرفر بيرجّع العمود ده على كل صف (§20، server.py:6548). */
+    val banned: Boolean = false
 ) {
     companion object {
         fun from(json: JSONObject) = ServerBatchMember(
@@ -98,7 +100,8 @@ data class ServerBatchMember(
             displayName = json.optString("displayName"),
             gradeYear = json.optString("gradeYear"),
             role = json.optString("role"),
-            joinedAt = json.optLong("joinedAt")
+            joinedAt = json.optLong("joinedAt"),
+            banned = json.optBoolean("banned")
         )
     }
 }
