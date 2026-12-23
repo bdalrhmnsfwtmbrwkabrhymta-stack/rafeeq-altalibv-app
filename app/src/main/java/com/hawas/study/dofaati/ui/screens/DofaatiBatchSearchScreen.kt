@@ -196,7 +196,7 @@ fun DofaatiBatchSearchScreen(
                         )
                     }
                     Text(
-                        text = "ابحث عن دفعة",
+                        text = "لقي دفعتك",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
