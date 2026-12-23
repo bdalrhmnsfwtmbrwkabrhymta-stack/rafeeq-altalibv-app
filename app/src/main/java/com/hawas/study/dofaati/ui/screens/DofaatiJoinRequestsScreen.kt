@@ -143,7 +143,7 @@ fun DofaatiJoinRequestsScreen(
                                         requesterName = request.displayName
                                     )
                                     message = if (res.isSuccess) {
-                                        "تم قبول «${request.displayName}» وإضافته للدفعة."
+                                        if (res.getOrDefault(false)) "تم قبول «${request.displayName}» وإضافته للدفعة." else "تم قبول الطالب. هيدخل الدفعة أول ما يفتح التطبيق."
                                     } else {
                                         res.exceptionOrNull()?.message ?: "مش قادر أنفّذ القرار دلوقتي."
                                     }

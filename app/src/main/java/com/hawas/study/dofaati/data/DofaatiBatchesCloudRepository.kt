@@ -817,11 +817,12 @@ class DofaatiBatchesCloudRepository(
         approve: Boolean,
         requesterName: String = "",
         gradeYear: String = ""
-    ): Result<Unit> = withContext(Dispatchers.IO) {
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
         val path = "cohorts/$batchId/requests/$requesterUid"
+        var memberWriteFailed = false
         try {
             val uid = requireUid()
             refreshTokenIfSignedIn()
@@ -910,6 +911,7 @@ class DofaatiBatchesCloudRepository(
                     }
                 }
                 if (!memberWritten) {
+                    memberWriteFailed = true
                     android.util.Log.e(
                         "Dofaati",
                         "APPROVE_MEMBER_WRITE_FAILED batch=$batchId uid=$requesterUid err=${lastMemberErr?.message}",
@@ -921,7 +923,7 @@ class DofaatiBatchesCloudRepository(
                 }
             }
 
-            Result.success(Unit)
+            Result.success(!memberWriteFailed)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
