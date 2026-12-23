@@ -43,6 +43,7 @@
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    DELETE /batch/<id>  {"confirm":"delete"} → مسح الدفعة نهائيًا (صاحبها بس): صفوف + ملفات
     GET    /batch/<id>/request/me?wait=20  → حالة طلبي أنا (لغير الأعضاء كمان، long-poll اختياري)
     GET    /batch/<id>/messages?since_id=&before_id=&limit=  → رسايل الدفعة (شكل CloudCohortMessage)
     POST   /batch/<id>/messages   {text,attachmentType,attachmentPath,audioDurationSec,replyToId,client_id}
@@ -822,6 +823,35 @@ def purge_batch_chat(cohort):
     conn.execute("DELETE FROM reads WHERE room = ?", (cohort,))
     conn.execute("DELETE FROM calls WHERE room = ?", (cohort,))
     return len(ids)
+
+
+def delete_batch_rows(conn, cohort):
+    """مسح كل صفوف الدفعة (أعضاء، طلبات، أحداث، شات، مكالمات) — بيرجّع الأعداد."""
+    counts = {"members": 0, "requests": 0, "events": 0, "messages": 0, "attachments": 0,
+              "reactions": 0, "reads": 0, "calls": 0, "notify_state": 0}
+    ids = [row["id"] for row in conn.execute(
+        "SELECT id FROM messages WHERE room = ?", (cohort,))]
+    if ids:
+        marks = ",".join("?" * len(ids))
+        counts["reactions"] = conn.execute(
+            "DELETE FROM reactions WHERE message_id IN (%s)" % marks, tuple(ids)).rowcount
+        counts["attachments"] = conn.execute(
+            "DELETE FROM attachments WHERE message_id IN (%s)" % marks, tuple(ids)).rowcount
+        counts["messages"] = conn.execute(
+            "DELETE FROM messages WHERE room = ?", (cohort,)).rowcount
+    counts["reads"] = conn.execute("DELETE FROM reads WHERE room = ?", (cohort,)).rowcount
+    counts["calls"] = conn.execute("DELETE FROM calls WHERE room = ?", (cohort,)).rowcount
+    counts["members"] = conn.execute(
+        "DELETE FROM cohort_members WHERE cohort_id = ?", (cohort,)).rowcount
+    counts["requests"] = conn.execute(
+        "DELETE FROM cohort_requests WHERE cohort_id = ?", (cohort,)).rowcount
+    counts["events"] = conn.execute(
+        "DELETE FROM batch_events WHERE cohort_id = ?", (cohort,)).rowcount
+    counts["notify_state"] = conn.execute(
+        "DELETE FROM notify_state WHERE cohort = ?", (cohort,)).rowcount
+    conn.execute("DELETE FROM op_log WHERE cohort_id = ?", (cohort,))
+    conn.execute("DELETE FROM cohorts WHERE id = ?", (cohort,))
+    return counts
 
 
 # ---------------- إشعارات FCM (HTTP v1) من غير أي مكتبة خارجية ----------------
@@ -5890,6 +5920,46 @@ class Handler(BaseHTTPRequestHandler):
             "counts": {"members": members, "pending": pending},
         })
 
+    def handle_batch_delete(self, query, cohort_id):
+        """DELETE /batch/<id> {"confirm":"delete"} — صاحب الدفعة بس. مسح كامل، مفيش رجوع."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        if str(data.get("confirm") or "") != "delete":
+            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+            return
+        allowed, wait = rate_check("batchdel:" + uid, 5, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            if row is None:
+                self._reject(404, "الدفعة مش موجودة")
+                return
+            role = batch_role(conn, row, uid)
+            if role != "CREATOR":
+                self._reject(403, "صاحب الدفعة بس هو اللي يمسحها")
+                return
+            counts = delete_batch_rows(conn, cohort_id)
+        removed, files, total = purge_batch_files(cohort_id)
+        if not removed:
+            counts["files_error"] = True
+        LOG.warning("مسح دفعة %s نهائيًا: %s ملف (%s بايت) — بواسطة %s",
+                    cohort_id, files, total, uid)
+        deleted = dict(counts)
+        deleted["files"] = files
+        deleted["bytes"] = total
+        human_json(self, {"ok": True, "cohort": cohort_id, "deleted": deleted})
+
     def _batch_uid_body(self, data):
         if self.uid:
             return self.uid
@@ -6872,9 +6942,9 @@ class Handler(BaseHTTPRequestHandler):
         ids_by_doc = {}
         replies = []
         for created, doc_id, fields in rows:
-            client_id = "fs:" + doc_id
+            client_id = "fs:%s:%s" % (cohort_id, doc_id)
             existing = conn.execute(
-                "SELECT id FROM messages WHERE client_id = ?", (client_id,)).fetchone()
+                "SELECT id, room FROM messages WHERE client_id = ?", (client_id,)).fetchone()
             if existing is not None:
                 ids_by_doc[doc_id] = existing["id"]
                 continue
@@ -7459,6 +7529,13 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(401, "توكن غلط أو ناقص")
             return
         parts = [item for item in path.split("/") if item]
+        if len(parts) == 2 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            self.handle_batch_delete(query, cohort_id)
+            return
         if len(parts) == 4 and parts[0] == "batch":
             cohort_id = self._clean_id(parts[1])
             target = self._clean_id(parts[3])

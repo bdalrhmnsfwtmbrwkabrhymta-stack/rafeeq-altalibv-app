@@ -1258,6 +1258,70 @@ def main():
         status, body = jcall("GET", "/batch/ghost/request/me", token=None, bearer=late)
         check("30h) دفعة مش موجودة = 403 موحّد", status == 403, (status, body.get("error")))
 
+        # ---------- 6ص) مسح الدفعة نهائيًا (DELETE /batch/<id>) ----------
+        DOCS.update({
+            "cohorts/cb3": {"title": {"stringValue": "دفعة هتتمسح"},
+                            "creatorUid": {"stringValue": SUPERVISOR},
+                            "approvalRequired": {"booleanValue": True},
+                            "createdAt": {"timestampValue": "2026-12-20T10:00:00.000Z"}},
+            "cohorts/cb3/members/" + SUPERVISOR: {"userId": {"stringValue": SUPERVISOR},
+                                                  "role": {"stringValue": "SUPERVISOR"}},
+            "cohorts/cb3/members/" + STUDENT: {"userId": {"stringValue": STUDENT},
+                                               "role": {"stringValue": "STUDENT"}},
+            "cohorts/cb3/messages/m3": {"cohortId": {"stringValue": "cb3"},
+                                        "senderUid": {"stringValue": STUDENT},
+                                        "senderName": {"stringValue": "أحمد محمود"},
+                                        "text": {"stringValue": "رسالة قديمة في دفعة هتتمسح"},
+                                        "attachmentType": {"stringValue": "NONE"},
+                                        "createdAt": {"timestampValue": "2026-12-21T09:00:00.000Z"}},
+        })
+        status, body = jcall("POST", "/admin/import/firestore", {}, internal=internal)
+        check("31a) دفعة تالتة اتستوردت للاختبار",
+              status == 200 and body.get("cohorts", 0) >= 3, (status, body))
+
+        jcall("PUT", "/f/batches/cb3/voice/gone.m4a", raw=b"z" * 64,
+              token=None, bearer=sup_session)
+        jcall("POST", "/batch/cb3/messages", {"text": "رسالة جديدة هتتمسح"},
+              token=None, bearer=sup_session)
+
+        status, body = jcall("DELETE", "/batch/cb3", {"confirm": "delete"},
+                             token=None, bearer=stu_session)
+        check("31b) عضو عادي مايمسحش الدفعة = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("DELETE", "/batch/cb3", {}, token=None, bearer=sup_session)
+        check("31c) من غير confirm=delete = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch/cb3", token=None, bearer=sup_session)
+        check("31d) الدفعة لسه موجودة بعد المحاولتين",
+              status == 200 and (body.get("cohort") or {}).get("id") == "cb3", status)
+
+        status, body = jcall("DELETE", "/batch/cb3", {"confirm": "delete"},
+                             token=None, bearer=sup_session)
+        deleted = body.get("deleted") or {}
+        check("31e) صاحب الدفعة يمسحها ويرجّع الأعداد",
+              status == 200 and deleted.get("members") == 2 and deleted.get("messages") == 2
+              and deleted.get("files", 0) >= 1 and deleted.get("requests", 0) >= 0,
+              (status, deleted))
+
+        status, body = jcall("GET", "/batch/cb3", token=None, bearer=sup_session)
+        check("31f) بعد المسح الدفعة مش موجودة (403)", status == 403, (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch", token=None, bearer=sup_session)
+        ids = [item["id"] for item in body.get("batches") or []]
+        check("31g) مش في قايمة الدفعات", "cb3" not in ids, ids)
+
+        check("31h) ملفات batches/cb3 اتشالت من الديسك",
+              not os.path.isdir(os.path.join(ROOT, "data", "batches", "cb3")),
+              os.path.join(ROOT, "data", "batches", "cb3"))
+
+        status, body = jcall("DELETE", "/batch/cb3", {"confirm": "delete"},
+                             token=None, bearer=sup_session)
+        check("31i) مسح تاني = 404", status == 404, (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch/cb1", token=None, bearer=sup_session)
+        check("31j) دفعة تانية ماتأثرتش", status == 200
+              and (body.get("cohort") or {}).get("id") == "cb1", status)
+
         # ---------- 6ن) الإشعارات من غير Firestore خالص ----------
         status, body = jcall("POST", "/notify/token",
                              {"token": "tok-local-stu", "platform": "android"},
