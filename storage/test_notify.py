@@ -942,6 +942,10 @@ def main():
 
         status, body = jcall("GET", "/batch/cb1/members", token=None, bearer=sup_session)
         check("26h) العضو الجديد بقى في القايمة", body.get("count") == 3, body.get("count"))
+        check("26h2) /members بيرجّع cohort كـobject (زي ما التطبيق بيقرا) وفيه id",
+              isinstance(body.get("cohort"), dict) and (body.get("cohort") or {}).get("id") == "cb1"
+              and all(isinstance(m.get("gradeYear"), str) for m in body.get("members") or []),
+              type(body.get("cohort")).__name__)
 
         status, body = jcall("POST", "/batch/cb1/requests/" + newbie, {"action": "reject"},
                              token=None, bearer=sup_session)

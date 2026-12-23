@@ -2667,7 +2667,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-23.4"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-23.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 CALL_WAIT_DEFAULT = 20
 CALL_WAIT_MAX = 25
 CALL_POLL_STEP = 0.25
@@ -6542,12 +6542,18 @@ class Handler(BaseHTTPRequestHandler):
             "userId": item["uid"],
             "cohortId": cohort_id,
             "displayName": item["display_name"] or user_display_name(item["uid"]),
-            "gradeYear": item["grade_year"] or 0,
+            "gradeYear": "" if item["grade_year"] is None else str(item["grade_year"]),
             "role": "SUPERVISOR" if (item["role"] or "").upper() == "SUPERVISOR" else "STUDENT",
             "joinedAt": item["joined_at"],
             "banned": cohort_is_banned(conn, cohort_id, item["uid"]),
         } for item in members]
-        human_json(self, {"ok": True, "cohort": cohort_id, "count": len(items), "members": items})
+        # التطبيق بيقرا "cohort" كـobject (نفس ملخص /batch/<id>) مش كنص
+        cohort_item = batch_cohort_json(row)
+        cohort_item["role"] = role
+        if role in ("CREATOR", "SUPERVISOR"):
+            cohort_item["code"] = row["code"] or ""
+        human_json(self, {"ok": True, "cohort": cohort_item, "cohortId": cohort_id,
+                          "count": len(items), "members": items})
 
     def handle_batch_request_delete(self, query, cohort_id, target_uid):
         """DELETE /batch/<id>/requests/<uid> — صاحب الطلب يلغيه أو المشرف يشيله."""
