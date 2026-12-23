@@ -575,6 +575,19 @@ Authorization: Bearer <session|Firebase>
 - كود مش موجود → **404** «مفيش دفعة بالكود ده».
 - نجاح → `{ok, state, cohort}` زي `/join`.
 
+### `PATCH /batch/<id>` — تعديل الدفعة
+
+```json
+{"pinnedNotice": "الامتحان يوم الأحد", "rev": 3}
+```
+→ `{ok, cohort:{…, "role": "SUPERVISOR", "code": "…"}}`
+
+- **المشرف أو صاحب الدفعة بس** (غير كده 403).
+- الحقول اللي تتبدّل: `title`, `pinnedNotice`, `educationalStage`, `gradeYear`, `subjectNames`, `approvalRequired`. أي حقل مش مبعوت مايتغيّرش.
+- `rev` اختياري زي باقي الكتابات: قديم → **409** ومعاه `rev` الحالي.
+- العنوان مايفضاش (400)، و«مفيش حاجة تتعدّل» لو البودي فاضي.
+- كل تعديل بيرفع `rev` وبيسجّل حدث `cohort_updated` (بيوصل للأعضاء في `/batch/<id>/events/poll`).
+
 ### ملاحظات للباني
 
 1. `gradeYear` بقى **نص** في كل الردود (كان رقم في `/batch` قبل كده) — يطابق `CloudBatch.gradeYear`.

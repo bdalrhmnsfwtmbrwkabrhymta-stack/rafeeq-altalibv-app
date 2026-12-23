@@ -1322,6 +1322,25 @@ def main():
         check("33l) الدفعة الجديدة بتتفتح لصاحبها",
               status == 200 and (body.get("cohort") or {}).get("code") == new_code, status)
 
+        status, body = jcall("PATCH", "/batch/" + new_id,
+                             {"pinnedNotice": "الامتحان يوم الأحد"}, token=None, bearer=sup_session)
+        check("33m) المشرف يعدّل التعليق المثبّت",
+              status == 200 and (body.get("cohort") or {}).get("pinnedNotice") == "الامتحان يوم الأحد",
+              (status, body.get("error")))
+
+        status, body = jcall("PATCH", "/batch/" + new_id,
+                             {"pinnedNotice": "محاولة طالب"}, token=None, bearer=other_session)
+        check("33n) الطالب مايعدّلش الدفعة = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("PATCH", "/batch/" + new_id,
+                             {"title": "اسم جديد", "rev": 1}, token=None, bearer=sup_session)
+        check("33o) تعديل بـrev قديم = 409", status == 409, (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch/" + new_id, token=None, bearer=sup_session)
+        check("33p) التعليق المثبّت ظاهر لصاحب الدفعة",
+              status == 200 and (body.get("cohort") or {}).get("pinnedNotice") == "الامتحان يوم الأحد",
+              (body.get("cohort") or {}).get("pinnedNotice"))
+
         # ---------- 6ع) الطالب يقدر يكلّم عضو في دفعته ----------
         DOCS["cohorts/cb1/members/uid-late-import"] = {
             "userId": {"stringValue": "uid-late-import"},

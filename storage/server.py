@@ -43,6 +43,7 @@
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    PATCH  /batch/<id>  {title?,pinnedNotice?,subjectNames?,approvalRequired?} → تعديل (مشرف)
     GET    /batch/search?q=&limit=  → بحث بالاسم أو بالكود (من غير كشف الأعضاء)
     POST   /batch  {title,educationalStage,gradeYear,approvalRequired,subjectNames,code?} → إنشاء دفعة
     POST   /batch/join-by-code {code}  → انضمام بالكود (نفس منطق /join)
@@ -6089,6 +6090,68 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info("دفعة جديدة %s لـ%s", cohort_id, uid)
         human_json(self, {"ok": True, "id": cohort_id, "code": code, "cohort": item})
 
+    def handle_batch_patch(self, query, cohort_id):
+        """PATCH /batch/<id> — تعديل عنوان/تعليق مثبّت/مواد/موافقة. مشرف أو صاحب الدفعة."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            if row is None:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            role = batch_role(conn, row, uid)
+            if role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "المشرف بس هو اللي يعدّل الدفعة")
+                return
+            if batch_rev_conflict(conn, cohort_id, data):
+                self._reject(409, "الدفعة اتغيّرت — حدّث وشوف", extra={"rev": int(row["rev"])})
+                return
+            updates = {}
+            for names, column, limit in (
+                    (("title",), "title", 80),
+                    (("pinnedNotice", "pinned_notice"), "pinned_notice", 300),
+                    (("educationalStage", "educational_stage"), "stage", 60),
+                    (("gradeYear", "grade_year"), "grade_year", 60)):
+                value = pick_field(data, *names)
+                if value is not None:
+                    updates[column] = " ".join(str(value).split())[:limit]
+            approval = data.get("approvalRequired")
+            if approval is not None:
+                updates["approval_required"] = 0 if approval is False else 1
+            subjects = data.get("subjectNames")
+            if subjects is not None:
+                if not isinstance(subjects, list):
+                    self._reject(400, "subjectNames لازم قايمة")
+                    return
+                clean = [str(item).strip()[:60] for item in subjects if str(item).strip()][:20]
+                updates["subject_names"] = json.dumps(clean, ensure_ascii=False) if clean else ""
+            if "title" in updates and not updates["title"]:
+                self._reject(400, "العنوان مايفضاش")
+                return
+            if not updates:
+                self._reject(400, "مفيش حاجة تتعدّل")
+                return
+            assignments = ", ".join("%s = ?" % column for column in updates)
+            conn.execute(
+                "UPDATE cohorts SET %s, updated_at = ? WHERE id = ?" % assignments,
+                tuple(updates.values()) + (int(time.time() * 1000), cohort_id))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id, "cohort_updated",
+                            {"fields": sorted(updates.keys())}, uid)
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            item = batch_cohort_json(row)
+        item["role"] = role
+        item["code"] = row["code"] or ""
+        human_json(self, {"ok": True, "cohort": item})
+
     def handle_batch_delete(self, query, cohort_id):
         """DELETE /batch/<id> {"confirm":"delete"} — صاحب الدفعة بس. مسح كامل، مفيش رجوع."""
         uid = self._batch_uid(query)
@@ -7612,6 +7675,13 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(401, "توكن غلط أو ناقص")
             return
         parts = [item for item in path.split("/") if item]
+        if len(parts) == 2 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            self.handle_batch_patch(query, cohort_id)
+            return
         if len(parts) == 4 and parts[0] == "batch" and parts[2] == "members":
             cohort_id = self._clean_id(parts[1])
             target = self._clean_id(parts[3])
