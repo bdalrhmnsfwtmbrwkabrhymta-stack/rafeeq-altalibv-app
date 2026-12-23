@@ -130,8 +130,11 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    private val notifiedDecisionKeys = mutableSetOf<String>()
+
     fun onUserSignedOut() {
         cancelAllCloudStreamJobs()
+        notifiedDecisionKeys.clear()
         cloudWatchersStarted = false
         restoredForUid = null
         restoreInFlight = false
@@ -340,7 +343,9 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                                         context = appContext,
                                         batchTitle = batch.name,
                                         studentName = request.displayName.ifBlank { "طالب" },
-                                        pendingCount = pending.size
+                                        pendingCount = pending.size,
+                                        requestId = "${batch.id}|${request.userId}",
+                                        batchId = batch.id
                                     )
                                 }
                             }
@@ -348,6 +353,21 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
         }
+    }
+
+    private suspend fun notifyDecisionOnce(batchId: String, status: String) {
+        if (!cloud.isSignedIn) return
+        val key = "$batchId|${status.uppercase()}"
+        if (!notifiedDecisionKeys.add(key)) return
+        val title = allBatches.value.firstOrNull { it.id == batchId }?.name
+            ?: runCatching { cloud.getBatchOnce(batchId)?.title }.getOrNull()
+            ?: "الدفعة"
+        com.hawas.study.dofaati.JoinRequestNotifier.notifyRequestDecision(
+            context = appContext,
+            batchId = batchId,
+            batchTitle = title,
+            status = status
+        )
     }
 
     /** متابعة طلب انضمام في الجلسة الحالية فقط (في الذاكرة بدون حفظ معلّق على الجهاز). */
@@ -361,10 +381,14 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     when (request?.status) {
                         "APPROVED" -> {
                             myRequestJobs.remove(batchId)?.cancel()
-                            completeMembershipIfApproved(batchId)
+                            if (!isLeftCohort(batchId)) {
+                                notifyDecisionOnce(batchId, "APPROVED")
+                                completeMembershipIfApproved(batchId)
+                            }
                         }
                         "REJECTED" -> {
                             myRequestJobs.remove(batchId)?.cancel()
+                            notifyDecisionOnce(batchId, "REJECTED")
                             setBanner("المشرف رفض طلب انضمامك.")
                         }
                     }
@@ -382,8 +406,19 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             cloud.observeMyRequest(batchId)
                 .catch { emit(null) }
                 .collect { request ->
-                    _myRequestStatus.value = request?.status
-                    if (request?.status == "APPROVED") completeMembershipIfApproved(batchId)
+                    val status = request?.status
+                    _myRequestStatus.value = status
+                    when (status) {
+                        "APPROVED" -> {
+                            if (!isLeftCohort(batchId)) {
+                                notifyDecisionOnce(batchId, "APPROVED")
+                                completeMembershipIfApproved(batchId)
+                            }
+                        }
+                        "REJECTED" -> {
+                            notifyDecisionOnce(batchId, "REJECTED")
+                        }
+                    }
                 }
         }
     }

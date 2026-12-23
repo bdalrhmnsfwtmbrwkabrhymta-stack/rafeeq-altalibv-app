@@ -51,33 +51,43 @@ object JoinRequestNotifier {
 
     /**
      * @param pendingCount عدد الطلبات المستنية على الدفعة بعد وصول الطلب ده
+     * @param requestId معرّف فريد للطلب (مثلاً "$batchId|$requesterUid") عشان كل حدث ياخد معرّف إشعار مختلف
      */
     fun notifyNewRequest(
         context: Context,
         batchTitle: String,
         studentName: String,
-        pendingCount: Int
+        pendingCount: Int,
+        requestId: String = "",
+        batchId: String = ""
     ) {
         ensureChannel(context)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!hasNotificationPermission(context)) {
             Log.w(TAG, "POST_NOTIFICATIONS غير ممنوح — الإشعار اتلغى")
             return
         }
+        val eventKey = requestId.ifBlank { "${batchId.ifBlank { batchTitle }}|$studentName|PENDING" }
+        val notifId = eventKey.hashCode() and 0x0FFFFFFF
+
         val openApp = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("NAVIGATE_TO", "dofaati")
             putExtra("open_dofaati_join_requests", true)
+            if (batchId.isNotBlank()) putExtra("PUSH_BATCH_ID", batchId)
         }
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
-        val contentIntent = PendingIntent.getActivity(context, 7100, openApp, flags)
+        val contentIntent = PendingIntent.getActivity(context, notifId, openApp, flags)
         val title = if (pendingCount > 1) "طلبات انضمام جديدة ($pendingCount)" else "طلب انضمام جديد"
-        val body = "$studentName عايز ينضم لدفعة «$batchTitle» — افتح الدفعة للقبول أو الرفض."
+        val cleanName = studentName.trim()
+        val body = if (cleanName.isNotBlank() && cleanName != "طالب") {
+            "حد عايز ينضم لدفعة «$batchTitle» ($cleanName) — افتح الدفعة للقبول أو الرفض."
+        } else {
+            "حد عايز ينضم لدفعة «$batchTitle» — افتح الدفعة للقبول أو الرفض."
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
@@ -90,8 +100,70 @@ object JoinRequestNotifier {
             .setContentIntent(contentIntent)
             .build()
         runCatching {
-            NotificationManagerCompat.from(context).notify(batchTitle.hashCode() and 0x0FFFFFFF, notification)
-            Log.i(TAG, "join request notification posted: batch=$batchTitle student=$studentName pending=$pendingCount")
+            NotificationManagerCompat.from(context).notify(notifId, notification)
+            Log.i(TAG, "join request notification posted: key=$eventKey batch=$batchTitle student=$studentName pending=$pendingCount")
         }.onFailure { Log.e(TAG, "تعذر عرض إشعار طلب الانضمام: ${it.message}") }
+    }
+
+    /**
+     * إشعار محلي للطالب عند تغيّر حالة طلبه إلى APPROVED أو REJECTED.
+     * يستخدم معرّف فريد مبني على batchId + status.
+     */
+    fun notifyRequestDecision(
+        context: Context,
+        batchId: String,
+        batchTitle: String,
+        status: String
+    ) {
+        val normalized = status.trim().uppercase()
+        if (normalized != "APPROVED" && normalized != "REJECTED") return
+        ensureChannel(context)
+        if (!hasNotificationPermission(context)) {
+            Log.w(TAG, "POST_NOTIFICATIONS غير ممنوح — إشعار قرار الطلب اتلغى")
+            return
+        }
+        val eventKey = "$batchId|$normalized"
+        val notifId = eventKey.hashCode() and 0x0FFFFFFF
+
+        val openApp = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("NAVIGATE_TO", "dofaati")
+            if (batchId.isNotBlank()) putExtra("PUSH_BATCH_ID", batchId)
+        }
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val contentIntent = PendingIntent.getActivity(context, notifId, openApp, flags)
+
+        val cleanTitle = batchTitle.trim().ifBlank { "الدفعة" }
+        val (title, body) = if (normalized == "APPROVED") {
+            "تم قبول طلب الانضمام" to "تمت الموافقة على طلبك للانضمام إلى دفعة «$cleanTitle» — افتح الدفعة الآن."
+        } else {
+            "تم رفض طلب الانضمام" to "المشرف رفض طلب انضمامك إلى دفعة «$cleanTitle»."
+        }
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .setAutoCancel(true)
+            .setGroup(GROUP_KEY)
+            .setContentIntent(contentIntent)
+            .build()
+        runCatching {
+            NotificationManagerCompat.from(context).notify(notifId, notification)
+            Log.i(TAG, "request decision notification posted: key=$eventKey title=$cleanTitle")
+        }.onFailure { Log.e(TAG, "تعذر عرض إشعار قرار الطلب: ${it.message}") }
+    }
+
+    private fun hasNotificationPermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
     }
 }
