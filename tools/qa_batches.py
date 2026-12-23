@@ -279,35 +279,67 @@ def app_start():
     time.sleep(4)
 
 
+def fill_profile_fields():
+    """بيملّي خانات شاشة استكمال البيانات بالاسم (placeholder) مش بالترتيب — الترتيب بيتلخبط
+    لما الكيبورد يفتح ويقفل. بيرجّع [(الليبل، اتكتب ولا لأ)]."""
+    out = []
+    for label, value in (("الاسم", "طالب اختبار"), ("رقم الموبايل", "01000000000")):
+        ok = False
+        for attempt in range(3):
+            nodes = dump_ui()
+            field = None
+            for n in nodes:
+                if "EditText" not in n["cls"]:
+                    continue
+                if label in ((n["text"] or "") + " " + (n["desc"] or "")):
+                    field = n
+                    break
+            if field is None:
+                lab = None
+                for n in nodes:
+                    if label in ((n["text"] or "") + " " + (n["desc"] or "")):
+                        lab = n
+                        break
+                if lab is not None:
+                    cands = sorted([n for n in nodes if "EditText" in n["cls"] and n["cy"] >= lab["cy"]],
+                                   key=lambda n: n["cy"])
+                    if cands:
+                        field = cands[0]
+            if field is None:
+                cands = sorted([n for n in nodes if "EditText" in n["cls"] and not n["text"]],
+                               key=lambda n: n["cy"])
+                if cands:
+                    field = cands[0]
+            if field is None:
+                note("مالقيتش خانة «%s»" % label)
+                break
+            sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+            time.sleep(0.9)
+            type_text(value)
+            time.sleep(0.8)
+            sh("adb shell input keyevent 111")
+            time.sleep(0.8)
+            if value in screen_texts():
+                ok = True
+                break
+            note("خانة «%s» متملّتش — محاولة %d" % (label, attempt + 2))
+        out.append((label, ok))
+    return out
+
+
 def complete_profile_if_asked():
     """بعد أول دخول بحساب جديد التطبيق بيطلب استكمال بيانات (موبايل + مرحلة)."""
     for _ in range(3):
         nodes = dump_ui()
         if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
             note("شاشة استكمال البيانات ظهرت — بنكملها")
-            # خانة الموبايل = أول EditText فاضي (خانة الاسم قبلها ومتعبّية من الحساب)
-            # بنملّي كل خانة فاضية بالترتيب: الاسم الأول، وبعده رقم الموبايل.
-            # (حسابات الاختبار بتتعمل من غير اسم، فخانة الاسم بتبقى فاضية كمان.)
-            # نقرا الشاشة قبل كل خانة (الشاشة بتتغيّر بعد الكتابة)، ونتأكد إن الرقم اتكتب.
-            values = ["طالب اختبار", "01000000000"]
-            filled = 0
-            for value in values:
-                nodes = dump_ui()
-                empties = [n for n in nodes if "EditText" in n["cls"] and not n["text"]]
-                if not empties:
-                    break
-                field = empties[0]
-                sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-                time.sleep(0.9)
-                type_text(value)
-                time.sleep(0.6)
-                sh("adb shell input keyevent 111")
-                time.sleep(0.6)
-                filled += 1
-            note("خانات اتعبّت: %d" % filled)
+            filled = fill_profile_fields()
+            note("الخانات: %s" % filled)
             tap_when("تأكيد والمتابعة", timeout=12, wait=4)
             if find(dump_ui(), "استكمال بيانات الحساب"):
                 note("لسه على شاشة استكمال البيانات — محاولة تانية")
+                filled = fill_profile_fields()
+                note("الخانات (تانية): %s" % filled)
                 tap_when("تأكيد والمتابعة", timeout=12, wait=4)
             tap_when("تأكيد والمتابعة", timeout=15, wait=4)
             wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
