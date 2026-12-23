@@ -828,6 +828,13 @@ def main():
             "attachmentUrl": {"stringValue": "https://x.ts.net/f/batches/cb1/voice/old.m4a"},
             "audioDurationSec": {"integerValue": "5"},
             "createdAt": {"timestampValue": "2026-12-21T09:05:00.000Z"}},
+        "cohorts/cb1/members/uid-fsban": {"userId": {"stringValue": "uid-fsban"},
+                                          "cohortId": {"stringValue": "cb1"},
+                                          "displayName": {"stringValue": "محظور من فايربيز"},
+                                          "role": {"stringValue": "STUDENT"}},
+        "cohorts/cb1/bans/uid-fsban": {"reason": {"stringValue": "شغب"},
+                                       "bannedBy": {"stringValue": SUPERVISOR},
+                                       "bannedAt": {"timestampValue": "2026-12-22T08:00:00.000Z"}},
         "cohorts/cb2": {"title": {"stringValue": "دفعة تانية"},
                         "creatorUid": {"stringValue": OTHER},
                         "createdAt": {"timestampValue": "2026-12-19T10:00:00.000Z"},
@@ -1589,6 +1596,25 @@ def main():
 
         status, body = jcall("GET", "/notify/tokens", token=None, bearer=sup_session)
         check("29f) قايمة الأجهزة لسه بتشتغل", status in (200, 503), status)
+
+        status, body = jcall("GET", "/batch/cb1/bans", token=None, bearer=sup_session)
+        fsbans = [item["uid"] for item in body.get("bans") or []]
+        check("28f) حظر الدفعة اتنقل من فايربيز", status == 200 and "uid-fsban" in fsbans,
+              (status, fsbans))
+
+        status, body = jcall("GET", "/batch/cb1/members", token=None, bearer=sup_session)
+        check("28g) المحظور المستورد مش عضو", "uid-fsban" not in [m["uid"] for m in body.get("members") or []],
+              [m["uid"] for m in body.get("members") or []])
+
+        status, body = jcall("POST", "/batch/cb1/join", {}, token=None, bearer=craft("uid-fsban", []))
+        check("28h) والمحظور المستورد ماينضمش = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("POST", "/admin/import/firestore", {}, internal=internal)
+        check("28i) تقرير الاستيراد فيه أعداد محلية للمصالحة",
+              status == 200 and isinstance(body.get("local"), dict)
+              and body["local"].get("cohorts", 0) >= 2
+              and body["local"].get("members", 0) >= 2
+              and "cohort_bans" in body, (status, body.get("local")))
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})

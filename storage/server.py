@@ -7216,7 +7216,7 @@ class Handler(BaseHTTPRequestHandler):
         data = data or {}
         dry_run = bool(data.get("dry_run"))
         report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
-                  "requests": 0, "messages": 0, "bans": 0, "skipped": 0}
+                  "requests": 0, "messages": 0, "cohort_bans": 0, "bans": 0, "skipped": 0}
         status, documents = admin_list_docs("cohorts")
         if status != 200:
             self._reject(502, "قراءة الدفعات من فايربيز فشلت (%s)" % status)
@@ -7241,6 +7241,9 @@ class Handler(BaseHTTPRequestHandler):
                     grade_field.get("stringValue")) or 0
                 flag = fields.get("approvalRequired") or {}
                 approval = 0 if flag.get("booleanValue") is False else 1
+                upload_value = (fs_string(fields, "uploadPermission") or "ADMIN_ONLY").upper()
+                if upload_value not in UPLOAD_PERMISSIONS:
+                    upload_value = "ADMIN_ONLY"
                 subjects = fs_array(fields, "subjectNames")
                 image_path = ""
                 image_b64 = fs_string(fields, "imageBase64")
@@ -7250,12 +7253,14 @@ class Handler(BaseHTTPRequestHandler):
                 report["members"] += self._batch_import_members(conn, cohort_id, dry_run)
                 report["requests"] += self._batch_import_requests(conn, cohort_id, dry_run)
                 report["messages"] += self._batch_import_messages(conn, cohort_id, dry_run)
+                report["cohort_bans"] += self._batch_import_cohort_bans(conn, cohort_id, dry_run)
                 if dry_run:
                     continue
                 conn.execute(
                     "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
                     " approval_required, pinned_notice, image_path, subject_names, code,"
-                    " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
+                    " upload_permission, created_at, updated_at, rev)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
                     " ON CONFLICT(id) DO UPDATE SET title=excluded.title, stage=excluded.stage,"
                     " grade_year=excluded.grade_year, creator_uid=excluded.creator_uid,"
                     " visibility=excluded.visibility, approval_required=excluded.approval_required,"
@@ -7263,14 +7268,17 @@ class Handler(BaseHTTPRequestHandler):
                     " image_path=CASE WHEN excluded.image_path <> '' THEN excluded.image_path"
                     " ELSE cohorts.image_path END,"
                     " subject_names=excluded.subject_names, code=excluded.code,"
+                    " upload_permission=excluded.upload_permission,"
                     " updated_at=excluded.updated_at",
                     (cohort_id, fs_string(fields, "title") or "دفعة",
                      fs_string(fields, "educationalStage"), grade, creator,
                      fs_string(fields, "visibility") or "PRIVATE", approval,
                      fs_string(fields, "pinnedNotice"), image_path,
                      json.dumps(subjects, ensure_ascii=False) if subjects else "",
-                     fs_string(fields, "code"), created, updated))
+                     fs_string(fields, "code"), upload_value, created, updated))
             report["bans"] = self._batch_import_bans(conn, dry_run)
+        if not dry_run:
+            report["local"] = local_batch_stats()
         human_json(self, report)
 
     def _batch_cover_from_base64(self, cohort_id, raw):
@@ -7442,6 +7450,32 @@ class Handler(BaseHTTPRequestHandler):
                 (cohort_id, uid, fs_string(fields, "displayName"), state,
                  fs_string(fields, "note"), requested or int(time.time() * 1000),
                  decided or None, fs_string(fields, "decidedBy") or None))
+            count += 1
+        return count
+
+    def _batch_import_cohort_bans(self, conn, cohort_id, dry_run=False):
+        """حظر الدفعة الواحدة: cohorts/<id>/bans/<uid> → cohort_bans."""
+        status, documents = admin_list_docs("cohorts/%s/bans" % cohort_id)
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid:
+                continue
+            fields = document["fields"]
+            if dry_run:
+                count += 1
+                continue
+            created = parse_fs_ts((fields.get("bannedAt") or {}).get("timestampValue")) * 1000
+            conn.execute(
+                "INSERT INTO cohort_bans (cohort_id, uid, reason, created_by, created_at)"
+                " VALUES (?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+                " reason = excluded.reason, created_by = excluded.created_by",
+                (cohort_id, uid, fs_string(fields, "reason") or None,
+                 fs_string(fields, "bannedBy") or None, created or int(time.time() * 1000)))
+            conn.execute("DELETE FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, uid))
             count += 1
         return count
 
@@ -8009,19 +8043,25 @@ def export_batch_json():
     members = [dict(row) for row in conn.execute("SELECT * FROM cohort_members ORDER BY cohort_id, uid").fetchall()]
     requests = [dict(row) for row in conn.execute("SELECT * FROM cohort_requests ORDER BY cohort_id, uid").fetchall()]
     bans = [dict(row) for row in conn.execute("SELECT * FROM bans ORDER BY uid").fetchall()]
+    cohort_bans = [dict(row) for row in conn.execute(
+        "SELECT * FROM cohort_bans ORDER BY cohort_id, uid").fetchall()]
+    messages = [dict(row) for row in conn.execute(
+        "SELECT m.* FROM messages m JOIN cohorts c ON c.id = m.room ORDER BY m.id").fetchall()]
     payload = {"exported_at": int(time.time() * 1000), "cohorts": cohorts,
-               "members": members, "requests": requests, "bans": bans}
+               "members": members, "requests": requests, "bans": bans,
+               "cohort_bans": cohort_bans, "messages": messages}
     with open(target, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False)
     os.chmod(target, 0o600)
     return {"ok": True, "path": target, "cohorts": len(cohorts), "members": len(members),
-            "requests": len(requests), "bans": len(bans)}
+            "requests": len(requests), "bans": len(bans),
+            "cohort_bans": len(cohort_bans), "messages": len(messages)}
 
 
 def run_import_cli(dry_run=False):
     """استيراد الدفعات من Firestore من غير HTTP — أمر CLI على اللابتوب."""
     report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
-              "requests": 0, "messages": 0, "bans": 0, "skipped": 0}
+              "requests": 0, "messages": 0, "cohort_bans": 0, "bans": 0, "skipped": 0}
     status, documents = admin_list_docs("cohorts")
     if status != 200:
         report["ok"] = False
@@ -8057,12 +8097,14 @@ def run_import_cli(dry_run=False):
         report["members"] += handler._batch_import_members(conn, cohort_id, dry_run)
         report["requests"] += handler._batch_import_requests(conn, cohort_id, dry_run)
         report["messages"] += handler._batch_import_messages(conn, cohort_id, dry_run)
+        report["cohort_bans"] += handler._batch_import_cohort_bans(conn, cohort_id, dry_run)
         if dry_run:
             continue
         conn.execute(
             "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
             " approval_required, pinned_notice, image_path, subject_names, code,"
-            " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
+            " upload_permission, created_at, updated_at, rev)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
             " ON CONFLICT(id) DO UPDATE SET title=excluded.title, stage=excluded.stage,"
             " grade_year=excluded.grade_year, creator_uid=excluded.creator_uid,"
             " visibility=excluded.visibility, approval_required=excluded.approval_required,"
@@ -8070,15 +8112,34 @@ def run_import_cli(dry_run=False):
             " image_path=CASE WHEN excluded.image_path <> '' THEN excluded.image_path"
             " ELSE cohorts.image_path END,"
             " subject_names=excluded.subject_names, code=excluded.code,"
+            " upload_permission=excluded.upload_permission,"
             " updated_at=excluded.updated_at",
             (cohort_id, fs_string(fields, "title") or "دفعة",
              fs_string(fields, "educationalStage"), grade, creator,
              fs_string(fields, "visibility") or "PRIVATE", approval,
              fs_string(fields, "pinnedNotice"), image_path,
              json.dumps(subjects, ensure_ascii=False) if subjects else "",
-             fs_string(fields, "code"), created, updated))
+             fs_string(fields, "code"), upload_value, created, updated))
     report["bans"] = handler._batch_import_bans(conn, dry_run)
+    if not dry_run:
+        report["local"] = local_batch_stats()
     return report
+
+
+def local_batch_stats():
+    """أعداد الداتابيز المحلية — للمصالحة بعد الاستيراد."""
+    conn = db()
+    def one(sql, args=()):
+        return conn.execute(sql, args).fetchone()[0]
+    return {
+        "cohorts": one("SELECT COUNT(*) FROM cohorts"),
+        "members": one("SELECT COUNT(*) FROM cohort_members"),
+        "requests_pending": one("SELECT COUNT(*) FROM cohort_requests WHERE status = 'PENDING'"),
+        "requests_all": one("SELECT COUNT(*) FROM cohort_requests"),
+        "cohort_bans": one("SELECT COUNT(*) FROM cohort_bans"),
+        "account_bans": one("SELECT COUNT(*) FROM bans"),
+        "messages": one("SELECT COUNT(*) FROM messages m JOIN cohorts c ON c.id = m.room"),
+    }
 
 
 def ascii_out(text):
