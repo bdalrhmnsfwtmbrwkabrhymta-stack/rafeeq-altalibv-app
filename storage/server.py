@@ -43,6 +43,11 @@
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    GET    /batch/<id>/messages?since_id=&before_id=&limit=  → رسايل الدفعة (شكل CloudCohortMessage)
+    POST   /batch/<id>/messages   {text,attachmentType,attachmentPath,audioDurationSec,replyToId,client_id}
+    POST   /batch/<id>/messages/<mid>/react {emoji}  — رياكشن لكل عضو (نفسه تاني = إزالة)
+    DELETE /batch/<id>/messages/<mid>  — صاحب الرسالة أو مشرف (مسح ناعم)
+    GET    /batch/<id>/messages/poll?since_id=&since_updated=&wait=20  — long-poll للشات
     POST   /batch/<id>/purge  {"confirm":"delete"} → مسح كل ملفات batches/<id>/ (صاحب الدفعة بس)
     POST   /notify          {event,cohort,...} أو {to_uid,title,body}  → إشعار FCM (يدوي/اختبار)
     POST   /notify/watch    دورة مراقبة واحدة فورًا → {new_requests,decided,sent,...}
@@ -736,6 +741,13 @@ def file_access(caller, relative):
     if head in ("batches", "groups"):
         if ident in (caller.get("cohorts") or []):
             return True, ""
+        # عضوية محلية (السيرفر عارف الدفعة) — من غير ما نسأل Firestore
+        if head == "batches":
+            known, role = local_batch_access(uid, ident)
+            if known:
+                if batch_can_view(role):
+                    return True, ""
+                return False, "مش عضو في %s" % ident
         if file_membership_on():
             if caller.get("id_token") and is_batch_member(caller["id_token"], uid, ident, enforce=True):
                 return True, ""
@@ -1294,6 +1306,33 @@ def batch_member_json(row, cohort_id):
 
 def batch_can_view(role):
     return role in ("CREATOR", "SUPERVISOR", "STUDENT")
+
+
+# ---------------- شات الدفعة: عضوية محلية بدل Firestore ----------------
+COHORT_TEXT_MAX = 5000                 # أقصى طول لرسالة الدفعة (نفس حد التطبيق)
+CHAT_KIND_BY_TYPE = {"NONE": "text", "IMAGE": "image", "AUDIO": "voice",
+                     "FILE": "file", "LINK": "file"}
+CHAT_TYPE_BY_KIND = {"text": "NONE", "image": "IMAGE", "voice": "AUDIO", "file": "FILE"}
+
+
+def pick_field(data, *names):
+    """أول قيمة موجودة من الأسماء دي (بيaccept snake_case وcamelCase)."""
+    for name in names:
+        if isinstance(data, dict) and data.get(name) not in (None, ""):
+            return data[name]
+    return None
+
+
+def local_batch_access(uid, cohort_id):
+    """(الدفعة معروفة محليًا؟, الدور) — بديل قراءة Firestore في الشات والملفات."""
+    if not uid or not cohort_id:
+        return False, ""
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        if row is None:
+            return False, ""
+        return True, batch_role(conn, row, uid)
 
 
 def parse_fs_ts(text):
@@ -2939,6 +2978,9 @@ SCHEMA = (
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
 MIGRATIONS = (
+    ("attachments", "name", "TEXT"),
+    ("messages", "updated_at", "INTEGER"),
+    ("messages", "deleted_at", "INTEGER"),
     ("messages", "reply_to", "INTEGER"),
     ("messages", "forwarded_from", "INTEGER"),
     ("messages", "forwarded_room", "TEXT"),
@@ -3158,6 +3200,97 @@ def enrich(conn, rows, viewer=None):
     return messages
 
 
+def bump_message_updated(conn, room, message_id):
+    """updated_at متزايد دايمًا في نفس الدفعة — عشان كورسور الـpoll مايفوّتش تغيير."""
+    now = int(time.time() * 1000)
+    top = conn.execute(
+        "SELECT MAX(COALESCE(updated_at, created_at)) AS m FROM messages WHERE room = ?", (room,)
+    ).fetchone()["m"] or 0
+    stamp = max(now, int(top) + 1)
+    conn.execute("UPDATE messages SET updated_at = ? WHERE id = ?", (stamp, message_id))
+    return stamp
+
+
+def next_message_stamp(conn, room):
+    """ختم زمني متزايد للرسالة الجديدة (created_at من الساعة، updated_at متزايد)."""
+    now = int(time.time() * 1000)
+    top = conn.execute(
+        "SELECT MAX(COALESCE(updated_at, created_at)) AS m FROM messages WHERE room = ?", (room,)
+    ).fetchone()["m"] or 0
+    return now, max(now, int(top) + 1)
+
+
+def cohort_messages_json(conn, rows, cohort_id, viewer, role):
+    """صفوف الرسايل بشكل التطبيق متوقعه (نفس أسماء حقول CloudCohortMessage)."""
+    if not rows:
+        return []
+    ids = [row["id"] for row in rows]
+    marks = ",".join("?" * len(ids))
+    attachments = {}
+    for att in conn.execute(
+        "SELECT * FROM attachments WHERE message_id IN (%s) ORDER BY message_id, position, id" % marks,
+        tuple(ids),
+    ):
+        attachments.setdefault(att["message_id"], []).append(att)
+    counts = {}
+    for react in conn.execute(
+        "SELECT message_id, emoji, COUNT(*) AS n FROM reactions"
+        " WHERE message_id IN (%s) GROUP BY message_id, emoji" % marks, tuple(ids)
+    ):
+        counts.setdefault(react["message_id"], {})[react["emoji"]] = react["n"]
+    mine = {}
+    if viewer:
+        for react in conn.execute(
+            "SELECT message_id, emoji FROM reactions WHERE sender = ? AND message_id IN (%s)" % marks,
+            (viewer,) + tuple(ids),
+        ):
+            mine[react["message_id"]] = react["emoji"]
+    previews = {}
+    refs = {row["reply_to"] for row in rows if row["reply_to"]}
+    if refs:
+        ref_marks = ",".join("?" * len(refs))
+        for ref in conn.execute(
+            "SELECT id, sender, sender_name, kind, body, file_path FROM messages"
+            " WHERE id IN (%s)" % ref_marks, tuple(refs)
+        ):
+            previews[ref["id"]] = preview_of(ref)
+    can_moderate = role in ("CREATOR", "SUPERVISOR")
+    items = []
+    for row in rows:
+        deleted = bool(row["deleted_at"])
+        atts = attachments.get(row["id"]) or []
+        primary = atts[0] if (atts and not deleted) else None
+        name = row["sender_name"] or ""
+        reply = previews.get(row["reply_to"]) if row["reply_to"] else None
+        fallback_name = primary["file_path"].rsplit("/", 1)[-1] if primary else None
+        items.append({
+            "id": str(row["id"]),
+            "cohortId": cohort_id,
+            "senderUid": row["sender"],
+            "senderName": name,
+            "senderInitial": name[:1] or "ط",
+            "text": "" if deleted else (row["body"] or ""),
+            "replyToId": str(row["reply_to"]) if row["reply_to"] else None,
+            "replyToPreview": None if (deleted or reply is None) else (reply["body"] or ""),
+            "attachmentType": "NONE" if not primary else CHAT_TYPE_BY_KIND.get(primary["kind"], "FILE"),
+            "attachmentName": (primary["name"] or fallback_name) if primary else None,
+            "attachmentPath": primary["file_path"] if primary else None,
+            "attachmentUrl": file_url(primary["file_path"]) if primary else None,
+            "attachmentThumbUrl": file_url(primary["thumb_path"]) if (primary and primary["thumb_path"]) else None,
+            "attachmentSize": int(primary["size"] or 0) if primary else 0,
+            "attachmentMime": primary["mime"] if primary else None,
+            "audioDurationSec": int(primary["duration"] or 0) if primary else 0,
+            "reactions": counts.get(row["id"], {}),
+            "myReaction": mine.get(row["id"], ""),
+            "createdAt": int(row["created_at"]),
+            "updatedAt": int(row["updated_at"] or row["created_at"]),
+            "deleted": deleted,
+            "mine": bool(viewer) and row["sender"] == viewer,
+            "canDelete": (bool(viewer) and row["sender"] == viewer) or can_moderate,
+        })
+    return items
+
+
 def build_attachment(index, item, fallback_kind):
     """(dict, خطأ) — بيتحقق من مرفق واحد ويتأكد إن الملف مرفوع فعلًا."""
     if not isinstance(item, dict):
@@ -3296,6 +3429,12 @@ class Handler(BaseHTTPRequestHandler):
         """بيتأكد إن المستخدم المسجل عضو في الدفعة (لو المصادقة مفعّلة)."""
         if self.uid is None:
             return True
+        known, role = local_batch_access(self.uid, room)
+        if known:
+            if batch_can_view(role):
+                return True
+            self._reject(403, "مش عضو في الدفعة دي")
+            return False
         if is_batch_member(self.id_token, self.uid, room) or is_batch_member_admin(self.uid, room):
             return True
         self._reject(403, "مش عضو في الدفعة دي")
@@ -3495,6 +3634,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if len(parts) == 4 and parts[2] == "events" and parts[3] == "poll":
                 self.handle_batch_events_poll(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "messages":
+                self.handle_batch_messages(query, cohort_id)
+                return
+            if len(parts) == 4 and parts[2] == "messages" and parts[3] == "poll":
+                self.handle_batch_messages_poll(query, cohort_id)
                 return
         if path == "/call/incoming":
             self.handle_call_incoming(query)
@@ -3805,6 +3950,16 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 self.handle_batch_request_decide(query, cohort_id, target)
                 return
+            if len(parts) == 3 and parts[2] == "messages":
+                self.handle_batch_message_send(query, cohort_id)
+                return
+            if len(parts) == 5 and parts[2] == "messages" and parts[4] == "react":
+                message_id = int_or_none(parts[3])
+                if not message_id:
+                    self._reject(400, "معرّف رسالة غير صالح")
+                    return
+                self.handle_batch_message_react(query, cohort_id, message_id)
+                return
         if path == "/call/room/start":
             self.handle_room_start(query)
             return
@@ -3848,12 +4003,20 @@ class Handler(BaseHTTPRequestHandler):
         declared = [item for item in declared if ID_RE.match(item)]
         ttl = session_ttl()
         verified = []
-        if file_membership_on():
-            for ident in declared:
+        unknown = []
+        for ident in declared:
+            known, role = local_batch_access(self.uid, ident)
+            if known:
+                if batch_can_view(role):
+                    verified.append(ident)
+            else:
+                unknown.append(ident)
+        if not file_membership_on():
+            verified.extend(unknown)
+        else:
+            for ident in unknown:
                 if is_batch_member(self.id_token, self.uid, ident, enforce=True):
                     verified.append(ident)
-        else:
-            verified = list(declared)
         token = session_token(self.uid, verified, ttl)
         LOG.info("جلسة %s — %d دفعة متحققة من %d", self.uid, len(verified), len(declared))
         human_json(self, {
@@ -5880,6 +6043,362 @@ class Handler(BaseHTTPRequestHandler):
                           "last_id": items[-1]["id"] if items else since_id,
                           "rev": int(row["rev"])})
 
+    # ---------------- شات الدفعة (المرحلة ٤) ----------------
+    def _cohort_chat_member(self, uid, cohort_id):
+        """(صف الدفعة, الدور) — أو يرفض 403 ويرجّع (None, "")."""
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, row, uid) if row is not None else ""
+        if row is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return None, ""
+        return row, role
+
+    def handle_batch_messages(self, query, cohort_id):
+        """GET /batch/<id>/messages — صفحة رسايل + كورسورين (آخر id وآخر updated)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        before_id, error = self._int_param(query, "before_id", None)
+        if error:
+            self._reject(400, error)
+            return
+        limit, error = self._int_param(query, "limit", DEFAULT_PAGE)
+        if error:
+            self._reject(400, error)
+            return
+        limit = max(1, min(limit, MAX_PAGE))
+        with _DB_LOCK:
+            conn = db()
+            if before_id is not None:
+                rows = conn.execute(
+                    "SELECT * FROM messages WHERE room = ? AND id < ? ORDER BY id DESC LIMIT ?",
+                    (cohort_id, before_id, limit + 1),
+                ).fetchall()
+                has_more = len(rows) > limit
+                rows = list(reversed(rows[:limit]))
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM messages WHERE room = ? AND id > ? ORDER BY id ASC LIMIT ?",
+                    (cohort_id, since_id, limit + 1),
+                ).fetchall()
+                has_more = len(rows) > limit
+                rows = rows[:limit]
+            messages = cohort_messages_json(conn, rows, cohort_id, uid, role)
+            banned = batch_is_banned(conn, uid)
+        last_id = int(rows[-1]["id"]) if rows else since_id
+        last_updated = max([int(r["updated_at"] or r["created_at"]) for r in rows] or [0])
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "messages": messages,
+            "count": len(messages),
+            "last_id": last_id,
+            "last_updated": last_updated,
+            "has_more": has_more,
+            "me": {"uid": uid, "role": role, "canSend": not banned,
+                   "canModerate": role in ("CREATOR", "SUPERVISOR"), "banned": banned},
+        })
+
+    def handle_batch_message_send(self, query, cohort_id):
+        """POST /batch/<id>/messages — إرسال رسالة/صورة/ملف/تسجيل صوتي."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        conn = db()
+        if batch_is_banned(conn, uid):
+            self._reject(403, "محظور")
+            return
+
+        text = pick_field(data, "text", "body") or ""
+        if not isinstance(text, str):
+            self._reject(400, "text لازم نص")
+            return
+        text = text.strip()
+        if len(text) > COHORT_TEXT_MAX:
+            self._reject(400, "الرسالة أطول من %d حرف" % COHORT_TEXT_MAX)
+            return
+
+        raw_type = pick_field(data, "attachmentType", "attachment_type") or "NONE"
+        atype = str(raw_type).strip().upper()
+        if atype not in CHAT_KIND_BY_TYPE:
+            self._reject(400, "attachmentType لازم NONE أو IMAGE أو AUDIO أو FILE أو LINK")
+            return
+        kind = CHAT_KIND_BY_TYPE[atype]
+        if kind == "text" and not text:
+            self._reject(400, "الرسالة فاضية")
+            return
+
+        attachment = None
+        if kind != "text":
+            raw_path = pick_field(data, "attachmentPath", "attachment_path", "file_path")
+            relative = safe_rel_path(raw_path if isinstance(raw_path, str) else "")
+            if relative is None:
+                self._reject(400, "attachmentPath مرفوض")
+                return
+            head, ident = path_scope(relative)
+            if head != "batches" or ident != cohort_id:
+                self._reject(400, "المرفق لازم يكون جوّه batches/%s/" % cohort_id)
+                return
+            absolute = os.path.join(DATA_DIR, relative)
+            if not os.path.isfile(absolute):
+                self._reject(400, "المرفق مش موجود — ارفعه على /f/ الأول")
+                return
+            thumb_rel = None
+            raw_thumb = pick_field(data, "thumbPath", "thumb_path")
+            if isinstance(raw_thumb, str) and raw_thumb.strip():
+                candidate = safe_rel_path(raw_thumb.strip())
+                if candidate and os.path.isfile(os.path.join(DATA_DIR, candidate)):
+                    thumb_rel = candidate
+            duration = int_or_none(pick_field(data, "audioDurationSec", "audio_duration", "duration")) or 0
+            mime = pick_field(data, "attachmentMime", "mime")
+            name = pick_field(data, "attachmentName", "attachment_name")
+            attachment = {
+                "kind": kind,
+                "file_path": relative,
+                "thumb_path": thumb_rel,
+                "size": os.path.getsize(absolute),
+                "mime": (str(mime).strip()[:120] or None) if mime else None,
+                "name": (str(name).strip()[:140] or None) if name else None,
+                "duration": max(0, min(duration, 3600)) if kind == "voice" else 0,
+            }
+
+        reply_to = pick_field(data, "replyToId", "reply_to")
+        if reply_to in (None, "", "0", 0):
+            reply_to = None
+        else:
+            reply_to = int_or_none(reply_to)
+            if not reply_to:
+                self._reject(400, "replyToId لازم يكون رقم رسالة صحيح")
+                return
+
+        client_id = pick_field(data, "client_id", "clientId")
+        if client_id in (None, ""):
+            client_id = None
+        elif not isinstance(client_id, str) or not CLIENT_ID_RE.match(client_id.strip()):
+            self._reject(400, "client_id غير صالح")
+            return
+        else:
+            client_id = client_id.strip()
+
+        sender_name = pick_field(data, "senderName", "sender_name") or ""
+        if not isinstance(sender_name, str):
+            self._reject(400, "senderName لازم نص")
+            return
+        sender_name = " ".join(sender_name.split())[:MAX_SENDER_NAME]
+        if not sender_name:
+            member = batch_member_row(conn, cohort_id, uid)
+            sender_name = (member["display_name"] if member is not None else "") or "طالب"
+
+        allowed, wait = rate_check("msg:" + uid)
+        if not allowed:
+            self._reject(429, "بعّتت كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        with _DB_LOCK:
+            conn = db()
+            if client_id:
+                existing = conn.execute(
+                    "SELECT * FROM messages WHERE client_id = ?", (client_id,)).fetchone()
+                if existing is not None:
+                    if existing["room"] != cohort_id:
+                        self._reject(409, "client_id مستخدم في دفعة تانية")
+                        return
+                    items = cohort_messages_json(conn, [existing], cohort_id, uid, role)
+                    human_json(self, {"ok": True, "duplicate": True, "id": str(existing["id"]),
+                                      "message": items[0] if items else None})
+                    return
+            if reply_to is not None:
+                parent = conn.execute(
+                    "SELECT id, room FROM messages WHERE id = ?", (reply_to,)).fetchone()
+                if parent is None or parent["room"] != cohort_id:
+                    self._reject(400, "الرسالة المردود عليها مش في الدفعة دي")
+                    return
+            created_at, stamp = next_message_stamp(conn, cohort_id)
+            cursor = conn.execute(
+                "INSERT INTO messages (room, sender, sender_name, kind, body, file_path,"
+                " created_at, updated_at, client_id, reply_to) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (cohort_id, uid, sender_name, kind, text,
+                 attachment["file_path"] if attachment else None,
+                 created_at, stamp, client_id, reply_to),
+            )
+            message_id = cursor.lastrowid
+            if attachment:
+                conn.execute(
+                    "INSERT INTO attachments (message_id, position, kind, file_path, thumb_path,"
+                    " size, mime, duration, name, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (message_id, 0, attachment["kind"], attachment["file_path"],
+                     attachment["thumb_path"], attachment["size"], attachment["mime"],
+                     attachment["duration"], attachment["name"], created_at),
+                )
+            saved = conn.execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+            items = cohort_messages_json(conn, [saved], cohort_id, uid, role)
+        human_json(self, {"ok": True, "duplicate": False, "id": str(message_id),
+                          "message": items[0] if items else None})
+
+    def handle_batch_message_react(self, query, cohort_id, message_id):
+        """POST /batch/<id>/messages/<mid>/react {emoji} — رياكشن واحد لكل عضو (نفسه تاني = إزالة)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        emoji = pick_field(data, "emoji") or ""
+        emoji = emoji.strip() if isinstance(emoji, str) else ""
+        if not emoji or len(emoji) > 16 or any(ch.isspace() for ch in emoji):
+            self._reject(400, "emoji لازم إيموجي واحد")
+            return
+        with _DB_LOCK:
+            conn = db()
+            message = conn.execute(
+                "SELECT id, room, deleted_at FROM messages WHERE id = ?", (message_id,)).fetchone()
+            if message is None or message["room"] != cohort_id or message["deleted_at"]:
+                self._reject(404, "الرسالة مش موجودة")
+                return
+            existing = conn.execute(
+                "SELECT emoji FROM reactions WHERE message_id = ? AND sender = ?",
+                (message_id, uid)).fetchone()
+            if existing is not None and existing["emoji"] == emoji:
+                conn.execute("DELETE FROM reactions WHERE message_id = ? AND sender = ?",
+                             (message_id, uid))
+                mine_now = ""
+            else:
+                conn.execute(
+                    "INSERT INTO reactions (message_id, sender, emoji, created_at) VALUES (?,?,?,?)"
+                    " ON CONFLICT(message_id, sender) DO UPDATE SET emoji = excluded.emoji,"
+                    " created_at = excluded.created_at",
+                    (message_id, uid, emoji, int(time.time() * 1000)),
+                )
+                mine_now = emoji
+            bump_message_updated(conn, cohort_id, message_id)
+            counts = {}
+            for react in conn.execute(
+                "SELECT emoji, COUNT(*) AS n FROM reactions WHERE message_id = ? GROUP BY emoji",
+                (message_id,),
+            ):
+                counts[react["emoji"]] = react["n"]
+            stamp = conn.execute(
+                "SELECT COALESCE(updated_at, created_at) AS s FROM messages WHERE id = ?",
+                (message_id,)).fetchone()["s"]
+        human_json(self, {"ok": True, "cohort": cohort_id, "messageId": str(message_id),
+                          "reactions": counts, "myReaction": mine_now,
+                          "updatedAt": int(stamp or 0)})
+
+    def handle_batch_message_delete(self, query, cohort_id, message_id):
+        """DELETE /batch/<id>/messages/<mid> — صاحب الرسالة أو مشرف (مسح ناعم)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        with _DB_LOCK:
+            conn = db()
+            message = conn.execute(
+                "SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+            if message is None or message["room"] != cohort_id:
+                self._reject(404, "الرسالة مش موجودة")
+                return
+            if message["sender"] != uid and role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "تقدر تمسح رسالتك بس")
+                return
+            if not message["deleted_at"]:
+                conn.execute("UPDATE messages SET deleted_at = ? WHERE id = ?",
+                             (int(time.time() * 1000), message_id))
+                bump_message_updated(conn, cohort_id, message_id)
+        human_json(self, {"ok": True, "cohort": cohort_id, "deleted": str(message_id)})
+
+    def handle_batch_messages_poll(self, query, cohort_id):
+        """GET /batch/<id>/messages/poll — long-poll: رسايل جديدة + تغييرات (رياكشن/مسح)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        since_updated, error = self._int_param(query, "since_updated", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        limit = 100
+        initial = since_id <= 0 and since_updated <= 0
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    if initial:
+                        rows = conn.execute(
+                            "SELECT * FROM messages WHERE room = ? ORDER BY id DESC LIMIT ?",
+                            (cohort_id, 50),
+                        ).fetchall()
+                        rows = list(reversed(rows))
+                    else:
+                        rows = conn.execute(
+                            "SELECT * FROM messages WHERE room = ? AND"
+                            " (id > ? OR COALESCE(updated_at, created_at) > ?)"
+                            " ORDER BY id ASC LIMIT ?",
+                            (cohort_id, since_id, since_updated, limit),
+                        ).fetchall()
+                    messages = cohort_messages_json(conn, rows, cohort_id, uid, role)
+                if messages or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        last_id = since_id
+        last_updated = since_updated
+        for row in rows:
+            last_id = max(last_id, int(row["id"]))
+            last_updated = max(last_updated, int(row["updated_at"] or row["created_at"]))
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "messages": messages,
+            "count": len(messages),
+            "last_id": last_id,
+            "last_updated": last_updated,
+            "initial": initial,
+            "wait": wait,
+        })
+
     def handle_batch_import(self, query):
         """POST /admin/import/firestore — استيراد الدفعات من فايربيز (idempotent)."""
         if not self._internal_ok():
@@ -6518,6 +7037,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if parts[2] == "requests":
                 self.handle_batch_request_delete(query, cohort_id, target)
+                return
+            if parts[2] == "messages":
+                message_id = int_or_none(target)
+                if not message_id:
+                    self._reject(400, "معرّف رسالة غير صالح")
+                    return
+                self.handle_batch_message_delete(query, cohort_id, message_id)
                 return
         if not path.startswith("/f/"):
             self._reject(404, "مسار مش موجود")

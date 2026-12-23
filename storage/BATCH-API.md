@@ -254,3 +254,91 @@ Authorization: Bearer <session | Firebase ID token>
 4. أي حدث بيوصل: طبّق التغيير من `payload` لو كفاية، وإلا اقرا الـendpoint المختص مرة واحدة.
 5. لو الـpoll رجع 403 (اتشلت من الدفعة أو اتحظرت) → اقفل الشاشة وارجع للقايمة.
 6. **مفيش دفع حقيقي**: أقصى تأخير = عمر الطلب المفتوح (٢٠ ثانية). لو الشاشة مفتوحة والنت واقف، آخر محاولة بترجع بعد timeout والتطبيق يعيد.
+
+
+---
+
+## ١٣) المرحلة ٤ — الشات على السيرفر (المنفّذ)
+
+الشات بقى على اللابتوب بالكامل: قراية وكتابة ورياكشنز وصور وتسجيلات وملفات. **Firestore مش في المسار** — العضوية بتتحقق من الداتابيز المحلية، والملفات أصلًا على السيرفر.
+
+### المسارات
+
+| المسار | بيرجّع |
+|---|---|
+| `GET /batch/<id>/messages?since_id=&before_id=&limit=` | `{ok, cohort, messages[], count, last_id, last_updated, has_more, me:{uid,role,canSend,canModerate,banned}}` |
+| `POST /batch/<id>/messages` | `{ok, id, duplicate, message}` |
+| `POST /batch/<id>/messages/<mid>/react` `{emoji}` | `{ok, messageId, reactions:{emoji:عدد}, myReaction, updatedAt}` |
+| `DELETE /batch/<id>/messages/<mid>` | `{ok, cohort, deleted}` — صاحب الرسالة أو مشرف |
+| `GET /batch/<id>/messages/poll?since_id=&since_updated=&wait=20` | `{ok, messages[], count, last_id, last_updated, initial, wait}` |
+
+### شكل الرسالة (نفس أسماء حقول `CloudCohortMessage`)
+
+```json
+{
+  "id": "42",
+  "cohortId": "cb1",
+  "senderUid": "uid-stu",
+  "senderName": "أحمد محمود",
+  "senderInitial": "أ",
+  "text": "السلام عليكم",
+  "replyToId": "41",
+  "replyToPreview": "معاينة الرسالة الأصلية",
+  "attachmentType": "NONE",
+  "attachmentName": null,
+  "attachmentPath": null,
+  "attachmentUrl": null,
+  "attachmentThumbUrl": null,
+  "attachmentSize": 0,
+  "attachmentMime": null,
+  "audioDurationSec": 0,
+  "reactions": {"❤": 2, "👍": 1},
+  "myReaction": "❤",
+  "createdAt": 1798035979962,
+  "updatedAt": 1798035979962,
+  "deleted": false,
+  "mine": true,
+  "canDelete": true
+}
+```
+
+### الفروق اللي الباني لازم يعرفها (مهمة)
+
+1. **`attachmentPreviewBase64` مابقتش موجودة.** مفيش base64 جوّه الرسالة خلاص: الملف نفسه على السيرفر، والتطبيق يستخدم `attachmentUrl` (رابط موقّع بينتهي) و`attachmentThumbUrl` للصورة المصغّرة. لو الحقل ناقص في الرد ده مقصود.
+2. **مفيش ضغط.** الصور والتسجيلات تترفع أصلية (`PUT /f/batches/<id>/...`) وبعدين تتبعت `attachmentPath` في الرسالة. مفيش `compressImageUriForFirestore` في المسار الجديد.
+3. **`createdAt`/`updatedAt` أرقام مللي ثانية** مش `Timestamp`. التطبيق يعمل `Timestamp(ms/1000, (ms%1000)*1_000_000)` لو محتاج النوع القديم.
+4. **الرياكشنز:** الرد بيرجّع الخريطة كاملة بعد التغيير. التطبيق **مايحسبش العدد بنفسه** ولا يبعت `currentReactions` — يبعت الإيموجي بس ويستبدل الخريطة باللي رجع. نفس الإيموجي تاني = إزالة (toggle).
+5. **المسح ناعم:** الرسالة الممسوحة تفضل في القايمة بـ`deleted:true` ونص فاضي، عشان اللي عنده نسخة قديمة يشوفها اتشالت بدل ما تفضل معلقة.
+6. **`id` نص لرقم متزايد.** الترتيب بالـid = ترتيب زمني.
+7. **حد النص ٥٠٠٠ حرف** (زي التطبيق).
+8. **`attachmentType`:** `NONE | IMAGE | AUDIO | FILE | LINK`. `LINK` بيتخزن كـ`FILE`.
+9. **`replyToPreview` بيتحسب على السيرفر** — التطبيق مايبعتش معاينة، بس `replyToId`.
+10. **`client_id`** إلزامي عمليًا: نفس الـid بيرجّع نفس الرسالة بـ`duplicate:true` بدل ما يعمل نسخة تانية لما الشبكة تقطع.
+
+### إزاي الشات يشتغل مع الـlong-poll
+
+```kotlin
+// أول مرة
+val page = get("/batch/$id/messages?limit=50")
+var sinceId = page.last_id
+var sinceUpdated = page.last_updated
+// بعد كده والشاشة مفتوحة (onStart → onStop)
+while (active) {
+    val r = get("/batch/$id/messages/poll?since_id=$sinceId&since_updated=$sinceUpdated&wait=20")
+    // upsert كل رسالة بـid (جديدة أو متغيّرة: رياكشن/مسح)
+    sinceId = r.last_id; sinceUpdated = r.last_updated
+}
+```
+الـpoll بيرجّع الرسايل **الجديدة** والرسايل **اللي اتغيّرت** (رياكشن أو مسح) في نفس الرد، فنداء واحد يكفي لكل حاجة بتحصل في الشات. `since_updated` متزايد دايمًا في نفس الدفعة، فمفيش تغيير بيتفوّت.
+
+### الرفع (صور/تسجيل/ملف)
+
+1. `PUT /f/batches/<id>/voice/<name>.m4a` بالبايتس (نفس الـendpoint الموجود، العضوية محلية).
+2. `POST /batch/<id>/messages` بـ`attachmentType:"AUDIO"` و`attachmentPath` اللي رجع من الرفع، و`audioDurationSec`.
+3. لو الرفع فشل، الرسالة تفضل في التطبيق «مش مترسلة» وتتعاد بنفس `client_id`.
+
+### العضوية بقت محلية
+
+- `/auth/session` بقى يتحقق من العضوية في **الداتابيز المحلية** الأول، وبيسأل Firestore بس عن الدفعات اللي السيرفر مايعرفهاش (فترة انتقالية).
+- رفع/تنزيل الملفات (`/f/batches/<id>/...`) بقى كذلك: لو الدفعة موجودة محليًا، القرار محلي. ده اللي بيخلي الشات يشتغل والفايربيز مقفولة.
+- **اختبارات:** ٢٥ فحص في `test_notify.py` (27a–27u2) — إرسال نص/صوت، منع غير العضو، منع المحظور، idempotency، ردود، رياكشن وإزالته، مسح ناعم، long-poll (بيستنى، بيجيب الجديد، بيجيب تغيير قديم)، عزل بين دفعتين، وجلسة بتشتغل وFirestore مقفول. **الإجمالي دلوقتي: ٤٨٤ فحص في ١١ ملف، كلهم خضر.**

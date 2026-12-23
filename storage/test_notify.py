@@ -965,6 +965,180 @@ def main():
         check("26u) الكورسور بيمنع التكرار", status == 200 and not body.get("events"),
               body.get("events"))
 
+        # ---------- 6ل) المرحلة ٤: شات الدفعة على السيرفر ----------
+        status, body = jcall("POST", "/batch/cb1/messages",
+                             {"text": "أول رسالة", "client_id": "chat-op-1",
+                              "senderName": "أحمد محمود"},
+                             token=None, bearer=stu_session)
+        first = body.get("message") or {}
+        chat_first_id = body.get("id")
+        check("27a) إرسال رسالة نصية = 200 بشكل CloudCohortMessage",
+              status == 200 and first.get("senderUid") == STUDENT
+              and first.get("text") == "أول رسالة"
+              and first.get("attachmentType") == "NONE"
+              and first.get("senderInitial") == "أ"
+              and (first.get("createdAt") or 0) > 0, (status, first))
+
+        status, body = jcall("POST", "/batch/cb1/messages",
+                             {"text": "أول رسالة", "client_id": "chat-op-1"},
+                             token=None, bearer=stu_session)
+        check("27b) نفس client_id مايعملش رسالة تانية",
+              status == 200 and body.get("duplicate") is True
+              and body.get("id") == chat_first_id, (status, body.get("id")))
+
+        status, body = jcall("POST", "/batch/cb1/messages", {"text": "   "},
+                             token=None, bearer=stu_session)
+        check("27c) رسالة فاضية = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/cb1/messages", {"text": "هاي"},
+                             token=None, bearer=other_session)
+        check("27d) غير العضو مايبعتش = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch/cb1/messages", token=None, bearer=stu_session)
+        ids = [item["id"] for item in body.get("messages") or []]
+        check("27e) قراية الرسايل + me.canSend",
+              status == 200 and chat_first_id in ids
+              and (body.get("me") or {}).get("canSend") is True, (status, ids))
+
+        status, body = jcall("PUT", "/f/batches/cb1/voice/v1.m4a", raw=b"v" * 128,
+                             token=None, bearer=stu_session)
+        check("27f1) رفع تسجيل صوتي على السيرفر", status == 200, (status, body))
+
+        status, body = jcall("POST", "/batch/cb1/messages",
+                             {"attachmentType": "AUDIO",
+                              "attachmentPath": "batches/cb1/voice/v1.m4a",
+                              "attachmentName": "تسجيل صوتي",
+                              "attachmentMime": "audio/mp4",
+                              "audioDurationSec": 7, "client_id": "chat-op-voice"},
+                             token=None, bearer=stu_session)
+        voice = body.get("message") or {}
+        check("27f2) رسالة صوتية: النوع والمدة والحجم والرابط",
+              status == 200 and voice.get("attachmentType") == "AUDIO"
+              and voice.get("audioDurationSec") == 7
+              and voice.get("attachmentSize") == 128
+              and bool(voice.get("attachmentUrl"))
+              and voice.get("attachmentName") == "تسجيل صوتي", (status, voice))
+
+        status, body = jcall("POST", "/batch/cb1/messages",
+                             {"attachmentType": "IMAGE",
+                              "attachmentPath": "batches/cb2/x.jpg"},
+                             token=None, bearer=stu_session)
+        check("27g) مرفق من دفعة تانية = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/cb1/messages",
+                             {"attachmentType": "FILE",
+                              "attachmentPath": "batches/cb1/file/missing.pdf"},
+                             token=None, bearer=stu_session)
+        check("27h) مرفق مش مرفوع = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/cb1/messages",
+                             {"text": "رد على الأولى", "replyToId": chat_first_id,
+                              "client_id": "chat-op-reply"},
+                             token=None, bearer=sup_session)
+        reply = body.get("message") or {}
+        check("27i) الرد بيرجّع معاينة الرسالة الأصلية",
+              status == 200 and reply.get("replyToId") == chat_first_id
+              and reply.get("replyToPreview") == "أول رسالة", (status, reply))
+
+        status, body = jcall("POST", "/batch/cb1/messages/" + chat_first_id + "/react",
+                             {"emoji": "👍"}, token=None, bearer=stu_session)
+        check("27j) رياكشن = عدد ١ وmyReaction",
+              status == 200 and body.get("reactions") == {"👍": 1}
+              and body.get("myReaction") == "👍", (status, body))
+
+        status, body = jcall("POST", "/batch/cb1/messages/" + chat_first_id + "/react",
+                             {"emoji": "👍"}, token=None, bearer=stu_session)
+        check("27k) نفس الإيموجي تاني = إزالة",
+              status == 200 and body.get("reactions") == {}
+              and body.get("myReaction") == "", (status, body))
+
+        status, body = jcall("POST", "/batch/cb1/messages/" + chat_first_id + "/react",
+                             {"emoji": "❤"}, token=None, bearer=sup_session)
+        status2, body2 = jcall("GET", "/batch/cb1/messages", token=None, bearer=stu_session)
+        mine = [m for m in body2.get("messages") or [] if m["id"] == chat_first_id]
+        check("27l) رياكشن المشرف بيبان للطالب",
+              status == 200 and mine and mine[0]["reactions"] == {"❤": 1},
+              (status, mine[0]["reactions"] if mine else None))
+
+        status, body = jcall("DELETE", "/batch/cb1/messages/" + str(reply.get("id")),
+                             token=None, bearer=stu_session)
+        check("27m) الطالب مايمسحش رسالة غيره = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("DELETE", "/batch/cb1/messages/" + chat_first_id,
+                             token=None, bearer=stu_session)
+        check("27n) صاحب الرسالة يمسحها (مسح ناعم)", status == 200, (status, body))
+
+        status, body = jcall("GET", "/batch/cb1/messages", token=None, bearer=stu_session)
+        gone = [m for m in body.get("messages") or [] if m["id"] == chat_first_id]
+        check("27n2) الرسالة الممسوحة بتفضل في القايمة بنص فاضي",
+              gone and gone[0]["deleted"] is True and gone[0]["text"] == "",
+              gone[0] if gone else None)
+
+        started = time.time()
+        status, body = jcall("GET", "/batch/cb1/messages/poll?since_id=%s&since_updated=%s&wait=1"
+                             % (body.get("last_id"), body.get("last_updated")),
+                             token=None, bearer=stu_session)
+        elapsed = time.time() - started
+        check("27o) long-poll بيستنى ومايرجعش حاجة لو مفيش جديد",
+              status == 200 and not body.get("messages") and elapsed >= 0.9,
+              (status, round(elapsed, 2)))
+
+        last_id = body.get("last_id")
+        last_updated = body.get("last_updated")
+        jcall("POST", "/batch/cb1/messages", {"text": "رسالة جديدة", "client_id": "chat-op-new"},
+              token=None, bearer=sup_session)
+        status, body = jcall("GET", "/batch/cb1/messages/poll?since_id=%s&since_updated=%s&wait=5"
+                             % (last_id, last_updated), token=None, bearer=stu_session)
+        texts = [m.get("text") for m in body.get("messages") or []]
+        check("27p) long-poll بيرجّع الرسالة الجديدة فورًا",
+              status == 200 and "رسالة جديدة" in texts, (status, texts))
+
+        old_id = reply.get("id")
+        jcall("POST", "/batch/cb1/messages/" + str(old_id) + "/react", {"emoji": "😀"},
+              token=None, bearer=stu_session)
+        status, body = jcall("GET", "/batch/cb1/messages/poll?since_id=%s&since_updated=%s&wait=5"
+                             % (body.get("last_id"), body.get("last_updated")),
+                             token=None, bearer=sup_session)
+        changed = [m for m in body.get("messages") or [] if m["id"] == str(old_id)]
+        check("27q) poll بيجيب الرياكشن على رسالة قديمة",
+              status == 200 and changed and changed[0]["reactions"] == {"😀": 1},
+              (status, changed[0]["reactions"] if changed else None))
+
+        status, body = jcall("GET", "/batch/cb1/messages/poll?wait=0", token=None, bearer=stu_session)
+        check("27r) أول poll من غير كورسور = آخر ٥٠ رسالة + initial",
+              status == 200 and body.get("initial") is True and body.get("count") >= 2,
+              (status, body.get("count")))
+
+        jcall("POST", "/admin/bans?uid=" + STUDENT, {"reason": "اختبار شات"}, internal=internal)
+        status, body = jcall("POST", "/batch/cb1/messages", {"text": "وأنا محظور"},
+                             token=None, bearer=stu_session)
+        check("27s) المحظور مايبعتش في الشات = 403", status == 403, (status, body.get("error")))
+        jcall("DELETE", "/admin/bans?uid=" + STUDENT, internal=internal)
+
+        status, body = jcall("GET", "/batch/cb2/messages", token=None, bearer=sup_session)
+        check("27t1) عضو cb1 مايقراش شات cb2 = 403", status == 403, (status, body.get("error")))
+        status, body = jcall("GET", "/batch/cb2/messages", token=None, bearer=other_session)
+        other_ids = [m["id"] for m in body.get("messages") or []]
+        check("27t2) صاحب cb2 بيقرا شاتها ومش شايف رسايل cb1",
+              status == 200 and not other_ids, (status, other_ids))
+
+        # جلسة جديدة من غير Firestore خالص: العضوية من الداتابيز المحلية
+        saved_docs = {key: DOCS.pop(key) for key in list(DOCS) if key.startswith("cohorts/cb1")}
+        try:
+            status, body = jcall("POST", "/auth/session", {"cohorts": ["cb1", "cb-ghost"]},
+                                 token=None, bearer=make_id_token(STUDENT))
+            cohorts = body.get("cohorts") or []
+            check("27u) /auth/session بيعتمد على العضوية المحلية (Firestore مقفول لـcb1)",
+                  status == 200 and "cb1" in cohorts and "cb-ghost" not in cohorts,
+                  (status, cohorts))
+
+            status, body = jcall("PUT", "/f/batches/cb1/voice/v2.m4a", raw=b"w" * 32,
+                                 token=None, bearer=body.get("session"))
+            check("27u2) الجلسة دي بترفع ملف في الدفعة (من غير Firestore)",
+                  status == 200, (status, body))
+        finally:
+            DOCS.update(saved_docs)
+
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
         check("25) التوكن المشترك يقدر يستخدم /notify للاختبار", status == 200, (status, body.get("error")))
