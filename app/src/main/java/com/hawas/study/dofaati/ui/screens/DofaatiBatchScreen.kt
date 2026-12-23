@@ -58,7 +58,7 @@ import com.hawas.study.dofaati.DofaatiViewModel
 import com.hawas.study.dofaati.models.DofaatiBatch
 import com.hawas.study.dofaati.models.DofaatiRoute
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
-import com.hawas.study.dofaati.ui.theme.ReadexProFontFamily
+import com.example.ui.theme.ReadexProFontFamily
 
 /**
  * صفحة الدفعة (المرحلة ١): الهيدر + كارت الشات + التابات الأربعة.
