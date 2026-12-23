@@ -766,6 +766,14 @@ class DofaatiBatchesCloudRepository(
                 "requestedAt" to FieldValue.serverTimestamp()
             )
             if (note.isNotBlank()) payload["note"] = note.trim().take(200)
+            // set() على مستند موجود = update، وقواعد التحديث للمشرف بس —
+            // فبنمسح الطلب القديم الأول عشان الكتابة تبقى create ويشتغل إعادة الانضمام بعد المغادرة.
+            runCatching {
+                fs.collection("cohorts").document(batchId)
+                    .collection("requests").document(uid)
+                    .delete()
+                    .await()
+            }
             fs.collection("cohorts").document(batchId)
                 .collection("requests").document(uid)
                 .set(payload)

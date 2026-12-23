@@ -309,6 +309,62 @@ private fun SignedInCloudCohortChatContent(
     var pendingFileBase64 by remember { mutableStateOf<String?>(null) }
     var pendingRawAttachment by remember { mutableStateOf<PickedUriMeta?>(null) }
     var pendingRawAttachmentType by remember { mutableStateOf<String?>(null) } // "IMAGE" or "FILE"
+    var imageEditSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var imageEditOriginal by remember { mutableStateOf<PickedUriMeta?>(null) }
+    val editSourceBitmap = imageEditSource
+    if (editSourceBitmap != null) {
+        DofaatiImageEditSheet(
+            source = editSourceBitmap,
+            onCancel = { imageEditSource = null },
+            onConfirm = { edited, keepOriginal ->
+                imageEditSource = null
+                val originalMeta = imageEditOriginal
+                scope.launch {
+                    val editedMeta = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val dir = File(context.cacheDir, "edited_images").apply { mkdirs() }
+                            val file = File(dir, "edited_" + System.currentTimeMillis() + ".png")
+                            java.io.FileOutputStream(file).use { out ->
+                                edited.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                            }
+                            inspectPickedUri(context, Uri.fromFile(file), "image/png", "png")
+                        }.getOrNull()
+                    }
+                    if (editedMeta == null) {
+                        Toast.makeText(context, "تعذر تجهيز الصورة المعدّلة", Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                    if (isServerStorageActive) {
+                        if (keepOriginal && originalMeta != null) {
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    storageClient.uploadUri(
+                                        context = context,
+                                        uri = originalMeta.uri,
+                                        contentType = originalMeta.mimeType,
+                                        pathHint = ServerStorageClient.suggestPath(activeCohortId, "orig", originalMeta.extension)
+                                    ) { _, _ -> }
+                                }
+                            }
+                        }
+                        pendingImageBase64 = null
+                        pendingFileBase64 = null
+                        pendingFileUrl = null
+                        pendingRawAttachment = editedMeta
+                        pendingRawAttachmentType = "IMAGE"
+                        pendingFileTitle = editedMeta.displayName
+                    } else {
+                        pendingImageBase64 = DofaatiCohortFirestoreRepository
+                            .compressImageUriForFirestore(context, editedMeta.uri)
+                        pendingRawAttachment = null
+                        pendingRawAttachmentType = null
+                        pendingFileTitle = editedMeta.displayName
+                    }
+                    Toast.makeText(context, "الصورة المعدّلة جاهزة للإرسال ✨", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+    }
     var uploadProgressFraction by remember { mutableFloatStateOf(0f) }
     var isUploadingToServer by remember { mutableStateOf(false) }
 
@@ -769,10 +825,22 @@ private fun SignedInCloudCohortChatContent(
                             pendingImageBase64 = null
                             pendingFileBase64 = null
                             pendingFileUrl = null
-                            pendingRawAttachment = meta
-                            pendingRawAttachmentType = "IMAGE"
-                            pendingFileTitle = meta.displayName
-                            Toast.makeText(context, "تم تجهيز الصورة بجودتها الأصلية 📸", Toast.LENGTH_SHORT).show()
+                            val editBitmap = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    context.contentResolver.openInputStream(meta.uri)?.use { stream ->
+                                        android.graphics.BitmapFactory.decodeStream(stream)
+                                    }
+                                }.getOrNull()
+                            }
+                            if (editBitmap != null) {
+                                imageEditOriginal = meta
+                                imageEditSource = editBitmap
+                            } else {
+                                pendingRawAttachment = meta
+                                pendingRawAttachmentType = "IMAGE"
+                                pendingFileTitle = meta.displayName
+                                Toast.makeText(context, "تم تجهيز الصورة بجودتها الأصلية 📸", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 } else {
