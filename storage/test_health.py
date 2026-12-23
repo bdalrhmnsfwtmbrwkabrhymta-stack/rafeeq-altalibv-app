@@ -76,6 +76,10 @@ def main():
               "٦٠" in str(speed.get("relayed_calls_assumption", "")), speed.get("relayed_calls_assumption"))
         check("8) /health لسه من غير توكن", get("/health")[0] == 200)
         check("9) باقي المسارات لسه مقفولة", get("/list")[0] == 401)
+        check("9b) /health بيعلن الإشعارات والعزل من غير أي سر",
+              "notify" in (payload.get("features") or [])
+              and isinstance(payload.get("notify"), dict)
+              and "private_key" not in json.dumps(payload), payload.get("features"))
 
         # ١٠) STUN افتراضي حتى لو config.json مفيهوش ice_stun
         request = urllib.request.Request(BASE + "/call/ice", headers={"X-Token": TOKEN})

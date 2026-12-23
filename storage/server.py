@@ -2204,7 +2204,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, query = self._split()
         if path == "/health":
-            payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1)}
+            payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
+                       # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
+                       "features": ["files", "chat", "calls", "study", "sessions", "notify"],
+                       "notify": {"ready": fcm_ready(),
+                                  "watch": bool(current_config().get("notify_watch", True))}}
             speed = last_speedtest()
             if speed:
                 payload["speedtest"] = {
