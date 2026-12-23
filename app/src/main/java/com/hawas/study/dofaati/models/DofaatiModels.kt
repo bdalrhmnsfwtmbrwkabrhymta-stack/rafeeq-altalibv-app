@@ -87,7 +87,9 @@ data class DofaatiBatch(
     val uploadPermission: UploadPermissionMode = UploadPermissionMode.ADMIN_ONLY,
     val requireApproval: Boolean = true,
     val pinnedNotice: String = "",
-    val isAdmin: Boolean = false
+    val isAdmin: Boolean = false,
+    /** آخر نشاط على الدفعة (من updatedAt على السيرفر) — 0 يعني مش معروف. */
+    val lastActivityAt: Long = 0L
 )
 
 data class DofaatiSubject(
@@ -193,6 +195,7 @@ data class DofaatiScheduleEvent(
 
 enum class DofaatiRoute(val isFullScreen: Boolean) {
     HUB(false),
+    BATCH(false),
     CREATE_BATCH(true),
     CHAT_AND_ADMIN(true),
     SUBJECT_DETAILS(false),
