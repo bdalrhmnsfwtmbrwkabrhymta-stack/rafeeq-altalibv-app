@@ -14,11 +14,13 @@
 التوكن:  ~/rafiq-server/token  (لو مش موجود بيتولّد 32 حرف hex ويتطبع مرة واحدة)
 اللوج:   ~/rafiq-server/server.log
 
-مسارات الملفات:
+مسارات الملفات (معزولة لكل دفعة):
+    POST   /auth/session    Firebase ID token → {session,expires_in,cohorts} — جلسة ١٥ دقيقة مربوطة بالـuid
+    POST   /f/sign          {path,ttl?} → {url,expires_in} — رابط موقّع بينتهي بدل التوكن في الـURL
     PUT    /f/<path>        رفع (body خام)  → {"ok":true,"path":...,"size":...,"sha256":...}
-    GET    /f/<path>        تنزيل (streaming + Content-Disposition)
+    GET    /f/<path>        تنزيل (streaming) — إما Authorization أو ?sig=&exp=
     DELETE /f/<path>        حذف
-    GET    /list?prefix=    قايمة [{path,size,mtime}]
+    GET    /list?prefix=    قايمة [{path,size,mtime}] — بس اللي الطالب مسموح له بيه
     GET    /health          {"ok":true,"uptime":...,"speedtest":{...}} — أرقام آخر قياس سرعة
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
@@ -50,7 +52,17 @@
     الإعدادات في ~/rafiq-server/config.json وبتتقرا من غير restart:
         auth_mode: shared | firebase | both
         firebase_project_id / firestore_database_id
-        membership_check: يتأكد من عضوية الدفعة في Firestore
+        membership_check: يتأكد من عضوية الدفعة في Firestore (الشات)
+        file_scope: cohort (افتراضي) | open — عزل الملفات لكل دفعة
+        file_membership: true — يتحقق من العضوية في Firestore قبل أي ملف (مستقل عن membership_check)
+        session_ttl: 900 — عمر الجلسة القصيرة بالثواني
+        signed_url_ttl: 600 / signed_url_max_ttl: 3600 — عمر الرابط الموقّع
+
+    العزل (file_scope=cohort):
+        batches/<id>/… و groups/<id>/… → لازم عضوية متحققة في <id> (وإلا 403)
+        users/<uid>/…                 → صاحب التوكن بس
+        أي مسار تاني                  → التوكن المشترك بس (السيرفر)
+        X-Token المشترك بيفضل على كل المسارات — للتجربة والـCI (فترة انتقالية)
 
 النسخ الاحتياطي والقياس:
     python3 server.py --backup      → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
@@ -121,6 +133,10 @@ RESERVED_FILES = {
     posixpath.basename(CHAT_DB) + "-wal",
     posixpath.basename(CHAT_DB) + "-shm",
 }
+
+# سياق التوقيع للطلب الحالي: كل thread بيخدم طلب واحد، فده آمن من غير أقفال.
+# لما الطالب داخل بـFirebase/جلسة، file_url بيرجع رابط موقّع بدل ما يبعت توكن في الـURL.
+_SIGN_CTX = threading.local()
 
 STARTED_AT = time.time()
 
@@ -211,8 +227,14 @@ DEFAULT_CONFIG = {
     "firebase_project_id": "gen-lang-client-0819404609",
     "firebase_project_number": "538453565193",
     "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
-    "membership_check": False,          # يتأكد من Firestore إن العضو في الدفعة
+    "membership_check": False,          # يتأكد من Firestore إن العضو في الدفعة (الشات)
     "membership_cache_seconds": 60,
+    "file_scope": "cohort",              # cohort | open — عزل الملفات لكل دفعة
+    "file_membership": True,             # تحقق العضوية في Firestore قبل أي ملف
+    "session_ttl": 900,                  # عمر الجلسة القصيرة (ثانية) — ١٥ دقيقة
+    "signed_url_ttl": 600,               # عمر الرابط الموقّع (ثانية) — ١٠ دقايق
+    "signed_url_max_ttl": 3600,          # أقصى عمر مسموح لطلب رابط
+    "session_secret": "",                # لو فاضي بيتولّد في ~/rafiq-server/session.secret
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
     "turn_url": "",                      # مثال: turn:relay.metered.ca:80
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
@@ -462,11 +484,16 @@ def firestore_get(id_token, path):
         return 0, None
 
 
-def is_batch_member(id_token, uid, room):
-    """عضو في الدفعة؟ بيقرا من Firestore: cohorts/{room}/members/{uid} أو groups/{room}.memberUids."""
+def is_batch_member(id_token, uid, room, enforce=False):
+    """عضو في الدفعة؟ بيقرا من Firestore: cohorts/{room}/members/{uid} أو groups/{room}.memberUids.
+
+    enforce=True → التحقق إجباري (الملفات) ومش متأثر بمفتاح الشات membership_check.
+    """
     config = current_config()
-    if not config.get("membership_check"):
+    if not enforce and not config.get("membership_check"):
         return True
+    if not id_token or not uid or not room:
+        return False
     key = uid + "|" + room
     cached = member_cache_get(key)
     if cached is not None:
@@ -493,6 +520,168 @@ def is_batch_member(id_token, uid, room):
         return False
     member_cache_put(key, False, 10)
     return False
+
+
+# ---------------- جلسات قصيرة العمر + روابط موقّعة + عزل المسارات ----------------
+SESSION_SECRET_FILE = os.environ.get("RAFIQ_SESSION_SECRET_FILE") or os.path.join(BASE_DIR, "session.secret")
+_SESSION = {"secret": None}
+
+
+def session_secret():
+    """سر توقيع الجلسات والروابط — مش بيطلع في أي رد ولا بيوصل للتطبيق."""
+    if _SESSION["secret"]:
+        return _SESSION["secret"]
+    from_config = str(current_config().get("session_secret") or "").strip()
+    if from_config:
+        _SESSION["secret"] = from_config.encode("utf-8")
+        return _SESSION["secret"]
+    try:
+        with open(SESSION_SECRET_FILE, "r", encoding="utf-8") as handle:
+            stored = handle.read().strip()
+        if stored:
+            _SESSION["secret"] = stored.encode("utf-8")
+            return _SESSION["secret"]
+    except OSError:
+        pass
+    generated = os.urandom(32).hex()
+    try:
+        fd = os.open(SESSION_SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(generated + "\n")
+    except OSError as error:
+        LOG.warning("كتابة سر الجلسات فشلت: %s", error)
+    _SESSION["secret"] = generated.encode("utf-8")
+    return _SESSION["secret"]
+
+
+def _b64url_encode(data):
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
+
+def session_ttl():
+    try:
+        value = int(current_config().get("session_ttl") or 900)
+    except (TypeError, ValueError):
+        value = 900
+    return max(60, min(value, 3600))
+
+
+def signed_ttl():
+    try:
+        value = int(current_config().get("signed_url_ttl") or 600)
+    except (TypeError, ValueError):
+        value = 600
+    return max(30, min(value, 3600))
+
+
+def signed_max_ttl():
+    try:
+        value = int(current_config().get("signed_url_max_ttl") or 3600)
+    except (TypeError, ValueError):
+        value = 3600
+    return max(signed_ttl(), min(value, 86400))
+
+
+def file_membership_on():
+    """هل نتحقق من عضوية الدفعة قبل أي ملف؟ (افتراضي: آه)"""
+    return bool(current_config().get("file_membership", True))
+
+
+def file_scope_mode():
+    return str(current_config().get("file_scope") or "cohort").lower()
+
+
+def session_token(uid, cohorts, ttl):
+    """جلسة موقّعة: s1.<base64(uid|exp|cohorts)>.<hmac> — مربوطة بالـuid وبالدفعات المتحققة."""
+    expires = int(time.time()) + int(ttl)
+    payload = "|".join(["v1", uid, str(expires), ",".join(sorted(cohorts))])
+    signature = hmac.new(session_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return "s1." + _b64url_encode(payload.encode("utf-8")) + "." + signature
+
+
+def verify_session(token):
+    """(info, خطأ) — info = {uid, exp, cohorts}."""
+    if not isinstance(token, str) or not token.startswith("s1."):
+        return None, "مش جلسة"
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None, "جلسة تالفة"
+    try:
+        payload = b64url_decode(parts[1]).decode("utf-8")
+    except Exception:  # noqa: BLE001
+        return None, "جلسة تالفة"
+    bits = payload.split("|")
+    if len(bits) != 4 or bits[0] != "v1":
+        return None, "جلسة تالفة"
+    expected = hmac.new(session_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, parts[2]):
+        return None, "توقيع الجلسة غلط"
+    try:
+        expires = int(bits[2])
+    except (TypeError, ValueError):
+        return None, "جلسة تالفة"
+    if expires <= int(time.time()):
+        return None, "الجلسة انتهت — اعمل /auth/session من جديد"
+    uid = bits[1]
+    if not uid or len(uid) > 128:
+        return None, "جلسة تالفة"
+    cohorts = [item for item in bits[3].split(",") if item]
+    return {"uid": uid, "exp": expires, "cohorts": cohorts}, None
+
+
+def file_sig(path, uid, expires):
+    """توقيع الرابط — مربوط بالمسار وصاحبه ووقت الانتهاء، فأي تغيير فيهم يلغيه."""
+    message = "f1|%s|%s|%d" % (path, uid or "", int(expires))
+    return hmac.new(session_secret(), message.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def verify_file_sig(path, uid, sig, expires):
+    """(ok, خطأ) — الرابط الموقّع صالح؟"""
+    if not sig or not expires:
+        return False, "مفيش توقيع"
+    try:
+        expires_at = int(expires)
+    except (TypeError, ValueError):
+        return False, "توقيع تالف"
+    if expires_at <= int(time.time()):
+        return False, "الرابط انتهى — اطلب رابط جديد"
+    expected = file_sig(path, uid, expires_at)
+    if not hmac.compare_digest(expected, str(sig)):
+        return False, "توقيع الرابط غلط"
+    return True, ""
+
+
+def path_scope(relative):
+    """(نوع, معرّف) — batches/<id>/… أو groups/<id>/… أو users/<uid>/… أو (None, None)."""
+    parts = relative.split("/")
+    if len(parts) >= 2 and parts[0] in ("batches", "groups", "users"):
+        return parts[0], parts[1]
+    return None, None
+
+
+def file_access(caller, relative):
+    """(مسموح, سبب) — هل صاحب الطلب يقدر يوصل للمسار ده؟
+
+    caller = {kind: shared|session|firebase, uid, cohorts, id_token}
+    """
+    if caller.get("kind") == "shared":
+        return True, ""
+    if file_scope_mode() == "open":
+        return True, ""
+    uid = caller.get("uid") or ""
+    head, ident = path_scope(relative)
+    if head in ("batches", "groups"):
+        if ident in (caller.get("cohorts") or []):
+            return True, ""
+        if file_membership_on() and caller.get("id_token"):
+            if is_batch_member(caller["id_token"], uid, ident, enforce=True):
+                return True, ""
+        return False, "مش عضو في %s" % ident
+    if head == "users":
+        if ident and ident == uid:
+            return True, ""
+        return False, "المسار ده مش بتاعك"
+    return False, "المسار ده للسيرفر بس (التوكن المشترك)"
 
 
 # ---------------- الربط بتليجرام وجدول المذاكرة ----------------
@@ -1041,7 +1230,17 @@ KIND_LABEL = {"voice": "رسالة صوتية", "image": "صورة", "file": "م
 
 
 def file_url(path):
-    return ("/f/" + urllib.parse.quote(path, safe="/")) if path else None
+    """رابط الملف. لو الطالب داخل بـFirebase/جلسة، بيرجع رابط موقّع بينتهي (مفيش توكن في الـURL)."""
+    if not path:
+        return None
+    base = "/f/" + urllib.parse.quote(path, safe="/")
+    signer = getattr(_SIGN_CTX, "signer", None)
+    if not signer:
+        return base
+    expires = int(time.time()) + int(signer.get("ttl") or signed_ttl())
+    uid = signer.get("uid") or ""
+    signature = file_sig(path, uid, expires)
+    return "%s?sig=%s&exp=%d&u=%s" % (base, signature, expires, urllib.parse.quote(uid, safe=""))
 
 
 def float_or_zero(value):
@@ -1268,31 +1467,68 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlsplit(self.path)
         return parsed.path, urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
 
-    def _auth(self, query):
-        """(uid, id_token) — توكن مشترك بيرجّع uid=None. بيرفض بنفسه لو فشل."""
-        header = self.headers.get("Authorization", "")
+    def _reset_auth(self):
         self.uid = None
         self.id_token = None
         self.claims = None
         self.shared_token = False
+        self.session = None
+        self.auth_kind = None
+        _SIGN_CTX.signer = None
+
+    def _auth(self, query):
+        """بيرفض بنفسه لو فشل. بيعيّن uid / id_token / session / auth_kind."""
+        header = self.headers.get("Authorization", "")
+        self._reset_auth()
         if header.lower().startswith("bearer "):
-            info, error = verify_firebase_token(header[7:].strip())
+            raw = header[7:].strip()
+            if raw.startswith("s1."):
+                info, error = verify_session(raw)
+                if error:
+                    self._reject(401, "جلسة مرفوضة: " + error)
+                    return False
+                self.uid = info["uid"]
+                self.session = info
+                self.auth_kind = "session"
+                _SIGN_CTX.signer = {"uid": self.uid, "ttl": signed_ttl()}
+                return True
+            info, error = verify_firebase_token(raw)
             if error:
                 self._reject(401, "توكن Firebase مرفوض: " + error)
                 return False
             self.uid = info["uid"]
             self.claims = info["claims"]
-            self.id_token = header[7:].strip()
+            self.id_token = raw
+            self.auth_kind = "firebase"
+            _SIGN_CTX.signer = {"uid": self.uid, "ttl": signed_ttl()}
             return True
         if (current_config().get("auth_mode") or "shared").lower() == "firebase":
-            self._reject(401, "لازم Firebase ID token (Authorization: Bearer)")
+            self._reject(401, "لازم Firebase ID token أو جلسة (Authorization: Bearer)")
             return False
         supplied = self.headers.get("X-Token") or (query.get("token", [""])[0] if query else "")
         if not supplied or not hmac.compare_digest(supplied, TOKEN):
             self._reject(401, "توكن غلط أو ناقص")
             return False
         self.shared_token = True
+        self.auth_kind = "shared"
         return True
+
+    def _caller(self):
+        return {
+            "kind": self.auth_kind or ("shared" if self.shared_token else "firebase"),
+            "uid": self.uid,
+            "cohorts": (self.session or {}).get("cohorts") or [],
+            "id_token": self.id_token,
+        }
+
+    def _allow_file(self, relative):
+        """عزل الملفات: كل طالب في دفعته بس."""
+        allowed, reason = file_access(self._caller(), relative)
+        if allowed:
+            return True
+        LOG.info("رفض ملف %s لـ%s: %s", relative, self.uid, reason)
+        self._reject(403, reason, extra={"path": relative})
+        return False
 
     def _allow_room(self, room):
         """بيتأكد إن المستخدم المسجل عضو في الدفعة (لو المصادقة مفعّلة)."""
@@ -1393,17 +1629,35 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.handle_study_get(query)
             return
+        if path.startswith("/f/") and query.get("sig") and query.get("exp"):
+            # رابط موقّع: التوقيع نفسه هو الإذن، مفيش هيدر ولا توكن في الـURL
+            self._reset_auth()
+            self.handle_download(path[3:], query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
         if path == "/whoami":
-            human_json(self, {
+            session = self.session or {}
+            wanted = (query.get("path", [""])[0] or "").strip().lstrip("/")
+            payload = {
                 "ok": True,
-                "auth": "firebase" if self.uid else "shared",
+                "auth": self.auth_kind,
                 "uid": self.uid,
                 "aud": self.claims.get("aud") if self.claims else None,
                 "exp": self.claims.get("exp") if self.claims else None,
-            })
+                "session_exp": session.get("exp"),
+                "cohorts": session.get("cohorts") or [],
+                "file_scope": file_scope_mode(),
+                "file_membership": file_membership_on(),
+            }
+            if wanted:
+                relative = safe_rel_path(wanted)
+                allowed, reason = file_access(self._caller(), relative or "")
+                payload["path"] = relative
+                payload["allowed"] = bool(relative) and allowed
+                payload["reason"] = reason
+            human_json(self, payload)
             return
         if path == "/list":
             self.handle_list(query)
@@ -1452,6 +1706,8 @@ class Handler(BaseHTTPRequestHandler):
                     if name in RESERVED_FILES:
                         continue
                     if prefix and not relative.startswith(prefix):
+                        continue
+                    if not file_access(self._caller(), relative)[0]:
                         continue
                     try:
                         stat = os.stat(absolute)
@@ -1599,13 +1855,24 @@ class Handler(BaseHTTPRequestHandler):
                      if is_batch_member(self.id_token, self.uid, item["room"])]
         human_json(self, {"ok": True, "sender": sender, "rooms": rooms})
 
-    def handle_download(self, raw):
+    def handle_download(self, raw, query=None):
         relative = safe_rel_path(raw)
         if relative is None:
             self._reject(400, "مسار مرفوض")
             return
         if posixpath.basename(relative) in RESERVED_FILES:
             self._reject(400, "مسار محجوز")
+            return
+        query = query or {}
+        sig = (query.get("sig", [""])[0] or "").strip()
+        exp = (query.get("exp", [""])[0] or "").strip()
+        if sig or exp:
+            owner = (query.get("u", [""])[0] or "").strip()
+            ok, error = verify_file_sig(relative, owner, sig, exp)
+            if not ok:
+                self._reject(403, error)
+                return
+        elif not self._allow_file(relative):
             return
         absolute = os.path.join(DATA_DIR, relative)
         if not os.path.isfile(absolute):
@@ -1646,6 +1913,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
+        if path == "/auth/session":
+            self.handle_auth_session(query)
+            return
+        if path == "/f/sign":
+            self.handle_file_sign(query)
+            return
         if path == "/msg":
             self.handle_msg(query)
             return
@@ -1674,6 +1947,91 @@ class Handler(BaseHTTPRequestHandler):
             self.handle_call_signal(query)
             return
         self._reject(404, "مسار مش موجود")
+
+    def handle_auth_session(self, query):
+        """POST /auth/session — Firebase ID token → جلسة قصيرة مربوطة بالـuid + الدفعات المتحققة.
+
+        التطبيق بيبعت الدفعات اللي هو عضو فيها في body {"cohorts": [...]}،
+        والسيرفر بيتحقق من كل واحدة في Firestore وبيحط المتحقق بس جوّه الجلسة.
+        """
+        if not self.id_token or not self.uid:
+            self._reject(401, "لازم Firebase ID token (مش جلسة ولا توكن مشترك)")
+            return
+        data, error = self._read_json()
+        if error == "الطلب فاضي":
+            data = {}
+        elif error:
+            self._reject(400, error)
+            return
+        declared = data.get("cohorts") or []
+        if not isinstance(declared, list):
+            self._reject(400, "cohorts لازم قايمة")
+            return
+        declared = [str(item).strip() for item in declared][:50]
+        declared = [item for item in declared if ID_RE.match(item)]
+        ttl = session_ttl()
+        verified = []
+        if file_membership_on():
+            for ident in declared:
+                if is_batch_member(self.id_token, self.uid, ident, enforce=True):
+                    verified.append(ident)
+        else:
+            verified = list(declared)
+        token = session_token(self.uid, verified, ttl)
+        LOG.info("جلسة %s — %d دفعة متحققة من %d", self.uid, len(verified), len(declared))
+        human_json(self, {
+            "ok": True,
+            "session": token,
+            "uid": self.uid,
+            "expires_in": ttl,
+            "expires_at": int(time.time()) + ttl,
+            "cohorts": verified,
+            "rejected_cohorts": [item for item in declared if item not in verified],
+            "file_scope": file_scope_mode(),
+            "signed_url_ttl": signed_ttl(),
+        })
+
+    def handle_file_sign(self, query):
+        """POST /f/sign — رابط موقّع بينتهي بدل ما التوكن يتحط في الـURL."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        raw = str(data.get("path") or query.get("path", [""])[0] or "").strip()
+        if raw.startswith("/f/"):
+            raw = raw[3:]
+        relative = safe_rel_path(raw.lstrip("/"))
+        if relative is None:
+            self._reject(400, "مسار مرفوض")
+            return
+        if posixpath.basename(relative) in RESERVED_FILES:
+            self._reject(400, "مسار محجوز")
+            return
+        if not self._allow_file(relative):
+            return
+        try:
+            ttl = int(data.get("ttl") or query.get("ttl", ["0"])[0] or 0)
+        except (TypeError, ValueError):
+            ttl = 0
+        if ttl <= 0:
+            ttl = signed_ttl()
+        ttl = max(30, min(ttl, signed_max_ttl()))
+        expires = int(time.time()) + ttl
+        uid = self.uid or ""
+        signature = file_sig(relative, uid, expires)
+        path_url = "/f/%s?sig=%s&exp=%d&u=%s" % (
+            urllib.parse.quote(relative, safe="/"), signature, expires,
+            urllib.parse.quote(uid, safe=""))
+        public = str(current_config().get("public_url") or "").rstrip("/")
+        human_json(self, {
+            "ok": True,
+            "url": path_url,
+            "absolute_url": (public + path_url) if public else None,
+            "path": relative,
+            "expires_in": ttl,
+            "expires_at": expires,
+        })
 
     def handle_msg(self, query):
         data, error = self._read_json()
@@ -2759,6 +3117,9 @@ class Handler(BaseHTTPRequestHandler):
         if posixpath.basename(relative) in RESERVED_FILES:
             self._reject(400, "مسار محجوز")
             return
+        # العزل قبل قراءة أي بايت من الـbody
+        if not self._allow_file(relative):
+            return
         # لو العميل ساب الرفع في النص، الاتصال يتقفل بدل ما يفضل ماسك thread
         try:
             self.connection.settimeout(UPLOAD_IDLE_TIMEOUT)
@@ -2822,6 +3183,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if posixpath.basename(relative) in RESERVED_FILES:
             self._reject(400, "مسار محجوز")
+            return
+        if not self._allow_file(relative):
             return
         absolute = os.path.join(DATA_DIR, relative)
         if not os.path.isfile(absolute):

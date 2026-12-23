@@ -68,13 +68,14 @@ fetch "mutaalim-storage-speedtest.service" "${SPEED_UNIT_SRC}" 50 || FAILED=1
 fetch "mutaalim-storage-speedtest.timer" "${SPEED_TIMER_SRC}" 50 || FAILED=1
 fetch "calltest.py" "${BASE}/calltest.py" 1000 || FAILED=1
 fetch "netcheck.py" "${BASE}/netcheck.py" 1000 || FAILED=1
+fetch "test_isolation.py" "${BASE}/test_isolation.py" 3000 || FAILED=1
 fetch "ROUTER-PORTS.md" "${BASE}/ROUTER-PORTS.md" 200 || FAILED=1
 if [ "${FAILED}" -ne 0 ]; then
   echo "تنزيل الملفات فشل — مش هكمّل عشان ما نسيبش تثبيت ناقص."
   echo "راجع إن الفرع ${BRANCH} فيه الملفات دي: ${RAW}/"
   exit 1
 fi
-chmod +x "${BASE}/server.py" "${BASE}/calltest.py" "${BASE}/netcheck.py"
+chmod +x "${BASE}/server.py" "${BASE}/calltest.py" "${BASE}/netcheck.py" "${BASE}/test_isolation.py"
 
 # تدقيق الملفات اللي نزلت
 python3 -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding="utf-8").read())' "${BASE}/server.py" \

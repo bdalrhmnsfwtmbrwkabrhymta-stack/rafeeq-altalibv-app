@@ -1,6 +1,8 @@
 package com.example.domain.server
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -11,32 +13,83 @@ import java.net.URLEncoder
 import java.util.UUID
 
 /**
- * عميل سيرفر متعلم (لابتوب المستخدم) — رفع وتنزيل الملفات بأصلها، من غير أي ضغط.
+ * عميل سيرفر متعلم v2 — رفع وتنزيل بأصل الملف (مفيش ضغط) + عزل لكل دفعة.
  *
- * مطابق لـ storage/API.md:
- *   PUT  /f/<path>   بهيدر X-Token و Content-Length كامل والبايتات الخام (مش multipart)
- *                    → {"ok":true,"path":"...","size":123,"sha256":"..."}
- *   GET  /f/<path>?token=...   → الملف كـapplication/octet-stream
+ * مطابق لـ storage/API.md (النسخة اللي فيها جلسات):
+ *   POST /auth/session   {cohorts:[...]}      → {session, expires_in, cohorts}
+ *   POST /f/sign         {path, ttl?}         → {url, expires_in}       رابط موقّع بينتهي
+ *   PUT  /f/<path>       X-Token أو Bearer     → {ok, path, size, sha256}
+ *   GET  /f/<path>?sig=&exp=&u=               → الملف (من غير أي هيدر)
  *
- * الحدود الحقيقية على السيرفر: ٥٠٠ ميجا للملف، ومهلة سكون ١٢٠ ثانية
- * (يعني ممنوع يتوقف الإرسال أكتر من دقيقتين — التحميل المتصل عادي).
+ * العزل: كل ملف بيتحقق من عضوية الطالب في الدفعة اللي في المسار
+ * (batches/<cohortId>/… أو groups/<groupId>/…) — اللي مش عضو بياخد 403.
+ * عشان كده: الجلسة بتتعمل مرة، وبعدها كل الرفع/التنزيل بيمشي بيها.
  *
- * الاستخدام من الشات:
- *   val client = ServerStorageClient(baseUrl, token)
+ * الاستخدام:
+ *   val client = ServerStorageClient(
+ *       baseUrl = "https://2009.tail8bfb3b.ts.net",
+ *       firebaseToken = { FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token }
+ *   )
+ *   client.startSession(listOf(cohortId))                      // عند فتح الشاشة
  *   val path = client.uploadFile(file, "audio/mp4", ServerStorageClient.suggestPath(cohortId, "voice", "m4a"))
- *   val url  = client.downloadUrl(path)     // ده اللي يتحفظ في attachmentUrl
+ *   val url  = client.downloadUrl(path)                        // ده اللي يتحفظ في attachmentUrl
  */
 class ServerStorageClient(
     baseUrl: String,
-    private val token: String
+    private val firebaseToken: suspend () -> String?,
+    private val sharedToken: String? = null
 ) {
     private val root: String = baseUrl.trim().trimEnd('/')
+
+    @Volatile private var session: String? = null
+    @Volatile private var sessionExpiresAt: Long = 0L
+    @Volatile private var cohorts: List<String> = emptyList()
+    private val lock = Mutex()
+
+    /** معلومات الجلسة اللي التطبيق ممكن يعرضها أو يسجّلها. */
+    data class SessionInfo(val uid: String, val cohorts: List<String>, val rejected: List<String>, val expiresIn: Int)
+
+    /**
+     * بتبني جلسة جديدة من Firebase ID token، وبتحفظ الدفعات اللي السيرفر أكّدها.
+     * نادي عليها: أول ما تفتح شاشة الدفعة، وكل ~١٠ دقايق، وأول ما تاخد 401.
+     */
+    suspend fun startSession(cohorts: List<String>): SessionInfo = withContext(Dispatchers.IO) {
+        val idToken = firebaseToken() ?: throw ServerStorageException(401, "مفيش تسجيل دخول — سجّل دخول الأول")
+        val payload = JSONObject().put("cohorts", org.json.JSONArray(cohorts.distinct()))
+        val (code, body) = postJson("/auth/session", payload, bearer = idToken)
+        if (code != 200) throw ServerStorageException(code, friendly(code, body))
+        val json = runCatching { JSONObject(body) }.getOrElse { throw ServerStorageException(code, "رد غريب: ${body.take(120)}") }
+        val token = json.optString("session")
+        if (token.isBlank()) throw ServerStorageException(code, "الرد مفيهوش session")
+        val expiresIn = json.optInt("expires_in", 900)
+        val verified = json.optJSONArray("cohorts").toStringList()
+        session = token
+        sessionExpiresAt = System.currentTimeMillis() + expiresIn * 1000L
+        this@ServerStorageClient.cohorts = verified
+        SessionInfo(
+            uid = json.optString("uid"),
+            cohorts = verified,
+            rejected = json.optJSONArray("rejected_cohorts").toStringList(),
+            expiresIn = expiresIn
+        )
+    }
+
+    /** جلسة صالحة — بتتعمل لوحدها لو مفيش أو انتهت (٦٠ ثانية هامش). */
+    private suspend fun ensureSession(): String? {
+        lock.withLock {
+            val current = session
+            if (current != null && System.currentTimeMillis() < sessionExpiresAt - 60_000L) return current
+            if (firebaseToken() == null) return sharedToken
+            startSession(cohorts)
+            return session
+        }
+    }
 
     /** رفع بايتات في الرام — للصور الصغيرة والرسايل الصوتية القصيرة. */
     suspend fun upload(bytes: ByteArray, contentType: String, pathHint: String): String =
         uploadStream(bytes.size.toLong(), contentType, pathHint) { output -> output.write(bytes) }
 
-    /** رفع ملف من القرص — للملفات الكبيرة والفيديو، من غير ما يتحمّل كله في الرام. */
+    /** رفع ملف من القرص — للملفات الكبيرة والفيديو، من غير ما يتحمل كله في الرام. */
     suspend fun uploadFile(file: File, contentType: String, pathHint: String): String {
         require(file.exists() && file.length() > 0) { "الملف مش موجود أو فاضي" }
         return uploadStream(file.length(), contentType, pathHint) { output ->
@@ -44,16 +97,24 @@ class ServerStorageClient(
         }
     }
 
-    /** الرابط اللي يتحفظ في الرسالة (attachmentUrl) — بيشتغل من غير هيدرز. */
-    fun downloadUrl(path: String): String =
-        root + "/f/" + encodePath(path) + "?token=" + URLEncoder.encode(token, "UTF-8")
+    /**
+     * رابط تنزيل موقّع بينتهي (١٠ دقايق) — بيتحفظ في الرسالة كـattachmentUrl.
+     * الرابط بيشتغل من غير أي هيدر، فمناسب لـIntent والـplayer.
+     */
+    suspend fun downloadUrl(path: String): String = withContext(Dispatchers.IO) {
+        val payload = JSONObject().put("path", normalize(path))
+        val (code, body) = postJson("/f/sign", payload, bearer = ensureSession())
+        if (code != 200) throw ServerStorageException(code, friendly(code, body))
+        val json = runCatching { JSONObject(body) }.getOrElse { throw ServerStorageException(code, "رد غريب") }
+        json.optString("absolute_url").ifBlank { root + json.optString("url") }
+    }
 
     /** تنزيل ملف صغير في الرام (صور مصغّرة). للملفات الكبيرة استخدم downloadToFile. */
     suspend fun download(path: String): ByteArray = withContext(Dispatchers.IO) {
-        val connection = openGet(path)
+        val connection = openGet(downloadUrl(path))
         try {
             val code = connection.responseCode
-            if (code != 200) throw ServerStorageException(code, readBody(connection, code))
+            if (code != 200) throw ServerStorageException(code, friendly(code, readBody(connection, code)))
             connection.inputStream.use { it.readBytes() }
         } finally {
             connection.disconnect()
@@ -63,10 +124,10 @@ class ServerStorageClient(
     /** تنزيل ملف كبير على القرص. */
     suspend fun downloadToFile(path: String, target: File) {
         withContext(Dispatchers.IO) {
-            val connection = openGet(path)
+            val connection = openGet(downloadUrl(path))
             try {
                 val code = connection.responseCode
-                if (code != 200) throw ServerStorageException(code, readBody(connection, code))
+                if (code != 200) throw ServerStorageException(code, friendly(code, readBody(connection, code)))
                 target.outputStream().use { output ->
                     connection.inputStream.use { input -> input.copyTo(output, 256 * 1024) }
                 }
@@ -83,40 +144,69 @@ class ServerStorageClient(
         write: (OutputStream) -> Unit
     ): String = withContext(Dispatchers.IO) {
         if (length <= 0L) throw ServerStorageException(0, "الملف فاضي")
-        if (length > MAX_BYTES) {
-            throw ServerStorageException(413, "الملف أكبر من ٥٠٠ ميجا — قسّمه أو اضغطه")
-        }
+        if (length > MAX_BYTES) throw ServerStorageException(413, "الملف أكبر من ٥٠٠ ميجا")
         val path = normalize(pathHint)
-        val connection = (URL(root + "/f/" + encodePath(path)).openConnection() as HttpURLConnection).apply {
-            requestMethod = "PUT"
+        // محاولة أولى + إعادة واحدة بعد تجديد الجلسة لو رجّع 401
+        for (attempt in 0..1) {
+            val auth = ensureSession()
+            val connection = (URL(root + "/f/" + encodePath(path)).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                doOutput = true
+                connectTimeout = 15_000
+                readTimeout = 600_000
+                if (auth != null) setRequestProperty("Authorization", "Bearer $auth")
+                else if (sharedToken != null) setRequestProperty("X-Token", sharedToken)
+                setRequestProperty("Content-Type", contentType)
+                // لازم طول ثابت: السيرفر بيرفض chunked وبيحتاج Content-Length
+                setFixedLengthStreamingMode(length)
+            }
+            try {
+                try {
+                    connection.outputStream.use(write)
+                } catch (io: java.io.IOException) {
+                    // السيرفر بيرفض بدري (401/403/413) ويقفل الاتصال → الأنبوب بيتقطع
+                    throw ServerStorageException(0, "الاتصال اتقطع أثناء الرفع: ${io.message}")
+                }
+                val code = connection.responseCode
+                val body = readBody(connection, code)
+                if (code == 401 && attempt == 0 && firebaseToken() != null) {
+                    session = null
+                    continue
+                }
+                if (code != 200) throw ServerStorageException(code, friendly(code, body))
+                val returned = runCatching { JSONObject(body).optString("path") }.getOrDefault("")
+                if (returned.isBlank()) throw ServerStorageException(code, "الرد مفيهوش path: ${body.take(120)}")
+                return@withContext returned
+            } finally {
+                connection.disconnect()
+            }
+        }
+        throw ServerStorageException(401, "الرفع مرفوض — جرّب تسجيل الدخول تاني")
+    }
+
+    private fun postJson(path: String, payload: JSONObject, bearer: String?): Pair<Int, String> {
+        val data = payload.toString().toByteArray(Charsets.UTF_8)
+        val connection = (URL(root + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
             doOutput = true
             connectTimeout = 15_000
-            readTimeout = 600_000
-            setRequestProperty("X-Token", token)
-            setRequestProperty("Content-Type", contentType)
-            // لازم طول ثابت: السيرفر بيرفض chunked وبيحتاج Content-Length
-            setFixedLengthStreamingMode(length)
+            readTimeout = 30_000
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (bearer != null) setRequestProperty("Authorization", "Bearer $bearer")
+            else if (sharedToken != null) setRequestProperty("X-Token", sharedToken)
+            setFixedLengthStreamingMode(data.size)
         }
-        try {
-            try {
-                connection.outputStream.use(write)
-            } catch (io: java.io.IOException) {
-                // السيرفر بيرفض (توكن غلط / حجم كبير) ويقفل بدري → الأنبوب بيتقطع
-                throw ServerStorageException(0, "الاتصال اتقطع أثناء الرفع: ${io.message}")
-            }
+        return try {
+            connection.outputStream.use { it.write(data) }
             val code = connection.responseCode
-            val body = readBody(connection, code)
-            if (code != 200) throw ServerStorageException(code, friendly(code, body))
-            val returned = runCatching { JSONObject(body).optString("path") }.getOrDefault("")
-            if (returned.isBlank()) throw ServerStorageException(code, "الرد مفيهوش path: ${body.take(120)}")
-            returned
+            code to readBody(connection, code)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun openGet(path: String): HttpURLConnection =
-        (URL(downloadUrl(path)).openConnection() as HttpURLConnection).apply {
+    private fun openGet(url: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15_000
             readTimeout = 600_000
@@ -128,8 +218,9 @@ class ServerStorageClient(
     }
 
     private fun friendly(code: Int, body: String): String = when (code) {
-        401 -> "التوكن غلط أو مش متسجل — راجع إعدادات السيرفر في التطبيق"
-        403 -> "مش مسموح ترفع المسار ده"
+        401 -> "التوكن أو الجلسة مش صالحة — جرّب تعمل الجلسة من جديد"
+        403 -> "مش عضو في الدفعة دي — مفيش صلاحية للملف ده"
+        404 -> "الملف مش موجود على السيرفر"
         413 -> "الملف أكبر من ٥٠٠ ميجا"
         408 -> "الرفع وقف أكتر من دقيقتين — جرّب تاني على نت أحسن"
         429 -> "طلبات كتير — استنى شوية وجرّب تاني"
@@ -150,10 +241,18 @@ class ServerStorageClient(
         return clean
     }
 
+    private fun org.json.JSONArray?.toStringList(): List<String> {
+        if (this == null) return emptyList()
+        return (0 until length()).mapNotNull { runCatching { getString(it) }.getOrNull() }
+    }
+
     companion object {
         const val MAX_BYTES: Long = 500L * 1024 * 1024
 
-        /** مسار مقترح: batches/<cohortId>/<voice|img|files>/<uuid>.<ext> */
+        /**
+         * مسار مقترح — لازم يبدأ بـbatches/<cohortId>/ عشان السيرفر يعرف يتحقق من العضوية.
+         * users/<uid>/… للملفات الشخصية (أفاتار)، وgroups/<groupId>/… للمجموعات.
+         */
         fun suggestPath(cohortId: String, kind: String, extension: String): String {
             val cleanKind = when (kind) {
                 "voice", "img", "files" -> kind
