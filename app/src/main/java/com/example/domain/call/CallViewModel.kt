@@ -160,7 +160,12 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun acceptIncomingCall() {
-        CallRinger.stop(CallRinger.OWNER_IN_APP)
+        // أول لمسة لازم تبان: بنقفل الرنة فورًا وبنحوّل الشاشة للمكالمة قبل أي شبكة
+        if (_uiState.value.state != CallState.RINGING_IN) return
+        CallRinger.stop()
+        _uiState.update {
+            it.copy(state = CallState.IN_CALL, statusMessage = "جاري التوصيل...")
+        }
         val current = _uiState.value
         if (current.state != CallState.RINGING_IN || current.callId.isBlank()) return
         val myUid = currentUid() ?: return
@@ -197,7 +202,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun rejectIncomingCall() {
-        CallRinger.stop(CallRinger.OWNER_IN_APP)
+        CallRinger.stop()
         val current = _uiState.value
         if (current.callId.isBlank()) {
             resetToIdle()
@@ -213,7 +218,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun hangup() {
-        CallRinger.stop(CallRinger.OWNER_IN_APP)
+        CallRinger.stop()
         val current = _uiState.value
         if (current.state == CallState.IDLE) return
         val myUid = currentUid()
@@ -388,7 +393,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun finishCall(reason: String) {
-        CallRinger.stop(CallRinger.OWNER_IN_APP)
+        CallRinger.stop()
         signalPollJob?.cancel()
         signalPollJob = null
         durationTimerJob?.cancel()
