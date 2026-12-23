@@ -145,6 +145,133 @@ class CallSignalingClient(
         }
     }
 
+    suspend fun startRoomCall(
+        room: String,
+        senderUid: String
+    ): Result<RoomStartResponse> = withContext(Dispatchers.IO) {
+        val body = JSONObject().apply {
+            put("room", room)
+            put("sender", senderUid)
+        }
+        postJson("$root/call/room/start", body, readTimeoutMs = 20_000).mapCatching { json ->
+            RoomStartResponse(
+                callId = json.optString("call_id"),
+                members = parseRoomMembers(json.optJSONArray("members")),
+                rung = parseStringList(json.optJSONArray("rung"))
+            )
+        }
+    }
+
+    suspend fun joinRoomCall(callId: String, senderUid: String): Result<RoomPoll> =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject().apply {
+                put("call_id", callId)
+                put("sender", senderUid)
+            }
+            postJson("$root/call/room/join", body, readTimeoutMs = 20_000)
+                .mapCatching { parseRoomPoll(it, callId) }
+        }
+
+    suspend fun sendRoomSignal(
+        callId: String,
+        senderUid: String,
+        targetUid: String,
+        type: String,
+        payload: JSONObject? = null
+    ): Result<CallSignalAck> = withContext(Dispatchers.IO) {
+        val body = JSONObject().apply {
+            put("call_id", callId)
+            put("sender", senderUid)
+            put("target", targetUid)
+            put("type", type)
+            put("payload", payload ?: JSONObject())
+        }
+        postJson("$root/call/room/signal", body, readTimeoutMs = 20_000).mapCatching { json ->
+            CallSignalAck(
+                signalId = json.optLong("signal_id", 0L),
+                closed = json.optBoolean("closed", false),
+                call = null
+            )
+        }
+    }
+
+    suspend fun pollRoom(
+        callId: String,
+        senderUid: String,
+        sinceId: Long = 0L,
+        waitSec: Int = 20
+    ): Result<RoomPoll> = withContext(Dispatchers.IO) {
+        getJson(
+            "$root/call/room/poll?call_id=$callId&sender=$senderUid&since_id=$sinceId&wait=$waitSec",
+            readTimeoutMs = (waitSec + 10) * 1000
+        ).mapCatching { parseRoomPoll(it, callId) }
+    }
+
+    suspend fun leaveRoomCall(callId: String, senderUid: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject().apply {
+                put("call_id", callId)
+                put("sender", senderUid)
+            }
+            postJson("$root/call/room/leave", body, readTimeoutMs = 15_000).mapCatching { Unit }
+        }
+
+    private fun parseRoomMembers(array: JSONArray?): List<RoomMember> {
+        if (array == null) return emptyList()
+        val out = mutableListOf<RoomMember>()
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val uid = item.optString("uid").ifBlank { item.optString("userId") }
+            if (uid.isBlank()) continue
+            out.add(
+                RoomMember(
+                    uid = uid,
+                    name = item.optString("name").ifBlank { item.optString("displayName") },
+                    state = item.optString("state", "RINGING")
+                )
+            )
+        }
+        return out
+    }
+
+    private fun parseStringList(array: JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { idx ->
+            array.optString(idx).takeIf { it.isNotBlank() }
+        }
+    }
+
+    private fun parseRoomPoll(json: JSONObject, fallbackCallId: String): RoomPoll {
+        val callObj = json.optJSONObject("call")
+        val callId = json.optString("call_id")
+            .ifBlank { callObj?.optString("call_id").orEmpty() }
+            .ifBlank { fallbackCallId }
+        val state = json.optString("state").ifBlank { callObj?.optString("status").orEmpty() }
+        val signals = mutableListOf<CallSignal>()
+        val signalsArray = json.optJSONArray("signals")
+        if (signalsArray != null) {
+            for (i in 0 until signalsArray.length()) {
+                val item = signalsArray.optJSONObject(i) ?: continue
+                signals.add(
+                    CallSignal(
+                        id = item.optLong("id", 0L),
+                        sender = item.optString("sender"),
+                        type = item.optString("type"),
+                        payload = item.optJSONObject("payload") ?: JSONObject()
+                    )
+                )
+            }
+        }
+        val lastId = json.optLong("last_id", signals.maxOfOrNull { it.id } ?: 0L)
+        return RoomPoll(
+            callId = callId,
+            state = state,
+            members = parseRoomMembers(json.optJSONArray("members")),
+            signals = signals,
+            lastId = lastId
+        )
+    }
+
     private suspend fun getJson(targetUrl: String, readTimeoutMs: Int): Result<JSONObject> {
         if (root.isBlank()) {
             return Result.failure(CallSignalingException(0, "عنوان السيرفر مش مضبوط"))
@@ -279,4 +406,24 @@ data class IceServerSpec(
     val urls: List<String>,
     val username: String? = null,
     val credential: String? = null
+)
+
+data class RoomMember(
+    val uid: String,
+    val name: String = "",
+    val state: String = "RINGING"
+)
+
+data class RoomStartResponse(
+    val callId: String,
+    val members: List<RoomMember>,
+    val rung: List<String>
+)
+
+data class RoomPoll(
+    val callId: String,
+    val state: String,
+    val members: List<RoomMember>,
+    val signals: List<CallSignal>,
+    val lastId: Long
 )

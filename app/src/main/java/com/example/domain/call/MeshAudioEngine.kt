@@ -70,8 +70,8 @@ class MeshAudioEngine(private val appContext: Context) {
         val servers = iceServers.map { spec ->
             PeerConnection.IceServer.builder(spec.urls)
                 .apply {
-                    if (spec.username.isNotBlank()) setUsername(spec.username)
-                    if (spec.credential.isNotBlank()) setPassword(spec.credential)
+                    spec.username?.takeIf { it.isNotBlank() }?.let { setUsername(it) }
+                    spec.credential?.takeIf { it.isNotBlank() }?.let { setPassword(it) }
                 }
                 .createIceServer()
         }
