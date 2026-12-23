@@ -286,6 +286,48 @@ class ServerStorageClient(
         }
     }
 
+    /** زي deleteJson بس بـPATCH — مسارات الدفعة اللي بتعدّل (زي دور عضو) بتستخدمه. */
+    suspend fun patchJson(
+        path: String,
+        body: JSONObject = JSONObject(),
+        bearerOnly: Boolean = false
+    ): Result<JSONObject> = withContext(Dispatchers.IO) {
+        val bearer = if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
+        val target = "$root$path"
+        val connection = (URL(target).openConnection() as HttpURLConnection).apply {
+            requestMethod = "PATCH"
+            doOutput = true
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (!bearerOnly && token.isNotBlank() && target.startsWith(root)) {
+                setRequestProperty("X-Token", token)
+            } else if (!bearer.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $bearer")
+            }
+        }
+        try {
+            connection.outputStream.use { out ->
+                out.write(body.toString().toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+            val statusCode = connection.responseCode
+            val responseBody = readBody(connection, statusCode)
+            if (statusCode !in 200..299) {
+                return@withContext Result.failure(
+                    ServerStorageException(statusCode, friendly(statusCode, responseBody))
+                )
+            }
+            val json = runCatching { JSONObject(responseBody) }.getOrNull()
+                ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
+            Result.success(json)
+        } catch (e: Exception) {
+            Result.failure(ServerStorageException(0, e.message ?: "no connection"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private suspend fun resolveBearerIfNeeded(): String? {
         ServerSessionStore.ensure(root) { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }?.let { return it }
         if (token.isNotBlank()) return null

@@ -141,7 +141,188 @@ class ServerBatchClient(private val storage: ServerStorageClient) {
                 }
             )
         }
+
+    // ---------- المرحلة ٢: العضوية والطلبات (storage/BATCH-API.md §11) ----------
+
+    /** نتيجة الانضمام: JOINED (دخل فورًا) أو PENDING (مستني موافقة). */
+    suspend fun join(
+        batchId: String,
+        displayName: String,
+        note: String = "",
+        clientOpId: String
+    ): Result<String> =
+        storage.postJson(
+            "/batch/$batchId/join",
+            JSONObject()
+                .put("display_name", displayName)
+                .put("note", note)
+                .put("client_op_id", clientOpId),
+            bearerOnly = true
+        ).mapCatching { json -> json.optString("state") }
+
+    /** الطلبات المعلّقة — مشرف أو صاحب الدفعة بس؛ غيره بياخد 403. */
+    suspend fun listRequests(batchId: String): Result<List<ServerBatchRequest>> =
+        storage.getJson("/batch/$batchId/requests", bearerOnly = true).mapCatching { json ->
+            val arr = json.optJSONArray("requests") ?: JSONArray()
+            (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let { ServerBatchRequest.from(it) }
+            }
+        }
+
+    /** قبول/رفض طلب — معاملة واحدة على السيرفر؛ 409 لو الطلب اتقرر قبل كده. */
+    suspend fun decideRequest(
+        batchId: String,
+        requesterUid: String,
+        approve: Boolean,
+        clientOpId: String
+    ): Result<Unit> =
+        storage.postJson(
+            "/batch/$batchId/requests/$requesterUid",
+            JSONObject()
+                .put("action", if (approve) "approve" else "reject")
+                .put("client_op_id", clientOpId),
+            bearerOnly = true
+        ).toUnit()
+
+    /** صاحب الطلب يلغي طلبه، أو المشرف يشيله. */
+    suspend fun cancelRequest(batchId: String, requesterUid: String): Result<Unit> =
+        storage.deleteJson("/batch/$batchId/requests/$requesterUid", bearerOnly = true).toUnit()
+
+    /** انسحاب العضو نفسه أو إزالة مشرف له. */
+    suspend fun removeMember(batchId: String, memberUid: String): Result<Unit> =
+        storage.deleteJson("/batch/$batchId/members/$memberUid", bearerOnly = true).toUnit()
+
+    /** ترقية/تنزيل دور عضو — المشرف بس. */
+    suspend fun setMemberRole(batchId: String, memberUid: String, role: String): Result<Unit> =
+        storage.patchJson(
+            "/batch/$batchId/members/$memberUid",
+            JSONObject().put("role", role),
+            bearerOnly = true
+        ).toUnit()
+
+    /**
+     * حالة طلبي أنا لغير الأعضاء (`GET /batch/<id>/request/me`، §17).
+     * `waitSec` لحد ٢٥ → long-poll: الطلب المعلّق بيفضل مفتوح لحد ما يتغير.
+     */
+    suspend fun myRequest(batchId: String, waitSec: Int = 0): Result<ServerBatchMyRequest> =
+        storage.getJson(
+            "/batch/$batchId/request/me",
+            query = if (waitSec > 0) mapOf("wait" to waitSec.toString()) else emptyMap(),
+            longPollSec = waitSec,
+            bearerOnly = true
+        ).mapCatching { json ->
+            val request = json.optJSONObject("request")
+            val info = json.optJSONObject("cohortInfo")
+            ServerBatchMyRequest(
+                state = json.optString("state"),
+                requestStatus = request?.optString("status").orEmpty(),
+                requestedAt = request?.optLong("requestedAt") ?: 0L,
+                cohortTitle = info?.optString("title")?.takeIf { it.isNotBlank() && it != "null" },
+                approvalRequired = info?.optBoolean("approvalRequired", true) ?: true,
+                imageUrl = info?.optString("imageUrl")?.takeIf { it.isNotBlank() && it != "null" }
+            )
+        }
+
+    /**
+     * مسح الدفعة كلها من السيرفر (`DELETE /batch/<id>`، §18) — صاحب الدفعة بس.
+     * بيمسح الأعضاء والطلبات والأحداث والشات والسجلات في معاملة واحدة، وبعدها ملفات `batches/<id>/`.
+     * الحظر ووثايق Firestore مش بتتمس منهم — التطبيق بيمسح نسخته المحلية لوحده.
+     */
+    suspend fun deleteBatch(batchId: String, clientOpId: String): Result<Unit> =
+        storage.deleteJson(
+            "/batch/$batchId",
+            JSONObject()
+                .put("confirm", "delete")
+                .put("client_op_id", clientOpId),
+            bearerOnly = true
+        ).toUnit()
+
+    /**
+     * long-poll واحد لكل شاشة دفعة: بيرجع أول ما يحصل أي تغيير (طلب، عضو، دور، rev).
+     * "since" = آخر id وصل للشاشة، في الرام بس.
+     */
+    suspend fun pollEvents(
+        batchId: String,
+        sinceId: Long,
+        waitSec: Int = 20
+    ): Result<ServerBatchEvents> =
+        storage.getJson(
+            "/batch/$batchId/events/poll",
+            query = mapOf("since" to sinceId.toString(), "wait" to waitSec.toString()),
+            longPollSec = waitSec,
+            bearerOnly = true
+        ).mapCatching { json ->
+            val arr = json.optJSONArray("events") ?: JSONArray()
+            ServerBatchEvents(
+                events = (0 until arr.length()).mapNotNull { i ->
+                    arr.optJSONObject(i)?.let { ServerBatchEvent.from(it) }
+                },
+                lastId = json.optLong("last_id", sinceId),
+                rev = json.optInt("rev")
+            )
+        }
 }
+
+data class ServerBatchRequest(
+    val uid: String,
+    val displayName: String,
+    val status: String,
+    val note: String,
+    val requestedAt: Long
+) {
+    companion object {
+        fun from(json: JSONObject) = ServerBatchRequest(
+            uid = json.optString("uid").ifBlank { json.optString("userId") },
+            displayName = json.optString("displayName"),
+            status = json.optString("status", "PENDING"),
+            note = json.optString("note"),
+            requestedAt = json.optLong("requestedAt")
+        )
+    }
+}
+
+/** حالة طلبي أنا من `/batch/<id>/request/me`. */
+data class ServerBatchMyRequest(
+    val state: String,
+    val requestStatus: String,
+    val requestedAt: Long,
+    val cohortTitle: String?,
+    val approvalRequired: Boolean,
+    val imageUrl: String?
+)
+
+/** حدث دفعة من /batch/<id>/events/poll. */
+data class ServerBatchEvent(
+    val id: Long,
+    val kind: String,
+    val actor: String,
+    val rev: Int,
+    val createdAt: Long
+) {
+    companion object {
+        fun from(json: JSONObject) = ServerBatchEvent(
+            id = json.optLong("id"),
+            kind = json.optString("kind"),
+            actor = json.optString("actor"),
+            rev = json.optInt("rev"),
+            createdAt = json.optLong("createdAt")
+        )
+    }
+}
+
+data class ServerBatchEvents(
+    val events: List<ServerBatchEvent>,
+    val lastId: Long,
+    val rev: Int
+)
+
+/** نتيجة من غير محتوى — نجاح أو نفس الخطأ زي ما هو. */
+private fun <T> Result<T>.toUnit(): Result<Unit> =
+    if (isSuccess) {
+        Result.success(Unit)
+    } else {
+        Result.failure(exceptionOrNull() ?: IllegalStateException("فشل الطلب"))
+    }
 
 /** 403 = مش عضو، أو الدفعة مش موجودة. */
 fun Throwable.isBatchForbidden(): Boolean =
