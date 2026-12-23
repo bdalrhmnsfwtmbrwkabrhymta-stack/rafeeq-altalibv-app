@@ -506,6 +506,19 @@ def main():
                         _still = ("تحديد الموقع" in _after) or ("موقع الصلاة" in _after)
                         log("بعد زر X (%s): الشيت لسه ظاهر؟ %s | %s | %s" % (who, _still,
                             shot(args.out, "E15b_location_x_%s" % who), screen_labels(12)))
+                        if _still:
+                            _rn2 = raw_nodes(dump_xml())
+                            if _rn2:
+                                _w2 = max(i["x2"] for i in _rn2)
+                                _h2 = max(i["y2"] for i in _rn2)
+                                _tx2, _ty2 = int(0.15 * _w2), int(0.25 * _h2)
+                                log("محاولة تانية على (%d,%d)" % (_tx2, _ty2))
+                                tap(_tx2, _ty2)
+                                time.sleep(3)
+                                _after2 = dump_xml()
+                                _still2 = ("تحديد الموقع" in _after2) or ("موقع الصلاة" in _after2)
+                                log("بعد المحاولة التانية (%s): الشيت لسه ظاهر؟ %s | %s" % (who, _still2,
+                                    shot(args.out, "E15c_location_x2_%s" % who)))
                         if _still and not (tap_label("تحديد الموقع الآن", log) or tap_label("تحديد الموقع", log)):
                             log("مالقيتش زرار لإعادة فتح شيت الموقع بعد الإغلاق (%s)" % who)
                         time.sleep(3)
@@ -777,33 +790,33 @@ def main():
             if find(dump_xml(), "دور على دفعتك"):
                 box = find(dump_xml(), "دور على دفعتك")
                 ok_search = False
-                if box:
+                if box and code:
                     tap(box["cx"], box["cy"])
                     time.sleep(1.5)
-                    for ch in batch_name:
-                        sh('adb shell input text "%s"' % ("%s" if ch == " " else ch), timeout=30)
-                        time.sleep(0.15)
-                    time.sleep(1.5)
+                    # الأرقام مش بتتأثر بالـbidi، وبنكتبها مرة واحدة مش حرف حرف
+                    sh('adb shell input text "%s"' % code, timeout=60)
+                    time.sleep(2)
                     hide_keyboard()
                     time.sleep(2)
                     ok_search = True
-                    log("البحث: اتكتب «%s» في خانة البحث بالإحداثيات" % batch_name)
+                    log("البحث: اتكتب كود الدفعة «%s» في خانة البحث مرة واحدة" % code)
                 else:
-                    log("البحث: خانة البحث مش ظاهرة في الـdump")
+                    log("البحث: خانة البحث مش ظاهرة أو مفيش كود")
                 xml = dump_xml()
-                log("نتيجة البحث بالاسم: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
+                log("نتيجة البحث بالكود: %s | %s" % (shot(args.out, "E71_search_code"), screen_labels(18)))
                 found = bool(ok_search) and (batch_name in xml)
-                result("البحث بالاسم لاقى الدفعة", found)
-                # نتأكد إن الفلترة بتشيل: نكتب اسم مش موجود ونشوف الكارت اختفى
+                result("البحث بالكود لاقى الدفعة", found)
+                # كود غلط: لازم مفيش نتايج
                 if ok_search:
-                    for ch in "zzzz":
-                        sh('adb shell input text "%s"' % ch, timeout=30)
-                        time.sleep(0.2)
+                    sh('adb shell input text "%s"' % "0", timeout=60)
+                    for _ in range(9):
+                        sh('adb shell input text "%s"' % "0", timeout=30)
+                        time.sleep(0.05)
                     hide_keyboard()
                     time.sleep(2)
                     xml2 = dump_xml()
-                    log("البحث باسم مش موجود: %s | %s" % (shot(args.out, "E72_search_none"), screen_labels(14)))
-                    result("البحث بيفلتر (اسم مش موجود مبقاش ظاهر)", batch_name not in xml2)
+                    log("البحث بكود غلط: %s | %s" % (shot(args.out, "E72_search_none"), screen_labels(14)))
+                    result("البحث بيفلتر (كود غلط مبقاش ظاهر)", batch_name not in xml2)
             else:
                 result("البحث بالاسم لاقى الدفعة", False, "خانة البحث مش ظاهرة")
 
