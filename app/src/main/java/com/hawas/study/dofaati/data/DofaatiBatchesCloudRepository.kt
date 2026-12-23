@@ -182,6 +182,19 @@ class DofaatiBatchesCloudRepository(
         try {
             val uid = requireUid()
             refreshTokenIfSignedIn()
+            // دفعة واحدة بس لكل حساب: لو عنده دفعة بالفعل منعندش التانية
+            val existingOwned = runCatching {
+                fs.collection("cohorts")
+                    .whereEqualTo("creatorUid", uid)
+                    .limit(1)
+                    .get()
+                    .await()
+            }.getOrNull()
+            if (existingOwned != null && !existingOwned.isEmpty) {
+                return@withContext Result.failure(
+                    IllegalStateException("عندك دفعة بالفعل. الحساب الواحد بيعمل دفعة واحدة بس.")
+                )
+            }
             val batchId = fs.collection("cohorts").document().id
             path = "cohorts/$batchId"
 
