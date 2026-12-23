@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -30,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -38,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.withContext
 import com.example.ui.theme.ReadexProFontFamily
 import com.hawas.study.dofaati.DofaatiViewModel
+import com.hawas.study.dofaati.data.SubjectContentMetaStore
 import com.hawas.study.dofaati.models.DofaatiAudioLesson
 import com.hawas.study.dofaati.models.DofaatiRoute
 import com.hawas.study.dofaati.models.DofaatiStudyFile
@@ -78,10 +83,8 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                 .testTag("subject_resources_screen")
         ) {
             DofaatiRoyalBlueHeader(
-                title = subject.name,
-                subtitle = listOf(batch.gradeYear, batch.adminName)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · "),
+                title = subject?.name ?: "المادة",
+                subtitle = (batch?.adminName ?: "").trim(),
                 onNavigateBack = { viewModel.navigateBack() },
                 testTag = "subject_resources_header"
             )
@@ -176,9 +179,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
     ) {
         DofaatiRoyalBlueHeader(
             title = subject.name,
-            subtitle = listOf(batch.gradeYear, batch.adminName)
-                .filter { it.isNotBlank() }
-                .joinToString(" · "),
+            subtitle = batch.adminName.trim(),
             onNavigateBack = { viewModel.navigateBack() },
             testTag = "subject_resources_header"
         )
@@ -196,6 +197,25 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                         onSelect = { activeResourceTab = it }
                     )
 
+                    val lessonMeta = remember(subjectLessons) {
+                        subjectMeta.metaForAll(subjectLessons.map { it.id })
+                    }
+                    val lessonWeeks = remember(subjectLessons, lessonMeta) {
+                        groupLessonsByWeek(subjectLessons, lessonMeta)
+                    }
+                    val fileMetaMap = remember(subjectFiles) {
+                        subjectMeta.metaForAll(subjectFiles.map { it.id })
+                    }
+                    val filesByCategory = remember(subjectFiles, fileMetaMap) {
+                        SubjectContentMetaStore.CATEGORIES.map { cat ->
+                            cat to subjectFiles.filter {
+                                SubjectContentMetaStore.normalizeCategory(
+                                    fileMetaMap[it.id]?.category ?: SubjectContentMetaStore.CATEGORY_OTHER
+                                ) == cat
+                            }
+                        }.filter { it.second.isNotEmpty() }
+                    }
+
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
@@ -210,13 +230,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                                     )
                                 }
                             } else {
-                                val metaMap = remember(subjectLessons) {
-                                    subjectMeta.metaForAll(subjectLessons.map { it.id })
-                                }
-                                val weeks = remember(subjectLessons, metaMap) {
-                                    groupLessonsByWeek(subjectLessons, metaMap)
-                                }
-                                weeks.forEach { week ->
+                                lessonWeeks.forEach { week ->
                                     item(key = "week_${week.label}") {
                                         Text(
                                             text = week.label,
@@ -233,7 +247,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                                     items(week.lessons, key = { it.id }) { lesson ->
                                         RecordingRow(
                                             lesson = lesson,
-                                            meta = metaMap[lesson.id],
+                                            meta = lessonMeta[lesson.id],
                                             isPlaying = playingAudioId == lesson.id,
                                             progressFraction = if (playingAudioId == lesson.id) progressFraction else 0f,
                                             onTogglePlay = { viewModel.toggleAudioPlayback(lesson.id, lesson.audioUri) },
@@ -252,19 +266,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                                     )
                                 }
                             } else {
-                                val fileMeta = remember(subjectFiles) {
-                                    subjectMeta.metaForAll(subjectFiles.map { it.id })
-                                }
-                                val byCategory = remember(subjectFiles, fileMeta) {
-                                    SubjectContentMetaStore.CATEGORIES.map { cat ->
-                                        cat to subjectFiles.filter {
-                                            SubjectContentMetaStore.normalizeCategory(
-                                                fileMeta[it.id]?.category ?: SubjectContentMetaStore.CATEGORY_OTHER
-                                            ) == cat
-                                        }
-                                    }.filter { it.second.isNotEmpty() }
-                                }
-                                byCategory.forEach { (category, files) ->
+                                filesByCategory.forEach { (category, files) ->
                                     val expanded = expandedCategories[category] ?: true
                                     item(key = "cat_$category") {
                                         FileCategoryHeader(
@@ -286,7 +288,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                                                 row.forEach { file ->
                                                     FileGridCard(
                                                         file = file,
-                                                        meta = fileMeta[file.id],
+                                                        meta = fileMetaMap[file.id],
                                                         modifier = Modifier.weight(1f),
                                                         onOpenAiSheet = { selectedFileForAiSheet = file },
                                                         onDelete = { viewModel.deleteStudyFile(file.id) }
