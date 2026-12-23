@@ -24,7 +24,9 @@ data class ServerBatchSummary(
     val createdAt: Long,
     val updatedAt: Long,
     val rev: Int,
-    val role: String
+    val role: String,
+    /** كود الدخول — بيرجع للمشرف/الصاحب بس (§19)؛ فاضي لغيره. */
+    val code: String = ""
 ) {
     companion object {
         fun from(json: JSONObject) = ServerBatchSummary(
@@ -41,7 +43,8 @@ data class ServerBatchSummary(
             createdAt = json.optLong("createdAt"),
             updatedAt = json.optLong("updatedAt"),
             rev = json.optInt("rev"),
-            role = json.optString("role")
+            role = json.optString("role"),
+            code = json.optString("code")
         )
     }
 }
@@ -143,6 +146,57 @@ class ServerBatchClient(private val storage: ServerStorageClient) {
         }
 
     // ---------- المرحلة ٢: العضوية والطلبات (storage/BATCH-API.md §11) ----------
+
+    /**
+     * بحث الدفعات (§19): بالعنوان أو بكود ٨ أرقام.
+     * غير العضو بيشوف العنوان/الصف/المواد/الغلاف بس — مفيش كود ولا محتوى.
+     */
+    suspend fun search(query: String, limit: Int = 20): Result<List<ServerBatchSummary>> =
+        storage.getJson(
+            "/batch/search",
+            query = mapOf("q" to query, "limit" to limit.toString()),
+            bearerOnly = true
+        ).mapCatching { json ->
+            val arr = json.optJSONArray("batches") ?: json.optJSONArray("results") ?: JSONArray()
+            (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let { ServerBatchSummary.from(it) }
+            }
+        }
+
+    /** الانضمام بكود (§19) — JOINED أو PENDING. */
+    suspend fun joinByCode(code: String, clientOpId: String): Result<String> =
+        storage.postJson(
+            "/batch/join-by-code",
+            JSONObject()
+                .put("code", code)
+                .put("client_op_id", clientOpId),
+            bearerOnly = true
+        ).mapCatching { json -> json.optString("joined_state", json.optString("state")) }
+
+    /** إنشاء دفعة على السيرفر (§2) — بيرجّع معرّف الدفعة. */
+    suspend fun createBatch(
+        title: String,
+        educationalStage: String,
+        gradeYear: String,
+        approvalRequired: Boolean,
+        visibility: String = "PRIVATE",
+        clientOpId: String
+    ): Result<String> =
+        storage.postJson(
+            "/batch",
+            JSONObject()
+                .put("title", title)
+                .put("educationalStage", educationalStage)
+                .put("gradeYear", gradeYear)
+                .put("visibility", visibility)
+                .put("approvalRequired", approvalRequired)
+                .put("client_op_id", clientOpId),
+            bearerOnly = true
+        ).mapCatching { json ->
+            val cohort = json.optJSONObject("cohort")
+                ?: throw ServerStorageException(200, "bad json: cohort")
+            cohort.optString("id").ifBlank { throw ServerStorageException(200, "bad json: cohort id") }
+        }
 
     /** نتيجة الانضمام: JOINED (دخل فورًا) أو PENDING (مستني موافقة). */
     suspend fun join(

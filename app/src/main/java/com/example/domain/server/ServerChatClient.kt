@@ -92,6 +92,17 @@ class ServerChatClient(private val storage: ServerStorageClient) {
             bearerOnly = true
         ).toUnit()
 
+    /**
+     * الإشعار المثبّت حقل في الدفعة مش في الشات، بس الشات هو الشاشة اللي بتكتبه (§19 PATCH).
+     * المشرف بس، و`rev` قديم = 409.
+     */
+    suspend fun patchPinnedNotice(batchId: String, notice: String): Result<Unit> =
+        storage.patchJson(
+            "/batch/$batchId",
+            JSONObject().put("pinnedNotice", notice),
+            bearerOnly = true
+        ).toUnit()
+
     /** مسح ناعم — صاحب الرسالة أو مشرف. */
     suspend fun delete(batchId: String, messageId: String): Result<Unit> =
         storage.deleteJson("/batch/$batchId/messages/$messageId", bearerOnly = true).toUnit()
