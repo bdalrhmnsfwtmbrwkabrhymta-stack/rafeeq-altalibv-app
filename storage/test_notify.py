@@ -1258,6 +1258,53 @@ def main():
         status, body = jcall("GET", "/batch/ghost/request/me", token=None, bearer=late)
         check("30h) دفعة مش موجودة = 403 موحّد", status == 403, (status, body.get("error")))
 
+        # ---------- 6ع) الطالب يقدر يكلّم عضو في دفعته ----------
+        DOCS["cohorts/cb1/members/uid-late-import"] = {
+            "userId": {"stringValue": "uid-late-import"},
+            "cohortId": {"stringValue": "cb1"},
+            "role": {"stringValue": "STUDENT"},
+            "joinedAt": {"timestampValue": "2026-12-22T09:00:00.000Z"}}
+        late_import = craft("uid-late-import", [])
+        write_config(membership_check=True)
+        try:
+            status, body = jcall("POST", "/call/start",
+                                 {"room": "cb1", "to": SUPERVISOR, "sender": STUDENT},
+                                 token=None, bearer=stu_session)
+            call_id = body.get("call_id")
+            check("32a) الطالب يبدأ مكالمة لعضو في دفعته = 200",
+                  status == 200 and call_id, (status, body.get("error")))
+            if call_id:
+                jcall("POST", "/call/signal", {"call_id": call_id, "sender": STUDENT,
+                                               "type": "hangup", "payload": {}},
+                      token=None, bearer=stu_session)
+
+            status, body = jcall("POST", "/call/start",
+                                 {"room": "cb1", "to": SUPERVISOR, "sender": "uid-nobody"},
+                                 token=None, bearer=craft("uid-nobody", []))
+            check("32b) غير العضو (مش في فايربيز ولا محليًا) = 403 «مش عضو في الدفعة دي»",
+                  status == 403 and "مش عضو" in (body.get("error") or ""),
+                  (status, body.get("error")))
+
+            status, body = jcall("POST", "/call/start",
+                                 {"room": "cb1", "to": SUPERVISOR, "sender": "uid-late-import"},
+                                 token=None, bearer=late_import)
+            late_call = body.get("call_id")
+            check("32c) عضو في فايربيز ولسه مش مستورد محليًا بيقدر يبدأ مكالمة",
+                  status == 200 and late_call, (status, body.get("error")))
+            if late_call:
+                jcall("POST", "/call/signal", {"call_id": late_call,
+                                               "sender": "uid-late-import",
+                                               "type": "hangup", "payload": {}},
+                      token=None, bearer=late_import)
+
+            status, body = jcall("POST", "/auth/session", {"cohorts": ["cb1"]},
+                                 token=None, bearer=make_id_token("uid-late-import"))
+            check("32d) ونفس العضو بيدخل الجلسة لحد ما الاستيراد يتم",
+                  status == 200 and "cb1" in (body.get("cohorts") or []),
+                  (status, body.get("cohorts")))
+        finally:
+            write_config()
+
         # ---------- 6ص) مسح الدفعة نهائيًا (DELETE /batch/<id>) ----------
         DOCS.update({
             "cohorts/cb3": {"title": {"stringValue": "دفعة هتتمسح"},

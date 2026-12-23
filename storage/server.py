@@ -1386,7 +1386,11 @@ def pick_field(data, *names):
 
 
 def local_batch_access(uid, cohort_id):
-    """(الدفعة معروفة محليًا؟, الدور) — بديل قراءة Firestore في الشات والملفات."""
+    """(الدور) لو الدفعة معروفة محليًا وفيه دور — وإلا ("",) يعني «مش عارف، اسأل Firestore».
+
+    ليه؟ لأن الداتابيز المحلية ممكن تكون ناقصة (الاستيراد لسه ما اشتغلش)، وساعتها
+    عضو حقيقي في فايربيز مالوش صف محلي — مانرفضهوش، نسيب فايربيز تقرر.
+    """
     if not uid or not cohort_id:
         return False, ""
     with _DB_LOCK:
@@ -1394,7 +1398,10 @@ def local_batch_access(uid, cohort_id):
         row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
         if row is None:
             return False, ""
-        return True, batch_role(conn, row, uid)
+        role = batch_role(conn, row, uid)
+        if not batch_can_view(role):
+            return False, ""
+        return True, role
 
 
 def parse_fs_ts(text):
@@ -4253,9 +4260,8 @@ class Handler(BaseHTTPRequestHandler):
         unknown = []
         for ident in declared:
             known, role = local_batch_access(self.uid, ident)
-            if known:
-                if batch_can_view(role):
-                    verified.append(ident)
+            if known and batch_can_view(role):
+                verified.append(ident)
             else:
                 unknown.append(ident)
         if not file_membership_on():
