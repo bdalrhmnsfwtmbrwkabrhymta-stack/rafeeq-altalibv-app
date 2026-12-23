@@ -991,6 +991,7 @@ def main():
               body.get("events"))
 
         # ---------- 6ل) المرحلة ٤: شات الدفعة على السيرفر ----------
+        jcall("PATCH", "/batch/cb1", {"uploadPermission": "ALL"}, token=None, bearer=sup_session)
         status, body = jcall("POST", "/batch/cb1/messages",
                              {"text": "أول رسالة", "client_id": "chat-op-1",
                               "senderName": "أحمد محمود"},
@@ -1340,6 +1341,93 @@ def main():
         check("33p) التعليق المثبّت ظاهر لصاحب الدفعة",
               status == 200 and (body.get("cohort") or {}).get("pinnedNotice") == "الامتحان يوم الأحد",
               (body.get("cohort") or {}).get("pinnedNotice"))
+
+        # ---------- 6ق) حظر عضو من الدفعة (مشرف) + صلاحية الرفع ----------
+        banned_uid = "uid-banme"
+        banned_session = craft(banned_uid, [])
+        jcall("POST", "/batch/" + new_id + "/join", {"display_name": "طالب هيتحظر"},
+              token=None, bearer=banned_session)
+        jcall("POST", "/batch/" + new_id + "/requests/" + banned_uid, {"action": "approve"},
+              token=None, bearer=sup_session)
+
+        status, body = jcall("POST", "/batch/" + new_id + "/bans/" + banned_uid,
+                             {"reason": "إزعاج"}, token=None, bearer=other_session)
+        check("34a) غير المشرف مايحظرش = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/" + new_id + "/bans/" + banned_uid,
+                             {"reason": "إزعاج"}, token=None, bearer=sup_session)
+        check("34b) المشرف يحظر عضو", status == 200 and body.get("banned") is True, (status, body))
+
+        status, body = jcall("GET", "/batch/" + new_id + "/members", token=None, bearer=sup_session)
+        check("34c) المحظور طلع من الأعضاء", banned_uid not in [m["uid"] for m in body.get("members") or []],
+              [m["uid"] for m in body.get("members") or []])
+
+        status, body = jcall("POST", "/batch/" + new_id + "/join", {}, token=None, bearer=banned_session)
+        check("34d) المحظور ماينضمش تاني = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/join-by-code", {"code": new_code},
+                             token=None, bearer=banned_session)
+        check("34e) ولا بالكود = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("GET", "/bans/me", token=None, bearer=banned_session)
+        check("34f) /bans/me بيقول إنه محظور", status == 200 and body.get("banned") is True, body)
+
+        status, body = jcall("GET", "/batch/" + new_id + "/bans", token=None, bearer=sup_session)
+        check("34g) قايمة المحظورين فيها",
+              status == 200 and [b["uid"] for b in body.get("bans") or []] == [banned_uid], body)
+
+        status, body = jcall("DELETE", "/batch/" + new_id + "/bans/" + banned_uid,
+                             token=None, bearer=sup_session)
+        check("34h) رفع الحظر", status == 200 and body.get("banned") is False, body)
+
+        status, body = jcall("POST", "/batch/" + new_id + "/join", {}, token=None, bearer=banned_session)
+        check("34i) بعد رفع الحظر يقدر يطلب تاني",
+              status == 200 and body.get("state") == "PENDING", (status, body.get("state")))
+
+        # الحظر دفعة واحدة بس مش الحساب كله
+        jcall("POST", "/batch/" + new_id + "/requests/" + banned_uid, {"action": "approve"},
+              token=None, bearer=sup_session)
+        status, body = jcall("POST", "/batch/" + new_id + "/bans/" + banned_uid, {}, token=None, bearer=sup_session)
+        status2, body2 = jcall("GET", "/bans/me", token=None, bearer=stu_session)
+        check("34j) حظر دفعة مايحظرش الحساب في دفعة تانية",
+              status == 200 and body2.get("banned") is False, (status, body2))
+
+        # صلاحية الرفع — الطالب لازم يبقى عضو الأول
+        jcall("POST", "/batch/" + new_id + "/join", {}, token=None, bearer=stu_session)
+        jcall("POST", "/batch/" + new_id + "/requests/" + STUDENT, {"action": "approve"},
+              token=None, bearer=sup_session)
+        status, body = jcall("GET", "/batch/" + new_id + "/permissions", token=None, bearer=stu_session)
+        check("34k) الافتراضي: الطالب مايرفعش (ADMIN_ONLY)",
+              status == 200 and body.get("canPostFiles") is False
+              and body.get("uploadPermission") == "ADMIN_ONLY", body)
+
+        status, body = jcall("PATCH", "/batch/" + new_id, {"uploadPermission": "ALL"},
+                             token=None, bearer=sup_session)
+        check("34l) المشرف يفتح الرفع للكل",
+              status == 200 and (body.get("cohort") or {}).get("uploadPermission") == "ALL",
+              (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch/" + new_id + "/permissions", token=None, bearer=stu_session)
+        check("34m) بعد الفتح الطالب يقدر يرفع", status == 200 and body.get("canPostFiles") is True, body)
+
+        status, body = jcall("PATCH", "/batch/" + new_id, {"uploadPermission": "WHATEVER"},
+                             token=None, bearer=sup_session)
+        check("34n) قيمة غلط = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("PATCH", "/batch/" + new_id, {"uploadPermission": "ADMIN_ONLY"},
+                             token=None, bearer=sup_session)
+        jcall("PUT", "/f/batches/" + new_id + "/voice/blocked.m4a", raw=b"q" * 16,
+              token=None, bearer=stu_session)
+        status, body = jcall("POST", "/batch/" + new_id + "/messages",
+                             {"attachmentType": "AUDIO",
+                              "attachmentPath": "batches/" + new_id + "/voice/blocked.m4a"},
+                             token=None, bearer=stu_session)
+        check("34o) المرفق مرفوض للطالب لما الرفع مقفول = 403",
+              status == 403, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/" + new_id + "/messages", {"text": "نص عادي مسموح"},
+                             token=None, bearer=stu_session)
+        check("34p) النص العادي لسه مسموح للطالب", status == 200, (status, body.get("error")))
 
         # ---------- 6ع) الطالب يقدر يكلّم عضو في دفعته ----------
         DOCS["cohorts/cb1/members/uid-late-import"] = {

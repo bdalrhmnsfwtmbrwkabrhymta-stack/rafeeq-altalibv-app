@@ -43,7 +43,10 @@
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
-    PATCH  /batch/<id>  {title?,pinnedNotice?,subjectNames?,approvalRequired?} → تعديل (مشرف)
+    PATCH  /batch/<id>  {title?,pinnedNotice?,subjectNames?,approvalRequired?,uploadPermission?,imageBase64?}
+    GET    /batch/<id>/bans          → المحظورين من الدفعة (مشرف)
+    POST   /batch/<id>/bans/<uid>    → حظر عضو من الدفعة (مشرف)
+    DELETE /batch/<id>/bans/<uid>    → رفع الحظر
     GET    /batch/search?q=&limit=  → بحث بالاسم أو بالكود (من غير كشف الأعضاء)
     POST   /batch  {title,educationalStage,gradeYear,approvalRequired,subjectNames,code?} → إنشاء دفعة
     POST   /batch/join-by-code {code}  → انضمام بالكود (نفس منطق /join)
@@ -1272,6 +1275,7 @@ def batch_cohort_json(row):
         "approvalRequired": bool(row["approval_required"]),
         "pinnedNotice": row["pinned_notice"] or "",
         "subjectNames": subjects if isinstance(subjects, list) else [],
+        "uploadPermission": (row["upload_permission"] or "ADMIN_ONLY"),
         "imageUrl": ("/f/%s" % row["image_path"]) if row["image_path"] else None,
         "createdAt": row["created_at"],
         "updatedAt": row["updated_at"],
@@ -1312,6 +1316,33 @@ def batch_role(conn, cohort_row, uid):
     if member is None:
         return ""
     return "SUPERVISOR" if (member["role"] or "").upper() == "SUPERVISOR" else "STUDENT"
+
+
+UPLOAD_PERMISSIONS = ("ADMIN_ONLY", "ALL")
+
+
+def batch_upload_permission(row):
+    """صلاحية رفع الملفات في الدفعة: ADMIN_ONLY (المشرف بس) أو ANY_MEMBER."""
+    value = (row["upload_permission"] or "ADMIN_ONLY").upper() if row is not None else "ADMIN_ONLY"
+    return value if value in UPLOAD_PERMISSIONS else "ADMIN_ONLY"
+
+
+def batch_can_post_files(conn, row, role, uid):
+    """يقدر يبعت ملف/صورة/تسجيل؟ (مش محظور، والصلاحية تسمح)."""
+    if batch_is_banned(conn, uid) or cohort_is_banned(conn, row["id"], uid):
+        return False
+    if role in ("CREATOR", "SUPERVISOR"):
+        return True
+    return batch_upload_permission(row) == "ALL"
+
+
+def cohort_is_banned(conn, cohort_id, uid):
+    """محظور من الدفعة دي تحديدًا؟ (الحظر على مستوى الدفعة مش الحساب)."""
+    if not uid:
+        return False
+    return conn.execute(
+        "SELECT 1 FROM cohort_bans WHERE cohort_id = ? AND uid = ?",
+        (cohort_id, uid)).fetchone() is not None
 
 
 def batch_is_banned(conn, uid):
@@ -3124,6 +3155,17 @@ SCHEMA = (
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS cohort_bans (
+        cohort_id  TEXT    NOT NULL,
+        uid        TEXT    NOT NULL,
+        reason     TEXT,
+        created_by TEXT,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (cohort_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohort_bans_uid ON cohort_bans(uid)",
+    """
     CREATE TABLE IF NOT EXISTS link_codes (
         code       TEXT PRIMARY KEY,
         uid        TEXT    NOT NULL,
@@ -3252,6 +3294,7 @@ SCHEMA = (
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
 MIGRATIONS = (
+    ("cohorts", "upload_permission", "TEXT"),
     ("attachments", "name", "TEXT"),
     ("messages", "updated_at", "INTEGER"),
     ("messages", "deleted_at", "INTEGER"),
@@ -3911,6 +3954,9 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 4 and parts[2] == "request" and parts[3] == "me":
                 self.handle_batch_request_me(query, cohort_id)
                 return
+            if len(parts) == 3 and parts[2] == "bans":
+                self.handle_batch_bans(query, cohort_id)
+                return
             if len(parts) == 3 and parts[2] == "permissions":
                 self.handle_batch_permissions(query, cohort_id)
                 return
@@ -4243,6 +4289,13 @@ class Handler(BaseHTTPRequestHandler):
                     self._reject(400, "معرّف مستخدم غير صالح")
                     return
                 self.handle_batch_request_decide(query, cohort_id, target)
+                return
+            if len(parts) == 4 and parts[2] == "bans":
+                target = self._clean_id(parts[3])
+                if target is None:
+                    self._reject(400, "معرّف مستخدم غير صالح")
+                    return
+                self.handle_batch_ban(query, cohort_id, target)
                 return
             if len(parts) == 3 and parts[2] == "messages":
                 self.handle_batch_message_send(query, cohort_id)
@@ -6033,6 +6086,9 @@ class Handler(BaseHTTPRequestHandler):
         approval = data.get("approvalRequired")
         approval_required = 0 if approval is False else 1
         notice = str(data.get("pinnedNotice") or "")[:300]
+        upload_permission = str(data.get("uploadPermission") or "ADMIN_ONLY").upper()[:20]
+        if upload_permission not in UPLOAD_PERMISSIONS:
+            upload_permission = "ADMIN_ONLY"
         subjects_raw = data.get("subjectNames") or []
         if not isinstance(subjects_raw, list):
             self._reject(400, "subjectNames لازم قايمة")
@@ -6069,10 +6125,11 @@ class Handler(BaseHTTPRequestHandler):
             conn.execute(
                 "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
                 " approval_required, pinned_notice, image_path, subject_names, code,"
-                " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                " upload_permission, created_at, updated_at, rev)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
                 (cohort_id, title, stage, grade, uid, visibility, approval_required,
                  notice, image_path, json.dumps(subjects, ensure_ascii=False) if subjects else "",
-                 code, now, now),
+                 code, upload_permission, now, now),
             )
             conn.execute(
                 "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
@@ -6126,6 +6183,18 @@ class Handler(BaseHTTPRequestHandler):
             approval = data.get("approvalRequired")
             if approval is not None:
                 updates["approval_required"] = 0 if approval is False else 1
+            upload_permission = pick_field(data, "uploadPermission", "upload_permission")
+            if upload_permission is not None:
+                value = str(upload_permission).upper()[:20]
+                if value not in UPLOAD_PERMISSIONS:
+                    self._reject(400, "uploadPermission لازم ADMIN_ONLY أو ALL")
+                    return
+                updates["upload_permission"] = value
+            raw_image = data.get("imageBase64")
+            if isinstance(raw_image, str) and raw_image.strip():
+                cover = self._batch_cover_from_base64(cohort_id, raw_image)
+                if cover:
+                    updates["image_path"] = cover
             subjects = data.get("subjectNames")
             if subjects is not None:
                 if not isinstance(subjects, list):
@@ -6242,7 +6311,7 @@ class Handler(BaseHTTPRequestHandler):
             if cached is not None:
                 human_json(self, cached)
                 return
-            if batch_is_banned(conn, uid):
+            if batch_is_banned(conn, uid) or cohort_is_banned(conn, cohort_id, uid):
                 self._reject(403, "محظور")
                 return
             if batch_role(conn, cohort, uid):
@@ -6476,6 +6545,7 @@ class Handler(BaseHTTPRequestHandler):
             "gradeYear": item["grade_year"] or 0,
             "role": "SUPERVISOR" if (item["role"] or "").upper() == "SUPERVISOR" else "STUDENT",
             "joinedAt": item["joined_at"],
+            "banned": cohort_is_banned(conn, cohort_id, item["uid"]),
         } for item in members]
         human_json(self, {"ok": True, "cohort": cohort_id, "count": len(items), "members": items})
 
@@ -6504,6 +6574,85 @@ class Handler(BaseHTTPRequestHandler):
                          (cohort_id, target_uid))
             batch_event_add(conn, cohort_id, "request_cancelled", {"uid": target_uid}, uid)
         human_json(self, {"ok": True, "cohort": cohort_id, "cancelled": target_uid})
+
+    def handle_batch_ban(self, query, cohort_id, target_uid):
+        """POST/DELETE /batch/<id>/bans/<uid> — حظر/رفع حظر عضو (مشرف أو صاحب الدفعة)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data = {}
+        if self.command != "DELETE":
+            payload, error = self._read_json()
+            if error and error != "الطلب فاضي":
+                self._reject(400, error)
+                return
+            data = payload or {}
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, uid) if cohort is not None else ""
+            if cohort is None or not batch_can_view(role):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "المشرف بس هو اللي يحظر")
+                return
+            if target_uid == uid:
+                self._reject(400, "مش هتحظر نفسك")
+                return
+            if self.command == "DELETE":
+                conn.execute("DELETE FROM cohort_bans WHERE cohort_id = ? AND uid = ?",
+                             (cohort_id, target_uid))
+                batch_bump_rev(conn, cohort_id)
+                batch_event_add(conn, cohort_id, "member_unbanned", {"uid": target_uid}, uid)
+                human_json(self, {"ok": True, "cohort": cohort_id, "uid": target_uid,
+                                  "banned": False})
+                return
+            member = batch_member_row(conn, cohort_id, target_uid)
+            if member is None:
+                self._reject(404, "العضو مش في الدفعة")
+                return
+            reason = " ".join(str(data.get("reason") or "").split())[:200]
+            conn.execute(
+                "INSERT INTO cohort_bans (cohort_id, uid, reason, created_by, created_at)"
+                " VALUES (?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+                " reason = excluded.reason, created_by = excluded.created_by,"
+                " created_at = excluded.created_at",
+                (cohort_id, target_uid, reason or None, uid, int(time.time() * 1000)))
+            conn.execute("DELETE FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id, "member_banned",
+                            {"uid": target_uid, "reason": reason}, uid)
+        LOG.info("حظر %s من الدفعة %s بواسطة %s", target_uid, cohort_id, uid)
+        human_json(self, {"ok": True, "cohort": cohort_id, "uid": target_uid,
+                          "banned": True, "reason": reason})
+
+    def handle_batch_bans(self, query, cohort_id):
+        """GET /batch/<id>/bans — المحظورين من الدفعة دي (مشرف بس)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, cohort, uid) if cohort is not None else ""
+        if cohort is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        if role not in ("CREATOR", "SUPERVISOR"):
+            self._reject(403, "المشرف بس هو اللي يشوف المحظورين")
+            return
+        rows = conn.execute(
+            "SELECT * FROM cohort_bans WHERE cohort_id = ? ORDER BY created_at DESC LIMIT 200",
+            (cohort_id,)).fetchall()
+        human_json(self, {"ok": True, "cohort": cohort_id, "count": len(rows),
+                          "bans": [{"uid": item["uid"], "reason": item["reason"] or "",
+                                    "by": item["created_by"] or "",
+                                    "createdAt": item["created_at"]} for item in rows]})
 
     def handle_batch_member_patch(self, query, cohort_id, target_uid):
         """PATCH /batch/<id>/members/<uid> {role} — ترقية/تنزيل دور (مشرف بس)."""
@@ -6595,11 +6744,13 @@ class Handler(BaseHTTPRequestHandler):
         if cohort is None or not batch_can_view(role):
             self._reject(403, "الدفعة مش متاحة للحساب ده")
             return
-        banned = batch_is_banned(conn, uid)
+        banned = batch_is_banned(conn, uid) or cohort_is_banned(conn, cohort_id, uid)
         can_manage = role in ("CREATOR", "SUPERVISOR")
         human_json(self, {"ok": True, "cohort": cohort_id, "role": role,
+                          "uploadPermission": batch_upload_permission(cohort),
                           "canSend": not banned, "canManage": can_manage,
-                          "canModerate": can_manage, "canPostFiles": not banned,
+                          "canModerate": can_manage,
+                          "canPostFiles": batch_can_post_files(conn, cohort, role, uid),
                           "banned": banned, "reason": "محظور" if banned else ""})
 
     def handle_bans_me(self, query):
@@ -6610,7 +6761,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         conn = db()
         row = conn.execute("SELECT reason, until FROM bans WHERE uid = ?", (uid,)).fetchone()
-        banned = batch_is_banned(conn, uid)
+        banned = batch_is_banned(conn, uid) or conn.execute(
+            "SELECT 1 FROM cohort_bans WHERE uid = ? LIMIT 1", (uid,)).fetchone() is not None
         human_json(self, {"ok": True, "banned": banned,
                           "reason": (row["reason"] if (banned and row) else "") or "",
                           "until": (row["until"] if banned and row else None)})
@@ -6795,6 +6947,9 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, "الرسالة فاضية")
             return
 
+        if kind != "text" and not batch_can_post_files(conn, row, role, uid):
+            self._reject(403, "الرفع مقفول في الدفعة دي — المشرف بس اللي يبعت ملفات")
+            return
         attachment = None
         if kind != "text":
             raw_path = pick_field(data, "attachmentPath", "attachment_path", "file_path")
@@ -7808,6 +7963,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if parts[2] == "requests":
                 self.handle_batch_request_delete(query, cohort_id, target)
+                return
+            if parts[2] == "bans":
+                self.handle_batch_ban(query, cohort_id, target)
                 return
             if parts[2] == "messages":
                 message_id = int_or_none(target)
