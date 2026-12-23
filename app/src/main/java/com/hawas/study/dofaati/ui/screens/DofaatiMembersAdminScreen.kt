@@ -94,7 +94,9 @@ fun DofaatiMembersAdminScreen(
             }
             Switch(checked = uploadAdminOnly, onCheckedChange = onUploadAdminOnlyChange)
         }
-        if (members.isEmpty()) {
+        // نفس الطالب ممكن يظهر مرتين لو عنده أكتر من وثيقة عضوية، فبنعرضه مرة واحدة
+        val uniqueMembers = members.distinctBy { "${it.name.trim()}|${it.gradeYear}".lowercase() }
+        if (uniqueMembers.isEmpty()) {
             Text(
                 text = "مفيش أعضاء لسه",
                 color = Color(0xFFCBD5F5),
@@ -103,7 +105,7 @@ fun DofaatiMembersAdminScreen(
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                items(members, key = { it.uid }) { member ->
+                items(uniqueMembers, key = { it.uid }) { member ->
                     MemberCard(
                         member = member,
                         onBan = { onBan(member) },
