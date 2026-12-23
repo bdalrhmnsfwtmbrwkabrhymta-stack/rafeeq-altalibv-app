@@ -636,6 +636,15 @@ fun DofaatiHubScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
+                if (isBatchOwner) {
+                    item {
+                        HubBatchAdminSquareCard(
+                            pendingRequestsCount = activeJoinRequestsCount,
+                            onOpenMembersAdmin = { showMembersAdmin = true },
+                            onOpenAdminRequests = { showJoinRequests = true }
+                        )
+                    }
+                }
                 item {
                     HubSegmentedTabBar(
                         selectedTab = selectedTab,
