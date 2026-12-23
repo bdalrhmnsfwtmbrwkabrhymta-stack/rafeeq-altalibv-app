@@ -535,6 +535,48 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // ---- members admin: data layer for DofaatiMembersAdminScreen (ban / unban) ----
+    private val _membersAdmin =
+        MutableStateFlow<List<com.hawas.study.dofaati.ui.screens.DofaatiMemberRow>>(emptyList())
+    val membersAdmin: StateFlow<List<com.hawas.study.dofaati.ui.screens.DofaatiMemberRow>> =
+        _membersAdmin.asState()
+
+    fun loadMembersAdmin(batchId: String?) {
+        if (batchId.isNullOrBlank()) {
+            _membersAdmin.value = emptyList()
+            return
+        }
+        viewModelScope.launch {
+            _membersAdmin.value = runCatching { cloud.listCohortMembers(batchId) }
+                .getOrDefault(emptyList())
+                .map { member ->
+                    com.hawas.study.dofaati.ui.screens.DofaatiMemberRow(
+                        uid = member.uid,
+                        name = member.displayName,
+                        gradeYear = member.gradeYear.toString(),
+                        isAdmin = member.isAdmin,
+                        isBanned = member.isBanned
+                    )
+                }
+        }
+    }
+
+    fun banMember(batchId: String?, uid: String, name: String) {
+        if (batchId.isNullOrBlank() || uid.isBlank()) return
+        viewModelScope.launch {
+            runCatching { cloud.banMemberFromCohort(batchId, uid, name) }
+            loadMembersAdmin(batchId)
+        }
+    }
+
+    fun unbanMember(batchId: String?, uid: String) {
+        if (batchId.isNullOrBlank() || uid.isBlank()) return
+        viewModelScope.launch {
+            runCatching { cloud.unbanMemberFromCohort(batchId, uid) }
+            loadMembersAdmin(batchId)
+        }
+    }
+
     /** ترقية عضو لمشرف (أو رجوعه عضو). القواعد بتسمح للمشرف بس. */
     fun setMemberSupervisor(memberUid: String, makeSupervisor: Boolean) {
         val batchId = _activeBatchId.value ?: return
