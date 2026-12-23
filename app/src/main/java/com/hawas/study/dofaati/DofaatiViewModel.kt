@@ -539,7 +539,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val _membersAdmin =
         MutableStateFlow<List<com.hawas.study.dofaati.ui.screens.DofaatiMemberRow>>(emptyList())
     val membersAdmin: StateFlow<List<com.hawas.study.dofaati.ui.screens.DofaatiMemberRow>> =
-        _membersAdmin.asState()
+        _membersAdmin.asStateFlow()
 
     fun loadMembersAdmin(batchId: String?) {
         if (batchId.isNullOrBlank()) {
@@ -580,7 +580,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     // ---- supervisor toggle: who may upload to this batch (in-session for now) ----
     private val _uploadAdminOnly = MutableStateFlow(false)
-    val uploadAdminOnly: StateFlow<Boolean> = _uploadAdminOnly.asState()
+    val uploadAdminOnly: StateFlow<Boolean> = _uploadAdminOnly.asStateFlow()
 
     fun setUploadAdminOnly(batchId: String?, adminOnly: Boolean) {
         if (batchId.isNullOrBlank()) return
