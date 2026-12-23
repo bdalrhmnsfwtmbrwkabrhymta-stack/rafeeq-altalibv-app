@@ -222,6 +222,82 @@ def main():
 
         status, payload = call("POST", "/call/room/token", {"uid": "u1"})
         check("26) من غير room = 400", status == 400, payload.get("error"))
+
+        # ================= المكالمة الجماعية (ميش) =================
+        status, started5 = call("POST", "/call/room/start",
+                                {"room": "t1", "sender": "r1", "members": ["r2", "r3"],
+                                 "client_id": "room-1"})
+        room_id = started5.get("call_id")
+        states = {m["uid"]: m["state"] for m in started5.get("members") or []}
+        check("27) بدء مكالمة جماعية: المايسترو JOINED والباقي INVITED",
+              status == 200 and started5.get("call", {}).get("group") is True
+              and states == {"r1": "JOINED", "r2": "INVITED", "r3": "INVITED"}
+              and sorted(started5.get("ringing") or []) == ["r2", "r3"], (status, states))
+
+        status, dup2 = call("POST", "/call/room/start",
+                            {"room": "t1", "sender": "r1", "members": ["r2"], "client_id": "room-1"})
+        check("28) نفس client_id ميعملش مكالمة تانية", status == 200
+              and dup2.get("duplicate") is True and dup2.get("call_id") == room_id, dup2.get("call_id"))
+
+        status, payload = call("POST", "/call/room/start",
+                               {"room": "t1", "sender": "r2", "members": ["r3"]})
+        check("29) مكالمة تانية في نفس الدفعة = 409", status == 409
+              and payload.get("call_id") == room_id, payload.get("error"))
+
+        status, joined = call("POST", "/call/room/join", {"call_id": room_id, "sender": "r2"})
+        states = {m["uid"]: m["state"] for m in joined.get("members") or []}
+        check("30) الانضمام بيخلي المكالمة ACTIVE", status == 200
+              and joined.get("call", {}).get("state") == "ACTIVE"
+              and states.get("r2") == "JOINED", (status, joined.get("call", {}).get("state"), states))
+
+        status, payload = call("POST", "/call/room/join", {"call_id": room_id, "sender": "r9"})
+        check("31) حد مش مدعو ماينضمش = 403", status == 403, payload.get("error"))
+
+        status, payload = call("POST", "/call/room/signal",
+                               {"call_id": room_id, "sender": "r2", "target": "r1",
+                                "type": "offer", "payload": {"sdp": "v=0 offer room"}})
+        check("32) إشارة موجّهة = 200", status == 200 and payload.get("signal_id"), payload)
+
+        status, polled2 = call("GET", "/call/room/poll?call_id=%d&sender=r1&since_id=0&wait=1" % room_id)
+        types = [(item["sender"], item["type"]) for item in polled2.get("signals") or []]
+        check("33) الإشارة وصلت لصاحبها بس", status == 200
+              and types == [("r2", "offer")], types)
+
+        status, polled3 = call("GET", "/call/room/poll?call_id=%d&sender=r3&since_id=0&wait=1" % room_id)
+        check("34) مش بتوصل لحد تاني", status == 200 and not polled3.get("signals"), polled3.get("signals"))
+
+        status, payload = call("POST", "/call/room/signal",
+                               {"call_id": room_id, "sender": "r9", "target": "r1", "type": "offer"})
+        check("35) إشارة من حد مش في المكالمة = 403", status == 403, payload.get("error"))
+        status, payload = call("POST", "/call/room/signal",
+                               {"call_id": room_id, "sender": "r2", "target": "r2", "type": "offer"})
+        check("36) إشارة لنفسك = 400", status == 400, payload.get("error"))
+
+        status, left = call("POST", "/call/room/leave", {"call_id": room_id, "sender": "r3"})
+        check("37) خروج مدعو ماانضمش: المكالمة لسه شغالة", status == 200
+              and left.get("closed") is False, left.get("call", {}).get("state"))
+
+        status, left2 = call("POST", "/call/room/leave", {"call_id": room_id, "sender": "r1"})
+        check("38) خروج المايسترو بيقفل المكالمة للكل", status == 200
+              and left2.get("closed") is True
+              and left2.get("call", {}).get("ended_reason") == "host_left", left2.get("call"))
+
+        status, polled4 = call("GET", "/call/room/poll?call_id=%d&sender=r2&since_id=0&wait=0" % room_id)
+        check("39) الباقي عرف إن المكالمة اتقفلت", status == 200
+              and polled4.get("closed") is True, polled4.get("call", {}).get("ended_reason"))
+
+        status, started6 = call("POST", "/call/room/start",
+                                {"room": "t1", "sender": "r2", "members": ["r1"]})
+        check("40) مكالمة جديدة بعد ما القديمة قفلت = 200", status == 200
+              and started6.get("call_id") != room_id, (status, started6.get("error")))
+
+        status, payload = call("GET", "/call/room/poll?call_id=999999&sender=r1&wait=0")
+        check("41) مكالمة جماعية مش موجودة = 404", status == 404, payload.get("error"))
+
+        # المكالمة الفردية لسه زي ما هي بعد كل ده
+        status, one = call("POST", "/call/start", {"room": "t2", "sender": "u5", "to": "u6"})
+        check("42) المكالمة الفردية لسه شغالة عادي", status == 200
+              and one.get("call", {}).get("state") == "RINGING", one)
     finally:
         proc.send_signal(signal.SIGTERM)
         try:

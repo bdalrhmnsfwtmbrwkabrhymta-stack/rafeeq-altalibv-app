@@ -736,6 +736,45 @@ def main():
               and cancelled[0]["collapse_key"] == "call_%s" % call_id,
               (status, [(item["token"], item["visible"], item["data"].get("type")) for item in SENT]))
 
+        # ---------- 6ط) مكالمة جماعية: إشعار لكل الأعضاء ما عدا المايسترو ----------
+        SENT.clear()
+        status, body = jcall("POST", "/call/room/start",
+                             {"room": "c1", "sender": SUPERVISOR})
+        room_id = body.get("call_id")
+        rings = []
+        for _ in range(40):
+            rings = [item for item in SENT if item["data"].get("type") == "call_ring"]
+            if rings:
+                break
+            time.sleep(0.05)
+        check("24k6) مكالمة جماعية = 200 والكل مدعو ما عدا المايسترو",
+              status == 200 and body.get("ringing") == [STUDENT]
+              and len(body.get("members") or []) == 2, (status, body.get("ringing")))
+
+        check("24k7) إشعار المكالمة الجماعية فيه groupCall ومفتاح دمج مختلف",
+              len(rings) == 1 and rings[0]["token"] == "tok-stu"
+              and rings[0]["data"].get("groupCall") == "1"
+              and rings[0]["data"].get("callId") == str(room_id)
+              and rings[0]["data"].get("room") == "c1"
+              and rings[0]["collapse_key"] == "call_g%s" % room_id,
+              rings[0] if rings else None)
+
+        SENT.clear()
+        status, body = jcall("POST", "/call/room/leave",
+                             {"call_id": room_id, "sender": SUPERVISOR})
+        ends = []
+        for _ in range(40):
+            ends = [item for item in SENT if item["data"].get("type") == "call_cancel"]
+            if ends:
+                break
+            time.sleep(0.05)
+        check("24k8) خروج المايسترو = إلغاء رنين للباقي من غير إشعار ظاهر",
+              status == 200 and body.get("closed") is True
+              and len(ends) == 1 and ends[0]["token"] == "tok-stu"
+              and ends[0]["visible"] is False
+              and ends[0]["data"].get("groupCall") == "1",
+              (status, [(item["token"], item["visible"]) for item in SENT]))
+
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
         check("25) التوكن المشترك يقدر يستخدم /notify للاختبار", status == 200, (status, body.get("error")))

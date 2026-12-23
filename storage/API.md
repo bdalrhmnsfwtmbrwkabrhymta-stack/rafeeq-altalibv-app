@@ -269,6 +269,32 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token للاخ
 - **مهم للتطبيق:** العنوان `ws://` مش `wss://` (LiveKit على 7880 من غير TLS)، فأندرويد محتاج `usesCleartextTraffic` أو `network-security-config` يسمح بالاتصال بالـIP ده. لو اتحل HTTPS بعدين، `livekit_public_url` في `config.json` بيتغيّر لوحده.
 - `identity` = uid بتاع الحساب، و`name` من `users/<uid>.displayName` (للعرض في الغرفة).
 
+### ٤.٣) المكالمة الجماعية (ميش) — `/call/room/*`
+
+**الصوت بس، لحد ٦ مشاركين (المايسترو + ٥)، ومن غير أي فتح بورتات.** كل واحد بيعمل اتصال WebRTC مباشر مع كل واحد تاني، والـsignaling كله على السيرفر ده (نفس اللي بيشغّل الفردية).
+
+| المسار | الشكل |
+|---|---|
+| `POST /call/room/start` | `{"room":"<cohortId>","members":["uid",…]}` → `{ok, call_id, call:{id,room,host,state,group:true}, members:[{uid,state,name}], ringing:[uid…]}` |
+| `POST /call/room/join` | `{"call_id":N}` → `{ok, call, members}` — أول اتنين ينضموا يخلوا الحالة `ACTIVE` |
+| `POST /call/room/signal` | `{"call_id":N,"target":"<uid>","type":"offer|answer|ice|hangup|reject|busy","payload":{…}}` |
+| `GET /call/room/poll` | `?call_id=N&since_id=X&wait=20` → `{ok, closed, call, members, signals:[{id,sender,type,payload}], last_id}` |
+| `POST /call/room/leave` | `{"call_id":N}` → `{ok, closed, call, members}` |
+
+- `members` في `start` اختياري: لو مش مبعوت، السيرفر بياخد **كل أعضاء الدفعة** من Firestore ما عدا المايسترو.
+- **كل رسالة إشارة موجّهة لشخص واحد بس** (`target`) — يعني ٤ مشاركين = ٤ اتصالات، وكل واحد بيبعت offer/answer/ice لكل واحد تاني لوحده.
+- `state` لكل عضو: `INVITED` (اتعزم) · `JOINED` (داخل) · `BUSY` (كان في مكالمة فردية وقت البدء، فمااتعزمش) · `LEFT`.
+- **مفيش قاعدة «مشغول» بين المشاركين** — ده اللي بيخلي الميش يشتغل. القيد الوحيد: مكالمة جماعية واحدة شغالة في الدفعة في نفس الوقت (**409** ومعاها `call_id` بتاعها)، والمايسترو نفسه مايكونش في مكالمة فردية.
+- **الرنين:** كل مدعو بيوصله إشعار FCM زي مكالمة الفردية بالظبط + `groupCall: "1"` + `members` (عدد المشاركين)، وبمفتاح دمج مختلف (`call_g<id>`) عشان مايتلخبطش مع مكالمة فردية.
+- **القفل:** لو المايسترو خرج (`host_left`) أو فضل واحد بس (`left`) أو عدّى ٤٥ ثانية من غير اتنين (`missed`) → المكالمة `ENDED`، وبيتبعت `call_cancel` (رسالة بيانات بس) لكل الباقي عشان الرنين والشاشة يقفلوا.
+- **الفردية زي ما هي بالحرف** — مفيش أي تغيير في `/call/start|signal|poll|incoming`، ولا في قاعدة «مشغول» بينهم.
+
+**اللي التطبيق محتاجه:** خريطة اتصالات (PeerConnection لكل مشارك، مش واحدة) + شاشة بأسماء الأعضاء من `members`. الصوت بيتخلط لوحده في WebRTC.
+
+### ٤.٤) LiveKit — متوقف على المزوّد، مش على الكود
+
+السيرفر جاهز لتوليد توكن الغرف (`/call/room/token` فوق)، و`livekit.yaml` و`install-livekit.sh` في الريبو. اللي وقّف الخطة إن **خط المستخدم مابيستقبلش اتصالات من بره** (اتأكد من ١٢ عقدة خارجية: كل البورتات المفتوحة بترجع timeout، والـIP العام مااتغيّرش) — يعني فتح البورتات على الراوتر مش كفاية عند المزوّد ده. أول ما يبقى فيه VPS أو مزوّد بيسمح بالدخول، التسطيب والتشغيل مش محتاجين كود جديد: `install-livekit.sh` + `/call/room/token`.
+
 **تسلسل التطبيق:** المتصل `/call/start` → الطرف التاني `/call/incoming` → `/call/signal accept` → المتصل `/call/signal offer` → المستلم `/call/poll` يستلم offer ويبعت `answer` → الاتنين يتبادلوا `ice` عبر `/call/signal` + `/call/poll` → أي طرف `hangup`.
 
 ---
