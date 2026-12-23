@@ -19,7 +19,7 @@ jobs:
   qa886:
     if: github.ref == 'refs/heads/chore/home-cleanup'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     env:
       GH_TOKEN: ${{ github.token }}
       QA_PIN_TAG: 'mahami-3.8-892-r1'
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -uo pipefail
           TAG=""
-          for i in $(seq 1 200); do
+          for i in $(seq 1 260); do
             if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$QA_PIN_TAG" --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
               TAG="$QA_PIN_TAG"; echo "::notice::APK 892 ظهر بعد $i محاولة"; break
             fi
