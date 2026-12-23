@@ -86,7 +86,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
         ) {
             DofaatiRoyalBlueHeader(
                 title = subject?.name ?: "المادة",
-                subtitle = (batch?.adminName ?: "").trim(),
+                subtitle = (batch?.name ?: "").trim(),
                 onNavigateBack = { viewModel.navigateBack() },
                 testTag = "subject_resources_header"
             )
@@ -181,7 +181,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
     ) {
         DofaatiRoyalBlueHeader(
             title = subject.name,
-            subtitle = batch.adminName.trim(),
+            subtitle = batch.name.trim(),
             onNavigateBack = { viewModel.navigateBack() },
             testTag = "subject_resources_header"
         )
@@ -956,7 +956,7 @@ private fun FileGridCard(
                         shape = RoundedCornerShape(50),
                         color = Color.Black.copy(alpha = 0.55f),
                         modifier = Modifier
-                            .align(Alignment.BottomStart)
+                            .align(Alignment.TopStart)
                             .padding(6.dp)
                     ) {
                         Text(
@@ -986,25 +986,6 @@ private fun FileGridCard(
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
                         )
-                    }
-                }
-                if ((meta?.playCount ?: 0) > 0) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.9f),
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(6.dp)
-                            .size(24.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Mic,
-                                contentDescription = null,
-                                tint = DofaatiColors.RoyalBlue,
-                                modifier = Modifier.size(13.dp)
-                            )
-                        }
                     }
                 }
             }
