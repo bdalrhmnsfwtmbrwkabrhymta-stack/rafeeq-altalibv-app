@@ -29,6 +29,57 @@ HOME_MARKERS = ("محاضراتي", "أدوات المذاكرة", "المصحف
 OUT_DIR = "walk-scan-output"
 LOC_SEEN = {}
 
+FS_PROJECT = os.environ.get("FS_PROJECT", "gen-lang-client-0819404609")
+FS_DB = os.environ.get("FS_DB", "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
+FS_BASE = "https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents" % (FS_PROJECT, FS_DB)
+
+
+def _fs_http(url, body=None, token=None, timeout=45):
+    import json as _json
+    import urllib.error
+    import urllib.request
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    data = None if body is None else _json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, _json.loads(r.read().decode() or "{}")
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode(errors="replace")
+        try:
+            return e.code, _json.loads(raw or "{}")
+        except Exception:  # noqa: BLE001
+            return e.code, {"raw": raw[:300]}
+    except Exception as e:  # noqa: BLE001
+        return 0, {"error": str(e)}
+
+
+def fs_signin(email, password):
+    """يدخل بالحساب ويرجّع (idToken, uid) — عشان نقرأ Firestore بنفس صلاحيات المستخدم."""
+    _st, d = _fs_http("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + KEY,
+                      {"email": email, "password": password, "returnSecureToken": True})
+    return d.get("idToken", ""), d.get("localId", "")
+
+
+def fs_find_cohort(code, token):
+    """يلاقي مستند الدفعة من الكود (collection cohorts، الحقل code)."""
+    body = {"structuredQuery": {"from": [{"collectionId": "cohorts"}],
+                                "where": {"fieldFilter": {"field": {"fieldPath": "code"},
+                                                          "op": "EQUAL",
+                                                          "value": {"stringValue": code}}}}}
+    _st, d = _fs_http(FS_BASE + ":runQuery", body, token)
+    docs = [r.get("document") for r in (d if isinstance(d, list) else []) if r.get("document")]
+    if not docs:
+        return "", _st
+    return docs[0]["name"].split("/documents/")[-1].split("/")[-1], _st
+
+
+def fs_doc_status(path, token):
+    _st, _d = _fs_http(FS_BASE + path, token=token)
+    return _st
+
 
 def ensure_account(email, password, log):
     """بيعمل حساب الإيميل/كلمة السر عن طريق Identity Toolkit (نفس مزوّد التطبيق)."""
@@ -498,29 +549,45 @@ def main():
                 log("أعلى نودات الشيت (%s): %s" % (who, [(i["label"][:18], i["clickable"], (i["x1"], i["y1"], i["x2"], i["y2"])) for i in _top[:12]]))
                 if not LOC_SEEN.get(who + "_x"):
                     LOC_SEEN[who + "_x"] = True
-                    _tapped = False
-                    if _close_nodes:
-                        t = _close_nodes[0]
-                        log("بدوس على مركز نود الإغلاق (%s): (%d,%d) bounds=(%d,%d)-(%d,%d) clickable=%s" % (who, t["cx"], t["cy"], t["x1"], t["y1"], t["x2"], t["y2"], t["clickable"]))
+                    _corner = [i for i in _rn if i["clickable"] and 40 <= i["x1"] <= 260
+                               and 440 <= i["y1"] <= 700 and (i["x2"] - i["x1"]) <= 220]
+                    _corner.sort(key=lambda i: (i["x2"] - i["x1"]) * (i["y2"] - i["y1"]))
+                    log("نودات قابلة للنقر في الركن الشمال العلوي (%s): %s" % (
+                        who, [(i["label"][:14], (i["x1"], i["y1"], i["x2"], i["y2"])) for i in _corner[:5]] or "مفيش"))
+                    _first = not LOC_SEEN.get("x_reported")
+                    if _first:
+                        LOC_SEEN["x_reported"] = True
+                        result("نود زر X ظاهر في شجرة الشيت", bool(_corner))
+
+                    def _sheet_up():
+                        _x = dump_xml()
+                        return ("تحديد الموقع" in _x) or ("موقع الصلاة" in _x)
+
+                    if _corner:
+                        t = _corner[0]
+                        log("بدوس على مركز نود الركن (%s): (%d,%d) bounds=(%d,%d)-(%d,%d)" % (
+                            who, t["cx"], t["cy"], t["x1"], t["y1"], t["x2"], t["y2"]))
                         tap(t["cx"], t["cy"])
-                        _tapped = True
                     else:
-                        log("مفيش نود إغلاق في الشجرة (%s) — هدوس على أصغر نود شمال فوق" % who)
-                        _c = [i for i in _rn if i["cx"] < 0.30 * _maxx and i["y2"] < 0.35 * _maxy]
-                        if _c:
-                            _c.sort(key=lambda i: (i["x2"] - i["x1"]) * (i["y2"] - i["y1"]))
-                            c = _c[0]
-                            log("أصغر نود شمال فوق (%s): (%d,%d) bounds=(%d,%d)-(%d,%d) label=%r clickable=%s" % (who, c["cx"], c["cy"], c["x1"], c["y1"], c["x2"], c["y2"], c["label"], c["clickable"]))
-                            tap(c["cx"], c["cy"])
-                            _tapped = True
-                    if _tapped:
+                        log("مفيش نود في الركن (%s) — بدوس على المكان المرئي (118,568)" % who)
+                        tap(118, 568)
+                    time.sleep(2.5)
+                    _still = _sheet_up()
+                    log("بعد دوسة زر X (%s): الشيت لسه ظاهر؟ %s | %s" % (
+                        who, _still, shot(args.out, "E15b_location_x_%s" % who)))
+                    if _first:
+                        result("دوسة زر X قفلت الشيت", not _still)
+
+                    if _still:
+                        log("بدوس على الخلفية الغامقة بره الشيت (%s): (540,2300)" % who)
+                        tap(540, 2300)
                         time.sleep(2.5)
-                        _after = dump_xml()
-                        _still = ("تحديد الموقع" in _after) or ("موقع الصلاة" in _after)
-                        log("بعد دوسة زر الإغلاق (%s): الشيت لسه ظاهر؟ %s | %s" % (who, _still, shot(args.out, "E15b_location_x_%s" % who)))
-                        if _still and not (tap_label("تحديد الموقع الآن", log) or tap_label("تحديد الموقع", log)):
-                            log("الشيت فضل ظاهر بعد الدوسة (%s) — هكمّل باختيار مدينة" % who)
-                        time.sleep(3)
+                        _still2 = _sheet_up()
+                        log("بعد دوسة الخلفية (%s): الشيت لسه ظاهر؟ %s | %s" % (
+                            who, _still2, shot(args.out, "E15c_location_bg_%s" % who)))
+                        if _first:
+                            result("دوسة الخلفية الغامقة قفلت الشيت", not _still2)
+                    time.sleep(1)
                 city = tap_city()
                 if not city:
                     log("مالقيتش مدينة في القائمة — بجرّب زرار تحديد الموقع الآن")
@@ -731,6 +798,11 @@ def main():
             inside = batch_name in xml
             log("دفعاتي عند الطالب: %s | %s" % (shot(args.out, "E50_student_batches"), screen_labels(18)))
             result("الطالب شاف الدفعة من غير ما يكتب الكود", inside)
+            _has_del = "حذف الدفعة" in xml
+            _has_leave = ("مغادرة الدفعة" in xml) or ("مغادرة" in xml)
+            log("كارت الطالب: «حذف الدفعة»=%s «مغادرة»=%s" % (_has_del, _has_leave))
+            result("كارت الطالب مفيهوش «حذف الدفعة»", not _has_del)
+            result("كارت الطالب فيه «مغادرة الدفعة»", _has_leave)
             card = find(xml, batch_name)
             if card:
                 tap(card["cx"], card["cy"])
@@ -738,6 +810,9 @@ def main():
                 if tap_label("شات الدفعة", log):
                     time.sleep(3)
                     log("شات الطالب: %s | %s" % (shot(args.out, "E51_student_chat"), screen_labels(18)))
+                    _req_tab = "الطلبات" in dump_xml()
+                    log("هيدر شات الطالب: «الطلبات» ظاهر؟ %s" % _req_tab)
+                    result("هيدر شات الطالب مفيهوش «الطلبات»", not _req_tab)
                     ok_msg = type_label("اكتب رسالة", "Hello from student B", log) or type_at(0, "Hello from student B", log)
                     hide_keyboard()
                     if ok_msg and tap_first(("إرسال",)):
@@ -760,6 +835,8 @@ def main():
                     time.sleep(4)
                     xml = dump_xml()
                     log("شات المشرف: %s | %s" % (shot(args.out, "E60_admin_chat"), screen_labels(18)))
+                    result("هيدر شات المشرف فيه «الطلبات»", "الطلبات" in xml)
+                    result("كارت المشرف فيه «حذف الدفعة»", "حذف الدفعة" in xml)
                     got = "Hello from student" in xml
                     result("المشرف استقبل رسالة الطالب", got)
                     ok_msg = type_label("اكتب رسالة", "Reply from admin A", log) or type_at(0, "Reply from admin A", log)
@@ -819,6 +896,74 @@ def main():
             else:
                 result("البحث بالاسم لاقى الدفعة", False, "خانة البحث مش ظاهرة")
 
+    # ---------- 6.5) مغادرة الدفعة من الطالب + إثبات REST ----------
+    log("--- بند ١٥: مغادرة الدفعة من الطالب ---")
+    if chat_b_sent and code:
+        home_b4 = open_app_as(email_b, "b4")
+        if home_b4 and open_dofaati("b4"):
+            xml = dump_xml()
+            log("دفعاتي قبل المغادرة (b4): %s | %s" % (shot(args.out, "E56_before_leave"), screen_labels(16)))
+            _leave_lbl = ""
+            for _cand in ("مغادرة الدفعة", "مغادرة"):
+                if _cand in xml:
+                    _leave_lbl = _cand
+                    break
+            if _leave_lbl:
+                if tap_scroll((_leave_lbl,)):
+                    time.sleep(2)
+                    tap_first(("تأكيد", "نعم", "موافق", "مغادرة"))
+                    time.sleep(6)
+                    xml = dump_xml()
+                    log("بعد المغادرة: %s | %s" % (shot(args.out, "E57_after_leave"), screen_labels(18)))
+                    result("الطالب قدر يغادر الدفعة والدفعة اختفت من عنده", batch_name not in xml)
+                else:
+                    log("زرار «%s» موجود بس مش قادر أدوس عليه" % _leave_lbl)
+            else:
+                log("مفيش زرار مغادرة في كارت الطالب (البناء ده لسه بيقول «حذف الدفعة»)")
+
+            token_b, uid_b = fs_signin(email_b, pwd)
+            cohort_id, _qst = fs_find_cohort(code, token_b)
+            log("REST: كود %s → cohort_id=%s (كويري cohorts %s) uidB=%s" % (
+                code, cohort_id or "؟", _qst, uid_b or "؟"))
+            if cohort_id and token_b:
+                _mc = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_b)
+                _cc = fs_doc_status("/cohorts/%s" % cohort_id, token_b)
+                log("MEMBERSHIP_LEAVE: cohorts/%s/members/%s → %s | cohorts/%s → %s" % (
+                    cohort_id, uid_b, _mc, cohort_id, _cc))
+                if _leave_lbl:
+                    result("مستند العضوية اتمسح من Firestore REST", _mc == 404)
+                    result("الدفعة نفسها لسه موجودة في Firestore", _cc == 200)
+            else:
+                log("MEMBERSHIP_LEAVE: مش قادر أوصل للدفعة من الـREST")
+
+            # بعد المغادرة: هل يقدر يفتح الشات؟ وبعدها يرجع بالكود
+            box = find(dump_xml(), "دور على دفعتك")
+            if box and _leave_lbl:
+                tap(box["cx"], box["cy"])
+                time.sleep(1.5)
+                sh('adb shell input text "%s"' % code, timeout=60)
+                time.sleep(2)
+                hide_keyboard()
+                time.sleep(2)
+                log("بعد المغادرة — البحث بالكود: %s | %s" % (shot(args.out, "E58_search_after_leave"), screen_labels(16)))
+                hit = find(dump_xml(), batch_name)
+                if hit:
+                    tap(hit["cx"], hit["cy"])
+                    time.sleep(3)
+                    _x2 = dump_xml()
+                    log("بعد المغادرة — فتحت الدفعة من البحث: %s | %s" % (shot(args.out, "E59_after_leave_open"), screen_labels(16)))
+                    result("الطالب مش قادر يفتح شات الدفعة بعد المغادرة", "اكتب رسالة" not in _x2)
+                    if tap_scroll(("ادخل الدفعة", "اطلب الانضمام", "انضمام")):
+                        time.sleep(7)
+                        _x3 = dump_xml()
+                        log("بعد محاولة الرجوع بالكود: %s | %s" % (shot(args.out, "E59b_rejoin"), screen_labels(16)))
+                        result("الطالب قدر يبعت طلب انضمام تاني بعد المغادرة",
+                               ("طلبك وصل" in _x3) or ("استنى" in _x3) or ("مستني" in _x3))
+                    else:
+                        log("مفيش زرار انضمام في الشاشة اللي فتحت بعد المغادرة")
+                else:
+                    log("البحث بالكود بعد المغادرة مالقاش الدفعة")
+
     # ---------- 7) الخروج من التطبيق والدخول بحساب تاني ----------
     log("--- بند ١٢: الخروج من التطبيق والدخول بحساب تاني ---")
     for _ in range(4):
@@ -869,24 +1014,21 @@ def main():
     # ---------- 9) حذف دفعة ----------
     log("--- بند ١٤: حذف دفعة ---")
     delete_ok = False
-    card = find(dump_xml(), batch_name)
+    xml = dump_xml()
+    card = find(xml, batch_name)
     if card:
-        tap(card["cx"], card["cy"])
-        time.sleep(3)
-        tap_first(("شات الدفعة",))
-        time.sleep(3)
-        if tap_first(("الطلبات",)):
-            time.sleep(3)
-            log("شاشة الطلبات قبل الحذف: %s | %s" % (shot(args.out, "E83_before_delete"), screen_labels(18)))
-            if tap_scroll(("حذف الدفعة",)):
-                time.sleep(2)
-                tap_first(("حذف", "تأكيد", "نعم"))
-                time.sleep(6)
-                back()
-                time.sleep(2)
-                xml = dump_xml()
-                log("بعد الحذف: %s | %s" % (shot(args.out, "E84_after_delete"), screen_labels(18)))
-                delete_ok = batch_name not in xml
+        if tap_scroll(("حذف الدفعة",)):
+            time.sleep(2)
+            log("دست «حذف الدفعة» على الكارت: %s | %s" % (shot(args.out, "E83_delete_confirm"), screen_labels(16)))
+            tap_first(("تأكيد", "نعم", "موافق", "حذف نهائي", "حذف"))
+            time.sleep(7)
+            xml = dump_xml()
+            log("بعد الحذف: %s | %s" % (shot(args.out, "E84_after_delete"), screen_labels(18)))
+            delete_ok = batch_name not in xml
+        else:
+            log("زرار «حذف الدفعة» مش على الكارت — مش هلف على شاشة الطلبات")
+    else:
+        log("كارت الدفعة مش ظاهر للمشرف وقت الحذف")
     result("حذف دفعة", delete_ok)
 
     log("آخر صورة: %s" % shot(args.out, "E99_last"))
