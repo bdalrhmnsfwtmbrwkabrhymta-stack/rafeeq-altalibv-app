@@ -158,7 +158,18 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     fun startCall(room: String, peerUid: String, peerName: String) {
         if (_uiState.value.state != CallState.IDLE) return
         val myUid = currentUid()
-        if (myUid.isNullOrBlank() || peerUid.isBlank() || peerUid == myUid) return
+        if (myUid.isNullOrBlank() || peerUid.isBlank() || peerUid == myUid) {
+            val reason = when {
+                myUid.isNullOrBlank() -> "مش قادر أتأكد من حسابك — سجّل الدخول تاني"
+                peerUid.isBlank() -> "مش لاقي بيانات العضو اللي بتحاول تتصل بيه"
+                else -> "مينفعش تتصل بنفسك — اختار عضو تاني"
+            }
+            _uiState.value = CallUiState(state = CallState.IDLE, statusMessage = reason)
+            runCatching {
+                android.widget.Toast.makeText(getApplication(), reason, android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
 
         isCaller = true
         pendingOfferSdp = null

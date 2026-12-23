@@ -520,12 +520,18 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         cloudMembersJob = viewModelScope.launch(Dispatchers.IO) {
-            if (cloud.getMyRoleOnce(batchId) == null) {
-                _cloudMembers.value = emptyList()
+            var role: String? = null
+            for (attempt in 0..2) {
+                role = cloud.getMyRoleOnce(batchId)
+                if (role != null) break
+                kotlinx.coroutines.delay(if (attempt == 0) 1_500L else 3_000L)
+            }
+            if (role == null) {
+                // فشل القراءة مش معناه إن الدفعة فاضية — منمسحش القايمة اللي عندنا
                 return@launch
             }
             cloud.observeMembers(batchId)
-                .catch { emit(emptyList()) }
+                .catch { /* فشل الاشتراك: منمسحش قايمة الأعضاء */ }
                 .collect { members ->
                     _cloudMembers.value = members
                     if (members.isNotEmpty()) {
