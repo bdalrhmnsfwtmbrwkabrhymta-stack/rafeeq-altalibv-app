@@ -1,6 +1,6 @@
 # BATCH-API.md — بيانات الدفعة على سيرفر اللابتوب (بدل فايربيز)
 
-**الحالة:** تصميم مقترح — **مفيش كود لسه**. مكتوب قبل أي تنفيذ عشان التطبيق يتبني على عقد واضح.
+**الحالة:** **المرحلة ١ (قراية) منفّذة ومتختبرة** — شوف «المرحلة ١ — المنفّذ» في آخر الملف. المراحل ٢/٤/٣ لسه تصميم.
 
 **ليه:** حصة فايربيز المجانية ٥٠ ألف قراية و٢٠ ألف كتابة في اليوم. اختبار يوم ٢٣ ديسمبر استهلكها، ودفعة فيها ٢٠ طالب هتعديها بسهولة. المستخدم رافض يدفع، فبيانات الدفعة تتنقل لسيرفر اللابتوب — زي الشات والملفات والرسايل الصوتية.
 
@@ -153,3 +153,21 @@ Authorization: Bearer <session | Firebase ID token>
 - مفتاح `batchBackend` في الإعدادات: `firestore` (الحالي) أو `server` — للرجوع بضغطة لو حصلت مشكلة.
 - كل قراية تتحفظ محليًا كآخر نسخة، وكل شاشة تعرض شريط «مش متصل» لو آخر طلب فشل.
 - أي كتابة تاخد `rev` + `client_op_id`، وتتعامل مع **409** بإعادة تحميل مش بإعادة إرسال.
+
+
+---
+
+## ١٠) المرحلة ١ — المنفّذ (قراية + استيراد)
+
+| المسار | بيرجّع |
+|---|---|
+| `GET /batch` | `{ok, count, batches:[{id,title,educationalStage,gradeYear,creatorUid,visibility,approvalRequired,pinnedNotice,subjectNames,imageUrl,createdAt,updatedAt,rev,role}]}` |
+| `GET /batch/<id>` | `{ok, cohort:{…}, me:{uid,role,canSend,canManage,canModerate,banned}, counts:{members,pending}}` |
+| `GET /batch/<id>/members` | `{ok, cohort, count, members:[{uid,userId,cohortId,displayName,gradeYear,role,joinedAt}]}` |
+| `POST /admin/import/firestore` | `{dry_run?:true}` → `{ok, dry_run, cohorts, members, requests, bans, skipped}` — **X-Internal بس** |
+
+- التوثيق: `Authorization: Bearer <session|Firebase ID token>`. التوكن المشترك مابيشتغلش على `/batch` (401) — للاختبار الداخلي بس `?uid=` مع `X-Token`.
+- غير العضو → **403** «الدفعة مش متاحة للحساب ده» في كل الحالات (نفس الرسالة للدفعة المش موجودة كمان).
+- الاستيراد **idempotent** (upsert بالـid) وبيحافظ على الأوقات الأصلية؛ `dry_run` بيعد من غير ما يكتب. صورة الغلاف (`imageBase64`) بتتحول لملف `batches/<id>/cover.jpg` (بحد ٤٠٠ كيلو) والرد بياخد `imageUrl`.
+- **نسخة JSON إضافية:** `python3 ~/rafiq-server/server.py --export-batch` بيكتب `backups/batch-<timestamp>.json` فيه الدفعات والأعضاء والطلبات والحظر.
+- **اختبارات:** ١٤ فحص في `test_notify.py` (استيراد تجريبي/حقيقي، عزل دفعة عن دفعة، دور كل واحد، الأعداد، idempotency، 401 من غير توكن).

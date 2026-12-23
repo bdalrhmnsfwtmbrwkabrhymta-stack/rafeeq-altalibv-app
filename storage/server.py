@@ -1134,6 +1134,94 @@ def admin_query_tokens(page_size=300, limit=3000):
     return 200, documents
 
 
+def admin_list_docs(path, page_size=300, limit=5000):
+    """كل مستندات كوليكشن (أو كوليكشن فرعي) بترقيم صفحات — (status, [مستندات])."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    base = "%s/v1/projects/%s/databases/%s/documents/%s" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""),
+        urllib.parse.quote(path.strip("/"), safe="/"))
+    documents = []
+    page = ""
+    for _ in range(60):
+        url = "%s?pageSize=%d" % (base, page_size)
+        if page:
+            url += "&pageToken=" + urllib.parse.quote(page)
+        status, payload, _error = admin_request("GET", url)
+        if status == 404:
+            return 200, documents
+        if status != 200 or not isinstance(payload, dict):
+            return status, documents
+        for item in (payload.get("documents") or []):
+            documents.append({"path": item.get("name", ""), "fields": item.get("fields") or {}})
+        page = payload.get("nextPageToken") or ""
+        if not page or len(documents) >= limit:
+            break
+    return 200, documents
+
+
+# ---------------- بيانات الدفعات على السيرفر (BATCH-API.md) ----------------
+BATCH_ROLES = ("CREATOR", "SUPERVISOR", "STUDENT")
+
+
+def batch_cohort_json(row):
+    """صف الدفعة → نفس أسماء حقول فايربيز اللي التطبيق بيعرفها."""
+    subjects = []
+    if row["subject_names"]:
+        try:
+            subjects = json.loads(row["subject_names"])
+        except (TypeError, ValueError):
+            subjects = []
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "educationalStage": row["stage"] or "",
+        "gradeYear": row["grade_year"] or 0,
+        "creatorUid": row["creator_uid"],
+        "visibility": row["visibility"] or "PRIVATE",
+        "approvalRequired": bool(row["approval_required"]),
+        "pinnedNotice": row["pinned_notice"] or "",
+        "subjectNames": subjects if isinstance(subjects, list) else [],
+        "imageUrl": ("/f/%s" % row["image_path"]) if row["image_path"] else None,
+        "createdAt": row["created_at"],
+        "updatedAt": row["updated_at"],
+        "rev": row["rev"],
+    }
+
+
+def batch_member_row(conn, cohort_id, uid):
+    return conn.execute(
+        "SELECT * FROM cohort_members WHERE cohort_id = ? AND uid = ?", (cohort_id, uid)).fetchone()
+
+
+def batch_role(conn, cohort_row, uid):
+    """CREATOR | SUPERVISOR | STUDENT | "" (مش عضو)."""
+    if not cohort_row or not uid:
+        return ""
+    if cohort_row["creator_uid"] == uid:
+        return "CREATOR"
+    member = batch_member_row(conn, cohort_row["id"], uid)
+    if member is None:
+        return ""
+    return "SUPERVISOR" if (member["role"] or "").upper() == "SUPERVISOR" else "STUDENT"
+
+
+def batch_is_banned(conn, uid):
+    if not uid:
+        return False
+    row = conn.execute("SELECT until FROM bans WHERE uid = ?", (uid,)).fetchone()
+    if row is None:
+        return False
+    return not (row["until"] and row["until"] < int(time.time()))
+
+
+def batch_can_view(role):
+    return role in ("CREATOR", "SUPERVISOR", "STUDENT")
+
+
 def parse_fs_ts(text):
     """"2026-12-23T08:00:00.123Z" → ثواني Unix (٠ لو مش معروف)."""
     text = str(text or "").strip()
@@ -2583,6 +2671,59 @@ SCHEMA = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_room_signals_target ON room_signals(call_id, target, id)",
     """
+    CREATE TABLE IF NOT EXISTS cohorts (
+        id                TEXT PRIMARY KEY,
+        title             TEXT    NOT NULL,
+        stage             TEXT,
+        grade_year        INTEGER,
+        creator_uid       TEXT    NOT NULL,
+        visibility        TEXT    NOT NULL DEFAULT 'PRIVATE',
+        approval_required INTEGER NOT NULL DEFAULT 1,
+        pinned_notice     TEXT,
+        image_path        TEXT,
+        subject_names     TEXT,
+        code              TEXT,
+        created_at        INTEGER NOT NULL,
+        updated_at        INTEGER NOT NULL,
+        rev               INTEGER NOT NULL DEFAULT 1
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohorts_creator ON cohorts(creator_uid)",
+    """
+    CREATE TABLE IF NOT EXISTS cohort_members (
+        cohort_id    TEXT    NOT NULL,
+        uid          TEXT    NOT NULL,
+        role         TEXT    NOT NULL DEFAULT 'STUDENT',
+        display_name TEXT,
+        grade_year   INTEGER,
+        joined_at    INTEGER NOT NULL,
+        PRIMARY KEY (cohort_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohort_members_uid ON cohort_members(uid)",
+    """
+    CREATE TABLE IF NOT EXISTS cohort_requests (
+        cohort_id    TEXT    NOT NULL,
+        uid          TEXT    NOT NULL,
+        display_name TEXT,
+        status       TEXT    NOT NULL DEFAULT 'PENDING',
+        note         TEXT,
+        requested_at INTEGER NOT NULL,
+        decided_at   INTEGER,
+        decided_by   TEXT,
+        PRIMARY KEY (cohort_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohort_requests_status ON cohort_requests(cohort_id, status)",
+    """
+    CREATE TABLE IF NOT EXISTS bans (
+        uid        TEXT PRIMARY KEY,
+        reason     TEXT,
+        until      INTEGER,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS link_codes (
         code       TEXT PRIMARY KEY,
         uid        TEXT    NOT NULL,
@@ -3232,6 +3373,21 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/call/room/poll":
             self.handle_room_poll(query)
             return
+        if path in ("/batch", "/batch/"):
+            self.handle_batch_list(query)
+            return
+        parts = [item for item in path.split("/") if item]
+        if len(parts) >= 2 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            if len(parts) == 2:
+                self.handle_batch_get(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "members":
+                self.handle_batch_members(query, cohort_id)
+                return
         if path == "/call/incoming":
             self.handle_call_incoming(query)
             return
@@ -3518,6 +3674,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/call/room/token":
             self.handle_room_token(query)
+            return
+        if path == "/admin/import/firestore":
+            self.handle_batch_import(query)
             return
         if path == "/call/room/start":
             self.handle_room_start(query)
@@ -5138,6 +5297,243 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=notify_room_end,
                              args=(notify, call_id, reason), daemon=True).start()
 
+    # ---------- بيانات الدفعات (المرحلة 1: قراية) ----------
+    def _batch_uid(self, query):
+        """صاحب الطلب — من التوكن، أو ?uid= للتوكن المشترك (داخلي/اختبار بس)."""
+        if self.uid:
+            return self.uid
+        return self._clean_id((query.get("uid") or [""])[0])
+
+    def handle_batch_list(self, query):
+        """GET /batch — الدفعات اللي أنا عضو فيها (أو مالكها)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        rows = conn.execute(
+            "SELECT c.*, m.role AS my_role FROM cohorts c"
+            " LEFT JOIN cohort_members m ON m.cohort_id = c.id AND m.uid = ?"
+            " WHERE c.creator_uid = ? OR m.uid IS NOT NULL"
+            " ORDER BY c.updated_at DESC LIMIT 200", (uid, uid)).fetchall()
+        items = []
+        for row in rows:
+            item = batch_cohort_json(row)
+            item["role"] = "CREATOR" if row["creator_uid"] == uid else (
+                "SUPERVISOR" if (row["my_role"] or "").upper() == "SUPERVISOR" else "STUDENT")
+            items.append(item)
+        human_json(self, {"ok": True, "count": len(items), "batches": items})
+
+    def handle_batch_get(self, query, cohort_id):
+        """GET /batch/<id> — الدفعة + دوري + الأعداد. غير العضو = 403 موحّد."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, row, uid) if row is not None else ""
+        if row is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        members = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_members WHERE cohort_id = ?", (cohort_id,)).fetchone()["n"]
+        pending = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_requests WHERE cohort_id = ? AND status = 'PENDING'",
+            (cohort_id,)).fetchone()["n"]
+        can_manage = role in ("CREATOR", "SUPERVISOR")
+        human_json(self, {
+            "ok": True,
+            "cohort": batch_cohort_json(row),
+            "me": {"uid": uid, "role": role, "canSend": True,
+                   "canManage": can_manage, "canModerate": can_manage,
+                   "banned": batch_is_banned(conn, uid)},
+            "counts": {"members": members, "pending": pending},
+        })
+
+    def handle_batch_members(self, query, cohort_id):
+        """GET /batch/<id>/members — الأسماء والأدوار للأعضاء بس."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, row, uid) if row is not None else ""
+        if row is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        members = conn.execute(
+            "SELECT * FROM cohort_members WHERE cohort_id = ?"
+            " ORDER BY (role = 'SUPERVISOR') DESC, joined_at ASC, uid", (cohort_id,)).fetchall()
+        items = [{
+            "uid": item["uid"],
+            "userId": item["uid"],
+            "cohortId": cohort_id,
+            "displayName": item["display_name"] or user_display_name(item["uid"]),
+            "gradeYear": item["grade_year"] or 0,
+            "role": "SUPERVISOR" if (item["role"] or "").upper() == "SUPERVISOR" else "STUDENT",
+            "joinedAt": item["joined_at"],
+        } for item in members]
+        human_json(self, {"ok": True, "cohort": cohort_id, "count": len(items), "members": items})
+
+    def handle_batch_import(self, query):
+        """POST /admin/import/firestore — استيراد الدفعات من فايربيز (idempotent)."""
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        dry_run = bool(data.get("dry_run"))
+        report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
+                  "requests": 0, "bans": 0, "skipped": 0}
+        status, documents = admin_list_docs("cohorts")
+        if status != 200:
+            self._reject(502, "قراءة الدفعات من فايربيز فشلت (%s)" % status)
+            return
+        now = int(time.time() * 1000)
+        conn = db()
+        with _DB_LOCK:
+            for document in documents:
+                cohort_id = short_doc_id(document["path"])
+                fields = document["fields"]
+                if not cohort_id or not ID_RE.match(cohort_id):
+                    report["skipped"] += 1
+                    continue
+                creator = fs_string(fields, "creatorUid")
+                if not creator:
+                    report["skipped"] += 1
+                    continue
+                created = parse_fs_ts((fields.get("createdAt") or {}).get("timestampValue")) * 1000 or now
+                updated = parse_fs_ts((fields.get("updatedAt") or {}).get("timestampValue")) * 1000 or created
+                grade_field = fields.get("gradeYear") or {}
+                grade = int_or_none(grade_field.get("integerValue")) or int_or_none(
+                    grade_field.get("stringValue")) or 0
+                flag = fields.get("approvalRequired") or {}
+                approval = 0 if flag.get("booleanValue") is False else 1
+                subjects = fs_array(fields, "subjectNames")
+                image_path = ""
+                image_b64 = fs_string(fields, "imageBase64")
+                if image_b64 and not dry_run:
+                    image_path = self._batch_cover_from_base64(cohort_id, image_b64)
+                report["cohorts"] += 1
+                report["members"] += self._batch_import_members(conn, cohort_id, dry_run)
+                report["requests"] += self._batch_import_requests(conn, cohort_id, dry_run)
+                if dry_run:
+                    continue
+                conn.execute(
+                    "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+                    " approval_required, pinned_notice, image_path, subject_names, code,"
+                    " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
+                    " ON CONFLICT(id) DO UPDATE SET title=excluded.title, stage=excluded.stage,"
+                    " grade_year=excluded.grade_year, creator_uid=excluded.creator_uid,"
+                    " visibility=excluded.visibility, approval_required=excluded.approval_required,"
+                    " pinned_notice=excluded.pinned_notice,"
+                    " image_path=CASE WHEN excluded.image_path <> '' THEN excluded.image_path"
+                    " ELSE cohorts.image_path END,"
+                    " subject_names=excluded.subject_names, code=excluded.code,"
+                    " updated_at=excluded.updated_at",
+                    (cohort_id, fs_string(fields, "title") or "دفعة",
+                     fs_string(fields, "educationalStage"), grade, creator,
+                     fs_string(fields, "visibility") or "PRIVATE", approval,
+                     fs_string(fields, "pinnedNotice"), image_path,
+                     json.dumps(subjects, ensure_ascii=False) if subjects else "",
+                     fs_string(fields, "code"), created, updated))
+            report["bans"] = self._batch_import_bans(conn, dry_run)
+        human_json(self, report)
+
+    def _batch_cover_from_base64(self, cohort_id, raw):
+        """صورة غلاف الدفعة: base64 → ملف batches/<id>/cover.jpg (بحد 400 كيلو)."""
+        try:
+            blob = base64.b64decode(raw, validate=False)
+        except Exception:  # noqa: BLE001
+            return ""
+        if not blob or len(blob) > 400 * 1024:
+            return ""
+        relative = "batches/%s/cover.jpg" % cohort_id
+        target = os.path.join(DATA_DIR, relative)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as handle:
+            handle.write(blob)
+        return relative
+
+    def _batch_import_members(self, conn, cohort_id, dry_run=False):
+        status, documents = admin_list_docs("cohorts/%s/members" % cohort_id)
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid or not ID_RE.match(uid):
+                continue
+            fields = document["fields"]
+            role = "SUPERVISOR" if fs_string(fields, "role").upper() == "SUPERVISOR" else "STUDENT"
+            joined = parse_fs_ts((fields.get("joinedAt") or {}).get("timestampValue")) * 1000
+            if dry_run:
+                count += 1
+                continue
+            conn.execute(
+                "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                " VALUES (?,?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+                " role=excluded.role, display_name=excluded.display_name",
+                (cohort_id, uid, role, fs_string(fields, "displayName"), 0,
+                 joined or int(time.time() * 1000)))
+            count += 1
+        return count
+
+    def _batch_import_requests(self, conn, cohort_id, dry_run=False):
+        status, documents = admin_list_docs("cohorts/%s/requests" % cohort_id)
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid or not ID_RE.match(uid):
+                continue
+            fields = document["fields"]
+            state = (fs_string(fields, "status") or "PENDING").upper()
+            if state not in ("PENDING", "APPROVED", "REJECTED"):
+                state = "PENDING"
+            requested = parse_fs_ts((fields.get("requestedAt") or {}).get("timestampValue")) * 1000
+            decided = parse_fs_ts((fields.get("decidedAt") or {}).get("timestampValue")) * 1000
+            if dry_run:
+                count += 1
+                continue
+            conn.execute(
+                "INSERT INTO cohort_requests (cohort_id, uid, display_name, status, note,"
+                " requested_at, decided_at, decided_by) VALUES (?,?,?,?,?,?,?,?)"
+                " ON CONFLICT(cohort_id, uid) DO UPDATE SET status=excluded.status,"
+                " display_name=excluded.display_name, decided_at=excluded.decided_at,"
+                " decided_by=excluded.decided_by",
+                (cohort_id, uid, fs_string(fields, "displayName"), state,
+                 fs_string(fields, "note"), requested or int(time.time() * 1000),
+                 decided or None, fs_string(fields, "decidedBy") or None))
+            count += 1
+        return count
+
+    def _batch_import_bans(self, conn, dry_run=False):
+        status, documents = admin_list_docs("bans")
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid:
+                continue
+            fields = document["fields"]
+            if dry_run:
+                count += 1
+                continue
+            conn.execute(
+                "INSERT INTO bans (uid, reason, until, created_at) VALUES (?,?,?,?)"
+                " ON CONFLICT(uid) DO UPDATE SET reason=excluded.reason",
+                (uid, fs_string(fields, "reason"), None, int(time.time() * 1000)))
+            count += 1
+        return count
+
     def handle_room_token(self, query):
         """POST /call/room/token — توكن دخول غرفة جماعية (LiveKit) لعضو الدفعة بس."""
         data, error = self._read_json()
@@ -5613,7 +6009,30 @@ class Handler(BaseHTTPRequestHandler):
         human_json(self, {"ok": True, "path": relative, "deleted": True})
 
 
+def export_batch_json():
+    """تصدير بيانات الدفعات JSON في backups/ — طبقة نسخ تانية فوق نسخة chat.db اليومية."""
+    conn = db()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    target = os.path.join(BASE_DIR, "backups", "batch-%s.json" % stamp)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    cohorts = [dict(row) for row in conn.execute("SELECT * FROM cohorts ORDER BY id").fetchall()]
+    members = [dict(row) for row in conn.execute("SELECT * FROM cohort_members ORDER BY cohort_id, uid").fetchall()]
+    requests = [dict(row) for row in conn.execute("SELECT * FROM cohort_requests ORDER BY cohort_id, uid").fetchall()]
+    bans = [dict(row) for row in conn.execute("SELECT * FROM bans ORDER BY uid").fetchall()]
+    payload = {"exported_at": int(time.time() * 1000), "cohorts": cohorts,
+               "members": members, "requests": requests, "bans": bans}
+    with open(target, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False)
+    os.chmod(target, 0o600)
+    return {"ok": True, "path": target, "cohorts": len(cohorts), "members": len(members),
+            "requests": len(requests), "bans": len(bans)}
+
+
 def main():
+    if "--export-batch" in sys.argv:
+        report = export_batch_json()
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0
     if "--backup" in sys.argv:
         return run_backup()
     if "--speedtest" in sys.argv:

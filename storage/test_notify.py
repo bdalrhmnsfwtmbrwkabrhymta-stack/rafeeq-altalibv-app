@@ -293,13 +293,15 @@ def make_id_token(uid, exp_delta=3600):
     return head + "." + body + "." + b64url(signature)
 
 
-def call(method, path, body=None, token=TOKEN, bearer=None, raw=None):
+def call(method, path, body=None, token=TOKEN, bearer=None, raw=None, internal=None):
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
     headers = {}
     if token:
         headers["X-Token"] = token
     if bearer:
         headers["Authorization"] = "Bearer " + bearer
+    if internal:
+        headers["X-Internal"] = internal
     if data:
         headers["Content-Type"] = "application/octet-stream" if raw is not None else "application/json"
     request = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
@@ -774,6 +776,102 @@ def main():
               and ends[0]["visible"] is False
               and ends[0]["data"].get("groupCall") == "1",
               (status, [(item["token"], item["visible"]) for item in SENT]))
+
+        # ---------- 6ي) بيانات الدفعات على السيرفر (المرحلة 1) ----------
+        sup_session = craft(SUPERVISOR, [])
+        other_session = craft(OTHER, [])
+        with open(os.path.join(ROOT, "internal.secret"), encoding="utf-8") as handle:
+            internal = handle.read().strip()
+        DOCS.update({
+        "cohorts/cb1": {"title": {"stringValue": "دفعة السيرفر"},
+                        "creatorUid": {"stringValue": SUPERVISOR},
+                        "educationalStage": {"stringValue": "ثانوي"},
+                        "gradeYear": {"integerValue": "3"},
+                        "visibility": {"stringValue": "PRIVATE"},
+                        "approvalRequired": {"booleanValue": True},
+                        "createdAt": {"timestampValue": "2026-12-20T10:00:00.000Z"},
+                        "updatedAt": {"timestampValue": "2026-12-22T10:00:00.000Z"}},
+        "cohorts/cb1/members/" + SUPERVISOR: {"userId": {"stringValue": SUPERVISOR},
+                                              "displayName": {"stringValue": "أ. محمد"},
+                                              "role": {"stringValue": "SUPERVISOR"},
+                                              "joinedAt": {"timestampValue": "2026-12-20T10:00:00.000Z"}},
+        "cohorts/cb1/members/" + STUDENT: {"userId": {"stringValue": STUDENT},
+                                           "displayName": {"stringValue": "أحمد محمود"},
+                                           "role": {"stringValue": "STUDENT"},
+                                           "joinedAt": {"timestampValue": "2026-12-21T10:00:00.000Z"}},
+        "cohorts/cb1/requests/" + OTHER: {"userId": {"stringValue": OTHER},
+                                          "displayName": {"stringValue": "طالب جديد"},
+                                          "status": {"stringValue": "PENDING"},
+                                          "requestedAt": {"timestampValue": "2026-12-22T09:00:00.000Z"}},
+        "cohorts/cb2": {"title": {"stringValue": "دفعة تانية"},
+                        "creatorUid": {"stringValue": OTHER},
+                        "createdAt": {"timestampValue": "2026-12-19T10:00:00.000Z"},
+                        "updatedAt": {"timestampValue": "2026-12-19T10:00:00.000Z"}},
+        "cohorts/cb2/members/" + OTHER: {"userId": {"stringValue": OTHER},
+                                         "role": {"stringValue": "SUPERVISOR"},
+                                         "joinedAt": {"timestampValue": "2026-12-19T10:00:00.000Z"}},
+        })
+
+        status, body = jcall("GET", "/batch", token=None, bearer=stu_session)
+        check("25a) /batch قبل الاستيراد = فاضي", status == 200 and body.get("count") == 0, body)
+
+        status, body = jcall("POST", "/admin/import/firestore", {"dry_run": True}, internal=internal)
+        check("25b) استيراد تجريبي بيعد من غير ما يكتب",
+              status == 200 and body.get("cohorts", 0) >= 2 and body.get("members", 0) >= 3
+              and body.get("requests", 0) >= 1 and body.get("dry_run") is True, body)
+
+        status, body = jcall("GET", "/batch", token=None, bearer=stu_session)
+        check("25c) الاستيراد التجريبي ماحفظش حاجة", body.get("count") == 0, body)
+
+        status, body = jcall("POST", "/admin/import/firestore", {}, internal=internal)
+        check("25d) الاستيراد الحقيقي كتب كل حاجة",
+              status == 200 and body.get("cohorts", 0) >= 2 and body.get("members", 0) >= 3
+              and body.get("requests", 0) >= 1 and body.get("dry_run") is False, body)
+
+        status, body = jcall("GET", "/batch", token=None, bearer=stu_session)
+        ids = [item["id"] for item in body.get("batches") or []]
+        cb1 = [item for item in body.get("batches") or [] if item["id"] == "cb1"]
+        check("25e) الطالب بيشوف دفعته ومش الدفعة التانية",
+              status == 200 and cb1 and "cb2" not in ids
+              and cb1[0]["role"] == "STUDENT", (status, ids))
+
+        status, body = jcall("GET", "/batch/cb1", token=None, bearer=stu_session)
+        check("25f) تفاصيل الدفعة للعضو: الدور والأعداد",
+              status == 200 and body["me"]["role"] == "STUDENT"
+              and body["me"]["canManage"] is False
+              and body["counts"] == {"members": 2, "pending": 1}
+              and body["cohort"]["title"] == "دفعة السيرفر", body)
+
+        status, body = jcall("GET", "/batch/cb1", token=None, bearer=other_session)
+        check("25g) دفعة مش بتاعته = 403 موحّد",
+              status == 403 and "مش متاحة" in (body.get("error") or ""), (status, body.get("error")))
+
+        status, body = jcall("GET", "/batch/cb1", token=None, bearer=sup_session)
+        check("25h) صاحب الدفعة/المشرف: canManage = true",
+              status == 200 and body["me"]["role"] in ("CREATOR", "SUPERVISOR")
+              and body["me"]["canManage"] is True, body.get("me"))
+
+        status, body = jcall("GET", "/batch/cb1/members", token=None, bearer=stu_session)
+        roles = [item["role"] for item in body.get("members") or []]
+        check("25i) قايمة الأعضاء بالأدوار (المشرف الأول)",
+              status == 200 and body.get("count") == 2 and roles == ["SUPERVISOR", "STUDENT"]
+              and body["members"][1]["displayName"] == "أحمد محمود", (roles, body.get("count")))
+
+        status, body = jcall("GET", "/batch/cb1/members", token=None, bearer=other_session)
+        check("25j) قايمة الأعضاء ممنوعة على غير العضو", status == 403, status)
+
+        status, body = jcall("GET", "/batch")
+        check("25k) من غير توكن مستخدم = 401", status == 401, status)
+
+        status, body = jcall("POST", "/admin/import/firestore", {}, internal=internal)
+        check("25l) الاستيراد تاني idempotent (مفيش تكرار)",
+              status == 200 and body.get("members", 0) >= 3, body)
+        status, body = jcall("GET", "/batch/cb1/members", token=None, bearer=stu_session)
+        check("25m) لسه عضوين مش أكتر", body.get("count") == 2, body.get("count"))
+
+        status, body = jcall("GET", "/batch/cb2", token=None, bearer=other_session)
+        check("25n) صاحب الدفعة التانية بيشوفها (CREATOR)",
+              status == 200 and body["me"]["role"] == "CREATOR", body.get("me"))
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
