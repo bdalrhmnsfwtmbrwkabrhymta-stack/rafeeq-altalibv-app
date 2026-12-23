@@ -35,7 +35,7 @@ jobs:
         run: |
           set -uo pipefail
           TAG=""
-          for i in $(seq 1 268); do
+          for i in $(seq 1 270); do
             if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$QA_PIN_TAG" --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
               TAG="$QA_PIN_TAG"; echo "::notice::APK 893 ظهر بعد $i محاولة"; break
             fi
@@ -291,5 +291,5 @@ jobs:
           tar -czf qa-out.tar.gz qa-out 2>/dev/null
           gh release upload "$TAG" qa-out.tar.gz --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" qa-out/*.png --repo "$GITHUB_REPOSITORY" --clobber || true
-          gh release upload "$TAG" qa-out/*.txt qa-out/*.jsonl --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" qa-out/*.txt qa-out/*.jsonl qa-out/*.xml --repo "$GITHUB_REPOSITORY" --clobber || true
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name' | wc -l | sed 's/^/::notice::published assets=/'
