@@ -169,6 +169,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             peerName = peerName.ifBlank { "عضو في الدفعة" },
             statusMessage = "جاري الاتصال..."
         )
+        CallRinger.startRingback(getApplication())
 
         viewModelScope.launch(Dispatchers.IO) {
             val client = buildClient()
@@ -354,7 +355,8 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             "answer" -> {
                 val sdp = sig.payload.optString("sdp")
                 if (sdp.isNotBlank()) {
-                    engine.setRemoteDescription(SessionDescription.Type.ANSWER, sdp)
+                    CallRinger.stopRingback()
+                engine.setRemoteDescription(SessionDescription.Type.ANSWER, sdp)
                 }
             }
             "ice" -> {
@@ -432,6 +434,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun finishCall(reason: String) {
         CallRinger.stop()
+        CallRinger.stopRingback()
         signalPollJob?.cancel()
         signalPollJob = null
         durationTimerJob?.cancel()

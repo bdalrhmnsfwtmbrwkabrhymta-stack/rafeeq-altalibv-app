@@ -21,6 +21,7 @@ object CallRinger {
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
     private var owner: String? = null
+    private var ringback: Ringtone? = null
 
     @Synchronized
     fun start(context: Context, requester: String): Boolean {
@@ -59,6 +60,31 @@ object CallRinger {
         }
         owner = requester
         return true
+    }
+
+    /** نغمة رنين للمتصل لحاد ما يرد، مفصولة عن رنة المتصل بيه. */
+    @Synchronized
+    fun startRingback(context: Context) {
+        if (ringback != null) return
+        val app = context.applicationContext
+        runCatching {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ringback = RingtoneManager.getRingtone(app, uri)?.apply {
+                audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                if (Build.VERSION.SDK_INT >= 28) isLooping = true
+                play()
+            }
+        }
+    }
+
+    @Synchronized
+    fun stopRingback() {
+        runCatching { ringback?.stop() }
+        ringback = null
     }
 
     @Synchronized
