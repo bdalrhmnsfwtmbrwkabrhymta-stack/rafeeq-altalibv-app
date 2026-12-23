@@ -78,8 +78,10 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                 .testTag("subject_resources_screen")
         ) {
             DofaatiRoyalBlueHeader(
-                title = "محتوى المادة",
-                subtitle = "لا توجد مادة محددة",
+                title = subject.name,
+                subtitle = listOf(batch.gradeYear, batch.adminName)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · "),
                 onNavigateBack = { viewModel.navigateBack() },
                 testTag = "subject_resources_header"
             )
@@ -123,8 +125,14 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
         allFiles.filter { it.subjectId == subject.id }
     }
 
+    val subjectMeta = remember { SubjectContentMetaStore(context) }
+    LaunchedEffect(subjectLessons, subjectFiles) {
+        subjectLessons.forEach { subjectMeta.ensureCreated(it.id) }
+        subjectFiles.forEach { subjectMeta.ensureCreated(it.id) }
+    }
     var activeResourceTab by remember { mutableIntStateOf(0) }
     var selectedFileForAiSheet by remember { mutableStateOf<DofaatiStudyFile?>(null) }
+    var expandedCategories by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -168,16 +176,11 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
     ) {
         DofaatiRoyalBlueHeader(
             title = subject.name,
-            subtitle = "${batch.name} • ريكوردات الدروس والملازم",
+            subtitle = listOf(batch.gradeYear, batch.adminName)
+                .filter { it.isNotBlank() }
+                .joinToString(" · "),
             onNavigateBack = { viewModel.navigateBack() },
             testTag = "subject_resources_header"
-        )
-
-        SubjectResourceActionsBar(
-            isRecording = isRecordingLesson,
-            onToggleRecord = onToggleLessonRecord,
-            onUploadAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) },
-            onUploadPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf", "text/plain")) }
         )
 
         DofaatiAdaptiveScreenContainer(
@@ -207,15 +210,37 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                                     )
                                 }
                             } else {
-                                items(subjectLessons, key = { it.id }) { lesson ->
-                                    AudioLessonPlayerCard(
-                                        lesson = lesson,
-                                        isPlaying = playingAudioId == lesson.id,
-                                        progressFraction = if (playingAudioId == lesson.id) progressFraction else 0f,
-                                        onTogglePlay = { viewModel.toggleAudioPlayback(lesson.id, lesson.audioUri) },
-                                        onOpenAiTranscript = { viewModel.openAudioTranscript(lesson.id) },
-                                        onDelete = { viewModel.deleteAudioLesson(lesson.id) }
-                                    )
+                                val metaMap = remember(subjectLessons) {
+                                    subjectMeta.metaForAll(subjectLessons.map { it.id })
+                                }
+                                val weeks = remember(subjectLessons, metaMap) {
+                                    groupLessonsByWeek(subjectLessons, metaMap)
+                                }
+                                weeks.forEach { week ->
+                                    item(key = "week_${week.label}") {
+                                        Text(
+                                            text = week.label,
+                                            fontFamily = ReadexProFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 12.sp,
+                                            color = DofaatiColors.SlateMuted,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 6.dp)
+                                        )
+                                    }
+                                    items(week.lessons, key = { it.id }) { lesson ->
+                                        RecordingRow(
+                                            lesson = lesson,
+                                            meta = metaMap[lesson.id],
+                                            isPlaying = playingAudioId == lesson.id,
+                                            progressFraction = if (playingAudioId == lesson.id) progressFraction else 0f,
+                                            onTogglePlay = { viewModel.toggleAudioPlayback(lesson.id, lesson.audioUri) },
+                                            onOpenAiTranscript = { viewModel.openAudioTranscript(lesson.id) },
+                                            onDelete = { viewModel.deleteAudioLesson(lesson.id) }
+                                        )
+                                    }
                                 }
                             }
                         } else {
@@ -227,12 +252,50 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                                     )
                                 }
                             } else {
-                                items(subjectFiles, key = { it.id }) { file ->
-                                    StudyFileRowCard(
-                                        file = file,
-                                        onOpenAiSheet = { selectedFileForAiSheet = file },
-                                        onDelete = { viewModel.deleteStudyFile(file.id) }
-                                    )
+                                val fileMeta = remember(subjectFiles) {
+                                    subjectMeta.metaForAll(subjectFiles.map { it.id })
+                                }
+                                val byCategory = remember(subjectFiles, fileMeta) {
+                                    SubjectContentMetaStore.CATEGORIES.map { cat ->
+                                        cat to subjectFiles.filter {
+                                            SubjectContentMetaStore.normalizeCategory(
+                                                fileMeta[it.id]?.category ?: SubjectContentMetaStore.CATEGORY_OTHER
+                                            ) == cat
+                                        }
+                                    }.filter { it.second.isNotEmpty() }
+                                }
+                                byCategory.forEach { (category, files) ->
+                                    val expanded = expandedCategories[category] ?: true
+                                    item(key = "cat_$category") {
+                                        FileCategoryHeader(
+                                            category = category,
+                                            count = files.size,
+                                            expanded = expanded,
+                                            onToggle = {
+                                                expandedCategories = expandedCategories +
+                                                    (category to !expanded)
+                                            }
+                                        )
+                                    }
+                                    if (expanded) {
+                                        items(files.chunked(2), key = { row -> row.joinToString("|") { it.id } }) { row ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                row.forEach { file ->
+                                                    FileGridCard(
+                                                        file = file,
+                                                        meta = fileMeta[file.id],
+                                                        modifier = Modifier.weight(1f),
+                                                        onOpenAiSheet = { selectedFileForAiSheet = file },
+                                                        onDelete = { viewModel.deleteStudyFile(file.id) }
+                                                    )
+                                                }
+                                                if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -290,6 +353,14 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
                     }
                 }
             }
+        )
+
+        SubjectBottomActionBar(
+            tabIndex = activeResourceTab,
+            isRecording = isRecordingLesson,
+            onToggleRecord = onToggleLessonRecord,
+            onUploadAudio = { audioPickerLauncher.launch(arrayOf("audio/*")) },
+            onUploadPdf = { pdfPickerLauncher.launch(arrayOf("application/pdf", "text/plain")) }
         )
     }
 
@@ -637,6 +708,445 @@ private fun StudyFileRowCard(
                     .testTag("btn_open_ai_sheet_${file.id}")
             ) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = "إجراءات الذكاء الاصطناعي")
+            }
+        }
+    }
+}
+
+
+/** أسبوع ميلادي يبدأ السبت — تجميع الريكوردات زي المرجع. */
+internal data class LessonWeek(
+    val label: String,
+    val startMillis: Long,
+    val lessons: List<DofaatiAudioLesson>
+)
+
+/**
+ * بيجمّع الريكوردات بالأسبوع، الأحدث فوق. التاريخ بييجي من الطبقة الوصفية
+ * (SubjectContentMetaStore دلوقتي، وحقل created_at من السيرفر بكرة).
+ */
+internal fun groupLessonsByWeek(
+    lessons: List<DofaatiAudioLesson>,
+    meta: Map<String, SubjectContentMetaStore.Meta>
+): List<LessonWeek> {
+    if (lessons.isEmpty()) return emptyList()
+    val fmt = java.text.SimpleDateFormat("d MMMM", java.util.Locale("ar"))
+    val cal = java.util.Calendar.getInstance()
+
+    fun weekStartOf(millis: Long): Long {
+        cal.timeInMillis = millis
+        cal.firstDayOfWeek = java.util.Calendar.SATURDAY
+        cal.set(java.util.Calendar.DAY_OF_WEEK, java.util.Calendar.SATURDAY)
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        cal.set(java.util.Calendar.MINUTE, 0)
+        cal.set(java.util.Calendar.SECOND, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
+    }
+
+    val dated = lessons.mapNotNull { lesson ->
+        val ts = meta[lesson.id]?.createdAt ?: 0L
+        if (ts > 0L) lesson to ts else null
+    }.sortedByDescending { it.second }
+    val undated = lessons.filter { (meta[it.id]?.createdAt ?: 0L) <= 0L }
+
+    val groups = LinkedHashMap<Long, MutableList<DofaatiAudioLesson>>()
+    dated.forEach { (lesson, ts) ->
+        groups.getOrPut(weekStartOf(ts)) { mutableListOf() }.add(lesson)
+    }
+    val orderedStarts = groups.keys.sorted()
+    val weeks = groups.entries.sortedByDescending { it.key }.map { (start, items) ->
+        LessonWeek(
+            label = "الأسبوع ${orderedStarts.indexOf(start) + 1} · من ${fmt.format(java.util.Date(start))} لـ ${fmt.format(java.util.Date(start + 6L * 24 * 60 * 60 * 1000))}",
+            startMillis = start,
+            lessons = items
+        )
+    }
+    return if (undated.isEmpty()) weeks
+    else weeks + LessonWeek(label = "من غير تاريخ", startMillis = 0L, lessons = undated)
+}
+
+/** صف ريكورد زي المرجع: أيقونة، عنوان، سطر واحد، شارة «جديد» وشيب «فرعه». */
+@Composable
+private fun RecordingRow(
+    lesson: DofaatiAudioLesson,
+    meta: SubjectContentMetaStore.Meta?,
+    isPlaying: Boolean,
+    progressFraction: Float,
+    onTogglePlay: () -> Unit,
+    onOpenAiTranscript: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val dateLabel = remember(meta?.createdAt) {
+        val ts = meta?.createdAt ?: 0L
+        if (ts <= 0L) "" else java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale("ar"))
+            .format(java.util.Date(ts))
+    }
+    val minutes = lesson.durationSec / 60
+    val metaParts = buildList {
+        if (dateLabel.isNotBlank()) add(dateLabel)
+        if (minutes > 0) add("$minutes د")
+        val plays = meta?.playCount ?: 0
+        if (plays > 0) add("سمعته $plays مرة")
+    }
+    DofaatiCard(modifier = Modifier.testTag("recording_row_${lesson.id}")) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFE0F2FE),
+                modifier = Modifier
+                    .size(46.dp)
+                    .clickable(onClick = onTogglePlay)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.Headphones,
+                        contentDescription = if (isPlaying) "إيقاف" else "تشغيل",
+                        tint = Color(0xFF0369A1),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = lesson.title,
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.5.sp,
+                    color = DofaatiColors.NavyInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (metaParts.isNotEmpty()) {
+                    Text(
+                        text = metaParts.joinToString(" · "),
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 11.5.sp,
+                        color = DofaatiColors.SlateMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if ((meta?.createdAt ?: 0L) > (meta?.lastSeenAt ?: 0L)) {
+                    Surface(shape = RoundedCornerShape(50), color = Color(0xFFFEF3C7)) {
+                        Text(
+                            text = "جديد",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color(0xFF92400E),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                if (lesson.transcriptText.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFEDE9FE),
+                        modifier = Modifier.clickable(onClick = onOpenAiTranscript)
+                    ) {
+                        Text(
+                            text = "فرعه",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color(0xFF6D28D9),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
+        if (isPlaying && progressFraction > 0f) {
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = progressFraction.coerceIn(0f, 1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp),
+                color = DofaatiColors.RoyalBlue
+            )
+        }
+    }
+}
+
+/** هيدر تصنيف الملفات: عنوان قابل للطي زي المرجع. */
+@Composable
+private fun FileCategoryHeader(
+    category: String,
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = 6.dp)
+            .testTag("file_category_$category"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = if (expanded) "⌄" else "›",
+            fontFamily = ReadexProFontFamily,
+            fontSize = 16.sp,
+            color = DofaatiColors.SlateMuted
+        )
+        Text(
+            text = "$category $count",
+            fontFamily = ReadexProFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.5.sp,
+            color = DofaatiColors.NavyInk
+        )
+    }
+}
+
+/** كارت ملف في شبكة عمودين: صورة أول صفحة (لو اتقدرت)، عدد الصفحات، وزرار الـAI. */
+@Composable
+private fun FileGridCard(
+    file: DofaatiStudyFile,
+    meta: SubjectContentMetaStore.Meta?,
+    modifier: Modifier = Modifier,
+    onOpenAiSheet: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val thumbnail by producePdfThumbnail(file.fileUri)
+    Column(modifier = modifier.testTag("file_card_${file.id}")) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFFFEF2F2),
+            border = BorderStroke(1.dp, Color(0xFFFDE2E2)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (thumbnail != null) {
+                    Image(
+                        bitmap = thumbnail!!.asImageBitmap(),
+                        contentDescription = file.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.PictureAsPdf,
+                            contentDescription = null,
+                            tint = Color(0xFFDC2626),
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
+                }
+                if (file.pageCount > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(6.dp)
+                    ) {
+                        Text(
+                            text = "${file.pageCount} صفحة",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF7C3AED),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(30.dp)
+                        .clickable(onClick = onOpenAiSheet)
+                        .testTag("file_ai_${file.id}")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = "إجراءات بالذكاء الاصطناعي",
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                if ((meta?.playCount ?: 0) > 0) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                            .size(24.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = null,
+                                tint = DofaatiColors.RoyalBlue,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            text = file.title,
+            fontFamily = ReadexProFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.5.sp,
+            color = DofaatiColors.NavyInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        val metaLine = buildList {
+            if (file.pageCount > 0) add("${file.pageCount} صفحة")
+            if (file.fileSizeLabel.isNotBlank()) add(file.fileSizeLabel)
+        }.joinToString(" · ")
+        if (metaLine.isNotBlank()) {
+            Text(
+                text = metaLine,
+                fontFamily = ReadexProFontFamily,
+                fontSize = 11.sp,
+                color = DofaatiColors.SlateMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** أول صفحة من الـPDF كصورة مصغّرة. لو الملف مش متاح أو مش PDF بترجع null (من غير صورة مخترعة). */
+@Composable
+private fun producePdfThumbnail(uriString: String): androidx.compose.runtime.State<android.graphics.Bitmap?> =
+    androidx.compose.runtime.produceState<android.graphics.Bitmap?>(initialValue = null, uriString) {
+        if (uriString.isBlank()) return@produceState
+        value = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val path = when {
+                    uriString.startsWith("file://") -> uriString.removePrefix("file://")
+                    uriString.startsWith("/") -> uriString
+                    else -> return@runCatching null
+                }
+                val file = java.io.File(path)
+                if (!file.exists()) return@runCatching null
+                val pfd = android.os.ParcelFileDescriptor.open(
+                    file,
+                    android.os.ParcelFileDescriptor.MODE_READ_ONLY
+                )
+                val renderer = android.graphics.pdf.PdfRenderer(pfd)
+                val page = renderer.openPage(0)
+                val width = (page.width / 2).coerceAtLeast(1)
+                val height = (page.height / 2).coerceAtLeast(1)
+                val bitmap = android.graphics.Bitmap.createBitmap(
+                    width,
+                    height,
+                    android.graphics.Bitmap.Config.ARGB_8888
+                )
+                bitmap.eraseColor(android.graphics.Color.WHITE)
+                page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                page.close()
+                renderer.close()
+                pfd.close()
+                bitmap
+            }.getOrNull()
+        }
+    }
+
+/** الزرار الثابت أسفل الشاشة: «ارفع ريكورد» أو «ارفع ملف» حسب التاب. */
+@Composable
+private fun SubjectBottomActionBar(
+    tabIndex: Int,
+    isRecording: Boolean,
+    onToggleRecord: () -> Unit,
+    onUploadAudio: () -> Unit,
+    onUploadPdf: () -> Unit
+) {
+    Surface(
+        color = DofaatiColors.Background,
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (tabIndex == 0) {
+                Button(
+                    onClick = onToggleRecord,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isRecording) Color(0xFFDC2626) else Color(0xFF15803D)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .testTag("btn_subject_record")
+                ) {
+                    Icon(
+                        imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isRecording) "وقّف التسجيل" else "ارفع ريكورد",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                }
+                OutlinedButton(
+                    onClick = onUploadAudio,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.height(50.dp)
+                ) {
+                    Text("صوت", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Button(
+                    onClick = onUploadPdf,
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15803D)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                        .testTag("btn_subject_upload_file")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.UploadFile,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "ارفع ملف",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                }
             }
         }
     }
