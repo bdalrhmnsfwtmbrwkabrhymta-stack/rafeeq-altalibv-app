@@ -26,7 +26,9 @@ data class ServerBatchSummary(
     val rev: Int,
     val role: String,
     /** كود الدخول — بيرجع للمشرف/الصاحب بس (§19)؛ فاضي لغيره. */
-    val code: String = ""
+    val code: String = "",
+    /** ALL أو ADMIN_ONLY (§20). */
+    val uploadPermission: String = ""
 ) {
     companion object {
         fun from(json: JSONObject) = ServerBatchSummary(
@@ -44,7 +46,8 @@ data class ServerBatchSummary(
             updatedAt = json.optLong("updatedAt"),
             rev = json.optInt("rev"),
             role = json.optString("role"),
-            code = json.optString("code")
+            code = json.optString("code"),
+            uploadPermission = json.optString("uploadPermission")
         )
     }
 }
@@ -173,12 +176,41 @@ class ServerBatchClient(private val storage: ServerStorageClient) {
             bearerOnly = true
         ).mapCatching { json -> json.optString("joined_state", json.optString("state")) }
 
+    /** حظر عضو داخل الدفعة (§20) — مشرف/صاحب بس. بيشيل العضوية ويلغي الطلب المعلّق. */
+    suspend fun banMember(batchId: String, targetUid: String): Result<Unit> =
+        storage.postJson(
+            "/batch/$batchId/bans/$targetUid",
+            JSONObject().put("client_op_id", java.util.UUID.randomUUID().toString()),
+            bearerOnly = true
+        ).toUnit()
+
+    /** رفع الحظر عن عضو في الدفعة (§20). */
+    suspend fun unbanMember(batchId: String, targetUid: String): Result<Unit> =
+        storage.deleteJson("/batch/$batchId/bans/$targetUid", bearerOnly = true).toUnit()
+
+    /** صلاحية إرسال الملفات (`ADMIN_ONLY` أو `ALL`) — حقل في الدفعة (§20 PATCH). */
+    suspend fun setUploadPermission(batchId: String, mode: String): Result<Unit> =
+        storage.patchJson(
+            "/batch/$batchId",
+            JSONObject().put("uploadPermission", mode),
+            bearerOnly = true
+        ).toUnit()
+
+    /** صورة غلاف جديدة بعد الإنشاء (§20 PATCH) — base64 زي ما التطبيق بيجهّزها. */
+    suspend fun updateCoverImage(batchId: String, imageBase64: String): Result<Unit> =
+        storage.patchJson(
+            "/batch/$batchId",
+            JSONObject().put("imageBase64", imageBase64),
+            bearerOnly = true
+        ).toUnit()
+
     /** إنشاء دفعة على السيرفر (§2) — بيرجّع معرّف الدفعة. */
     suspend fun createBatch(
         title: String,
         educationalStage: String,
         gradeYear: String,
         approvalRequired: Boolean,
+        uploadPermission: String = "ADMIN_ONLY",
         visibility: String = "PRIVATE",
         clientOpId: String
     ): Result<String> =
@@ -190,6 +222,7 @@ class ServerBatchClient(private val storage: ServerStorageClient) {
                 .put("gradeYear", gradeYear)
                 .put("visibility", visibility)
                 .put("approvalRequired", approvalRequired)
+                .put("uploadPermission", uploadPermission)
                 .put("client_op_id", clientOpId),
             bearerOnly = true
         ).mapCatching { json ->
