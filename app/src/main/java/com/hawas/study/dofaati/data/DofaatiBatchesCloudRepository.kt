@@ -111,34 +111,7 @@ class DofaatiBatchesCloudRepository(
                 null
             }
         },
-        serverClientProvider = {
-            if (!BatchBackend.isServer) {
-                null
-            } else {
-                runCatching {
-                    val settings = UserPreferencesRepository(context.applicationContext)
-                        .userSettingsFlow.first()
-                    if (settings.serverBaseUrl.isBlank()) {
-                        null
-                    } else {
-                        ServerBatchClient(
-                            ServerStorageClient(
-                                baseUrl = settings.serverBaseUrl,
-                                token = settings.serverToken,
-                                firebaseIdTokenProvider = {
-                                    runCatching {
-                                        FirebaseAuth.getInstance().currentUser
-                                            ?.getIdToken(false)
-                                            ?.await()
-                                            ?.token
-                                    }.getOrNull()
-                                }
-                            )
-                        )
-                    }
-                }.getOrNull()
-            }
-        }
+        serverClientProvider = { batchServerClientOrNull(context.applicationContext) }
     )
 
     private val firestore: FirebaseFirestore?
@@ -1641,4 +1614,35 @@ private fun ServerBatchMyRequest.toCloudJoinRequest(batchId: String): CloudJoinR
         batchId = batchId
     )
     else -> null
+}
+
+/**
+ * يبني عميل الدفعات على السيرفر من إعدادات الجهاز، أو null لو المفتاح على Firestore.
+ *
+ * بره الـconstructor عن قصد: أي inline lambda (زي runCatching) جوّه تفويض الـconstructor
+ * بتحاول تلمس `this` قبل ما الكاين يتعمل، والكومبايلر بيرفضها.
+ */
+private suspend fun batchServerClientOrNull(appContext: Context): ServerBatchClient? {
+    if (!BatchBackend.isServer) return null
+    return runCatching {
+        val settings = UserPreferencesRepository(appContext).userSettingsFlow.first()
+        if (settings.serverBaseUrl.isBlank()) {
+            null
+        } else {
+            ServerBatchClient(
+                ServerStorageClient(
+                    baseUrl = settings.serverBaseUrl,
+                    token = settings.serverToken,
+                    firebaseIdTokenProvider = {
+                        runCatching {
+                            FirebaseAuth.getInstance().currentUser
+                                ?.getIdToken(false)
+                                ?.await()
+                                ?.token
+                        }.getOrNull()
+                    }
+                )
+            )
+        }
+    }.getOrNull()
 }
