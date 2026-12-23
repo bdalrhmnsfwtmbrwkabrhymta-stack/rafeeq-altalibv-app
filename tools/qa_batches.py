@@ -440,6 +440,7 @@ def main():
     ap.add_argument("--project", default="gen-lang-client-0819404609")
     ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
     ap.add_argument("--keep-accounts", action="store_true")
+    ap.add_argument("--server", default="https://2009.tail8bfb3b.ts.net")
     args = ap.parse_args()
 
     global OUT
@@ -594,6 +595,59 @@ def main():
             shot("supervisor_reply")
             record(9, "رد المشرف + وصول رسالة الطالب", ok and ("رد المشرف %s" % stamp) in txt2,
                    "الطالب وصل: %s / الرد: %s" % (ok, ("رد المشرف %s" % stamp) in txt2))
+
+        # ١٩: long-poll — رسالة تتبعت من برّه التطبيق لازم تظهر على الشاشة المفتوحة من غير أي لمس
+        with item(19, "long-poll من غير تحديث"):
+            base = args.server.rstrip("/")
+            code_l, body_l = http_json(base + "/batch", token=acc["A"]["token"])
+            batch_id = ""
+            for b in (body_l.get("batches") or []):
+                if (b.get("name") or "") == batch_name:
+                    batch_id = b.get("id") or ""
+                    break
+            sent = False
+            if batch_id:
+                code_m, body_m = http_json(
+                    base + "/batch/%s/messages" % batch_id,
+                    {"text": "رسالة من برّه التطبيق %s" % stamp, "client_id": "qa-%s" % stamp},
+                    token=acc["B"]["token"],
+                )
+                sent = code_m == 200 and bool(body_m.get("id") or body_m.get("ok"))
+            else:
+                note("مالقيتش معرّف الدفعة على السيرفر (%s): %s" % (code_l, json.dumps(body_l, ensure_ascii=False)[:200]))
+            seen = False
+            deadline = time.time() + 45
+            while time.time() < deadline:
+                if ("رسالة من برّه التطبيق %s" % stamp) in screen_texts():
+                    seen = True
+                    break
+                time.sleep(2)
+            shot("longpoll_delivered")
+            record(19, "long-poll من غير تحديث", seen,
+                   "batch_id=%s / أرسل=%s / ظهر=%s" % (batch_id, sent, seen))
+
+        # ١٦-١٨: التفاعل (يتفعّل ويتشال) + رسالة محذوفة تظهر «الرسالة اتشالت»
+        with item(16, "تفاعل على رسالة (تفعيل)"):
+            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            ok_tap = tap_text("❤️", wait=2.8, optional=True)
+            txt = screen_texts()
+            shot("reaction_on")
+            record(16, "تفاعل على رسالة (تفعيل)", ok_tap and ("❤️" in txt), "الشاشة: %s" % txt[:160])
+
+        with item(17, "تفاعل على رسالة (إلغاء)"):
+            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            ok_tap = tap_text("❤️", wait=2.8, optional=True)
+            txt = screen_texts()
+            shot("reaction_off")
+            record(17, "تفاعل على رسالة (إلغاء)", ok_tap and ("❤️ 1" not in txt), "الشاشة: %s" % txt[:160])
+
+        with item(18, "حذف رسالة تظهر محذوفة"):
+            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            ok_del = tap_text("حذف", wait=1.6, optional=True)
+            tap_text("تأكيد", "احذف", "موافق", "نعم", wait=3, optional=True)
+            txt = screen_texts()
+            shot("message_deleted")
+            record(18, "حذف رسالة تظهر محذوفة", ok_del and ("اتشالت" in txt), "الشاشة: %s" % txt[:160])
 
         # ١٠: مرفق/صوت
         with item(10, "مرفق/صوت في الشات"):
