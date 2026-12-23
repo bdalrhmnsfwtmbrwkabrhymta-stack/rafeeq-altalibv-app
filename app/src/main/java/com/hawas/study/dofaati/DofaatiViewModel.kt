@@ -598,6 +598,22 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    private val _isBatchOwner = MutableStateFlow(false)
+    val isBatchOwner: StateFlow<Boolean> = _isBatchOwner.asStateFlow()
+
+    /** صاحب الدفعة بس اللي يشوف إدارة الأعضاء والطلبات، فبنقرأ creatorUid من وثيقة الدفعة نفسها. */
+    fun refreshBatchOwnership(batchId: String?) {
+        if (batchId.isNullOrBlank()) {
+            _isBatchOwner.value = false
+            return
+        }
+        viewModelScope.launch {
+            val uid = cloud.currentUid
+            val creator = runCatching { cloud.getBatchOnce(batchId)?.creatorUid }.getOrNull()
+            _isBatchOwner.value = !uid.isNullOrBlank() && !creator.isNullOrBlank() && creator == uid
+        }
+    }
+
     fun refreshUploadPermission(batchId: String?) {
         if (batchId.isNullOrBlank()) return
         viewModelScope.launch {

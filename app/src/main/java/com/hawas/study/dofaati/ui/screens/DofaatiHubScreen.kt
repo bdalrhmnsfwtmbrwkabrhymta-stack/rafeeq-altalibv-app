@@ -203,6 +203,7 @@ fun DofaatiHubScreen(
 ) {
     val batches by viewModel.batches.collectAsStateWithLifecycle()
     val activeBatchId by viewModel.activeBatchId.collectAsStateWithLifecycle()
+    val isBatchOwner by viewModel.isBatchOwner.collectAsStateWithLifecycle()
     val activeBatch = remember(batches, activeBatchId) {
         batches.firstOrNull { it.id == activeBatchId } ?: batches.firstOrNull()
     }
@@ -332,6 +333,7 @@ fun DofaatiHubScreen(
     val cloudPendingRequests by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
     val cloudMembers by viewModel.cloudMembers.collectAsStateWithLifecycle()
     LaunchedEffect(activeBatch?.id, viewModel.cloudSignedIn) {
+        viewModel.refreshBatchOwnership(activeBatch?.id)
         viewModel.watchPendingRequests(activeBatch?.id)
         viewModel.watchBatchImage(activeBatch?.id)
         viewModel.watchCloudMembers(activeBatch?.id)
