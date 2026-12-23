@@ -846,11 +846,13 @@ private fun SignedInCloudCohortChatContent(
                             pendingFileBase64 = null
                             pendingFileUrl = null
                             val editBitmap = withContext(Dispatchers.IO) {
-                                runCatching {
+                                fun decodeSample(sample: Int): android.graphics.Bitmap? = runCatching {
                                     context.contentResolver.openInputStream(meta.uri)?.use { stream ->
-                                        android.graphics.BitmapFactory.decodeStream(stream)
+                                        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                                        android.graphics.BitmapFactory.decodeStream(stream, null, opts)
                                     }
                                 }.getOrNull()
+                                decodeSample(1) ?: decodeSample(2) ?: decodeSample(4)
                             }
                             if (editBitmap != null) {
                                 imageEditOriginal = meta
@@ -859,7 +861,7 @@ private fun SignedInCloudCohortChatContent(
                                 pendingRawAttachment = meta
                                 pendingRawAttachmentType = "IMAGE"
                                 pendingFileTitle = meta.displayName
-                                Toast.makeText(context, "تم تجهيز الصورة بجودتها الأصلية 📸", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "الصورة كبيرة على المحرر — هتتبعت زي ما هي 📸", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }

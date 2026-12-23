@@ -166,8 +166,9 @@ fun DofaatiImageEditSheet(
                     Switch(checked = keepOriginal, onCheckedChange = { keepOriginal = it })
                 }
                 Text(
-                    text = if (keepOriginal) "HD: النسخة المعدّلة تتبعت والأصل يتحفظ من غير ضغط" else "عادي: النسخة المعدّلة بس",
-                    color = Color(0xFFCBD5F5),
+                    text = if (keepOriginal) "HD: الأصل بيتحفظ زي ما هو + النسخة المعدّلة تتبعت"
+                    else "⚠️ بدون HD: النسخة المعدّلة بس — الأصل مش هيتحفظ",
+                    color = if (keepOriginal) Color(0xFFCBD5F5) else Color(0xFFFCA5A5),
                     fontSize = 11.sp,
                     modifier = Modifier.padding(top = 2.dp)
                 )
