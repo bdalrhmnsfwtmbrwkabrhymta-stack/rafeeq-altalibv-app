@@ -1003,6 +1003,30 @@ class DofaatiBatchesCloudRepository(
     }
 
     /** حظر طالب من الدفعة (المشرف بس — القواعد بتسمح له يكتب في cohorts/{id}/bans/{uid}). */
+    /** قايمة أعضاء الدفعة مع حالة الحظر — للمشرف. */
+    suspend fun listCohortMembers(batchId: String): List<CloudCohortMember> =
+        withContext(Dispatchers.IO) {
+            val fs = firestore ?: return@withContext emptyList()
+            val bannedIds = runCatching {
+                fs.collection("cohorts").document(batchId)
+                    .collection("bans").get().await().documents.map { it.id }.toSet()
+            }.getOrDefault(emptySet())
+            runCatching {
+                fs.collection("cohorts").document(batchId)
+                    .collection("members").get().await().documents.map { doc ->
+                        val memberUid = doc.getString("uid")?.takeIf { it.isNotBlank() } ?: doc.id
+                        CloudCohortMember(
+                            uid = memberUid,
+                            displayName = doc.getString("displayName").orEmpty()
+                                .ifBlank { doc.getString("name").orEmpty() },
+                            gradeYear = doc.getString("gradeYear").orEmpty(),
+                            isAdmin = doc.getBoolean("isAdmin") ?: false,
+                            isBanned = memberUid in bannedIds
+                        )
+                    }
+            }.getOrDefault(emptyList())
+        }
+
     suspend fun banMemberFromCohort(
         batchId: String,
         targetUid: String,
@@ -1026,6 +1050,13 @@ class DofaatiBatchesCloudRepository(
                 .collection("bans").document(targetUid)
                 .set(payload)
                 .await()
+            // القواعد مش بتمسح العضوية لوحدها — بنشيله من الدفعة وقت الحظر.
+            runCatching {
+                fs.collection("cohorts").document(batchId)
+                    .collection("members").document(targetUid)
+                    .delete()
+                    .await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -1307,3 +1338,11 @@ class DofaatiBatchesCloudRepository(
         )
     }
 }
+
+data class CloudCohortMember(
+    val uid: String,
+    val displayName: String = "",
+    val gradeYear: String = "",
+    val isAdmin: Boolean = false,
+    val isBanned: Boolean = false
+)
