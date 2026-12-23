@@ -649,6 +649,25 @@ def main():
         status, body = jcall("POST", "/admin/accounts/purge", {})
         check("24t) من غير confirm = 400", status == 400, (status, body.get("error")))
 
+        # ---------- 6د) الحذف الكامل بموافقة صريحة ----------
+        status, body = jcall("POST", "/admin/accounts/purge", {"confirm": "delete", "dry_run": True})
+        check("24u) الحاجز لسه شغال: من غير all بيحذف example.com بس (ومفيش ولا واحد)",
+              status == 200 and body.get("would_delete") == 0, body)
+
+        status, body = jcall("POST", "/admin/accounts/purge",
+                             {"confirm": "delete", "all": True, "dry_run": True})
+        check("24v) all=true في dry_run: بيعد كل الحسابات وبيوري الإيميلات",
+              status == 200 and body.get("would_delete") == 2 and body.get("wipe_all") is True
+              and len(body.get("emails") or []) == 2 and len(ACCOUNTS) == 2, body)
+
+        status, body = jcall("POST", "/admin/accounts/purge", {"confirm": "delete", "all": True})
+        check("24w) الحذف الكامل: صفر حساب فاضل",
+              status == 200 and body.get("deleted") == 2 and not ACCOUNTS, (body, list(ACCOUNTS)))
+
+        status, body = jcall("GET", "/admin/accounts")
+        check("24x) /admin/accounts بعد الحذف الكامل = 0", status == 200 and body.get("total") == 0,
+              body.get("total"))
+
         status, body = jcall("GET", "/notify/status")
         check("27) /notify/status بيسجّل آخر عمليات",
               status == 200 and isinstance(body.get("recent"), list) and body.get("recent"), body.get("recent")[:1])

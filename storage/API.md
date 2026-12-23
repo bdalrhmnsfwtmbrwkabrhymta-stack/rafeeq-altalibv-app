@@ -407,14 +407,17 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 
 **`POST /admin/accounts/purge`** — حذف حسابات نطاق واحد:
 ```json
-{"confirm": "delete", "dry_run": true}
-{"confirm": "delete", "uids": ["uid1","uid2"]}
+{"confirm": "delete", "dry_run": true}                  // example.com بس
+{"confirm": "delete", "uids": ["uid1","uid2"]}           // ناس محددة (نفس الحاجز)
+{"confirm": "delete", "all": true, "dry_run": true}      // كل الحسابات — بموافقة صريحة
+{"confirm": "delete", "all": true}                       // تنفيذ
 ```
 ```json
 {"ok": true, "dry_run": false, "only_domain": "example.com", "deleted": 3, "failed": 0,
  "refused_other_domain": [], "tokens_removed": 3, "deleted_uids": ["…"]}
 ```
 - **حاجز أمان ثابت:** أي حساب نطاقه مش `purge_only_domain` (افتراضي `example.com`) **بيترفض** حتى لو الـuid اتبعت صريح — وبيرجع في `refused_other_domain`.
+- **`"all": true` بيتجاوز الحاجز** ويحذف كل الحسابات بلا استثناء (بما فيها حساب صاحب المشروع). مش بيتفعّل غير لما المفتاح ده يتبعت صريح — من غيره الحاجز شغال زي ما هو.
 - بعد الحذف بيشيل توكنات الأجهزة بتاعتهم من `push_tokens` تلقائيًا.
 - `dry_run: true` بيوريك العدد والـuids من غير أي حذف. **مفيش رجوع بعد الحذف.**
 
@@ -521,6 +524,6 @@ GET /health   (من غير أي توثيق)
 | `test_upload.py` | رفع ١٥٠ ميجا + sha256 + حالات الفشل | ١٢/١٢ |
 | `test_calls_load.py` | حمل على /call/* (٨ متصلين) | ٨/٨ |
 | `test_isolation.py` | جلسات + عزل كل دفعة + روابط موقّعة + ٤٢ فحص | ٤٢/٤٢ |
-| `test_notify.py` | إشعارات + تنضيف + مسح دفعة + إدارة حسابات | ٥٦/٥٦ |
+| `test_notify.py` | إشعارات + تنضيف + مسح دفعة + إدارة حسابات | ٦٠/٦٠ |
 
-**الإجمالي: ٣٦٨ فحص، كلهم خضر.**
+**الإجمالي: ٣٧٢ فحص، كلهم خضر.**

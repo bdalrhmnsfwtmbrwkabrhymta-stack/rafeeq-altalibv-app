@@ -48,7 +48,8 @@
     GET    /notify/status   متظبط؟ شغال؟ آخر إيه؟ (مش بيسرّب المفتاح)
     GET    /notify/tokens   الأجهزة المسجلة (التوكن مقصوص) + عدد الحسابات الفريدة
     GET    /admin/accounts  قايمة حسابات Firebase Auth (قراءة، من غير أي هاش)
-    POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات نطاق example.com بس
+    POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات example.com بس
+                                  {"confirm":"delete","all":true} → حذف كل الحسابات (بموافقة صريحة)
     POST   /notify/prune    تنضيف: توكنات حسابات محذوفة أو أقدم من notify_prune_days
     PUT    /schedule        {sender,sessions:[...]} → {ok,count}      (من التطبيق، موثّق)
     GET    /schedule        ?uid= → {ok,sessions,updated_at}          (داخلي)
@@ -3109,7 +3110,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def handle_admin_accounts(self, query):
         """GET /admin/accounts — قايمة حسابات Firebase Auth (قراءة بس، من غير أي هاش)."""
-        allowed, wait = rate_check("accounts:" + (self.uid or "shared"), 5, 300)
+        allowed, wait = rate_check("accounts:" + (self.uid or "shared"), 30, 300)
         if not allowed:
             self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
             return
@@ -3153,11 +3154,15 @@ class Handler(BaseHTTPRequestHandler):
         only_domain = str(current_config().get("purge_only_domain") or "example.com").strip().lower()
         wanted = data.get("uids")
         dry_run = bool(data.get("dry_run"))
+        wipe_all = bool(data.get("all"))
         accounts, error = list_auth_accounts()
         if error:
             self._reject(503, "قراءة الحسابات فشلت: %s" % error)
             return
-        if wanted is None:
+        if wipe_all:
+            targets = list(accounts)
+            only_domain = "*"
+        elif wanted is None:
             targets = [item for item in accounts if account_domain(item["email"]) == only_domain]
         else:
             if not isinstance(wanted, list):
@@ -3165,12 +3170,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
             by_uid = {item["uid"]: item for item in accounts}
             targets = [by_uid[uid] for uid in wanted if uid in by_uid]
-        refused = [item for item in targets if account_domain(item["email"]) != only_domain]
-        targets = [item for item in targets if account_domain(item["email"]) == only_domain]
+        refused = []
+        if not wipe_all:
+            refused = [item for item in targets if account_domain(item["email"]) != only_domain]
+            targets = [item for item in targets if account_domain(item["email"]) == only_domain]
         if dry_run:
             human_json(self, {"ok": True, "dry_run": True, "only_domain": only_domain,
-                              "would_delete": len(targets),
+                              "wipe_all": wipe_all, "would_delete": len(targets),
                               "uids": [item["uid"] for item in targets][:500],
+                              "emails": [item["email"] for item in targets][:100],
                               "refused_other_domain": [item["email"] for item in refused][:20]})
             return
         config = current_config()
@@ -3198,6 +3206,7 @@ class Handler(BaseHTTPRequestHandler):
         LOG.warning("حذف حسابات %s: %d اتحذف، %d فشل، %d توكن اتشال — بواسطة %s",
                     only_domain, len(deleted), len(failed), tokens_removed, self.uid or "shared")
         human_json(self, {"ok": True, "dry_run": False, "only_domain": only_domain,
+                          "wipe_all": wipe_all,
                           "deleted": len(deleted), "failed": len(failed),
                           "refused_other_domain": [item["email"] for item in refused][:20],
                           "tokens_removed": tokens_removed,
