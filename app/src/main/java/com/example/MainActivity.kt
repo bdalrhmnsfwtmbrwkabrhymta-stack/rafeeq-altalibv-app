@@ -895,6 +895,10 @@ fun MainAppContent(
                                     onNavigate = { currentRoute = it },
                                     onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
                                 )
+                                com.example.ui.navigation.AppDestination.TELEGRAM_LINK -> TelegramLinkScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "account" }
+                                )
                                 com.example.ui.navigation.AppDestination.IRAB -> IrabGrammarScreen(viewModel = mainViewModel, onNavigateBack = { currentRoute = "tools" })
                                 com.example.ui.navigation.AppDestination.CALCULATOR -> com.example.calculator.ScientificCalculatorScreen(
                                     onNavigateBack = { currentRoute = calculatorOriginRoute }

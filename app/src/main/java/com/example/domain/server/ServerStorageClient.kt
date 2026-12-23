@@ -338,6 +338,122 @@ class ServerStorageClient(
         }
     }
 
+    /**
+     * طلب كود ربط تليجرام (٨ حروف، صالح ١٠ دقايق، استخدام واحد) عبر POST /link/code.
+     * مطابق لـ storage/API.md:
+     *   POST /link/code  {"sender":"<uid>"}  → {ok, code, deep_link, expires_in, bot_username}
+     */
+    suspend fun requestLinkCode(sender: String): Result<TelegramLinkCodeResponse> = withContext(Dispatchers.IO) {
+        if (root.isBlank()) {
+            return@withContext Result.failure(ServerStorageException(0, "عنوان السيرفر مش مضبوط في الإعدادات"))
+        }
+        val cleanSender = sender.trim().take(64)
+        if (cleanSender.isBlank()) {
+            return@withContext Result.failure(ServerStorageException(401, "سجّل الدخول أولًا لربط تليجرام"))
+        }
+        val bearer = runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()
+        if (bearer.isNullOrBlank() && token.isBlank()) {
+            return@withContext Result.failure(ServerStorageException(401, "تعذّر الحصول على توكن الدخول — سجّل الدخول وجرّب تاني"))
+        }
+
+        val bodyBytes = JSONObject().apply {
+            put("sender", cleanSender)
+        }.toString().toByteArray(Charsets.UTF_8)
+
+        val connection = (URL("$root/link/code").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (!bearer.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $bearer")
+            }
+            if (token.isNotBlank()) {
+                setRequestProperty("X-Token", token)
+            }
+            setFixedLengthStreamingMode(bodyBytes.size)
+        }
+        try {
+            connection.outputStream.use { it.write(bodyBytes) }
+            val statusCode = connection.responseCode
+            val body = readBody(connection, statusCode)
+            if (statusCode !in 200..299) {
+                return@withContext Result.failure(ServerStorageException(statusCode, friendly(statusCode, body)))
+            }
+            val json = runCatching { JSONObject(body) }.getOrNull()
+                ?: return@withContext Result.failure(ServerStorageException(statusCode, "رد السيرفر غير مفهوم"))
+            val code = json.optString("code").trim()
+            if (code.isBlank()) {
+                return@withContext Result.failure(ServerStorageException(statusCode, "السيرفر لم يرجّع كود ربط"))
+            }
+            val deepLink = json.optString("deep_link").trim()
+            val expiresIn = json.optInt("expires_in", 600).coerceAtLeast(60)
+            val botUsername = json.optString("bot_username").trim().trimStart('@')
+            Result.success(
+                TelegramLinkCodeResponse(
+                    code = code,
+                    deepLink = deepLink,
+                    expiresInSec = expiresIn,
+                    botUsername = botUsername
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(ServerStorageException(0, e.message ?: "تعذّر الاتصال بالسيرفر لطلب كود تليجرام"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /**
+     * التحقق من حالة ربط تليجرام عبر GET /link/status (بدون body).
+     * يرجّع {ok:true, linked:true, chat_id, linked_at, phone}.
+     */
+    suspend fun fetchLinkStatus(): Result<TelegramLinkStatus> = withContext(Dispatchers.IO) {
+        if (root.isBlank()) {
+            return@withContext Result.failure(ServerStorageException(0, "عنوان السيرفر مش مضبوط"))
+        }
+        val bearer = runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()
+        if (bearer.isNullOrBlank() && token.isBlank()) {
+            return@withContext Result.failure(ServerStorageException(401, "لا يوجد توكن دخول"))
+        }
+        val connection = (URL("$root/link/status").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            if (!bearer.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $bearer")
+            }
+            if (token.isNotBlank()) {
+                setRequestProperty("X-Token", token)
+            }
+        }
+        try {
+            val statusCode = connection.responseCode
+            val body = readBody(connection, statusCode)
+            if (statusCode !in 200..299) {
+                return@withContext Result.failure(ServerStorageException(statusCode, friendly(statusCode, body)))
+            }
+            val json = runCatching { JSONObject(body) }.getOrNull()
+                ?: return@withContext Result.failure(ServerStorageException(statusCode, "رد غير مفهوم"))
+            if (!json.optBoolean("ok", true)) {
+                return@withContext Result.failure(ServerStorageException(statusCode, "السيرفر لم يؤكد الحالة"))
+            }
+            Result.success(
+                TelegramLinkStatus(
+                    linked = json.optBoolean("linked", false),
+                    chatId = json.optString("chat_id").trim(),
+                    linkedAt = json.optLong("linked_at", 0L),
+                    phone = json.optString("phone").trim()
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(ServerStorageException(0, e.message ?: "خطأ شبكة"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun openGet(targetUrl: String, bearer: String?): HttpURLConnection =
         (URL(targetUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -425,4 +541,18 @@ data class StudySessionPayload(
     val subjectId: String,
     val minutes: Int,
     val startedAtMillis: Long
+)
+
+data class TelegramLinkCodeResponse(
+    val code: String,
+    val deepLink: String,
+    val expiresInSec: Int = 600,
+    val botUsername: String = ""
+)
+
+data class TelegramLinkStatus(
+    val linked: Boolean,
+    val chatId: String = "",
+    val linkedAt: Long = 0L,
+    val phone: String = ""
 )

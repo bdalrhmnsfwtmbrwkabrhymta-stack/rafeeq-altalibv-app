@@ -18,6 +18,7 @@ enum class AppDestination {
     PLANS,
     TOOLS,
     ACCOUNT,
+    TELEGRAM_LINK,
     IRAB,
     CALCULATOR,
     TASKS,
@@ -99,6 +100,7 @@ object AppRouteRegistry {
             "plans" -> AppDestination.PLANS
             "tools" -> AppDestination.TOOLS
             "account" -> AppDestination.ACCOUNT
+            "telegram_link" -> AppDestination.TELEGRAM_LINK
             "irab" -> AppDestination.IRAB
             "calculator" -> AppDestination.CALCULATOR
             "tasks" -> AppDestination.TASKS
@@ -192,6 +194,7 @@ object AppRouteRegistry {
             AppDestination.TASKS -> RafiqTab.HOME
 
             AppDestination.ACCOUNT,
+            AppDestination.TELEGRAM_LINK,
             AppDestination.SETTINGS,
             AppDestination.APP_THEME -> RafiqTab.ACCOUNT
 

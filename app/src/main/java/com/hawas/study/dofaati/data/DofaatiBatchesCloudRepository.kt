@@ -711,19 +711,24 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
-    /** مغادرة الدفعة: يمسح عضوية المستخدم الحالي من cohorts/{batchId}/members/{uid}. */
+    /** مغادرة الدفعة: يمسح عضوية المستخدم الحالي من cohorts/{batchId}/members/{uid} ومستند طلبه cohorts/{batchId}/requests/{uid}. */
     suspend fun leaveCohort(batchId: String): Result<Unit> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
         try {
             val uid = requireUid()
-            fs.collection("cohorts")
-                .document(batchId)
-                .collection("members")
+            val batchRef = fs.collection("cohorts").document(batchId)
+            batchRef.collection("members")
                 .document(uid)
                 .delete()
                 .await()
+            runCatching {
+                batchRef.collection("requests")
+                    .document(uid)
+                    .delete()
+                    .await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

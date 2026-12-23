@@ -205,6 +205,16 @@ fun AccountScreen(
             }
 
             item {
+                AccountOptionCard(
+                    title = "ربط تليجرام",
+                    subtitle = "اربط حسابك ببوت تليجرام لاستلام الواجبات والتذكيرات",
+                    icon = Icons.Default.Send,
+                    color = Color(0xFF0088CC),
+                    onClick = { onNavigate("telegram_link") }
+                )
+            }
+
+            item {
                 AccountSectionTitle("المظهر والأمان")
             }
 
