@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hawas.study.dofaati.ui.theme.DofaatiColors
 
 /** صف واحد في قايمة أعضاء الدفعة. */
 data class DofaatiMemberRow(
@@ -50,7 +51,7 @@ fun DofaatiMembersAdminScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(Color.White)
             .padding(14.dp)
     ) {
         Row(
@@ -60,13 +61,13 @@ fun DofaatiMembersAdminScreen(
         ) {
             Text(
                 text = "أعضاء «$batchTitle»",
-                color = Color.White,
+                color = DofaatiColors.NavyInk,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = "رجوع",
-                color = Color(0xFF93C5FD),
+                color = DofaatiColors.RoyalBlue,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable { onBack() }
@@ -82,13 +83,13 @@ fun DofaatiMembersAdminScreen(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = "الإرسال للمشرف فقط",
-                    color = Color.White,
+                    color = DofaatiColors.NavyInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = if (uploadAdminOnly) "الطلبة مش هيقدروا يبعتوا في الشات" else "كل الأعضاء يقدروا يبعتوا",
-                    color = Color(0xFFCBD5F5),
+                    color = DofaatiColors.SlateMuted,
                     fontSize = 11.sp
                 )
             }
@@ -99,7 +100,7 @@ fun DofaatiMembersAdminScreen(
         if (uniqueMembers.isEmpty()) {
             Text(
                 text = "مفيش أعضاء لسه",
-                color = Color(0xFFCBD5F5),
+                color = DofaatiColors.SlateMuted,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 24.dp)
             )
@@ -127,7 +128,7 @@ private fun MemberCard(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF1E293B),
+        color = Color(0xFFF8FAFC),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
     ) {
         Row(
@@ -137,7 +138,7 @@ private fun MemberCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = member.name.ifBlank { "طالب" },
-                    color = Color.White,
+                    color = DofaatiColors.NavyInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -153,17 +154,17 @@ private fun MemberCard(
                     }
                 }
                 if (subtitle.isNotBlank()) {
-                    Text(text = subtitle, color = Color(0xFFCBD5F5), fontSize = 11.sp)
+                    Text(text = subtitle, color = DofaatiColors.SlateMuted, fontSize = 11.sp)
                 }
             }
             if (!member.isAdmin) {
                 if (member.isBanned) {
-                    SmallAction("رفع الحظر", Color(0xFF34D399), onUnban)
+                    SmallAction("رفع الحظر", Color(0xFF10B981), onUnban)
                 } else {
-                    SmallAction("حظر", Color(0xFFF87171), onBan)
+                    SmallAction("حظر", Color(0xFFDC2626), onBan)
                 }
                 Box(Modifier.padding(start = 6.dp)) {
-                    SmallAction("إزالة", Color(0xFF94A3B8), onRemove)
+                    SmallAction("إزالة", DofaatiColors.SlateMuted, onRemove)
                 }
             }
         }
