@@ -1107,7 +1107,7 @@ class DofaatiBatchesCloudRepository(
             )
             try {
                 val snap = fs.collection("cohorts").document(batchId).get().await()
-                Result.success(snap.getString("uploadPermission") ?: "ADMIN_ONLY")
+                Result.success(snap.getString("uploadPermission") ?: "ALL")
             } catch (t: Throwable) {
                 Result.failure(t)
             }
