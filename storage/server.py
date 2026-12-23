@@ -922,6 +922,10 @@ def admin_query(collection, field, value, all_descendants=False, parent=None):
     }
     status, payload, _error = admin_request("POST", url, {"structuredQuery": query})
     if status != 200 or not isinstance(payload, list):
+        # بنحتفظ بنص الخطأ: لو الفهرسة ناقصة، جوجل بتبعت رابط إنشاء الفهرس جوّاه
+        _LAST_FS_ERROR["text"] = json.dumps(payload or _error, ensure_ascii=False)[:600]
+        if "index" in _LAST_FS_ERROR["text"].lower():
+            _NOTIFY_STATS["last_index_hint"] = _LAST_FS_ERROR["text"]
         return status, []
     documents = []
     for item in payload:
@@ -1005,6 +1009,7 @@ def notify_event_texts(event, cohort_title, name):
 # ---------------- محرّك الإشعارات: مراقبة طلبات الانضمام ----------------
 _NOTIFY_LOCK = threading.RLock()
 _NOTIFY_STATS = {"last_run": None, "last_error": "", "last_index_hint": "", "runs": 0, "sent": 0}
+_LAST_FS_ERROR = {"text": ""}
 
 
 def clean_text(value, limit=120):
@@ -1125,9 +1130,10 @@ def notify_watch_once():
     budget = max_per_poll
     status, documents = admin_query("requests", "status", "PENDING", all_descendants=True)
     if status != 200:
-        message = "قراءة الطلبات فشلت (%s)" % status
+        detail = (_LAST_FS_ERROR.get("text") or "")[:300]
+        message = "قراءة الطلبات فشلت (%s)%s" % (status, (" — " + detail) if detail else "")
         _NOTIFY_STATS["last_error"] = message
-        return {"ok": False, "error": message}
+        return {"ok": False, "error": message, "index_hint": _NOTIFY_STATS.get("last_index_hint") or None}
     for document in documents:
         cohort, requester = request_parts(document["path"])
         if not cohort or not requester:
