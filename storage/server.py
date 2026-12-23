@@ -43,6 +43,7 @@
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    GET    /batch/<id>/request/me?wait=20  → حالة طلبي أنا (لغير الأعضاء كمان، long-poll اختياري)
     GET    /batch/<id>/messages?since_id=&before_id=&limit=  → رسايل الدفعة (شكل CloudCohortMessage)
     POST   /batch/<id>/messages   {text,attachmentType,attachmentPath,audioDurationSec,replyToId,client_id}
     POST   /batch/<id>/messages/<mid>/react {emoji}  — رياكشن لكل عضو (نفسه تاني = إزالة)
@@ -3834,6 +3835,9 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 3 and parts[2] == "requests":
                 self.handle_batch_requests(query, cohort_id)
                 return
+            if len(parts) == 4 and parts[2] == "request" and parts[3] == "me":
+                self.handle_batch_request_me(query, cohort_id)
+                return
             if len(parts) == 3 and parts[2] == "permissions":
                 self.handle_batch_permissions(query, cohort_id)
                 return
@@ -5961,6 +5965,83 @@ class Handler(BaseHTTPRequestHandler):
                       "request": {"uid": uid, "status": "PENDING", "requestedAt": now}}
             op_log_put(conn, op_id, cohort_id, uid, "join", result)
         human_json(self, result)
+
+    def _batch_request_state(self, conn, cohort_id, uid, cohort_row):
+        """حالة طلب الانضمام بتاعي في الدفعة (لغير الأعضاء كمان)."""
+        role = batch_role(conn, cohort_row, uid)
+        request = conn.execute(
+            "SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+            (cohort_id, uid)).fetchone()
+        member = batch_member_row(conn, cohort_id, uid)
+        banned = batch_is_banned(conn, uid)
+        if banned:
+            state = "BANNED"
+        elif batch_can_view(role):
+            state = "MEMBER"
+        elif request is not None:
+            state = (request["status"] or "PENDING").upper()
+        else:
+            state = "NONE"
+        visible = request is not None or batch_can_view(role)
+        payload = {
+            "ok": True,
+            "cohort": cohort_id,
+            "state": state,
+            "request": None if request is None else {
+                "uid": request["uid"],
+                "status": (request["status"] or "").upper(),
+                "requestedAt": request["requested_at"],
+                "decidedAt": request["decided_at"],
+            },
+            "member": batch_member_json(member, cohort_id) if member is not None else None,
+            "me": {"uid": uid, "role": role if batch_can_view(role) else "",
+                   "canSend": batch_can_view(role) and not banned,
+                   "canModerate": role in ("CREATOR", "SUPERVISOR"),
+                   "banned": banned},
+            "cohortInfo": {
+                "id": cohort_id,
+                "title": (cohort_row["title"] if visible else None),
+                "approvalRequired": bool(cohort_row["approval_required"]),
+                "imageUrl": file_url(cohort_row["image_path"]) if visible else None,
+            },
+        }
+        return payload
+
+    def handle_batch_request_me(self, query, cohort_id):
+        """GET /batch/<id>/request/me — حالة طلبي أنا، لغير الأعضاء كمان.
+
+        ?wait= يخليها long-poll: بتستنى لحد ما الحالة تتغير (قبول/رفض) أو الوقت يخلص.
+        """
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        wait, error = self._int_param(query, "wait", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    cohort_row = conn.execute(
+                        "SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+                    if cohort_row is None:
+                        self._reject(403, "الدفعة مش متاحة للحساب ده")
+                        return
+                    payload = self._batch_request_state(conn, cohort_id, uid, cohort_row)
+                if payload["state"] != "PENDING" or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        payload["wait"] = wait
+        human_json(self, payload)
 
     def handle_batch_requests(self, query, cohort_id):
         """GET /batch/<id>/requests — طلبات الانضمام المعلقة (مشرف بس)."""

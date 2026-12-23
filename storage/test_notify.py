@@ -1197,6 +1197,67 @@ def main():
               and len(body2.get("messages") or []) == before,
               (body.get("messages"), before, len(body2.get("messages") or [])))
 
+        # ---------- 6س) حالة طلبي أنا لغير الأعضاء ----------
+        stranger = craft("uid-stranger", [])
+        status, body = jcall("GET", "/batch/cb1/request/me", token=None, bearer=stranger)
+        check("30a) حساب مالوش طلب = NONE ومن غير عنوان الدفعة",
+              status == 200 and body.get("state") == "NONE"
+              and (body.get("cohortInfo") or {}).get("title") is None, (status, body))
+
+        pending_user = craft("uid-pending", [])
+        jcall("POST", "/batch/cb1/join", {}, token=None, bearer=pending_user)
+        status, body = jcall("GET", "/batch/cb1/request/me", token=None, bearer=pending_user)
+        check("30b) صاحب طلب معلق بيشوف PENDING والعنوان",
+              status == 200 and body.get("state") == "PENDING"
+              and (body.get("request") or {}).get("status") == "PENDING"
+              and (body.get("cohortInfo") or {}).get("title") == "دفعة السيرفر", (status, body))
+
+        status, body = jcall("GET", "/batch/cb1/request/me", token=None, bearer=newbie_session)
+        check("30b2) مقبول بس مش عضو (انسحب بعد القبول) = APPROVED من غير عضو",
+              status == 200 and body.get("state") == "APPROVED"
+              and body.get("member") is None, (status, body.get("state")))
+
+        status, body = jcall("GET", "/batch/cb1/request/me", token=None, bearer=sup_session)
+        check("30c) العضو بيشوف MEMBER", status == 200 and body.get("state") == "MEMBER"
+              and (body.get("me") or {}).get("role") == "CREATOR", (status, body))
+
+        status, body = jcall("GET", "/batch/cb1/request/me", token=None)
+        check("30d) من غير توثيق = 401", status == 401, status)
+
+        # long-poll: بيستنى وهو PENDING، وبيرجع فورًا أول ما يتقبل
+        late = craft("uid-waiter", [])
+        jcall("POST", "/batch/cb1/join", {}, token=None, bearer=late)
+        started = time.time()
+        import threading as _th
+        def _approve():
+            time.sleep(1.0)
+            jcall("POST", "/batch/cb1/requests/uid-waiter", {"action": "approve"},
+                  token=None, bearer=sup_session)
+        _th.Thread(target=_approve, daemon=True).start()
+        status, body = jcall("GET", "/batch/cb1/request/me?wait=8", token=None, bearer=late)
+        elapsed = time.time() - started
+        check("30e) long-poll بيرجع أول ما الطلب يتقبل",
+              status == 200 and body.get("state") == "MEMBER" and elapsed < 5,
+              (status, body.get("state"), round(elapsed, 2)))
+
+        # الرفض
+        rejected = craft("uid-rejected", [])
+        jcall("POST", "/batch/cb1/join", {}, token=None, bearer=rejected)
+        jcall("POST", "/batch/cb1/requests/uid-rejected", {"action": "reject"},
+              token=None, bearer=sup_session)
+        status, body = jcall("GET", "/batch/cb1/request/me", token=None, bearer=rejected)
+        check("30f) المرفوض بيشوف REJECTED", status == 200 and body.get("state") == "REJECTED",
+              (status, body.get("state")))
+
+        jcall("POST", "/admin/bans?uid=uid-rejected", {"reason": "اختبار"}, internal=internal)
+        status, body = jcall("GET", "/batch/cb1/request/me", token=None, bearer=rejected)
+        check("30g) المحظور بيشوف BANNED", status == 200 and body.get("state") == "BANNED",
+              (status, body.get("state")))
+        jcall("DELETE", "/admin/bans?uid=uid-rejected", internal=internal)
+
+        status, body = jcall("GET", "/batch/ghost/request/me", token=None, bearer=late)
+        check("30h) دفعة مش موجودة = 403 موحّد", status == 403, (status, body.get("error")))
+
         # ---------- 6ن) الإشعارات من غير Firestore خالص ----------
         status, body = jcall("POST", "/notify/token",
                              {"token": "tok-local-stu", "platform": "android"},
