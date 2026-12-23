@@ -100,16 +100,17 @@ fun DofaatiBatchSearchScreen(
                     }
                     "APPROVED" -> {
                         if (viewModel.isLeftCohort(batch.batchId)) {
-                            viewModel.clearLeftCohort(batch.batchId)
+                            runCatching { cloud.deleteMyJoinRequest(batch.batchId) }
                             val res = cloud.requestJoin(batch.batchId, myName)
                             if (res.isSuccess) {
+                                viewModel.clearLeftCohort(batch.batchId)
                                 viewModel.watchRequestInSession(batch.batchId)
                                 statuses = statuses + (batch.batchId to "PENDING")
                                 noticeIsError = false
                                 notice = "تم إرسال طلب انضمامك إلى «${batch.title}» من جديد بانتظار موافقة المشرف."
                             } else {
                                 noticeIsError = true
-                                notice = res.exceptionOrNull()?.message ?: "مش قادر أبعت الطلب دلوقتي. جرّب تاني."
+                                notice = "مش قادر أبعت طلب جديد — طلبك القديم لسه معتمد على السيرفر. اطلب من المشرف يشيل الطلب القديم الأول."
                             }
                         } else {
                             val healed = cloud.healMembershipIfApproved(

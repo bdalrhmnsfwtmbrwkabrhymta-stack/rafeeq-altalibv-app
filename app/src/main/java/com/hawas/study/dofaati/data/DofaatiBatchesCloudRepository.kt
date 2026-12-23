@@ -967,6 +967,17 @@ class DofaatiBatchesCloudRepository(
      * إصلاح ذاتي بـretry: لو طلب انضمامي APPROVED ومستند العضوية ناقص، يكتبه فورًا مع إعادة المحاولة.
      * يرجع true لو العضوية أصبحت موجودة ومؤكدة على السيرفر.
      */
+    /** Delete the caller own join request - allowed only while it is PENDING. */
+    suspend fun deleteMyJoinRequest(batchId: String): Boolean = withContext(Dispatchers.IO) {
+        val fs = firestore ?: return@withContext false
+        val uid = runCatching { requireUid() }.getOrNull() ?: return@withContext false
+        runCatching {
+            fs.collection("cohorts").document(batchId)
+                .collection("requests").document(uid).delete().await()
+            true
+        }.getOrDefault(false)
+    }
+
     suspend fun healMembershipIfApproved(
         batchId: String,
         displayName: String,
