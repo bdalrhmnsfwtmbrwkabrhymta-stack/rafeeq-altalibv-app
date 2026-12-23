@@ -557,6 +557,9 @@ class FirebaseAuthRepository(private val context: Context) {
     }
 
     fun signOut() {
+        runCatching {
+            com.example.notifications.MutaalimPush.unregisterCurrentDevice(context.applicationContext)
+        }
         clearSessionPrefsOnSignOut()
         FirebaseSessionManager.notifyBeforeSignOut(context.applicationContext)
         try {

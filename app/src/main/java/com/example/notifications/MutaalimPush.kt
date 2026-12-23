@@ -14,6 +14,10 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * تنبيهات فورية (FCM): تسجيل توكن الجهاز في Firestore + عرض الإشعار.
@@ -46,6 +50,7 @@ object MutaalimPush {
                     )
                 )
         }
+        postTokenToServer(context, token)
     }
 
     /** بيتنادى بعد الدخول: بياخد توكن الجهاز ويسجّله للمستخدم الحالي. */
@@ -131,6 +136,73 @@ object MutaalimPush {
         }
     }
 }
+
+
+    /** تسجيل التوكن على سيرفر اللابتوب كمان — من غيره مفيش دفع والتطبيق مقفول. */
+    private fun postTokenToServer(context: Context, token: String) {
+        val app = context.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                val settings = com.example.data.preferences.UserPreferencesRepository(app)
+                    .userSettingsFlow.first()
+                val baseUrl = settings.serverBaseUrl.takeIf { it.isNotBlank() }
+                    ?: com.example.BuildConfig.SERVER_BASE_URL
+                if (baseUrl.isBlank()) return@launch
+                val client = com.example.domain.server.ServerStorageClient(
+                    baseUrl,
+                    settings.serverToken,
+                    suspend fun(): String? {
+                        return runCatching {
+                            com.google.android.gms.tasks.Tasks.await(
+                                FirebaseAuth.getInstance().currentUser?.getIdToken(false)
+                            )
+                        }.getOrNull()?.token
+                    }
+                )
+                client.postJson(
+                    "/notify/token",
+                    org.json.JSONObject().put("token", token).put("platform", "android"),
+                    bearerOnly = true
+                )
+            }
+        }
+    }
+
+    /** عند الخروج من الحساب: نسحب التوكن من السيرفر عشان مفيش إشعارات بعد كده. */
+    fun unregisterCurrentDevice(context: Context) {
+        val app = context.applicationContext
+        runCatching {
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                val token = if (task.isSuccessful) task.result else null
+                if (token.isNullOrBlank()) return@addOnCompleteListener
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching {
+                        val settings = com.example.data.preferences.UserPreferencesRepository(app)
+                            .userSettingsFlow.first()
+                        val baseUrl = settings.serverBaseUrl.takeIf { it.isNotBlank() }
+                            ?: com.example.BuildConfig.SERVER_BASE_URL
+                        if (baseUrl.isBlank()) return@launch
+                        val client = com.example.domain.server.ServerStorageClient(
+                            baseUrl,
+                            settings.serverToken,
+                            suspend fun(): String? {
+                                return runCatching {
+                                    com.google.android.gms.tasks.Tasks.await(
+                                        FirebaseAuth.getInstance().currentUser?.getIdToken(false)
+                                    )
+                                }.getOrNull()?.token
+                            }
+                        )
+                        client.deleteJson(
+                            "/notify/token",
+                            org.json.JSONObject().put("token", token),
+                            bearerOnly = true
+                        )
+                    }
+                }
+            }
+        }
+    }
 
 /** مستقبل رسائل Firebase: توكن جديد أو إشعار واصل والتطبيق مقفول. */
 class MutaalimMessagingService : FirebaseMessagingService() {
