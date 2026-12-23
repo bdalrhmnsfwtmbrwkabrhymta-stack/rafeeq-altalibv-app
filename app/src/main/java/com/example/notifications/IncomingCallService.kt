@@ -34,6 +34,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import com.example.domain.call.CallRinger
+import com.google.firebase.firestore.FirebaseFirestore
 
 /**
  * Keeps the /call/incoming long poll running while the app is not in the foreground,
@@ -115,7 +116,9 @@ class IncomingCallService : Service() {
                     incoming.status == "ringing" -> {
                     if (ringingCallId != incoming.callId) {
                         ringingCallId = incoming.callId
-                        showIncomingCall(incoming.callId, incoming.room, incoming.callerName)
+                        val callerName = incoming.callerName.takeIf { it.isNotBlank() }
+                            ?: resolveCallerName(incoming.callerUid, incoming.room)
+                        showIncomingCall(incoming.callId, incoming.room, callerName)
                     }
                 }
                 ringingCallId != null && incoming.callId == ringingCallId -> {
@@ -208,6 +211,22 @@ class IncomingCallService : Service() {
         CallRinger.stop()
     }
 
+    /** اسم المتصل من وثيقة المستخدم أو العضوية، وبديل مقروء لو مفيش اسم. */
+    private suspend fun resolveCallerName(callerUid: String, room: String): String {
+        if (callerUid.isBlank()) return "عضو في الدفعة"
+        val fromUser = runCatching {
+            FirebaseFirestore.getInstance().collection("users").document(callerUid)
+                .get().await().getString("displayName")
+        }.getOrNull()
+        if (!fromUser.isNullOrBlank()) return fromUser
+        val fromMember = runCatching {
+            FirebaseFirestore.getInstance().collection("cohorts").document(room)
+                .collection("members").document(callerUid)
+                .get().await().getString("displayName")
+        }.getOrNull()
+        if (!fromMember.isNullOrBlank()) return fromMember
+        return "عضو في الدفعة"
+    }
     private fun cancelIncoming() {
         stopRinger()
         runCatching {

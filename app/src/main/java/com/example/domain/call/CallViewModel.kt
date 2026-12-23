@@ -22,6 +22,7 @@ import org.json.JSONObject
 import org.webrtc.PeerConnection
 import org.webrtc.SessionDescription
 import java.util.UUID
+import com.google.firebase.firestore.FirebaseFirestore
 
 enum class CallState {
     IDLE,
@@ -96,6 +97,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                     pendingOfferSdp = null
                     val resolvedName = incoming.callerName.takeIf { it.isNotBlank() }
                         ?: peerNameLookup(incoming.callerUid)?.takeIf { it.isNotBlank() }
+                        ?: resolveCallerName(incoming.callerUid, incoming.room)
                         ?: "عضو في الدفعة"
                     _uiState.value = CallUiState(
                         state = CallState.RINGING_IN,
@@ -116,6 +118,19 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private suspend fun resolveCallerName(callerUid: String, room: String): String? {
+        if (callerUid.isBlank()) return null
+        val fromUser = runCatching {
+            FirebaseFirestore.getInstance().collection("users").document(callerUid)
+                .get().await().getString("displayName")
+        }.getOrNull()
+        if (!fromUser.isNullOrBlank()) return fromUser
+        return runCatching {
+            FirebaseFirestore.getInstance().collection("cohorts").document(room)
+                .collection("members").document(callerUid)
+                .get().await().getString("displayName")
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
     fun stopIncomingWatcher() {
         incomingLoopJob?.cancel()
         incomingLoopJob = null
