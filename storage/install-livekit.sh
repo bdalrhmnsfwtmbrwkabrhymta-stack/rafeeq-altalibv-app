@@ -41,6 +41,18 @@ fi
 # shellcheck disable=SC1090
 . "${KEYS}"
 
+# IP البيت من بره — عشان السيرفر يبني عنوان الغرف ws://IP:7880 من غير إعداد يدوي
+PUBLIC_IP="$(curl -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)"
+if [ -n "${PUBLIC_IP}" ]; then
+  grep -v '^PUBLIC_IP=' "${KEYS}" > "${KEYS}.tmp" 2>/dev/null || true
+  printf 'PUBLIC_IP=%s\n' "${PUBLIC_IP}" >> "${KEYS}.tmp"
+  mv "${KEYS}.tmp" "${KEYS}"
+  chmod 600 "${KEYS}"
+  echo "IP العام: ${PUBLIC_IP}"
+else
+  echo "تحذير: مقدرتش أعرف الـIP العام — السيرفر محتاج livekit_public_url في config.json"
+fi
+
 echo "3/5 ملف الإعدادات"
 curl -fsSL "${RAW}/livekit.yaml" -o "${TPL}"
 sed -e "s/__API_KEY__/${API_KEY}/" -e "s/__API_SECRET__/${API_SECRET}/" "${TPL}" > "${CFG}"

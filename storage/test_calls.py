@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """اختبار المكالمات (signaling) — بيشغّل السيرفر محليًا ويجرب كل الحالات."""
+import base64
+import hashlib
+import hmac
 import json
 import os
 import shutil
@@ -179,6 +182,46 @@ def main():
         check("20) نوع إشارة غير معروف مرفوض", status == 400, payload.get("error"))
         status, payload = call("GET", "/call/poll?call_id=99999&sender=u1&wait=0")
         check("21) مكالمة مش موجودة = 404", status == 404, payload.get("error"))
+
+        # ٢٢) توكن غرفة LiveKit — قبل ما المفاتيح تتظبط
+        status, payload = call("POST", "/call/room/token", {"room": "t1", "uid": "u1"})
+        check("22) من غير مفاتيح LiveKit = 503", status == 503, payload.get("error"))
+
+        keys_file = os.path.join(ROOT, "livekit-keys")
+        with open(keys_file, "w", encoding="utf-8") as handle:
+            handle.write("API_KEY=APIabcdef123456\nAPI_SECRET=secret-xyz-123\n"
+                         "PUBLIC_IP=203.0.113.9\n")
+
+        status, payload = call("POST", "/call/room/token", {"room": "t1", "uid": "u1"})
+        token = payload.get("token") or ""
+        parts = token.split(".")
+        check("23) توكن الغرفة = 200 وفيه url وتوكن",
+              status == 200 and payload.get("url") == "ws://203.0.113.9:7880"
+              and len(parts) == 3 and payload.get("identity") == "u1",
+              (status, payload.get("url"), len(parts)))
+
+        def claim(part):
+            raw = part + "=" * (-len(part) % 4)
+            return json.loads(base64.urlsafe_b64decode(raw))
+
+        ok_sig = False
+        if len(parts) == 3:
+            signing = parts[0] + "." + parts[1]
+            expected = base64.urlsafe_b64encode(hmac.new(b"secret-xyz-123", signing.encode(),
+                                                        hashlib.sha256).digest()).decode().rstrip("=")
+            ok_sig = hmac.compare_digest(expected, parts[2])
+        check("24) توقيع التوكن HS256 صح بالسر", ok_sig, parts[2][:16] if len(parts) == 3 else None)
+
+        claims = claim(parts[1]) if len(parts) == 3 else {}
+        video = claims.get("video") or {}
+        check("25) التوكن جواه الغرفة والهوية والصلاحيات",
+              claims.get("iss") == "APIabcdef123456" and claims.get("sub") == "u1"
+              and video.get("room") == "t1" and video.get("roomJoin") is True
+              and video.get("canPublish") is True and claims.get("exp", 0) > time.time() + 600,
+              (claims.get("iss"), claims.get("sub"), video))
+
+        status, payload = call("POST", "/call/room/token", {"uid": "u1"})
+        check("26) من غير room = 400", status == 400, payload.get("error"))
     finally:
         proc.send_signal(signal.SIGTERM)
         try:

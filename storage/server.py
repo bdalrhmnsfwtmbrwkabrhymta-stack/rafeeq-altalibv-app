@@ -263,6 +263,7 @@ DEFAULT_CONFIG = {
     "notify_daily_cap": 2000,            # أقصى إشعار في اليوم للسيرفر كله
     "notify_prune_days": 7,              # التوكنات الأقدم من كده بتتشال في التنضيف
     "notify_messages": True,             # إشعار لكل رسالة/ملف جديد في شات الدفعة
+    "livekit_token_ttl": 7200,          # صلاحية توكن دخول غرفة LiveKit (ثانية)
     "notify_calls": True,               # إشعار مكالمة جاية (عشان التليفون يرن والتطبيق مقفول)
     "call_notify_channel": "",          # قناة الرنين في التطبيق (فاضية = mutaalim_push_v1)
     "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
@@ -1697,6 +1698,58 @@ def user_display_name(uid):
     name = clean_text(name, 60)
     member_cache_put(key, name, 300)
     return name
+
+
+LIVEKIT_KEYS_FILE = os.environ.get("RAFIQ_LIVEKIT_KEYS") or os.path.join(BASE_DIR, "livekit-keys")
+
+
+def livekit_settings():
+    """(api_key, api_secret, public_url) — من config.json أو من livekit-keys اللي المثبّت بيكتبه."""
+    config = current_config()
+    values = {
+        "API_KEY": str(config.get("livekit_api_key") or "").strip(),
+        "API_SECRET": str(config.get("livekit_api_secret") or "").strip(),
+        "PUBLIC_IP": str(config.get("livekit_public_ip") or "").strip(),
+        "PORT": str(config.get("livekit_port") or "7880").strip(),
+    }
+    if os.path.isfile(LIVEKIT_KEYS_FILE):
+        try:
+            with open(LIVEKIT_KEYS_FILE, encoding="utf-8") as handle:
+                for line in handle:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    name, value = line.split("=", 1)
+                    name = name.strip().upper()
+                    if name in values and not values[name]:
+                        values[name] = value.strip().strip('"').strip("'")
+        except OSError:
+            pass
+    url = str(config.get("livekit_public_url") or "").strip()
+    if not url and values["PUBLIC_IP"]:
+        url = "ws://%s:%s" % (values["PUBLIC_IP"], values["PORT"] or "7880")
+    return values["API_KEY"], values["API_SECRET"], url
+
+
+def b64url_json(payload):
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def livekit_token(api_key, api_secret, identity, name, room, ttl=7200):
+    """توكن دخول LiveKit (JWT HS256) — الغرفة والهوية والصلاحيات جواه."""
+    now = int(time.time())
+    header = {"alg": "HS256", "typ": "JWT"}
+    claims = {
+        "exp": now + int(ttl), "nbf": now - 5, "iss": api_key, "sub": identity,
+        "name": name or identity,
+        "video": {"room": room, "roomJoin": True, "canPublish": True,
+                  "canSubscribe": True, "canPublishData": True},
+    }
+    signing = b64url_json(header) + "." + b64url_json(claims)
+    signature = hmac.new(api_secret.encode("utf-8"), signing.encode("ascii"),
+                         hashlib.sha256).digest()
+    return signing + "." + base64.urlsafe_b64encode(signature).decode("ascii").rstrip("=")
 
 
 def notify_call_ring(callee, caller, call_id, room):
@@ -3325,6 +3378,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/study/session":
             self.handle_study_session(query)
             return
+        if path == "/call/room/token":
+            self.handle_room_token(query)
+            return
         if path == "/call/start":
             self.handle_call_start(query)
             return
@@ -4611,6 +4667,38 @@ class Handler(BaseHTTPRequestHandler):
         if self.uid is not None:
             return self.uid
         return self._clean_id(data.get(key)) if isinstance(data, dict) else None
+
+    def handle_room_token(self, query):
+        """POST /call/room/token — توكن دخول غرفة جماعية (LiveKit) لعضو الدفعة بس."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        room = self._clean_id(data.get("room") or (query.get("room") or [""])[0])
+        if room is None:
+            self._reject(400, "room مطلوب")
+            return
+        key, secret, url = livekit_settings()
+        if not key or not secret or not url:
+            self._reject(503, "سيرفر المكالمات الجماعية مش متظبط "
+                              "(livekit-keys ناقص أو livekit_public_url مش معروف)")
+            return
+        uid = self.uid
+        if uid is None:
+            uid = self._clean_id(data.get("uid") or (query.get("uid") or [""])[0])
+        if uid is None:
+            self._reject(400, "محتاج جلسة أو uid")
+            return
+        if not self._allow_room(room):
+            return
+        ttl = int(current_config().get("livekit_token_ttl") or 7200)
+        ttl = max(60, min(ttl, 43200))
+        name = user_display_name(uid)
+        token = livekit_token(key, secret, uid, name, room, ttl)
+        LOG.info("توكن غرفة %s لـ%s", room, uid)
+        human_json(self, {"ok": True, "url": url, "room": room, "identity": uid,
+                          "name": name, "token": token, "expires_in": ttl})
 
     def handle_call_start(self, query):
         data, error = self._read_json()

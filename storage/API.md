@@ -251,6 +251,24 @@ GET  /call/ice                                        → {ok, ice_servers[]}
 - **اللي التطبيق لازم يعمله:** يستقبل `call_ring` في `FirebaseMessagingService`، يعرض إشعار كامل الشاشة (`setFullScreenIntent`) على قناة فيها نغمة رنين، ويشغّل/يوقف الرنين، ويوقف كل ده لما يجيله `call_cancel`. بعد ما يعمل القناة (`mutaalim_call_v1` مثلاً) السيرفر يتحوّل عليها بمفتاح `call_notify_channel` — مش محتاج كود.
 - **حدود FCM:** تطبيق متوقف Force stop مابيوصلهوش حاجة، وشاومي/أوبو محتاجين «Autostart» + استثناء البطارية، و«عدم الإزعاج» بيسكّت الصوت.
 
+### ٤.٢) `POST /call/room/token` — توكن دخول غرفة جماعية (LiveKit)
+
+```
+POST /call/room/token
+Authorization: Bearer <session | Firebase ID token>     // أو X-Token للاختبار
+{"room": "<cohortId>"}
+```
+
+```json
+{"ok": true, "url": "ws://<IP العام>:7880", "room": "c1", "identity": "<uid>",
+ "name": "أ. محمد", "token": "eyJhbGci...", "expires_in": 7200}
+```
+- السيرفر بيتأكد إن صاحب الطلب **عضو في الدفعة** (نفس فحص الملفات) قبل ما يطلّع توكن.
+- التوكن JWT بـ**HS256**: `iss` = API key، `sub` = uid، `video.room` = معرّف الدفعة، `roomJoin/canPublish/canSubscribe/canPublishData` كلها `true`، والصلاحية ٢ ساعات (`livekit_token_ttl`). **السر مايطلعش للتطبيق أبدًا** — هو بس بيوقّع.
+- المفاتيح بتتقرأ من `~/rafiq-server/livekit-keys` (اللي `install-livekit.sh` بيكتبه: `API_KEY`, `API_SECRET`, `PUBLIC_IP`)، أو من `config.json` (`livekit_api_key`, `livekit_api_secret`, `livekit_public_url`). مفيش مفاتيح → **503**.
+- **مهم للتطبيق:** العنوان `ws://` مش `wss://` (LiveKit على 7880 من غير TLS)، فأندرويد محتاج `usesCleartextTraffic` أو `network-security-config` يسمح بالاتصال بالـIP ده. لو اتحل HTTPS بعدين، `livekit_public_url` في `config.json` بيتغيّر لوحده.
+- `identity` = uid بتاع الحساب، و`name` من `users/<uid>.displayName` (للعرض في الغرفة).
+
 **تسلسل التطبيق:** المتصل `/call/start` → الطرف التاني `/call/incoming` → `/call/signal accept` → المتصل `/call/signal offer` → المستلم `/call/poll` يستلم offer ويبعت `answer` → الاتنين يتبادلوا `ice` عبر `/call/signal` + `/call/poll` → أي طرف `hangup`.
 
 ---
