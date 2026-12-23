@@ -720,10 +720,6 @@ class DofaatiBatchesCloudRepository(
         try {
             val uid = requireUid()
             val batchRef = fs.collection("cohorts").document(batchId)
-            batchRef.collection("members")
-                .document(uid)
-                .delete()
-                .await()
             val requestRemoved = runCatching {
                 batchRef.collection("requests")
                     .document(uid)
@@ -733,7 +729,14 @@ class DofaatiBatchesCloudRepository(
             }.getOrDefault(false)
             if (!requestRemoved) {
                 android.util.Log.w("Dofaati", "leaveCohort: request delete failed batch=$batchId")
+                return@withContext Result.failure(
+                    IllegalStateException("مش قادر ألغي طلب الانضمام القديم، فالعضوية هترجع. جرّب تاني.")
+                )
             }
+            batchRef.collection("members")
+                .document(uid)
+                .delete()
+                .await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
