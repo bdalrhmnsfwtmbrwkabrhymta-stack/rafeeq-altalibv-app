@@ -110,7 +110,13 @@ class IncomingCallService : Service() {
             }
             val incoming = pollResult.getOrNull()
             when {
-                incoming == null -> Unit
+                incoming == null -> {
+                    // المكالمة اختفت من السيرفر (رفض/قطع/انتهاء): لازم نسكت الرنة ونشيل الإشعار
+                    if (ringingCallId != null) {
+                        ringingCallId = null
+                        cancelIncoming()
+                    }
+                }
                 incoming.callId.isNotBlank() &&
                     incoming.callerUid != uid &&
                     incoming.status == "ringing" -> {

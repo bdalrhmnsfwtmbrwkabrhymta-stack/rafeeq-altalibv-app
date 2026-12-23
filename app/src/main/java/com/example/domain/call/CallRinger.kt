@@ -90,6 +90,9 @@ object CallRinger {
     @Synchronized
     fun stop(requester: String? = null) {
         if (requester != null && owner != null && owner != requester) return
+        // الرنة والرنة الراجعة بيتقفلوا مع بعض: نداء واحد يسكّت كل حاجة
+        runCatching { ringback?.stop() }
+        ringback = null
         runCatching { ringtone?.stop() }
         ringtone = null
         runCatching { vibrator?.cancel() }
