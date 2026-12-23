@@ -701,6 +701,9 @@ def main():
         return True
 
     code = None
+    uid_a = ""
+    uid_b = ""
+    cohort_id = ""
 
     # ---------- 1) المشرف بيعمل الدفعة ----------
     ok_a = ensure_account(email_a, pwd, log)
