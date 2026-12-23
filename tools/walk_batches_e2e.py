@@ -920,6 +920,23 @@ def main():
                     xml2 = dump_xml()
                     log("البحث بكود غلط: %s | %s" % (shot(args.out, "E72_search_none"), screen_labels(14)))
                     result("البحث بيفلتر (كود غلط مبقاش ظاهر)", batch_name not in xml2)
+                    # البحث بالاسم (اسم الدفعة ASCII فـinput text بيكتبه صح)
+                    box2 = find(dump_xml(), "اكتب اسم الدفعة أو كودها") or find(dump_xml(), "دور على دفعتك")
+                    if box2:
+                        tap(box2["cx"], box2["cy"])
+                        time.sleep(1.5)
+                        clear_edits()
+                        hide_keyboard()
+                        time.sleep(1)
+                        sh('adb shell input text "%s"' % batch_name, timeout=60)
+                        time.sleep(2)
+                        hide_keyboard()
+                        time.sleep(2)
+                        xml3 = dump_xml()
+                        log("البحث بالاسم «%s»: %s | %s" % (batch_name, shot(args.out, "E73_search_name"), screen_labels(14)))
+                        result("البحث بالاسم لاقى الدفعة", batch_name in xml3)
+                    else:
+                        log("خانة البحث مش ظاهرة للبحث بالاسم")
             else:
                 result("البحث بالاسم لاقى الدفعة", False, "خانة البحث مش ظاهرة")
 
@@ -1093,6 +1110,23 @@ def main():
         log("شاشة الدخول لسه ظاهرة بعد المحاولة الأولى — بدوس «تسجيل الدخول» تاني")
         tap_first(("تسجيل الدخول",))
         time.sleep(5)
+    _home5 = False
+    for _ in range(20):
+        if any(m in dump_xml() for m in HOME_MARKERS):
+            _home5 = True
+            break
+        tap_first(("تخطي الآن والمتابعة", "تخطي الآن", "ليس الآن", "تخطي", "متابعة", "تم"))
+        time.sleep(2)
+    log("بعد الدخول بالحساب قبل قياس الرجوع من السحابة: home=%s | %s" % (_home5, screen_labels(12)))
+    if not _home5:
+        log("الحساب ما وصلش للرئيسية — بدوس «تسجيل الدخول» تالتة")
+        tap_first(("تسجيل الدخول",))
+        time.sleep(6)
+        for _ in range(10):
+            if any(m in dump_xml() for m in HOME_MARKERS):
+                _home5 = True
+                break
+            time.sleep(2)
     finish_onboarding("a5")
     open_dofaati("a5")
     xml = dump_xml()
