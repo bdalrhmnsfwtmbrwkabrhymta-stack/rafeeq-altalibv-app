@@ -713,8 +713,11 @@ class DofaatiCohortFirestoreRepository(
 
     suspend fun updatePinnedNotice(rawCohortId: String, notice: String): Result<Unit> =
         withContext(Dispatchers.IO) {
-            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
             val cohortId = sanitizeCohortId(rawCohortId)
+            serverClient()?.let { server ->
+                return@withContext server.patchPinnedNotice(cohortId, notice.trim().take(300))
+            }
+            val fs = firestore ?: return@withContext Result.failure(IllegalStateException("الخدمة مش متاحة دلوقتي. جرّب تاني."))
             val path = "cohorts/$cohortId"
             try {
                 requireUid()
