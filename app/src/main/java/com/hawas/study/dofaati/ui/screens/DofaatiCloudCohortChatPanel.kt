@@ -73,6 +73,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
+import androidx.compose.runtime.LaunchedEffect
 
 private val QUICK_REACTION_EMOJIS = listOf("❤️", "👍", "🔥", "😂", "🤲", "👏")
 
@@ -158,6 +159,23 @@ fun DofaatiCloudCohortChatPanel(
     var isSigningIn by remember { mutableStateOf(false) }
 
     val activeUid = currentUser?.uid
+    // صلاحية الإرسال تُقرأ من وثيقة الدفعة (uploadPermission)، لا من قيمة محلية
+    val cloudBatchesRepo = remember(context) {
+        com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository(context.applicationContext)
+    }
+    var uploadAdminOnly by remember(cohortId) { mutableStateOf(false) }
+    LaunchedEffect(cohortId, activeUid) {
+        if (cohortId.isBlank() || activeUid.isNullOrBlank()) {
+            uploadAdminOnly = false
+            return@LaunchedEffect
+        }
+        val mode = runCatching { cloudBatchesRepo.getCohortUploadPermission(cohortId) }
+            .getOrNull()?.getOrNull()
+        val role = runCatching { cloudBatchesRepo.getMyRoleOnce(cohortId) }.getOrNull()
+        uploadAdminOnly =
+            mode == com.hawas.study.dofaati.data.CohortUploadPermission.ADMIN_ONLY &&
+                role == "STUDENT"
+    }
     if (activeUid.isNullOrBlank()) {
         // Strict Google Sign-In Gate (never anonymous auth)
         Column(
@@ -1452,7 +1470,7 @@ private fun SignedInCloudCohortChatContent(
                             pendingRawAttachment = null
                             pendingRawAttachmentType = null
                         },
-                        enabled = !isSending,
+                        enabled = !isSending && !uploadAdminOnly,
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(Icons.Default.Close, contentDescription = "إلغاء", tint = Color(0xFF1E1B4B), modifier = Modifier.size(18.dp))
@@ -1483,7 +1501,7 @@ private fun SignedInCloudCohortChatContent(
                     // Cancel / Trash button
                     IconButton(
                         onClick = { cancelVoiceRecordingOrPreview() },
-                        enabled = !isSending,
+                        enabled = !isSending && !uploadAdminOnly,
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
@@ -1559,7 +1577,7 @@ private fun SignedInCloudCohortChatContent(
                         // Direct WhatsApp-style Send button
                         FilledIconButton(
                             onClick = { stopVoiceRecordingAndSend() },
-                            enabled = !isSending,
+                            enabled = !isSending && !uploadAdminOnly,
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF16A34A)),
                             modifier = Modifier
                                 .size(48.dp)
@@ -1606,7 +1624,7 @@ private fun SignedInCloudCohortChatContent(
 
                         FilledIconButton(
                             onClick = { uploadAndSendVoiceFile(previewFile, recordedVoicePreviewSec) },
-                            enabled = !isSending,
+                            enabled = !isSending && !uploadAdminOnly,
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF16A34A)),
                             modifier = Modifier
                                 .size(48.dp)
@@ -1634,7 +1652,7 @@ private fun SignedInCloudCohortChatContent(
                 ) {
                     IconButton(
                         onClick = { requestAndStartVoiceRecording() },
-                        enabled = !isSending,
+                        enabled = !isSending && !uploadAdminOnly,
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
@@ -1649,7 +1667,7 @@ private fun SignedInCloudCohortChatContent(
                     }
                     IconButton(
                         onClick = { launchImagePicker() },
-                        enabled = !isSending,
+                        enabled = !isSending && !uploadAdminOnly,
                         modifier = Modifier
                             .size(44.dp)
                             .testTag("cloud_chat_attach_photo_btn")
@@ -1658,7 +1676,7 @@ private fun SignedInCloudCohortChatContent(
                     }
                     IconButton(
                         onClick = { runCatching { filePicker.launch("*/*") } },
-                        enabled = !isSending,
+                        enabled = !isSending && !uploadAdminOnly,
                         modifier = Modifier
                             .size(44.dp)
                             .testTag("cloud_chat_attach_file_btn")
@@ -1667,7 +1685,7 @@ private fun SignedInCloudCohortChatContent(
                     }
                     IconButton(
                         onClick = { showAttachLinkDialog = true },
-                        enabled = !isSending,
+                        enabled = !isSending && !uploadAdminOnly,
                         modifier = Modifier
                             .size(44.dp)
                             .testTag("cloud_chat_attach_link_btn")
@@ -1678,7 +1696,13 @@ private fun SignedInCloudCohortChatContent(
                     OutlinedTextField(
                         value = messageInput,
                         onValueChange = { messageInput = it },
-                        placeholder = { Text("اكتب رسالة لدفعتك...", fontSize = 13.sp) },
+                        enabled = !uploadAdminOnly,
+                        placeholder = {
+                            Text(
+                                if (uploadAdminOnly) "الإرسال للمشرف فقط حاليًا" else "اكتب رسالة لدفعتك...",
+                                fontSize = 13.sp
+                            )
+                        },
                         maxLines = 3,
                         shape = RoundedCornerShape(22.dp),
                         modifier = Modifier
@@ -1688,7 +1712,7 @@ private fun SignedInCloudCohortChatContent(
 
                     FilledIconButton(
                         onClick = {
-                            if (isSending) return@FilledIconButton
+                            if (isSending || uploadAdminOnly) return@FilledIconButton
                             val textToSend = messageInput.trim()
                             val rawMeta = pendingRawAttachment
                             val rawType = pendingRawAttachmentType
@@ -1776,7 +1800,7 @@ private fun SignedInCloudCohortChatContent(
                                 }
                             }
                         },
-                        enabled = !isSending,
+                        enabled = !isSending && !uploadAdminOnly,
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF4F46E5)),
                         modifier = Modifier
                             .size(48.dp)
