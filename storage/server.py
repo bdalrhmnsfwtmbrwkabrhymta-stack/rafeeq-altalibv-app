@@ -50,6 +50,7 @@
     GET    /admin/accounts  قايمة حسابات Firebase Auth (قراءة، من غير أي هاش)
     POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات example.com بس
                                   {"confirm":"delete","all":true} → حذف كل الحسابات (بموافقة صريحة)
+    POST   /admin/firestore/wipe · /admin/files/wipe · /admin/chatdb/wipe  {"confirm":"wipe"} → مسح شامل
     POST   /notify/prune    تنضيف: توكنات حسابات محذوفة أو أقدم من notify_prune_days
     PUT    /schedule        {sender,sessions:[...]} → {ok,count}      (من التطبيق، موثّق)
     GET    /schedule        ?uid= → {ok,sessions,updated_at}          (داخلي)
@@ -83,6 +84,7 @@
     python3 server.py --backup      → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
     python3 server.py --speedtest   → ~/rafiq-server/speedtest.json (و/health بيرجّعه)
     python3 server.py --notify-prune [--days 7] [--dry-run] → تنضيف توكنات الأجهزة
+    python3 server.py --wipe-batches [--dry-run] → مسح كل الملفات المرفوعة تحت data/
 """
 
 import base64
@@ -107,6 +109,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -1121,6 +1124,206 @@ def list_auth_accounts(limit=5000):
 
 def account_domain(email):
     return (email or "").rsplit("@", 1)[-1].strip().lower() if "@" in (email or "") else ""
+
+
+# ---------------- مسح شامل: Firestore + ملفات + قاعدة الشات ----------------
+FS_TOP_COLLECTIONS = (
+    "users", "cohorts", "groups", "chats", "batch_index", "cohort_codes",
+    "group_invites", "bans", "admins", "reports", "publicChat", "push_tokens",
+)
+# كوليكشنز فرعية معروفة من الكود والقواعد (ولو فيه غيرها، listCollectionIds بيلاقيه)
+FS_KNOWN_SUBS = ("members", "requests", "messages", "tasks", "notes", "exam_attempts",
+                 "english", "computer", "subjects", "diagnostics")
+
+
+def fs_doc_url(relative, suffix=""):
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return None
+    return "%s/v1/projects/%s/databases/%s/documents/%s%s" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""),
+        urllib.parse.quote(relative.strip("/"), safe="/"), suffix)
+
+
+def fs_list_ids(collection_path, limit=20000):
+    """[مسارات نسبية للمستندات داخل كوليكشن] — صفحة صفحة."""
+    url = fs_doc_url(collection_path)
+    if not url:
+        return []
+    found = []
+    token_page = ""
+    for _ in range(200):
+        page_url = url + "?pageSize=300"
+        if token_page:
+            page_url += "&pageToken=" + urllib.parse.quote(token_page)
+        status, payload, _error = admin_request("GET", page_url)
+        if status == 404:      # كوليكشن فاضي
+            return found
+        if status != 200 or not isinstance(payload, dict):
+            return found
+        for document in (payload.get("documents") or []):
+            name = document.get("name") or ""
+            if "/documents/" in name:
+                found.append(name.split("/documents/", 1)[1])
+        token_page = payload.get("nextPageToken") or ""
+        if not token_page or len(found) >= limit:
+            break
+    return found
+
+
+def fs_list_subcollections(document_path):
+    """أسماء الكوليكشنز الفرعية جوه مستند (أو على المستوى الأعلى لو __root__)."""
+    if document_path == "__root__":
+        config = current_config()
+        project = str(config.get("firebase_project_id") or "").strip()
+        database = str(config.get("firestore_database_id") or "").strip()
+        if not project:
+            return []
+        url = "%s/v1/projects/%s/databases/%s/documents:listCollectionIds" % (
+            FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    else:
+        url = fs_doc_url(document_path, ":listCollectionIds")
+    if not url:
+        return []
+    status, payload, _error = admin_request("POST", url, {})
+    if status != 200 or not isinstance(payload, dict):
+        return []
+    return [str(item) for item in (payload.get("collectionIds") or []) if isinstance(item, str)]
+
+
+def fs_delete_doc(document_path):
+    url = fs_doc_url(document_path)
+    if not url:
+        return False
+    status, _payload, _error = admin_request("DELETE", url)
+    return status in (200, 204, 404)
+
+
+def wipe_firestore(dry_run=False, workers=8):
+    """مسح كل كوليكشنز التطبيق (مع الفرعية) — dry_run بيعد بس."""
+    report = {"ok": True, "dry_run": bool(dry_run), "collections": {}, "documents": 0,
+              "subcollections": 0, "deleted": 0, "failed": 0, "leftovers": [],
+              "extra_top": [], "extra_subs": []}
+    plan = []
+    top = list(FS_TOP_COLLECTIONS)
+    root_ids = fs_list_subcollections("__root__")
+    for name in root_ids:
+        if name not in top:
+            top.append(name)
+            report["extra_top"].append(name)
+    for collection in top:
+        documents = fs_list_ids(collection)
+        report["collections"][collection] = len(documents)
+        report["documents"] += len(documents)
+        for document in documents:
+            for sub in fs_list_subcollections(document):
+                if sub not in FS_KNOWN_SUBS:
+                    report["extra_subs"].append("%s/%s" % (document, sub))
+                sub_docs = fs_list_ids("%s/%s" % (document, sub))
+                report["subcollections"] += 1
+                report["documents"] += len(sub_docs)
+                plan.extend(sub_docs)
+            plan.append(document)
+    if dry_run:
+        report["would_delete"] = len(plan)
+        report["sample"] = plan[:10]
+        return report
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, 16))) as pool:
+        for ok in pool.map(fs_delete_doc, plan):
+            if ok:
+                report["deleted"] += 1
+            else:
+                report["failed"] += 1
+    for collection in top:
+        for leftover in fs_list_ids(collection)[:5]:
+            report["leftovers"].append(leftover)
+    LOG.warning("مسح Firestore: %d اتمسح، %d فشل، %d فاضل",
+                report["deleted"], report["failed"], len(report["leftovers"]))
+    return report
+
+
+def files_inventory():
+    """(عدد الملفات, البايتات, المجلدات الأعلى) تحت data/ ما عدا قاعدة الشات."""
+    root = os.path.realpath(DATA_DIR)
+    count = 0
+    total = 0
+    folders = set()
+    for current, _dirs, files in os.walk(root):
+        for name in files:
+            if name in RESERVED_FILES:
+                continue
+            path = os.path.join(current, name)
+            try:
+                total += os.path.getsize(path)
+            except OSError:
+                continue
+            count += 1
+            relative = os.path.relpath(current, root).replace(os.sep, "/")
+            folders.add(relative.split("/")[0] if relative != "." else "")
+    return count, total, sorted(item for item in folders if item)
+
+
+def wipe_files(dry_run=False):
+    """مسح كل الملفات المرفوعة تحت data/ — قاعدة الشات مستثناة."""
+    root = os.path.realpath(DATA_DIR)
+    count, total, folders = files_inventory()
+    report = {"ok": True, "dry_run": bool(dry_run), "files": count, "bytes": total,
+              "folders": folders, "removed_files": 0}
+    if dry_run:
+        return report
+    removed = 0
+    for entry in os.listdir(root):
+        path = os.path.join(root, entry)
+        if entry in RESERVED_FILES:
+            continue
+        if os.path.isdir(path):
+            for current, _dirs, files in os.walk(path):
+                removed += sum(1 for name in files if name not in RESERVED_FILES)
+            shutil.rmtree(path, ignore_errors=True)
+        elif os.path.isfile(path):
+            try:
+                os.remove(path)
+                removed += 1
+            except OSError:
+                pass
+    report["removed_files"] = removed
+    LOG.warning("مسح ملفات: %d ملف (%d بايت)", removed, total)
+    return report
+
+
+CHAT_TABLES = ("messages", "attachments", "reactions", "reads", "calls", "call_signals",
+               "link_codes", "telegram_links", "schedules", "study_subjects", "study_tasks",
+               "study_exams", "study_sessions", "notify_state", "notify_log")
+
+
+def wipe_chatdb(dry_run=False):
+    """تفريغ قاعدة الشات (الجداول تفضل، البيانات تمسح)."""
+    conn = db()
+    counts = {}
+    for table in CHAT_TABLES:
+        try:
+            counts[table] = conn.execute("SELECT COUNT(*) FROM %s" % table).fetchone()[0]
+        except sqlite3.Error:
+            counts[table] = 0
+    report = {"ok": True, "dry_run": bool(dry_run), "rows": counts,
+              "total_rows": sum(counts.values()), "removed": 0}
+    if dry_run:
+        return report
+    removed = 0
+    for table in CHAT_TABLES:
+        try:
+            removed += conn.execute("DELETE FROM %s" % table).rowcount or 0
+        except sqlite3.Error as error:
+            LOG.warning("تفريغ %s فشل: %s", table, error)
+    try:
+        conn.execute("VACUUM")
+    except sqlite3.Error:
+        pass
+    report["removed"] = removed
+    LOG.warning("تفريغ قاعدة الشات: %d صف", removed)
+    return report
 
 
 def prune_push_tokens(days=None, dry_run=False):
@@ -2761,6 +2964,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/admin/accounts/purge":
             self.handle_admin_accounts_purge(query)
             return
+        if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
+            self.handle_admin_wipe(query, path.split("/")[2])
+            return
         if path == "/msg":
             self.handle_msg(query)
             return
@@ -3107,6 +3313,31 @@ class Handler(BaseHTTPRequestHandler):
             "newest": stamps[-1] if stamps else None,
             "devices": devices[:50],
         })
+
+    def handle_admin_wipe(self, query, what):
+        """POST /admin/firestore/wipe · /admin/files/wipe · /admin/chatdb/wipe."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        confirm = str(data.get("confirm") or "")
+        dry_run = bool(data.get("dry_run"))
+        if not dry_run and confirm != "wipe":
+            self._reject(400, "محتاج تأكيد صريح: confirm=wipe (أو dry_run=true)")
+            return
+        allowed, wait = rate_check("wipe:" + what + ":" + (self.uid or "shared"), 5, 120)
+        if not allowed:
+            self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        if what == "firestore":
+            report = wipe_firestore(dry_run=dry_run)
+        elif what == "files":
+            report = wipe_files(dry_run=dry_run)
+        else:
+            report = wipe_chatdb(dry_run=dry_run)
+        LOG.warning("طلب مسح %s (%s) من %s", what, "dry" if dry_run else "حقيقي", self.uid or "shared")
+        human_json(self, report)
 
     def handle_admin_accounts(self, query):
         """GET /admin/accounts — قايمة حسابات Firebase Auth (قراءة بس، من غير أي هاش)."""
@@ -4427,7 +4658,6 @@ def main():
     if "--speedtest" in sys.argv:
         return run_speedtest()
     if "--notify-prune" in sys.argv:
-        init_chat_db()
         days = None
         dry = "--dry-run" in sys.argv
         for index, value in enumerate(sys.argv):
@@ -4437,6 +4667,16 @@ def main():
                 except ValueError:
                     days = None
         report = prune_push_tokens(days=days, dry_run=dry)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
+    if "--wipe-batches" in sys.argv:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        report = wipe_files(dry_run="--dry-run" in sys.argv)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
+    if "--wipe-chatdb" in sys.argv:
+        init_chat_db()
+        report = wipe_chatdb(dry_run="--dry-run" in sys.argv)
         print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
         return 0 if report.get("ok") else 1
     os.makedirs(DATA_DIR, exist_ok=True)

@@ -38,6 +38,7 @@ results = []
 
 
 def check(name, ok, detail=""):
+    ok = bool(ok)
     results.append((name, ok, detail))
     print(("PASS " if ok else "FAIL ") + name + (("  |  " + str(detail)) if detail else ""))
 
@@ -115,6 +116,14 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
                 return self._send(400, {"error": "invalid_grant"})
             return self._send(200, {"access_token": "stub-access-token", "expires_in": 3600,
                                     "token_type": "Bearer"})
+        if "listCollectionIds" in self.path:
+            parent = ""
+            if "/documents/" in self.path:
+                parent = self.path.split("/documents/", 1)[1].split(":listCollectionIds")[0].strip("/")
+            prefix = (parent + "/") if parent else ""
+            ids = sorted({key[len(prefix):].split("/")[0] for key in DOCS
+                          if key.startswith(prefix) and key != parent})
+            return self._send(200, {"collectionIds": ids} if ids else {})
         if "accounts:batchDelete" in self.path:
             body = json.loads(raw or b"{}")
             for uid in (body.get("localIds") or []):
@@ -168,6 +177,12 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
             if path in DOCS:
                 return self._send(200, {"name": "projects/p/databases/d/documents/" + path,
                                         "fields": DOCS[path]})
+            prefix = path + "/"
+            docs = [{"name": "projects/p/databases/d/documents/" + key, "fields": fields}
+                    for key, fields in DOCS.items()
+                    if key.startswith(prefix) and "/" not in key[len(prefix):]]
+            if docs:
+                return self._send(200, {"documents": docs})
             return self._send(404, {"error": {"code": 404, "status": "NOT_FOUND"}})
         return self._send(404, {"error": "not found"})
 
@@ -671,6 +686,45 @@ def main():
         status, body = jcall("GET", "/notify/status")
         check("27) /notify/status بيسجّل آخر عمليات",
               status == 200 and isinstance(body.get("recent"), list) and body.get("recent"), body.get("recent")[:1])
+
+        # ---------- 6هـ) المسح الشامل ----------
+        jcall("PUT", "/f/batches/wipe/voice/a.ogg", raw=b"x" * 128)
+        status, body = jcall("POST", "/admin/files/wipe", {"dry_run": True})
+        check("24y) مسح الملفات: dry_run بيعد من غير ما يمسح",
+              status == 200 and body.get("files", 0) >= 1 and body.get("removed_files") == 0, body)
+
+        status, body = jcall("POST", "/admin/files/wipe", {})
+        check("24z) مسح الملفات من غير confirm = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/admin/files/wipe", {"confirm": "wipe"})
+        check("24aa) مسح الملفات الفعلي: ملف واحد على الأقل اتمسح",
+              status == 200 and body.get("removed_files", 0) >= 1, body)
+        status, listing = jcall("GET", "/list")
+        check("24ab) /list فاضي بعد المسح", not listing, listing)
+
+        status, body = jcall("POST", "/admin/chatdb/wipe", {"dry_run": True})
+        check("24ac) تفريغ قاعدة الشات: dry_run بيعد الصفوف",
+              status == 200 and body.get("total_rows", 0) >= 1, body.get("total_rows"))
+
+        status, body = jcall("POST", "/admin/chatdb/wipe", {"confirm": "wipe"})
+        check("24ad) تفريغ قاعدة الشات الفعلي: صفوف اتمسحت",
+              status == 200 and body.get("removed", 0) >= 1, body.get("removed"))
+        status, body = jcall("POST", "/admin/chatdb/wipe", {"dry_run": True})
+        check("24ae) بعد التفريغ: صفر صف", body.get("total_rows") == 0, body.get("total_rows"))
+
+        status, body = jcall("POST", "/admin/firestore/wipe", {"dry_run": True})
+        check("24af) مسح Firestore: dry_run بيعد المستندات والكوليكشنز الفرعية",
+              status == 200 and body.get("documents", 0) >= 4 and body.get("subcollections", 0) >= 1
+              and bool(DOCS), (body.get("documents"), body.get("subcollections")))
+
+        status, body = jcall("POST", "/admin/firestore/wipe", {})
+        check("24ag) مسح Firestore من غير confirm = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/admin/firestore/wipe", {"confirm": "wipe"})
+        check("24ah) المسح الفعلي: صفر مستند فاضل وصفر فشل",
+              status == 200 and body.get("failed") == 0 and not body.get("leftovers")
+              and not DOCS, (body.get("deleted"), body.get("failed"), body.get("leftovers"), list(DOCS)[:5]))
+
     finally:
         stop(proc)
         stub.shutdown()

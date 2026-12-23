@@ -421,6 +421,26 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 - بعد الحذف بيشيل توكنات الأجهزة بتاعتهم من `push_tokens` تلقائيًا.
 - `dry_run: true` بيوريك العدد والـuids من غير أي حذف. **مفيش رجوع بعد الحذف.**
 
+### ٨.٤د) المسح الشامل (بداية نضيفة)
+
+ثلاث مسارات، كلها بنفس الشكل: `{"dry_run": true}` للعدّ، و`{"confirm": "wipe"}` للتنفيذ.
+
+| المسار | بيمسح إيه |
+|---|---|
+| `POST /admin/firestore/wipe` | **كل** كوليكشنز التطبيق: `users` · `cohorts` · `groups` · `chats` · `batch_index` · `cohort_codes` · `group_invites` · `bans` · `admins` · `reports` · `publicChat` · `push_tokens` — **مع الكوليكشنز الفرعية** (`members`, `requests`, `messages`, `tasks`, `notes`, `exam_attempts`, `english`, `computer`, …) |
+| `POST /admin/files/wipe` | كل الملفات المرفوعة تحت `data/` (بما فيها `batches/`) — **قاعدة الشات مستثناة** |
+| `POST /admin/chatdb/wipe` | بيانات `chat.db` كلها (رسايل، مرفقات، رياكشنات، مكالمات، ربط تليجرام، مذاكرة، سجل إشعارات) — **الجداول بتفضل، البيانات بتمسح** |
+
+```json
+{"ok": true, "dry_run": false, "collections": {"users": 3, "cohorts": 2, …},
+ "documents": 41, "subcollections": 6, "deleted": 41, "failed": 0,
+ "leftovers": [], "extra_top": [], "extra_subs": []}
+```
+- **`extra_top` / `extra_subs`**: أي كوليكشن أو كوليكشن فرعي مش في القايمة المعروفة — بيتلقط تلقائيًا بـ`listCollectionIds` (عشان ما يبقاش فيه حاجة منسية).
+- **`leftovers`**: تحقق بعد الحذف — أي مستند فاضل بيظهر هنا. لو فاضي، يبقى نضيف فعلًا.
+- المسح بيتم بالتوازي (٨ مسارات) عشان ما ياخدش دقايق.
+- من غير HTTP: `python3 server.py --wipe-batches [--dry-run]` و`--wipe-chatdb`.
+
 ### ٨.٥) اللي لازم يكون على السيرفر
 
 1. **`~/rafiq-server/fcm-service-account.json`** (صلاحية `600`) — من Firebase Console → Project Settings → Service accounts → Generate new private key. **مش في git ولا في أي رد.** السيرفر بيفكّ مفتاح PKCS#8 وبيوقّع بنفسه (`pow()` — مفيش pip).
@@ -524,6 +544,6 @@ GET /health   (من غير أي توثيق)
 | `test_upload.py` | رفع ١٥٠ ميجا + sha256 + حالات الفشل | ١٢/١٢ |
 | `test_calls_load.py` | حمل على /call/* (٨ متصلين) | ٨/٨ |
 | `test_isolation.py` | جلسات + عزل كل دفعة + روابط موقّعة + ٤٢ فحص | ٤٢/٤٢ |
-| `test_notify.py` | إشعارات + تنضيف + مسح دفعة + إدارة حسابات | ٦٠/٦٠ |
+| `test_notify.py` | إشعارات + تنضيف + مسح (دفعة/حسابات/Firestore/ملفات/قاعدة) | ٧٠/٧٠ |
 
-**الإجمالي: ٣٧٢ فحص، كلهم خضر.**
+**الإجمالي: ٣٨٢ فحص، كلهم خضر.**
