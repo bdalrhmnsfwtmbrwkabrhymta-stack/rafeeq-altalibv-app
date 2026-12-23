@@ -229,6 +229,24 @@ def delete_account(api_key, id_token):
     )
 
 
+def seed_user_profile(api_key, id_token, uid, name, phone, project, database,
+                      grade="الصف الثالث الثانوي", stage="HIGH_SCHOOL"):
+    """بيكتب مستند /users/<uid> قبل الدخول، عشان التطبيق ميعرضش شاشة استكمال البيانات.
+    الشاشة دي بتظهر لما المستند مش موجود، وملى الخانات بالـadb كان بيتلخبط (خانة الاسم
+    مش قابلة للكتابة أصلاً)."""
+    url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/users/%s?key=%s"
+           % (project, database, uid, api_key))
+    body = {"fields": {
+        "userId": {"stringValue": uid},
+        "displayName": {"stringValue": name},
+        "phoneNumber": {"stringValue": phone},
+        "gradeYear": {"stringValue": grade},
+        "educationalStage": {"stringValue": stage},
+        "onboardingCompleted": {"booleanValue": True},
+    }}
+    return http_json(url, body, token=id_token, method="PATCH")
+
+
 def fs_run_query(api_key, id_token, project, database, parent, collection_id, limit=20):
     url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents:runQuery?key=%s"
            % (project, database, api_key))
@@ -497,6 +515,11 @@ def main():
             note("فشل إنشاء حساب الاختبار — وقفت")
             return 2
         acc[tag] = {"email": mail, "uid": body["localId"], "token": body["idToken"]}
+
+    for tag, nm, ph in (("A", "مشرف اختبار", "01000000001"), ("B", "طالب اختبار", "01000000002")):
+        sc, sb = seed_user_profile(api_key, acc[tag]["token"], acc[tag]["uid"], nm, ph,
+                                   args.project, args.database)
+        note("بروفايل %s: %s %s" % (tag, sc, json.dumps(sb, ensure_ascii=False)[:140]))
 
     batch_name = "دفعة اختبار %s" % stamp
     code = ""
