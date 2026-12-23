@@ -280,7 +280,7 @@ fun DofaatiHubScreen(
             onBan = { row -> viewModel.banMember(activeBatch?.id, row.uid, row.name) },
             onUnban = { row -> viewModel.unbanMember(activeBatch?.id, row.uid) },
             onRemove = { row -> viewModel.banMember(activeBatch?.id, row.uid, row.name) },
-            onUploadAdminOnlyChange = { adminOnly -> viewModel.setUploadAdminOnly(adminOnly) }
+            onUploadAdminOnlyChange = { adminOnly -> viewModel.setUploadAdminOnly(activeBatch?.id, adminOnly) }
         )
         return
     }

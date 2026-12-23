@@ -547,6 +547,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         viewModelScope.launch {
+            refreshUploadPermission(batchId)
             _membersAdmin.value = runCatching { cloud.listCohortMembers(batchId) }
                 .getOrDefault(emptyList())
                 .map { member ->
@@ -581,8 +582,24 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private val _uploadAdminOnly = MutableStateFlow(true)
     val uploadAdminOnly: StateFlow<Boolean> = _uploadAdminOnly.asState()
 
-    fun setUploadAdminOnly(adminOnly: Boolean) {
-        _uploadAdminOnly.value = adminOnly
+    fun setUploadAdminOnly(batchId: String?, adminOnly: Boolean) {
+        if (batchId.isNullOrBlank()) return
+        viewModelScope.launch {
+            runCatching {
+                cloud.setCohortUploadPermission(
+                    batchId,
+                    if (adminOnly) "ADMIN_ONLY" else "ALL"
+                )
+            }.onSuccess { _uploadAdminOnly.value = adminOnly }
+        }
+    }
+
+    fun refreshUploadPermission(batchId: String?) {
+        if (batchId.isNullOrBlank()) return
+        viewModelScope.launch {
+            runCatching { cloud.getCohortUploadPermission(batchId) }
+                .onSuccess { mode -> _uploadAdminOnly.value = (mode != "ALL") }
+        }
     }
 
     /** ترقية عضو لمشرف (أو رجوعه عضو). القواعد بتسمح للمشرف بس. */

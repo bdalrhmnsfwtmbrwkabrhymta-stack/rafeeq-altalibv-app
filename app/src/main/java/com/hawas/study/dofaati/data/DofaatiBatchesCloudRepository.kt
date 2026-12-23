@@ -1084,6 +1084,35 @@ class DofaatiBatchesCloudRepository(
             }
         }
 
+    /** من يمكنه الإرسال في الدفعة: "ALL" أو "ADMIN_ONLY". يكتبه المشرف فقط. */
+    suspend fun setCohortUploadPermission(batchId: String, mode: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val fs = firestore ?: return@withContext Result.failure(
+                IllegalStateException("خدمة السحابة غير متاحة حالياً.")
+            )
+            try {
+                fs.collection("cohorts").document(batchId)
+                    .update("uploadPermission", mode)
+                    .await()
+                Result.success(Unit)
+            } catch (t: Throwable) {
+                Result.failure(t)
+            }
+        }
+
+    suspend fun getCohortUploadPermission(batchId: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            val fs = firestore ?: return@withContext Result.failure(
+                IllegalStateException("خدمة السحابة غير متاحة حالياً.")
+            )
+            try {
+                val snap = fs.collection("cohorts").document(batchId).get().await()
+                Result.success(snap.getString("uploadPermission") ?: "ADMIN_ONLY")
+            } catch (t: Throwable) {
+                Result.failure(t)
+            }
+        }
+
     /** هل المستخدم محظور من الدفعة؟ */
     suspend fun isBannedFromCohort(batchId: String, uid: String): Boolean = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext false
