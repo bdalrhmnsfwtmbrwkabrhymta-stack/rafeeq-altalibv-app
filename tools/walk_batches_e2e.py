@@ -76,6 +76,21 @@ def fs_find_cohort(code, token):
     return docs[0]["name"].split("/documents/")[-1].split("/")[-1], _st
 
 
+def fs_cohort_for_user(token, uid):
+    """بيلاقي مسار الدفعة من collectionGroup(members) — نفس كويري التطبيق.
+    runQuery على cohorts مباشرة بترجع 403 من قواعد Firestore."""
+    body = {"structuredQuery": {"from": [{"collectionId": "members", "allDescendants": True}],
+                                "where": {"fieldFilter": {"field": {"fieldPath": "userId"},
+                                                          "op": "EQUAL",
+                                                          "value": {"stringValue": uid}}}}}
+    _st, d = _fs_http(FS_BASE + ":runQuery", body, token)
+    docs = [r.get("document") for r in (d if isinstance(d, list) else []) if r.get("document")]
+    if not docs:
+        return "", _st
+    parts = docs[0]["name"].split("/documents/")[-1].split("/")
+    return (parts[1] if len(parts) >= 2 else ""), _st
+
+
 def fs_doc_status(path, token):
     _st, _d = _fs_http(FS_BASE + path, token=token)
     return _st
@@ -827,7 +842,10 @@ def main():
     if chat_b_sent:
         home_a3 = open_app_as(email_a, "a3")
         if home_a3 and open_dofaati("a3"):
-            card = find(dump_xml(), batch_name)
+            _ax = dump_xml()
+            log("كارت المشرف: «حذف الدفعة»=%s «مغادرة»=%s" % ("حذف الدفعة" in _ax, "مغادرة" in _ax))
+            result("كارت المشرف فيه «حذف الدفعة»", "حذف الدفعة" in _ax)
+            card = find(_ax, batch_name)
             if card:
                 tap(card["cx"], card["cy"])
                 time.sleep(3)
@@ -836,7 +854,6 @@ def main():
                     xml = dump_xml()
                     log("شات المشرف: %s | %s" % (shot(args.out, "E60_admin_chat"), screen_labels(18)))
                     result("هيدر شات المشرف فيه «الطلبات»", "الطلبات" in xml)
-                    result("كارت المشرف فيه «حذف الدفعة»", "حذف الدفعة" in xml)
                     got = "Hello from student" in xml
                     result("المشرف استقبل رسالة الطالب", got)
                     ok_msg = type_label("اكتب رسالة", "Reply from admin A", log) or type_at(0, "Reply from admin A", log)
@@ -922,12 +939,13 @@ def main():
                 log("مفيش زرار مغادرة في كارت الطالب (البناء ده لسه بيقول «حذف الدفعة»)")
 
             token_b, uid_b = fs_signin(email_b, pwd)
-            cohort_id, _qst = fs_find_cohort(code, token_b)
-            log("REST: كود %s → cohort_id=%s (كويري cohorts %s) uidB=%s" % (
-                code, cohort_id or "؟", _qst, uid_b or "؟"))
-            if cohort_id and token_b:
-                _mc = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_b)
-                _cc = fs_doc_status("/cohorts/%s" % cohort_id, token_b)
+            token_a, uid_a = fs_signin(email_a, pwd)
+            cohort_id, _qst = fs_cohort_for_user(token_a, uid_a)
+            log("REST: كود %s → cohort_id=%s (collectionGroup(members) %s) uidA=%s uidB=%s" % (
+                code, cohort_id or "؟", _qst, uid_a or "؟", uid_b or "؟"))
+            if cohort_id and token_a:
+                _mc = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_a)
+                _cc = fs_doc_status("/cohorts/%s" % cohort_id, token_a)
                 log("MEMBERSHIP_LEAVE: cohorts/%s/members/%s → %s | cohorts/%s → %s" % (
                     cohort_id, uid_b, _mc, cohort_id, _cc))
                 if _leave_lbl:
@@ -953,6 +971,11 @@ def main():
                     _x2 = dump_xml()
                     log("بعد المغادرة — فتحت الدفعة من البحث: %s | %s" % (shot(args.out, "E59_after_leave_open"), screen_labels(16)))
                     result("الطالب مش قادر يفتح شات الدفعة بعد المغادرة", "اكتب رسالة" not in _x2)
+                    _memberish = ("تمت الموافقة" in _x2) or ("عضو ·" in _x2)
+                    _joinish = any(w in _x2 for w in ("ادخل الدفعة", "طلب انضمام", "مش عضو", "مش في الدفعة", "ابعت طلب"))
+                    log("بعد المغادرة — الشاشة: «تمت الموافقة»=%s «عضو ·»=%s كلمة انضمام=%s" % (
+                        "تمت الموافقة" in _x2, "عضو ·" in _x2, _joinish))
+                    result("بعد المغادرة مش رجع عضو تلقائيًا", (not _memberish))
                     if tap_scroll(("ادخل الدفعة", "اطلب الانضمام", "انضمام")):
                         time.sleep(7)
                         _x3 = dump_xml()
@@ -963,6 +986,31 @@ def main():
                         log("مفيش زرار انضمام في الشاشة اللي فتحت بعد المغادرة")
                 else:
                     log("البحث بالكود بعد المغادرة مالقاش الدفعة")
+
+            # (ج) اقفل التطبيق وافتحه: الدفعة لازم تفضل غايبة، والعضوية لسه 404
+            if cohort_id:
+                sh("adb shell am force-stop %s" % args.package, timeout=60)
+                time.sleep(2)
+                start_app(args.package)
+                time.sleep(7)
+                dismiss_system_dialogs(log)
+                for _ in range(4):
+                    if find(dump_xml(), "دفعاتي") or find(dump_xml(), "دفعات"):
+                        break
+                    tap_first(("تخطي الآن والمتابعة", "تخطي الآن", "ليس الآن", "تخطي", "متابعة", "تم"))
+                    time.sleep(2)
+                if open_dofaati("b5"):
+                    _x5 = dump_xml()
+                    log("بعد إعادة تشغيل التطبيق: %s | %s" % (shot(args.out, "E5A_after_restart"), screen_labels(16)))
+                    result("الدفعة فضلت غايبة بعد إعادة تشغيل التطبيق", batch_name not in _x5)
+                _mc2 = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_a)
+                log("MEMBERSHIP_RESTART: cohorts/%s/members/%s → %s" % (cohort_id, uid_b, _mc2))
+                result("مستند العضوية لسه 404 بعد إعادة التشغيل", _mc2 == 404)
+                # (د) بعد دقيقة: نتأكد إن مفيش مسار بيعيد العضوية لوحده
+                time.sleep(60)
+                _mc3 = fs_doc_status("/cohorts/%s/members/%s" % (cohort_id, uid_b), token_a)
+                log("MEMBERSHIP_1MIN: cohorts/%s/members/%s → %s" % (cohort_id, uid_b, _mc3))
+                result("مفيش مسار بيعيد العضوية تلقائيًا بعد دقيقة", _mc3 == 404)
 
     # ---------- 7) الخروج من التطبيق والدخول بحساب تاني ----------
     log("--- بند ١٢: الخروج من التطبيق والدخول بحساب تاني ---")
@@ -1020,7 +1068,7 @@ def main():
         if tap_scroll(("حذف الدفعة",)):
             time.sleep(2)
             log("دست «حذف الدفعة» على الكارت: %s | %s" % (shot(args.out, "E83_delete_confirm"), screen_labels(16)))
-            tap_first(("تأكيد", "نعم", "موافق", "حذف نهائي", "حذف"))
+            tap_first(("احذف", "تأكيد", "نعم", "موافق", "حذف نهائي", "حذف"))
             time.sleep(7)
             xml = dump_xml()
             log("بعد الحذف: %s | %s" % (shot(args.out, "E84_after_delete"), screen_labels(18)))
