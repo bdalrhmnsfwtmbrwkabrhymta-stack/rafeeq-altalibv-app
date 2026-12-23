@@ -42,6 +42,7 @@
     POST   /link/code       {sender} → {ok,code,deep_link,expires_in}  (من التطبيق، موثّق)
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    POST   /batch/<id>/purge  {"confirm":"delete"} → مسح كل ملفات batches/<id>/ (صاحب الدفعة بس)
     POST   /notify          {event,cohort,...} أو {to_uid,title,body}  → إشعار FCM (يدوي/اختبار)
     POST   /notify/watch    دورة مراقبة واحدة فورًا → {new_requests,decided,sent,...}
     GET    /notify/status   متظبط؟ شغال؟ آخر إيه؟ (مش بيسرّب المفتاح)
@@ -704,6 +705,63 @@ def file_access(caller, relative):
     return False, "المسار ده للسيرفر بس (التوكن المشترك)"
 
 
+# ---------------- مسح دفعة كاملة (لصاحب الدفعة بس) ----------------
+def batch_dir(cohort):
+    """مسار مجلد الدفعة — بيمنع أي خروج بره مجلد البيانات."""
+    relative = safe_rel_path("batches/%s" % cohort)
+    if relative is None:
+        return None
+    absolute = os.path.realpath(os.path.join(DATA_DIR, relative))
+    root = os.path.realpath(DATA_DIR)
+    if absolute != os.path.join(root, "batches", cohort):
+        return None
+    return absolute
+
+
+def batch_file_stats(cohort):
+    """(عدد الملفات, مجموع البايتات) لملفات الدفعة."""
+    target = batch_dir(cohort)
+    if not target or not os.path.isdir(target):
+        return 0, 0
+    count = 0
+    total = 0
+    for current, _dirs, files in os.walk(target):
+        for name in files:
+            path = os.path.join(current, name)
+            try:
+                total += os.path.getsize(path)
+            except OSError:
+                continue
+            count += 1
+    return count, total
+
+
+def purge_batch_files(cohort):
+    """مسح كل ملفات batches/<id>/ — (مسح؟, عدد, بايت). مفيش رجوع."""
+    target = batch_dir(cohort)
+    if not target:
+        return False, 0, 0
+    if not os.path.isdir(target):
+        return True, 0, 0
+    count, total = batch_file_stats(cohort)
+    shutil.rmtree(target, ignore_errors=True)
+    return True, count, total
+
+
+def purge_batch_chat(cohort):
+    """مسح رسايل/مرفقات/رياكشنات الغرفة اللي اسمها = معرّف الدفعة (لو موجودة)."""
+    conn = db()
+    ids = [row["id"] for row in conn.execute("SELECT id FROM messages WHERE room = ?", (cohort,))]
+    if ids:
+        marks = ",".join("?" * len(ids))
+        conn.execute("DELETE FROM reactions WHERE message_id IN (%s)" % marks, tuple(ids))
+        conn.execute("DELETE FROM attachments WHERE message_id IN (%s)" % marks, tuple(ids))
+        conn.execute("DELETE FROM messages WHERE room = ?", (cohort,))
+    conn.execute("DELETE FROM reads WHERE room = ?", (cohort,))
+    conn.execute("DELETE FROM calls WHERE room = ?", (cohort,))
+    return len(ids)
+
+
 # ---------------- إشعارات FCM (HTTP v1) من غير أي مكتبة خارجية ----------------
 FCM_KEY_FILE = os.environ.get("RAFIQ_FCM_KEY_FILE") or os.path.join(BASE_DIR, "fcm-service-account.json")
 OAUTH_BASE = os.environ.get("RAFIQ_OAUTH_BASE") or "https://oauth2.googleapis.com"
@@ -1108,7 +1166,8 @@ def fcm_send(token, title, body, data):
     if error:
         return False, "NETWORK", error
     if status == 200:
-        return True, "", ""
+        # اسم الرسالة اللي جوجل رجّعته = دليل القبول (بيتسجل في الرد للتشخيص)
+        return True, "", str((payload or {}).get("name") or "")
     details = payload if isinstance(payload, dict) else {}
     error_info = (((details.get("error") or {}).get("details") or [{}])[0] or {}).get("errorCode") or ""
     if not error_info:
@@ -1189,6 +1248,8 @@ def notify_uids(uids, title, body, data, sender="server", event=""):
             ok, code, detail = fcm_send(token, title, body, data)
             if ok:
                 summary["sent"] += 1
+                if detail and len(summary.setdefault("message_ids", [])) < 3:
+                    summary["message_ids"].append(detail)
                 continue
             summary["failed"] += 1
             summary["errors"].append({"uid": uid, "code": code})
@@ -2638,6 +2699,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/f/sign":
             self.handle_file_sign(query)
             return
+        if path.startswith("/batch/") and path.endswith("/purge"):
+            self.handle_batch_purge(query)
+            return
         if path == "/notify":
             self.handle_notify(query)
             return
@@ -2760,6 +2824,59 @@ class Handler(BaseHTTPRequestHandler):
             "expires_in": ttl,
             "expires_at": expires,
         })
+
+    def handle_batch_purge(self, query):
+        """POST /batch/<id>/purge — مسح دفعة كاملة (ملفات + شات). صاحب الدفعة بس.
+
+        الترتيب المتفق عليه: السيرفر بيمسح الملفات **قبل** ما التطبيق يمسح مستندات
+        Firestore، لأن التحقق من الملكية بيقرا creatorUid من مستند الدفعة.
+        """
+        path, _query = self._split()
+        parts = [part for part in path.split("/") if part]
+        if len(parts) != 3 or parts[0] != "batch" or parts[2] != "purge":
+            self._reject(404, "مسار مش موجود")
+            return
+        cohort = parts[1]
+        if not ID_RE.match(cohort):
+            self._reject(400, "معرّف دفعة غير صالح")
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        if str(data.get("confirm") or "") != "delete":
+            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+            return
+        dry_run = bool(data.get("dry_run"))
+        shared = self.uid is None
+        if not shared:
+            status, fields = admin_get("cohorts/%s" % cohort)
+            if status != 200 or fields is None:
+                self._reject(403, "الدفعة مش موجودة في Firestore — امسح الملفات قبل ما تمسح الدفعة")
+                return
+            creator = fs_string(fields, "creatorUid")
+            if creator != self.uid:
+                self._reject(403, "صاحب الدفعة بس هو اللي يمسحها")
+                return
+        count, total = batch_file_stats(cohort)
+        if dry_run:
+            human_json(self, {"ok": True, "cohort": cohort, "dry_run": True,
+                              "files": count, "bytes": total, "removed": False})
+            return
+        allowed, wait = rate_check("purge:" + (self.uid or "shared"), 5, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        removed, count, total = purge_batch_files(cohort)
+        if not removed:
+            self._reject(400, "مسار الدفعة مرفوض")
+            return
+        messages = purge_batch_chat(cohort)
+        LOG.warning("مسح دفعة %s: %d ملف (%d بايت) و%d رسالة — بواسطة %s",
+                    cohort, count, total, messages, self.uid or "shared")
+        human_json(self, {"ok": True, "cohort": cohort, "dry_run": False, "files": count,
+                          "bytes": total, "chat_messages": messages, "removed": True})
 
     def handle_notify(self, query):
         """POST /notify — إشعار يدوي/للاختبار (المسار الأساسي هو المراقب في الخلفية)."""

@@ -229,15 +229,15 @@ def make_id_token(uid, exp_delta=3600):
     return head + "." + body + "." + b64url(signature)
 
 
-def call(method, path, body=None, token=TOKEN, bearer=None):
-    data = json.dumps(body).encode() if body is not None else None
+def call(method, path, body=None, token=TOKEN, bearer=None, raw=None):
+    data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
     headers = {}
     if token:
         headers["X-Token"] = token
     if bearer:
         headers["Authorization"] = "Bearer " + bearer
     if data:
-        headers["Content-Type"] = "application/json"
+        headers["Content-Type"] = "application/octet-stream" if raw is not None else "application/json"
     request = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
@@ -403,6 +403,9 @@ def main():
         check("12) بعد ما الطلب اتقبل فعلًا: 200 وراح للطالب",
               status == 200 and body.get("sent") == 1
               and [item["token"] for item in SENT] == ["tok-stu"], (status, body))
+        check("12b) الرد فيه message_id من جوجل (دليل القبول)",
+              bool(body.get("message_ids")) and body["message_ids"][0].startswith("projects/"),
+              body.get("message_ids"))
         check("13) نص القبول مكتوب من السيرفر مش من التطبيق",
               "تم قبولك" in (SENT[0]["title"] or ""), SENT[0]["title"])
 
@@ -469,6 +472,49 @@ def main():
         SENT.clear()
         status, body = jcall("POST", "/notify/watch", {}, token=None, bearer=sup_token)
         check("24) بعد ما اتعالج ما بيرجعش تاني", body.get("decided") == 0 and not SENT, body)
+
+        # ---------- 6ب) مسح دفعة كاملة ----------
+        status, body = jcall("PUT", "/f/batches/c1/voice/a.ogg", raw=b"a" * 40)
+        status, body = jcall("PUT", "/f/batches/c1/files/b.pdf", raw=b"b" * 60)
+        check("24b) ملفين اترفعوا للدفعة", status == 200, body.get("error"))
+
+        status, body = jcall("POST", "/batch/c1/purge", {"confirm": "delete"},
+                             token=None, bearer=stu_token)
+        check("24c) الطالب (مش صاحب الدفعة) مايقدرش يمسحها = 403",
+              status == 403 and "صاحب الدفعة" in (body.get("error") or ""), (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/c1/purge", {}, token=None, bearer=sup_token)
+        check("24d) من غير confirm=delete = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/c1/purge", {"confirm": "delete", "dry_run": True},
+                             token=None, bearer=sup_token)
+        check("24e) dry_run بيعد من غير ما يمسح",
+              status == 200 and body.get("files") == 2 and body.get("removed") is False, body)
+
+        status, listing = jcall("GET", "/list?prefix=batches/c1/")
+        check("24f) الملفات لسه موجودة بعد dry_run", len(listing or []) == 2, len(listing or []))
+
+        status, body = jcall("POST", "/batch/c1/purge", {"confirm": "delete"},
+                             token=None, bearer=sup_token)
+        check("24g) صاحب الدفعة يمسح كل ملفاتها = 200",
+              status == 200 and body.get("files") == 2 and body.get("bytes") == 100
+              and body.get("removed") is True, body)
+
+        status, listing = jcall("GET", "/list?prefix=batches/c1/")
+        check("24h) مفيش ملف فاضل تحت batches/c1/", not listing, listing)
+
+        status, body = jcall("POST", "/batch/c1/purge", {"confirm": "delete"},
+                             token=None, bearer=sup_token)
+        check("24i) المسح تاني idempotent", status == 200 and body.get("files") == 0, body)
+
+        status, body = jcall("POST", "/batch/..%2F..%2Fetc/purge", {"confirm": "delete"},
+                             token=None, bearer=sup_token)
+        check("24j) معرّف دفعة فيه محاولة خروج مرفوض", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/batch/gone/purge", {"confirm": "delete"},
+                             token=None, bearer=sup_token)
+        check("24k) دفعة مش موجودة في Firestore = 403 برسالة واضحة",
+              status == 403 and "Firestore" in (body.get("error") or ""), (status, body.get("error")))
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})

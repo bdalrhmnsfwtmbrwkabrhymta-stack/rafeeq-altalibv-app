@@ -342,8 +342,10 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 **الرد (في الحالتين):**
 ```json
 {"ok": true, "event": "join_request", "recipients": 1, "tokens": 2,
- "sent": 2, "failed": 0, "removed": 0, "errors": []}
+ "sent": 2, "failed": 0, "removed": 0, "errors": [],
+ "message_ids": ["projects/…/messages/0:1798…%fcm"]}
 ```
+- `message_ids` = **أسماء الرسايل اللي جوجل رجّعتها** (أول ٣) — دليل إن جوجل قبلت الطلب، وبتتسجل عشان أي تتبّع مع دعم جوجل.
 
 ### ٨.٣) `POST /notify/watch`
 بينفّذ **دورة مراقبة واحدة فورًا** وبيرجّع نفس أرقام الدورة: `{ok, new_requests, decided, sent, failed, removed, skipped}`. للتشخيص وللاختبار — مش محتاج تناديه في الإنتاج.
@@ -374,6 +376,22 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 - بيتشال: توكن **حسابه اتحذف من Firebase Auth** (`accounts:lookup` — أدق من إننا نبص على مستند `users/{uid}` اللي مش مضمون وجوده لحساب شغال)، أو توكن **أقدم من `days`** (`notify_prune_days`، افتراضي ٧).
 - `dry_run: true` بيعد بس من غير ما يحذف. حد ٣ مرات كل ٥ دقايق.
 - من غير HTTP خالص: `python3 server.py --notify-prune [--days 7] [--dry-run]` — مناسب لـcron أو يدوي.
+
+### ٨.٤ب) `POST /batch/<cohortId>/purge` — مسح دفعة كاملة
+
+```json
+{"confirm": "delete", "dry_run": true}
+```
+```json
+{"ok": true, "cohort": "c1", "dry_run": false, "files": 12, "bytes": 3456789,
+ "chat_messages": 0, "removed": true}
+```
+- **صاحب الدفعة بس** (`cohorts/<id>.creatorUid` = المستخدم اللي بيبعت). أي حد تاني — حتى مشرف — **403**.
+- **`dry_run: true`** بيعد الملفات والبایتات من غير ما يمسح — للشاشة اللي بتقول «مفيش رجوع».
+- بيمسح **كل حاجة تحت `batches/<id>/`** (صوت/صور/ملفات/مصغّرات) + رسايل الغرفة اللي اسمها = معرّف الدفعة لو موجودة.
+- **الترتيب إجباري:** التطبيق ينادي السيرفر **قبل** ما يمسح مستند الدفعة من Firestore — لأن التحقق من الملكية بيقرا `creatorUid` من المستند. لو المستند اتمسح الأول → **403** برسالة واضحة.
+- **الطالب اللي بيغادر الدفعة: مفيش أي مسح ملفات** — العضوية بس في Firestore. الملفات اللي رفعها تفضل للباقي.
+- idempotent: المسح التاني بيرجع `files: 0` و`ok: true`.
 
 ### ٨.٥) اللي لازم يكون على السيرفر
 
@@ -478,6 +496,6 @@ GET /health   (من غير أي توثيق)
 | `test_upload.py` | رفع ١٥٠ ميجا + sha256 + حالات الفشل | ١٢/١٢ |
 | `test_calls_load.py` | حمل على /call/* (٨ متصلين) | ٨/٨ |
 | `test_isolation.py` | جلسات + عزل كل دفعة + روابط موقّعة + ٤٢ فحص | ٤٢/٤٢ |
-| `test_notify.py` | توقيع OAuth + FCM + الصلاحيات + التنضيف + المراقب | ٣٦/٣٦ |
+| `test_notify.py` | توقيع OAuth + FCM + الصلاحيات + التنضيف + المراقب + مسح الدفعة | ٤٧/٤٧ |
 
-**الإجمالي: ٣٤٨ فحص، كلهم خضر.**
+**الإجمالي: ٣٥٩ فحص، كلهم خضر.**
