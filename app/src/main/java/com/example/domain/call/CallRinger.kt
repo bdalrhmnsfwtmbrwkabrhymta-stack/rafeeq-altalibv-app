@@ -26,6 +26,11 @@ object CallRinger {
     @Synchronized
     fun start(context: Context, requester: String): Boolean {
         if (ringtone != null) return owner == requester
+        // رنة شغالة فعلًا: منعملش رنة تانية فوقها. رنة ساكتة أو ميتة: بنشيلها ونبدأ واحدة جديدة
+        val existing = ringtone
+        if (existing != null && runCatching { existing.isPlaying }.getOrDefault(false)) return true
+        runCatching { existing?.stop() }
+        ringtone = null
         val app = context.applicationContext
         runCatching {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)

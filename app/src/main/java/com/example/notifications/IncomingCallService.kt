@@ -264,7 +264,7 @@ class IncomingCallService : Service() {
         const val EXTRA_PUSH_CALLER_NAME = "EXTRA_PUSH_CALLER_NAME"
         const val EXTRA_PUSH_BATCH = "EXTRA_PUSH_BATCH"
         const val CHANNEL_SERVICE = "incoming_calls_service"
-        const val CHANNEL_CALLS = "incoming_calls"
+        const val CHANNEL_CALLS = "incoming_calls_v2"
         const val SERVICE_NOTIFICATION_ID = 7100
         const val CALL_NOTIFICATION_ID = 7101
 
