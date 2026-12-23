@@ -173,6 +173,76 @@ class ServerStorageClient(
         }
     }
 
+    suspend fun getJson(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+        longPollSec: Int = 0
+    ): Result<JSONObject> = withContext(Dispatchers.IO) {
+        val bearer = resolveBearerIfNeeded()
+        val qs = if (query.isEmpty()) "" else query.entries.joinToString("&") { (k, v) ->
+            java.net.URLEncoder.encode(k, "UTF-8") + "=" + java.net.URLEncoder.encode(v, "UTF-8")
+        }
+        val target = if (qs.isBlank()) "$root$path" else "$root$path?$qs"
+        val connection = openGet(target, bearer).apply {
+            readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 30_000
+        }
+        try {
+            val statusCode = connection.responseCode
+            val body = readBody(connection, statusCode)
+            if (statusCode !in 200..299) {
+                return@withContext Result.failure(ServerStorageException(statusCode, friendly(statusCode, body)))
+            }
+            val json = runCatching { JSONObject(body) }.getOrNull()
+                ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
+            Result.success(json)
+        } catch (e: Exception) {
+            Result.failure(ServerStorageException(0, e.message ?: "no connection"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun postJson(
+        path: String,
+        body: JSONObject = JSONObject(),
+        longPollSec: Int = 0
+    ): Result<JSONObject> = withContext(Dispatchers.IO) {
+        val bearer = resolveBearerIfNeeded()
+        val target = "$root$path"
+        val connection = (URL(target).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 15_000
+            readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 30_000
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (token.isNotBlank() && target.startsWith(root)) {
+                setRequestProperty("X-Token", token)
+            } else if (!bearer.isNullOrBlank()) {
+                setRequestProperty("Authorization", "Bearer $bearer")
+            }
+        }
+        try {
+            connection.outputStream.use { out ->
+                out.write(body.toString().toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+            val statusCode = connection.responseCode
+            val responseBody = readBody(connection, statusCode)
+            if (statusCode !in 200..299) {
+                return@withContext Result.failure(
+                    ServerStorageException(statusCode, friendly(statusCode, responseBody))
+                )
+            }
+            val json = runCatching { JSONObject(responseBody) }.getOrNull()
+                ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
+            Result.success(json)
+        } catch (e: Exception) {
+            Result.failure(ServerStorageException(0, e.message ?: "no connection"))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private suspend fun resolveBearerIfNeeded(): String? {
         ServerSessionStore.ensure(root) { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }?.let { return it }
         if (token.isNotBlank()) return null
