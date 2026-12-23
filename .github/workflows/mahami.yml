@@ -71,9 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           APK_NAME="mutaalim-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}.apk"
-      MUTAALIM_SERVER_STORAGE_ENABLED: "true"
           RELEASE_TAG="mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1"
-      MUTAALIM_SERVER_STORAGE_ENABLED: "true"
           echo "::notice::APK_NAME=$APK_NAME RELEASE_TAG=$RELEASE_TAG"
           BT="$ANDROID_HOME/build-tools/36.0.0"
           if [ ! -x "$BT/apksigner" ]; then sdkmanager 'build-tools;36.0.0'; fi
@@ -93,7 +91,6 @@ jobs:
         run: |
           set -euo pipefail
           TAG="mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1"
-      MUTAALIM_SERVER_STORAGE_ENABLED: "true"
           for i in 1 2 3 4 5; do
             if gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false; then
               echo "::notice::RELEASE PUBLISHED $TAG"
@@ -110,7 +107,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '892'
+      MUTAALIM_VERSION_CODE: '906'
     steps:
       - uses: actions/checkout@v4
         with:
