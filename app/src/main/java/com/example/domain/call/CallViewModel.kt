@@ -163,6 +163,10 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
         // أول لمسة لازم تبان: بنقفل الرنة فورًا وبنحوّل الشاشة للمكالمة قبل أي شبكة
         if (_uiState.value.state != CallState.RINGING_IN) return
         CallRinger.stop()
+        // الإشعار كمان لازم يتقفل من هنا، مش بس الرنة
+        runCatching {
+            com.example.notifications.IncomingCallService.cancelRinging(getApplication())
+        }
         _uiState.update {
             it.copy(state = CallState.IN_CALL, statusMessage = "جاري التوصيل...")
         }

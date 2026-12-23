@@ -21,7 +21,10 @@ class HawasApplication : Application() {
 
     override fun onCreate() {
         // item zero: keep the incoming-call poll alive so a call rings with the app closed
-        com.example.notifications.IncomingCallService.start(this)
+        runCatching { com.example.notifications.IncomingCallService.start(this) }
+            .onFailure {
+                android.util.Log.w("HawasApplication", "IncomingCallService start refused: ${it.message}")
+            }
         super.onCreate()
         installBackgroundCrashShield()
         com.example.ui.theme.AndroidTypefaces.init(this)

@@ -203,18 +203,23 @@ fun BatchChatScreen(
 
     // item zero: the incoming-call notification's accept action lands here
     LaunchedEffect(Unit) {
-        val activity = context as? android.app.Activity
-        val intent = activity?.intent
-        if (intent != null &&
-            intent.getBooleanExtra(
-                com.example.notifications.IncomingCallService.EXTRA_CALL_ACCEPT,
-                false
-            )
-        ) {
-            intent.removeExtra(com.example.notifications.IncomingCallService.EXTRA_CALL_ACCEPT)
-            acceptCallWithPermission()
-            // the banner and the ringtone stop as soon as it is answered in the app
-            com.example.notifications.IncomingCallService.cancelRinging(context)
+        // singleTop: النية بتتحدّث على الـActivity من غير ما الكومبوزابل يتعمل من جديد،
+        // فبنراجعها باستمرار طول ما الشاشة مفتوحة بدل ما نقراها مرة واحدة.
+        while (true) {
+            val activity = context as? android.app.Activity
+            val intent = activity?.intent
+            if (intent != null &&
+                intent.getBooleanExtra(
+                    com.example.notifications.IncomingCallService.EXTRA_CALL_ACCEPT,
+                    false
+                )
+            ) {
+                intent.removeExtra(com.example.notifications.IncomingCallService.EXTRA_CALL_ACCEPT)
+                acceptCallWithPermission()
+                // the banner and the ringtone stop as soon as it is answered in the app
+                com.example.notifications.IncomingCallService.cancelRinging(context)
+            }
+            kotlinx.coroutines.delay(300)
         }
     }
 

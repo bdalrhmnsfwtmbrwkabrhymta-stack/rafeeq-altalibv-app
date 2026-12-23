@@ -87,7 +87,8 @@ class IncomingCallService : Service() {
     }
 
     override fun onDestroy() {
-        cancelIncoming()
+        // بنوقف الرنة بس. الإشعار بيتقفل من مسار القبول أو الرفض أو انتهاء المكالمة.
+        stopRinger()
         scope.cancel()
         super.onDestroy()
     }
@@ -100,21 +101,27 @@ class IncomingCallService : Service() {
                 delay(3_000L)
                 continue
             }
-            val incoming = runCatching {
-                client.pollIncoming(calleeUid = uid, waitSec = 20).getOrNull()
-            }.getOrNull()
-            if (incoming != null &&
+            val pollResult = client.pollIncoming(calleeUid = uid, waitSec = 20)
+            if (pollResult.isFailure) {
+                // فشل شبكة مش معناه إن المكالمة خلصت: منلمسش الإشعار
+                delay(500L)
+                continue
+            }
+            val incoming = pollResult.getOrNull()
+            when {
+                incoming == null -> Unit
                 incoming.callId.isNotBlank() &&
-                incoming.callerUid != uid &&
-                incoming.status == "ringing"
-            ) {
-                if (ringingCallId != incoming.callId) {
-                    ringingCallId = incoming.callId
-                    showIncomingCall(incoming.callId, incoming.room, incoming.callerName)
+                    incoming.callerUid != uid &&
+                    incoming.status == "ringing" -> {
+                    if (ringingCallId != incoming.callId) {
+                        ringingCallId = incoming.callId
+                        showIncomingCall(incoming.callId, incoming.room, incoming.callerName)
+                    }
                 }
-            } else if (ringingCallId != null) {
-                ringingCallId = null
-                cancelIncoming()
+                ringingCallId != null && incoming.callId == ringingCallId -> {
+                    ringingCallId = null
+                    cancelIncoming()
+                }
             }
             delay(500L)
         }
@@ -172,6 +179,7 @@ class IncomingCallService : Service() {
             putExtra(EXTRA_CALL_ID, callId)
         }
         val declinePi = PendingIntent.getBroadcast(this, 7101, decline, piFlags())
+        val acceptPi = PendingIntent.getActivity(this, 7102, callIntent(callId, room), piFlags())
 
         val builder = NotificationCompat.Builder(this, CHANNEL_CALLS)
             .setSmallIcon(android.R.drawable.stat_sys_phone_call)
@@ -184,7 +192,7 @@ class IncomingCallService : Service() {
             .setContentIntent(openPi)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .addAction(0, "رفض", declinePi)
-            .addAction(0, "رد", openPi)
+            .addAction(0, "رد", acceptPi)
 
         val fullScreenAllowed = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()
         if (fullScreenAllowed) builder.setFullScreenIntent(openPi, true)
@@ -197,7 +205,7 @@ class IncomingCallService : Service() {
         CallRinger.start(applicationContext, CallRinger.OWNER_SERVICE)
     }
     private fun stopRinger() {
-        CallRinger.stop(CallRinger.OWNER_SERVICE)
+        CallRinger.stop()
     }
 
     private fun cancelIncoming() {
