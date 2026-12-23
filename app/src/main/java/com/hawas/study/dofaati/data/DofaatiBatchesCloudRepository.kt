@@ -478,7 +478,7 @@ class DofaatiBatchesCloudRepository(
                             ?: doc.reference.parent.parent?.id
                     }
                     .distinct()
-            }.getOrElse { emptyList() }.toSet()
+            }.getOrElse { emptyList() }.filterNot { it in leftCohortIds }.toSet()
 
             // ٣) طلبات المستخدم عبر collectionGroup("requests"): أي طلب APPROVED نكمّل عضويته بـretry.
             val myRequestDocs = runCatching {
