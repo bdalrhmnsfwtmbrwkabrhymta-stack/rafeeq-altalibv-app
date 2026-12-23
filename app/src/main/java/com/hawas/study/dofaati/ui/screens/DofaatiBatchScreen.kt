@@ -159,7 +159,7 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
                     item {
                         HubEmptySectionCard(
                             title = "لم تتم إضافة مواد لهذه الدفعة",
-                            subtitle = "أضف مادة الآن لبدء رفع الريكوردات والملفات."
+                            subtitle = "إضافة المواد من «إدارة الدفعة» فوق، وبعدها تقدر ترفع ريكوردات وملفات."
                         )
                     }
                 } else {
