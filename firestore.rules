@@ -650,6 +650,7 @@ service cloud.firestore {
         // العضوية مش بتبقى بمجرد ما الطالب يطلب: لازم يكون المشرف، أو طلبه اتعمد.
         allow create: if isOwner(memberUid) &&
                          isNotBanned() &&
+                         !exists(/databases/$(database)/documents/cohorts/$(cohortId)/bans/$(request.auth.uid)) &&
                          isValidId(cohortId) &&
                          isValidId(memberUid) &&
                          incoming().keys().hasAll(['userId', 'cohortId', 'displayName', 'gradeYear', 'joinedAt']) &&
@@ -683,6 +684,23 @@ service cloud.firestore {
                          (isOwner(memberUid) || isCohortSupervisor(cohortId));
       }
 
+      // Cohort Bans Subcollection — المشرف بيمنع طالب من الدفعة دي بس.
+      match /bans/{uid} {
+        allow get: if isSignedIn() && isValidId(cohortId) && isValidId(uid) &&
+                      (isOwner(uid) || isCohortSupervisor(cohortId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(cohortId) &&
+                      (isCohortSupervisor(cohortId) || isAdmin());
+        allow create, update: if isSignedIn() && isNotBanned() &&
+                      isValidId(cohortId) && isValidId(uid) && isCohortSupervisor(cohortId) &&
+                      incoming().keys().hasAll(['uid', 'bannedBy', 'bannedAt']) &&
+                      incoming().keys().hasOnly(['uid', 'displayName', 'reason', 'bannedBy', 'bannedAt']) &&
+                      incoming().uid == uid &&
+                      incoming().bannedBy == request.auth.uid &&
+                      isValidTimestamp(incoming().bannedAt) &&
+                      exists(/databases/$(database)/documents/cohorts/$(cohortId)/members/$(uid));
+        allow delete: if isSignedIn() && isValidId(cohortId) && isValidId(uid) &&
+                      isCohortSupervisor(cohortId);
+      }
       // Join Requests Subcollection — الحالة على السيرفر: PENDING / APPROVED / REJECTED
       match /requests/{requesterUid} {
         allow get: if isSignedIn() && isValidId(cohortId) && isValidId(requesterUid) &&
@@ -692,6 +710,7 @@ service cloud.firestore {
         // الطالب بيكتب طلبه بنفسه، وحالته PENDING بس.
         allow create: if isOwner(requesterUid) &&
                          isNotBanned() &&
+                         !exists(/databases/$(database)/documents/cohorts/$(cohortId)/bans/$(request.auth.uid)) &&
                          isValidId(cohortId) &&
                          isValidId(requesterUid) &&
                          incoming().keys().hasAll(['userId', 'displayName', 'status', 'requestedAt']) &&
@@ -762,7 +781,11 @@ service cloud.firestore {
                            'reactions', 'createdAt', 'updatedAt'
                          ]) &&
                          isValidCohortMessage(incoming(), cohortId) &&
-                         isCohortMember(cohortId);
+                         isCohortMember(cohortId) &&
+                         (isCohortSupervisor(cohortId) ||
+                          (exists(/databases/$(database)/documents/cohorts/$(cohortId)) &&
+                           (!('uploadPermission' in cohortData(cohortId)) ||
+                            cohortData(cohortId).uploadPermission != 'ADMIN_ONLY')));
 
         allow update: if isSignedIn() &&
                          isNotBanned() &&
