@@ -297,20 +297,25 @@ def app_start():
     time.sleep(4)
 
 
+def hide_keyboard():
+    """يقفل الكيبورد بـBACK. ESC (111) مش بيقفله على شاشة استكمال البيانات،
+    والكيبورد المفتوح بيغطي زرار «تأكيد والمتابعة» فالضغط عليه كان بيضيع."""
+    sh("adb shell input keyevent 4")
+    time.sleep(0.8)
+
+
 def fill_profile_fields():
     """بيملّي خانات شاشة استكمال البيانات بالترتيب مش بالليبل.
 
-    اتنين بس من الخانات قابلة للكتابة (الاسم والموبايل) — الإيميل للقراية بس.
-    الليبل في كومبوز مش عنده حدود موثوقة، فالنقر عليه بيودّي على خانة الاسم.
-    كمان `adb shell input text` مش بيكتب عربي، فالاسم بيتكتب لاتيني.
+    اتنين بس قابلين للكتابة (الاسم والموبايل) — الإيميل للقراية بس. الليبل في
+    كومبوز مش عنده حدود موثوقة، و`adb shell input text` مش بيكتب عربي.
     """
     out = []
     values = [("الاسم", "QA Student"), ("رقم الموبايل", "01000000000")]
     for idx, (label, value) in enumerate(values):
         ok = False
         for attempt in range(3):
-            sh("adb shell input keyevent 111")
-            time.sleep(0.7)
+            hide_keyboard()
             fields = sorted([n for n in dump_ui() if "EditText" in n["cls"]], key=lambda n: n["cy"])
             if len(fields) <= idx:
                 note("عدد الخانات القابلة للكتابة %d — مش لاقي خانة %s" % (len(fields), label))
@@ -319,24 +324,21 @@ def fill_profile_fields():
             sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
             time.sleep(0.9)
             sh("adb shell input keyevent KEYCODE_MOVE_END")
-            for _ in range(30):
+            for _ in range(25):
                 sh("adb shell input keyevent KEYCODE_DEL")
             type_text(value)
-            time.sleep(0.8)
-            sh("adb shell input keyevent 111")
-            time.sleep(0.8)
-            txt = screen_texts()
-            if value in txt:
+            time.sleep(0.7)
+            hide_keyboard()
+            if value in screen_texts():
                 ok = True
                 break
             note("خانة «%s» (رقم %d) متملّتش — محاولة %d" % (label, idx, attempt + 2))
         out.append((label, ok))
-    # دليل للتشخيص لو الشاشة لسه واقفة
     if not all(ok for _, ok in out):
         try:
             nodes = dump_ui()
             note("تشخيص الخانات: %s" % json.dumps(
-                [{"i": i, "text": n["text"][:20], "cy": n["cy"]}
+                [{"i": i, "text": n["text"][:24], "cy": n["cy"]}
                  for i, n in enumerate([x for x in nodes if "EditText" in x["cls"]])],
                 ensure_ascii=False))
         except Exception as e:  # noqa: BLE001
@@ -352,7 +354,11 @@ def complete_profile_if_asked():
             note("شاشة استكمال البيانات ظهرت — بنكملها")
             filled = fill_profile_fields()
             note("الخانات: %s" % filled)
-            tap_when("تأكيد والمتابعة", timeout=12, wait=4)
+            hide_keyboard()
+            if not tap_when("تأكيد والمتابعة", timeout=12, wait=4):
+                sh("adb shell input swipe 360 1100 360 700 300")
+                time.sleep(1.0)
+                tap_when("تأكيد والمتابعة", timeout=10, wait=4)
             if find(dump_ui(), "استكمال بيانات الحساب"):
                 note("لسه على شاشة استكمال البيانات — محاولة تانية")
                 filled = fill_profile_fields()
