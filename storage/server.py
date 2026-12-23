@@ -1218,6 +1218,80 @@ def batch_is_banned(conn, uid):
     return not (row["until"] and row["until"] < int(time.time()))
 
 
+def batch_bump_rev(conn, cohort_id):
+    """كل تعديل على الدفعة أو عضويتها بيزوّد rev — أساس قفل التزامن."""
+    conn.execute("UPDATE cohorts SET rev = rev + 1, updated_at = ? WHERE id = ?",
+                 (int(time.time() * 1000), cohort_id))
+
+
+def batch_event_add(conn, cohort_id, kind, payload=None, actor=None):
+    """حدث للـlong-poll: أي تغيير في الدفعة بيتسجل هنا عشان الشاشات المفتوحة تعرف فورًا."""
+    row = conn.execute("SELECT rev FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+    rev = int(row["rev"]) if row else 0
+    cursor = conn.execute(
+        "INSERT INTO batch_events (cohort_id, kind, payload, actor, rev, created_at)"
+        " VALUES (?,?,?,?,?,?)",
+        (cohort_id, kind, json.dumps(payload or {}, ensure_ascii=False), actor or "", rev,
+         int(time.time() * 1000)))
+    return cursor.lastrowid
+
+
+def op_log_get(conn, op_id):
+    """نتيجة عملية اتسجلت قبل كده بنفس client_op_id (منع التكرار)."""
+    if not op_id:
+        return None
+    row = conn.execute("SELECT result FROM op_log WHERE op_id = ?", (op_id,)).fetchone()
+    if row is None:
+        return None
+    try:
+        return json.loads(row["result"])
+    except (TypeError, ValueError):
+        return None
+
+
+def op_log_put(conn, op_id, cohort_id, uid, action, result):
+    if not op_id:
+        return
+    conn.execute(
+        "INSERT OR REPLACE INTO op_log (op_id, cohort_id, uid, action, result, created_at)"
+        " VALUES (?,?,?,?,?,?)",
+        (op_id, cohort_id, uid, action, json.dumps(result, ensure_ascii=False), int(time.time())))
+
+
+def batch_client_op(data):
+    """client_op_id اختياري من الـbody — طوله محدود."""
+    value = data.get("client_op_id") if isinstance(data, dict) else None
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    return value[:64] if value else ""
+
+
+def batch_rev_conflict(conn, cohort_id, data):
+    """True لو العميل شايف نسخة قديمة (rev)."""
+    wanted = data.get("rev") if isinstance(data, dict) else None
+    if wanted in (None, ""):
+        return False
+    try:
+        wanted = int(wanted)
+    except (TypeError, ValueError):
+        return True
+    row = conn.execute("SELECT rev FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+    return row is None or int(row["rev"]) != wanted
+
+
+def batch_member_json(row, cohort_id):
+    return {
+        "uid": row["uid"],
+        "userId": row["uid"],
+        "cohortId": cohort_id,
+        "displayName": row["display_name"] or "",
+        "gradeYear": row["grade_year"] or 0,
+        "role": "SUPERVISOR" if (row["role"] or "").upper() == "SUPERVISOR" else "STUDENT",
+        "joinedAt": row["joined_at"],
+    }
+
+
 def batch_can_view(role):
     return role in ("CREATOR", "SUPERVISOR", "STUDENT")
 
@@ -2716,6 +2790,28 @@ SCHEMA = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_cohort_requests_status ON cohort_requests(cohort_id, status)",
     """
+    CREATE TABLE IF NOT EXISTS batch_events (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        cohort_id  TEXT    NOT NULL,
+        kind       TEXT    NOT NULL,
+        payload    TEXT,
+        actor      TEXT,
+        rev        INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_batch_events_cohort ON batch_events(cohort_id, id)",
+    """
+    CREATE TABLE IF NOT EXISTS op_log (
+        op_id      TEXT PRIMARY KEY,
+        cohort_id  TEXT,
+        uid        TEXT,
+        action     TEXT,
+        result     TEXT    NOT NULL,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS bans (
         uid        TEXT PRIMARY KEY,
         reason     TEXT,
@@ -3376,6 +3472,9 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/batch", "/batch/"):
             self.handle_batch_list(query)
             return
+        if path == "/bans/me":
+            self.handle_bans_me(query)
+            return
         parts = [item for item in path.split("/") if item]
         if len(parts) >= 2 and parts[0] == "batch":
             cohort_id = self._clean_id(parts[1])
@@ -3387,6 +3486,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if len(parts) == 3 and parts[2] == "members":
                 self.handle_batch_members(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "requests":
+                self.handle_batch_requests(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "permissions":
+                self.handle_batch_permissions(query, cohort_id)
+                return
+            if len(parts) == 4 and parts[2] == "events" and parts[3] == "poll":
+                self.handle_batch_events_poll(query, cohort_id)
                 return
         if path == "/call/incoming":
             self.handle_call_incoming(query)
@@ -3678,6 +3786,25 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/admin/import/firestore":
             self.handle_batch_import(query)
             return
+        if path == "/admin/bans":
+            self.handle_bans_admin(query)
+            return
+        parts = [item for item in path.split("/") if item]
+        if len(parts) >= 3 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            if len(parts) == 3 and parts[2] == "join":
+                self.handle_batch_join(query, cohort_id)
+                return
+            if len(parts) == 4 and parts[2] == "requests":
+                target = self._clean_id(parts[3])
+                if target is None:
+                    self._reject(400, "معرّف مستخدم غير صالح")
+                    return
+                self.handle_batch_request_decide(query, cohort_id, target)
+                return
         if path == "/call/room/start":
             self.handle_room_start(query)
             return
@@ -5351,6 +5478,168 @@ class Handler(BaseHTTPRequestHandler):
             "counts": {"members": members, "pending": pending},
         })
 
+    def _batch_uid_body(self, data):
+        if self.uid:
+            return self.uid
+        return self._clean_id((data or {}).get("uid"))
+
+    def handle_batch_join(self, query, cohort_id):
+        """POST /batch/<id>/join — طلب انضمام، أو انضمام مباشر لو الدفعة مش محتاجة موافقة."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        op_id = batch_client_op(data)
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            if cohort is None:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            cached = op_log_get(conn, op_id)
+            if cached is not None:
+                human_json(self, cached)
+                return
+            if batch_is_banned(conn, uid):
+                self._reject(403, "محظور")
+                return
+            if batch_role(conn, cohort, uid):
+                result = {"ok": True, "state": "JOINED", "cohort": cohort_id}
+                human_json(self, result)
+                return
+            if batch_rev_conflict(conn, cohort_id, data):
+                self._reject(409, "الدفعة اتغيّرت — حدّث وشوف",
+                             extra={"rev": int(cohort["rev"])})
+                return
+            existing = conn.execute(
+                "SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                (cohort_id, uid)).fetchone()
+            if existing is not None and existing["status"] == "PENDING":
+                result = {"ok": True, "state": "PENDING", "cohort": cohort_id,
+                          "request": {"uid": uid, "status": "PENDING",
+                                      "requestedAt": existing["requested_at"]}}
+                human_json(self, result)
+                return
+            display = (data.get("display_name") or "").strip()[:80] or user_display_name(uid)
+            if not cohort["approval_required"]:
+                conn.execute(
+                    "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                    " VALUES (?,?, 'STUDENT', ?, 0, ?)"
+                    " ON CONFLICT(cohort_id, uid) DO UPDATE SET joined_at = excluded.joined_at",
+                    (cohort_id, uid, display, now))
+                conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                             (cohort_id, uid))
+                batch_bump_rev(conn, cohort_id)
+                batch_event_add(conn, cohort_id, "member_joined",
+                                {"uid": uid, "displayName": display}, uid)
+                result = {"ok": True, "state": "JOINED", "cohort": cohort_id}
+                op_log_put(conn, op_id, cohort_id, uid, "join", result)
+                human_json(self, result)
+                return
+            conn.execute(
+                "INSERT INTO cohort_requests (cohort_id, uid, display_name, status, note,"
+                " requested_at) VALUES (?,?,?,'PENDING',?,?)"
+                " ON CONFLICT(cohort_id, uid) DO UPDATE SET status = 'PENDING',"
+                " requested_at = excluded.requested_at, display_name = excluded.display_name,"
+                " decided_at = NULL, decided_by = NULL",
+                (cohort_id, uid, display, (data.get("note") or "").strip()[:200] or None, now))
+            batch_event_add(conn, cohort_id, "request_new",
+                            {"uid": uid, "displayName": display}, uid)
+            result = {"ok": True, "state": "PENDING", "cohort": cohort_id,
+                      "request": {"uid": uid, "status": "PENDING", "requestedAt": now}}
+            op_log_put(conn, op_id, cohort_id, uid, "join", result)
+        human_json(self, result)
+
+    def handle_batch_requests(self, query, cohort_id):
+        """GET /batch/<id>/requests — طلبات الانضمام المعلقة (مشرف بس)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, cohort, uid) if cohort is not None else ""
+        if cohort is None or role not in ("CREATOR", "SUPERVISOR"):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        rows = conn.execute(
+            "SELECT * FROM cohort_requests WHERE cohort_id = ? AND status = 'PENDING'"
+            " ORDER BY requested_at ASC LIMIT 200", (cohort_id,)).fetchall()
+        items = [{
+            "uid": row["uid"],
+            "userId": row["uid"],
+            "displayName": row["display_name"] or user_display_name(row["uid"]),
+            "status": row["status"],
+            "note": row["note"] or "",
+            "requestedAt": row["requested_at"],
+        } for row in rows]
+        human_json(self, {"ok": True, "cohort": cohort_id, "count": len(items), "requests": items})
+
+    def handle_batch_request_decide(self, query, cohort_id, target_uid):
+        """POST /batch/<id>/requests/<uid> {action} — قبول/رفض (مشرف بس)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        actor = self._batch_uid_body(data)
+        if not actor:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        action = str(data.get("action") or "").strip().lower()
+        if action not in ("approve", "reject"):
+            self._reject(400, "action لازم approve أو reject")
+            return
+        op_id = batch_client_op(data)
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, actor) if cohort is not None else ""
+            if cohort is None or role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            cached = op_log_get(conn, op_id)
+            if cached is not None:
+                human_json(self, cached)
+                return
+            request = conn.execute(
+                "SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                (cohort_id, target_uid)).fetchone()
+            if request is None:
+                self._reject(404, "الطلب مش موجود")
+                return
+            if request["status"] != "PENDING":
+                self._reject(409, "الطلب اتقرر قبل كده",
+                             extra={"status": request["status"]})
+                return
+            state = "APPROVED" if action == "approve" else "REJECTED"
+            conn.execute(
+                "UPDATE cohort_requests SET status = ?, decided_at = ?, decided_by = ?"
+                " WHERE cohort_id = ? AND uid = ?", (state, now, actor, cohort_id, target_uid))
+            if action == "approve":
+                display = request["display_name"] or user_display_name(target_uid)
+                conn.execute(
+                    "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                    " VALUES (?,?, 'STUDENT', ?, 0, ?)"
+                    " ON CONFLICT(cohort_id, uid) DO NOTHING",
+                    (cohort_id, target_uid, display, now))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id,
+                            "request_approved" if action == "approve" else "request_rejected",
+                            {"uid": target_uid, "displayName": request["display_name"] or ""}, actor)
+            member = batch_member_row(conn, cohort_id, target_uid)
+            result = {"ok": True, "status": state, "cohort": cohort_id,
+                      "member": batch_member_json(member, cohort_id) if member else None}
+            op_log_put(conn, op_id, cohort_id, actor, "decide_" + action, result)
+        human_json(self, result)
+
     def handle_batch_members(self, query, cohort_id):
         """GET /batch/<id>/members — الأسماء والأدوار للأعضاء بس."""
         uid = self._batch_uid(query)
@@ -5376,6 +5665,220 @@ class Handler(BaseHTTPRequestHandler):
             "joinedAt": item["joined_at"],
         } for item in members]
         human_json(self, {"ok": True, "cohort": cohort_id, "count": len(items), "members": items})
+
+    def handle_batch_request_delete(self, query, cohort_id, target_uid):
+        """DELETE /batch/<id>/requests/<uid> — صاحب الطلب يلغيه أو المشرف يشيله."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, uid) if cohort is not None else ""
+            if cohort is None or not role:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if uid != target_uid and role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            row = conn.execute("SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                               (cohort_id, target_uid)).fetchone()
+            if row is None:
+                self._reject(404, "الطلب مش موجود")
+                return
+            conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            batch_event_add(conn, cohort_id, "request_cancelled", {"uid": target_uid}, uid)
+        human_json(self, {"ok": True, "cohort": cohort_id, "cancelled": target_uid})
+
+    def handle_batch_member_patch(self, query, cohort_id, target_uid):
+        """PATCH /batch/<id>/members/<uid> {role} — ترقية/تنزيل دور (مشرف بس)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        actor = self._batch_uid_body(data)
+        if not actor:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        wanted = str(data.get("role") or "").strip().upper()
+        if wanted not in ("SUPERVISOR", "STUDENT"):
+            self._reject(400, "role لازم SUPERVISOR أو STUDENT")
+            return
+        op_id = batch_client_op(data)
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, actor) if cohort is not None else ""
+            if cohort is None or role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            cached = op_log_get(conn, op_id)
+            if cached is not None:
+                human_json(self, cached)
+                return
+            member = batch_member_row(conn, cohort_id, target_uid)
+            if member is None:
+                self._reject(404, "العضو مش في الدفعة")
+                return
+            if cohort["creator_uid"] == target_uid:
+                self._reject(409, "دور صاحب الدفعة مايتغيّرش")
+                return
+            if batch_rev_conflict(conn, cohort_id, data):
+                self._reject(409, "الدفعة اتغيّرت — حدّث وشوف", extra={"rev": int(cohort["rev"])})
+                return
+            conn.execute("UPDATE cohort_members SET role = ? WHERE cohort_id = ? AND uid = ?",
+                         (wanted, cohort_id, target_uid))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id, "member_role",
+                            {"uid": target_uid, "role": wanted}, actor)
+            member = batch_member_row(conn, cohort_id, target_uid)
+            result = {"ok": True, "member": batch_member_json(member, cohort_id)}
+            op_log_put(conn, op_id, cohort_id, actor, "role_" + wanted, result)
+        human_json(self, result)
+
+    def handle_batch_member_delete(self, query, cohort_id, target_uid):
+        """DELETE /batch/<id>/members/<uid> — انسحاب (نفسه) أو إزالة (مشرف)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, uid) if cohort is not None else ""
+            if cohort is None or not role:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if uid != target_uid and role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if cohort["creator_uid"] == target_uid:
+                self._reject(409, "صاحب الدفعة ماينشالش — امسح الدفعة بدل كده")
+                return
+            member = batch_member_row(conn, cohort_id, target_uid)
+            if member is None:
+                self._reject(404, "العضو مش في الدفعة")
+                return
+            conn.execute("DELETE FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id,
+                            "member_left" if uid == target_uid else "member_removed",
+                            {"uid": target_uid}, uid)
+        human_json(self, {"ok": True, "cohort": cohort_id, "removed": target_uid})
+
+    def handle_batch_permissions(self, query, cohort_id):
+        """GET /batch/<id>/permissions — التطبيق يخفي الزراير من غير ما يجرّب ويفشل."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, cohort, uid) if cohort is not None else ""
+        if cohort is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        banned = batch_is_banned(conn, uid)
+        can_manage = role in ("CREATOR", "SUPERVISOR")
+        human_json(self, {"ok": True, "cohort": cohort_id, "role": role,
+                          "canSend": not banned, "canManage": can_manage,
+                          "canModerate": can_manage, "canPostFiles": not banned,
+                          "banned": banned, "reason": "محظور" if banned else ""})
+
+    def handle_bans_me(self, query):
+        """GET /bans/me — هل الحساب محظور."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        row = conn.execute("SELECT reason, until FROM bans WHERE uid = ?", (uid,)).fetchone()
+        banned = batch_is_banned(conn, uid)
+        human_json(self, {"ok": True, "banned": banned,
+                          "reason": (row["reason"] if (banned and row) else "") or "",
+                          "until": (row["until"] if banned and row else None)})
+
+    def handle_bans_admin(self, query):
+        """POST/DELETE /admin/bans?uid= — حظر/رفع حظر (X-Internal بس)."""
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        uid = self._clean_id((query.get("uid") or [""])[0])
+        if not uid:
+            self._reject(400, "uid مطلوب")
+            return
+        conn = db()
+        if self.command == "DELETE":
+            conn.execute("DELETE FROM bans WHERE uid = ?", (uid,))
+            human_json(self, {"ok": True, "uid": uid, "banned": False})
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        reason = (data.get("reason") or "").strip()[:200]
+        until = int_or_none(data.get("until"))
+        conn.execute(
+            "INSERT INTO bans (uid, reason, until, created_at) VALUES (?,?,?,?)"
+            " ON CONFLICT(uid) DO UPDATE SET reason = excluded.reason, until = excluded.until",
+            (uid, reason, until, int(time.time())))
+        human_json(self, {"ok": True, "uid": uid, "banned": True, "reason": reason, "until": until})
+
+    def handle_batch_events_poll(self, query, cohort_id):
+        """GET /batch/<id>/events/poll — long-poll: أي تغيير في الدفعة بيوصل فورًا."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        since_id, error = self._int_param(query, "since", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            events = []
+            row = None
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+                    role = batch_role(conn, row, uid) if row is not None else ""
+                    if row is None or not batch_can_view(role):
+                        self._reject(403, "الدفعة مش متاحة للحساب ده")
+                        return
+                    events = conn.execute(
+                        "SELECT * FROM batch_events WHERE cohort_id = ? AND id > ?"
+                        " ORDER BY id ASC LIMIT 100", (cohort_id, since_id)).fetchall()
+                if events or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        items = []
+        for event in events:
+            try:
+                payload = json.loads(event["payload"]) if event["payload"] else {}
+            except (TypeError, ValueError):
+                payload = {}
+            items.append({"id": event["id"], "kind": event["kind"], "payload": payload,
+                          "actor": event["actor"], "rev": event["rev"],
+                          "createdAt": event["created_at"]})
+        human_json(self, {"ok": True, "cohort": cohort_id, "events": items,
+                          "last_id": items[-1]["id"] if items else since_id,
+                          "rev": int(row["rev"])})
 
     def handle_batch_import(self, query):
         """POST /admin/import/firestore — استيراد الدفعات من فايربيز (idempotent)."""
@@ -5893,6 +6396,22 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     # ---------- PUT ----------
+    def do_PATCH(self):
+        path, query = self._split()
+        if not self._auth(query):
+            self._reject(401, "توكن غلط أو ناقص")
+            return
+        parts = [item for item in path.split("/") if item]
+        if len(parts) == 4 and parts[0] == "batch" and parts[2] == "members":
+            cohort_id = self._clean_id(parts[1])
+            target = self._clean_id(parts[3])
+            if cohort_id is None or target is None:
+                self._reject(400, "معرّف غير صالح")
+                return
+            self.handle_batch_member_patch(query, cohort_id, target)
+            return
+        self._reject(404, "مسار مش موجود")
+
     def do_PUT(self):
         path, query = self._split()
         if not self._auth(query):
@@ -5981,9 +6500,25 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
+        if path == "/admin/bans" and self._internal_ok():
+            self.handle_bans_admin(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
+        parts = [item for item in path.split("/") if item]
+        if len(parts) == 4 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            target = self._clean_id(parts[3])
+            if cohort_id is None or target is None:
+                self._reject(400, "معرّف غير صالح")
+                return
+            if parts[2] == "members":
+                self.handle_batch_member_delete(query, cohort_id, target)
+                return
+            if parts[2] == "requests":
+                self.handle_batch_request_delete(query, cohort_id, target)
+                return
         if not path.startswith("/f/"):
             self._reject(404, "مسار مش موجود")
             return
@@ -6028,7 +6563,74 @@ def export_batch_json():
             "requests": len(requests), "bans": len(bans)}
 
 
+def run_import_cli(dry_run=False):
+    """استيراد الدفعات من Firestore من غير HTTP — أمر CLI على اللابتوب."""
+    report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
+              "requests": 0, "bans": 0, "skipped": 0}
+    status, documents = admin_list_docs("cohorts")
+    if status != 200:
+        report["ok"] = False
+        report["error"] = "قراءة الدفعات من فايربيز فشلت (%s)" % status
+        report["firestore_error"] = _LAST_FS_ERROR.get("text", "")[:400]
+        return report
+    handler = Handler.__new__(Handler)
+    now = int(time.time() * 1000)
+    conn = db()
+    for document in documents:
+        cohort_id = short_doc_id(document["path"])
+        fields = document["fields"]
+        if not cohort_id or not ID_RE.match(cohort_id):
+            report["skipped"] += 1
+            continue
+        creator = fs_string(fields, "creatorUid")
+        if not creator:
+            report["skipped"] += 1
+            continue
+        created = parse_fs_ts((fields.get("createdAt") or {}).get("timestampValue")) * 1000 or now
+        updated = parse_fs_ts((fields.get("updatedAt") or {}).get("timestampValue")) * 1000 or created
+        grade_field = fields.get("gradeYear") or {}
+        grade = int_or_none(grade_field.get("integerValue")) or int_or_none(
+            grade_field.get("stringValue")) or 0
+        flag = fields.get("approvalRequired") or {}
+        approval = 0 if flag.get("booleanValue") is False else 1
+        subjects = fs_array(fields, "subjectNames")
+        image_path = ""
+        image_b64 = fs_string(fields, "imageBase64")
+        if image_b64 and not dry_run:
+            image_path = handler._batch_cover_from_base64(cohort_id, image_b64)
+        report["cohorts"] += 1
+        report["members"] += handler._batch_import_members(conn, cohort_id, dry_run)
+        report["requests"] += handler._batch_import_requests(conn, cohort_id, dry_run)
+        if dry_run:
+            continue
+        conn.execute(
+            "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+            " approval_required, pinned_notice, image_path, subject_names, code,"
+            " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
+            " ON CONFLICT(id) DO UPDATE SET title=excluded.title, stage=excluded.stage,"
+            " grade_year=excluded.grade_year, creator_uid=excluded.creator_uid,"
+            " visibility=excluded.visibility, approval_required=excluded.approval_required,"
+            " pinned_notice=excluded.pinned_notice,"
+            " image_path=CASE WHEN excluded.image_path <> '' THEN excluded.image_path"
+            " ELSE cohorts.image_path END,"
+            " subject_names=excluded.subject_names, code=excluded.code,"
+            " updated_at=excluded.updated_at",
+            (cohort_id, fs_string(fields, "title") or "دفعة",
+             fs_string(fields, "educationalStage"), grade, creator,
+             fs_string(fields, "visibility") or "PRIVATE", approval,
+             fs_string(fields, "pinnedNotice"), image_path,
+             json.dumps(subjects, ensure_ascii=False) if subjects else "",
+             fs_string(fields, "code"), created, updated))
+    report["bans"] = handler._batch_import_bans(conn, dry_run)
+    return report
+
+
 def main():
+    if "--import-firestore" in sys.argv:
+        dry = "--dry-run" in sys.argv
+        report = run_import_cli(dry_run=dry)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
     if "--export-batch" in sys.argv:
         report = export_batch_json()
         print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)

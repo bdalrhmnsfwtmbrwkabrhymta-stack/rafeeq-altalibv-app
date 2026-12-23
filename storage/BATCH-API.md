@@ -171,3 +171,86 @@ Authorization: Bearer <session | Firebase ID token>
 - الاستيراد **idempotent** (upsert بالـid) وبيحافظ على الأوقات الأصلية؛ `dry_run` بيعد من غير ما يكتب. صورة الغلاف (`imageBase64`) بتتحول لملف `batches/<id>/cover.jpg` (بحد ٤٠٠ كيلو) والرد بياخد `imageUrl`.
 - **نسخة JSON إضافية:** `python3 ~/rafiq-server/server.py --export-batch` بيكتب `backups/batch-<timestamp>.json` فيه الدفعات والأعضاء والطلبات والحظر.
 - **اختبارات:** ١٤ فحص في `test_notify.py` (استيراد تجريبي/حقيقي، عزل دفعة عن دفعة، دور كل واحد، الأعداد، idempotency، 401 من غير توكن).
+
+
+---
+
+## ١١) المرحلة ٢ — المنفّذ (العضوية + الطلبات + الحظر + long-poll)
+
+### المسارات
+
+| المسار | مين يقدر | بيرجّع |
+|---|---|---|
+| `POST /batch/<id>/join` | أي حساب مسجّل | `{ok, state:"JOINED"|"PENDING", cohort, request?}` |
+| `GET /batch/<id>/requests` | مشرف/صاحب الدفعة | `{ok, cohort, count, requests:[{uid,status,requestedAt,displayName}]}` |
+| `POST /batch/<id>/requests/<uid>` `{action:"approve"|"reject"}` | مشرف/صاحب | `{ok, status:"APPROVED"|"REJECTED", member}` |
+| `DELETE /batch/<id>/requests/<uid>` | صاحب الطلب أو مشرف | `{ok, cohort, cancelled}` |
+| `PATCH /batch/<id>/members/<uid>` `{role}` | مشرف/صاحب | `{ok, member}` |
+| `DELETE /batch/<id>/members/<uid>` | نفسه (انسحاب) أو مشرف (إزالة) | `{ok, cohort, removed}` |
+| `GET /batch/<id>/permissions` | عضو | `{ok, canSend, canManage, canModerate, canPostFiles, banned, reason}` |
+| `GET /bans/me` | أي حساب | `{ok, banned, reason, until}` |
+| `POST /admin/bans?uid=` `{reason?,until?}` | X-Internal بس | `{ok, uid, banned:true, reason, until}` |
+| `DELETE /admin/bans?uid=` | X-Internal بس | `{ok, uid, banned:false}` |
+| `GET /batch/<id>/events/poll?since=<id>&wait=<sec>` | عضو | `{ok, cohort, events:[{id,kind,payload,actor,rev,createdAt}], last_id, rev}` |
+
+### السلوك بالتفصيل
+
+- **`/join`** لو الدفعة `approvalRequired=false` → انضمام مباشر (`JOINED`) + حدث `member_joined`. لو `true` → طلب `PENDING` + حدث `request_new`. لو العضو موجود أصلًا → `JOINED` (مش خطأ). **المحظور → 403 «محظور»** قبل أي حاجة.
+- **`client_op_id`** في أي كتابة: نفس الـid بيرجّع نفس الرد المحفوظ من غير ما ينفّذ تاني (جدول `op_log`). التطبيق يولّده مرة ويكرره لو الشبكة قطعت.
+- **الطلب المتقرر مايتقررش تاني** → 409 مع الحالة الحالية. الرفض مش نهائي: صاحب الطلب يقدر يبعت طلب جديد.
+- **الأدوار:** `CREATOR` (صاحب الدفعة) مايتغيّرش دوره ولا يتشالش (409). `SUPERVISOR` يقدر يقبل/يرفض/يرقّي/يشيل. `STUDENT` مايديرش (403) لكن ينسحب من نفسه.
+- **`rev`** في `PATCH /members` اختياري: لو بعته وقديم → 409 و`rev` الحالي في الرد (نفس منطق المرحلة ١).
+- **`/permissions`** موجودة عشان التطبيق يخفي الزراير من غير ما يجرّب ويفشل بـ403 — نداء واحد عند فتح الشاشة.
+- **الحظر** جدول `bans` عام على مستوى الحساب مش الدفعة: المحظور ماينضمش لأي دفعة، و`canSend=false`.
+- **`events/poll`**: long-poll بنفس أسلوب `/call/incoming` — يقعد لحد `wait` (افتراضي 20 ثانية، أقصى 25) وبيرجّع أول ما يبقى فيه حدث. `since` هو `last_id` من الرد السابق. الأحداث: `request_new`, `request_approved`, `request_rejected`, `request_cancelled`, `member_joined`, `member_left`, `member_removed`, `member_role`. كل حدث بياخد `rev` الدفعة بعد التغيير، فالتطبيق يعرف يعيد القراية لو محتاج.
+- **الاستيراد من غير HTTP:** `python3 ~/rafiq-server/server.py --import-firestore [--dry-run]` — نفس منطق `/admin/import/firestore` بالظبط بس من غير سيرفر ولا توكن، للاستخدام على اللابتوب.
+- **`--prune` مش مفعّل** لحد ما الكتابة تتقفل في فايربيز (قرار متفق عليه).
+- **اختبارات:** ٢١ فحص جديد في `test_notify.py` (26a–26u) — انضمام مباشر/بموافقة، idempotency بالـ`client_op_id`، صلاحيات المشرف والطالب، قبول/رفض/409، ترقية/تنزيل دور، حماية دور الصاحب، `rev` قديم، انسحاب، حظر/رفع حظر، `/bans/me`، `/permissions`، long-poll والكورسور. **الإجمالي: 459 فحص في ١١ ملف، كلهم خضر.**
+
+---
+
+## ١٢) الـ17 listener في التطبيق — إيه اللي الـAPI بيغطيه وليه
+
+الـlisteners دي كلها Firestore `addSnapshotListener`، ومعناها هنا **مفيش دفع لحظي من السيرفر**. الحل: **long-poll** للحاجات اللي لازم تظهر والشاشة مفتوحة، وقراية عادية (one-shot) للباقي. الأرقام من فرع التطبيق `antigravity-dofaati-fix`.
+
+### دفعات (٦ listeners) — كلهم متغطيين بـlong-poll
+
+| الـlistener | إيه اللي بيسمع له | التغطية |
+|---|---|---|
+| `observeJoinRequests` | طلبات الانضمام المعلقة | `GET /batch/<id>/events/poll` → `request_new` / `request_approved` / `request_rejected` |
+| `observeMyRequest` | حالة طلبي أنا | نفس الـpoll → الأحداث اللي `payload.uid == أنا` |
+| `observeMyMembership` | دوري في الدفعة | نفس الـpoll → `member_role` / `member_removed` / `member_left` |
+| `observeMembers` | قايمة الأعضاء | نفس الـpoll → `member_joined` / `member_role` / `member_removed` / `member_left` + `GET /members` عند الحدث |
+| `observeBatchImage` | صورة الغلاف | نفس الـpoll (`rev` بيتغيّر) + `GET /batch/<id>` |
+| `observeMessages` | رسايل الشات | **poll للشات** (المرحلة ٤) — نفس الشكل، `since` بالـmessage id |
+
+**النتيجة:** الستة كلهم بنداء واحد مفتوح لكل شاشة دفعة (`events/poll?since=<last_id>`)، مش ستة.
+
+### شات عام (٢ listeners) — poll لوحده لو اتساب
+
+| الـlistener | التغطية |
+|---|---|
+| `groups` (قايمة الجروبات العامة) | one-shot عند فتح الشاشة + poll خفيف كل ٦٠ ثانية لو الشاشة مفتوحة |
+| `groups/<id>/messages` | poll بنفس شكل `/batch/<id>/events/poll` بس للجروب العام |
+
+دول مش في نطاق الدفعات؛ لو الشات العام هيفضل على فايربيز مش مشكلة، ولو اتنقل ياخد نفس الـpoll.
+
+### باقي الـlisteners (٩) — one-shot أو timer، مش long-poll
+
+| الـlistener | إيه ده | التغطية |
+|---|---|---|
+| `batch_index` (بحث/قايمة الدفعات) | قايمة الدفعات بالعنوان | **one-shot** عند فتح الشاشة. مش محتاج لحظية |
+| `PublicChatFirestoreRepository` | شات عام للأدمن | one-shot |
+| `AdminRepository` — ٣ listeners | لوحة الأدمن (مستخدمين، تقارير، إعدادات) | one-shot عند فتح اللوحة + زر تحديث. الأدمن مش محتاج لحظية |
+| `FirestorePersistenceRepository` | مزامنة تقدّم المذاكرة | **timer** كل ٥ دقايق (push) + قراية عند الفتح. كتابة مش قراية |
+| listeners الإشعارات/التوكنات | FCM tokens | مش متأثر — الإشعارات بتيجي من السيرفر أصلًا |
+| باقي الـlisteners (إعدادات/بروفايل) | بيانات الحساب | one-shot |
+
+### القاعدة اللي التطبيق يمشي عليها
+
+1. **افتح poll واحد لكل شاشة** (`events/poll`) بدل ما تفتح listeners متعددة.
+2. `since` = `last_id` من آخر رد، محفوظ في الذاكرة بس (مش على القرص).
+3. **الـpoll مايشتغلش والتطبيق في الخلفية** — يتقفل في `onStop` ويرجع في `onStart`. ده اللي يمنع استهلاك البطارية والبيانات.
+4. أي حدث بيوصل: طبّق التغيير من `payload` لو كفاية، وإلا اقرا الـendpoint المختص مرة واحدة.
+5. لو الـpoll رجع 403 (اتشلت من الدفعة أو اتحظرت) → اقفل الشاشة وارجع للقايمة.
+6. **مفيش دفع حقيقي**: أقصى تأخير = عمر الطلب المفتوح (٢٠ ثانية). لو الشاشة مفتوحة والنت واقف، آخر محاولة بترجع بعد timeout والتطبيق يعيد.

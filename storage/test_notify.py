@@ -873,6 +873,98 @@ def main():
         check("25n) صاحب الدفعة التانية بيشوفها (CREATOR)",
               status == 200 and body["me"]["role"] == "CREATOR", body.get("me"))
 
+        # ---------- 6ك) المرحلة 2: العضوية والطلبات والحظر ----------
+        newbie = "uid-new"
+        newbie_session = craft(newbie, [])
+
+        status, body = jcall("POST", "/batch/cb1/join", {}, token=None, bearer=stu_session)
+        check("26a) عضو موجود لو حاول ينضم تاني = JOINED", status == 200
+              and body.get("state") == "JOINED", body)
+
+        status, body = jcall("POST", "/batch/cb1/join", {}, token=None, bearer=newbie_session)
+        check("26b) حساب جديد = طلب PENDING",
+              status == 200 and body.get("state") == "PENDING", body)
+
+        status, body = jcall("POST", "/batch/cb1/join",
+                             {"client_op_id": "op-join-1"}, token=None, bearer=newbie_session)
+        check("26c) نفس client_op_id مايعملش طلب تاني",
+              status == 200 and body.get("state") == "PENDING", body)
+
+        status, body = jcall("GET", "/batch/cb1/requests", token=None, bearer=stu_session)
+        check("26d) الطالب مايشوفش طلبات الانضمام = 403", status == 403, status)
+
+        status, body = jcall("GET", "/batch/cb1/requests", token=None, bearer=sup_session)
+        uids = [item["uid"] for item in body.get("requests") or []]
+        check("26e) المشرف بيشوف الطلبات المعلقة", status == 200 and newbie in uids,
+              (status, uids))
+
+        status, body = jcall("POST", "/batch/cb1/requests/" + newbie, {"action": "approve"},
+                             token=None, bearer=stu_session)
+        check("26f) الطالب مايقبلش طلبات = 403", status == 403, status)
+
+        status, body = jcall("POST", "/batch/cb1/requests/" + newbie, {"action": "approve"},
+                             token=None, bearer=sup_session)
+        check("26g) قبول الطلب = APPROVED + عضوية جديدة",
+              status == 200 and body.get("status") == "APPROVED"
+              and (body.get("member") or {}).get("role") == "STUDENT", body)
+
+        status, body = jcall("GET", "/batch/cb1/members", token=None, bearer=sup_session)
+        check("26h) العضو الجديد بقى في القايمة", body.get("count") == 3, body.get("count"))
+
+        status, body = jcall("POST", "/batch/cb1/requests/" + newbie, {"action": "reject"},
+                             token=None, bearer=sup_session)
+        check("26i) الطلب المتقرر مايتقررش تاني = 409", status == 409, (status, body.get("status")))
+
+        status, body = jcall("PATCH", "/batch/cb1/members/" + newbie, {"role": "SUPERVISOR"},
+                             token=None, bearer=sup_session)
+        check("26j) ترقية عضو لمشرف", status == 200
+              and (body.get("member") or {}).get("role") == "SUPERVISOR", body)
+
+        status, body = jcall("PATCH", "/batch/cb1/members/" + SUPERVISOR, {"role": "STUDENT"},
+                             token=None, bearer=sup_session)
+        check("26k) دور صاحب الدفعة مايتغيّرش = 409", status == 409, status)
+
+        status, body = jcall("PATCH", "/batch/cb1/members/" + STUDENT,
+                             {"role": "SUPERVISOR", "rev": 1}, token=None, bearer=sup_session)
+        check("26l) rev قديم = 409", status == 409, (status, body.get("rev")))
+
+        status, body = jcall("DELETE", "/batch/cb1/members/" + SUPERVISOR,
+                             token=None, bearer=stu_session)
+        check("26m) عضو عادي مايشيلش عضو تاني = 403", status == 403, status)
+
+        status, body = jcall("DELETE", "/batch/cb1/members/" + newbie, token=None, bearer=newbie_session)
+        check("26n) العضو يقدر ينسحب", status == 200 and body.get("removed") == newbie, body)
+
+        status, body = jcall("POST", "/admin/bans?uid=" + newbie, {"reason": "اختبار"},
+                             internal=internal)
+        check("26o) الحظر من الأدمن", status == 200 and body.get("banned") is True, body)
+
+        status, body = jcall("GET", "/bans/me", token=None, bearer=newbie_session)
+        check("26p) المحظور بيشوف إنه محظور", status == 200 and body.get("banned") is True, body)
+
+        status, body = jcall("POST", "/batch/cb1/join", {}, token=None, bearer=newbie_session)
+        check("26q) المحظور ماينضمش = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("DELETE", "/admin/bans?uid=" + newbie, internal=internal)
+        check("26r) رفع الحظر", status == 200 and body.get("banned") is False, body)
+
+        status, body = jcall("GET", "/batch/cb1/permissions", token=None, bearer=stu_session)
+        check("26s) الصلاحيات للطالب: يبعت ومش بيدير",
+              status == 200 and body.get("canSend") is True
+              and body.get("canManage") is False, body)
+
+        status, body = jcall("GET", "/batch/cb1/events/poll?since=0&wait=1",
+                             token=None, bearer=sup_session)
+        kinds = [item["kind"] for item in body.get("events") or []]
+        check("26t) long-poll بيرجّع الأحداث اللي حصلت",
+              status == 200 and "request_new" in kinds and "request_approved" in kinds,
+              (status, kinds))
+        cursor = body.get("last_id")
+        status, body = jcall("GET", "/batch/cb1/events/poll?since=%d&wait=0" % (cursor or 0),
+                             token=None, bearer=sup_session)
+        check("26u) الكورسور بيمنع التكرار", status == 200 and not body.get("events"),
+              body.get("events"))
+
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
         check("25) التوكن المشترك يقدر يستخدم /notify للاختبار", status == 200, (status, body.get("error")))
