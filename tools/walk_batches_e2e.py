@@ -491,10 +491,22 @@ def main():
                     _tapped = tap_exact("إغلاق") or tap_exact("×") or tap_exact("X")
                     if not _tapped:
                         _tapped = tap_sheet_close(xml, log)
+                    if not _tapped:
+                        _rn = raw_nodes(xml)
+                        if _rn:
+                            _w = max(i["x2"] for i in _rn)
+                            _h = max(i["y2"] for i in _rn)
+                            _tx, _ty = int(0.11 * _w), int(0.25 * _h)
+                            log("بجرّب دوسة إحداثيات على زر الإغلاق: (%d,%d) من شاشة %dx%d" % (_tx, _ty, _w, _h))
+                            tap(_tx, _ty)
+                            _tapped = True
                     if _tapped:
                         time.sleep(2)
-                        log("بعد زر X (%s): %s | %s" % (who, shot(args.out, "E15b_location_x_%s" % who), screen_labels(12)))
-                        if not (tap_label("تحديد الموقع الآن", log) or tap_label("تحديد الموقع", log)):
+                        _after = dump_xml()
+                        _still = ("تحديد الموقع" in _after) or ("موقع الصلاة" in _after)
+                        log("بعد زر X (%s): الشيت لسه ظاهر؟ %s | %s | %s" % (who, _still,
+                            shot(args.out, "E15b_location_x_%s" % who), screen_labels(12)))
+                        if _still and not (tap_label("تحديد الموقع الآن", log) or tap_label("تحديد الموقع", log)):
                             log("مالقيتش زرار لإعادة فتح شيت الموقع بعد الإغلاق (%s)" % who)
                         time.sleep(3)
                 city = tap_city()
@@ -763,13 +775,35 @@ def main():
                     break
                 back()
             if find(dump_xml(), "دور على دفعتك"):
-                idx = field_index_for("دور على دفعتك", log)
-                ok_search = type_slow(idx if idx is not None else 0, batch_name, log)
-                time.sleep(3)
+                box = find(dump_xml(), "دور على دفعتك")
+                ok_search = False
+                if box:
+                    tap(box["cx"], box["cy"])
+                    time.sleep(1.5)
+                    for ch in batch_name:
+                        sh('adb shell input text "%s"' % ("%s" if ch == " " else ch), timeout=30)
+                        time.sleep(0.15)
+                    time.sleep(1.5)
+                    hide_keyboard()
+                    time.sleep(2)
+                    ok_search = True
+                    log("البحث: اتكتب «%s» في خانة البحث بالإحداثيات" % batch_name)
+                else:
+                    log("البحث: خانة البحث مش ظاهرة في الـdump")
                 xml = dump_xml()
-                log("نتيجة البحث: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
+                log("نتيجة البحث بالاسم: %s | %s" % (shot(args.out, "E71_search"), screen_labels(18)))
                 found = bool(ok_search) and (batch_name in xml)
                 result("البحث بالاسم لاقى الدفعة", found)
+                # نتأكد إن الفلترة بتشيل: نكتب اسم مش موجود ونشوف الكارت اختفى
+                if ok_search:
+                    for ch in "zzzz":
+                        sh('adb shell input text "%s"' % ch, timeout=30)
+                        time.sleep(0.2)
+                    hide_keyboard()
+                    time.sleep(2)
+                    xml2 = dump_xml()
+                    log("البحث باسم مش موجود: %s | %s" % (shot(args.out, "E72_search_none"), screen_labels(14)))
+                    result("البحث بيفلتر (اسم مش موجود مبقاش ظاهر)", batch_name not in xml2)
             else:
                 result("البحث بالاسم لاقى الدفعة", False, "خانة البحث مش ظاهرة")
 
