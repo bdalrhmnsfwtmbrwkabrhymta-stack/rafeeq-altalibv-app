@@ -118,6 +118,31 @@ def main():
         check("6) البوت ربط الشات بالـuid الحقيقي",
               bool(row) and row["uid"] == "firebase-uid-e2e", row["uid"] if row else None)
 
+        # ---- الشات اللي رقمه 10 خانات (زي تليجرام الحقيقي) ----
+        BIG_CHAT = 7812345678
+        status, body = call("POST", "/link/code", {"sender": "firebase-uid-big"})
+        big_code = (body or {}).get("code") or ""
+        check("6ب) كود تاني لحساب تاني", status == 200 and len(big_code) == 8, (status, big_code))
+
+        sent.clear()
+        bot.handle_update({"update_id": 2, "message": {
+            "chat": {"id": BIG_CHAT, "type": "private", "first_name": "طالب٢"},
+            "text": "/start " + big_code}})
+        big_row = bot.get_chat(BIG_CHAT)
+        check("6ج) شات رقمه 10 خانات يتربط عادي (كان بيرجع chat_id لازم رقم)",
+              bool(big_row) and big_row["uid"] == "firebase-uid-big",
+              (big_row["uid"] if big_row else None,
+               [p.get("text", "")[:60] for _m, p in sent]))
+
+        sent.clear()
+        bot.handle_update({"update_id": 3, "message": {
+            "chat": {"id": BIG_CHAT, "type": "private", "first_name": "طالب٢"},
+            "text": "/start"}})
+        texts = [p.get("text") or "" for _m, p in sent]
+        check("6د) /start لوحده بيرحّب ومابيحاولش ربط بكود مش كود",
+              texts and "أهلاً بيك" in texts[0] and not any("مش قادر أربط" in t for t in texts),
+              texts[:1])
+
         # التطبيق بيرفع الجدول
         status, body = call("PUT", "/schedule", {"sender": "firebase-uid-e2e", "sessions": [
             {"day": 5, "subject": "رياضة", "start": "17:00", "end": "18:00", "note": "", "room": ""},

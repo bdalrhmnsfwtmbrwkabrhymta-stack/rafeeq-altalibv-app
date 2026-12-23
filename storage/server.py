@@ -2786,6 +2786,19 @@ def int_or_none(value):
     return number
 
 
+def chat_id_or_none(value):
+    """معرّف شات تليجرام — أرقامه بتعدّي المليار (10 خانات)، فمش بنستخدم حد int_or_none بتاع المكالمات."""
+    if value in (None, ""):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number <= 0 or number > 10 ** 15:
+        return None
+    return number
+
+
 def preview_of(row):
     body = " ".join((row["body"] or "").split())[:PREVIEW_LEN]
     if not body:
@@ -4478,9 +4491,13 @@ class Handler(BaseHTTPRequestHandler):
         if not code:
             self._reject(400, "code مطلوب")
             return
-        chat_id = int_or_none(data.get("chat_id"))
+        chat_id = chat_id_or_none(data.get("chat_id"))
         if not chat_id:
             self._reject(400, "chat_id لازم رقم")
+            return
+        if not (len(code) == CODE_LENGTH and code.isalnum()):
+            self._reject(400, "الكود لازم %d حروف أو أرقام — ابعت الكود اللي ظهر في التطبيق زي ما هو"
+                         % CODE_LENGTH)
             return
         phone = data.get("phone")
         phone = phone.strip()[:32] if isinstance(phone, str) and phone.strip() else None
@@ -4521,7 +4538,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._internal_ok():
             self._reject(401, "محتاج السر الداخلي")
             return
-        chat_id = int_or_none(query.get("chat_id", [""])[0])
+        chat_id = chat_id_or_none(query.get("chat_id", [""])[0])
         if not chat_id:
             self._reject(400, "chat_id مطلوب")
             return

@@ -561,6 +561,11 @@ def minutes_since_start(item, moment):
 
 
 def handle_start(chat_id, code, full_name):
+    # الكود 8 حروف/أرقام بس. أي حاجة تانية (زي "/start" لوحده) تبقى «مفيش كود»
+    # عشان ما نبعتش طلب ربط بكود مش كود.
+    code = (code or "").strip().upper()
+    if code and not (len(code) == 8 and code.isalnum()):
+        code = ""
     if not code:
         upsert_chat(chat_id)
         row = get_chat(chat_id)
