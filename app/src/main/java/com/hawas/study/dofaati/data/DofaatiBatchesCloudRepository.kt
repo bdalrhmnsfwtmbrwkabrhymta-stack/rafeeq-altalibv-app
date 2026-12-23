@@ -441,7 +441,10 @@ class DofaatiBatchesCloudRepository(
      *    healMembershipIfApproved لكل طلب APPROVED مع retry
      * ٤) المعرّفات المحلية المؤكدة فقط (عضو فعلي أو مالك أو طلب مقبول تم إصلاح عضويته).
      */
-    suspend fun restoreMyBatches(localIds: List<String> = emptyList()): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
+    suspend fun restoreMyBatches(
+        localIds: List<String> = emptyList(),
+        leftCohortIds: Set<String> = emptySet()
+    ): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.success(emptyList())
         try {
             val uid = requireUid()
@@ -493,6 +496,7 @@ class DofaatiBatchesCloudRepository(
                 val reqBatchId = reqDoc.getString("cohortId")?.takeIf { it.isNotBlank() }
                     ?: reqDoc.reference.parent.parent?.id
                     ?: continue
+                if (reqBatchId in leftCohortIds) continue
                 val reqDisplayName = reqDoc.getString("displayName").orEmpty()
                 val healed = healMembershipIfApproved(
                     batchId = reqBatchId,
@@ -531,7 +535,7 @@ class DofaatiBatchesCloudRepository(
                     confirmedLocalIds += id
                     continue
                 }
-                if (healMembershipIfApproved(id, "", "", maxAttempts = 3)) {
+                if (id !in leftCohortIds && healMembershipIfApproved(id, "", "", maxAttempts = 3)) {
                     confirmedLocalIds += id
                 }
             }

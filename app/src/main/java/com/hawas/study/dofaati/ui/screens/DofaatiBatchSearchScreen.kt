@@ -99,20 +99,34 @@ fun DofaatiBatchSearchScreen(
                         onOpenBatch(batch.batchId)
                     }
                     "APPROVED" -> {
-                        val healed = cloud.healMembershipIfApproved(
-                            batchId = batch.batchId,
-                            displayName = myName,
-                            gradeYear = batch.gradeYear,
-                            maxAttempts = 3
-                        )
-                        if (healed) {
-                            viewModel.mirrorApprovedCloudBatch(batch)
-                            noticeIsError = false
-                            notice = "طلبك في «${batch.title}» اتعمد. جاري فتح الدفعة."
-                            onOpenBatch(batch.batchId)
+                        if (viewModel.isLeftCohort(batch.batchId)) {
+                            viewModel.clearLeftCohort(batch.batchId)
+                            val res = cloud.requestJoin(batch.batchId, myName)
+                            if (res.isSuccess) {
+                                viewModel.watchRequestInSession(batch.batchId)
+                                statuses = statuses + (batch.batchId to "PENDING")
+                                noticeIsError = false
+                                notice = "تم إرسال طلب انضمامك إلى «${batch.title}» من جديد بانتظار موافقة المشرف."
+                            } else {
+                                noticeIsError = true
+                                notice = res.exceptionOrNull()?.message ?: "مش قادر أبعت الطلب دلوقتي. جرّب تاني."
+                            }
                         } else {
-                            noticeIsError = true
-                            notice = "تمت الموافقة على طلبك، لكن تعذّر تفعيل العضوية الآن. جرّب تاني."
+                            val healed = cloud.healMembershipIfApproved(
+                                batchId = batch.batchId,
+                                displayName = myName,
+                                gradeYear = batch.gradeYear,
+                                maxAttempts = 3
+                            )
+                            if (healed) {
+                                viewModel.mirrorApprovedCloudBatch(batch)
+                                noticeIsError = false
+                                notice = "طلبك في «${batch.title}» اتعمد. جاري فتح الدفعة."
+                                onOpenBatch(batch.batchId)
+                            } else {
+                                noticeIsError = true
+                                notice = "تمت الموافقة على طلبك، لكن تعذّر تفعيل العضوية الآن. جرّب تاني."
+                            }
                         }
                     }
                     "PENDING" -> {
@@ -125,6 +139,7 @@ fun DofaatiBatchSearchScreen(
                         notice = "المشرف رفض طلبك في «${batch.title}»، فمش هتقدر تشوف محتواها."
                     }
                     else -> {
+                        viewModel.clearLeftCohort(batch.batchId)
                         val res = cloud.requestJoin(batch.batchId, myName)
                         if (res.isSuccess) {
                             viewModel.watchRequestInSession(batch.batchId)
@@ -306,19 +321,19 @@ private fun BatchSearchResultRow(
     val label = when (status) {
         "MEMBER" -> "عضو"
         "PENDING" -> "مستني موافقة المشرف"
-        "APPROVED" -> "تمت الموافقة"
+        "APPROVED" -> "اطلب الانضمام"
         "REJECTED" -> "الطلب مرفوض"
         else -> "اطلب الانضمام"
     }
     val tint = when (status) {
         "MEMBER" -> Color(0xFF15803D)
         "PENDING" -> Color(0xFFB45309)
-        "APPROVED" -> Color(0xFF15803D)
+        "APPROVED" -> DofaatiColors.RoyalBlue
         "REJECTED" -> Color(0xFFB42318)
         else -> DofaatiColors.RoyalBlue
     }
     val icon = when (status) {
-        "MEMBER", "APPROVED" -> Icons.Default.CheckCircle
+        "MEMBER" -> Icons.Default.CheckCircle
         "PENDING" -> Icons.Default.HourglassTop
         "REJECTED" -> Icons.Default.Lock
         else -> Icons.Default.Groups

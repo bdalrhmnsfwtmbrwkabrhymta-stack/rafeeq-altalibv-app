@@ -189,6 +189,7 @@ class UserPreferencesRepository(private val context: Context) {
         val KEY_IS_AUTO_MUTE_DURING_ADHAN = booleanPreferencesKey("is_auto_mute_during_adhan")
         val KEY_MUEZZIN_VOICE = stringPreferencesKey("muezzin_voice")
         val KEY_MUTED_PRAYERS = stringSetPreferencesKey("muted_prayers")
+        val KEY_LEFT_COHORTS = stringSetPreferencesKey("left_cohorts")
         val KEY_IS_MORNING_AZKAR = booleanPreferencesKey("is_morning_azkar_enabled")
         val KEY_MORNING_AZKAR_HOUR = intPreferencesKey("morning_azkar_hour")
         val KEY_MORNING_AZKAR_MINUTE = intPreferencesKey("morning_azkar_minute")
@@ -991,6 +992,30 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    fun leftCohortsFlow(): Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        prefs[KEY_LEFT_COHORTS] ?: emptySet()
+    }
+
+    suspend fun markLeftCohort(id: String) {
+        val clean = id.trim()
+        if (clean.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[KEY_LEFT_COHORTS] ?: emptySet()
+            prefs[KEY_LEFT_COHORTS] = current + clean
+        }
+    }
+
+    suspend fun clearLeftCohort(id: String) {
+        val clean = id.trim()
+        if (clean.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[KEY_LEFT_COHORTS] ?: emptySet()
+            if (clean in current) {
+                prefs[KEY_LEFT_COHORTS] = current - clean
+            }
+        }
+    }
+
     suspend fun clearAccountSessionOnSignOut() {
         context.dataStore.edit { prefs ->
             prefs.remove(KEY_USER_NAME)
@@ -1014,6 +1039,7 @@ class UserPreferencesRepository(private val context: Context) {
             prefs.remove(KEY_PLAYER_LEVEL)
             prefs.remove(KEY_PLAYER_XP)
             prefs.remove(KEY_PLAYER_RANK)
+            prefs.remove(KEY_LEFT_COHORTS)
         }
     }
 }

@@ -238,7 +238,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val localSnapshot = allBatches.value
                 val localIds = localSnapshot.map { it.id }
-                cloud.restoreMyBatches(localIds)
+                val leftIds = prefsRepo.leftCohortsFlow().first()
+                cloud.restoreMyBatches(localIds, leftIds)
                     .onSuccess { cloudBatches ->
                         restoredForUid = uid
                         _restoreError.value = cloud.lastRestoreWarning
@@ -393,6 +394,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
      */
     private fun completeMembershipIfApproved(batchId: String) {
         viewModelScope.launch(Dispatchers.IO) {
+            if (isLeftCohort(batchId)) return@launch
             val name = _currentUserName.value.trim().ifBlank { "طالب" }
             val alreadyMember = runCatching { cloud.isMemberOnce(batchId) }.getOrDefault(false)
             if (!alreadyMember) {
@@ -891,8 +893,17 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    suspend fun isLeftCohort(batchId: String): Boolean =
+        batchId.trim() in prefsRepo.leftCohortsFlow().first()
+
+    suspend fun clearLeftCohort(batchId: String) {
+        prefsRepo.clearLeftCohort(batchId)
+    }
+
     fun leaveBatch(batchId: String) {
+        myRequestJobs.remove(batchId)?.cancel()
         viewModelScope.launch(Dispatchers.IO) {
+            prefsRepo.markLeftCohort(batchId)
             val remote = if (cloud.isSignedIn) cloud.leaveCohort(batchId) else null
             localStore.deleteBatchMember("mem_cloud_$batchId")
             localStore.deleteBatchMember("mem_owner_$batchId")
@@ -1039,22 +1050,24 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
         when (runCatching { cloud.getMyRequestOnce(batch.batchId) }.getOrNull()?.status) {
             "APPROVED" -> {
-                val healed = cloud.healMembershipIfApproved(
-                    batchId = batch.batchId,
-                    displayName = studentName,
-                    gradeYear = batch.gradeYear.ifBlank { "الصف الثالث الثانوي" },
-                    maxAttempts = 3
-                )
-                if (!healed) {
-                    setBanner("تمت الموافقة على طلبك، لكن تعذّر تفعيل العضوية الآن. جرّب تاني.")
-                    return JoinByCodeResult.SERVER_ERROR
+                if (!isLeftCohort(batch.batchId)) {
+                    val healed = cloud.healMembershipIfApproved(
+                        batchId = batch.batchId,
+                        displayName = studentName,
+                        gradeYear = batch.gradeYear.ifBlank { "الصف الثالث الثانوي" },
+                        maxAttempts = 3
+                    )
+                    if (!healed) {
+                        setBanner("تمت الموافقة على طلبك، لكن تعذّر تفعيل العضوية الآن. جرّب تاني.")
+                        return JoinByCodeResult.SERVER_ERROR
+                    }
+                    mirrorCloudBatch(batch)
+                    withContext(Dispatchers.Main) {
+                        _activeBatchId.value = batch.batchId
+                    }
+                    setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
+                    return JoinByCodeResult.JOINED
                 }
-                mirrorCloudBatch(batch)
-                withContext(Dispatchers.Main) {
-                    _activeBatchId.value = batch.batchId
-                }
-                setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
-                return JoinByCodeResult.JOINED
             }
             "PENDING" -> {
                 // لا نحفظ الدفعة المعلّقة محليًا — دفعاتي تعرض فقط ما المستخدم عضو فيه أو مالكه.
@@ -1091,6 +1104,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     }
 
     suspend fun mirrorApprovedCloudBatch(batch: CloudBatch) {
+        if (isLeftCohort(batch.batchId)) return
         mirrorCloudBatch(batch)
     }
 
