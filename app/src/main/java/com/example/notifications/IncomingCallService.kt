@@ -72,13 +72,14 @@ class IncomingCallService : Service() {
         )
         if (loop == null) loop = scope.launch { pollLoop() }
         // a call_ring push rings immediately, without waiting for the next poll
-        val pushCallId = intent?.getStringExtra(EXTRA_PUSH_CALL_ID).orEmpty()
+        val startIntent = intent
+        val pushCallId = startIntent?.getStringExtra(EXTRA_PUSH_CALL_ID).orEmpty()
         if (pushCallId.isNotBlank() && pushCallId != ringingCallId) {
             ringingCallId = pushCallId
             showIncomingCall(
                 pushCallId,
-                intent.getStringExtra(EXTRA_PUSH_BATCH).orEmpty(),
-                intent.getStringExtra(EXTRA_PUSH_CALLER_NAME).orEmpty()
+                startIntent?.getStringExtra(EXTRA_PUSH_BATCH).orEmpty(),
+                startIntent?.getStringExtra(EXTRA_PUSH_CALLER_NAME).orEmpty()
             )
         }
         return START_STICKY
@@ -238,7 +239,7 @@ class IncomingCallService : Service() {
         putExtra(EXTRA_CALL_ACCEPT, true)
         putExtra(EXTRA_CALL_ID, callId)
         // routes MainActivity straight to the batch chat, which is where the call UI lives
-        if (room.isNotBlank()) putExtra(MutaalimPush.EXTRA_PUSH_BATCH, room)
+        if (room.isNotBlank()) putExtra(EXTRA_PUSH_BATCH, room)
     }
 
     private fun piFlags() = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

@@ -1706,7 +1706,7 @@ private fun HubUpdatesAndAdminCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "إدارة الأعضاء - الحظر والصلاحيات",
-                    fontFamily = ReadexProFont,
+                    fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1F2937),
                     modifier = Modifier.weight(1f)
