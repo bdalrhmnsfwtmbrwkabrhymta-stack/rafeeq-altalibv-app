@@ -1,0 +1,498 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""اختبار إشعارات FCM: توقيع OAuth بـPython بس + الإرسال + الصلاحيات + تنضيف التوكنات.
+
+كل جوجل مزيّفة هنا:
+  - خادم OAuth بيتأكد من توقيع الـassertion بـopenssl (يعني التوقيع الحقيقي بيتفحص)
+  - خادم FCM بيسجّل الرسايل وبيرجّع UNREGISTERED للتوكنات الميتة
+  - خادم Firestore بيقلّد المستندات والاستعلامات (requests / members / push_tokens)
+"""
+import base64
+import http.server
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = "/tmp/rafiq-notify"
+PORT = 8098
+GOOG_PORT = 8097
+BASE = "http://127.0.0.1:%d" % PORT
+GOOG = "http://127.0.0.1:%d" % GOOG_PORT
+TOKEN = "sharedtoken"
+PROJECT = "test-project"
+PROJECT_NUMBER = "123456789"
+DB_ID = "test-db"
+SUPERVISOR = "uid-sup"
+STUDENT = "uid-stu"
+OTHER = "uid-other"
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append((name, ok, detail))
+    print(("PASS " if ok else "FAIL ") + name + (("  |  " + str(detail)) if detail else ""))
+
+
+def b64url(data):
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+# ---------- المستندات المزيّفة (Firestore) ----------
+DOCS = {
+    "cohorts/c1": {"cohortId": {"stringValue": "c1"}, "title": {"stringValue": "الثالث الثانوي"},
+                   "creatorUid": {"stringValue": SUPERVISOR}},
+    "cohorts/c1/members/" + SUPERVISOR: {"userId": {"stringValue": SUPERVISOR},
+                                         "role": {"stringValue": "SUPERVISOR"}},
+    "cohorts/c1/members/" + STUDENT: {"userId": {"stringValue": STUDENT},
+                                      "role": {"stringValue": "STUDENT"}},
+    "cohorts/c1/requests/" + STUDENT: {"userId": {"stringValue": STUDENT},
+                                       "displayName": {"stringValue": "أحمد محمود"},
+                                       "status": {"stringValue": "PENDING"}},
+    "push_tokens/tok-sup": {"token": {"stringValue": "tok-sup"}, "uid": {"stringValue": SUPERVISOR},
+                            "platform": {"stringValue": "android"}},
+    "push_tokens/tok-stu": {"token": {"stringValue": "tok-stu"}, "uid": {"stringValue": STUDENT},
+                            "platform": {"stringValue": "android"}},
+    "push_tokens/tok-dead": {"token": {"stringValue": "tok-dead"}, "uid": {"stringValue": STUDENT},
+                             "platform": {"stringValue": "android"}},
+    "push_tokens/tok-other": {"token": {"stringValue": "tok-other"}, "uid": {"stringValue": OTHER},
+                              "platform": {"stringValue": "android"}},
+}
+SENT = []          # رسايل FCM الواصلة
+OAUTH_HITS = []    # (assertion ok?, scopes)
+
+
+def field_text(fields, name):
+    value = (fields or {}).get(name) or {}
+    return value.get("stringValue") or ""
+
+
+class GoogleStub(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    # ---------- OAuth ----------
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b""
+        if self.path.endswith("/token"):
+            form = urllib.parse.parse_qs(raw.decode())
+            assertion = (form.get("assertion") or [""])[0]
+            ok = verify_assertion(assertion)
+            scopes = decode_claims(assertion).get("scope", "")
+            OAUTH_HITS.append((ok, scopes))
+            if not ok:
+                return self._send(400, {"error": "invalid_grant"})
+            return self._send(200, {"access_token": "stub-access-token", "expires_in": 3600,
+                                    "token_type": "Bearer"})
+        if ":runQuery" in self.path:
+            body = json.loads(raw or b"{}")
+            parent = ""
+            if "/documents/" in self.path:
+                tail = self.path.split("/documents/", 1)[1]
+                parent = tail.split(":runQuery")[0].strip("/")
+            return self._send(200, run_query(body.get("structuredQuery") or {}, parent))
+        if "/messages:send" in self.path:
+            body = json.loads(raw or b"{}")
+            message = body.get("message") or {}
+            token = message.get("token") or ""
+            if token.startswith("tok-dead"):
+                return self._send(404, {"error": {
+                    "code": 404, "status": "NOT_FOUND",
+                    "details": [{"@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError",
+                                 "errorCode": "UNREGISTERED"}]}})
+            SENT.append({"token": token,
+                         "title": (message.get("notification") or {}).get("title"),
+                         "body": (message.get("notification") or {}).get("body"),
+                         "data": message.get("data") or {},
+                         "channel": ((message.get("android") or {}).get("notification") or {}).get("channel_id")})
+            return self._send(200, {"name": "projects/test/messages/1"})
+        return self._send(404, {"error": "not found"})
+
+    def do_GET(self):
+        if "/documents/" in self.path:
+            path = self.path.split("/documents/", 1)[1].strip("/")
+            if path in DOCS:
+                return self._send(200, {"name": "projects/p/databases/d/documents/" + path,
+                                        "fields": DOCS[path]})
+            return self._send(404, {"error": {"code": 404, "status": "NOT_FOUND"}})
+        return self._send(404, {"error": "not found"})
+
+    def do_DELETE(self):
+        if "/documents/" in self.path:
+            path = self.path.split("/documents/", 1)[1].strip("/")
+            if path in DOCS:
+                DOCS.pop(path)
+                return self._send(200, {})
+            return self._send(404, {"error": {"code": 404, "status": "NOT_FOUND"}})
+        return self._send(404, {"error": "not found"})
+
+    def _send(self, status, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def decode_claims(jwt):
+    parts = (jwt or "").split(".")
+    if len(parts) != 3:
+        return {}
+    try:
+        return json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
+    except Exception:
+        return {}
+
+
+def verify_assertion(jwt):
+    """بيتأكد من توقيع RS256 بمفتاح عام حقيقي — مش بيتقبل توكن ملفّق."""
+    parts = (jwt or "").split(".")
+    if len(parts) != 3:
+        return False
+    message = (parts[0] + "." + parts[1]).encode()
+    signature = base64.urlsafe_b64decode(parts[2] + "=" * (-len(parts[2]) % 4))
+    with open("/tmp/assertion-msg.bin", "wb") as handle:
+        handle.write(message)
+    with open("/tmp/assertion-sig.bin", "wb") as handle:
+        handle.write(signature)
+    proc = subprocess.run(
+        ["openssl", "dgst", "-sha256", "-verify", os.path.join(ROOT, "public.pem"),
+         "-signature", "/tmp/assertion-sig.bin", "/tmp/assertion-msg.bin"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return proc.returncode == 0
+
+
+def run_query(query, parent):
+    from_ = (query.get("from") or [{}])[0]
+    collection = from_.get("collectionId") or ""
+    descendants = bool(from_.get("allDescendants"))
+    field_filter = query.get("where", {}).get("fieldFilter") or {}
+    field = (field_filter.get("field") or {}).get("fieldPath") or ""
+    value = (field_filter.get("value") or {}).get("stringValue") or ""
+    found = []
+    for path, fields in DOCS.items():
+        bits = path.split("/")
+        if parent:
+            if not path.startswith(parent + "/"):
+                continue
+            rest = path[len(parent) + 1:].split("/")
+            if len(rest) != 2 or rest[0] != collection:
+                continue
+        elif descendants:
+            if len(bits) < 2 or bits[-2] != collection:
+                continue
+        else:
+            if len(bits) != 2 or bits[0] != collection:
+                continue
+        if field and field_text(fields, field) != value:
+            continue
+        found.append({"document": {"name": "projects/p/databases/d/documents/" + path, "fields": fields}})
+    return found
+
+
+# ---------- أدوات الاختبار ----------
+def make_id_token(uid, exp_delta=3600):
+    now = int(time.time())
+    header = {"alg": "RS256", "kid": "test-kid", "typ": "JWT"}
+    payload = {"iss": "https://securetoken.google.com/" + PROJECT, "aud": PROJECT, "sub": uid,
+               "user_id": uid, "iat": now - 10, "exp": now + exp_delta}
+    head = b64url(json.dumps(header).encode())
+    body = b64url(json.dumps(payload).encode())
+    with open("/tmp/id-msg.txt", "wb") as handle:
+        handle.write((head + "." + body).encode())
+    subprocess.run(["openssl", "dgst", "-sha256", "-sign", os.path.join(ROOT, "key.pem"),
+                    "-out", "/tmp/id-sig.bin", "/tmp/id-msg.txt"], check=True)
+    with open("/tmp/id-sig.bin", "rb") as handle:
+        signature = handle.read()
+    return head + "." + body + "." + b64url(signature)
+
+
+def call(method, path, body=None, token=TOKEN, bearer=None):
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {}
+    if token:
+        headers["X-Token"] = token
+    if bearer:
+        headers["Authorization"] = "Bearer " + bearer
+    if data:
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+
+
+def jcall(method, path, body=None, **kwargs):
+    status, payload = call(method, path, body=body, **kwargs)
+    try:
+        return status, json.loads(payload.decode())
+    except Exception:
+        return status, {"_raw": payload[:300]}
+
+
+def write_config(**values):
+    config = {
+        "auth_mode": "both",
+        "firebase_project_id": PROJECT,
+        "firebase_project_number": PROJECT_NUMBER,
+        "firestore_database_id": DB_ID,
+        "membership_check": False,
+        "file_scope": "cohort",
+        "file_membership": True,
+        "notify_enabled": True,
+        "notify_watch": False,        # الاختبار بينادي /notify/watch بنفسه
+        "notify_poll_seconds": 3600,
+    }
+    config.update(values)
+    with open(os.path.join(ROOT, "config.json"), "w", encoding="utf-8") as handle:
+        json.dump(config, handle)
+    time.sleep(0.05)
+
+
+def start_server(env_extra):
+    env = dict(os.environ, RAFIQ_HOME=ROOT, PORT=str(PORT), PYTHONUNBUFFERED="1", **env_extra)
+    log = open(os.path.join(ROOT, "server.out"), "ab")
+    proc = subprocess.Popen([sys.executable, os.path.join(HERE, "server.py")], env=env,
+                            stdout=log, stderr=subprocess.STDOUT)
+    for _ in range(150):
+        try:
+            with urllib.request.urlopen(BASE + "/health", timeout=2) as response:
+                if response.status == 200:
+                    return proc
+        except Exception:
+            time.sleep(0.1)
+    raise SystemExit("السيرفر مش بيبدأ")
+
+
+def stop(proc):
+    proc.send_signal(signal.SIGTERM)
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+def main():
+    shutil.rmtree(ROOT, ignore_errors=True)
+    os.makedirs(os.path.join(ROOT, "data"))
+    with open(os.path.join(ROOT, "token"), "w") as handle:
+        handle.write(TOKEN + "\n")
+
+    # مفاتيح: واحد لـFirebase ID tokens (زي أي اختبار) وواحد للـservice account
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+                    "-keyout", os.path.join(ROOT, "key.pem"),
+                    "-out", os.path.join(ROOT, "cert.pem"),
+                    "-days", "2", "-subj", "/CN=securetoken.test"],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["openssl", "genrsa", "-out", os.path.join(ROOT, "sa.pem"), "2048"],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["openssl", "rsa", "-in", os.path.join(ROOT, "sa.pem"), "-pubout",
+                    "-out", os.path.join(ROOT, "public.pem")],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with open(os.path.join(ROOT, "cert.pem"), encoding="utf-8") as handle:
+        cert = handle.read()
+    with open(os.path.join(ROOT, "certs.json"), "w", encoding="utf-8") as handle:
+        json.dump({"test-kid": cert}, handle)
+    with open(os.path.join(ROOT, "sa.pem"), encoding="utf-8") as handle:
+        private_key = handle.read()
+    # PKCS#8 (زي ما جوجل بتنزّل) — نتأكد إن السيرفر بيفكّه
+    subprocess.run(["openssl", "pkcs8", "-topk8", "-nocrypt", "-in", os.path.join(ROOT, "sa.pem"),
+                    "-out", os.path.join(ROOT, "sa8.pem")],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with open(os.path.join(ROOT, "sa8.pem"), encoding="utf-8") as handle:
+        private_key8 = handle.read()
+    with open(os.path.join(ROOT, "fcm-service-account.json"), "w", encoding="utf-8") as handle:
+        json.dump({
+            "type": "service_account",
+            "project_id": PROJECT,
+            "private_key_id": "kid-1",
+            "private_key": private_key8,
+            "client_email": "notify@test-project.iam.gserviceaccount.com",
+            "token_uri": GOOG + "/token",
+        }, handle)
+
+    stub = http.server.ThreadingHTTPServer(("127.0.0.1", GOOG_PORT), GoogleStub)
+    threading.Thread(target=stub.serve_forever, daemon=True).start()
+
+    write_config()
+    env_extra = {
+        "RAFIQ_FIREBASE_CERTS_URL": "file://" + os.path.join(ROOT, "certs.json"),
+        "RAFIQ_FIRESTORE_BASE": GOOG,
+        "RAFIQ_OAUTH_BASE": GOOG,
+        "RAFIQ_FCM_BASE": GOOG,
+        "RAFIQ_FCM_KEY_FILE": os.path.join(ROOT, "fcm-service-account.json"),
+    }
+    proc = start_server(env_extra)
+    try:
+        sup_token = make_id_token(SUPERVISOR)
+        stu_token = make_id_token(STUDENT)
+        other_token = make_id_token(OTHER)
+
+        # ---------- 1) التظبيط ----------
+        status, body = jcall("GET", "/notify/status")
+        check("1) /notify/status: متظبط والمشروع من الملف",
+              status == 200 and body.get("configured") is True and body.get("project_id") == PROJECT,
+              (status, body.get("error")))
+        check("2) مش بيسرّب المفتاح نفسه",
+              "private_key" not in json.dumps(body), "ok")
+
+        # ---------- 2) التوقيع ----------
+        status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1"},
+                             token=None, bearer=stu_token)
+        check("3) join_request من طالب عنده طلب PENDING = 200",
+              status == 200 and body.get("ok") is True, (status, body.get("error")))
+        check("4) جوجل قبلت توقيع الـJWT (RS256 بـPython القياسي)",
+              bool(OAUTH_HITS) and all(hit[0] for hit in OAUTH_HITS), OAUTH_HITS[:2])
+        check("5) السكوبس فيها messaging وdatastore",
+              any("firebase.messaging" in hit[1] and "datastore" in hit[1] for hit in OAUTH_HITS), OAUTH_HITS)
+        check("6) الإشعار راح للمشرف بس (توكنه)",
+              len(SENT) == 1 and SENT[0]["token"] == "tok-sup", [item["token"] for item in SENT])
+        check("7) نص الإشعار فيه اسم الطالب واسم الدفعة",
+              "أحمد محمود" in (SENT[0]["body"] or "") and "الثالث الثانوي" in (SENT[0]["body"] or ""),
+              SENT[0]["body"])
+        check("8) البيانات فيها route وbatchId وقناة الأندرويد الصح",
+              SENT[0]["data"].get("route") == "dofaati" and SENT[0]["data"].get("batchId") == "c1"
+              and SENT[0]["channel"] == "mutaalim_push_v1", SENT[0]["data"])
+
+        # ---------- 3) الصلاحيات ----------
+        status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1"},
+                             token=None, bearer=other_token)
+        check("9) join_request من حد مالوش طلب = 404", status == 404, (status, body.get("error")))
+
+        status, body = jcall("POST", "/notify",
+                             {"event": "join_approved", "cohort": "c1", "to_uid": STUDENT},
+                             token=None, bearer=stu_token)
+        check("10) الطالب مايقدرش يبعت «تم القبول» = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("POST", "/notify",
+                             {"event": "join_approved", "cohort": "c1", "to_uid": STUDENT},
+                             token=None, bearer=sup_token)
+        check("11) المشرف مايقدرش يبعت قبول والطلب لسه PENDING = 409",
+              status == 409 and body.get("status") == "PENDING", (status, body.get("error")))
+
+        DOCS["cohorts/c1/requests/" + STUDENT]["status"] = {"stringValue": "APPROVED"}
+        SENT.clear()
+        status, body = jcall("POST", "/notify",
+                             {"event": "join_approved", "cohort": "c1", "to_uid": STUDENT},
+                             token=None, bearer=sup_token)
+        check("12) بعد ما الطلب اتقبل فعلًا: 200 وراح للطالب",
+              status == 200 and body.get("sent") == 1
+              and [item["token"] for item in SENT] == ["tok-stu"], (status, body))
+        check("13) نص القبول مكتوب من السيرفر مش من التطبيق",
+              "تم قبولك" in (SENT[0]["title"] or ""), SENT[0]["title"])
+
+        # ---------- 4) الإشعار الحر ----------
+        status, body = jcall("POST", "/notify",
+                             {"to_uid": SUPERVISOR, "title": "سؤال", "body": "فيه سؤال"},
+                             token=None, bearer=stu_token)
+        check("14) الطالب مايقدرش يبعت إشعار حر للمشرف = 403", status == 403, (status, body.get("error")))
+
+        SENT.clear()
+        status, body = jcall("POST", "/notify",
+                             {"to_uid": STUDENT, "title": "تذكير", "body": "الحصة بكرة ٨"},
+                             token=None, bearer=sup_token)
+        check("15) المشرف يقدر يبعت لعضو في دفعته = 200",
+              status == 200 and body.get("sent") == 1, (status, body.get("error")))
+
+        status, body = jcall("POST", "/notify",
+                             {"to_uid": OTHER, "title": "تذكير", "body": "خارج الدفعة"},
+                             token=None, bearer=sup_token)
+        check("16) المشرف مايقدرش يبعت لحد بره دفعته = 403", status == 403, (status, body.get("error")))
+
+        status, body = jcall("POST", "/notify", {"to_uid": STUDENT, "title": "", "body": ""})
+        check("17) title/body فاضيين = 400", status == 400, (status, body.get("error")))
+
+        status, body = jcall("POST", "/notify", {"to_uid": STUDENT, "title": "t", "body": "b"}, token=None)
+        check("18) من غير أي توثيق = 401", status == 401, status)
+
+        # ---------- 5) التوكن الميت ----------
+        DOCS["push_tokens/tok-dead"] = {"token": {"stringValue": "tok-dead"},
+                                        "uid": {"stringValue": STUDENT}}
+        SENT.clear()
+        status, body = jcall("POST", "/notify",
+                             {"to_uid": STUDENT, "title": "تذكير", "body": "رسالة لتوكنين"},
+                             token=None, bearer=sup_token)
+        check("19) توكن ميت (UNREGISTERED) بيتشال من Firestore",
+              status == 200 and body.get("removed") == 1 and "push_tokens/tok-dead" not in DOCS,
+              (body.get("removed"), list(DOCS.keys())))
+        check("20) والتوكن الشغال التاني بيوصل عادي",
+              body.get("sent") == 1 and body.get("failed") == 1, body)
+
+        # ---------- 6) المراقب في الخلفية ----------
+        DOCS["cohorts/c1/requests/" + OTHER] = {"userId": {"stringValue": OTHER},
+                                                "displayName": {"stringValue": "سارة"},
+                                                "status": {"stringValue": "PENDING"}}
+        SENT.clear()
+        status, body = jcall("POST", "/notify/watch", {}, token=None, bearer=sup_token)
+        check("21) /notify/watch لقى الطلب الجديد وبعت للمشرف",
+              status == 200 and body.get("new_requests") == 1
+              and [item["token"] for item in SENT] == ["tok-sup"], (status, body))
+
+        SENT.clear()
+        status, body = jcall("POST", "/notify/watch", {}, token=None, bearer=sup_token)
+        check("22) الدورة التانية مش بتبعت تاني (مفيش تكرار)",
+              status == 200 and body.get("new_requests") == 0 and body.get("sent") == 0
+              and not SENT, body)
+
+        DOCS["cohorts/c1/requests/" + OTHER]["status"] = {"stringValue": "REJECTED"}
+        SENT.clear()
+        status, body = jcall("POST", "/notify/watch", {}, token=None, bearer=sup_token)
+        check("23) تغيّر الحالة لـREJECTED → إشعار للطالب",
+              status == 200 and body.get("decided") == 1
+              and [item["token"] for item in SENT] == ["tok-other"], (status, body))
+
+        SENT.clear()
+        status, body = jcall("POST", "/notify/watch", {}, token=None, bearer=sup_token)
+        check("24) بعد ما اتعالج ما بيرجعش تاني", body.get("decided") == 0 and not SENT, body)
+
+        # ---------- 7) الحدود ----------
+        status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
+        check("25) التوكن المشترك يقدر يستخدم /notify للاختبار", status == 200, (status, body.get("error")))
+
+        codes = []
+        for _ in range(35):
+            code, _body = jcall("POST", "/notify", {"to_uid": STUDENT, "title": "x", "body": "y"})
+            codes.append(code)
+        check("26) الحد ٣٠/دقيقة بيرجّع 429", 429 in codes, sorted(set(codes)))
+
+        status, body = jcall("GET", "/notify/status")
+        check("27) /notify/status بيسجّل آخر عمليات",
+              status == 200 and isinstance(body.get("recent"), list) and body.get("recent"), body.get("recent")[:1])
+    finally:
+        stop(proc)
+        stub.shutdown()
+
+    # ---------- 8) من غير مفتاح ----------
+    os.remove(os.path.join(ROOT, "fcm-service-account.json"))
+    proc = start_server(env_extra)
+    try:
+        status, body = jcall("GET", "/notify/status")
+        check("28) من غير مفتاح: configured=false", status == 200 and body.get("configured") is False, body)
+        status, body = jcall("POST", "/notify", {"to_uid": STUDENT, "title": "t", "body": "b"})
+        check("29) ومن غير مفتاح /notify = 503 برسالة واضحة",
+              status == 503 and "fcm-service-account" in (body.get("error") or ""), (status, body.get("error")))
+        status, body = jcall("POST", "/notify/watch", {})
+        check("30) والمراقب كمان 503", status == 503, (status, body.get("error")))
+    finally:
+        stop(proc)
+
+    passed = sum(1 for _n, ok, _d in results if ok)
+    total = len(results)
+    print("\n%d/%d" % (passed, total))
+    return 0 if passed == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -35,6 +35,7 @@
 | `POST /call/start` · `/call/signal` · `GET /call/poll` · `/call/incoming` · `/call/ice` | المكالمات | تطبيق |
 | `POST /link/code` · `PUT /schedule` | ربط تليجرام + رفع الجدول | تطبيق |
 | `PUT /study` · `POST /study/session` | واجبات + امتحانات + ساعات | تطبيق |
+| `POST /notify` · `POST /notify/watch` · `GET /notify/status` | إشعارات FCM | تطبيق (أو المشترك) |
 | `POST /link/claim` · `GET /link/lookup` · `GET /schedule?uid=` · `GET /study?uid=` | البوت بس | `X-Internal` |
 
 ---
@@ -297,7 +298,106 @@ GET  /schedule     ?uid=                    → {ok, sessions, updated_at}
 
 ---
 
-## ٨) /health
+## ٨) الإشعارات (FCM) — السيرفر هو اللي بيبعت
+
+**التطبيق مش محتاج أي تعديل.** هو بيسجّل توكن الجهاز في `push_tokens/{token}` (`MutaalimPush.kt`) ويعرض الإشعار بنفسه (قناة `mutaalim_push_v1`)، والسيرفر بس بيقرا التوكنات ويبعت. مفيش Cloud Functions ومفيش خدمة مدفوعة.
+
+### ٨.١) إزاي السيرفر بيلاحظ الطلبات
+
+- **Firestore Listen (watch) مش متاح في REST** — الـListen عبارة عن gRPC stream bidirectional، والـREST API بيقول حرفيًا إنه مش متاح. فمفيش watch في Python القياسي.
+- **البديل اللي شغال:** ثريد في الخلفية كل `notify_poll_seconds` (افتراضي **٦٠ ثانية**):
+  1. استعلام واحد collection-group: `requests` where `status == PENDING` → كل طلب جديد (لسه ما اتبعتش عنه) → **إشعار لمشرفي الدفعة**.
+  2. لكل طلب شفناه ولسه `PENDING`: قراءة واحدة للمستند (`admin_get`) → لو الحالة بقت `APPROVED`/`REJECTED` → **إشعار لصاحب الطلب**، وبنسجّله عشان ما يتكررش أبدًا.
+- **التكلفة:** دورة واحدة ≈ قراية للطلبات المعلقة (غالبًا ٠–٥) + قراية لكل طلب معلق. يعني **~١٤٤٠ قراية/يوم في السكون** — أقل من ٣٪ من الحد المجاني اليومي (٥٠ ألف). مفيش فهرسة مركّبة مطلوبة (فلتر واحد بس).
+- **مفيش تكرار:** حالة كل طلب متسجلة في `notify_state` (SQLite) — إشعار واحد للانضمام وإشعار واحد للقرار، خلاص.
+
+### ٨.٢) `POST /notify` (يدوي/للاختبار)
+
+```
+POST /notify
+Authorization: Bearer <session | Firebase ID token>     // أو X-Token المشترك للاختبار
+```
+
+**أ) حدث جاهز** — النص بيتكتب في السيرفر، فمستحيل حد يزوّر «تم القبول»:
+```json
+{"event": "join_request", "cohort": "<cohortId>"}
+{"event": "join_approved", "cohort": "<cohortId>", "to_uid": "<uid>"}
+{"event": "join_rejected", "cohort": "<cohortId>", "to_uid": "<uid>"}
+```
+
+| الحدث | مين يبعته | بيتحقق من إيه | بيروح لمين |
+|---|---|---|---|
+| `join_request` | صاحب الطلب نفسه | لازم عنده `cohorts/<id>/requests/<uid>` بحالة **PENDING** | `creatorUid` + الأعضاء `role=SUPERVISOR` |
+| `join_approved` | مشرف الدفعة | لازم يكون مشرف + حالة الطلب في Firestore **APPROVED** | صاحب الطلب |
+| `join_rejected` | مشرف الدفعة | لازم يكون مشرف + الحالة **REJECTED** | صاحب الطلب |
+
+**ب) إشعار حر:**
+```json
+{"to_uid": "<uid>"}                       // أو "to_uids": ["<uid>", ...] — أقصى ٥٠
+{"title": "تذكير", "body": "الحصة بكرة ٨", "data": {"route": "dofaati", "batchId": "c1"}}
+```
+- مسموح **بس** لمشرف → عضو في دفعة بيشرف عليها، أو لحد يبعت لنفسه. غير كده **403**.
+- `title` ≤ ١٠٠ حرف، `body` ≤ ٢٠٠، `data` أقصاها ١٠ مفاتيح وقيم نصية ≤ ٢٠٠ حرف.
+
+**الرد (في الحالتين):**
+```json
+{"ok": true, "event": "join_request", "recipients": 1, "tokens": 2,
+ "sent": 2, "failed": 0, "removed": 0, "errors": []}
+```
+
+### ٨.٣) `POST /notify/watch`
+بينفّذ **دورة مراقبة واحدة فورًا** وبيرجّع نفس أرقام الدورة: `{ok, new_requests, decided, sent, failed, removed, skipped}`. للتشخيص وللاختبار — مش محتاج تناديه في الإنتاج.
+
+### ٨.٤) `GET /notify/status`
+```json
+{"ok": true, "configured": true, "key_file": "~/rafiq-server/fcm-service-account.json",
+ "project_id": "gen-lang-client-0819404609", "client_email": "...@...iam.gserviceaccount.com",
+ "enabled": true, "watch": true, "poll_seconds": 60,
+ "stats": {"last_run": 1798012114, "runs": 12, "sent": 3, "last_error": ""},
+ "watching": 2, "recent": [{"ts": 1798012114, "sender": "watch", "event": "join_request", "recipient": "uid", "sent": 1, "failed": 0, "removed": 0}]}
+```
+مابيسرّبش المفتاح ولا الـ`private_key` — بس اسم الملف والإيميل والمشروع.
+
+### ٨.٥) اللي لازم يكون على السيرفر
+
+1. **`~/rafiq-server/fcm-service-account.json`** (صلاحية `600`) — من Firebase Console → Project Settings → Service accounts → Generate new private key. **مش في git ولا في أي رد.** السيرفر بيفكّ مفتاح PKCS#8 وبيوقّع بنفسه (`pow()` — مفيش pip).
+2. التوكنات بتتقرا من `push_tokens/{token}` (اللي التطبيق بيكتبها).
+
+### ٨.٦) تنضيف التوكنات الميتة
+لو FCM رجّع `UNREGISTERED` أو `INVALID_ARGUMENT` أو `SENDER_ID_MISMATCH` → **مستند `push_tokens/{token}` بيتحذف فورًا**، وباقي التوكنات بتكمّل في نفس الطلب (`removed` في الرد).
+
+### ٨.٧) شكل الإشعار الواصل للتليفون
+```json
+{"title": "طلب انضمام جديد", "body": "أحمد محمود عايز ينضم لدفعة الثالث الثانوي",
+ "data": {"type": "join_request", "route": "dofaati", "batchId": "c1", "requesterUid": "uid"}}
+```
+- `route` و`batchId` هما اللي التطبيق بيحوّلهم لفتح الشاشة الصح (`MutaalimPush.show`).
+- القناة `mutaalim_push_v1` و`android.priority = HIGH`.
+
+### ٨.٨) الأخطاء
+
+| الحالة | الكود |
+|---|---|
+| مش متوّثق | **401** |
+| مش مسموح (مش مشرف / مش في الدفعة) | **403** |
+| الطلب مش موجود / event غلط / `cohort` ناقص | **404** / **400** |
+| حالة الطلب في Firestore مش مطابقة للحدث | **409** (وفيه `status` الحالي) |
+| زيادة الحد (٣٠/دقيقة لكل مرسل، ١٠/دقيقة للمراقب) | **429** |
+| السيرفر مش متظبط (مفيش مفتاح) | **503** |
+
+### ٨.٩) إعدادات
+
+| المفتاح | الافتراضي | معناه |
+|---|---|---|
+| `notify_enabled` | `true` | الإرسال متاح |
+| `notify_watch` | `true` | المراقب في الخلفية شغال |
+| `notify_poll_seconds` | `60` | كل قد إيه يبص (أقل حاجة ١٥) |
+| `notify_max_per_poll` | `50` | أقصى إشعارات في الدورة |
+| `notify_daily_cap` | `2000` | حد يومي للسيرفر |
+
+---
+
+## ٩) /health
 
 ```
 GET /health   (من غير أي توثيق)
@@ -320,7 +420,7 @@ GET /health   (من غير أي توثيق)
 
 ---
 
-## ٩) الحدود
+## ١٠) الحدود
 
 | الحاجة | الحد |
 |---|---|
@@ -342,7 +442,7 @@ GET /health   (من غير أي توثيق)
 
 ---
 
-## ١٠) الاختبارات (على السيرفر نفسه)
+## ١١) الاختبارات (على السيرفر نفسه)
 
 | الملف | بيغطي | النتيجة |
 |---|---|---|
@@ -357,5 +457,6 @@ GET /health   (من غير أي توثيق)
 | `test_upload.py` | رفع ١٥٠ ميجا + sha256 + حالات الفشل | ١٢/١٢ |
 | `test_calls_load.py` | حمل على /call/* (٨ متصلين) | ٨/٨ |
 | `test_isolation.py` | جلسات + عزل كل دفعة + روابط موقّعة + ٤٢ فحص | ٤٢/٤٢ |
+| `test_notify.py` | توقيع OAuth + FCM + الصلاحيات + تنضيف التوكنات + المراقب | ٣٠/٣٠ |
 
-**الإجمالي: ٣١١ فحص، كلهم خضر.**
+**الإجمالي: ٣٤١ فحص، كلهم خضر.**

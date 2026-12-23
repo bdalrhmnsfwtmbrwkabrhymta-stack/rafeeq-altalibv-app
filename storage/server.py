@@ -42,6 +42,9 @@
     POST   /link/code       {sender} → {ok,code,deep_link,expires_in}  (من التطبيق، موثّق)
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
     GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    POST   /notify          {event,cohort,...} أو {to_uid,title,body}  → إشعار FCM (يدوي/اختبار)
+    POST   /notify/watch    دورة مراقبة واحدة فورًا → {new_requests,decided,sent,...}
+    GET    /notify/status   متظبط؟ شغال؟ آخر إيه؟ (مش بيسرّب المفتاح)
     PUT    /schedule        {sender,sessions:[...]} → {ok,count}      (من التطبيق، موثّق)
     GET    /schedule        ?uid= → {ok,sessions,updated_at}          (داخلي)
     GET    /msgs بيرجّع كمان: attachments[], reactions[], reply_preview, forwarded_preview
@@ -63,6 +66,12 @@
         users/<uid>/…                 → صاحب التوكن بس
         أي مسار تاني                  → التوكن المشترك بس (السيرفر)
         X-Token المشترك بيفضل على كل المسارات — للتجربة والـCI (فترة انتقالية)
+
+الإشعارات (FCM HTTP v1):
+    ثريد في الخلفية كل notify_poll_seconds بيبص على طلبات الانضمام PENDING:
+    طلب جديد → إشعار لمشرفي الدفعة، وتغيّر الحالة → إشعار لصاحب الطلب.
+    التوقيع بـservice account: ~/rafiq-server/fcm-service-account.json (مش في git).
+    التوكنات من push_tokens/{token} (التطبيق بيكتبها) — والميت بيتحذف لوحده.
 
 النسخ الاحتياطي والقياس:
     python3 server.py --backup      → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
@@ -114,6 +123,7 @@ MAX_ID_LEN = 64                          # room / sender
 MAX_SENDER_NAME = 80
 MAX_CLIENT_ID = 128
 MAX_JSON_BODY = 64 * 1024                # أقصى حجم لطلب JSON
+DRAIN_LIMIT = 2 * 1024 * 1024             # لو الاتصال اترفض، نقرا الـbody لغاية الحجم ده عشان الرد يوصل
 MAX_PAGE = 100                           # أقصى عدد رسايل في الرد
 DEFAULT_PAGE = 50
 RATE_COUNT = 50                          # ٥٠ رسالة
@@ -235,6 +245,11 @@ DEFAULT_CONFIG = {
     "signed_url_ttl": 600,               # عمر الرابط الموقّع (ثانية) — ١٠ دقايق
     "signed_url_max_ttl": 3600,          # أقصى عمر مسموح لطلب رابط
     "session_secret": "",                # لو فاضي بيتولّد في ~/rafiq-server/session.secret
+    "notify_enabled": True,              # إرسال الإشعارات متاح (محتاج fcm-service-account.json)
+    "notify_watch": True,                # متابعة طلبات الانضمام من السيرفر لوحده
+    "notify_poll_seconds": 60,           # كل قد إيه السيرفر يبص على الطلبات
+    "notify_max_per_poll": 50,           # أقصى إشعارات في الدورة الواحدة (حماية من الطوفان)
+    "notify_daily_cap": 2000,            # أقصى إشعار في اليوم للسيرفر كله
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
     "turn_url": "",                      # مثال: turn:relay.metered.ca:80
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
@@ -682,6 +697,520 @@ def file_access(caller, relative):
             return True, ""
         return False, "المسار ده مش بتاعك"
     return False, "المسار ده للسيرفر بس (التوكن المشترك)"
+
+
+# ---------------- إشعارات FCM (HTTP v1) من غير أي مكتبة خارجية ----------------
+FCM_KEY_FILE = os.environ.get("RAFIQ_FCM_KEY_FILE") or os.path.join(BASE_DIR, "fcm-service-account.json")
+OAUTH_BASE = os.environ.get("RAFIQ_OAUTH_BASE") or "https://oauth2.googleapis.com"
+FCM_BASE = os.environ.get("RAFIQ_FCM_BASE") or "https://fcm.googleapis.com"
+SCOPE_MESSAGING = "https://www.googleapis.com/auth/firebase.messaging"
+SCOPE_DATASTORE = "https://www.googleapis.com/auth/datastore"
+NOTIFY_SCOPES = (SCOPE_MESSAGING, SCOPE_DATASTORE)
+_FCM_KEY = {"mtime": None, "data": None}
+_SA_TOKEN = {}
+_SA_LOCK = threading.Lock()
+
+
+def fcm_key():
+    """service account بتاع Firebase (JSON) — من اللابتوب بس، مش في git ولا في أي رد."""
+    try:
+        mtime = os.path.getmtime(FCM_KEY_FILE)
+    except OSError:
+        return None
+    if _FCM_KEY["data"] is not None and _FCM_KEY["mtime"] == mtime:
+        return _FCM_KEY["data"]
+    try:
+        with open(FCM_KEY_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("ملف service account مش مقروء: %s", error)
+        return None
+    if not isinstance(data, dict) or not data.get("private_key") or not data.get("client_email"):
+        LOG.warning("ملف service account ناقص (private_key/client_email)")
+        return None
+    _FCM_KEY["data"] = data
+    _FCM_KEY["mtime"] = mtime
+    return data
+
+
+def fcm_ready():
+    """إرسال الإشعارات متاح؟ (مفتاح موجود + المفتاح في الإعدادات + المشروع معروف)"""
+    return bool(fcm_key()) and bool(current_config().get("notify_enabled", True))
+
+
+def _pem_der(pem):
+    body = "".join(line.strip() for line in pem.strip().splitlines() if "-----" not in line)
+    return base64.b64decode(body)
+
+
+def _der_int(data, offset):
+    tag, start, end = _der_tlv(data, offset)
+    if tag != 0x02:
+        raise ValueError("مش INTEGER")
+    return int.from_bytes(data[start:end], "big"), end
+
+
+def _rsa_private_der(der):
+    """(n, d) من RSAPrivateKey DER — بيفكّ PKCS#8 بردو."""
+    tag, start, _end = _der_tlv(der, 0)
+    if tag != 0x30:
+        raise ValueError("DER مش sequence")
+    offset = start
+    _version, offset = _der_int(der, offset)
+    tag2, _s2, end2 = _der_tlv(der, offset)
+    if tag2 == 0x30:  # PKCS#8: version, AlgorithmIdentifier, OCTET STRING { RSAPrivateKey }
+        offset = end2
+        tag3, start3, end3 = _der_tlv(der, offset)
+        if tag3 != 0x04:
+            raise ValueError("PKCS#8 مفيهوش OCTET STRING")
+        return _rsa_private_der(der[start3:end3])
+    # PKCS#1: version, n, e, d, p, q, dp, dq, qinv
+    modulus, offset = _der_int(der, offset)
+    _exponent, offset = _der_int(der, offset)
+    private, offset = _der_int(der, offset)
+    return modulus, private
+
+
+def rsa_sign_sha256(pem, message):
+    """توقيع RS256 (PKCS#1 v1.5) بـpow() — نفس أسلوب التحقق الموجود، من غير pip."""
+    modulus, private = _rsa_private_der(_pem_der(pem))
+    size = (modulus.bit_length() + 7) // 8
+    digest = hashlib.sha256(message).digest()
+    padding = size - 3 - len(SHA256_DIGEST_INFO) - len(digest)
+    if padding < 8:
+        raise ValueError("مفتاح صغير أوي")
+    block = b"\x00\x01" + b"\xff" * padding + b"\x00" + SHA256_DIGEST_INFO + digest
+    return pow(int.from_bytes(block, "big"), private, modulus).to_bytes(size, "big")
+
+
+def service_jwt(key, scopes, lifetime=3600):
+    """JWT للـOAuth2 (jwt-bearer grant) موقّع بمفتاح الـservice account."""
+    now = int(time.time())
+    header = {"alg": "RS256", "typ": "JWT"}
+    if key.get("private_key_id"):
+        header["kid"] = key["private_key_id"]
+    claims = {
+        "iss": key["client_email"],
+        "scope": " ".join(scopes),
+        "aud": key.get("token_uri") or (OAUTH_BASE + "/token"),
+        "iat": now,
+        "exp": now + lifetime,
+    }
+    message = (_b64url_encode(json.dumps(header).encode("utf-8")) + "."
+               + _b64url_encode(json.dumps(claims).encode("utf-8")))
+    signature = rsa_sign_sha256(key["private_key"], message.encode("ascii"))
+    return message + "." + _b64url_encode(signature)
+
+
+def service_access_token(scopes=NOTIFY_SCOPES):
+    """توكن OAuth2 للـservice account مع كاش — (token, خطأ)."""
+    cache_key = " ".join(scopes)
+    now = time.time()
+    with _SA_LOCK:
+        cached = _SA_TOKEN.get(cache_key)
+        if cached and cached[1] > now:
+            return cached[0], None
+    key = fcm_key()
+    if not key:
+        return None, "مفيش fcm-service-account.json على السيرفر"
+    try:
+        assertion = service_jwt(key, scopes)
+    except Exception as error:  # noqa: BLE001
+        return None, "مفتاح service account مش مقروء: %s" % error
+    body = urllib.parse.urlencode({
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": assertion,
+    }).encode()
+    request = urllib.request.Request(
+        OAUTH_BASE.rstrip("/") + "/token", data=body,
+        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "rafiq-server"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        detail = error.read()[:300].decode("utf-8", "replace")
+        return None, "جوجل رفضت توقيع المفتاح (%d): %s" % (error.code, detail)
+    except Exception as error:  # noqa: BLE001
+        return None, "مش قادر أوصل OAuth: %s" % error
+    token = payload.get("access_token")
+    if not token:
+        return None, "رد OAuth مفيهوش access_token"
+    try:
+        expires_in = int(payload.get("expires_in") or 3600)
+    except (TypeError, ValueError):
+        expires_in = 3600
+    with _SA_LOCK:
+        _SA_TOKEN[cache_key] = (token, now + max(60, expires_in - 120))
+    return token, None
+
+
+def admin_request(method, path, body=None, scopes=NOTIFY_SCOPES):
+    """طلب لـFirestore/FCM بصلاحية السيرفر (بتتجاوز القواعد). (status, json, خطأ)"""
+    token, error = service_access_token(scopes)
+    if error:
+        return 0, None, error
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {"Authorization": "Bearer " + token, "User-Agent": "rafiq-server"}
+    if data is not None:
+        headers["Content-Type"] = "application/json; charset=utf-8"
+    request = urllib.request.Request(path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            raw = response.read()
+            return response.status, (json.loads(raw) if raw else {}), None
+    except urllib.error.HTTPError as error:
+        raw = error.read()[:400]
+        try:
+            payload = json.loads(raw or b"{}")
+        except Exception:  # noqa: BLE001
+            payload = {"_raw": raw.decode("utf-8", "replace")}
+        return error.code, payload, None
+    except Exception as error:  # noqa: BLE001
+        return 0, None, str(error)
+
+
+def firestore_doc_path(path):
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return None
+    return "%s/v1/projects/%s/databases/%s/documents/%s" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""),
+        urllib.parse.quote(path, safe="/"))
+
+
+def admin_get(path):
+    """قراءة مستند بصلاحية السيرفر — (status, fields|None)."""
+    url = firestore_doc_path(path)
+    if not url:
+        return 0, None
+    status, payload, _error = admin_request("GET", url)
+    if status == 200 and isinstance(payload, dict):
+        return 200, payload.get("fields") or {}
+    return status, None
+
+
+def admin_delete(path):
+    url = firestore_doc_path(path)
+    if not url:
+        return 0
+    status, _payload, _error = admin_request("DELETE", url)
+    return status
+
+
+def admin_query(collection, field, value, all_descendants=False, parent=None):
+    """(status, [{"path":..., "fields":{...}}]) — استعلام واحد على حقل واحد."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    base = "%s/v1/projects/%s/databases/%s/documents" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    if parent:
+        url = base + "/" + urllib.parse.quote(parent.strip("/"), safe="/") + ":runQuery"
+    else:
+        url = base + ":runQuery"
+    query = {
+        "from": [{"collectionId": collection, "allDescendants": bool(all_descendants)}],
+        "where": {"fieldFilter": {
+            "field": {"fieldPath": field},
+            "op": "EQUAL",
+            "value": {"stringValue": value},
+        }},
+    }
+    status, payload, _error = admin_request("POST", url, {"structuredQuery": query})
+    if status != 200 or not isinstance(payload, list):
+        return status, []
+    documents = []
+    for item in payload:
+        document = (item or {}).get("document")
+        if isinstance(document, dict):
+            documents.append({"path": document.get("name", ""), "fields": document.get("fields") or {}})
+    return status, documents
+
+
+def fs_string(fields, name):
+    value = (fields or {}).get(name) or {}
+    if isinstance(value, dict):
+        return value.get("stringValue") or ""
+    return ""
+
+
+def fs_array(fields, name):
+    value = ((fields or {}).get(name) or {}).get("arrayValue") or {}
+    return [item.get("stringValue") for item in (value.get("values") or [])
+            if isinstance(item, dict) and item.get("stringValue")]
+
+
+def short_doc_id(path):
+    """المعرّف الأخير في مسار مستند Firestore."""
+    return (path or "").rstrip("/").rsplit("/", 1)[-1]
+
+
+def push_tokens_for(uid):
+    """(توكنات الأجهزة، خطأ) — من push_tokens/{token} اللي التطبيق بيكتبها."""
+    status, documents = admin_query("push_tokens", "uid", uid)
+    if status != 200:
+        return [], "قراءة التوكنات فشلت (%s)" % status
+    tokens = []
+    for document in documents:
+        token = fs_string(document["fields"], "token") or short_doc_id(document["path"])
+        if token and token not in tokens:
+            tokens.append(token)
+    return tokens, None
+
+
+def fcm_send(token, title, body, data):
+    """إرسال إشعار لجهاز واحد. (ok, error_code, خطأ)"""
+    config = current_config()
+    project = str((fcm_key() or {}).get("project_id") or config.get("firebase_project_id") or "").strip()
+    if not project:
+        return False, "NO_PROJECT", "مشروع Firebase مش معروف"
+    message = {
+        "message": {
+            "token": token,
+            "notification": {"title": title, "body": body},
+            "data": {str(k): str(v) for k, v in (data or {}).items()},
+            "android": {"priority": "HIGH", "notification": {"channel_id": "mutaalim_push_v1"}},
+        }
+    }
+    url = "%s/v1/projects/%s/messages:send" % (FCM_BASE.rstrip("/"), project)
+    status, payload, error = admin_request("POST", url, message, scopes=(SCOPE_MESSAGING,))
+    if error:
+        return False, "NETWORK", error
+    if status == 200:
+        return True, "", ""
+    details = payload if isinstance(payload, dict) else {}
+    error_info = (((details.get("error") or {}).get("details") or [{}])[0] or {}).get("errorCode") or ""
+    if not error_info:
+        error_info = str((details.get("error") or {}).get("status") or "")
+    return False, error_info or "HTTP_%d" % status, json.dumps(details, ensure_ascii=False)[:200]
+
+
+def notify_event_texts(event, cohort_title, name):
+    """نصوص الإشعارات — مكتوبة هنا، مش من التطبيق (عشان محدش يزوّر «تم القبول»)."""
+    if event == "join_request":
+        return ("طلب انضمام جديد", "%s عايز ينضم لدفعة %s" % (name, cohort_title),
+                {"type": event, "route": "dofaati"})
+    if event == "join_approved":
+        return ("تم قبولك في الدفعة", "أهلاً بيك في %s — تقدر تدخل الشات دلوقتي" % cohort_title,
+                {"type": event, "route": "dofaati"})
+    if event == "join_rejected":
+        return ("طلب الانضمام", "طلبك في %s ما اتقبلش" % cohort_title, {"type": event, "route": "dofaati"})
+    return ("متعلم", "عندك إشعار جديد", {"type": event})
+
+
+# ---------------- محرّك الإشعارات: مراقبة طلبات الانضمام ----------------
+_NOTIFY_LOCK = threading.RLock()
+_NOTIFY_STATS = {"last_run": None, "last_error": "", "last_index_hint": "", "runs": 0, "sent": 0}
+
+
+def clean_text(value, limit=120):
+    """نص آمن للإشعار: من غير أسطر ولا حروف تحكم ولا طول زيادة."""
+    text = "".join(char for char in str(value or "") if char.isprintable())
+    return text.strip()[:limit]
+
+
+def cohort_supervisors(cohort):
+    """(قايمة المشرفين, اسم الدفعة) — من creatorUid + الأعضاء role=SUPERVISOR."""
+    cache_key = "sup|" + cohort
+    cached = member_cache_get(cache_key)
+    if cached is not None:
+        return cached
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    uids = []
+    title = ""
+    status, fields = admin_get("cohorts/%s" % cohort)
+    if status == 200 and fields is not None:
+        creator = fs_string(fields, "creatorUid")
+        title = clean_text(fs_string(fields, "title"), 80)
+        if creator:
+            uids.append(creator)
+    status, documents = admin_query("members", "role", "SUPERVISOR", parent="cohorts/%s" % cohort)
+    if status == 200:
+        for document in documents:
+            uid = fs_string(document["fields"], "userId") or short_doc_id(document["path"])
+            if uid and uid not in uids:
+                uids.append(uid)
+    result = (uids, title or "الدفعة")
+    if status in (200, 404) or uids:
+        member_cache_put(cache_key, result, ttl)
+    return result
+
+
+def notify_uids(uids, title, body, data, sender="server", event=""):
+    """إرسال إشعار لمجموعة مستخدمين، مع تنضيف التوكنات الميتة. بيرجّع ملخص."""
+    summary = {"recipients": 0, "tokens": 0, "sent": 0, "failed": 0, "removed": 0, "errors": []}
+    title = clean_text(title, 100)
+    body = clean_text(body, 200)
+    seen = set()
+    for uid in uids:
+        uid = clean_text(uid, 128)
+        if not uid or uid in seen:
+            continue
+        seen.add(uid)
+        tokens, error = push_tokens_for(uid)
+        if error:
+            summary["errors"].append({"uid": uid, "error": error})
+            continue
+        summary["recipients"] += 1
+        for token in tokens:
+            summary["tokens"] += 1
+            ok, code, detail = fcm_send(token, title, body, data)
+            if ok:
+                summary["sent"] += 1
+                continue
+            summary["failed"] += 1
+            summary["errors"].append({"uid": uid, "code": code})
+            # التوكن الميت بيتشال فورًا عشان ما نحاولش تاني
+            if code in ("UNREGISTERED", "INVALID_ARGUMENT", "SENDER_ID_MISMATCH"):
+                if admin_delete("push_tokens/%s" % token) in (200, 204, 404):
+                    summary["removed"] += 1
+        conn = db()
+        conn.execute(
+            "INSERT INTO notify_log (ts, sender, event, recipient, tokens, sent, failed, removed)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            (int(time.time()), sender, event, uid, len(tokens), summary["sent"], summary["failed"],
+             summary["removed"]))
+    return summary
+
+
+def notify_state_row(path):
+    row = db().execute("SELECT * FROM notify_state WHERE path = ?", (path,)).fetchone()
+    return row
+
+
+def notify_state_save(path, cohort, requester, name, status, pending=0, final=0):
+    now = int(time.time())
+    conn = db()
+    existing = notify_state_row(path)
+    if existing is None:
+        conn.execute(
+            "INSERT INTO notify_state (path, cohort, requester, name, status, notified_pending,"
+            " notified_final, first_seen, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (path, cohort, requester, name, status, pending, final, now, now))
+    else:
+        conn.execute(
+            "UPDATE notify_state SET status = ?, name = ?, updated_at = ?,"
+            " notified_pending = MAX(notified_pending, ?), notified_final = MAX(notified_final, ?)"
+            " WHERE path = ?",
+            (status, name or existing["name"], now, pending, final, path))
+
+
+def short_fs_path(path):
+    """اسم المستند الكامل من Firestore → مسار نسبي (cohorts/x/requests/y)."""
+    text = path or ""
+    if "/documents/" in text:
+        text = text.split("/documents/", 1)[1]
+    return text.strip("/")
+
+
+def request_parts(path):
+    """cohorts/<id>/requests/<uid> → (id, uid) — وإلا ("", "")."""
+    bits = [part for part in short_fs_path(path).split("/") if part]
+    if len(bits) >= 4 and bits[-4] == "cohorts" and bits[-2] == "requests":
+        return bits[-3], bits[-1]
+    return "", ""
+
+
+def notify_watch_once():
+    """دورة واحدة: طلب جديد → إشعار للمشرفين، وتغيّر الحالة → إشعار للطالب."""
+    if not fcm_ready():
+        return {"ok": False, "error": "الإشعارات مش متظبطة (مفيش fcm-service-account.json)"}
+    config = current_config()
+    max_per_poll = int(config.get("notify_max_per_poll") or 50)
+    total = {"new_requests": 0, "decided": 0, "sent": 0, "failed": 0, "removed": 0, "skipped": 0}
+    budget = max_per_poll
+    status, documents = admin_query("requests", "status", "PENDING", all_descendants=True)
+    if status != 200:
+        message = "قراءة الطلبات فشلت (%s)" % status
+        _NOTIFY_STATS["last_error"] = message
+        return {"ok": False, "error": message}
+    for document in documents:
+        cohort, requester = request_parts(document["path"])
+        if not cohort or not requester:
+            continue
+        relative = "cohorts/%s/requests/%s" % (cohort, requester)
+        name = clean_text(fs_string(document["fields"], "displayName"), 60) or "طالب"
+        row = notify_state_row(relative)
+        if row is not None and row["notified_pending"]:
+            continue
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        supervisors, cohort_title = cohort_supervisors(cohort)
+        if not supervisors:
+            notify_state_save(relative, cohort, requester, name, "PENDING")
+            continue
+        title, body, data = notify_event_texts("join_request", cohort_title, name)
+        data = dict(data, batchId=cohort, requesterUid=requester)
+        result = notify_uids(supervisors, title, body, data, sender="watch", event="join_request")
+        total["new_requests"] += 1
+        total["sent"] += result["sent"]
+        total["failed"] += result["failed"]
+        total["removed"] += result["removed"]
+        budget -= max(1, result["sent"])
+        notify_state_save(relative, cohort, requester, name, "PENDING", pending=1)
+    # الطلبات اللي شفناها واتقررت بعد كده
+    rows = db().execute(
+        "SELECT * FROM notify_state WHERE notified_final = 0 AND notified_pending = 1"
+        " ORDER BY updated_at LIMIT 200").fetchall()
+    for row in rows:
+        status, fields = admin_get(short_fs_path(row["path"]))
+        if status == 404:
+            notify_state_save(row["path"], row["cohort"], row["requester"], row["name"], "GONE", final=1)
+            continue
+        if status != 200 or fields is None:
+            continue
+        current = fs_string(fields, "status").upper()
+        if current == "PENDING":
+            continue
+        if current not in ("APPROVED", "REJECTED"):
+            continue
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        _supervisors, cohort_title = cohort_supervisors(row["cohort"])
+        event = "join_approved" if current == "APPROVED" else "join_rejected"
+        title, body, data = notify_event_texts(event, cohort_title, row["name"] or "طالب")
+        data = dict(data, batchId=row["cohort"])
+        result = notify_uids([row["requester"]], title, body, data, sender="watch", event=event)
+        total["decided"] += 1
+        total["sent"] += result["sent"]
+        total["failed"] += result["failed"]
+        total["removed"] += result["removed"]
+        budget -= 1
+        notify_state_save(row["path"], row["cohort"], row["requester"], row["name"], current, final=1)
+    _NOTIFY_STATS["last_run"] = int(time.time())
+    _NOTIFY_STATS["runs"] += 1
+    _NOTIFY_STATS["sent"] += total["sent"]
+    _NOTIFY_STATS["last_error"] = ""
+    if total["sent"] or total["decided"] or total["new_requests"]:
+        LOG.info("إشعارات: %s", total)
+    return dict(total, ok=True)
+
+
+def notify_watcher_loop():
+    """ثريد في الخلفية: بيبص على الطلبات كل notify_poll_seconds."""
+    while True:
+        interval = 60
+        try:
+            interval = max(15, int(current_config().get("notify_poll_seconds") or 60))
+            if fcm_ready() and current_config().get("notify_watch", True):
+                with _NOTIFY_LOCK:
+                    notify_watch_once()
+        except Exception as error:  # noqa: BLE001
+            _NOTIFY_STATS["last_error"] = str(error)
+            LOG.warning("دورة إشعارات فشلت: %s", error)
+        time.sleep(interval)
+
+
+def start_notify_watcher():
+    thread = threading.Thread(target=notify_watcher_loop, name="notify-watcher", daemon=True)
+    thread.start()
+    return thread
 
 
 # ---------------- الربط بتليجرام وجدول المذاكرة ----------------
@@ -1187,6 +1716,34 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_study_sessions_uid ON study_sessions (uid, started_at)",
+    """
+    CREATE TABLE IF NOT EXISTS notify_state (
+        path             TEXT PRIMARY KEY,
+        cohort           TEXT NOT NULL DEFAULT '',
+        requester        TEXT NOT NULL DEFAULT '',
+        name             TEXT NOT NULL DEFAULT '',
+        status           TEXT NOT NULL DEFAULT '',
+        notified_pending INTEGER NOT NULL DEFAULT 0,
+        notified_final   INTEGER NOT NULL DEFAULT 0,
+        first_seen       INTEGER NOT NULL DEFAULT 0,
+        updated_at       INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_notify_state_status ON notify_state(status, notified_final)",
+    """
+    CREATE TABLE IF NOT EXISTS notify_log (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts         INTEGER NOT NULL,
+        sender     TEXT NOT NULL DEFAULT '',
+        event      TEXT NOT NULL DEFAULT '',
+        recipient  TEXT NOT NULL DEFAULT '',
+        tokens     INTEGER NOT NULL DEFAULT 0,
+        sent       INTEGER NOT NULL DEFAULT 0,
+        failed     INTEGER NOT NULL DEFAULT 0,
+        removed    INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_notify_log_ts ON notify_log(ts)",
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -1464,6 +2021,7 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info("%s - %s", self.address_string(), fmt % args)
 
     def _split(self):
+        self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
         parsed = urllib.parse.urlsplit(self.path)
         return parsed.path, urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
 
@@ -1547,6 +2105,19 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _reject(self, status, message, extra=None, headers=None):
+        # لو فيه body صغير لسه ما اتقراش، نقراه ونتجاهله: العميل يستلم الرد بدل ما ياخد EPIPE
+        # (الأجسام الكبيرة بنقفل عليها عشان ما نبلعش ٥٠٠ ميجا عشان نرفض)
+        try:
+            pending = int(self.headers.get("Content-Length", "") or 0)
+        except (TypeError, ValueError):
+            pending = 0
+        if 0 < pending <= DRAIN_LIMIT and not getattr(self, "_body_read", False):
+            try:
+                self.connection.settimeout(10)
+                self.rfile.read(pending)
+                self._body_read = True
+            except Exception:  # noqa: BLE001
+                pass
         # بنقفل الاتصال: ممكن يكون فيه body لسه ما اتقراش، والقفل بيمنع تلوّث الطلب اللي بعده
         self.close_connection = True
         payload = {"ok": False, "error": message}
@@ -1565,6 +2136,7 @@ class Handler(BaseHTTPRequestHandler):
         if length > MAX_JSON_BODY:
             return None, "الطلب أكبر من 64 كيلو"
         raw = self.rfile.read(length)
+        self._body_read = True
         if len(raw) != length:
             return None, "الطلب ناقص"
         try:
@@ -1688,6 +2260,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/call/ice":
             human_json(self, {"ok": True, "ice_servers": ice_servers(self.uid)})
+            return
+        if path == "/notify/status":
+            self.handle_notify_status(query)
             return
         if path.startswith("/f/"):
             self.handle_download(path[3:])
@@ -1919,6 +2494,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/f/sign":
             self.handle_file_sign(query)
             return
+        if path == "/notify":
+            self.handle_notify(query)
+            return
+        if path == "/notify/watch":
+            self.handle_notify_watch(query)
+            return
         if path == "/msg":
             self.handle_msg(query)
             return
@@ -2031,6 +2612,178 @@ class Handler(BaseHTTPRequestHandler):
             "path": relative,
             "expires_in": ttl,
             "expires_at": expires,
+        })
+
+    def handle_notify(self, query):
+        """POST /notify — إشعار يدوي/للاختبار (المسار الأساسي هو المراقب في الخلفية)."""
+        if not fcm_ready():
+            self._reject(503, "الإشعارات مش متظبطة على السيرفر (مفيش fcm-service-account.json)")
+            return
+        allowed, wait = rate_check("notify:" + (self.uid or "shared"), 30, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        with _NOTIFY_LOCK:
+            event = clean_text(data.get("event"), 40).lower()
+            if event:
+                self._notify_event(event, data)
+            else:
+                self._notify_free(data)
+
+    def _notify_event(self, event, data):
+        """حدث جاهز: السيرفر بيتحقق من الصلاحية والنص بيتكتب هنا (مش من التطبيق)."""
+        if event not in ("join_request", "join_approved", "join_rejected"):
+            self._reject(400, "event مش معروف — استخدم join_request أو join_approved أو join_rejected")
+            return
+        cohort = clean_text(data.get("cohort"), 64)
+        if not cohort or not ID_RE.match(cohort):
+            self._reject(400, "cohort مطلوب (معرّف الدفعة)")
+            return
+        shared = self.uid is None
+        fields = None
+        supervisors, cohort_title = cohort_supervisors(cohort)
+        if event == "join_request":
+            requester = self.uid or clean_text(data.get("to_uid"), 128)
+            if not requester:
+                self._reject(400, "مش عارف مين صاحب الطلب")
+                return
+            if not shared:
+                status, fields = admin_get("cohorts/%s/requests/%s" % (cohort, requester))
+                if status != 200 or fields is None:
+                    self._reject(404, "مفيش طلب انضمام بالمعرّف ده في الدفعة")
+                    return
+                if fs_string(fields, "status").upper() != "PENDING":
+                    self._reject(409, "الطلب مش PENDING — مفيش داعي لإشعار انضمام")
+                    return
+            name = clean_text((fields or {}).get("displayName") if not shared else data.get("name"), 60) or "طالب"
+            title, body, extra = notify_event_texts(event, cohort_title, name)
+            result = notify_uids(supervisors, title, body, dict(extra, batchId=cohort, requesterUid=requester),
+                                 sender=self.uid or "shared", event=event)
+            human_json(self, dict(result, ok=True, event=event, cohort=cohort))
+            return
+        target = clean_text(data.get("to_uid"), 128)
+        if not target:
+            self._reject(400, "to_uid مطلوب")
+            return
+        if not shared and self.uid not in supervisors:
+            self._reject(403, "مشرف الدفعة بس اللي يبعت قرار الانضمام")
+            return
+        status, fields = admin_get("cohorts/%s/requests/%s" % (cohort, target))
+        if status != 200 or fields is None:
+            self._reject(404, "مفيش طلب انضمام للطالب ده في الدفعة")
+            return
+        current = fs_string(fields, "status").upper()
+        expected = "APPROVED" if event == "join_approved" else "REJECTED"
+        if current != expected:
+            self._reject(409, "حالة الطلب في Firestore %s مش %s" % (current or "؟", expected),
+                         extra={"status": current})
+            return
+        name = clean_text(fs_string(fields, "displayName"), 60) or "طالب"
+        title, body, extra = notify_event_texts(event, cohort_title, name)
+        result = notify_uids([target], title, body, dict(extra, batchId=cohort),
+                             sender=self.uid or "shared", event=event)
+        human_json(self, dict(result, ok=True, event=event, cohort=cohort))
+
+    def _notify_free(self, data):
+        """إشعار حر: مشرف → عضو في دفعة بيشرف عليها، أو لنفسه بس."""
+        targets = data.get("to_uids")
+        if isinstance(targets, str):
+            targets = [targets]
+        if not isinstance(targets, list) or not targets:
+            targets = [data.get("to_uid")]
+        targets = [clean_text(item, 128) for item in targets if clean_text(item, 128)]
+        if not targets:
+            self._reject(400, "to_uid أو to_uids مطلوب")
+            return
+        if len(targets) > 50:
+            self._reject(400, "أقصى ٥٠ مستلم في الطلب الواحد")
+            return
+        title = clean_text(data.get("title"), 100)
+        body = clean_text(data.get("body"), 200)
+        if not title or not body:
+            self._reject(400, "title و body مطلوبين")
+            return
+        payload = data.get("data") or {}
+        if not isinstance(payload, dict):
+            self._reject(400, "data لازم يكون object")
+            return
+        if len(payload) > 10:
+            self._reject(400, "data أقصاها ١٠ مفاتيح")
+            return
+        payload = {clean_text(key, 40): clean_text(value, 200) for key, value in payload.items()}
+        if self.uid is not None:
+            denied = [item for item in targets if not self._can_notify(self.uid, item)]
+            if denied:
+                self._reject(403, "مش مسموح تبعت إشعار لـ%d مستخدم" % len(denied),
+                             extra={"denied": denied[:5]})
+                return
+        result = notify_uids(targets, title, body, payload, sender=self.uid or "shared", event="manual")
+        human_json(self, dict(result, ok=True, event="manual"))
+
+    def _can_notify(self, sender, target):
+        """مشرف في دفعة فيها المستقبل، أو بيبعت لنفسه."""
+        if not sender or not target:
+            return False
+        if sender == target:
+            return True
+        cache_key = "supcohorts|" + sender
+        cohorts = member_cache_get(cache_key)
+        if cohorts is None:
+            cohorts = []
+            status, documents = admin_query("members", "userId", sender, all_descendants=True)
+            if status == 200:
+                for document in documents:
+                    bits = [part for part in document["path"].split("/") if part]
+                    if len(bits) >= 4 and bits[-4] == "cohorts" and fs_string(document["fields"], "role").upper() == "SUPERVISOR":
+                        cohorts.append(bits[-3])
+            status, documents = admin_query("cohorts", "creatorUid", sender)
+            if status == 200:
+                for document in documents:
+                    cohort_id = fs_string(document["fields"], "cohortId") or short_doc_id(document["path"])
+                    if cohort_id and cohort_id not in cohorts:
+                        cohorts.append(cohort_id)
+            member_cache_put(cache_key, cohorts, 60)
+        for cohort in cohorts:
+            status, fields = admin_get("cohorts/%s/members/%s" % (cohort, target))
+            if status == 200 and fields is not None:
+                return True
+        return False
+
+    def handle_notify_watch(self, query):
+        """POST /notify/watch — دورة مراقبة واحدة فورًا (للتشخيص والاختبار)."""
+        allowed, wait = rate_check("notifywatch:" + (self.uid or "shared"), 10, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        with _NOTIFY_LOCK:
+            result = notify_watch_once()
+        human_json(self, result, 200 if result.get("ok") else 503)
+
+    def handle_notify_status(self, query):
+        """GET /notify/status — متظبط؟ شغال؟ آخر إيه؟"""
+        key = fcm_key()
+        conn = db()
+        last = [dict(row) for row in conn.execute(
+            "SELECT ts, sender, event, recipient, sent, failed, removed FROM notify_log"
+            " ORDER BY id DESC LIMIT 5")]
+        watched = conn.execute(
+            "SELECT COUNT(*) FROM notify_state WHERE notified_final = 0").fetchone()[0]
+        human_json(self, {
+            "ok": True,
+            "configured": bool(key),
+            "key_file": FCM_KEY_FILE,
+            "project_id": (key or {}).get("project_id") or current_config().get("firebase_project_id"),
+            "client_email": (key or {}).get("client_email"),
+            "enabled": bool(current_config().get("notify_enabled", True)),
+            "watch": bool(current_config().get("notify_watch", True)),
+            "poll_seconds": current_config().get("notify_poll_seconds"),
+            "stats": dict(_NOTIFY_STATS),
+            "watching": watched,
+            "recent": last,
         })
 
     def handle_msg(self, query):
@@ -3139,6 +3892,7 @@ class Handler(BaseHTTPRequestHandler):
                     digest.update(chunk)
                     handle.write(chunk)
                     written += len(chunk)
+            self._body_read = True
             if written != length:
                 raise IOError("الرفع ناقص: %d من %d" % (written, length))
             os.replace(temp, target)
@@ -3207,6 +3961,7 @@ def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
     internal_secret()  # عشان الملف يتولّد مع بدء الخدمة (البوت بيقراه)
+    start_notify_watcher()  # مراقبة طلبات الانضمام + إشعارات FCM (بتشتغل لما المفتاح يكون موجود)
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     server.daemon_threads = True
     LOG.info("بدء السيرفر على %s:%d — التخزين %s — الشات %s", HOST, PORT, DATA_DIR, CHAT_DB)
