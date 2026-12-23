@@ -2231,7 +2231,15 @@ private fun CloudChatMessageBubble(
                     }
                 }
 
-                if (message.text.isNotBlank()) {
+                if (message.deleted) {
+                    Text(
+                        text = "الرسالة اتشالت",
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (isMe) Color.White.copy(alpha = 0.8f) else Color(0xFF64748B)
+                    )
+                } else if (message.text.isNotBlank()) {
                     Text(
                         text = message.text,
                         fontSize = 14.sp,
