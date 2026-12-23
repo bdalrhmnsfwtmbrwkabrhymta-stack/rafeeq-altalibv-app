@@ -41,6 +41,13 @@ android {
     buildConfigField("String", "SERVER_BASE_URL", "\"$serverBaseUrl\"")
     buildConfigField("String", "SERVER_TOKEN", "\"$serverToken\"")
 
+    // مصدر بيانات الدفعات: firestore (الحالي) أو server (سيرفر اللابتوب).
+    // الافتراضي firestore، فأي بناء من غير المتغير ده بيفضل زي ما هو بالحرف.
+    val batchBackend = ((project.findProperty("batchBackend") as String?)
+      ?: System.getenv("MUTAALIM_BATCH_BACKEND")
+      ?: "firestore").replace("\\", "\\\\").replace("\"", "\\\"")
+    buildConfigField("String", "BATCH_BACKEND", "\"$batchBackend\"")
+
     ndk {
       // إثبات الجسر فقط: محاكي الـCI على x86_64، ومكتبة زاجِل بتتبني للاتنين.
       abiFilters += listOf("arm64-v8a", "x86_64")
