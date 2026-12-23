@@ -1,6 +1,9 @@
 package com.hawas.study.dofaati.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -66,7 +69,13 @@ fun DofaatiBatchSearchScreen(
     val resultsFlow = remember(query, signedIn) {
         if (signedIn) cloud.searchByName(query) else flowOf(emptyList())
     }
-    val results by resultsFlow.collectAsStateWithLifecycle(initialValue = emptyList<CloudBatch>())
+    val resultsState by resultsFlow.collectAsStateWithLifecycle(initialValue = null)
+    val results = resultsState.orEmpty()
+    val loading = resultsState == null && signedIn && query.isNotBlank()
+    var stage by remember { mutableStateOf(STAGE_ALL) }
+    val filtered = remember(results, stage) {
+        if (stage == STAGE_ALL) results else results.filter { normalizeStageLabel(it.educationalStage) == stage }
+    }
 
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
@@ -226,7 +235,7 @@ fun DofaatiBatchSearchScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(
-                            text = "اسم الدفعة",
+                            text = "اسم الدفعة أو الكلية أو المدرسة…",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 14.sp,
                             color = DofaatiColors.SlateMuted
@@ -246,6 +255,40 @@ fun DofaatiBatchSearchScreen(
                             .focusRequester(focusRequester)
                             .testTag("batch_search_input")
                     )
+                }
+            }
+        }
+
+        if (signedIn && query.isNotBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp)
+                    .testTag("batch_search_stage_chips"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                STAGE_FILTERS.forEach { label ->
+                    val active = stage == label
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (active) DofaatiColors.NavyInk else Color.White,
+                        border = BorderStroke(1.dp, if (active) DofaatiColors.NavyInk else Color(0xFFE2E8F0)),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { stage = label }
+                            .testTag("stage_chip_$label")
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (active) Color.White else DofaatiColors.SlateBody,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
                 }
             }
         }
@@ -273,8 +316,23 @@ fun DofaatiBatchSearchScreen(
         when {
             !signedIn -> SearchHint("البحث في الدفعات المشتركة محتاج تسجيل دخول بحساب Google.")
             query.isBlank() -> SearchHint("اكتب أول حروف من اسم الدفعة، أو الـ ٨ أرقام بتاع الكود.")
+            loading -> SearchHint("بيدوّر…")
             results.isEmpty() -> SearchHint("مفيش دفعة بالاسم ده. اتأكد من الاسم أو جرّب الكود.")
+            filtered.isEmpty() -> SearchHint("مفيش نتائج بالمرحلة دي. جرّب «$STAGE_ALL».")
             else -> {
+                if (results.size >= MANY_RESULTS) {
+                    Text(
+                        text = "نتائج كتير — كمّل كتابة الاسم",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = DofaatiColors.SlateMuted,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp)
+                            .padding(top = 10.dp)
+                            .testTag("batch_search_many_hint")
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
@@ -282,7 +340,7 @@ fun DofaatiBatchSearchScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(results, key = { it.batchId }) { batch ->
+                    items(filtered, key = { it.batchId }) { batch ->
                         BatchSearchResultRow(
                             batch = batch,
                             status = statuses[batch.batchId] ?: "",
@@ -322,9 +380,9 @@ private fun BatchSearchResultRow(
     val label = when (status) {
         "MEMBER" -> "عضو"
         "PENDING" -> "مستني موافقة المشرف"
-        "APPROVED" -> "اطلب الانضمام"
+        "APPROVED" -> "اطلب"
         "REJECTED" -> "الطلب مرفوض"
-        else -> "اطلب الانضمام"
+        else -> "اطلب"
     }
     val tint = when (status) {
         "MEMBER" -> Color(0xFF15803D)
@@ -333,13 +391,6 @@ private fun BatchSearchResultRow(
         "REJECTED" -> Color(0xFFB42318)
         else -> DofaatiColors.RoyalBlue
     }
-    val icon = when (status) {
-        "MEMBER" -> Icons.Default.CheckCircle
-        "PENDING" -> Icons.Default.HourglassTop
-        "REJECTED" -> Icons.Default.Lock
-        else -> Icons.Default.Groups
-    }
-
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
@@ -362,11 +413,12 @@ private fun BatchSearchResultRow(
                     .background(tint.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(21.dp)
+                Text(
+                    text = batch.title.trim().take(1),
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = tint
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -378,7 +430,7 @@ private fun BatchSearchResultRow(
                     color = DofaatiColors.NavyInk
                 )
                 Text(
-                    text = "المشرف: ${batch.creatorName} · ${batch.studentsCount} طالب",
+                    text = "${batch.studentsCount} طالب · ${batch.subjectNames.size} مادة",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 11.sp,
                     color = DofaatiColors.SlateMuted
@@ -394,3 +446,40 @@ private fun BatchSearchResultRow(
         }
     }
 }
+
+/** «الكل» + مراحل المرجع. الترتيب زي الشاشة. */
+private const val STAGE_ALL = "الكل"
+
+/** لما النتائج توصل العدد ده بنقول للمستخدم يكمّل كتابة الاسم. */
+private const val MANY_RESULTS = 20
+
+private val STAGE_FILTERS = listOf(
+    STAGE_ALL, "جامعة", "ثانوي", "بكالوريا", "إعدادي", "أزهر", "فني", "تمريض"
+)
+
+/**
+ * تطبيع نص المرحلة لقيمة من شيبس المرحلة.
+ *
+ * السيرفر لسه بيرجّع المرحلة نص حر (بند ٣.٣ في المواصفات)، فلحد ما يبقى فيه enum
+ * على السيرفر، الشيبس بتطابق أشهر الصيغ. اللي مالوش صيغة معروفة بيرجع زي ما هو،
+ * فمش بيظهر تحت أي شيب غير «الكل» — من غير تخمين.
+ */
+internal fun normalizeStageLabel(raw: String): String {
+    val text = raw.trim()
+    if (text.isEmpty()) return ""
+    val lower = text.lowercase()
+    STAGE_ALIASES.forEach { (label, keys) ->
+        if (keys.any { lower == it || lower.contains(it) }) return label
+    }
+    return text
+}
+
+private val STAGE_ALIASES = listOf(
+    "بكالوريا" to listOf("بكالوريا", "baccalaureate"),
+    "جامعة" to listOf("جامعة", "جامعي", "كلية", "university", "college"),
+    "ثانوي" to listOf("ثانوي", "ثانوى", "ثانوية", "secondary", "high school"),
+    "إعدادي" to listOf("إعدادي", "اعدادي", "إعدادى", "اعدادى", "preparatory", "middle school"),
+    "أزهر" to listOf("أزهر", "ازهر", "azhar"),
+    "فني" to listOf("فني", "فنى", "technical", "vocational"),
+    "تمريض" to listOf("تمريض", "nursing")
+)
