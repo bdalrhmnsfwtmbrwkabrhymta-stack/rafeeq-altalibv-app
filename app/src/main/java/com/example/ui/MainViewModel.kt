@@ -340,7 +340,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     firebaseUser.value = null
                     authAccountFlowState.value = AuthAccountFlowState.Unauthenticated
                 }
-                firebaseAuthRepo.safeAuthStateFlow().collect { user ->
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                android.util.Log.w("AuthGate", "ephemeral signOut failed", t)
+            }
+            firebaseAuthRepo.safeAuthStateFlow().collect { user ->
+                try {
+                    android.util.Log.d(
+                        "AuthGate",
+                        "authState uid=${user?.uid} isAuthLoading=${isAuthLoading.value} flowState=${authAccountFlowState.value::class.simpleName} guest=${isGuestMode.value}"
+                    )
                     firebaseUser.value = user
                     if (user == null) {
                         if (!(com.example.BuildConfig.DEBUG && isGuestMode.value)) {
@@ -364,8 +373,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             defaultAuthProvider = if (isEmailProvider) "EMAIL_PASSWORD" else "GOOGLE"
                         )
                     }
+                } catch (t: Throwable) {
+                    if (t is kotlinx.coroutines.CancellationException) throw t
+                    android.util.Log.w("AuthGate", "auth state collect error for uid=${user?.uid}", t)
                 }
-            } catch (_: Throwable) {}
+            }
         }
         try {
             syncDailyPrayerTimes(forceReschedule = true)

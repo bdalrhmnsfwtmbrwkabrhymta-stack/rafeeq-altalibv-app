@@ -589,6 +589,24 @@ fun MainAppContent(
         }
     }
 
+    LaunchedEffect(showSplash, firebaseUser?.uid, authFlowState, userSettings.isOnboardingCompleted) {
+        val debugGuest = (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) &&
+            authFlowState is AuthAccountFlowState.DebugGuestMode
+        val decision = when {
+            showSplash -> "Splash"
+            !debugGuest && (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated) -> "GoogleAuthGate"
+            !debugGuest && authFlowState is AuthAccountFlowState.Checking -> "AuthChecking"
+            !debugGuest && authFlowState is AuthAccountFlowState.CompleteGoogleProfile -> "CompleteGoogleProfile"
+            !debugGuest && authFlowState is AuthAccountFlowState.EmailVerificationPrompt -> "EmailVerificationPrompt"
+            !debugGuest && !userSettings.isOnboardingCompleted -> "Onboarding"
+            else -> "MainApp"
+        }
+        android.util.Log.d(
+            "AuthGate",
+            "gate decision=$decision uid=${firebaseUser?.uid} flowState=${authFlowState::class.simpleName} onboarding=${userSettings.isOnboardingCompleted}"
+        )
+    }
+
     if (navigationErrorReport != null) {
         com.example.ui.components.StartupErrorFallbackScreen(
             report = navigationErrorReport!!,
