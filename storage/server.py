@@ -1115,6 +1115,33 @@ def fs_array(fields, name):
             if isinstance(item, dict) and item.get("stringValue")]
 
 
+def fs_map(fields, name):
+    """mapValue (زي reactions: {emoji: عدد}) → dict أرقام."""
+    value = (fields.get(name) or {}).get("mapValue") or {}
+    result = {}
+    for key, item in (value.get("fields") or {}).items():
+        if "integerValue" in item:
+            result[key] = int_or_none(item["integerValue"]) or 0
+        elif "doubleValue" in item:
+            result[key] = int(item.get("doubleValue") or 0)
+    return result
+
+
+def server_path_from_url(url):
+    """رابط /f/batches/... (اللي التطبيق بيحفظه في attachmentUrl) → مسار داخلي."""
+    text = str(url or "").strip()
+    marker = "/f/"
+    index = text.find(marker)
+    if index < 0:
+        return None
+    raw = text[index + len(marker):].split("?")[0]
+    try:
+        raw = urllib.parse.unquote(raw)
+    except Exception:  # noqa: BLE001
+        return None
+    return safe_rel_path(raw)
+
+
 def short_doc_id(path):
     """المعرّف الأخير في مسار مستند Firestore."""
     return (path or "").rstrip("/").rsplit("/", 1)[-1]
@@ -6411,7 +6438,7 @@ class Handler(BaseHTTPRequestHandler):
         data = data or {}
         dry_run = bool(data.get("dry_run"))
         report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
-                  "requests": 0, "bans": 0, "skipped": 0}
+                  "requests": 0, "messages": 0, "bans": 0, "skipped": 0}
         status, documents = admin_list_docs("cohorts")
         if status != 200:
             self._reject(502, "قراءة الدفعات من فايربيز فشلت (%s)" % status)
@@ -6444,6 +6471,7 @@ class Handler(BaseHTTPRequestHandler):
                 report["cohorts"] += 1
                 report["members"] += self._batch_import_members(conn, cohort_id, dry_run)
                 report["requests"] += self._batch_import_requests(conn, cohort_id, dry_run)
+                report["messages"] += self._batch_import_messages(conn, cohort_id, dry_run)
                 if dry_run:
                     continue
                 conn.execute(
@@ -6504,6 +6532,109 @@ class Handler(BaseHTTPRequestHandler):
                 (cohort_id, uid, role, fs_string(fields, "displayName"), 0,
                  joined or int(time.time() * 1000)))
             count += 1
+        return count
+
+    def _batch_import_media(self, cohort_id, doc_id, kind, encoded):
+        """base64 قديم من فايربيز → ملف على السيرفر (الرسايل القديمة اللي ملهاش URL)."""
+        try:
+            raw = base64.b64decode(encoded, validate=False)
+        except Exception:  # noqa: BLE001
+            return None
+        if not raw or len(raw) > 4 * 1024 * 1024:
+            return None
+        extension = {"voice": "m4a", "image": "jpg"}.get(kind, "bin")
+        relative = safe_rel_path("batches/%s/import/%s.%s" % (cohort_id, doc_id, extension))
+        if relative is None:
+            return None
+        absolute = os.path.join(DATA_DIR, relative)
+        try:
+            os.makedirs(os.path.dirname(absolute), exist_ok=True)
+            with open(absolute, "wb") as handle:
+                handle.write(raw)
+        except OSError:
+            return None
+        return relative
+
+    def _batch_import_messages(self, conn, cohort_id, dry_run=False):
+        """رسايل شات الدفعة من cohorts/<id>/messages — idempotent بـclient_id = fs:<docId>."""
+        status, documents = admin_list_docs("cohorts/%s/messages" % cohort_id)
+        if status != 200:
+            return 0
+        rows = []
+        for document in documents:
+            doc_id = short_doc_id(document["path"])
+            if not doc_id:
+                continue
+            fields = document["fields"]
+            created = parse_fs_ts((fields.get("createdAt") or {}).get("timestampValue")) * 1000
+            rows.append((created or 0, doc_id, fields))
+        rows.sort(key=lambda item: item[0])
+        count = 0
+        ids_by_doc = {}
+        replies = []
+        for created, doc_id, fields in rows:
+            client_id = "fs:" + doc_id
+            existing = conn.execute(
+                "SELECT id FROM messages WHERE client_id = ?", (client_id,)).fetchone()
+            if existing is not None:
+                ids_by_doc[doc_id] = existing["id"]
+                continue
+            raw_type = (fs_string(fields, "attachmentType") or "NONE").upper()
+            kind = CHAT_KIND_BY_TYPE.get(raw_type, "text")
+            text = (fs_string(fields, "text") or "")[:COHORT_TEXT_MAX]
+            if kind == "text" and not text.strip():
+                continue
+            if dry_run:
+                count += 1
+                continue
+            duration = int_or_none((fields.get("audioDurationSec") or {}).get("integerValue")) or 0
+            file_path = server_path_from_url(fs_string(fields, "attachmentUrl"))
+            mime = fs_string(fields, "attachmentMime") or {
+                "voice": "audio/mp4", "image": "image/jpeg"}.get(kind)
+            if kind != "text" and file_path is None:
+                preview = fs_string(fields, "attachmentPreviewBase64")
+                if preview:
+                    file_path = self._batch_import_media(cohort_id, doc_id, kind, preview)
+                if file_path is None:
+                    kind = "text"
+                    mime = None
+            sender = fs_string(fields, "senderUid") or "unknown"
+            sender_name = (fs_string(fields, "senderName") or "")[:MAX_SENDER_NAME]
+            stamp = created or int(time.time() * 1000)
+            cursor = conn.execute(
+                "INSERT INTO messages (room, sender, sender_name, kind, body, file_path,"
+                " created_at, updated_at, client_id, reply_to) VALUES (?,?,?,?,?,?,?,?,?,NULL)",
+                (cohort_id, sender, sender_name, kind, text, file_path, stamp, stamp, client_id),
+            )
+            message_id = cursor.lastrowid
+            ids_by_doc[doc_id] = message_id
+            if file_path:
+                absolute = os.path.join(DATA_DIR, file_path)
+                size = os.path.getsize(absolute) if os.path.isfile(absolute) else 0
+                conn.execute(
+                    "INSERT INTO attachments (message_id, position, kind, file_path, thumb_path,"
+                    " size, mime, duration, name, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (message_id, 0, kind, file_path, None, size, mime,
+                     max(0, duration) if kind == "voice" else 0,
+                     (fs_string(fields, "attachmentName") or None), stamp),
+                )
+            for emoji, total in fs_map(fields, "reactions").items():
+                if not emoji or total <= 0:
+                    continue
+                for index in range(min(int(total), 200)):
+                    conn.execute(
+                        "INSERT INTO reactions (message_id, sender, emoji, created_at)"
+                        " VALUES (?,?,?,?) ON CONFLICT(message_id, sender) DO NOTHING",
+                        (message_id, "import:%d" % index, emoji[:16], stamp),
+                    )
+            reply_doc = fs_string(fields, "replyToId")
+            if reply_doc:
+                replies.append((message_id, reply_doc))
+            count += 1
+        for message_id, reply_doc in replies:
+            target = ids_by_doc.get(reply_doc)
+            if target:
+                conn.execute("UPDATE messages SET reply_to = ? WHERE id = ?", (target, message_id))
         return count
 
     def _batch_import_requests(self, conn, cohort_id, dry_run=False):
@@ -7092,7 +7223,7 @@ def export_batch_json():
 def run_import_cli(dry_run=False):
     """استيراد الدفعات من Firestore من غير HTTP — أمر CLI على اللابتوب."""
     report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
-              "requests": 0, "bans": 0, "skipped": 0}
+              "requests": 0, "messages": 0, "bans": 0, "skipped": 0}
     status, documents = admin_list_docs("cohorts")
     if status != 200:
         report["ok"] = False
@@ -7127,6 +7258,7 @@ def run_import_cli(dry_run=False):
         report["cohorts"] += 1
         report["members"] += handler._batch_import_members(conn, cohort_id, dry_run)
         report["requests"] += handler._batch_import_requests(conn, cohort_id, dry_run)
+        report["messages"] += handler._batch_import_messages(conn, cohort_id, dry_run)
         if dry_run:
             continue
         conn.execute(

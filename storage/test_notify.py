@@ -803,6 +803,26 @@ def main():
                                           "displayName": {"stringValue": "طالب جديد"},
                                           "status": {"stringValue": "PENDING"},
                                           "requestedAt": {"timestampValue": "2026-12-22T09:00:00.000Z"}},
+        "cohorts/cb1/messages/m-old1": {
+            "cohortId": {"stringValue": "cb1"},
+            "senderUid": {"stringValue": SUPERVISOR},
+            "senderName": {"stringValue": "أ. محمد"},
+            "senderInitial": {"stringValue": "أ"},
+            "text": {"stringValue": "رسالة قديمة من فايربيز"},
+            "attachmentType": {"stringValue": "NONE"},
+            "reactions": {"mapValue": {"fields": {"👍": {"integerValue": "3"}}}},
+            "createdAt": {"timestampValue": "2026-12-21T09:00:00.000Z"}},
+        "cohorts/cb1/messages/m-old2": {
+            "cohortId": {"stringValue": "cb1"},
+            "senderUid": {"stringValue": STUDENT},
+            "senderName": {"stringValue": "أحمد محمود"},
+            "text": {"stringValue": "رد قديم"},
+            "replyToId": {"stringValue": "m-old1"},
+            "attachmentType": {"stringValue": "AUDIO"},
+            "attachmentName": {"stringValue": "تسجيل قديم"},
+            "attachmentUrl": {"stringValue": "https://x.ts.net/f/batches/cb1/voice/old.m4a"},
+            "audioDurationSec": {"integerValue": "5"},
+            "createdAt": {"timestampValue": "2026-12-21T09:05:00.000Z"}},
         "cohorts/cb2": {"title": {"stringValue": "دفعة تانية"},
                         "creatorUid": {"stringValue": OTHER},
                         "createdAt": {"timestampValue": "2026-12-19T10:00:00.000Z"},
@@ -1138,6 +1158,39 @@ def main():
                   status == 200, (status, body))
         finally:
             DOCS.update(saved_docs)
+
+        # ---------- 6م) استيراد شات فايربيز القديم ----------
+        status, body = jcall("GET", "/batch/cb1/messages?limit=100", token=None, bearer=sup_session)
+        items = body.get("messages") or []
+        old_text = [m for m in items if m.get("text") == "رسالة قديمة من فايربيز"]
+        check("28a) الرسالة القديمة اتنقلت بالنص واسم المرسل",
+              status == 200 and old_text and old_text[0]["senderName"] == "أ. محمد"
+              and old_text[0]["senderUid"] == SUPERVISOR, (status, len(items)))
+
+        check("28b) الرياكشنز القديمة اتنقلت بأعدادها",
+              old_text and old_text[0]["reactions"] == {"👍": 3},
+              old_text[0]["reactions"] if old_text else None)
+
+        old_reply = [m for m in items if m.get("text") == "رد قديم"]
+        check("28c) الرد القديم اتربط بالرسالة الأصلية",
+              old_reply and old_reply[0]["replyToPreview"] == "رسالة قديمة من فايربيز"
+              and old_reply[0]["replyToId"] == (old_text[0]["id"] if old_text else None),
+              (old_reply[0]["replyToId"], old_reply[0]["replyToPreview"]) if old_reply else None)
+
+        check("28d) التسجيل الصوتي القديم بالنوع والمدة والمسار",
+              old_reply and old_reply[0]["attachmentType"] == "AUDIO"
+              and old_reply[0]["audioDurationSec"] == 5
+              and old_reply[0]["attachmentPath"] == "batches/cb1/voice/old.m4a"
+              and "/f/batches/cb1/voice/old.m4a" in (old_reply[0]["attachmentUrl"] or ""),
+              old_reply[0] if old_reply else None)
+
+        before = len(items)
+        status, body = jcall("POST", "/admin/import/firestore", {}, internal=internal)
+        status2, body2 = jcall("GET", "/batch/cb1/messages?limit=100", token=None, bearer=sup_session)
+        check("28e) استيراد تاني مايعملش نسخ مكررة",
+              status == 200 and body.get("messages") == 0
+              and len(body2.get("messages") or []) == before,
+              (body.get("messages"), before, len(body2.get("messages") or [])))
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
