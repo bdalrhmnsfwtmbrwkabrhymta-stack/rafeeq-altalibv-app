@@ -740,6 +740,36 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         _activeBatchId.value = batchId
     }
 
+    private val _highlightedMessageId = MutableStateFlow<String?>(null)
+    val highlightedMessageId: StateFlow<String?> = _highlightedMessageId.asStateFlow()
+
+    fun clearHighlightedMessageId() {
+        _highlightedMessageId.value = null
+    }
+
+    /**
+     * فتح شات دفعة من إشعار FCM (يعمل في cold start أو أثناء تشغيل التطبيق).
+     * ينتظر تحميل دفعات المستخدم حتى ٨ ثوانٍ قبل التحقق من العضوية.
+     */
+    fun openBatchChatFromPush(batchId: String, messageId: String?) {
+        val cleanBatchId = batchId.trim()
+        if (cleanBatchId.isEmpty()) return
+        val cleanMessageId = messageId?.trim()?.takeIf { it.isNotBlank() }
+        restoreBatchesFromCloudOnce()
+        viewModelScope.launch {
+            val found = kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                batches.first { list -> list.any { it.id == cleanBatchId } }
+            }
+            if (found != null) {
+                _activeBatchId.value = cleanBatchId
+                _highlightedMessageId.value = cleanMessageId
+                navigateTo(DofaatiRoute.CHAT_AND_ADMIN)
+            } else {
+                _statusBannerMessage.value = CloudErrorMessages.NOT_MEMBER
+            }
+        }
+    }
+
     fun selectSubject(subjectId: String) {
         _selectedSubjectId.value = subjectId
         navigateTo(DofaatiRoute.SUBJECT_DETAILS)

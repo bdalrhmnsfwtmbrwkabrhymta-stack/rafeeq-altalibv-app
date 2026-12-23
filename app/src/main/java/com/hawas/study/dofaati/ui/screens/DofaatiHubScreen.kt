@@ -85,7 +85,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun DofaatiNavigation(
     onNavigateBackToApp: () -> Unit,
-    onFullScreenChanged: (Boolean) -> Unit = {}
+    onFullScreenChanged: (Boolean) -> Unit = {},
+    initialPushBatchId: String? = null,
+    initialPushMessageId: String? = null,
+    onPushBatchConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val viewModel: DofaatiViewModel = viewModel(
@@ -96,6 +99,13 @@ fun DofaatiNavigation(
     val backStack by viewModel.backStack.collectAsStateWithLifecycle()
     val currentRoute = backStack.lastOrNull() ?: DofaatiRoute.HUB
     val statusBanner by viewModel.statusBannerMessage.collectAsStateWithLifecycle()
+
+    LaunchedEffect(initialPushBatchId, initialPushMessageId) {
+        if (!initialPushBatchId.isNullOrBlank()) {
+            viewModel.openBatchChatFromPush(initialPushBatchId, initialPushMessageId)
+            onPushBatchConsumed()
+        }
+    }
 
     LaunchedEffect(currentRoute) {
         onFullScreenChanged(currentRoute.isFullScreen)

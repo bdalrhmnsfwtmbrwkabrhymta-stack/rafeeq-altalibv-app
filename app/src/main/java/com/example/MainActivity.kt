@@ -88,6 +88,8 @@ class MainActivity : FragmentActivity() {
 
     private var pendingIntent by mutableStateOf<Intent?>(null)
     private var pendingDirectRoute by mutableStateOf<String?>(null)
+    private var pendingPushBatchId by mutableStateOf<String?>(null)
+    private var pendingPushMessageId by mutableStateOf<String?>(null)
 
     private var hasRequestedStartupNotificationPermission = false
     private var hasStartedPrayerServiceThisSession = false
@@ -126,6 +128,10 @@ class MainActivity : FragmentActivity() {
         try {
             pendingIntent = intent
             pendingDirectRoute = resolveDirectRouteFromIntent(intent)
+            resolvePushBatchTargetFromIntent(intent)?.let { (bId, mId) ->
+                pendingPushBatchId = bId
+                pendingPushMessageId = mId
+            }
             volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         } catch (t: Throwable) {
             android.util.Log.e("MainActivity", "Intent parsing failed during startup", t)
@@ -155,6 +161,10 @@ class MainActivity : FragmentActivity() {
                     val directRoute = resolveDirectRouteFromIntent(intentToProcess)
                     if (!directRoute.isNullOrBlank()) {
                         pendingDirectRoute = directRoute
+                    }
+                    resolvePushBatchTargetFromIntent(intentToProcess)?.let { (bId, mId) ->
+                        pendingPushBatchId = bId
+                        pendingPushMessageId = mId
                     }
                     try {
                         handleIncomingPdfIntent(this@MainActivity, intentToProcess, mainViewModel)
@@ -197,7 +207,13 @@ class MainActivity : FragmentActivity() {
                                 mainViewModel = mainViewModel,
                                 userSettings = userSettings,
                                 directRouteRequest = pendingDirectRoute,
-                                onDirectRouteConsumed = { pendingDirectRoute = null }
+                                onDirectRouteConsumed = { pendingDirectRoute = null },
+                                pushBatchId = pendingPushBatchId,
+                                pushMessageId = pendingPushMessageId,
+                                onPushBatchConsumed = {
+                                    pendingPushBatchId = null
+                                    pendingPushMessageId = null
+                                }
                             )
                         }
                     }
@@ -312,6 +328,10 @@ class MainActivity : FragmentActivity() {
         pendingIntent = intent
         resolveDirectRouteFromIntent(intent)?.let { directRoute ->
             pendingDirectRoute = directRoute
+        }
+        resolvePushBatchTargetFromIntent(intent)?.let { (bId, mId) ->
+            pendingPushBatchId = bId
+            pendingPushMessageId = mId
         }
     }
 
@@ -441,11 +461,27 @@ fun PermissionOptimizationDialog() {
     }
 }
 
+private fun resolvePushBatchTargetFromIntent(intent: Intent?): Pair<String, String?>? {
+    if (intent == null) return null
+    val batchId = intent.getStringExtra(com.example.notifications.MutaalimPush.EXTRA_PUSH_BATCH_ID)
+        ?.takeIf { it.isNotBlank() }
+        ?: intent.getStringExtra("batchId")?.takeIf { it.isNotBlank() }
+        ?: intent.getStringExtra("cohortId")?.takeIf { it.isNotBlank() }
+        ?: return null
+    val messageId = intent.getStringExtra(com.example.notifications.MutaalimPush.EXTRA_PUSH_MESSAGE_ID)
+        ?.takeIf { it.isNotBlank() }
+        ?: intent.getStringExtra("messageId")?.takeIf { it.isNotBlank() }
+    return batchId to messageId
+}
+
 private fun resolveDirectRouteFromIntent(intent: Intent?): String? {
     if (intent == null) return null
     val directFlag = intent.getStringExtra(MainActivity.EXTRA_OPEN_DIRECT_SCREEN)
     if (directFlag == MainActivity.DIRECT_SCREEN_QIBLA) return "qibla"
-    return intent.getStringExtra("NAVIGATE_TO")?.takeIf { it.isNotBlank() }
+    val explicit = intent.getStringExtra("NAVIGATE_TO")?.takeIf { it.isNotBlank() }
+    if (explicit != null) return explicit
+    if (resolvePushBatchTargetFromIntent(intent) != null) return "dofaati"
+    return null
 }
 
 @Composable
@@ -453,11 +489,14 @@ fun MainAppContent(
     mainViewModel: MainViewModel,
     userSettings: UserSettings,
     directRouteRequest: String? = null,
-    onDirectRouteConsumed: () -> Unit = {}
+    onDirectRouteConsumed: () -> Unit = {},
+    pushBatchId: String? = null,
+    pushMessageId: String? = null,
+    onPushBatchConsumed: () -> Unit = {}
 ) {
-    var showSplash by rememberSaveable { mutableStateOf(directRouteRequest == null) }
+    var showSplash by rememberSaveable { mutableStateOf(directRouteRequest == null && pushBatchId == null) }
     var showLoginGateway by rememberSaveable { mutableStateOf(false) }
-    var currentRoute by rememberSaveable { mutableStateOf(directRouteRequest ?: "home") }
+    var currentRoute by rememberSaveable { mutableStateOf(directRouteRequest ?: if (pushBatchId != null) "dofaati" else "home") }
     var subRouteOrigin by rememberSaveable { mutableStateOf("home") }
     var calculatorOriginRoute by rememberSaveable { mutableStateOf("home") }
     var isMushafFullScreen by rememberSaveable { mutableStateOf(false) }
@@ -495,6 +534,13 @@ fun MainAppContent(
             showSplash = false
             currentRoute = directRouteRequest
             onDirectRouteConsumed()
+        }
+    }
+
+    LaunchedEffect(pushBatchId, pushMessageId) {
+        if (!pushBatchId.isNullOrBlank()) {
+            showSplash = false
+            currentRoute = "dofaati"
         }
     }
 
@@ -980,7 +1026,10 @@ fun MainAppContent(
                                         isDofaatiFullScreen = false
                                         currentRoute = "home"
                                     },
-                                    onFullScreenChanged = { isDofaatiFullScreen = it }
+                                    onFullScreenChanged = { isDofaatiFullScreen = it },
+                                    initialPushBatchId = pushBatchId,
+                                    initialPushMessageId = pushMessageId,
+                                    onPushBatchConsumed = onPushBatchConsumed
                                 )
                                 com.example.ui.navigation.AppDestination.STUDY_TOOLS -> com.example.studytools.StudyToolsHubScreen(
                                     viewModel = mainViewModel,

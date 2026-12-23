@@ -60,33 +60,74 @@ object MutaalimPush {
         }
     }
 
+    const val EXTRA_PUSH_BATCH_ID = "PUSH_BATCH_ID"
+    const val EXTRA_PUSH_MESSAGE_ID = "PUSH_MESSAGE_ID"
+
     fun show(context: Context, title: String?, body: String?, data: Map<String, String>) {
+        val currentUid = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
+        val senderUid = data["senderUid"].orEmpty().ifBlank { data["sender"].orEmpty() }
+        if (!currentUid.isNullOrBlank() && senderUid.isNotBlank() && senderUid == currentUid) {
+            return
+        }
+
         ensureChannel(context)
         val route = data["route"].orEmpty()
-        val batchId = data["batchId"].orEmpty()
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            if (route.isNotBlank()) putExtra("NAVIGATE_TO", route)
-            if (batchId.isNotBlank()) putExtra("PUSH_BATCH_ID", batchId)
+        val batchId = data["batchId"].orEmpty().ifBlank { data["cohortId"].orEmpty() }
+        val messageId = data["messageId"].orEmpty()
+        val group = data["group"].orEmpty().ifBlank {
+            if (batchId.isNotBlank()) "dofaati_batch_$batchId" else ""
         }
-        val key = (batchId.ifBlank { route.ifBlank { "mutaalim" } })
+        val senderName = data["senderName"].orEmpty()
+        val kind = data["kind"].orEmpty()
+
+        val targetRoute = route.ifBlank {
+            if (messageId.isNotBlank() || batchId.isNotBlank()) "dofaati" else ""
+        }
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (targetRoute.isNotBlank()) putExtra("NAVIGATE_TO", targetRoute)
+            if (batchId.isNotBlank()) putExtra(EXTRA_PUSH_BATCH_ID, batchId)
+            if (messageId.isNotBlank()) putExtra(EXTRA_PUSH_MESSAGE_ID, messageId)
+        }
+
+        val notifKey = messageId.ifBlank { batchId.ifBlank { targetRoute.ifBlank { "mutaalim" } } }
         val pending = PendingIntent.getActivity(
             context,
-            key.hashCode(),
+            notifKey.hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+
+        val resolvedTitle = title?.takeIf { it.isNotBlank() }
+            ?: senderName.takeIf { it.isNotBlank() }
+            ?: "متعلم"
+        val fallbackKindText = when (kind.uppercase()) {
+            "AUDIO", "VOICE" -> "رسالة صوتية"
+            "IMAGE", "PHOTO" -> "صورة"
+            "FILE", "DOCUMENT" -> "ملف"
+            else -> ""
+        }
+        val resolvedBody = body?.takeIf { it.isNotBlank() }
+            ?: if (senderName.isNotBlank() && fallbackKindText.isNotBlank()) {
+                "$senderName: $fallbackKindText"
+            } else {
+                fallbackKindText
+            }
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.example.R.mipmap.ic_launcher)
-            .setContentTitle(title?.takeIf { it.isNotBlank() } ?: "متعلم")
-            .setContentText(body.orEmpty())
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body.orEmpty()))
+            .setContentTitle(resolvedTitle)
+            .setContentText(resolvedBody)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(resolvedBody))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
-            .build()
+        if (group.isNotBlank()) {
+            builder.setGroup(group)
+        }
         runCatching {
-            NotificationManagerCompat.from(context).notify(key.hashCode(), notification)
+            NotificationManagerCompat.from(context).notify(notifKey.hashCode(), builder.build())
         }
     }
 }
