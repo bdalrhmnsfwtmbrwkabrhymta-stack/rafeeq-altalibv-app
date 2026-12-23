@@ -2568,6 +2568,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
+BUILD_TAG = "2026-12-23.4"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 CALL_WAIT_DEFAULT = 20
 CALL_WAIT_MAX = 25
 CALL_POLL_STEP = 0.25
@@ -3724,6 +3725,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
                        # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
+                       "build": BUILD_TAG,
                        "features": ["files", "chat", "calls", "study", "sessions", "notify",
                                     "batch", "batch-chat"],
                        "notify": {"ready": fcm_ready(),
