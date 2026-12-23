@@ -174,6 +174,7 @@ class ServerStorageClient(
     }
 
     private suspend fun resolveBearerIfNeeded(): String? {
+        ServerSessionStore.ensure(root) { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }?.let { return it }
         if (token.isNotBlank()) return null
         return runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()
     }
