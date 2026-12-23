@@ -125,6 +125,7 @@ fun DofaatiNavigation(
                     viewModel = viewModel,
                     onNavigateBackToApp = onNavigateBackToApp
                 )
+                DofaatiRoute.BATCH -> DofaatiBatchScreen(viewModel = viewModel)
                 DofaatiRoute.CREATE_BATCH -> CreateBatchScreen(viewModel = viewModel)
                 DofaatiRoute.CHAT_AND_ADMIN -> BatchChatAndAdminContainerScreen(viewModel = viewModel)
                 DofaatiRoute.SUBJECT_DETAILS -> SubjectResourcesScreen(viewModel = viewModel)
@@ -171,7 +172,7 @@ fun DofaatiNavigation(
     }
 }
 
-private enum class HubBottomTab(val label: String) {
+internal enum class HubBottomTab(val label: String) {
     SUBJECTS("المواد"),
     SCHEDULE("المواعيد"),
     UPDATES("المستجدات"),
@@ -341,6 +342,7 @@ fun DofaatiHubScreen(
     val restoreError by viewModel.restoreError.collectAsStateWithLifecycle()
     val pendingRequestList by viewModel.pendingRequestList.collectAsStateWithLifecycle()
     val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
+    val batchActivity by viewModel.batchActivity.collectAsStateWithLifecycle()
     val liveMembersCount = remember(cloudMembers, activeBatch) {
         when {
             cloudMembers.isNotEmpty() -> cloudMembers.size
@@ -425,10 +427,11 @@ fun DofaatiHubScreen(
                             imageBase64 = batchImage,
                             allBatches = batches,
                             liveMembersCount = liveMembersCount,
-                            onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
+                            onOpenChat = { viewModel.openBatchPage(activeBatch.id) },
                             onSwitchBatch = { nextId -> viewModel.selectBatch(nextId) },
                             onDelete = { showDeleteBatchDialog = true },
-                            onLeave = { viewModel.leaveBatch(activeBatch.id) }
+                            onLeave = { viewModel.leaveBatch(activeBatch.id) },
+                            activityLabel = lastActivityLabel(batchActivity[activeBatch.id] ?: activeBatch.lastActivityAt)
                         )
                     } else {
                         EmptyBatchWelcomeCard(
@@ -444,45 +447,7 @@ fun DofaatiHubScreen(
                         onEnterCode = { showJoinCodeDialog = true }
                     )
                 }
-                item {
-                    DofaatiCard {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { viewModel.navigateTo(DofaatiRoute.LECTURES) }
-                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                                .testTag("hub_lectures_entry"),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(shape = RoundedCornerShape(12.dp), color = DofaatiColors.RoyalBlue.copy(alpha = 0.12f)) {
-                                Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.GraphicEq,
-                                        contentDescription = null,
-                                        tint = DofaatiColors.RoyalBlue,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    "محاضراتي",
-                                    fontFamily = ReadexProFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = DofaatiColors.NavyInk
-                                )
-                                Text(
-                                    "سجّل المحاضرة، حوّلها نص، وذاكر منها بأدوات جاهزة",
-                                    fontFamily = ReadexProFontFamily,
-                                    fontSize = 11.5.sp,
-                                    color = DofaatiColors.SlateMuted
-                                )
-                            }
-                        }
-                    }
-                }
+
                 if (restoreError != null) {
                     item {
                         Surface(
@@ -499,88 +464,6 @@ fun DofaatiHubScreen(
                                 fontSize = 12.5.sp,
                                 color = Color(0xFF92400E),
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                            )
-                        }
-                    }
-                }
-                if (isBatchOwner) {
-                    item {
-                        HubBatchAdminSquareCard(
-                            pendingRequestsCount = activeJoinRequestsCount,
-                            onOpenMembersAdmin = { showMembersAdmin = true },
-                            onOpenAdminRequests = { showJoinRequests = true }
-                        )
-                    }
-                }
-                item {
-                    HubSegmentedTabBar(
-                        selectedTab = selectedTab,
-                        subjectCount = activeBatch?.subjects?.size ?: 0,
-                        onSelectTab = { selectedTab = it }
-                    )
-                }
-                when (selectedTab) {
-                    HubBottomTab.SUBJECTS -> {
-                        if (activeBatch == null) {
-                            item {
-                                HubEmptySectionCard(
-                                    title = "لا توجد مواد بعد",
-                                    subtitle = "أنشئ دفعتك الأولى أو انضم بكود لتظهر موادك وملفاتك هنا."
-                                )
-                            }
-                        } else if (activeBatch.subjects.isEmpty()) {
-                            item {
-                                HubEmptySectionCard(
-                                    title = "لم تتم إضافة مواد لهذه الدفعة",
-                                    subtitle = "أضف مادة الآن لبدء رفع الريكوردات والملفات."
-                                )
-                            }
-                            item {
-                                AddSubjectButton(onClick = { showAddSubjectDialog = true })
-                            }
-                        } else {
-                            items(activeBatch.subjects, key = { it.id }) { subject ->
-                                SubjectListRowCard(
-                                    subject = subject,
-                                    onClick = { viewModel.selectSubject(subject.id) },
-                                    onDelete = { viewModel.deleteSubject(subject.id) }
-                                )
-                            }
-                            item {
-                                AddSubjectButton(onClick = { showAddSubjectDialog = true })
-                            }
-                        }
-                    }
-                    HubBottomTab.SCHEDULE -> {
-                        item {
-                            HubSchedulePreviewCard(
-                                events = scheduleEvents,
-                                onOpenFullSchedule = { viewModel.navigateTo(DofaatiRoute.SCHEDULE_COUNTDOWN) }
-                            )
-                        }
-                    }
-                    HubBottomTab.UPDATES -> {
-                        item {
-                            HubUpdatesAndAdminCard(
-                                batch = activeBatch,
-                                pendingRequestsCount = activeJoinRequestsCount,
-                                onOpenAdminRequests = { showJoinRequests = true },
-                                onOpenMembersAdmin = { showMembersAdmin = true },
-                                onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
-                                showAdminCards = false
-                            )
-                        }
-                    }
-                    HubBottomTab.EXAMS -> {
-                        item {
-                            HubExamsSuiteCard(
-                                totalBankCount = questionBank.size,
-                                onOpenBulkGenerator = { viewModel.navigateTo(DofaatiRoute.BULK_AI_GENERATOR) },
-                                onOpenQuestionBank = { viewModel.navigateTo(DofaatiRoute.QUESTION_BANK) },
-                                onOpenAdminExamCreator = { viewModel.navigateTo(DofaatiRoute.ADMIN_EXAM_CREATOR) },
-                                onStartLiveChallenge = { viewModel.startQuizFromQuestionBank() },
-                                onOpenLeaderboard = { viewModel.navigateTo(DofaatiRoute.LEADERBOARD_RESULTS) },
-                                onOpenMindMaps = { viewModel.navigateTo(DofaatiRoute.MIND_MAP_FLASHCARDS) }
                             )
                         }
                     }
@@ -616,10 +499,11 @@ fun DofaatiHubScreen(
                             imageBase64 = batchImage,
                             allBatches = batches,
                             liveMembersCount = liveMembersCount,
-                            onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
+                            onOpenChat = { viewModel.openBatchPage(activeBatch.id) },
                             onSwitchBatch = { viewModel.selectBatch(it) },
                             onDelete = { showDeleteBatchDialog = true },
-                            onLeave = { viewModel.leaveBatch(activeBatch.id) }
+                            onLeave = { viewModel.leaveBatch(activeBatch.id) },
+                            activityLabel = lastActivityLabel(batchActivity[activeBatch.id] ?: activeBatch.lastActivityAt)
                         )
                     } else {
                         EmptyBatchWelcomeCard(
@@ -631,94 +515,7 @@ fun DofaatiHubScreen(
             }
         },
         landscapeRightPane = {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                if (isBatchOwner) {
-                    item {
-                        HubBatchAdminSquareCard(
-                            pendingRequestsCount = activeJoinRequestsCount,
-                            onOpenMembersAdmin = { showMembersAdmin = true },
-                            onOpenAdminRequests = { showJoinRequests = true }
-                        )
-                    }
-                }
-                item {
-                    HubSegmentedTabBar(
-                        selectedTab = selectedTab,
-                        subjectCount = activeBatch?.subjects?.size ?: 0,
-                        onSelectTab = { selectedTab = it }
-                    )
-                }
-                when (selectedTab) {
-                    HubBottomTab.SUBJECTS -> {
-                        if (activeBatch == null) {
-                            item {
-                                HubEmptySectionCard(
-                                    title = "لا توجد مواد بعد",
-                                    subtitle = "أنشئ دفعتك الأولى أو انضم بكود لتظهر موادك وملفاتك هنا."
-                                )
-                            }
-                        } else if (activeBatch.subjects.isEmpty()) {
-                            item {
-                                HubEmptySectionCard(
-                                    title = "لم تتم إضافة مواد لهذه الدفعة",
-                                    subtitle = "أضف مادة الآن لبدء رفع الريكوردات والملفات."
-                                )
-                            }
-                            item {
-                                AddSubjectButton(onClick = { showAddSubjectDialog = true })
-                            }
-                        } else {
-                            items(activeBatch.subjects, key = { it.id }) { subject ->
-                                SubjectListRowCard(
-                                    subject = subject,
-                                    onClick = { viewModel.selectSubject(subject.id) },
-                                    onDelete = { viewModel.deleteSubject(subject.id) }
-                                )
-                            }
-                            item {
-                                AddSubjectButton(onClick = { showAddSubjectDialog = true })
-                            }
-                        }
-                    }
-                    HubBottomTab.SCHEDULE -> {
-                        item {
-                            HubSchedulePreviewCard(
-                                events = scheduleEvents,
-                                onOpenFullSchedule = { viewModel.navigateTo(DofaatiRoute.SCHEDULE_COUNTDOWN) }
-                            )
-                        }
-                    }
-                    HubBottomTab.UPDATES -> {
-                        item {
-                            HubUpdatesAndAdminCard(
-                                batch = activeBatch,
-                                pendingRequestsCount = activeJoinRequestsCount,
-                                onOpenAdminRequests = { showJoinRequests = true },
-                                onOpenMembersAdmin = { showMembersAdmin = true },
-                                onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) },
-                                showAdminCards = false
-                            )
-                        }
-                    }
-                    HubBottomTab.EXAMS -> {
-                        item {
-                            HubExamsSuiteCard(
-                                totalBankCount = questionBank.size,
-                                onOpenBulkGenerator = { viewModel.navigateTo(DofaatiRoute.BULK_AI_GENERATOR) },
-                                onOpenQuestionBank = { viewModel.navigateTo(DofaatiRoute.QUESTION_BANK) },
-                                onOpenAdminExamCreator = { viewModel.navigateTo(DofaatiRoute.ADMIN_EXAM_CREATOR) },
-                                onStartLiveChallenge = { viewModel.startQuizFromQuestionBank() },
-                                onOpenLeaderboard = { viewModel.navigateTo(DofaatiRoute.LEADERBOARD_RESULTS) },
-                                onOpenMindMaps = { viewModel.navigateTo(DofaatiRoute.MIND_MAP_FLASHCARDS) }
-                            )
-                        }
-                    }
-                }
-            }
+            // التابات والهيدر انتقلوا لصفحة الدفعة (DofaatiBatchScreen).
         }
     )
 
@@ -780,13 +577,16 @@ private fun DofaatiHubTopHeader(
                         modifier = Modifier.size(24.dp)
                     )
                 }
-                DofaatiAmiriTitleText(
-                    text = "دفعاتي",
-                    color = Color.White,
-                    fontSize = 30.sp,
-                    modifier = Modifier.testTag("dofaati_hub_title")
-                )
             }
+            // العنوان في سطره لوحده تحت الأزرار — كان جوه نفس الصف فنزل على الوصف.
+            DofaatiAmiriTitleText(
+                text = "دفعاتي",
+                color = Color.White,
+                fontSize = 30.sp,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .testTag("dofaati_hub_title")
+            )
             Text(
                 text = "جروب دفعتك: شات وتسجيلات وملفات كل مادة",
                 fontFamily = ReadexProFontFamily,
@@ -992,7 +792,7 @@ private fun EmptyBatchWelcomeCard(
 }
 
 @Composable
-private fun HubEmptySectionCard(title: String, subtitle: String) {
+internal fun HubEmptySectionCard(title: String, subtitle: String) {
     DofaatiCard {
         Column(
             modifier = Modifier
@@ -1021,7 +821,7 @@ private fun HubEmptySectionCard(title: String, subtitle: String) {
 }
 
 @Composable
-private fun AddSubjectButton(onClick: () -> Unit) {
+internal fun AddSubjectButton(onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
@@ -1043,7 +843,7 @@ private fun AddSubjectButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun AddSubjectDialog(
+internal fun AddSubjectDialog(
     onAdd: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1223,7 +1023,8 @@ fun BatchDashboardCard(
     onOpenChat: () -> Unit,
     onSwitchBatch: (String) -> Unit,
     onDelete: () -> Unit = {},
-    onLeave: () -> Unit = {}
+    onLeave: () -> Unit = {},
+    activityLabel: String = ""
 ) {
     Surface(
         modifier = Modifier
@@ -1403,88 +1204,36 @@ fun BatchDashboardCard(
                 }
             }
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .clickable { onOpenChat() }
-                    .testTag("btn_batch_chat"),
-                color = DofaatiColors.RoyalBlue
-            ) {
+            if (activityLabel.isNotBlank()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "شات الدفعة",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.5.sp,
-                        color = Color.White
-                    )
-                }
-            }
-
-            if (batch.isAdmin) {
-                // حذف الدفعة من مكان المشرف مايتوقعه: على كارت الدفعة نفسها.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onDelete() }
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                        .testTag("btn_delete_batch"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = "حذف الدفعة",
-                        tint = Color(0xFFB91C1C),
+                        tint = DofaatiColors.SlateMuted,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "حذف الدفعة",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = Color(0xFFB91C1C)
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onLeave() }
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                        .testTag("btn_leave_batch"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Logout,
-                        contentDescription = "مغادرة الدفعة",
-                        tint = Color(0xFFB91C1C),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "مغادرة الدفعة",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = Color(0xFFB91C1C)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF22C55E))
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = activityLabel,
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            color = DofaatiColors.SlateBody
+                        )
+                    }
                 }
             }
         }
@@ -1492,7 +1241,7 @@ fun BatchDashboardCard(
 }
 
 @Composable
-private fun HubSegmentedTabBar(
+internal fun HubSegmentedTabBar(
     selectedTab: HubBottomTab,
     subjectCount: Int,
     onSelectTab: (HubBottomTab) -> Unit
@@ -1545,17 +1294,15 @@ private fun HubSegmentedTabBar(
 }
 
 @Composable
-private fun SubjectListRowCard(
+internal fun SubjectListRowCard(
     subject: DofaatiSubject,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val icon = when {
-        subject.name.contains("فيزيا") -> Icons.Default.Bolt
-        subject.name.contains("كيميا") -> Icons.Default.Science
-        subject.name.contains("أحياء") -> Icons.Default.Biotech
-        else -> Icons.Default.MenuBook
-    }
+    // كل مادة ليها رمزها ولونها زي المرجع (أحياء ميكروسكوب أزرق، عربي/إنجليزي AA،
+    // فرنسي AA بنفسجي، جيولوجيا وتربية وطنية كتاب، فيزياء برق، كيمياء دورق).
+    val visual = subjectVisual(subject.name)
+    val icon = visual.icon
     DofaatiCard(
         modifier = Modifier.testTag("subject_card_${subject.id}"),
         onClick = onClick
@@ -1570,15 +1317,25 @@ private fun SubjectListRowCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(DofaatiColors.RoyalBlueSoft),
+                    .background(visual.background),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = subject.name,
-                    tint = DofaatiColors.RoyalBlue,
-                    modifier = Modifier.size(24.dp)
-                )
+                if (icon == null) {
+                    Text(
+                        text = "AA",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = visual.color
+                    )
+                } else {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = subject.name,
+                        tint = visual.color,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1590,7 +1347,14 @@ private fun SubjectListRowCard(
                     color = DofaatiColors.NavyInk
                 )
                 Text(
-                    text = "${subject.recordingsCount} ريكورد · ${subject.filesCount} ملف",
+                    text = when {
+                        subject.recordingsCount > 0 && subject.filesCount > 0 ->
+                            "${subject.recordingsCount} ريكورد · ${subject.filesCount} ملف"
+                        subject.recordingsCount > 0 -> "${subject.recordingsCount} ريكورد"
+                        subject.filesCount == 1 -> "ملف واحد"
+                        subject.filesCount > 1 -> "${subject.filesCount} ملفات"
+                        else -> "لسه مفيش حاجة"
+                    },
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.5.sp,
@@ -1626,7 +1390,7 @@ private fun SubjectListRowCard(
 }
 
 @Composable
-private fun HubSchedulePreviewCard(
+internal fun HubSchedulePreviewCard(
     events: List<DofaatiScheduleEvent>,
     onOpenFullSchedule: () -> Unit
 ) {
@@ -1676,7 +1440,7 @@ private fun HubSchedulePreviewCard(
 }
 
 @Composable
-private fun HubUpdatesAndAdminCard(
+internal fun HubUpdatesAndAdminCard(
     batch: DofaatiBatch?,
     pendingRequestsCount: Int,
     onOpenAdminRequests: () -> Unit,
@@ -1783,7 +1547,7 @@ private fun HubUpdatesAndAdminCard(
 }
 
 @Composable
-private fun HubExamsSuiteCard(
+internal fun HubExamsSuiteCard(
     totalBankCount: Int,
     onOpenBulkGenerator: () -> Unit,
     onOpenQuestionBank: () -> Unit,
@@ -2074,7 +1838,7 @@ private fun BatchJoinBarcode(code: String, modifier: Modifier = Modifier) {
  * الحالة والقرار كله على السيرفر، فالكارت بيختفي لوحده بعد القرار.
  */
 @Composable
-private fun PendingJoinRequestsNoticeCard(
+internal fun PendingJoinRequestsNoticeCard(
     requests: List<com.hawas.study.dofaati.data.CloudJoinRequest>,
     onApprove: (String, String) -> Unit,
     onReject: (String, String) -> Unit
@@ -2159,7 +1923,7 @@ private fun PendingJoinRequestsNoticeCard(
 }
 
 @Composable
-private fun HubBatchAdminSquareCard(
+internal fun HubBatchAdminSquareCard(
     pendingRequestsCount: Int,
     onOpenMembersAdmin: () -> Unit,
     onOpenAdminRequests: () -> Unit
