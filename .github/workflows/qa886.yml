@@ -1,4 +1,4 @@
-name: QA 898 full path
+name: QA 898 rerun full path
 # مسار كامل على بناء 886: تسجيل، إنشاء دفعة، طلب انضمام، قبول، فتح الشات، إرسال رسالة.
 # + إثبات مباشر من Firestore REST إن مستند العضوية اتكتب، وكويري collectionGroup
 #   اللي التطبيق بيستخدمه بيرجع ولا بيترفض.
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: qa-898-full-path
+  group: qa-898-rerun
   cancel-in-progress: true
 
 jobs:
@@ -25,7 +25,6 @@ jobs:
       QA_PIN_TAG: 'mahami-3.8-898-r1'
       PKG: com.aistudio.rafiqaltalib.app.tlzqbp
       FS_PROJECT: gen-lang-client-0819404609
-      QA_LEAVE: '1'
       FS_DB: ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +73,7 @@ jobs:
             adb install -r apk/*.apk; echo "::notice::install exit=$?"
             mkdir -p qa-out
             adb logcat -c
-            timeout 3300 python3 -u tools/walk_batches_e2e.py --out qa-out || true
+            timeout 3300 python3 -u tools/walk_batches_e2e.py --out qa-out --leave 1 || true
             echo "::notice::walk exit=$?"
             adb logcat -d -v time > qa-out/logcat_walk.txt || true
             grep -c "FATAL EXCEPTION" qa-out/logcat_walk.txt | sed 's/^/::notice::FATAL_count=/'
