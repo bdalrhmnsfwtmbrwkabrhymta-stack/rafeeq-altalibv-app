@@ -249,7 +249,7 @@ class ServerStorageClient(
         path: String,
         body: JSONObject = JSONObject(),
         bearerOnly: Boolean = false
-    ): Result = withContext(Dispatchers.IO) {
+    ): Result<JSONObject> = withContext(Dispatchers.IO) {
         val bearer = if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
         val target = "$root$path"
         val connection = (URL(target).openConnection() as HttpURLConnection).apply {

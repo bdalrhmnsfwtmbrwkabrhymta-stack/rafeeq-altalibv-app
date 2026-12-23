@@ -157,8 +157,8 @@ object MutaalimPush {
     private fun postTokenToServer(context: Context, token: String) {
         val app = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
+            val client = runCatching { serverClient(app) }.getOrNull() ?: return@launch
             runCatching {
-                val client = serverClient(app) ?: return@launch
                 client.postJson(
                     "/notify/token",
                     org.json.JSONObject().put("token", token).put("platform", "android"),
@@ -176,8 +176,8 @@ object MutaalimPush {
                 val token = if (task.isSuccessful) task.result else null
                 if (token.isNullOrBlank()) return@addOnCompleteListener
                 CoroutineScope(Dispatchers.IO).launch {
+                    val client = runCatching { serverClient(app) }.getOrNull() ?: return@launch
                     runCatching {
-                        val client = serverClient(app) ?: return@launch
                         client.deleteJson(
                             "/notify/token",
                             org.json.JSONObject().put("token", token),
