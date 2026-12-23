@@ -953,6 +953,22 @@ def short_doc_id(path):
     return (path or "").rstrip("/").rsplit("/", 1)[-1]
 
 
+def admin_query_tokens():
+    """كل مستندات push_tokens (للتشخيص) — الاستعلام العادي بيحتاج فلتر، فبنجيب الكوليكشن كله."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    url = "%s/v1/projects/%s/databases/%s/documents/push_tokens?pageSize=100" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    status, payload, _error = admin_request("GET", url)
+    if status != 200 or not isinstance(payload, dict):
+        return status, []
+    return status, [{"path": item.get("name", ""), "fields": item.get("fields") or {}}
+                    for item in (payload.get("documents") or [])]
+
+
 def push_tokens_for(uid):
     """(توكنات الأجهزة، خطأ) — من push_tokens/{token} اللي التطبيق بيكتبها."""
     status, documents = admin_query("push_tokens", "uid", uid)
@@ -1158,11 +1174,17 @@ def notify_watch_once():
         total["failed"] += result["failed"]
         total["removed"] += result["removed"]
         budget -= max(1, result["sent"])
-        notify_state_save(relative, cohort, requester, name, "PENDING", pending=1)
+        # لو مفيش أي جهاز استلم (المشرف لسه ما سجّلش توكن)، بنسيبها مفتوحة ساعة ونحاول تاني
+        fresh = bool(row is None) or (int(time.time()) - int(row["first_seen"] or 0) < 3600)
+        notify_state_save(relative, cohort, requester, name, "PENDING",
+                          pending=1 if result["sent"] > 0 else 0)
+        if result["sent"] == 0 and not fresh:
+            notify_state_save(relative, cohort, requester, name, "PENDING", final=1)
     # الطلبات اللي شفناها واتقررت بعد كده
+    cutoff = int(time.time()) - 7 * 86400
     rows = db().execute(
         "SELECT * FROM notify_state WHERE notified_final = 0 AND notified_pending = 1"
-        " ORDER BY updated_at LIMIT 200").fetchall()
+        " AND first_seen >= ? ORDER BY updated_at LIMIT 200", (cutoff,)).fetchall()
     for row in rows:
         status, fields = admin_get(short_fs_path(row["path"]))
         if status == 404:
@@ -1188,7 +1210,9 @@ def notify_watch_once():
         total["failed"] += result["failed"]
         total["removed"] += result["removed"]
         budget -= 1
-        notify_state_save(row["path"], row["cohort"], row["requester"], row["name"], current, final=1)
+        stale = (int(time.time()) - int(row["first_seen"] or 0)) > 86400
+        notify_state_save(row["path"], row["cohort"], row["requester"], row["name"], current,
+                          final=1 if (result["sent"] > 0 or stale) else 0)
     _NOTIFY_STATS["last_run"] = int(time.time())
     _NOTIFY_STATS["runs"] += 1
     _NOTIFY_STATS["sent"] += total["sent"]
@@ -2270,6 +2294,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/notify/status":
             self.handle_notify_status(query)
             return
+        if path == "/notify/tokens":
+            self.handle_notify_tokens(query)
+            return
         if path.startswith("/f/"):
             self.handle_download(path[3:])
             return
@@ -2768,6 +2795,25 @@ class Handler(BaseHTTPRequestHandler):
         with _NOTIFY_LOCK:
             result = notify_watch_once()
         human_json(self, result, 200 if result.get("ok") else 503)
+
+    def handle_notify_tokens(self, query):
+        """GET /notify/tokens — مين عنده أجهزة مسجلة (التوكن مقصوص، مش كامل)."""
+        status, documents = admin_query_tokens()
+        if status != 200:
+            self._reject(503, "قراءة التوكنات فشلت (%s)" % status)
+            return
+        devices = []
+        for document in documents:
+            fields = document["fields"]
+            token = fs_string(fields, "token") or short_doc_id(document["path"])
+            devices.append({
+                "uid": fs_string(fields, "uid"),
+                "platform": fs_string(fields, "platform"),
+                "updated_at": (fields.get("updatedAt") or {}).get("timestampValue"),
+                "token_tail": ("…" + token[-6:]) if len(token) > 6 else "…",
+            })
+        devices.sort(key=lambda item: item.get("updated_at") or "", reverse=True)
+        human_json(self, {"ok": True, "count": len(devices), "devices": devices[:50]})
 
     def handle_notify_status(self, query):
         """GET /notify/status — متظبط؟ شغال؟ آخر إيه؟"""

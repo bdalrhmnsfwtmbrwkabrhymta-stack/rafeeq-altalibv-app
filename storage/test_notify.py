@@ -119,7 +119,11 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if "/documents/" in self.path:
-            path = self.path.split("/documents/", 1)[1].strip("/")
+            path = self.path.split("/documents/", 1)[1].split("?")[0].strip("/")
+            if path == "push_tokens":   # قايمة الكوليكشن (للتشخيص)
+                docs = [{"name": "projects/p/databases/d/documents/" + key, "fields": fields}
+                        for key, fields in DOCS.items() if key.startswith("push_tokens/")]
+                return self._send(200, {"documents": docs})
             if path in DOCS:
                 return self._send(200, {"name": "projects/p/databases/d/documents/" + path,
                                         "fields": DOCS[path]})
@@ -466,6 +470,12 @@ def main():
             code, _body = jcall("POST", "/notify", {"to_uid": STUDENT, "title": "x", "body": "y"})
             codes.append(code)
         check("26) الحد ٣٠/دقيقة بيرجّع 429", 429 in codes, sorted(set(codes)))
+
+        status, body = jcall("GET", "/notify/tokens")
+        tails = [item.get("token_tail") for item in (body.get("devices") or [])]
+        check("26b) /notify/tokens بيعرض الأجهزة بالتوكن مقصوص",
+              status == 200 and body.get("count", 0) >= 2
+              and all(t.startswith("…") for t in tails), (status, tails))
 
         status, body = jcall("GET", "/notify/status")
         check("27) /notify/status بيسجّل آخر عمليات",

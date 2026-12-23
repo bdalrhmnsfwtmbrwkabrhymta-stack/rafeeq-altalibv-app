@@ -358,6 +358,12 @@ Authorization: Bearer <session | Firebase ID token>     // أو X-Token المش
 ```
 مابيسرّبش المفتاح ولا الـ`private_key` — بس اسم الملف والإيميل والمشروع.
 
+**`GET /notify/tokens`** — مين عنده أجهزة مسجلة (للتشخيص وأول اختبار حقيقي):
+```json
+{"ok": true, "count": 2, "devices": [{"uid": "…", "platform": "android", "updated_at": "2026-12-23T07:56:00Z", "token_tail": "…AbC123"}]}
+```
+التوكن **مقصوص** (آخر ٦ حروف بس) — مش بيطلع كامل ولا بيتسجل في أي رد.
+
 ### ٨.٥) اللي لازم يكون على السيرفر
 
 1. **`~/rafiq-server/fcm-service-account.json`** (صلاحية `600`) — من Firebase Console → Project Settings → Service accounts → Generate new private key. **مش في git ولا في أي رد.** السيرفر بيفكّ مفتاح PKCS#8 وبيوقّع بنفسه (`pow()` — مفيش pip).
