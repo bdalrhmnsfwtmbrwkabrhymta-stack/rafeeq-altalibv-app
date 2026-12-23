@@ -577,6 +577,14 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // ---- supervisor toggle: who may upload to this batch (in-session for now) ----
+    private val _uploadAdminOnly = MutableStateFlow(true)
+    val uploadAdminOnly: StateFlow<Boolean> = _uploadAdminOnly.asState()
+
+    fun setUploadAdminOnly(adminOnly: Boolean) {
+        _uploadAdminOnly.value = adminOnly
+    }
+
     /** ترقية عضو لمشرف (أو رجوعه عضو). القواعد بتسمح للمشرف بس. */
     fun setMemberSupervisor(memberUid: String, makeSupervisor: Boolean) {
         val batchId = _activeBatchId.value ?: return

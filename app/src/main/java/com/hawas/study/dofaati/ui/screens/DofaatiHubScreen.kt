@@ -216,6 +216,7 @@ fun DofaatiHubScreen(
     var hubQuery by remember { mutableStateOf("") }
     var showAddSubjectDialog by remember { mutableStateOf(false) }
     var showJoinRequests by remember { mutableStateOf(false) }
+    var showMembersAdmin by remember { mutableStateOf(false) }
 
     if (showDeleteBatchDialog && activeBatch != null) {
         val doomed = activeBatch
@@ -261,6 +262,25 @@ fun DofaatiHubScreen(
             viewModel = viewModel,
             onBack = { showJoinCodeDialog = false },
             onJoined = { showJoinCodeDialog = false }
+        )
+        return
+    }
+
+    if (showMembersAdmin) {
+        val membersAdmin by viewModel.membersAdmin.collectAsStateWithLifecycle()
+        val uploadAdminOnly by viewModel.uploadAdminOnly.collectAsStateWithLifecycle()
+        LaunchedEffect(activeBatch?.id, showMembersAdmin) {
+            viewModel.loadMembersAdmin(activeBatch?.id)
+        }
+        DofaatiMembersAdminScreen(
+            batchTitle = activeBatch?.name.orEmpty(),
+            members = membersAdmin,
+            uploadAdminOnly = uploadAdminOnly,
+            onBack = { showMembersAdmin = false },
+            onBan = { row -> viewModel.banMember(activeBatch?.id, row.uid, row.name) },
+            onUnban = { row -> viewModel.unbanMember(activeBatch?.id, row.uid) },
+            onRemove = { row -> viewModel.banMember(activeBatch?.id, row.uid, row.name) },
+            onUploadAdminOnlyChange = { adminOnly -> viewModel.setUploadAdminOnly(adminOnly) }
         )
         return
     }
@@ -534,6 +554,7 @@ fun DofaatiHubScreen(
                                 batch = activeBatch,
                                 pendingRequestsCount = activeJoinRequestsCount,
                                 onOpenAdminRequests = { showJoinRequests = true },
+                                onOpenMembersAdmin = { showMembersAdmin = true },
                                 onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
                             )
                         }
@@ -656,6 +677,7 @@ fun DofaatiHubScreen(
                                 batch = activeBatch,
                                 pendingRequestsCount = activeJoinRequestsCount,
                                 onOpenAdminRequests = { showJoinRequests = true },
+                                onOpenMembersAdmin = { showMembersAdmin = true },
                                 onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
                             )
                         }
@@ -1636,6 +1658,7 @@ private fun HubUpdatesAndAdminCard(
     batch: DofaatiBatch?,
     pendingRequestsCount: Int,
     onOpenAdminRequests: () -> Unit,
+    onOpenMembersAdmin: () -> Unit,
     onOpenChat: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1667,6 +1690,27 @@ private fun HubUpdatesAndAdminCard(
                         color = Color.White
                     )
                 }
+            }
+        }
+
+        DofaatiCard(onClick = onOpenMembersAdmin) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ManageAccounts,
+                    contentDescription = null,
+                    tint = DofaatiColors.RoyalBlue
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "إدارة الأعضاء - الحظر والصلاحيات",
+                    fontFamily = ReadexProFont,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1F2937),
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
