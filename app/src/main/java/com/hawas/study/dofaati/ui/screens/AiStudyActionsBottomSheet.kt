@@ -73,6 +73,12 @@ fun AiStudyActionsBottomSheet(
                             fontSize = 12.sp,
                             color = Color.White.copy(alpha = 0.85f)
                         )
+                        Text(
+                            text = "بيتعمل لك انت بس — مش بينشر للدفعة",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.7f)
+                        )
                     }
                 }
             }
