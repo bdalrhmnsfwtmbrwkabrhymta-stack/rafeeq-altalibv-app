@@ -1318,6 +1318,15 @@ class DofaatiBatchesCloudRepository(
 
     suspend fun getCohortUploadPermission(batchId: String): Result<String> =
         withContext(Dispatchers.IO) {
+            serverClient()?.let { server ->
+                // الحقل جاي مع ردّ الدفعة نفسها (§20) — منقراهوش من Firestore.
+                val detail = server.getBatch(batchId).getOrNull()
+                    ?: return@withContext Result.failure(IllegalStateException("مش قادر أقرأ الدفعة من السيرفر"))
+                val mode = detail.cohort.uploadPermission
+                return@withContext Result.success(
+                    if (mode.isBlank()) CohortUploadPermission.ADMIN_ONLY else mode
+                )
+            }
             val fs = firestore ?: return@withContext Result.failure(
                 IllegalStateException("خدمة السحابة غير متاحة حالياً.")
             )
