@@ -1302,7 +1302,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             code = resolvedCode,
             logoColorHex = existingLocal?.logoColorHex ?: 0xFF1E3A8A,
             adminName = batch.creatorName.ifBlank { existingLocal?.adminName ?: "مشرف الدفعة" },
-            studentsCount = batch.studentsCount.coerceAtLeast(1),
+            // السيرفر مش بيرجّع عدد الطلبة في قايمة /batch — سيب اللي عندنا بدل ما نخترع رقم.
+            studentsCount = if (batch.studentsCount > 0) {
+                batch.studentsCount
+            } else {
+                existingLocal?.studentsCount ?: 1
+            },
             subjects = subjects,
             uploadPermission = existingLocal?.uploadPermission ?: UploadPermissionMode.ADMIN_ONLY,
             requireApproval = batch.approvalRequired,
