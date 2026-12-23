@@ -263,6 +263,8 @@ DEFAULT_CONFIG = {
     "notify_daily_cap": 2000,            # أقصى إشعار في اليوم للسيرفر كله
     "notify_prune_days": 7,              # التوكنات الأقدم من كده بتتشال في التنضيف
     "notify_messages": True,             # إشعار لكل رسالة/ملف جديد في شات الدفعة
+    "notify_calls": True,               # إشعار مكالمة جاية (عشان التليفون يرن والتطبيق مقفول)
+    "call_notify_channel": "",          # قناة الرنين في التطبيق (فاضية = mutaalim_push_v1)
     "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
     "purge_only_domain": "example.com",  # حذف الحسابات: النطاق المسموح بس (حاجز أمان)
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
@@ -1636,20 +1638,33 @@ def push_tokens_for(uid):
     return tokens, None
 
 
-def fcm_send(token, title, body, data):
-    """إرسال إشعار لجهاز واحد. (ok, error_code, خطأ)"""
+def fcm_send(token, title, body, data, channel=None, collapse_key=None, ttl=None, visible=True):
+    """إرسال إشعار لجهاز واحد. (ok, error_code, خطأ)
+
+    visible=False → رسالة بيانات بس (من غير notification): التطبيق بيستقبلها
+    في onMessageReceived ومابيظهرش أي حاجة في شريط الإشعارات. بتستخدم في
+    إلغاء رنين مكالمة، مش في إشعار المستخدم.
+    """
     config = current_config()
     project = str((fcm_key() or {}).get("project_id") or config.get("firebase_project_id") or "").strip()
     if not project:
         return False, "NO_PROJECT", "مشروع Firebase مش معروف"
+    android = {"priority": "HIGH"}
+    if visible:
+        android["notification"] = {"channel_id": channel or "mutaalim_push_v1"}
+    if collapse_key:
+        android["collapse_key"] = str(collapse_key)[:64]
+    if ttl:
+        android["ttl"] = str(ttl)
     message = {
         "message": {
             "token": token,
-            "notification": {"title": title, "body": body},
             "data": {str(k): str(v) for k, v in (data or {}).items()},
-            "android": {"priority": "HIGH", "notification": {"channel_id": "mutaalim_push_v1"}},
+            "android": android,
         }
     }
+    if visible:
+        message["message"]["notification"] = {"title": title, "body": body}
     url = "%s/v1/projects/%s/messages:send" % (FCM_BASE.rstrip("/"), project)
     status, payload, error = admin_request("POST", url, message, scopes=(SCOPE_MESSAGING,))
     if error:
@@ -1662,6 +1677,56 @@ def fcm_send(token, title, body, data):
     if not error_info:
         error_info = str((details.get("error") or {}).get("status") or "")
     return False, error_info or "HTTP_%d" % status, json.dumps(details, ensure_ascii=False)[:200]
+
+
+def user_display_name(uid):
+    """اسم صاحب الحساب من users/<uid> — بكاش ٥ دقايق. بيرجّع "" لو مش موجود."""
+    if not uid:
+        return ""
+    key = "name|" + uid
+    cached = member_cache_get(key)
+    if cached is not None:
+        return cached
+    name = ""
+    status, fields = admin_get("users/%s" % uid)
+    if status == 200 and isinstance(fields, dict):
+        for field in ("displayName", "name", "studentName"):
+            name = fs_string(fields, field)
+            if name:
+                break
+    name = clean_text(name, 60)
+    member_cache_put(key, name, 300)
+    return name
+
+
+def notify_call_ring(callee, caller, call_id, room):
+    """إشعار مكالمة جاية — عشان التليفون يرن والتطبيق مش مفتوح.
+
+    رسالة إشعار عادية (مش بيانات بس) عشان النظام يعرضها حتى لو التطبيق مقفول،
+    وttl قصير عشان مكالمة فاتت ما توصلش متأخرة بعد دقايق.
+    """
+    config = current_config()
+    if not config.get("notify_enabled", True) or not config.get("notify_calls", True):
+        return {"ok": False, "skipped": "notify_calls مقفول", "sent": 0}
+    caller_name = user_display_name(caller) or "طالب"
+    data = {
+        "type": "call_ring", "route": "dofaati", "callId": str(call_id),
+        "batchId": room, "room": room, "fromUid": caller,
+        "fromName": caller_name, "kind": "audio", "group": "0",
+    }
+    return notify_uids([callee], "مكالمة من %s" % caller_name,
+                       "مكالمة صوتية جاية — افتح التطبيق للرد", data,
+                       sender="call", event="call_ring",
+                       channel=str(config.get("call_notify_channel") or "mutaalim_push_v1"),
+                       collapse_key="call_%s" % call_id, ttl="60s")
+
+
+def notify_call_cancel(callee, call_id, reason="hangup"):
+    """إلغاء الرنين: رسالة بيانات بس — بتوقف النغمة من غير أي إشعار في الشريط."""
+    data = {"type": "call_cancel", "route": "dofaati", "callId": str(call_id),
+            "reason": reason}
+    return notify_uids([callee], "", "", data, sender="call", event="call_cancel",
+                       collapse_key="call_%s" % call_id, ttl="20s", visible=False)
 
 
 def notify_event_texts(event, cohort_title, name):
@@ -1716,7 +1781,8 @@ def cohort_supervisors(cohort):
     return result
 
 
-def notify_uids(uids, title, body, data, sender="server", event=""):
+def notify_uids(uids, title, body, data, sender="server", event="",
+               channel=None, collapse_key=None, ttl=None, visible=True):
     """إرسال إشعار لمجموعة مستخدمين، مع تنضيف التوكنات الميتة. بيرجّع ملخص."""
     summary = {"recipients": 0, "tokens": 0, "sent": 0, "failed": 0, "removed": 0, "errors": []}
     title = clean_text(title, 100)
@@ -1734,7 +1800,8 @@ def notify_uids(uids, title, body, data, sender="server", event=""):
         summary["recipients"] += 1
         for token in tokens:
             summary["tokens"] += 1
-            ok, code, detail = fcm_send(token, title, body, data)
+            ok, code, detail = fcm_send(token, title, body, data, channel=channel,
+                                       collapse_key=collapse_key, ttl=ttl, visible=visible)
             if ok:
                 summary["sent"] += 1
                 if detail and len(summary.setdefault("message_ids", [])) < 3:
@@ -4634,6 +4701,12 @@ class Handler(BaseHTTPRequestHandler):
 
         LOG.info("مكالمة %d في %s: %s → %s", call_id, room, caller, callee)
         human_json(self, {"ok": True, "call_id": call_id, "duplicate": False, "call": call_dict(row)})
+        # بعد الرد (مش قبله): إشعار للمستلم في الخلفية — الرد ما يتأخرش لو FCM بطيء
+        try:
+            threading.Thread(target=notify_call_ring, args=(callee, caller, call_id, room),
+                             daemon=True).start()
+        except Exception as error:  # noqa: BLE001
+            LOG.warning("إشعار مكالمة فشل: %s", error)
 
     def handle_call_signal(self, query):
         data, error = self._read_json()
@@ -4685,6 +4758,7 @@ class Handler(BaseHTTPRequestHandler):
             if row["state"] == "ENDED":
                 human_json(self, {"ok": True, "closed": True, "signal_id": None, "call": call_dict(row)})
                 return
+            was_ringing = row["state"] == "RINGING"
             if kind == "accept":
                 if sender != row["callee"]:
                     self._reject(403, "القبول من اللي بيتصل بيه بس")
@@ -4714,6 +4788,13 @@ class Handler(BaseHTTPRequestHandler):
 
         human_json(self, {"ok": True, "closed": row["state"] == "ENDED", "signal_id": signal_id,
                           "call": call_dict(row)})
+        # قفل قبل الرد → وقّف الرنين على جهاز اللي بيتصل بيه (من غير إشعار)
+        if kind == "hangup" and was_ringing:
+            try:
+                threading.Thread(target=notify_call_cancel, args=(row["callee"], call_id, "hangup"),
+                                 daemon=True).start()
+            except Exception as error:  # noqa: BLE001
+                LOG.warning("إلغاء إشعار مكالمة فشل: %s", error)
 
     def handle_call_poll(self, query):
         call_id, error = self._int_param(query, "call_id", None)

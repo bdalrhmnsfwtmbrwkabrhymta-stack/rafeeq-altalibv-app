@@ -51,6 +51,7 @@ def b64url(data):
 
 # ---------- المستندات المزيّفة (Firestore) ----------
 DOCS = {
+    "users/" + SUPERVISOR: {"displayName": {"stringValue": "أ. محمد"}},
     "cohorts/c1": {"cohortId": {"stringValue": "c1"}, "title": {"stringValue": "الثالث الثانوي"},
                    "creatorUid": {"stringValue": SUPERVISOR}},
     "cohorts/c1/members/" + SUPERVISOR: {"userId": {"stringValue": SUPERVISOR},
@@ -155,11 +156,15 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
                     "code": 404, "status": "NOT_FOUND",
                     "details": [{"@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError",
                                  "errorCode": "UNREGISTERED"}]}})
+            android = message.get("android") or {}
             SENT.append({"token": token,
                          "title": (message.get("notification") or {}).get("title"),
                          "body": (message.get("notification") or {}).get("body"),
                          "data": message.get("data") or {},
-                         "channel": ((message.get("android") or {}).get("notification") or {}).get("channel_id")})
+                         "channel": (android.get("notification") or {}).get("channel_id"),
+                         "collapse_key": android.get("collapse_key"),
+                         "ttl": android.get("ttl"),
+                         "visible": "notification" in message})
             return self._send(200, {"name": "projects/test/messages/1"})
         return self._send(404, {"error": "not found"})
 
@@ -683,6 +688,53 @@ def main():
 
         status, payload = call("GET", "/f/batches/c1/voice/n.ogg", token=None, bearer=stu_session)
         check("24j4) نفس الجلسة تنزّل الملف اللي رفعه", status == 200, status)
+
+        # ---------- 6ح) إشعار مكالمة جاية (الرنين والتطبيق مقفول) ----------
+        SENT.clear()
+        status, body = jcall("POST", "/call/start",
+                             {"room": "c1", "to": STUDENT, "sender": SUPERVISOR})
+        call_id = body.get("call_id")
+        check("24k1) بدء مكالمة = 200", status == 200 and isinstance(call_id, int), (status, body))
+
+        pushed = []
+        for _ in range(40):                       # الإشعار بيتبعت في الخلفية بعد الرد
+            pushed = [item for item in SENT if item["data"].get("type") == "call_ring"]
+            if pushed:
+                break
+            time.sleep(0.05)
+        check("24k2) إشعار مكالمة وصل للمستلم (مش للمتصل)",
+              len(pushed) == 1 and pushed[0]["token"] == "tok-stu",
+              [(item["token"], item["data"].get("type")) for item in SENT])
+
+        check("24k3) بيانات الإشعار فيها callId وroom والاسم",
+              pushed and pushed[0]["data"].get("callId") == str(call_id)
+              and pushed[0]["data"].get("room") == "c1"
+              and pushed[0]["data"].get("batchId") == "c1"
+              and pushed[0]["data"].get("fromUid") == SUPERVISOR
+              and pushed[0]["data"].get("fromName") == "أ. محمد",
+              pushed[0]["data"] if pushed else None)
+
+        check("24k4) العنوان فيه اسم المتصل + مفتاح الدمج + مدة قصيرة",
+              pushed and pushed[0]["title"] == "مكالمة من أ. محمد"
+              and pushed[0]["collapse_key"] == "call_%s" % call_id
+              and pushed[0]["ttl"] == "60s" and pushed[0]["visible"] is True,
+              pushed[0] if pushed else None)
+
+        SENT.clear()
+        status, body = jcall("POST", "/call/signal",
+                             {"call_id": call_id, "sender": SUPERVISOR, "type": "hangup"})
+        cancelled = []
+        for _ in range(40):
+            cancelled = [item for item in SENT if item["data"].get("type") == "call_cancel"]
+            if cancelled:
+                break
+            time.sleep(0.05)
+        check("24k5) قفل قبل الرد = إلغاء رنين للمستلم من غير إشعار ظاهر",
+              status == 200 and len(cancelled) == 1
+              and cancelled[0]["token"] == "tok-stu"
+              and cancelled[0]["visible"] is False
+              and cancelled[0]["collapse_key"] == "call_%s" % call_id,
+              (status, [(item["token"], item["visible"], item["data"].get("type")) for item in SENT]))
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
