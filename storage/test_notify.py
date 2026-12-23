@@ -1366,8 +1366,11 @@ def main():
         check("34b) المشرف يحظر عضو", status == 200 and body.get("banned") is True, (status, body))
 
         status, body = jcall("GET", "/batch/" + new_id + "/members", token=None, bearer=sup_session)
-        check("34c) المحظور طلع من الأعضاء", banned_uid not in [m["uid"] for m in body.get("members") or []],
-              [m["uid"] for m in body.get("members") or []])
+        members_now = body.get("members") or []
+        check("34c) المحظور طلع من الأعضاء وكل صف فيه banned",
+              banned_uid not in [m["uid"] for m in members_now]
+              and members_now and all("banned" in m for m in members_now),
+              [(m["uid"], m.get("banned")) for m in members_now])
 
         status, body = jcall("POST", "/batch/" + new_id + "/join", {}, token=None, bearer=banned_session)
         check("34d) المحظور ماينضمش تاني = 403", status == 403, (status, body.get("error")))
