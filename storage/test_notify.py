@@ -8,6 +8,8 @@
   - خادم Firestore بيقلّد المستندات والاستعلامات (requests / members / push_tokens)
 """
 import base64
+import hashlib
+import hmac
 import http.server
 import json
 import os
@@ -358,6 +360,9 @@ def main():
     os.makedirs(os.path.join(ROOT, "data"))
     with open(os.path.join(ROOT, "token"), "w") as handle:
         handle.write(TOKEN + "\n")
+    # سر الجلسات جاهز من الأول عشان نقدر نصنع جلسة في الاختبار
+    with open(os.path.join(ROOT, "session.secret"), "wb") as handle:
+        handle.write(b"test-session-secret-0123456789abcdef")
 
     # مفاتيح: واحد لـFirebase ID tokens (زي أي اختبار) وواحد للـservice account
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
@@ -652,6 +657,32 @@ def main():
         SENT.clear()
         status, body = jcall("POST", "/notify/watch", {})
         check("24i8) الدورة اللي بعدها مش بتكرر نفس الرسالة", not SENT, [i["token"] for i in SENT])
+
+        # ---------- 6ز) جلسة من غير دفعات معلنة: العضوية بتتحقق من Firestore ----------
+        with open(os.path.join(ROOT, "session.secret"), "rb") as handle:
+            secret = handle.read().strip()
+
+        def craft(uid, cohorts, ttl=600):
+            payload = "|".join(["v1", uid, str(int(time.time()) + ttl), ",".join(cohorts)])
+            sig = hmac.new(secret, payload.encode(), hashlib.sha256).hexdigest()
+            return "s1." + b64url(payload.encode()) + "." + sig
+
+        stu_session = craft(STUDENT, [])       # زي التطبيق: بيعمل جلسة بقايمة فاضية
+        status, body = jcall("PUT", "/f/batches/c1/voice/n.ogg", raw=b"a" * 64,
+                             token=None, bearer=stu_session)
+        check("24j1) جلسة بقايمة دفعات فاضية: العضو يقدر يرفع (العضوية من Firestore)",
+              status == 200, (status, body))
+
+        status, body = jcall("PUT", "/f/batches/cX/voice/n.ogg", raw=b"a" * 64,
+                             token=None, bearer=stu_session)
+        check("24j2) نفس الجلسة على دفعة مش عضو فيها = 403", status == 403, (status, body))
+
+        status, body = jcall("PUT", "/f/batches/c1/voice/n2.ogg", raw=b"a" * 64,
+                             token=None, bearer=craft(OTHER, []))
+        check("24j3) حد مش عضو = 403 حتى بجلسة سليمة", status == 403, (status, body))
+
+        status, payload = call("GET", "/f/batches/c1/voice/n.ogg", token=None, bearer=stu_session)
+        check("24j4) نفس الجلسة تنزّل الملف اللي رفعه", status == 200, status)
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})

@@ -552,6 +552,36 @@ def is_batch_member(id_token, uid, room, enforce=False):
     return False
 
 
+def is_batch_member_admin(uid, room):
+    """عضوية الدفعة بصلاحية السيرفر — للجلسات اللي معاها id_token مش موجود.
+
+    الجلسة بتشيل الدفعات اللي التطبيق صرّح بيها وقت إنشائها بس، فأي دفعة
+    اتعملت بعد كده (أو تطبيق بيبعت قايمة فاضية) كانت بتترفض غلط بـ403.
+    """
+    if not uid or not room:
+        return False
+    key = "admin|" + uid + "|" + room
+    cached = member_cache_get(key)
+    if cached is not None:
+        return cached
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    status, fields = admin_get("cohorts/%s/members/%s" % (room, uid))
+    if status == 200 and fields is not None:
+        member_cache_put(key, True, ttl)
+        return True
+    if status not in (403, 404):
+        member_cache_put(key, False, 10)      # مفيش صلاحية أدمن أو فشل شبكة
+        return False
+    status, fields = admin_get("groups/%s" % room)
+    if status == 200 and isinstance(fields, dict):
+        values = (((fields.get("memberUids") or {}).get("arrayValue") or {}).get("values") or [])
+        if any(isinstance(item, dict) and item.get("stringValue") == uid for item in values):
+            member_cache_put(key, True, ttl)
+            return True
+    member_cache_put(key, False, 30)
+    return False
+
+
 # ---------------- جلسات قصيرة العمر + روابط موقّعة + عزل المسارات ----------------
 SESSION_SECRET_FILE = os.environ.get("RAFIQ_SESSION_SECRET_FILE") or os.path.join(BASE_DIR, "session.secret")
 _SESSION = {"secret": None}
@@ -703,8 +733,11 @@ def file_access(caller, relative):
     if head in ("batches", "groups"):
         if ident in (caller.get("cohorts") or []):
             return True, ""
-        if file_membership_on() and caller.get("id_token"):
-            if is_batch_member(caller["id_token"], uid, ident, enforce=True):
+        if file_membership_on():
+            if caller.get("id_token") and is_batch_member(caller["id_token"], uid, ident, enforce=True):
+                return True, ""
+            # الجلسة مفيهاش id_token: بنسأل Firestore بمفتاح السيرفر بدل ما نرفض
+            if is_batch_member_admin(uid, ident):
                 return True, ""
         return False, "مش عضو في %s" % ident
     if head == "users":
@@ -2771,7 +2804,7 @@ class Handler(BaseHTTPRequestHandler):
         """بيتأكد إن المستخدم المسجل عضو في الدفعة (لو المصادقة مفعّلة)."""
         if self.uid is None:
             return True
-        if is_batch_member(self.id_token, self.uid, room):
+        if is_batch_member(self.id_token, self.uid, room) or is_batch_member_admin(self.uid, room):
             return True
         self._reject(403, "مش عضو في الدفعة دي")
         return False
