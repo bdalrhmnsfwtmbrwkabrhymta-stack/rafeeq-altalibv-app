@@ -27,6 +27,7 @@ KEY = "AIzaSyCDqhTdK6s-9xLDBfiGAkKrjJJz3xfqIiY"
 
 HOME_MARKERS = ("محاضراتي", "أدوات المذاكرة", "المصحف", "مركز الألعاب", "دفعات")
 OUT_DIR = "walk-scan-output"
+LOC_SEEN = {}
 
 
 def ensure_account(email, password, log):
@@ -434,7 +435,22 @@ def main():
                 time.sleep(5)
                 continue
             if "تحديد الموقع" in xml or "موقع الصلاة" in xml:
-                log("شاشة تحديد الموقع (%s): %s" % (who, shot(args.out, "E15_location_%s" % who)))
+                LOC_SEEN[who] = LOC_SEEN.get(who, 0) + 1
+                log("شاشة تحديد الموقع (%s) مرة %d: %s" % (who, LOC_SEEN[who], shot(args.out, "E15_location_%s" % who)))
+                if LOC_SEEN[who] > 1:
+                    log("تنبيه: شيت الموقع ظهر تاني (%s) — المفروض يظهر مرة واحدة" % who)
+                _labels = [n["label"].strip() for n in nodes(xml) if n["label"].strip()]
+                _cities = [l for l in _labels if l.startswith("القاهرة") or l.startswith("الجيزة") or l.startswith("الإسكندرية")]
+                _close = [l for l in _labels if l in ("إغلاق", "×", "X", "close", "Close")]
+                log("قايمة المدن مفتوحة (%s): %s | زر إغلاق: %s" % (who, _cities[:4], _close[:2] or "مفيش"))
+                if _close and not LOC_SEEN.get(who + "_x"):
+                    LOC_SEEN[who + "_x"] = True
+                    if tap_exact("إغلاق") or tap_exact("×") or tap_exact("X"):
+                        time.sleep(2)
+                        log("بعد زر X (%s): %s | %s" % (who, shot(args.out, "E15b_location_x_%s" % who), screen_labels(12)))
+                        if not (tap_label("تحديد الموقع الآن", log) or tap_label("تحديد الموقع", log)):
+                            log("مالقيتش زرار لإعادة فتح شيت الموقع بعد الإغلاق (%s)" % who)
+                        time.sleep(3)
                 city = tap_city()
                 if not city:
                     log("مالقيتش مدينة في القائمة — بجرّب زرار تحديد الموقع الآن")
@@ -604,7 +620,8 @@ def main():
                     time.sleep(6)
                     xml = dump_xml()
                     log("بعد الموافقة: %s | %s" % (shot(args.out, "E41_after_approve"), screen_labels(18)))
-                    approved = ("طلب انضمام" not in xml) or ("اتقبل" in xml) or ("تمت الموافقة" in xml)
+                    approved = (("طلب انضمام" not in xml) or ("اتقبل" in xml) or ("تمت الموافقة" in xml)
+                                or ("تم قبول" in xml) or ("وإضافته للدفعة" in xml))
                 else:
                     log("مالقيتش زرار موافقة في إشعار الطلبات")
             card = find(dump_xml(), batch_name)
@@ -622,7 +639,9 @@ def main():
                         time.sleep(5)
                         xml = dump_xml()
                         log("بعد القبول: %s | %s" % (shot(args.out, "E43_after_approve"), screen_labels(18)))
-                        approved = ("اتقبل" in xml) or ("تمت الموافقة" in xml) or ("قرارات اتاخدت" in xml)
+                        approved = (("اتقبل" in xml) or ("تمت الموافقة" in xml) or ("قرارات اتاخدت" in xml)
+                                    or ("تم قبول" in xml) or ("وإضافته للدفعة" in xml)
+                                    or ("مفيش طلبات انضمام" in xml))
                     else:
                         log("زرار قبول مش ظاهر في شاشة الطلبات")
                 else:
