@@ -52,6 +52,8 @@
     POST   /notify          {event,cohort,...} أو {to_uid,title,body}  → إشعار FCM (يدوي/اختبار)
     POST   /notify/watch    دورة مراقبة واحدة فورًا → {new_requests,decided,sent,...}
     GET    /notify/status   متظبط؟ شغال؟ آخر إيه؟ (مش بيسرّب المفتاح)
+    POST   /notify/token    {token,platform} → تسجيل جهاز محليًا (من غير Firestore)
+    DELETE /notify/token    {token} → إلغاء تسجيل الجهاز
     GET    /notify/tokens   الأجهزة المسجلة (التوكن مقصوص) + عدد الحسابات الفريدة
     GET    /admin/accounts  قايمة حسابات Firebase Auth (قراءة، من غير أي هاش)
     POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات example.com بس
@@ -1870,10 +1872,45 @@ def prune_push_tokens(days=None, dry_run=False):
     return report
 
 
+def local_push_tokens(uid):
+    """توكنات الأجهزة من الداتابيز المحلية (التطبيق بيسجلها على /notify/token)."""
+    if not uid:
+        return []
+    with _DB_LOCK:
+        conn = db()
+        return [row["token"] for row in conn.execute(
+            "SELECT token FROM push_tokens WHERE uid = ? ORDER BY updated_at DESC LIMIT 20", (uid,))]
+
+
+def notify_token_register(uid, token, platform="android"):
+    """تسجيل جهاز محليًا — مفيش Firestore في المسار."""
+    now = int(time.time())
+    with _DB_LOCK:
+        conn = db()
+        conn.execute(
+            "INSERT INTO push_tokens (token, uid, platform, updated_at) VALUES (?,?,?,?)"
+            " ON CONFLICT(token) DO UPDATE SET uid = excluded.uid,"
+            " platform = excluded.platform, updated_at = excluded.updated_at",
+            (token, uid, platform, now))
+    LOG.info("تسجيل جهاز: uid=%s platform=%s", uid, platform)
+    return {"ok": True, "uid": uid, "platform": platform, "registered": True}
+
+
+def notify_token_forget(token):
+    with _DB_LOCK:
+        conn = db()
+        cur = conn.execute("DELETE FROM push_tokens WHERE token = ?", (token,))
+    return {"ok": True, "removed": cur.rowcount > 0}
+
+
 def push_tokens_for(uid):
-    """(توكنات الأجهزة، خطأ) — من push_tokens/{token} اللي التطبيق بيكتبها."""
+    """(توكنات الأجهزة، خطأ) — المحلي الأول، وبعدين Firestore لو مفيش حاجة محلية."""
+    tokens = local_push_tokens(uid)
+    if tokens:
+        return tokens, None
     status, documents = admin_query("push_tokens", "uid", uid)
     if status != 200:
+        # Firestore مش متاح: مفيش توكن محلي، بس ده مش خطأ في السيرفر
         return [], "قراءة التوكنات فشلت (%s)" % status
     tokens = []
     for document in documents:
@@ -1933,6 +1970,16 @@ def user_display_name(uid):
     if cached is not None:
         return cached
     name = ""
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute(
+            "SELECT display_name FROM cohort_members WHERE uid = ? AND display_name <> ''"
+            " ORDER BY joined_at DESC LIMIT 1", (uid,)).fetchone()
+        if row is not None:
+            name = clean_text(row["display_name"], 60)
+    if name:
+        member_cache_put(key, name, 300)
+        return name
     status, fields = admin_get("users/%s" % uid)
     if status == 200 and isinstance(fields, dict):
         for field in ("displayName", "name", "studentName"):
@@ -2087,6 +2134,21 @@ def cohort_supervisors(cohort):
     ttl = int(current_config().get("membership_cache_seconds") or 60)
     uids = []
     title = ""
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT creator_uid, title FROM cohorts WHERE id = ?", (cohort,)).fetchone()
+        if row is not None:
+            title = clean_text(row["title"], 80)
+            if row["creator_uid"]:
+                uids.append(row["creator_uid"])
+            for item in conn.execute(
+                "SELECT uid FROM cohort_members WHERE cohort_id = ? AND role = 'SUPERVISOR'"
+                " ORDER BY joined_at", (cohort,)):
+                if item["uid"] and item["uid"] not in uids:
+                    uids.append(item["uid"])
+            result = (uids, title or "الدفعة")
+            member_cache_put(cache_key, result, ttl)
+            return result
     status, fields = admin_get("cohorts/%s" % cohort)
     if status == 200 and fields is not None:
         creator = fs_string(fields, "creatorUid")
@@ -2184,6 +2246,33 @@ def request_parts(path):
     return "", ""
 
 
+def notify_pending_requests():
+    """(قايمة [(cohort, requester, name)] أو None لو فشلت) — المحلي الأول، Firestore بديل."""
+    with _DB_LOCK:
+        conn = db()
+        known = conn.execute("SELECT COUNT(*) AS n FROM cohorts").fetchone()["n"]
+        if known:
+            rows = conn.execute(
+                "SELECT cohort_id, uid, display_name FROM cohort_requests"
+                " WHERE status = 'PENDING' ORDER BY requested_at LIMIT 200").fetchall()
+            return [(row["cohort_id"], row["uid"], row["display_name"] or "") for row in rows]
+    status, documents = admin_query("requests", "status", "PENDING", all_descendants=True)
+    if status != 200:
+        return None
+    items = []
+    for document in documents:
+        cohort, requester = request_parts(document["path"])
+        if cohort and requester:
+            items.append((cohort, requester, fs_string(document["fields"], "displayName") or ""))
+    return items
+
+
+def local_cohort_known(cohort_id):
+    with _DB_LOCK:
+        conn = db()
+        return conn.execute("SELECT 1 FROM cohorts WHERE id = ?", (cohort_id,)).fetchone() is not None
+
+
 def notify_watch_once():
     """دورة واحدة: طلب جديد → إشعار للمشرفين، وتغيّر الحالة → إشعار للطالب."""
     if not fcm_ready():
@@ -2192,18 +2281,15 @@ def notify_watch_once():
     max_per_poll = int(config.get("notify_max_per_poll") or 50)
     total = {"new_requests": 0, "decided": 0, "sent": 0, "failed": 0, "removed": 0, "skipped": 0}
     budget = max_per_poll
-    status, documents = admin_query("requests", "status", "PENDING", all_descendants=True)
-    if status != 200:
+    pending = notify_pending_requests()
+    if pending is None:
         detail = (_LAST_FS_ERROR.get("text") or "")[:300]
-        message = "قراءة الطلبات فشلت (%s)%s" % (status, (" — " + detail) if detail else "")
+        message = "قراءة الطلبات فشلت%s" % ((" — " + detail) if detail else "")
         _NOTIFY_STATS["last_error"] = message
         return {"ok": False, "error": message, "index_hint": _NOTIFY_STATS.get("last_index_hint") or None}
-    for document in documents:
-        cohort, requester = request_parts(document["path"])
-        if not cohort or not requester:
-            continue
+    for cohort, requester, display in pending:
         relative = "cohorts/%s/requests/%s" % (cohort, requester)
-        name = clean_text(fs_string(document["fields"], "displayName"), 60) or "طالب"
+        name = clean_text(display, 60) or "طالب"
         row = notify_state_row(relative)
         if row is not None and row["notified_pending"]:
             continue
@@ -2234,13 +2320,27 @@ def notify_watch_once():
         "SELECT * FROM notify_state WHERE notified_final = 0 AND notified_pending = 1"
         " AND first_seen >= ? ORDER BY updated_at LIMIT 200", (cutoff,)).fetchall()
     for row in rows:
-        status, fields = admin_get(short_fs_path(row["path"]))
-        if status == 404:
-            notify_state_save(row["path"], row["cohort"], row["requester"], row["name"], "GONE", final=1)
-            continue
-        if status != 200 or fields is None:
-            continue
-        current = fs_string(fields, "status").upper()
+        current = ""
+        if local_cohort_known(row["cohort"]):
+            with _DB_LOCK:
+                conn = db()
+                local = conn.execute(
+                    "SELECT status FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                    (row["cohort"], row["requester"])).fetchone()
+            if local is None:
+                notify_state_save(row["path"], row["cohort"], row["requester"], row["name"],
+                                  "GONE", final=1)
+                continue
+            current = (local["status"] or "").upper()
+        else:
+            status, fields = admin_get(short_fs_path(row["path"]))
+            if status == 404:
+                notify_state_save(row["path"], row["cohort"], row["requester"], row["name"],
+                                  "GONE", final=1)
+                continue
+            if status != 200 or fields is None:
+                continue
+            current = fs_string(fields, "status").upper()
         if current == "PENDING":
             continue
         if current not in ("APPROVED", "REJECTED"):
@@ -2267,7 +2367,12 @@ def notify_watch_once():
     _NOTIFY_STATS["last_error"] = ""
     # بعد الطلبات: رسايل شات الدفعات الجديدة
     try:
-        messages = watch_messages_once(budget=max(1, max_per_poll - total["sent"]))
+        with _DB_LOCK:
+            local_cohorts = db().execute("SELECT COUNT(*) AS n FROM cohorts").fetchone()["n"]
+        if local_cohorts:
+            messages = watch_local_messages_once(budget=max(1, max_per_poll - total["sent"]))
+        else:
+            messages = watch_messages_once(budget=max(1, max_per_poll - total["sent"]))
         if messages.get("messages") or messages.get("sent"):
             total["chat_messages"] = messages.get("messages", 0)
             total["sent"] += messages.get("sent", 0)
@@ -2281,6 +2386,53 @@ def notify_watch_once():
     if total["sent"] or total["decided"] or total["new_requests"]:
         LOG.info("إشعارات: %s", total)
     return dict(total, ok=True)
+
+
+def watch_local_messages_once(budget=50):
+    """رسايل جديدة في شات الدفعات من الداتابيز المحلية → إشعار للباقي (مفيش Firestore)."""
+    config = current_config()
+    if not config.get("notify_messages", True):
+        return {"ok": True, "skipped": "notify_messages مقفول"}
+    cursor = meta_get("local_messages_since", "")
+    if not cursor:
+        # أول تشغيل: من آخر رسالة موجودة دلوقتي — مفيش إشعارات عن تاريخ قديم
+        with _DB_LOCK:
+            top = db().execute("SELECT COALESCE(MAX(id), 0) AS m FROM messages").fetchone()["m"]
+        meta_put("local_messages_since", int(top or 0))
+        return {"ok": True, "first_run": True, "sent": 0}
+    since_id = int_or_none(cursor) or 0
+    with _DB_LOCK:
+        conn = db()
+        rows = conn.execute(
+            "SELECT m.id, m.room, m.sender, m.sender_name, m.kind, m.body FROM messages m"
+            " JOIN cohorts c ON c.id = m.room WHERE m.id > ? AND m.deleted_at IS NULL"
+            " ORDER BY m.id LIMIT 200", (since_id,)).fetchall()
+    total = {"ok": True, "messages": 0, "sent": 0, "failed": 0, "removed": 0, "skipped": 0}
+    newest = since_id
+    for row in rows:
+        newest = max(newest, int(row["id"]))
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        members, title = cohort_member_uids(row["room"])
+        targets = [uid for uid in members if uid and uid != row["sender"]]
+        if not targets:
+            continue
+        sender_name = row["sender_name"] or user_display_name(row["sender"]) or "طالب"
+        preview = " ".join((row["body"] or "").split())[:120]
+        if not preview:
+            preview = KIND_LABEL.get(row["kind"], "مرفق")
+        data = {"type": "chat_message", "route": "dofaati", "batchId": row["room"],
+                "room": row["room"], "messageId": str(row["id"])}
+        result = notify_uids(targets, "دفعة %s" % (title or ""), "%s: %s" % (sender_name, preview),
+                             data, sender="watch", event="chat_message")
+        total["messages"] += 1
+        total["sent"] += result["sent"]
+        total["failed"] += result["failed"]
+        total["removed"] += result["removed"]
+        budget -= 1
+    meta_put("local_messages_since", newest)
+    return total
 
 
 def notify_watcher_loop():
@@ -2707,7 +2859,7 @@ def run_backup(keep=BACKUP_KEEP):
 
 # ---------------- قاعدة بيانات الشات ----------------
 # اتصال واحد مشترك + قفل: الجهاز ٤ جيجا، فمش عاوزين اتصال SQLite لكل thread.
-_DB_LOCK = threading.Lock()
+_DB_LOCK = threading.RLock()   # RLock: بعض المسارات بتنادي مساعدين بياخدوا القفل جوّه القفل
 _DB_CONN = None
 
 SCHEMA = (
@@ -2977,6 +3129,15 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_study_sessions_uid ON study_sessions (uid, started_at)",
+    """
+    CREATE TABLE IF NOT EXISTS push_tokens (
+        token      TEXT    PRIMARY KEY,
+        uid        TEXT    NOT NULL,
+        platform   TEXT    NOT NULL DEFAULT 'android',
+        updated_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_push_tokens_uid ON push_tokens(uid)",
     """
     CREATE TABLE IF NOT EXISTS notify_state (
         path             TEXT PRIMARY KEY,
@@ -3697,6 +3858,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/notify/tokens":
             self.handle_notify_tokens(query)
             return
+        if path == "/notify/token":
+            self.handle_notify_token_register(query)
+            return
         if path == "/admin/accounts":
             self.handle_admin_accounts(query)
             return
@@ -3935,6 +4099,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/notify":
             self.handle_notify(query)
+            return
+        if path == "/notify/token":
+            self.handle_notify_token_register(query)
             return
         if path == "/notify/watch":
             self.handle_notify_watch(query)
@@ -4351,6 +4518,38 @@ class Handler(BaseHTTPRequestHandler):
         with _NOTIFY_LOCK:
             result = notify_watch_once()
         human_json(self, result, 200 if result.get("ok") else 503)
+
+    def handle_notify_token_register(self, query):
+        """POST/DELETE /notify/token — تسجيل جهاز في الداتابيز المحلية (مفيش Firestore)."""
+        if not self._auth(query):
+            self._reject(401, "توكن غلط أو ناقص")
+            return
+        if self.command == "DELETE":
+            data, error = self._read_json()
+            if error:
+                self._reject(400, error)
+                return
+            token = (data or {}).get("token")
+            if not isinstance(token, str) or not token.strip():
+                self._reject(400, "token مطلوب")
+                return
+            human_json(self, notify_token_forget(token.strip()))
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        token = (data or {}).get("token")
+        if not isinstance(token, str) or not (10 <= len(token.strip()) <= 4096):
+            self._reject(400, "token مطلوب")
+            return
+        uid = self.uid or self._clean_id((data or {}).get("uid"))
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم")
+            return
+        platform = (data or {}).get("platform") or "android"
+        human_json(self, notify_token_register(uid, token.strip(),
+                                               str(platform)[:20] or "android"))
 
     def handle_notify_tokens(self, query):
         """GET /notify/tokens — مين عنده أجهزة مسجلة (التوكن مقصوص، مش كامل)."""
@@ -7169,6 +7368,9 @@ class Handler(BaseHTTPRequestHandler):
         path, query = self._split()
         if path == "/admin/bans" and self._internal_ok():
             self.handle_bans_admin(query)
+            return
+        if path == "/notify/token":
+            self.handle_notify_token_register(query)
             return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")

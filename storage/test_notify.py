@@ -96,6 +96,7 @@ ACCOUNTS = {
 }
 NOW_ISO = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
 SENT = []          # رسايل FCM الواصلة
+FS_DOWN = [False]  # True = Firestore بيرجّع 429 (محاكاة الحصة الخلصت)
 OAUTH_HITS = []    # (assertion ok?, scopes)
 
 
@@ -110,6 +111,8 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
 
     # ---------- OAuth ----------
     def do_POST(self):
+        if FS_DOWN[0] and "/documents/" in self.path:
+            return self._send(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}})
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b""
         if self.path.endswith("/token"):
@@ -169,6 +172,8 @@ class GoogleStub(http.server.BaseHTTPRequestHandler):
         return self._send(404, {"error": "not found"})
 
     def do_GET(self):
+        if FS_DOWN[0] and "/documents/" in self.path:
+            return self._send(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}})
         if "accounts:batchGet" in self.path:
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             start = int((query.get("pageToken") or ["0"])[0] or 0)
@@ -1191,6 +1196,56 @@ def main():
               status == 200 and body.get("messages") == 0
               and len(body2.get("messages") or []) == before,
               (body.get("messages"), before, len(body2.get("messages") or [])))
+
+        # ---------- 6ن) الإشعارات من غير Firestore خالص ----------
+        status, body = jcall("POST", "/notify/token",
+                             {"token": "tok-local-stu", "platform": "android"},
+                             token=None, bearer=stu_session)
+        check("29a) تسجيل جهاز محليًا من غير Firestore",
+              status == 200 and body.get("registered") is True, (status, body))
+
+        status, body = jcall("POST", "/notify/token",
+                             {"token": "tok-local-sup", "platform": "android"},
+                             token=None, bearer=sup_session)
+        check("29b) جهاز تاني لصاحب الدفعة", status == 200, (status, body))
+
+        FS_DOWN[0] = True
+        try:
+            SENT.clear()
+            status, body = jcall("POST", "/call/start",
+                                 {"room": "cb1", "to": STUDENT, "sender": SUPERVISOR},
+                                 token=None, bearer=sup_session)
+            time.sleep(1.0)   # الرنة بتتبعت في ثريد منفصل
+            rings = [item for item in SENT if (item["data"] or {}).get("type") == "call_ring"]
+            check("29c) رنة المكالمة بتوصل وFirestore بيرجّع 429",
+                  status == 200 and rings and rings[0]["token"] == "tok-local-stu"
+                  and rings[0]["channel"] == "mutaalim_push_v1",
+                  (status, body.get("error"), [item["token"] for item in SENT]))
+
+            jcall("POST", "/batch/cb1/join", {}, token=None, bearer=craft("uid-late", []))
+            SENT.clear()
+            status, body = jcall("POST", "/notify/watch", {}, internal=internal)
+            requests_sent = [item for item in SENT
+                             if (item["data"] or {}).get("type") == "join_request"]
+            check("29d) إشعار طلب الانضمام من الداتابيز المحلية",
+                  status == 200 and requests_sent
+                  and requests_sent[0]["token"] == "tok-local-sup",
+                  (status, body.get("error"), [item["token"] for item in SENT]))
+
+            jcall("POST", "/batch/cb1/messages", {"text": "رسالة إشعار"},
+                  token=None, bearer=stu_session)
+            SENT.clear()
+            status, body = jcall("POST", "/notify/watch", {}, internal=internal)
+            chat_sent = [item for item in SENT if (item["data"] or {}).get("type") == "chat_message"]
+            check("29e) إشعار رسالة الشات من غير Firestore",
+                  status == 200 and chat_sent
+                  and all(item["token"] == "tok-local-sup" for item in chat_sent),
+                  (status, [(item["token"], item["data"].get("type")) for item in SENT]))
+        finally:
+            FS_DOWN[0] = False
+
+        status, body = jcall("GET", "/notify/tokens", token=None, bearer=sup_session)
+        check("29f) قايمة الأجهزة لسه بتشتغل", status in (200, 503), status)
 
         # ---------- 7) الحدود ----------
         status, body = jcall("POST", "/notify", {"event": "join_request", "cohort": "c1", "to_uid": STUDENT})
