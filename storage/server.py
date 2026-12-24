@@ -1035,7 +1035,8 @@ class SetupBusy(RuntimeError):
 SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "model-small": "setup-model-small.sh",
                  "bot": "setup-bot.sh",
-                 "watchdog": "setup-watchdog.sh"}
+                 "watchdog": "setup-watchdog.sh",
+                 "voice-probe": "voice-probe.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
                 "started_at": None, "ended_at": None}
