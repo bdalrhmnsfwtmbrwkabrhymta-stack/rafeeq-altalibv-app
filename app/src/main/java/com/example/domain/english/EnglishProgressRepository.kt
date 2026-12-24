@@ -3,10 +3,12 @@ package com.example.domain.english
 import android.content.Context
 import android.util.Log
 import com.example.domain.firebase.resolveFirestoreDatabase
+import com.example.domain.server.ServerStorageClient
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.hawas.study.dofaati.data.BatchBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -45,6 +47,8 @@ class EnglishProgressRepository(private val context: Context) {
     private val localPrefs by lazy {
         context.applicationContext.getSharedPreferences(LOCAL_PREFS, Context.MODE_PRIVATE)
     }
+
+    private val server by lazy { ServerStorageClient(context.applicationContext) }
 
     private fun firestore(): FirebaseFirestore? = try {
         resolveFirestoreDatabase(context)
@@ -102,22 +106,23 @@ class EnglishProgressRepository(private val context: Context) {
         }
     }
 
+    private fun toJson(profile: EnglishProfile): JSONObject = JSONObject().apply {
+        put("levelCode", profile.levelCode)
+        put("overallPercentage", profile.overallPercentage)
+        put("totalCorrect", profile.totalCorrect)
+        put("totalQuestions", profile.totalQuestions)
+        put("testTimestamp", profile.testTimestamp)
+        put("lessonsCompleted", profile.lessonsCompleted)
+        put("exercisesDone", profile.exercisesDone)
+        put("correctAnswers", profile.correctAnswers)
+        put("mistakesOpen", profile.mistakesOpen)
+        put("reviewDue", profile.reviewDue)
+        put("masteredItems", profile.masteredItems)
+        put("completedLessonIds", JSONArray(profile.completedLessonIds))
+    }
+
     private fun writeLocal(profile: EnglishProfile) {
-        val obj = JSONObject().apply {
-            put("levelCode", profile.levelCode)
-            put("overallPercentage", profile.overallPercentage)
-            put("totalCorrect", profile.totalCorrect)
-            put("totalQuestions", profile.totalQuestions)
-            put("testTimestamp", profile.testTimestamp)
-            put("lessonsCompleted", profile.lessonsCompleted)
-            put("exercisesDone", profile.exercisesDone)
-            put("correctAnswers", profile.correctAnswers)
-            put("mistakesOpen", profile.mistakesOpen)
-            put("reviewDue", profile.reviewDue)
-            put("masteredItems", profile.masteredItems)
-            put("completedLessonIds", JSONArray(profile.completedLessonIds))
-        }
-        localPrefs.edit().putString(LOCAL_KEY, obj.toString()).apply()
+        localPrefs.edit().putString(LOCAL_KEY, toJson(profile).toString()).apply()
     }
 
     private fun merge(local: EnglishProfile?, remote: EnglishProfile?): EnglishProfile? {
@@ -148,32 +153,35 @@ class EnglishProgressRepository(private val context: Context) {
      */
     suspend fun savePlacementResult(result: PlacementTestResult): Boolean = withContext(Dispatchers.IO) {
         val base = readLocal() ?: emptyProfile()
-        writeLocal(
-            base.copy(
-                levelCode = result.determinedLevel.code,
-                overallPercentage = result.overallPercentage,
-                totalCorrect = result.totalCorrect,
-                totalQuestions = result.totalQuestions,
-                testTimestamp = result.testTimestamp
-            )
+        val profile = base.copy(
+            levelCode = result.determinedLevel.code,
+            overallPercentage = result.overallPercentage,
+            totalCorrect = result.totalCorrect,
+            totalQuestions = result.totalQuestions,
+            testTimestamp = result.testTimestamp
         )
+        writeLocal(profile)
 
-        val doc = profileDoc()
-        if (doc != null) {
-            try {
-                doc.set(
-                    mapOf(
-                        "levelCode" to result.determinedLevel.code,
-                        "overallPercentage" to result.overallPercentage,
-                        "totalCorrect" to result.totalCorrect,
-                        "totalQuestions" to result.totalQuestions,
-                        "testTimestamp" to result.testTimestamp,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    ),
-                    SetOptions.merge()
-                ).await()
-            } catch (t: Throwable) {
-                Log.e(TAG, "Could not sync placement result", t)
+        if (BatchBackend.isServer) {
+            pushServer(profile)
+        } else {
+            val doc = profileDoc()
+            if (doc != null) {
+                try {
+                    doc.set(
+                        mapOf(
+                            "levelCode" to result.determinedLevel.code,
+                            "overallPercentage" to result.overallPercentage,
+                            "totalCorrect" to result.totalCorrect,
+                            "totalQuestions" to result.totalQuestions,
+                            "testTimestamp" to result.testTimestamp,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ),
+                        SetOptions.merge()
+                    ).await()
+                } catch (t: Throwable) {
+                    Log.e(TAG, "Could not sync placement result", t)
+                }
             }
         }
         true
@@ -203,17 +211,21 @@ class EnglishProgressRepository(private val context: Context) {
         } else {
             base.completedLessonIds
         }
-        writeLocal(
-            base.copy(
-                lessonsCompleted = base.lessonsCompleted + lessons,
-                exercisesDone = base.exercisesDone + exercises,
-                correctAnswers = base.correctAnswers + correct,
-                mistakesOpen = base.mistakesOpen + mistakes,
-                reviewDue = base.reviewDue + reviewDue,
-                masteredItems = base.masteredItems + mastered,
-                completedLessonIds = ids
-            )
+        val updated = base.copy(
+            lessonsCompleted = base.lessonsCompleted + lessons,
+            exercisesDone = base.exercisesDone + exercises,
+            correctAnswers = base.correctAnswers + correct,
+            mistakesOpen = base.mistakesOpen + mistakes,
+            reviewDue = base.reviewDue + reviewDue,
+            masteredItems = base.masteredItems + mastered,
+            completedLessonIds = ids
         )
+        writeLocal(updated)
+
+        if (BatchBackend.isServer) {
+            pushServer(updated)
+            return@withContext true
+        }
 
         val doc = profileDoc()
         if (doc != null) {
@@ -242,6 +254,14 @@ class EnglishProgressRepository(private val context: Context) {
      */
     suspend fun loadProfile(): EnglishProfile? = withContext(Dispatchers.IO) {
         val local = readLocal()
+        if (BatchBackend.isServer) {
+            val remote = pullServer()
+            val merged = merge(local, remote)
+            if (merged != null && merged != local) writeLocal(merged)
+            // لو الدمج ضم حاجة من الجهاز، نرفعها للسيرفر مرة واحدة
+            if (merged != null && merged != remote) pushServer(merged)
+            return@withContext merged
+        }
         val doc = profileDoc() ?: return@withContext local
         val remote = try {
             val snapshot = doc.get().await()
@@ -276,9 +296,49 @@ class EnglishProgressRepository(private val context: Context) {
         merged
     }
 
+    // ---------------------------------------------------------------- server store
+
+    /** التقدّم على سيرفر اللابتوب: PUT /progress/english (الـuid من التوكن). */
+    private suspend fun pushServer(profile: EnglishProfile) {
+        try {
+            server.putJson(PROGRESS_PATH, JSONObject().put("profile", toJson(profile)), bearerOnly = true)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not sync English progress to the server", t)
+        }
+    }
+
+    private suspend fun pullServer(): EnglishProfile? = try {
+        val obj = server.getJson(PROGRESS_PATH, bearerOnly = true).getOrNull()?.optJSONObject("profile")
+        if (obj == null) {
+            null
+        } else {
+            val ids = obj.optJSONArray("completedLessonIds")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
+            } ?: emptyList()
+            EnglishProfile(
+                levelCode = obj.optInt("levelCode", 0),
+                overallPercentage = obj.optInt("overallPercentage", 0),
+                totalCorrect = obj.optInt("totalCorrect", 0),
+                totalQuestions = obj.optInt("totalQuestions", 0),
+                testTimestamp = obj.optLong("testTimestamp", 0L),
+                lessonsCompleted = obj.optInt("lessonsCompleted", 0),
+                exercisesDone = obj.optInt("exercisesDone", 0),
+                correctAnswers = obj.optInt("correctAnswers", 0),
+                mistakesOpen = obj.optInt("mistakesOpen", 0),
+                reviewDue = obj.optInt("reviewDue", 0),
+                masteredItems = obj.optInt("masteredItems", 0),
+                completedLessonIds = ids
+            )
+        }
+    } catch (t: Throwable) {
+        Log.e(TAG, "Could not read English progress from the server", t)
+        null
+    }
+
     private companion object {
         const val TAG = "EnglishProgress"
         const val LOCAL_PREFS = "english_progress_local"
         const val LOCAL_KEY = "profile_json"
+        const val PROGRESS_PATH = "/progress/english"
     }
 }
