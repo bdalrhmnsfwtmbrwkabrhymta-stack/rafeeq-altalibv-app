@@ -25,7 +25,9 @@ import json
 import logging
 import logging.handlers
 import os
+import shutil
 import sqlite3
+import subprocess
 import sys
 import threading
 import time
@@ -88,6 +90,22 @@ LLM_COMMANDS = (
     ("اذكار", "/athkar"),
     ("تقرير", "/report"),
     ("كهف", "/friday"),
+)
+
+# أسئلة عن الجهاز نفسه: ردود حتمية من أرقام حقيقية على الجهاز، مش من الموديل
+STORAGE_HEALTH = "http://127.0.0.1:8088/health"
+LLM_HEALTH = "http://127.0.0.1:9931/health"
+WATCHDOG_STATE = os.path.join(BASE_DIR, "watchdog-state.json")
+BOT_LOG = os.path.join(BASE_DIR, "bot.log")
+DEVICE_KEYWORDS = (
+    ("ram", ("الرام", "الذاكرة", "ميموري", "ram", "memory")),
+    ("clock", ("الساعة", "الوقت", "التاريخ", "كام الساعة")),
+    ("disk", ("المساحة", "الهارد", "القرص", "disk")),
+    ("server", ("السيرفر", "شغالين", "الخدمة شغالة")),
+    ("errors", ("في اخطاء", "في أخطاء", "في مشاكل", "ايه الاخبار", "إيه الأخبار",
+                "الاخطاء", "الأخطاء", "المشاكل")),
+    ("bot", ("البوت",)),
+    ("help", ("مساعدة", "مساعده")),
 )
 
 # مواعيد ثابتة بتوقيت القاهرة
@@ -456,6 +474,190 @@ def server_call(method, path, body=None):
         return None
 
 
+def _meminfo():
+    """(total_kb, available_kb) من /proc/meminfo، أو None لو مش مقروء."""
+    total = None
+    available = None
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if line.startswith("MemTotal:"):
+                    total = int(line.split()[1])
+                elif line.startswith("MemAvailable:"):
+                    available = int(line.split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
+    if not total:
+        return None
+    return total, available or 0
+
+
+def _gb(value_bytes):
+    return "%.1f" % (float(value_bytes) / (1024.0 ** 3))
+
+
+def _health(url):
+    try:
+        with urllib.request.urlopen(url, timeout=4) as response:
+            return True, json.loads(response.read().decode("utf-8", "replace"))
+    except Exception:  # noqa: BLE001
+        return False, {}
+
+
+def _uptime_text(seconds):
+    try:
+        seconds = int(seconds)
+    except (TypeError, ValueError):
+        return ""
+    if seconds <= 0:
+        return ""
+    days, rest = divmod(seconds, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes = rest // 60
+    parts = []
+    if days:
+        parts.append("%d يوم" % days)
+    if hours:
+        parts.append("%d ساعة" % hours)
+    parts.append("%d دقيقة" % minutes)
+    return " ".join(parts)
+
+
+def device_ram_reply():
+    info = _meminfo()
+    if not info:
+        return "مش قادر أقرا معلومات الرام من الجهاز دلوقتي."
+    total, available = info
+    used = total - available
+    percent = int(round(used * 100.0 / total)) if total else 0
+    return ("الرام: الإجمالي %d ميجا، الفاضي %d ميجا، المستخدم %d%%."
+            % (total // 1024, available // 1024, percent))
+
+
+def device_clock_reply():
+    moment = datetime.now(TZINFO)
+    days = ("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+    months = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس",
+              "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+    hour = moment.hour % 12 or 12
+    part = "صباحًا" if moment.hour < 12 else "مساءً"
+    return ("%s %d %s %d — الساعة %d:%02d %s (توقيت القاهرة)."
+            % (days[moment.weekday()], moment.day, months[moment.month - 1], moment.year,
+               hour, moment.minute, part))
+
+
+def device_disk_reply():
+    try:
+        usage = shutil.disk_usage("/")
+    except OSError:
+        return "مش قادر أقرا مساحة الهارد دلوقتي."
+    percent = int(round(usage.used * 100.0 / usage.total)) if usage.total else 0
+    return ("المساحة: الفاضي %s جيجا من %s جيجا (مستخدم %d%%)."
+            % (_gb(usage.free), _gb(usage.total), percent))
+
+
+def device_server_reply():
+    storage_ok, storage_body = _health(STORAGE_HEALTH)
+    llm_ok, _llm_body = _health(LLM_HEALTH)
+    lines = []
+    if storage_ok:
+        uptime = _uptime_text((storage_body or {}).get("uptime"))
+        lines.append("السيرفر شغال" + (" من %s." % uptime if uptime else "."))
+    else:
+        lines.append("السيرفر مش بيرد دلوقتي.")
+    lines.append("الموديل المحلي شغال." if llm_ok else "الموديل المحلي مش بيرد.")
+    return "\n".join(lines)
+
+
+def device_errors_reply():
+    try:
+        with open(WATCHDOG_STATE, "r", encoding="utf-8", errors="replace") as handle:
+            state = json.load(handle)
+    except (OSError, ValueError):
+        return "الحارس لسه مش مركّب أو مفيش فحص مسجّل."
+    if not isinstance(state, dict):
+        return "الحارس لسه مش مركّب أو مفيش فحص مسجّل."
+    checked = state.get("checked_at")
+    when = ""
+    if isinstance(checked, (int, float)) and checked > 0:
+        when = datetime.fromtimestamp(checked, TZINFO).strftime("%H:%M")
+    checks = state.get("checks") or {}
+    failed = [name for name, item in checks.items()
+              if isinstance(item, dict) and item.get("ok") is False]
+    alerts = state.get("alerts") or []
+    actions = state.get("actions") or []
+    if not failed and not alerts:
+        return "كله تمام ✅ آخر فحص %s." % (when or "من شوية")
+    names = {"storage": "السيرفر", "llm": "الموديل", "bot": "البوت",
+             "disk": "المساحة", "memory": "الذاكرة", "backup": "النسخة الاحتياطية"}
+    lines = ["آخر فحص: %s." % (when or "مش معروف")]
+    if failed:
+        lines.append("فيه مشاكل في: %s." % "، ".join(names.get(name, name) for name in failed))
+    if alerts:
+        last = alerts[-1] if isinstance(alerts[-1], dict) else {}
+        summary = (last.get("summary") or "").strip()
+        lines.append("آخر تنبيه: %s" % (summary or last.get("problem") or "مشكلة"))
+    if actions:
+        recent = []
+        for item in actions[-3:]:
+            if not isinstance(item, dict):
+                continue
+            recent.append("%s (%s)" % (item.get("action", "?"),
+                                       "نجح" if item.get("ok") else "فشل"))
+        if recent:
+            lines.append("آخر أفعال الحارس: %s." % "، ".join(recent))
+    return "\n".join(lines)
+
+
+def device_bot_reply():
+    state = "unknown"
+    try:
+        done = subprocess.run(["systemctl", "is-active", "mutaalim-bot"],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=10)
+        state = done.stdout.decode("utf-8", "replace").strip() or "unknown"
+    except Exception:  # noqa: BLE001
+        state = "unknown"
+    tail = ""
+    try:
+        with open(BOT_LOG, "r", encoding="utf-8", errors="replace") as handle:
+            tail = "".join(handle.readlines()[-3:]).strip()
+    except OSError:
+        tail = ""
+    text = "حالة خدمة البوت: %s." % state
+    if tail:
+        text += "\nآخر سطور اللوج:\n" + tail
+    return text
+
+
+DEVICE_REPLIES = {
+    "ram": device_ram_reply,
+    "clock": device_clock_reply,
+    "disk": device_disk_reply,
+    "server": device_server_reply,
+    "errors": device_errors_reply,
+    "bot": device_bot_reply,
+    "help": lambda: HELP,
+}
+
+
+def device_reply(text):
+    """رد حتمي لأسئلة الجهاز. None لو الرسالة مش من النوع ده (تروح للموديل)."""
+    clean = (text or "").strip().lower()
+    if not clean:
+        return None
+    short = len(clean) <= 40
+    for name, keywords in DEVICE_KEYWORDS:
+        for keyword in keywords:
+            key = keyword.lower()
+            if key in clean and (short or clean.startswith(key)):
+                try:
+                    return DEVICE_REPLIES[name]()
+                except Exception as error:  # noqa: BLE001 - الرد ميقعش البوت
+                    LOG.warning("device reply %s failed: %s", name, error)
+                    return "مش قادر أجيب الرقم ده دلوقتي."
+    return None
+
+
 def llm_reply(text):
     """نداء الموديل المحلي. بيرمي exception لو الخدمة مش متاحة."""
     payload = {
@@ -478,6 +680,11 @@ def llm_reply(text):
 
 def answer_in_background(chat_id, text):
     """رد الموديل في ثريد لوحده عشان الـpolling ما يتوقفش."""
+    # أسئلة الجهاز الأول: أرقام حقيقية ومفيش أي دور للموديل فيها
+    device = device_reply(text)
+    if device:
+        send(chat_id, device)
+        return
     if text.strip().strip("!؟?.") in LLM_GREETINGS:
         send(chat_id, LLM_GREETING_REPLY)
         return
@@ -808,7 +1015,16 @@ HELP = """📖 أوامر بوت متعلم
 /resume — رجوع التذكيرات
 /help — القائمة دي
 
-أو اكتب أي حاجة عادية وأنا أرد عليك 🙋"""
+أو اكتب أي حاجة عادية وأنا أرد عليك 🙋
+
+🖥️ وتسألني عن الجهاز اللي شغال عليه السيرفر:
+«الرام» — الذاكرة الفاضية والمستخدمة
+«الساعة» — الوقت والتاريخ بتوقيت القاهرة
+«المساحة» — فاضي وكلي على الهارد
+«السيرفر» — السيرفر والموديل شغالين ولا لأ
+«في أخطاء» — آخر فحص وتنبيهات الحارس
+«البوت» — حالة خدمة البوت وآخر سطور اللوج
+«مساعدة» — القايمة دي"""
 
 
 def show_today(chat_id, row):
