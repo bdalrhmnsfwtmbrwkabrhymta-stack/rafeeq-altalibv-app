@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '947'
+      MUTAALIM_VERSION_CODE: '948'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       # نسخة السيرفر: الفلاج مفتوح، الدفعات وأفكار متعلم وتقدم التعلم على سيرفر اللابتوب.
@@ -201,15 +201,12 @@ jobs:
             cp qa-batches.log qa-batches/ 2>/dev/null || true
             set -e
             tail -40 qa-batches.log || true
-            {
-              echo "### QA batches harness"
-              echo ""
-              echo "Exit code: $QA_EXIT"
-              echo ""
-              echo '```'
-              tail -40 qa-batches.log || true
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+            echo "### QA batches harness" >> "$GITHUB_STEP_SUMMARY" || true
+            echo "" >> "$GITHUB_STEP_SUMMARY" || true
+            echo "Exit code: $QA_EXIT" >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY" || true
+            tail -40 qa-batches.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY" || true
             # مشي الألعاب (نفس البيلد): مركز الألعاب ← مسار الوحدة ← مرحلة بالاستنزاف ٧٥ ثانية
             adb install -r app/build/outputs/apk/debug/app-debug.apk || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
@@ -222,19 +219,14 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             mkdir -p qa-feed-admin || true
             timeout 1500 python3 tools/qa_feed_admin.py --out qa-feed-admin > qa-feed-admin.log 2>&1 || true
-            FEED_EXIT=$?
             cp qa-feed-admin.log qa-feed-admin/ 2>/dev/null || true
             tail -50 qa-feed-admin.log | sed "s/^/::notice::FEEDADMIN /" || true
             ls qa-feed-admin/*.png 2>/dev/null | wc -l | sed "s/^/::notice::FEEDADMINPNG=/" || true
-            {
-              echo "### Feed + admin portal on the emulator"
-              echo ""
-              echo "Exit code: $FEED_EXIT"
-              echo ""
-              echo '```'
-              tail -50 qa-feed-admin.log || true
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+            echo "### Feed + admin portal on the emulator" >> "$GITHUB_STEP_SUMMARY" || true
+            echo "" >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY" || true
+            tail -50 qa-feed-admin.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY" || true
             echo "=== BATCH TABLE ==="
             tail -60 qa-batches/batches_report.txt 2>/dev/null | sed "s/^/::notice::BATCH /" || true
             echo "=== RESTORE LOG ==="
@@ -244,6 +236,7 @@ jobs:
             echo "=== CRASH ==="
             adb logcat -d -b crash 2>/dev/null | tail -60 | sed "s/^/::notice::CRASHBUF /" || true
             adb logcat -d 2>/dev/null | grep -a -A 20 "FATAL EXCEPTION" | head -40 | sed "s/^/::notice::FE /" || true
+            exit 0
       - name: Upload the evidence (artifacts)
         if: always()
         uses: actions/upload-artifact@v4
