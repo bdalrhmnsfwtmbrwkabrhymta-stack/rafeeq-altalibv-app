@@ -70,11 +70,11 @@ DEFAULTS = {
     "lang": "ar",
     "wake_words": ["متعلم", "سيري"],
     "followup_seconds": 12,
-    "silence_ms": 850,
+    "silence_ms": 550,
     "max_utterance_seconds": 15,
     "min_utterance_seconds": 0.45,
     "speech_rms": 2500,
-    "reply_limit": 400,
+    "reply_limit": 220,
     "bridge_port": 8099,
     "bridge_enabled": True,
     "local_mic_enabled": True,
@@ -135,6 +135,16 @@ def drop_capture_gain(cfg):
         except OSError:
             pass
     log("المايك كان مشبع، نزّلت المكسب من %d%% لـ%d%%" % (gain, new_gain))
+
+
+def warm_model(cfg):
+    """طلب صغير في الأول عشان الموديل يسخّن والرد الأول ما يبقاش بطيء."""
+    started = time.time()
+    try:
+        reply = ask_llm("السلام عليكم", cfg)
+        log("تسخين الموديل: %.1f ث (%s)" % (time.time() - started, (reply or "")[:40]))
+    except Exception as error:  # noqa: BLE001 - مش مشكلة لو فشل
+        log("تسخين الموديل فشل: %r" % (error,))
 
 
 def apply_capture_gain(cfg):
@@ -384,10 +394,12 @@ def speak(text, cfg):
 
 # ---------------------------------------------------------------- العقل
 SYSTEM_PROMPT = (
-    "انت مساعد صوتي على لابتوب المستخدم، اسمك متعلم. بتتكلم عربي مصري بسيط "
-    "وطبيعي زي واحد صاحبه بيكلمه. ردودك قصيرة جدًا: جملة أو جملتين، من غير "
-    "تعداد ولا رموز ولا ماركداون، لأن كلامك بيتقرا بصوت عالي. لو مش عارف حاجة "
-    "قول مش عارف بدل ما تخترع."
+    "انت «متعلم»، مساعد صوتي على لابتوب المستخدم. اتكلم **عامية مصرية** بس، "
+    "زي ما بتتكلم مع صاحبك: «أيوه»، «معلش»، «خلي بالك»، «تحت أمرك». ممنوع الفصحى "
+    "الرسمية وممنوع «كيف يمكنني مساعدتك». الرد **سطرين بالكتير**، وأغلب الأوقات "
+    "سطر واحد قصير، لأن كلامك بيتقال بصوت عالي والوقت مهم. مفيش تعداد ولا رموز "
+    "ولا ماركداون. لو السؤال محتاج تفصيل، ادّي أهم حاجة بس واسأله لو عايز تفصيل "
+    "أكتر. لو مش عارف، قول «مش عارف» بصراحة بدل ما تخترع."
 )
 
 
@@ -399,8 +411,8 @@ def ask_llm(question, cfg, history=None):
     payload = json.dumps({
         "model": cfg["llm_model"],
         "messages": messages,
-        "temperature": 0.5,
-        "max_tokens": 160,
+        "temperature": 0.6,
+        "max_tokens": 70,
         "stream": False,
     }).encode("utf-8")
     request = urllib.request.Request(cfg["llm_url"], data=payload,
@@ -686,6 +698,7 @@ def main(argv):
     log("=== المساعد الصوتي بدأ ===")
     log("تسجيل من %s / سماع على %s" % (cfg["rec_device"], cfg["play_device"]))
     apply_capture_gain(cfg)
+    warm_model(cfg)
     history = []
     if cfg.get("bridge_enabled", True):
         start_bridge(cfg, history)

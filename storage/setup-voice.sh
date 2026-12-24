@@ -189,11 +189,11 @@ cfg = {
     "stt_prompt": "أسئلة قصيرة بالعربي المصري",
     "wake_words": ["متعلم", "سيري"],
     "followup_seconds": 12,
-    "silence_ms": 850,
+    "silence_ms": 550,
     "max_utterance_seconds": 15,
     "min_utterance_seconds": 0.45,
     "speech_rms": int(speech),
-    "reply_limit": 400,
+    "reply_limit": 220,
     "bridge_port": 8099,
     "bridge_enabled": True,
     "local_mic_enabled": True,
@@ -237,6 +237,39 @@ say "llm in $(( (T1-T0)/1000000 )) ms: ${LLM:-<empty>}"
 
 say "test 4: speaker"
 aplay -q -D "$PLAY_DEV" "$V/beep.wav" >/dev/null 2>&1 && say "speaker beep played" || say "speaker FAILED"
+
+# ---------------------------------------------------------------- 5b) base vs small
+say "eval: whisper base vs small on Arabic audio"
+SMALL=$V/whisper/ggml-small.bin
+if [ ! -s "$SMALL" ]; then
+  say "downloading ggml-small.bin (~466 MB, once)"
+  if curl -fsSL --retry 3 --connect-timeout 20 -o "$SMALL.part" \
+       https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin; then
+    mv -f "$SMALL.part" "$SMALL"
+  else
+    say "eval: small download failed"
+  fi
+fi
+if [ -s "$SMALL" ]; then
+  CLIPS=""
+  for f in "$V/last-utterance.wav" /tmp/va-say.wav; do
+    [ -s "$f" ] && CLIPS="$CLIPS $f"
+  done
+  n=0
+  for clip in $CLIPS; do
+    n=$((n + 1))
+    DUR=$(python3 -c "import wave;w=wave.open('$clip');print(round(w.getnframes()/max(1,w.getframerate()),2))" 2>/dev/null || echo 0)
+    for tag in base small; do
+      M=$MODEL
+      [ "$tag" = "small" ] && M=$SMALL
+      T0=$(date +%s%N)
+      TXT=$(timeout 300 "$WHISPER_BIN" -m "$M" -f "$clip" -l ar -t 4 -nt -np -bs 1 \
+            --prompt "أسئلة قصيرة بالعربي المصري" 2>/dev/null | tr '\n' ' ')
+      T1=$(date +%s%N)
+      say "eval clip$n $tag (${DUR}s audio): $(( (T1-T0)/1000000 )) ms -> ${TXT:0:110}"
+    done
+  done
+fi
 
 # ---------------------------------------------------------------- 6) autostart
 cat > "$V/run-voice.sh" <<'RUN'
