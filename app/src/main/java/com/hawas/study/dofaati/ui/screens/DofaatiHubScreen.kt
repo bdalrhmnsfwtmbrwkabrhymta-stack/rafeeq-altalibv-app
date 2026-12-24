@@ -586,17 +586,17 @@ private fun DofaatiHubTopHeader(
         // دايرتين ناعمتين جوه الأزرق زي الموك أب — رسم، مش صورة.
         Box(
             modifier = Modifier
-                .size(210.dp)
-                .offset(x = (-70).dp, y = (-90).dp)
+                .size(240.dp)
+                .offset(x = 40.dp, y = (-90).dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.05f))
+                .background(Color.White.copy(alpha = 0.06f))
         )
         Box(
             modifier = Modifier
-                .size(150.dp)
-                .offset(x = 24.dp, y = 150.dp)
+                .size(210.dp)
+                .offset(x = (-90).dp, y = 110.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.04f))
+                .background(Color.White.copy(alpha = 0.05f))
         )
         Column(
             modifier = Modifier
@@ -667,16 +667,15 @@ private fun DofaatiHubTopHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.9f),
+                    tint = DofaatiColors.SlateMuted,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -686,16 +685,16 @@ private fun DofaatiHubTopHeader(
                     singleLine = true,
                     textStyle = TextStyle(
                         fontFamily = ReadexProFontFamily,
-                        fontSize = 13.sp,
-                        color = Color.White
+                        fontSize = 13.5.sp,
+                        color = DofaatiColors.NavyInk
                     ),
                     decorationBox = { innerTextField ->
                         if (query.isEmpty()) {
                             Text(
                                 text = "دور على دفعتك باسمها...",
                                 fontFamily = ReadexProFontFamily,
-                                fontSize = 13.sp,
-                                color = Color.White.copy(alpha = 0.75f)
+                                fontSize = 13.5.sp,
+                                color = DofaatiColors.SlateMuted
                             )
                         }
                         innerTextField()
@@ -1035,7 +1034,7 @@ private fun QuickBatchActionsRow(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.PersonAdd,
+                        imageVector = Icons.Default.Add,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
