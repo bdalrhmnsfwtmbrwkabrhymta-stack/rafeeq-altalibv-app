@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup-phone v4: locate the downloaded model anywhere readable, then start llama-server and measure
+# setup-phone v5: check whether the model download is still moving; start server only on a complete gguf
 set -u
 KEY=$HOME/.ssh/id_ed25519
 PHONE_USER=u0_a425
@@ -14,23 +14,22 @@ for try in 1 2 3 4 5; do
 done
 [ "$LOGIN" = 1 ] || { say "PHONE_FAIL no ssh login"; exit 0; }
 say "login ok"
-
-say "-- storage access --"
-$SSH "$PHONE_USER@$PHONE_IP" 'ls -ld ~/storage 2>&1; ls ~/storage 2>&1 | tr "\n" " "; echo; ls /sdcard >/dev/null 2>&1 && echo sdcard_readable || echo sdcard_DENIED; ls /storage/emulated/0/Download >/dev/null 2>&1 && echo download_readable || echo download_DENIED'
-
-say "-- files over 1G anywhere readable --"
-$SSH "$PHONE_USER@$PHONE_IP" 'for d in "$HOME" /sdcard /storage/emulated/0; do find "$d" -xdev -type f -size +900M -printf "%s %p\n" 2>/dev/null; done | sort -rn | head -8'
-
-say "-- home listing --"
-$SSH "$PHONE_USER@$PHONE_IP" 'ls -la ~ 2>/dev/null | head -20; echo "-- cache --"; du -sh ~/.cache/* 2>/dev/null | tail -6'
-
+say "-- download processes --"
+$SSH "$PHONE_USER@$PHONE_IP" 'ps -eo pid,etime,args 2>/dev/null | grep -Ei "huggingface|hf_hub|hf download|aria2|wget|llama-server" | grep -v grep | head -6; echo "(end)"'
+say "-- hf cache tree --"
+$SSH "$PHONE_USER@$PHONE_IP" 'du -sh ~/.cache/huggingface 2>/dev/null; ls -l ~/.cache/huggingface/hub/models--IFM--Jais-3-7B-GGUF/blobs/ 2>/dev/null | tail -5; ls ~/.cache/huggingface/hub/models--IFM--Jais-3-7B-GGUF/snapshots/*/ 2>/dev/null'
+say "-- growth over 20s --"
+A=$($SSH "$PHONE_USER@$PHONE_IP" 'find ~/.cache/huggingface -name "*.downloadInProgress" -printf "%s\n" 2>/dev/null | head -1')
+sleep 20
+B=$($SSH "$PHONE_USER@$PHONE_IP" 'find ~/.cache/huggingface -name "*.downloadInProgress" -printf "%s\n" 2>/dev/null | head -1')
+say "partial size A=$A B=$B delta=$(( ${B:-0} - ${A:-0} )) bytes in 20s"
+say "-- free space / mem --"
+$SSH "$PHONE_USER@$PHONE_IP" 'df -h ~ | tail -1; free -m | head -2'
 F=$($SSH "$PHONE_USER@$PHONE_IP" 'for d in "$HOME" /sdcard /storage/emulated/0; do find "$d" -xdev -type f -name "*.gguf" -printf "%s %p\n" 2>/dev/null; done | sort -rn | head -1 | cut -d" " -f2-')
-say "model file: [$F]"
+say "complete gguf: [$F]"
 if [ -z "$F" ]; then say "PHONE_NOGGUF"; exit 0; fi
 $SSH "$PHONE_USER@$PHONE_IP" "ls -l '$F'"
-say "-- stopping any old llama-server --"
-$SSH "$PHONE_USER@$PHONE_IP" 'pkill -f llama-server 2>/dev/null; sleep 2; pgrep -f llama-server >/dev/null && echo STILL_RUNNING || echo stopped'
-say "-- starting llama-server --"
+$SSH "$PHONE_USER@$PHONE_IP" 'pkill -f llama-server 2>/dev/null; sleep 2; echo stopped'
 $SSH "$PHONE_USER@$PHONE_IP" "cd ~ && nohup llama-server -m '$F' -c 4096 -t 6 --port 9931 --host 127.0.0.1 > ~/srv.log 2>&1 & echo started"
 for i in 1 2 3 4 5 6; do
   sleep 10
