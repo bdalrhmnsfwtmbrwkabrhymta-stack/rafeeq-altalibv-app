@@ -30,7 +30,8 @@
                             (مفيش مسار يمسح كل الدفعات — واحدة بالمعرّف بس)
     POST   /admin/deploy    {sha,sha256,confirm:"deploy"} → ينزّل storage/server.py من كوميت،
                             يتأكد من sha256، يعمل نسخة احتياطية، يستبدل، ويعيد تشغيل الخدمة — توكن أدمن بس
-    POST   /admin/setup     {name:"model",confirm:"run"} → يشغّل setup-<name>.sh في الخلفية — توكن أدمن بس
+    POST   /admin/setup     {name:"model",sha:"<40 hex>",confirm:"run"} → ينزّل storage/setup-<name>.sh
+                            من الكوميت ده ويشغّله في الخلفية — توكن أدمن بس
                             (الاسم من whitelist بس: model. مفيش أي args ولا cmd من الريكوست)
     GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
@@ -929,6 +930,10 @@ def deploy_server_file(sha, digest):
     return {"from": BUILD_TAG, "to": new_build or "?", "backup": os.path.basename(backup)}
 
 
+class SetupBusy(RuntimeError):
+    """فيه تثبيت شغال بالفعل — الرد 409 مش خطأ في الطلب."""
+
+
 SETUP_SCRIPTS = {"model": "setup-model.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
@@ -955,18 +960,32 @@ def setup_state():
     return state
 
 
-def start_setup(name):
-    """بيشغّل setup-<name>.sh في ثريد ويرجّع فورًا. الاسم لازم يكون من الـwhitelist.
+def start_setup(name, sha):
+    """بينزّل setup-<name>.sh من الكوميت المطلوب ويشغّله في ثريد. بيرجّع مسار اللوج.
 
-    مفيش أي وسيلة تمرير args أو cmd من الريكوست — الاسم بس.
+    مفيش أي وسيلة تمرير args أو cmd من الريكوست — الاسم من الـwhitelist والـsha بس.
     """
-    script = os.path.join(BASE_DIR, SETUP_SCRIPTS[name])
-    if not os.path.isfile(script):
-        raise RuntimeError("السكربت مش موجود: %s" % SETUP_SCRIPTS[name])
+    file_name = SETUP_SCRIPTS[name]
+    url = "https://raw.githubusercontent.com/%s/%s/storage/%s" % (REPO_SLUG, sha, file_name)
+    script = os.path.join("/tmp", "rafiq-setup-%s.sh" % name)
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            payload = response.read()
+    except Exception as error:  # noqa: BLE001
+        raise RuntimeError("تنزيل السكربت فشل: %s" % error)
+    if not payload:
+        raise RuntimeError("السكربت اللي نزل فاضي: %s" % file_name)
+    try:
+        with open(script, "wb") as handle:
+            handle.write(payload)
+        os.chmod(script, 0o700)
+    except OSError as error:  # noqa: BLE001
+        raise RuntimeError("مش قادر أكتب السكربت: %s" % error)
+    LOG.info("setup %s: نزّل %s (%d بايت) من %s", name, file_name, len(payload), sha[:10])
     log_path = setup_log_path(name)
     with _SETUP_LOCK:
         if _SETUP_STATE["state"] == "running":
-            raise RuntimeError("فيه تثبيت شغال دلوقتي: %s" % _SETUP_STATE["name"])
+            raise SetupBusy("فيه تثبيت شغال دلوقتي: %s" % _SETUP_STATE["name"])
         _SETUP_STATE.update({"name": name, "state": "running", "returncode": None,
                              "started_at": int(time.time()), "ended_at": None})
     command = ["bash", script]
@@ -4436,19 +4455,28 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(400, error)
                 return
             name = str(data.get("name") or "").strip().lower()
+            sha = str(data.get("sha") or "").strip().lower()
             if name not in SETUP_SCRIPTS:
                 LOG.info("admin %s from %s -> 400 (اسم مش في القايمة)", path, self.address_string())
                 self._reject(400, "name لازم يكون واحد من: %s" % ", ".join(sorted(SETUP_SCRIPTS)))
+                return
+            if not SHA40_RE.match(sha):
+                LOG.info("admin %s from %s -> 400 (sha)", path, self.address_string())
+                self._reject(400, "sha لازم 40 حرف hex")
                 return
             if str(data.get("confirm") or "") != "run":
                 LOG.info("admin %s from %s -> 400 (مفيش confirm)", path, self.address_string())
                 self._reject(400, "محتاج تأكيد صريح: confirm=run")
                 return
             try:
-                log_path = start_setup(name)
-            except RuntimeError as exc:
+                log_path = start_setup(name, sha)
+            except SetupBusy as exc:
                 LOG.info("admin %s from %s -> 409", path, self.address_string())
                 self._reject(409, str(exc))
+                return
+            except RuntimeError as exc:
+                LOG.info("admin %s from %s -> 500", path, self.address_string())
+                self._reject(500, str(exc))
                 return
             LOG.warning("admin setup بدأ: %s (اللوج %s)", name, os.path.basename(log_path))
             LOG.info("admin %s from %s -> 200", path, self.address_string())
