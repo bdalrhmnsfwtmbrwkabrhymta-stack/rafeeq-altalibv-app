@@ -4753,6 +4753,43 @@ class Handler(BaseHTTPRequestHandler):
             human_json(self, {"ok": True, "started": True, "name": name,
                               "log": os.path.basename(log_path)})
             return
+        if path == "/admin/voice-key":
+            if not self._admin_gate(path):
+                return
+            data, error = self._read_json()
+            if error:
+                LOG.info("admin %s from %s -> 400", path, self.address_string())
+                self._reject(400, error)
+                return
+            key = str(data.get("gemini_key") or "").strip()
+            cfg_path = os.path.join(BASE_DIR, "voice", "config.json")
+            try:
+                with open(cfg_path, "r", encoding="utf-8") as handle:
+                    voice_cfg = json.load(handle)
+            except (OSError, ValueError):
+                voice_cfg = {}
+            voice_cfg["gemini_key"] = key
+            voice_cfg["online"] = bool(key)
+            try:
+                with open(cfg_path, "w", encoding="utf-8") as handle:
+                    json.dump(voice_cfg, handle, ensure_ascii=False, indent=2)
+            except OSError as exc:
+                LOG.error("admin voice-key: كتابة الإعدادات فشلت: %s", exc)
+                self._reject(500, "config write failed")
+                return
+            restarted = False
+            try:
+                subprocess.run(["pkill", "-f", "voice-assistant.py"], timeout=10)
+                time.sleep(1)
+                subprocess.Popen(["/bin/bash", os.path.join(BASE_DIR, "voice", "run-voice.sh")],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                restarted = True
+            except Exception as exc:  # noqa: BLE001
+                LOG.error("admin voice-key: إعادة التشغيل فشلت: %s", exc)
+            LOG.warning("admin voice-key: مفتاح %s حرف، أونلاين=%s", len(key), bool(key))
+            human_json(self, {"ok": True, "key_len": len(key), "online": bool(key),
+                              "restarted": restarted})
+            return
         if path == "/admin/deploy":
             if not self._admin_gate(path):
                 return
