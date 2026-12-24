@@ -3898,6 +3898,8 @@ def base_message(row):
         "reactions": [],
         "reply_preview": None,
         "forwarded_preview": None,
+        # مسح ناعم: التطبيق بيخفي الرسالة دي، والسيرفر مبيشيلهاش من القاعدة
+        "deleted": bool(row["deleted_at"]),
     }
 
 
