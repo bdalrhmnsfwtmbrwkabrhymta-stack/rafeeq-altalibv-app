@@ -1,17 +1,14 @@
 #!/bin/bash
-# setup-maint v10: verify the admin config keys (no secrets printed)
+# setup-maint v11: confirm the setup code survived the endpoint tests
 set -u
 python3 - <<'PY'
 import json, os
-path = os.path.expanduser("~/rafiq-server/config.json")
-with open(path, encoding="utf-8") as handle:
-    cfg = json.load(handle)
+cfg = json.load(open(os.path.expanduser("~/rafiq-server/config.json"), encoding="utf-8"))
 code = str(cfg.get("admin_setup_code") or "")
-print("admin_phone      =", cfg.get("admin_phone"))
-print("admin_uid        =", cfg.get("admin_uid"))
-print("admin_setup_used =", cfg.get("admin_setup_used"))
-print("setup_code_len   =", len(code), "| matches_expected =", code == "VWM39Z0RUKRO9FWQ")
-print("secret_hash_set  =", bool(cfg.get("admin_secret_hash")))
-print("admin_uids       =", cfg.get("admin_uids"))
+print("admin_phone       =", cfg.get("admin_phone"))
+print("admin_uid         =", cfg.get("admin_uid"))
+print("admin_setup_used  =", cfg.get("admin_setup_used"))
+print("setup_code_intact =", code == "VWM39Z0RUKRO9FWQ")
+print("secret_hash_set   =", bool(cfg.get("admin_secret_hash")))
 PY
-echo "MAINT10_DONE"
+echo "MAINT11_DONE"
