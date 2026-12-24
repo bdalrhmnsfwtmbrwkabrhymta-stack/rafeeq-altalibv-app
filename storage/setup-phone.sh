@@ -69,9 +69,27 @@ esac
 sleep 25
 say "-- srv.log tail --"
 $SSH "$PHONE_USER@$PHONE_IP" 'tail -6 ~/srv.log 2>/dev/null; echo "--- cache ---"; du -sh ~/.cache/llama.cpp 2>/dev/null; ls ~/.cache/llama.cpp 2>/dev/null | tail -3' 2>&1 | tail -12
+say "-- model file --"
+$SSH "$PHONE_USER@$PHONE_IP" 'ls -l ~/.cache/llama.cpp/*.gguf 2>/dev/null | tail -3; du -sh ~/.cache/llama.cpp 2>/dev/null' 2>&1 | tail -4
 say "-- is it serving? --"
 $SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 6 http://127.0.0.1:9931/v1/models | head -c 200' 2>/dev/null
 echo
 say "-- download progress --"
 $SSH "$PHONE_USER@$PHONE_IP" 'du -sh ~/.cache/llama.cpp 2>/dev/null; tail -3 ~/srv.log 2>/dev/null' 2>&1 | tail -5
+say "-- speed test --"
+ANS=$($SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 150 http://127.0.0.1:9931/v1/chat/completions -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"ازيك\"}],\"max_tokens\":60}"' 2>/dev/null)
+echo "$ANS" | python3 -c '
+import json, sys
+raw = sys.stdin.read()
+try:
+    d = json.loads(raw)
+    t = d.get("timings") or {}
+    print("reply:", (d["choices"][0]["message"]["content"] or "")[:90].replace("\n", " "))
+    print("tokens:", d.get("usage", {}).get("completion_tokens"),
+          "| tps:", round(t.get("predicted_per_second") or 0, 1),
+          "| prompt_ms:", round(t.get("prompt_ms") or 0),
+          "| gen_ms:", round(t.get("predicted_ms") or 0))
+except Exception as error:
+    print("no answer:", error, "| raw:", raw[:160])
+'
 say "PHONE_OK ip=$PHONE_IP llama=$(basename "$HAVE")"
