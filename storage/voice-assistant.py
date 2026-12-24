@@ -54,10 +54,16 @@ DEFAULTS = {
     "play_device": "plughw:0,0",
     "whisper_bin": os.path.join(VOICE, "whisper", "whisper-cli"),
     "whisper_model": os.path.join(VOICE, "whisper", "ggml-base.bin"),
-    "piper_bin": os.path.join(VOICE, "piper", "piper"),
-    "piper_model": os.path.join(VOICE, "piper", "ar_JO-kareem-medium.onnx"),
-    "piper_espeak": os.path.join(VOICE, "piper", "espeak-ng-data"),
-    "piper_extra_args": [],
+    "tts_bin": os.path.join(VOICE, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "bin",
+                            "sherpa-onnx-offline-tts"),
+    "tts_lib": os.path.join(VOICE, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "lib"),
+    "tts_model": os.path.join(VOICE, "sherpa", "vits-piper-ar_JO-kareem-medium-int8",
+                              "ar_JO-kareem-medium.onnx"),
+    "tts_tokens": os.path.join(VOICE, "sherpa", "vits-piper-ar_JO-kareem-medium-int8", "tokens.txt"),
+    "tts_data_dir": os.path.join(VOICE, "sherpa", "vits-piper-ar_JO-kareem-medium-int8",
+                                 "espeak-ng-data"),
+    "capture_gain": 60,
+    "stt_prompt": "أسئلة قصيرة بالعربي المصري",
     "llm_url": "http://127.0.0.1:9931/v1/chat/completions",
     "llm_model": "qwen2.5-0.5b-instruct",
     "threads": 4,
@@ -113,6 +119,19 @@ def clean_for_speech(text):
     text = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
+
+
+def apply_capture_gain(cfg):
+    """يثبّت مكسب المايك اللي اتظبط وقت التثبيت (عشان ما يشبعش)."""
+    gain = int(cfg.get("capture_gain") or 0)
+    if not gain:
+        return
+    for control in ("Capture", "Digital"):
+        try:
+            subprocess.call(["amixer", "-c", "0", "sset", control, "%d%%" % gain, "cap"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
 
 
 def play_wav(path, cfg):
@@ -269,6 +288,8 @@ def record_utterance(rec, cfg, max_seconds=None):
 def transcribe(path, cfg):
     cmd = [cfg["whisper_bin"], "-m", cfg["whisper_model"], "-f", path,
            "-l", cfg["lang"], "-t", str(cfg["threads"]), "-nt", "-np", "-bs", "1"]
+    if cfg.get("stt_prompt"):
+        cmd += ["--prompt", cfg["stt_prompt"]]
     started = time.time()
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
@@ -290,27 +311,30 @@ def transcribe(path, cfg):
 
 
 def tts_to_file(text, cfg):
-    """يحوّل نص لملف wav بصوت piper. بيرجّع المسار أو None."""
+    """يحوّل نص لملف wav بصوت عربي (sherpa-onnx + piper voice). بيرجّع المسار أو None."""
     text = clean_for_speech(text)
     if not text:
         return None
     if len(text) > cfg["reply_limit"]:
         text = text[:cfg["reply_limit"]].rsplit(" ", 1)[0] + "."
     out = os.path.join(VOICE, "reply.wav")
-    cmd = [cfg["piper_bin"], "--model", cfg["piper_model"], "--output_file", out]
-    cmd += list(cfg.get("piper_extra_args") or [])
+    cmd = [cfg["tts_bin"],
+           "--vits-model=%s" % cfg["tts_model"],
+           "--vits-tokens=%s" % cfg["tts_tokens"],
+           "--vits-data-dir=%s" % cfg["tts_data_dir"],
+           "--num-threads=%d" % cfg["threads"],
+           "--output-filename=%s" % out,
+           text]
     env = dict(os.environ)
-    env["LD_LIBRARY_PATH"] = os.path.dirname(cfg["piper_bin"]) + ":" + env.get("LD_LIBRARY_PATH", "")
+    env["LD_LIBRARY_PATH"] = cfg["tts_lib"] + ":" + env.get("LD_LIBRARY_PATH", "")
     started = time.time()
     try:
-        result = subprocess.run(cmd, input=text + "\n", capture_output=True,
-                                text=True, timeout=180, env=env,
-                                cwd=os.path.dirname(cfg["piper_bin"]) or ".")
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180, env=env)
     except (OSError, subprocess.TimeoutExpired) as error:
-        log("piper فشل: %s" % error)
+        log("الصوت مشتغلش: %s" % error)
         return None
     if result.returncode != 0 or not os.path.exists(out):
-        log("piper رجّع %s: %s" % (result.returncode, (result.stderr or "")[-300:]))
+        log("tts رجّع %s: %s" % (result.returncode, (result.stderr or "")[-300:]))
         return None
     log("اتحوّل لصوت في %.1f ث: %s" % (time.time() - started, text))
     return out
@@ -626,6 +650,7 @@ def main(argv):
         return 0
     log("=== المساعد الصوتي بدأ ===")
     log("تسجيل من %s / سماع على %s" % (cfg["rec_device"], cfg["play_device"]))
+    apply_capture_gain(cfg)
     history = []
     if cfg.get("bridge_enabled", True):
         start_bridge(cfg, history)
