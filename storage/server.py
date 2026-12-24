@@ -3875,6 +3875,56 @@ SCHEMA = (
     """
     CREATE INDEX IF NOT EXISTS post_comments_post ON post_comments (post_id, id)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS study_rooms (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        code             TEXT    NOT NULL UNIQUE,
+        owner_uid        TEXT    NOT NULL,
+        title            TEXT    NOT NULL DEFAULT '',
+        status           TEXT    NOT NULL DEFAULT 'OPEN',
+        focus_minutes    INTEGER NOT NULL DEFAULT 0,
+        focus_started_at INTEGER NOT NULL DEFAULT 0,
+        created_at       INTEGER NOT NULL DEFAULT 0,
+        closed_at        INTEGER
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_room_members (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        room_id   INTEGER NOT NULL,
+        uid       TEXT    NOT NULL,
+        name      TEXT    NOT NULL DEFAULT '',
+        character TEXT    NOT NULL DEFAULT '',
+        mic       INTEGER NOT NULL DEFAULT 1,
+        hand      INTEGER NOT NULL DEFAULT 0,
+        joined_at INTEGER NOT NULL DEFAULT 0,
+        left_at   INTEGER,
+        UNIQUE(room_id, uid)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_room_pages (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        room_id    INTEGER NOT NULL,
+        uid        TEXT    NOT NULL,
+        image_path TEXT    NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL DEFAULT 0,
+        deleted_at INTEGER
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_room_events (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        room_id    INTEGER NOT NULL,
+        uid        TEXT    NOT NULL,
+        kind       TEXT    NOT NULL,
+        payload    TEXT    NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS study_room_events_room ON study_room_events (room_id, id)
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -4458,6 +4508,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.handle_post_comments_get(query, post_id)
             return
+        if path.startswith("/rooms/"):
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            code = path[len("/rooms/"):].strip("/").split("/")[0]
+            self.handle_room_get(query, code)
+            return
         if path == "/videos":
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
@@ -4906,6 +4963,28 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 self.handle_post_moderate(query, post_id, parts[2])
                 return
+        if path == "/rooms":
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            self.handle_room_create(query)
+            return
+        if path == "/rooms/join":
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            self.handle_room_join(query)
+            return
+        if path.startswith("/rooms/"):
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            parts = [item for item in path.split("/") if item]
+            if len(parts) >= 3:
+                self.handle_room_action(query, parts[1], parts[2])
+                return
+            self._reject(400, "إجراء القعدة ناقص")
+            return
         if path in ("/videos", "/videos/import"):
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
@@ -8134,6 +8213,258 @@ class Handler(BaseHTTPRequestHandler):
                 return
             conn.execute("UPDATE posts SET status = ? WHERE id = ?", (status, post_id))
         human_json(self, {"ok": True, "status": status})
+
+    # ---------------------------------------------------------------- قاعة التحديات
+
+    ROOM_ACTIONS = ("reaction", "hand", "mic", "question", "page", "focus", "close", "leave")
+
+    def _room_code(self, conn):
+        for _ in range(40):
+            code = "%06d" % secrets.randbelow(1000000)
+            if not conn.execute("SELECT id FROM study_rooms WHERE code = ?", (code,)).fetchone():
+                return code
+        return ""
+
+    def _room_row(self, conn, code):
+        return conn.execute("SELECT * FROM study_rooms WHERE code = ?", (str(code).strip(),)).fetchone()
+
+    def _room_event(self, conn, room_id, uid, kind, payload=""):
+        conn.execute(
+            "INSERT INTO study_room_events (room_id, uid, kind, payload, created_at) VALUES (?,?,?,?,?)",
+            (room_id, uid, kind, str(payload), int(time.time() * 1000)))
+
+    def _room_json(self, conn, room, uid, since_id=0):
+        focus_left = 0
+        if room["focus_started_at"] and room["focus_minutes"]:
+            end = room["focus_started_at"] + room["focus_minutes"] * 60000
+            focus_left = max(0, int((end - int(time.time() * 1000)) / 1000))
+        members = conn.execute(
+            "SELECT * FROM study_room_members WHERE room_id = ? AND left_at IS NULL ORDER BY joined_at ASC",
+            (room["id"],)).fetchall()
+        pages = conn.execute(
+            "SELECT * FROM study_room_pages WHERE room_id = ? AND deleted_at IS NULL ORDER BY id ASC",
+            (room["id"],)).fetchall()
+        events = conn.execute(
+            "SELECT * FROM study_room_events WHERE room_id = ? AND id > ? ORDER BY id ASC LIMIT 200",
+            (room["id"], since_id)).fetchall()
+        return {
+            "code": room["code"], "status": room["status"], "title": room["title"],
+            "owner_uid": room["owner_uid"], "is_owner": room["owner_uid"] == uid,
+            "focus_minutes": room["focus_minutes"],
+            "focus_started_at": room["focus_started_at"],
+            "focus_seconds_left": focus_left,
+            "mic_locked": focus_left > 0,
+            "created_at": room["created_at"],
+            "members": [{
+                "uid": m["uid"], "name": m["name"], "character": m["character"],
+                "mic": bool(m["mic"]), "hand": bool(m["hand"]), "joined_at": m["joined_at"],
+            } for m in members],
+            "pages": [{
+                "id": p["id"], "uid": p["uid"], "image_path": p["image_path"],
+                "image_url": file_url(p["image_path"]) if p["image_path"] else "",
+                "created_at": p["created_at"],
+            } for p in pages],
+            "events": [{
+                "id": e["id"], "uid": e["uid"], "kind": e["kind"],
+                "payload": e["payload"], "created_at": e["created_at"],
+            } for e in events],
+        }
+
+    def handle_room_create(self, query):
+        """POST /rooms {title, name, character} — صاحب القعدة بياخد كود ٦ أرقام."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        allowed, wait = rate_check("room:" + uid, 12, 3600)
+        if not allowed:
+            self._reject(429, "قعدات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        title = str(data.get("title") or "").strip()[:80]
+        name = str(data.get("name") or "").strip()[:80]
+        character = str(data.get("character") or "").strip()[:40]
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            code = self._room_code(conn)
+            if not code:
+                self._reject(503, "مفيش كود فاضي دلوقتي — جرّب تاني")
+                return
+            room_id = conn.execute(
+                "INSERT INTO study_rooms (code, owner_uid, title, status, created_at)"
+                " VALUES (?,?,?,'OPEN',?)", (code, uid, title, stamp)).lastrowid
+            conn.execute(
+                "INSERT INTO study_room_members (room_id, uid, name, character, mic, hand, joined_at)"
+                " VALUES (?,?,?,?,1,0,?)", (room_id, uid, name, character, stamp))
+            self._room_event(conn, room_id, uid, "join", "")
+            payload = self._room_json(conn, self._room_row(conn, code), uid)
+        LOG.info("study room created code=%s by=%s", code, uid[:8])
+        human_json(self, {"ok": True, "room": payload})
+
+    def handle_room_join(self, query):
+        """POST /rooms/join {code, name, character} — الدخول بكود."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        code = str(data.get("code") or "").strip()
+        if not code:
+            self._reject(400, "اكتب كود القعدة")
+            return
+        name = str(data.get("name") or "").strip()[:80]
+        character = str(data.get("character") or "").strip()[:40]
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            room = self._room_row(conn, code)
+            if not room:
+                self._reject(404, "الكود مش موجود")
+                return
+            if room["status"] != "OPEN":
+                self._reject(409, "القعدة دي اتقفلت")
+                return
+            member = conn.execute(
+                "SELECT id FROM study_room_members WHERE room_id = ? AND uid = ?",
+                (room["id"], uid)).fetchone()
+            if member:
+                conn.execute(
+                    "UPDATE study_room_members SET name = ?, character = ?, left_at = NULL WHERE id = ?",
+                    (name, character, member["id"]))
+            else:
+                conn.execute(
+                    "INSERT INTO study_room_members (room_id, uid, name, character, mic, hand, joined_at)"
+                    " VALUES (?,?,?,?,1,0,?)", (room["id"], uid, name, character, stamp))
+            self._room_event(conn, room["id"], uid, "join", "")
+            payload = self._room_json(conn, self._room_row(conn, code), uid)
+        LOG.info("study room join code=%s by=%s", code, uid[:8])
+        human_json(self, {"ok": True, "room": payload})
+
+    def handle_room_get(self, query, code):
+        """GET /rooms/<code>?since_id= — حالة القعدة والأعضاء والصفحات والأحداث الجديدة."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        with _DB_LOCK:
+            conn = db()
+            room = self._room_row(conn, code)
+            if not room:
+                self._reject(404, "الكود مش موجود")
+                return
+            payload = self._room_json(conn, room, uid, since_id)
+        human_json(self, {"ok": True, "room": payload})
+
+    def handle_room_action(self, query, code, action):
+        """POST /rooms/<code>/<action> — رياكشن، إيد، مايك، سؤال، صفحة، مؤقت، قفل، خروج."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        if action not in self.ROOM_ACTIONS:
+            self._reject(404, "إجراء غير معروف")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            room = self._room_row(conn, code)
+            if not room:
+                self._reject(404, "الكود مش موجود")
+                return
+            room_id = room["id"]
+            is_owner = room["owner_uid"] == uid
+            member = conn.execute(
+                "SELECT * FROM study_room_members WHERE room_id = ? AND uid = ? AND left_at IS NULL",
+                (room_id, uid)).fetchone()
+            if action == "close":
+                if not is_owner:
+                    self._reject(403, "صاحب القعدة بس اللي يقفلها")
+                    return
+                conn.execute("UPDATE study_rooms SET status = 'CLOSED', closed_at = ? WHERE id = ?",
+                             (stamp, room_id))
+                self._room_event(conn, room_id, uid, "close", "")
+            elif action == "focus":
+                if not is_owner:
+                    self._reject(403, "صاحب القعدة بس اللي يشغّل المؤقت")
+                    return
+                try:
+                    minutes = int(data.get("minutes") or 0)
+                except (TypeError, ValueError):
+                    minutes = -1
+                if minutes not in (0, 10, 25, 40):
+                    self._reject(400, "المؤقت ١٠ أو ٢٥ أو ٤٠ دقيقة")
+                    return
+                if minutes:
+                    conn.execute(
+                        "UPDATE study_rooms SET focus_minutes = ?, focus_started_at = ? WHERE id = ?",
+                        (minutes, stamp, room_id))
+                else:
+                    conn.execute(
+                        "UPDATE study_rooms SET focus_minutes = 0, focus_started_at = 0 WHERE id = ?",
+                        (room_id,))
+                self._room_event(conn, room_id, uid, "focus", str(minutes))
+            elif action == "leave":
+                conn.execute("UPDATE study_room_members SET left_at = ? WHERE room_id = ? AND uid = ?",
+                             (stamp, room_id, uid))
+                self._room_event(conn, room_id, uid, "leave", "")
+            elif action == "reaction":
+                emoji = str(data.get("emoji") or "").strip()[:8]
+                if not emoji:
+                    self._reject(400, "رياكشن فاضي")
+                    return
+                allowed, wait = rate_check("roomreact:" + uid, 60, 60)
+                if not allowed:
+                    self._reject(429, "رياكشنات كتير — استنى %d ثانية" % wait)
+                    return
+                self._room_event(conn, room_id, uid, "reaction", emoji)
+            elif action == "hand":
+                if not member:
+                    self._reject(403, "لازم تكون في القعدة")
+                    return
+                up = 1 if data.get("up") else 0
+                conn.execute("UPDATE study_room_members SET hand = ? WHERE room_id = ? AND uid = ?",
+                             (up, room_id, uid))
+                self._room_event(conn, room_id, uid, "hand", "1" if up else "0")
+            elif action == "mic":
+                if not member:
+                    self._reject(403, "لازم تكون في القعدة")
+                    return
+                on = 1 if data.get("on") else 0
+                conn.execute("UPDATE study_room_members SET mic = ? WHERE room_id = ? AND uid = ?",
+                             (on, room_id, uid))
+            elif action == "question":
+                text = str(data.get("text") or "").strip()[:300]
+                if not text:
+                    self._reject(400, "اكتب سؤالك")
+                    return
+                self._room_event(conn, room_id, uid, "question", text)
+            elif action == "page":
+                image_path = str(data.get("image_path") or "").strip()
+                if not image_path:
+                    self._reject(400, "ارفع الصفحة الأول")
+                    return
+                conn.execute(
+                    "INSERT INTO study_room_pages (room_id, uid, image_path, created_at) VALUES (?,?,?,?)",
+                    (room_id, uid, image_path, stamp))
+                self._room_event(conn, room_id, uid, "page", image_path)
+            payload = self._room_json(conn, self._room_row(conn, code), uid)
+        human_json(self, {"ok": True, "room": payload})
 
     def handle_videos_get(self, query):
         """GET /videos?module= — مكتبة الفيديوهات للمستخدم المسجّل."""
