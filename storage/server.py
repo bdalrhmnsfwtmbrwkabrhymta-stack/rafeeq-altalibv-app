@@ -1047,7 +1047,8 @@ SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "bot": "setup-bot.sh",
                  "watchdog": "setup-watchdog.sh",
                  "voice-probe": "voice-probe.sh",
-                 "voice": "setup-voice.sh"}
+                 "voice": "setup-voice.sh",
+                 "phone": "setup-phone.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
                 "started_at": None, "ended_at": None}

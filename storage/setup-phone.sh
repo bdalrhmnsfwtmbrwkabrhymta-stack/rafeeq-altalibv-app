@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# setup-phone.sh - find the phone over SSH, install llama.cpp, pull the model, serve it.
+set -u
+
+PHONE_USER=u0_a425
+PHONE_PORT=8022
+MODEL="IFM/Jais-3-7B-GGUF:Q4_K_M"
+KEY="$HOME/.ssh/id_ed25519"
+SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=6 -i $KEY -p $PHONE_PORT"
+
+say() { echo "[$(date -u +%H:%M:%S)] $*"; }
+
+say "== setup-phone start: user=$(id -un) =="
+command -v ssh >/dev/null 2>&1 || { say "PHONE_FAIL no ssh client"; exit 0; }
+[ -f "$KEY" ] || { say "PHONE_FAIL no ssh key at $KEY"; exit 0; }
+say "lan ip: $(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^192\.168\.' | head -1)"
+
+say "scanning 192.168.1.1-254 on port $PHONE_PORT"
+: > /tmp/va-hosts.txt
+for i in $(seq 1 254); do
+  ( timeout 0.4 bash -c "echo >/dev/tcp/192.168.1.$i/$PHONE_PORT" 2>/dev/null && echo "192.168.1.$i" >> /tmp/va-hosts.txt ) &
+  if [ $((i % 40)) -eq 0 ]; then wait; fi
+done
+wait
+if [ ! -s /tmp/va-hosts.txt ]; then
+  say "no host answered on $PHONE_PORT; ip neigh:"
+  ip neigh 2>/dev/null | head -12
+  say "PHONE_FAIL no open $PHONE_PORT"
+  exit 0
+fi
+sort -u /tmp/va-hosts.txt > /tmp/va-hosts-u.txt
+say "open on $PHONE_PORT: $(tr '\n' ' ' < /tmp/va-hosts-u.txt)"
+
+PHONE_IP=""
+while read -r ip; do
+  [ -n "$ip" ] || continue
+  if $SSH "$PHONE_USER@$ip" true >/dev/null 2>&1; then PHONE_IP=$ip; break; fi
+  say "  $ip: port open, ssh auth failed"
+done < /tmp/va-hosts-u.txt
+[ -n "$PHONE_IP" ] || { say "PHONE_FAIL port open but no passwordless login"; exit 0; }
+say "PHONE_IP $PHONE_IP (login ok without a password)"
+
+say "-- uname / arch --"
+$SSH "$PHONE_USER@$PHONE_IP" 'uname -a; free -m 2>/dev/null | head -2; df -h ~ | tail -1'
+say "-- llama.cpp installed? --"
+HAVE=$($SSH "$PHONE_USER@$PHONE_IP" 'command -v llama-server || command -v llama-cli || echo MISSING' 2>&1 | tail -1)
+say "llama: $HAVE"
+if [ "$HAVE" = "MISSING" ]; then
+  say "installing llama-cpp (pkg)"
+  $SSH "$PHONE_USER@$PHONE_IP" 'yes | pkg install -y llama-cpp 2>&1 | tail -12' || say "pkg install returned an error"
+  HAVE=$($SSH "$PHONE_USER@$PHONE_IP" 'command -v llama-server || command -v llama-cli || echo MISSING' 2>&1 | tail -1)
+  say "llama after install: $HAVE"
+fi
+[ "$HAVE" = "MISSING" ] && { say "PHONE_FAIL llama-cpp not available in Termux"; exit 0; }
+
+RUNNING=$($SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 4 http://127.0.0.1:9931/v1/models 2>/dev/null | head -c 120' 2>/dev/null)
+if [ -n "$RUNNING" ]; then
+  say "already serving: $RUNNING"
+else
+  say "starting llama-server with $MODEL (downloads first, in the background)"
+  $SSH "$PHONE_USER@$PHONE_IP" "nohup llama-server -hf $MODEL -c 4096 -t 6 -rea off --port 9931 --host 127.0.0.1 > ~/srv.log 2>&1 & echo started" 2>&1 | tail -2
+fi
+
+sleep 25
+say "-- srv.log tail --"
+$SSH "$PHONE_USER@$PHONE_IP" 'tail -6 ~/srv.log 2>/dev/null; echo "--- cache ---"; du -sh ~/.cache/llama.cpp 2>/dev/null; ls ~/.cache/llama.cpp 2>/dev/null | tail -3' 2>&1 | tail -12
+say "PHONE_OK ip=$PHONE_IP llama=$(basename "$HAVE")"
