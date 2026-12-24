@@ -113,7 +113,7 @@ fun AdminPortalHostScreen(
 
     LaunchedEffect(authManager) {
         isCheckingSession = true
-        verifiedSession = authManager.checkExistingVerifiedAdminSession()
+        verifiedSession = runCatching { authManager.checkExistingVerifiedAdminSession() }.getOrNull()
         isCheckingSession = false
     }
 
@@ -202,33 +202,53 @@ fun AdminSignInScreen(
     var showPassword by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
 
     BackHandler(onBack = onBack)
+
+    // رسالة واحدة واضحة لكل احتمال: بيانات غلط، سيرفر مش متاح، محتاج إعداد، أو تم.
+    fun messageFor(t: Throwable): String {
+        val raw = t.localizedMessage?.takeIf { it.isNotBlank() }
+        return when (t) {
+            is java.net.UnknownHostException,
+            is java.net.ConnectException,
+            is java.net.SocketTimeoutException,
+            is javax.net.ssl.SSLException,
+            is java.io.IOException ->
+                "مش قادر أوصل بالسيرفر (${serverAuth.baseUrl}). اتأكد إن اللابتوب شغال وإن الجهاز على نفس الشبكة."
+            else -> raw ?: "حصلت مشكلة غير متوقعة. جرّب تاني."
+        }
+    }
 
     fun submitServerLogin() {
         if (isSubmitting) return
         scope.launch {
             isSubmitting = true
             errorMessage = null
-            val result = serverAuth.login(phone = phone, password = password)
-            isSubmitting = false
-            result.onSuccess { outcome ->
-                if (outcome.setupRequired) {
-                    // السيرفر لسه مفيش فيه باسورد: الشاشة بتظهر خانة كود الإعداد
-                    setupRequired = true
-                    errorMessage = "أول مرة: اكتب كود الإعداد اللي وصلك، وأكد الرقم السري."
-                } else {
-                    val session = outcome.session
-                    if (session != null) {
-                        password = ""
-                        confirmPassword = ""
-                        setupCode = ""
-                        onAdminVerified(session)
+            statusMessage = null
+            try {
+                serverAuth.login(phone = phone, password = password).onSuccess { outcome ->
+                    if (outcome.setupRequired) {
+                        // السيرفر لسه مفيش فيه باسورد: خانة كود الإعداد + التأكيد بتظهر تحت
+                        setupRequired = true
+                        errorMessage = "أول مرة على السيرفر: اكتب كود الإعداد، وأكد الرقم السري، وبعدها اضغط الزرار."
+                    } else {
+                        val session = outcome.session
+                        if (session != null) {
+                            password = ""
+                            confirmPassword = ""
+                            setupCode = ""
+                            statusMessage = "تم — جاري فتح لوحة الإدارة."
+                            onAdminVerified(session)
+                        } else {
+                            errorMessage = "السيرفر مرجّعش جلسة. جرّب تاني."
+                        }
                     }
-                }
-            }.onFailure { err ->
-                errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "تعذر التحقق من صلاحية الحساب."
+                }.onFailure { err -> errorMessage = messageFor(err) }
+            } catch (t: Throwable) {
+                errorMessage = messageFor(t)
+            } finally {
+                isSubmitting = false
             }
         }
     }
@@ -245,21 +265,24 @@ fun AdminSignInScreen(
         scope.launch {
             isSubmitting = true
             errorMessage = null
-            val result = serverAuth.setSecret(
-                phone = phone,
-                password = password,
-                uid = firebaseUid,
-                setupCode = setupCode
-            )
-            isSubmitting = false
-            result.onSuccess { session ->
-                password = ""
-                confirmPassword = ""
-                setupCode = ""
-                onAdminVerified(session)
-            }.onFailure { err ->
-                errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "تعذر إتمام الإعداد."
+            statusMessage = null
+            try {
+                serverAuth.setSecret(
+                    phone = phone,
+                    password = password,
+                    uid = firebaseUid,
+                    setupCode = setupCode
+                ).onSuccess { session ->
+                    password = ""
+                    confirmPassword = ""
+                    setupCode = ""
+                    statusMessage = "تم — جاري فتح لوحة الإدارة."
+                    onAdminVerified(session)
+                }.onFailure { err -> errorMessage = messageFor(err) }
+            } catch (t: Throwable) {
+                errorMessage = messageFor(t)
+            } finally {
+                isSubmitting = false
             }
         }
     }
@@ -270,14 +293,17 @@ fun AdminSignInScreen(
             scope.launch {
                 isSubmitting = true
                 errorMessage = null
-                val result = authManager.signInAdmin(email = email, password = password)
-                isSubmitting = false
-                result.onSuccess { session ->
-                    password = ""
-                    onAdminVerified(session)
-                }.onFailure { err ->
-                    errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
-                        ?: "تعذر التحقق من صلاحية الحساب."
+                statusMessage = null
+                try {
+                    authManager.signInAdmin(email = email, password = password).onSuccess { session ->
+                        password = ""
+                        statusMessage = "تم — جاري فتح لوحة الإدارة."
+                        onAdminVerified(session)
+                    }.onFailure { err -> errorMessage = messageFor(err) }
+                } catch (t: Throwable) {
+                    errorMessage = messageFor(t)
+                } finally {
+                    isSubmitting = false
                 }
             }
         } else if (setupRequired) {
@@ -662,11 +688,7 @@ fun AdminSignInScreen(
                         // Submit Button
                         Button(
                             onClick = { submitLogin() },
-                            enabled = !isSubmitting && password.isNotBlank() && (
-                                if (useEmailLogin) email.isNotBlank()
-                                else if (setupRequired) phone.isNotBlank() && confirmPassword.isNotBlank() && setupCode.isNotBlank()
-                                else phone.isNotBlank()
-                            ),
+                            enabled = !isSubmitting,
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AdminAccentIndigo,
@@ -703,6 +725,18 @@ fun AdminSignInScreen(
                                 )
                             }
                         }
+                        // رسالة الحالة تحت الزرار — تفضل ظاهرة والشاشة مفتوحة
+                        if (!statusMessage.isNullOrBlank()) {
+                            Text(
+                                text = statusMessage.orEmpty(),
+                                style = typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFF34D399),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("admin_signin_status")
+                            )
+                        }
                         if (!setupRequired) {
                             TextButton(
                                 onClick = {
@@ -732,6 +766,18 @@ fun AdminSignInScreen(
                     color = AdminTextMuted.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 16.dp)
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "السيرفر: ${serverAuth.baseUrl}",
+                    style = typography.labelSmall,
+                    color = AdminTextMuted.copy(alpha = 0.55f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .testTag("txt_admin_server_url")
                 )
             }
         }
