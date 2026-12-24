@@ -36,6 +36,7 @@
                             الـsha بيوصل للسكربت كـRAFIQ_SETUP_SHA عشان ينزّل من الكوميت ده بالظبط
     GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
     GET    /admin/llm-log?lines=120  آخر سطور llm/llm.log (١..٥٠٠) — توكن أدمن بس
+    GET    /admin/sysinfo   موديل الجهاز والرام والمعالج (ملفات نظام ثابتة) — توكن أدمن بس
                             (المسار ثابت في الكود — مفيش أي مسار ملف من الريكوست)
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
@@ -931,6 +932,99 @@ def deploy_server_file(sha, digest):
             LOG.error("رجوع الملف القديم فشل كمان: %s", error)
         raise RuntimeError("إعادة التشغيل فشلت (%s) — رجّعت الملف القديم" % restart_error)
     return {"from": BUILD_TAG, "to": new_build or "?", "backup": os.path.basename(backup)}
+
+
+DMI_MEMORY_TYPES = {
+    0x01: "Other", 0x02: "Unknown", 0x03: "DRAM", 0x0F: "SDRAM", 0x11: "RDRAM",
+    0x12: "DDR", 0x13: "DDR2", 0x14: "DDR2 FB-DIMM", 0x18: "DDR3", 0x19: "FBD2",
+    0x1A: "DDR4", 0x1B: "LPDDR", 0x1C: "LPDDR2", 0x1D: "LPDDR3", 0x1E: "LPDDR4",
+    0x1F: "Logical non-volatile device", 0x20: "HBM", 0x21: "HBM2",
+    0x22: "DDR5", 0x23: "LPDDR5",
+}
+DMI_FORM_FACTORS = {
+    0x01: "Other", 0x02: "Unknown", 0x07: "SIMM", 0x08: "DIMM", 0x09: "TSOP",
+    0x0A: "PGA", 0x0B: "RIMM", 0x0C: "SODIMM", 0x0D: "SRIMM", 0x0E: "SMD",
+    0x0F: "SSMP", 0x10: "QFP", 0x11: "TQFP", 0x12: "SOJ", 0x13: "LGA",
+    0x14: "FB-DIMM", 0x15: "Die",
+}
+
+
+def read_text_file(path, limit=4096):
+    """نص ملف صغير، أو None لو الملف مش موجود/مش مقروء. مفيش أي استثناء بيطلع بره."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            return handle.read(limit).strip()
+    except OSError:
+        return None
+
+
+def meminfo_kb(key):
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if line.startswith(key + ":"):
+                    parts = line.split()
+                    if len(parts) >= 2 and parts[1].isdigit():
+                        return int(parts[1])
+    except OSError:
+        return None
+    return None
+
+
+def parse_dmi_type17(blob):
+    """موديول رام واحد من بلوب SMBIOS type 17 الخام. بيرجّع dict أو None لو البلوب مش مفهوم."""
+    if len(blob) < 0x15:
+        return None
+    length = blob[1]
+    if length < 0x15 or length > len(blob):
+        return None
+    strings = []
+    if length < len(blob):
+        tail = blob[length:]
+        strings = [part.decode("utf-8", "replace").strip() for part in tail.split(b"\x00")]
+
+    def s_at(index):
+        if 1 <= index <= len(strings):
+            value = strings[index - 1]
+            return value or None
+        return None
+
+    size = int.from_bytes(blob[0x0C:0x0E], "little")
+    size_mb = None
+    if size not in (0, 0xFFFF):
+        size_mb = (size & 0x7FFF) // 1024 if size & 0x8000 else size
+    memory_type = blob[0x12] if length > 0x12 else None
+    speed = int.from_bytes(blob[0x15:0x17], "little") if length >= 0x17 else None
+    configured = int.from_bytes(blob[0x1C:0x1E], "little") if length >= 0x1E else None
+    form = blob[0x0E] if length > 0x0E else None
+    return {
+        "handle": int.from_bytes(blob[0x02:0x04], "little") if len(blob) >= 4 else None,
+        "size_mb": size_mb,
+        "form_factor": DMI_FORM_FACTORS.get(form, form),
+        "locator": s_at(blob[0x10]) if length > 0x10 else None,
+        "bank_locator": s_at(blob[0x11]) if length > 0x11 else None,
+        "memory_type": DMI_MEMORY_TYPES.get(memory_type, memory_type),
+        "speed_mts": speed,
+        "configured_speed_mts": configured,
+        "manufacturer": s_at(blob[0x17]) if length > 0x17 else None,
+        "part_number": s_at(blob[0x1A]) if length > 0x1A else None,
+        "rank": blob[0x1B] if length > 0x1B else None,
+    }
+
+
+def dmi_memory_modules():
+    """كل موديولات الرام من /sys/firmware/dmi/entries/17-*/raw. أي مشكلة → []."""
+    modules = []
+    for path in sorted(glob.glob("/sys/firmware/dmi/entries/17-*/raw")):
+        try:
+            with open(path, "rb") as handle:
+                blob = handle.read()
+        except OSError:
+            continue
+        parsed = parse_dmi_type17(blob)
+        if parsed:
+            modules.append(parsed)
+    return modules
 
 
 class SetupBusy(RuntimeError):
@@ -4070,11 +4164,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, query = self._split()
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
-                    "/admin/llm-log"):
+                    "/admin/llm-log", "/admin/sysinfo"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
                 self.handle_admin_llm_log(query)
+                return
+            if path == "/admin/sysinfo":
+                self.handle_admin_sysinfo()
                 return
             if path == "/admin/setup-status":
                 human_json(self, {"ok": True, "setup": setup_state()})
@@ -7110,6 +7207,52 @@ class Handler(BaseHTTPRequestHandler):
                           "canModerate": can_manage,
                           "canPostFiles": batch_can_post_files(conn, cohort, role, uid),
                           "banned": banned, "reason": "محظور" if banned else ""})
+
+    def handle_admin_sysinfo(self):
+        """GET /admin/sysinfo — موديل الجهاز والرام والمعالج.
+
+        قراية ملفات نظام ثابتة بس: مفيش أي مسار أو أمر من الريكوست، وأي ملف مش
+        موجود بيرجع null (أو [] للموديولات) — مش 500.
+        """
+        chassis = read_text_file("/sys/class/dmi/id/chassis_type", 64)
+        chassis_type = int(chassis) if chassis and chassis.isdigit() else chassis
+        cpu_model = None
+        cpu_count = 0
+        try:
+            with open("/proc/cpuinfo", "r", encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    if line.startswith("processor"):
+                        cpu_count += 1
+                    elif cpu_model is None and line.lower().startswith("model name"):
+                        _, _, value = line.partition(":")
+                        cpu_model = value.strip() or None
+        except OSError:
+            pass
+        try:
+            info = os.uname()
+            uname = {"sysname": info.sysname, "release": info.release, "machine": info.machine}
+        except (AttributeError, OSError):
+            uname = {"sysname": None, "release": None, "machine": None}
+        payload = {
+            "ok": True,
+            "sys_vendor": read_text_file("/sys/class/dmi/id/sys_vendor", 256),
+            "product_name": read_text_file("/sys/class/dmi/id/product_name", 256),
+            "product_version": read_text_file("/sys/class/dmi/id/product_version", 256),
+            "board_name": read_text_file("/sys/class/dmi/id/board_name", 256),
+            "board_version": read_text_file("/sys/class/dmi/id/board_version", 256),
+            "bios_version": read_text_file("/sys/class/dmi/id/bios_version", 256),
+            "chassis_type": chassis_type,
+            "mem_total_kb": meminfo_kb("MemTotal"),
+            "mem_available_kb": meminfo_kb("MemAvailable"),
+            "swap_total_kb": meminfo_kb("SwapTotal"),
+            "cpu_model": cpu_model,
+            "cpu_count": cpu_count,
+            "uname": uname,
+            "mem_modules": dmi_memory_modules(),
+        }
+        human_json(self, payload)
+        LOG.info("admin /admin/sysinfo from %s -> 200 (%d modules)",
+                 self.address_string(), len(payload["mem_modules"]))
 
     def handle_admin_llm_log(self, query):
         """GET /admin/llm-log?lines=120 — آخر سطور لوج الموديل.
