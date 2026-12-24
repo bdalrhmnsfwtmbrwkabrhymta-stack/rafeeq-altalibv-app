@@ -194,6 +194,7 @@ ATTACHMENT_KINDS = ("voice", "file", "image")
 MAX_ATTACHMENTS = 10                     # أقصى عدد مرفقات في رسالة واحدة
 MAX_EMOJI = 64
 REACT_COUNT = 200                        # رياكشنات في الدقيقة لكل عضو
+ADMIN_LOGIN_COUNT = 10                 # محاولات دخول الأدمن في الساعة لكل IP
 PREVIEW_LEN = 120
 CODE_RE = re.compile(r"^\d{8}$")            # كود الدفعة: ٨ أرقام (نفس التطبيق)
 ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_ID_LEN)
@@ -328,9 +329,61 @@ DEFAULT_CONFIG = {
     "internal_secret": "",               # لو فاضي بيتولّد في ~/rafiq-server/internal.secret
     "admin_token": "",                   # سر مسارات /admin/* — فاضي = المسارات مقفولة (404)
     "admin_uids": [],                     # uids مسموح لها تحذف رسائل غيرها في الشات العام
+    # دخول الأدمن من التطبيق: رقم الموبايل + رقم سري (الباسورد نفسه مش بيتخزن — بصمة PBKDF2 بس)
+    "admin_phone": "",                    # مثال: +201007730570
+    "admin_uid": "",                      # uid اللي الجلسة بتتربط بيه
+    "admin_secret_hash": "",              # hex PBKDF2-HMAC-SHA256
+    "admin_secret_salt": "",              # hex
+    "admin_secret_iter": 200000,
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
+
+
+def write_config_keys(updates):
+    """(ok, خطأ) — بيحدّث مفاتيح في config.json من غير ما يمسح الباقي.
+
+    كتابة ذرّية: ملف مؤقت + rename، عشان لو الخدمة قرأت في النص متلاقيش ملف ناقص.
+    """
+    try:
+        data = {}
+        if os.path.exists(CONFIG_FILE):
+            with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+                loaded = json.load(handle)
+            if isinstance(loaded, dict):
+                data = loaded
+        data.update(updates)
+        temp = CONFIG_FILE + ".tmp"
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False, indent=2)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp, CONFIG_FILE)
+        return True, None
+    except Exception as error:  # noqa: BLE001
+        return False, "مش قادر أكتب config.json: %s" % error
+
+
+def normalize_phone(raw):
+    """رقم موبايل زي ما اتكتب (أرقام + ممكن + في الأول). بيرجع None لو مش صالح."""
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    plus = text.startswith("+")
+    digits = "".join(ch for ch in text if ch.isdigit())
+    if len(digits) < 8 or len(digits) > 16:
+        return None
+    return ("+" + digits) if plus else digits
+
+
+def phone_key(raw):
+    """مفتاح المقارنة: آخر ٩ أرقام. عشان ‎01007730570 و‎+201007730570 يبقوا نفس الرقم."""
+    if raw is None:
+        return None
+    digits = "".join(ch for ch in str(raw) if ch.isdigit())
+    if len(digits) < 9:
+        return None
+    return digits[-9:]
 
 
 def current_config():
@@ -4739,6 +4792,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(429, "طلبات كتير — استنى %d ثانية" % wait,
                              extra={"retry_after": wait})
                 return
+        if path == "/admin/set-secret":
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_set_secret()
+            return
+        if path == "/admin/login":
+            self.handle_admin_login()
+            return
         if path == "/admin/setup":
             if not self._admin_gate(path):
                 return
@@ -7632,6 +7693,99 @@ class Handler(BaseHTTPRequestHandler):
             state = {"ok": True, "state": state}
         human_json(self, state)
         LOG.info("admin /admin/watchdog from %s -> 200", self.address_string())
+
+    # ---------------- admin login بالرقم السري ----------------
+
+    def _admin_secret_matches(self, secret):
+        """مقارنة ثابتة الزمن بين السر المدخل والبصمة المخزنة في config.json."""
+        cfg = current_config()
+        stored = str(cfg.get("admin_secret_hash") or "").strip()
+        salt = str(cfg.get("admin_secret_salt") or "").strip()
+        if not stored or not salt:
+            return False
+        try:
+            iterations = int(cfg.get("admin_secret_iter") or 200000)
+        except (TypeError, ValueError):
+            iterations = 200000
+        try:
+            salt_bytes = bytes.fromhex(salt)
+        except ValueError:
+            return False
+        digest = hashlib.pbkdf2_hmac("sha256", secret.encode("utf-8"), salt_bytes,
+                                     iterations, dklen=32).hex()
+        return hmac.compare_digest(digest, stored)
+
+    def handle_admin_set_secret(self):
+        """POST /admin/set-secret {phone, secret} — مرة واحدة، بـX-Admin-Token.
+
+        الباسورد بيوصل هنا ومش بيتخزن؛ بيتحول لبصمة PBKDF2 بس. مفيش أي سر في اللوج.
+        """
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        phone = normalize_phone(data.get("phone"))
+        secret = data.get("secret")
+        if not phone:
+            self._reject(400, "رقم الموبايل مش صحيح")
+            return
+        if not isinstance(secret, str) or len(secret) < 6:
+            self._reject(400, "الرقم السري لازم ٦ حروف على الأقل")
+            return
+        salt = os.urandom(16).hex()
+        digest = hashlib.pbkdf2_hmac("sha256", secret.encode("utf-8"),
+                                     bytes.fromhex(salt), 200000, dklen=32).hex()
+        uid = str(current_config().get("admin_uid") or "").strip()
+        if not uid:
+            self._reject(400, "admin_uid مش متظبط في config.json")
+            return
+        ok, error = write_config_keys({
+            "admin_phone": phone,
+            "admin_secret_hash": digest,
+            "admin_secret_salt": salt,
+            "admin_secret_iter": 200000,
+        })
+        if not ok:
+            self._reject(500, error)
+            return
+        LOG.info("admin /admin/set-secret: phone set, hash rotated")
+        human_json(self, {"ok": True, "phone": phone})
+
+    def handle_admin_login(self):
+        """POST /admin/login {phone, password} — بيرجّع جلسة موقّعة للأدمن.
+
+        التحقق هنا مش في التطبيق: الرقم لازم يطابق admin_phone، والسر يطابق البصمة.
+        الرد واحد في كل حالات الفشل عشان ميتعرفش أي جزء غلط.
+        """
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        allowed, wait = rate_check("admin-login:" + self.address_string(), ADMIN_LOGIN_COUNT)
+        if not allowed:
+            self._reject(429, "محاولات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        phone = normalize_phone(data.get("phone"))
+        secret = data.get("password")
+        cfg = current_config()
+        expected_phone = normalize_phone(cfg.get("admin_phone"))
+        phone_k = phone_key(phone)
+        expected_k = phone_key(expected_phone)
+        ok = bool(phone_k and expected_k and hmac.compare_digest(phone_k, expected_k)
+                  and isinstance(secret, str) and secret and self._admin_secret_matches(secret))
+        if not ok:
+            LOG.info("admin /admin/login from %s -> 401", self.address_string())
+            self._reject(401, "الرقم أو الرقم السري غلط")
+            return
+        uid = str(cfg.get("admin_uid") or "").strip()
+        if not uid:
+            self._reject(500, "admin_uid مش متظبط في config.json")
+            return
+        ttl = 30 * 24 * 3600
+        token = session_token(uid, [], ttl)
+        LOG.info("admin /admin/login from %s -> 200", self.address_string())
+        human_json(self, {"ok": True, "token": token, "uid": uid, "expires_in": ttl})
 
     def handle_admin_alerts(self, query):
         """GET /admin/alerts?since=<epoch> — تنبيهات الحارس بعد لحظة معيّنة.
