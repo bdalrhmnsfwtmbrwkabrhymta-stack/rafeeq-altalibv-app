@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
@@ -48,13 +49,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.MultiFormatWriter
 import android.graphics.Bitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -68,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.AutoSizeText
+import com.example.ui.theme.AlexandriaFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import com.hawas.study.dofaati.DofaatiViewModel
 import com.hawas.study.dofaati.JoinByCodeResult
@@ -368,9 +374,9 @@ fun DofaatiHubScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(DofaatiColors.Background)
-                    .statusBarsPadding()
                     .testTag("dofaati_hub_root"),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                // الهيدر full-bleed، فمفيش بادينج أفقي على القايمة — كل عنصر بيدّي نفسه ١٦dp.
+                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
@@ -391,9 +397,11 @@ fun DofaatiHubScreen(
                 }
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End
+                        horizontalArrangement = Arrangement.Start
                     ) {
                         Text(
                             text = "دفعاتك",
@@ -455,6 +463,7 @@ fun DofaatiHubScreen(
                             color = Color(0xFFFEF3C7),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
                                 .testTag("restore_error")
                         ) {
                             Text(
@@ -531,6 +540,31 @@ fun DofaatiHubScreen(
 }
 
 @Composable
+/**
+ * شكل الهيدر: حواف عليا مستقيمة (الشاشة full-bleed) وقاع **موجة** زي الموك أب.
+ * مرسوم بـPath، مش صورة.
+ */
+private class HeroWaveShape(private val waveHeight: Dp) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val w = size.width
+        val h = size.height
+        val wave = with(density) { waveHeight.toPx() }.coerceAtMost(h / 3f)
+        val path = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(w, 0f)
+            lineTo(w, h - wave * 0.45f)
+            cubicTo(
+                w * 0.72f, h - wave * 1.55f,
+                w * 0.34f, h - wave * 0.05f,
+                0f, h - wave * 0.85f
+            )
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+@Composable
 private fun DofaatiHubTopHeader(
     query: String = "",
     onQueryChange: (String) -> Unit = {},
@@ -539,61 +573,89 @@ private fun DofaatiHubTopHeader(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .clip(HeroWaveShape(waveHeight = 26.dp))
             .background(DofaatiColors.HeroGradient)
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp)
             .testTag("dofaati_hub_header")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // دايرتين ناعمتين جوه الأزرق زي الموك أب — رسم، مش صورة.
+        Box(
+            modifier = Modifier
+                .size(210.dp)
+                .offset(x = (-70).dp, y = (-90).dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.05f))
+        )
+        Box(
+            modifier = Modifier
+                .size(150.dp)
+                .offset(x = 24.dp, y = 150.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.04f))
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // في RTL أول عنصر بيقعد على اليمين: الرجوع يمين، والتشغيل شمال زي الموك أب.
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFD62828)),
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .clickable(onClick = onNavigateBackToApp)
+                        .testTag("dofaati_hub_back"),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "شرح دفعاتي",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                IconButton(
-                    onClick = onNavigateBackToApp,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("dofaati_hub_back")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = "رجوع",
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
                     )
                 }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "شرح دفعاتي",
+                        tint = Color(0xFFD62828),
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
             }
-            // العنوان في سطره لوحده تحت الأزرار — كان جوه نفس الصف فنزل على الوصف.
-            DofaatiAmiriTitleText(
+            Text(
                 text = "دفعاتي",
+                fontFamily = AlexandriaFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 32.sp,
                 color = Color.White,
-                fontSize = 30.sp,
+                textAlign = TextAlign.End,
                 modifier = Modifier
-                    .padding(top = 2.dp)
+                    .fillMaxWidth()
                     .testTag("dofaati_hub_title")
             )
             Text(
                 text = "جروب دفعتك: شات وتسجيلات وملفات كل مادة",
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
+                fontSize = 12.5.sp,
                 color = Color.White.copy(alpha = 0.88f),
                 textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
             Row(
@@ -602,7 +664,7 @@ private fun DofaatiHubTopHeader(
                     .clip(RoundedCornerShape(16.dp))
                     .background(Color.White.copy(alpha = 0.14f))
                     .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -640,157 +702,27 @@ private fun DofaatiHubTopHeader(
         }
     }
 }
-
+@Composable
 @Composable
 private fun EmptyBatchWelcomeCard(
     onCreateBatch: () -> Unit,
     onEnterCode: () -> Unit,
     onOpenLectures: () -> Unit = {}
 ) {
-    Column(
+    // زي الموك أب: سطر واحد بس. الزرارين تحتيه على طول، مفيش شرح ولا شيبس.
+    Text(
+        text = "لسه مفيش دفعات عندك",
+        fontFamily = ReadexProFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        color = DofaatiColors.NavyInk,
+        textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("empty_batch_welcome_card"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, shadowElevation = 2.dp) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "يلا نذاكر",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = DofaatiColors.NavyInk
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.Default.MenuBook,
-                        contentDescription = null,
-                        tint = Color(0xFF16A34A),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = Color.White,
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .clickable { onOpenLectures() }
-                    .testTag("empty_state_lectures_chip")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "تسجيل",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = DofaatiColors.NavyInk
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.Default.GraphicEq,
-                        contentDescription = null,
-                        tint = Color(0xFFEF4444),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(96.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = 58.dp)
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF3AAFB9)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("م", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
-            }
-            Box(
-                modifier = Modifier
-                    .offset(x = (-58).dp)
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFD6477F)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("س", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
-            }
-            Box(
-                modifier = Modifier
-                    .size(84.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF2F6FE0)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("د", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Color.White)
-            }
-        }
-
-        Text(
-            text = "لسه مش في أي دفعة",
-            fontFamily = ReadexProFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 17.sp,
-            color = DofaatiColors.NavyInk,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = "اعمل دفعة لسكشنك وابعت الكود لزمايلك، أو ادخل بكود من حد عملها",
-            fontFamily = ReadexProFontFamily,
-            fontSize = 13.sp,
-            color = DofaatiColors.SlateMuted,
-            textAlign = TextAlign.Center
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
-                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("شات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
-                }
-            }
-            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
-                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Mic, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("تسجيلات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
-                }
-            }
-            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
-                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Description, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("ملفات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
-                }
-            }
-            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
-                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Quiz, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("امتحانات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
-                }
-            }
-        }
-    }
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag("empty_batch_welcome_card")
+    )
 }
-
 @Composable
 internal fun HubEmptySectionCard(title: String, subtitle: String) {
     DofaatiCard {
@@ -882,17 +814,21 @@ internal fun AddSubjectDialog(
 }
 
 @Composable
+@Composable
 private fun QuickBatchActionsRow(
     onCreateBatch: () -> Unit,
     onEnterCode: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // «ادخل بكود» يمين و«اعمل دفعة» شمال زي الموك أب.
         Surface(
             onClick = onEnterCode,
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = Color.White,
             border = BorderStroke(1.dp, DofaatiColors.BorderSoft),
             shadowElevation = 1.dp,
@@ -903,34 +839,23 @@ private fun QuickBatchActionsRow(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 128.dp)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .heightIn(min = 86.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(DofaatiColors.RoyalBlueSoft),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        imageVector = Icons.Default.Key,
                         contentDescription = null,
-                        tint = DofaatiColors.SlateMuted,
-                        modifier = Modifier.size(18.dp)
+                        tint = DofaatiColors.RoyalBlue,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(DofaatiColors.RoyalBlueSoft),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Key,
-                            contentDescription = null,
-                            tint = DofaatiColors.RoyalBlue,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
                 }
                 Text(
                     text = "ادخل بكود",
@@ -954,8 +879,8 @@ private fun QuickBatchActionsRow(
 
         Surface(
             onClick = onCreateBatch,
-            shape = RoundedCornerShape(22.dp),
-            color = Color(0xFF0F1F3D),
+            shape = RoundedCornerShape(20.dp),
+            color = DofaatiColors.RoyalBlue,
             modifier = Modifier
                 .weight(1f)
                 .testTag("btn_create_batch")
@@ -963,34 +888,23 @@ private fun QuickBatchActionsRow(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 128.dp)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .heightIn(min = 86.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color.White.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        imageVector = Icons.Default.PersonAdd,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(18.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PersonAdd,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
                 }
                 Text(
                     text = "اعمل دفعة",
@@ -1002,10 +916,10 @@ private fun QuickBatchActionsRow(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    text = "وأنت المشرف، وابعت الكود لزمايلك",
+                    text = "وأنت المشرف",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1013,7 +927,7 @@ private fun QuickBatchActionsRow(
         }
     }
 }
-
+@Composable
 @Composable
 fun BatchDashboardCard(
     batch: DofaatiBatch,
@@ -1029,6 +943,7 @@ fun BatchDashboardCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp)
             .testTag("active_batch_card"),
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
@@ -1036,167 +951,82 @@ fun BatchDashboardCard(
         shadowElevation = 3.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .clickable(onClick = onOpenChat)
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                // أفاتار الدفعة: أول حرف من اسمها في مربع بلونها — مفيش إيموجي ولا صورة مخترعة.
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(batchAvatarColor(batch)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    val batchBitmap = remember(imageBase64) {
-                        runCatching {
-                            if (imageBase64.isBlank()) null else {
-                                val bytes = android.util.Base64.decode(imageBase64, android.util.Base64.DEFAULT)
-                                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            }
-                        }.getOrNull()
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(58.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Brush.linearGradient(listOf(Color(0xFFA289E5), Color(0xFF8A64DB)))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (batchBitmap != null) {
-                            Image(
-                                bitmap = batchBitmap.asImageBitmap(),
-                                contentDescription = "صورة الدفعة",
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .testTag("batch_image_avatar")
-                            )
-                        } else {
-                            Text(
-                                text = "🎁",
-                                fontSize = 26.sp
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 12.dp),
-                        horizontalAlignment = Alignment.Start
-                    ) {
-                        AutoSizeText(
-                            text = batch.name,
-                            fontFamily = ReadexProFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            maxFontSize = 17.sp,
-                            minFontSize = 13.sp,
-                            color = Color(0xFF1F262C)
-                        )
-                        Text(
-                            text = "$liveMembersCount عضو · ${batch.subjects.size} مادة",
-                            fontFamily = ReadexProFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 12.5.sp,
-                            color = DofaatiColors.SlateMuted
-                        )
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFF3F5FB)
-                        ) {
-                            DofaatiLtrText(
-                                text = batch.code,
-                                fontSize = 12.sp,
-                                color = DofaatiColors.NavyInk,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFF8FAFD)
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                BatchJoinQr(
-                                    code = batch.code,
-                                    modifier = Modifier.padding(4.dp)
-                                )
-                                BatchJoinBarcode(
-                                    code = batch.code,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = batch.name.trim().take(1),
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        color = Color.White
+                    )
                 }
-
-                if (batch.subjects.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val dotColors = listOf(
-                            Color(0xFF2A45D2), Color(0xFF37726E), Color(0xFFB84820), Color(0xFF6C4BC4)
-                        )
-                        batch.subjects.take(6).forEachIndexed { index, subject ->
-                            Surface(shape = RoundedCornerShape(50), color = Color(0xFFF3F5FB)) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(dotColors[index % dotColors.size])
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = subject.name,
-                                        fontFamily = ReadexProFontFamily,
-                                        fontSize = 11.sp,
-                                        color = DofaatiColors.SlateBody
-                                    )
-                                }
-                            }
-                        }
-                    }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    AutoSizeText(
+                        text = batch.name,
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        maxFontSize = 17.sp,
+                        minFontSize = 13.sp,
+                        color = Color(0xFF1F262C)
+                    )
+                    Text(
+                        text = "$liveMembersCount طالب · ${batch.subjects.size} مواد",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.5.sp,
+                        color = DofaatiColors.SlateMuted
+                    )
                 }
+            }
 
-                if (allBatches.size > 1) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        allBatches.take(3).forEach { b ->
-                            val active = b.id == batch.id
-                            Surface(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onSwitchBatch(b.id) },
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (active) DofaatiColors.RoyalBlue else Color(0xFFF3F5FB)
+            if (batch.subjects.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 14.dp, bottom = 6.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val dotColors = listOf(
+                        Color(0xFF2A45D2), Color(0xFF37726E), Color(0xFFB84820), Color(0xFF6C4BC4)
+                    )
+                    batch.subjects.take(6).forEachIndexed { index, subject ->
+                        Surface(shape = RoundedCornerShape(50), color = Color(0xFFF3F5FB)) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(dotColors[index % dotColors.size])
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (allBatches.count { it.name == b.name } > 1) {
-                                        "${b.name} • ${b.code.takeLast(4)}"
-                                    } else {
-                                        b.name
-                                    },
+                                    text = subject.name,
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 11.sp,
-                                    color = if (active) Color.White else DofaatiColors.NavyInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    color = DofaatiColors.SlateBody
                                 )
                             }
                         }
@@ -1208,7 +1038,8 @@ fun BatchDashboardCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .clickable(onClick = onOpenChat)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -1240,6 +1071,9 @@ fun BatchDashboardCard(
     }
 }
 
+/** لون أفاتار الدفعة: لونها المسجّل، ولو مش متسجل بنستخدم الأزرق الأساسي. */
+private fun batchAvatarColor(batch: DofaatiBatch): Color =
+    if (batch.logoColorHex != 0L) Color(batch.logoColorHex) else DofaatiColors.RoyalBlue
 @Composable
 internal fun HubSegmentedTabBar(
     selectedTab: HubBottomTab,
@@ -1778,65 +1612,9 @@ private fun JoinByCodeDialog(
  * بالكود نفسه، فحتى لو اتقرا بأي ماسح بيبان الكود واضح.
  */
 @Composable
-private fun BatchJoinQr(code: String, modifier: Modifier = Modifier) {
-    val payload = remember(code) { "metalm://dofaati/join?code=" + code.replace(" ", "") }
-    val bitmap = remember(payload) {
-        runCatching {
-            val size = 512
-            val matrix = MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, size, size)
-            val pixels = IntArray(size * size)
-            for (y in 0 until size) {
-                for (x in 0 until size) {
-                    pixels[y * size + x] = if (matrix[x, y]) 0xFF0B1324.toInt() else 0xFFFFFFFF.toInt()
-                }
-            }
-            Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
-        }.getOrNull()
-    }
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap,
-            contentDescription = "QR كود الدفعة $code",
-            modifier = modifier.size(96.dp)
-        )
-    }
-}
 
-/**
- * نفس كود الدفعة كباركود Code 128 تحت الـ QR، عشان أي ماسح ضوئي عادي يقراه.
- */
 @Composable
-private fun BatchJoinBarcode(code: String, modifier: Modifier = Modifier) {
-    val payload = remember(code) { code.replace(" ", "") }
-    val bitmap = remember(payload) {
-        runCatching {
-            val width = 600
-            val height = 200
-            val matrix = MultiFormatWriter().encode(payload, BarcodeFormat.CODE_128, width, height)
-            val pixels = IntArray(width * height)
-            for (y in 0 until height) {
-                for (x in 0 until width) {
-                    pixels[y * width + x] = if (matrix[x, y]) 0xFF0B1324.toInt() else 0xFFFFFFFF.toInt()
-                }
-            }
-            Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
-        }.getOrNull()
-    }
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap,
-            contentDescription = "باركود كود الدفعة " + code,
-            modifier = modifier
-                .width(120.dp)
-                .height(40.dp)
-        )
-    }
-}
 
-/**
- * إشعار واضح أعلى «دفعاتي»: مين طلب ينضم، وزر موافقة وزر رفض.
- * الحالة والقرار كله على السيرفر، فالكارت بيختفي لوحده بعد القرار.
- */
 @Composable
 internal fun PendingJoinRequestsNoticeCard(
     requests: List<com.hawas.study.dofaati.data.CloudJoinRequest>,
@@ -1849,6 +1627,7 @@ internal fun PendingJoinRequestsNoticeCard(
         border = BorderStroke(1.dp, Color(0xFFFDBA74)),
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp)
             .testTag("pending_join_requests_notice")
     ) {
         Column(
