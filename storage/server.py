@@ -3838,6 +3838,43 @@ SCHEMA = (
     CREATE UNIQUE INDEX IF NOT EXISTS videos_module_video
         ON videos (module, video_id) WHERE video_id <> ''
     """,
+    """
+    CREATE TABLE IF NOT EXISTS posts (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid         TEXT    NOT NULL,
+        author_name TEXT    NOT NULL DEFAULT '',
+        text        TEXT    NOT NULL DEFAULT '',
+        image_path  TEXT    NOT NULL DEFAULT '',
+        status      TEXT    NOT NULL DEFAULT 'PENDING',   -- PENDING | APPROVED | REJECTED
+        created_at  INTEGER NOT NULL DEFAULT 0,
+        deleted_at  INTEGER
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS posts_feed ON posts (status, id)
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS post_likes (
+        post_id    INTEGER NOT NULL,
+        uid        TEXT    NOT NULL,
+        created_at INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (post_id, uid)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS post_comments (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id     INTEGER NOT NULL,
+        uid         TEXT    NOT NULL,
+        author_name TEXT    NOT NULL DEFAULT '',
+        text        TEXT    NOT NULL DEFAULT '',
+        created_at  INTEGER NOT NULL DEFAULT 0,
+        deleted_at  INTEGER
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS post_comments_post ON post_comments (post_id, id)
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -4405,6 +4442,22 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
+        if path == "/posts":
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            self.handle_posts_get(query)
+            return
+        if path.startswith("/posts/") and path.endswith("/comments"):
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            post_id = int_or_none(path[len("/posts/"):-len("/comments")].strip("/"))
+            if not post_id:
+                self._reject(400, "معرّف بوست غير صالح")
+                return
+            self.handle_post_comments_get(query, post_id)
+            return
         if path == "/videos":
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
@@ -4820,6 +4873,38 @@ class Handler(BaseHTTPRequestHandler):
                 LOG.warning("rate limit %s %s -> 429", path, self.address_string())
                 self._reject(429, "طلبات كتير — استنى %d ثانية" % wait,
                              extra={"retry_after": wait})
+                return
+        if path == "/posts":
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            self.handle_post_create(query)
+            return
+        if path.startswith("/posts/"):
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            parts = [item for item in path.split("/") if item]
+            if len(parts) == 3 and parts[2] == "like":
+                post_id = int_or_none(parts[1])
+                if not post_id:
+                    self._reject(400, "معرّف بوست غير صالح")
+                    return
+                self.handle_post_like(query, post_id)
+                return
+            if len(parts) == 3 and parts[2] == "comments":
+                post_id = int_or_none(parts[1])
+                if not post_id:
+                    self._reject(400, "معرّف بوست غير صالح")
+                    return
+                self.handle_post_comment_create(query, post_id)
+                return
+            if len(parts) == 3 and parts[2] in ("approve", "reject"):
+                post_id = int_or_none(parts[1])
+                if not post_id:
+                    self._reject(400, "معرّف بوست غير صالح")
+                    return
+                self.handle_post_moderate(query, post_id, parts[2])
                 return
         if path in ("/videos", "/videos/import"):
             if not self._auth(query):
@@ -7858,6 +7943,197 @@ class Handler(BaseHTTPRequestHandler):
     def _video_admin_ok(self, uid):
         """الأدمن بس: uid في admin_uids (جلسة الأدمن أو توكن Firebase)."""
         return bool(uid) and uid in self._admin_uids()
+
+    # ---------------- أفكار متعلم: بوستات + تعليقات + لايكات ----------------
+
+    POST_TEXT_MAX = 5000
+
+    def _post_json(self, row, uid, conn):
+        likes = conn.execute("SELECT COUNT(*) AS c FROM post_likes WHERE post_id = ?",
+                             (row["id"],)).fetchone()["c"]
+        mine = conn.execute("SELECT 1 FROM post_likes WHERE post_id = ? AND uid = ?",
+                            (row["id"], uid)).fetchone() is not None
+        comments = conn.execute(
+            "SELECT COUNT(*) AS c FROM post_comments WHERE post_id = ? AND deleted_at IS NULL",
+            (row["id"],)).fetchone()["c"]
+        return {
+            "id": row["id"], "uid": row["uid"], "author_name": row["author_name"],
+            "text": row["text"], "image_path": row["image_path"],
+            "image_url": file_url(row["image_path"]) if row["image_path"] else "",
+            "status": row["status"], "created_at": row["created_at"],
+            "likes": likes, "liked": mine, "comments": comments,
+        }
+
+    def handle_posts_get(self, query):
+        """GET /posts?limit=&before_id= — بوستات معتمدة + بوستاتي المعلّقة."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        limit, error = self._int_param(query, "limit", 20)
+        if error:
+            self._reject(400, error)
+            return
+        limit = max(1, min(limit, 50))
+        before_id, error = self._int_param(query, "before_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        with _DB_LOCK:
+            conn = db()
+            if before_id:
+                rows = conn.execute(
+                    "SELECT * FROM posts WHERE deleted_at IS NULL AND id < ?"
+                    " AND (status = 'APPROVED' OR uid = ?) ORDER BY id DESC LIMIT ?",
+                    (before_id, uid, limit)).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM posts WHERE deleted_at IS NULL"
+                    " AND (status = 'APPROVED' OR uid = ?) ORDER BY id DESC LIMIT ?",
+                    (uid, limit)).fetchall()
+            posts = [self._post_json(row, uid, conn) for row in rows]
+        human_json(self, {"ok": True, "count": len(posts), "posts": posts})
+
+    def handle_post_create(self, query):
+        """POST /posts {text, image_path} — بوست جديد بحالة PENDING لحد مراجعة الإدارة."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        allowed, wait = rate_check("post:" + uid, 10, 3600)
+        if not allowed:
+            self._reject(429, "بوستات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        text = str(data.get("text") or "").strip()
+        image_path = str(data.get("image_path") or "").strip()
+        if not text and not image_path:
+            self._reject(400, "اكتب حاجة أو ارفع صورة")
+            return
+        if len(text) > self.POST_TEXT_MAX:
+            self._reject(400, "النص أطول من %d حرف" % self.POST_TEXT_MAX)
+            return
+        name = str(data.get("author_name") or "").strip()[:80]
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            cursor = conn.execute(
+                "INSERT INTO posts (uid, author_name, text, image_path, status, created_at)"
+                " VALUES (?,?,?,?,'PENDING',?)",
+                (uid, name, text, image_path, stamp))
+            row = conn.execute("SELECT * FROM posts WHERE id = ?", (cursor.lastrowid,)).fetchone()
+            post = self._post_json(row, uid, conn)
+        LOG.info("post created id=%s by=%s", post["id"], uid[:8])
+        human_json(self, {"ok": True, "post": post, "pending": True})
+
+    def handle_post_like(self, query, post_id):
+        """POST /posts/<id>/like — toggle: يحب/يشيل اللايك."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL",
+                               (post_id,)).fetchone()
+            if row is None:
+                self._reject(404, "البوست مش موجود")
+                return
+            existing = conn.execute("SELECT 1 FROM post_likes WHERE post_id = ? AND uid = ?",
+                                    (post_id, uid)).fetchone()
+            if existing is not None:
+                conn.execute("DELETE FROM post_likes WHERE post_id = ? AND uid = ?", (post_id, uid))
+                liked = False
+            else:
+                conn.execute("INSERT INTO post_likes (post_id, uid, created_at) VALUES (?,?,?)",
+                             (post_id, uid, int(time.time() * 1000)))
+                liked = True
+            post = self._post_json(row, uid, conn)
+        human_json(self, {"ok": True, "liked": liked, "likes": post["likes"]})
+
+    def handle_post_comments_get(self, query, post_id):
+        """GET /posts/<id>/comments — تعليقات بوست."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            post = conn.execute("SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL",
+                                (post_id,)).fetchone()
+            if post is None:
+                self._reject(404, "البوست مش موجود")
+                return
+            rows = conn.execute(
+                "SELECT * FROM post_comments WHERE post_id = ? AND deleted_at IS NULL"
+                " ORDER BY id ASC LIMIT 200", (post_id,)).fetchall()
+        human_json(self, {"ok": True, "count": len(rows), "comments": [
+            {"id": row["id"], "uid": row["uid"], "author_name": row["author_name"],
+             "text": row["text"], "created_at": row["created_at"]} for row in rows]})
+
+    def handle_post_comment_create(self, query, post_id):
+        """POST /posts/<id>/comments {text} — تعليق جديد."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        allowed, wait = rate_check("comment:" + uid, 60, 3600)
+        if not allowed:
+            self._reject(429, "تعليقات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        text = str(data.get("text") or "").strip()
+        if not text:
+            self._reject(400, "اكتب تعليق")
+            return
+        if len(text) > 1000:
+            self._reject(400, "التعليق أطول من ١٠٠٠ حرف")
+            return
+        name = str(data.get("author_name") or "").strip()[:80]
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            post = conn.execute("SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL",
+                                (post_id,)).fetchone()
+            if post is None:
+                self._reject(404, "البوست مش موجود")
+                return
+            cursor = conn.execute(
+                "INSERT INTO post_comments (post_id, uid, author_name, text, created_at)"
+                " VALUES (?,?,?,?,?)", (post_id, uid, name, text, stamp))
+            row = conn.execute("SELECT * FROM post_comments WHERE id = ?",
+                               (cursor.lastrowid,)).fetchone()
+        human_json(self, {"ok": True, "comment": {
+            "id": row["id"], "uid": row["uid"], "author_name": row["author_name"],
+            "text": row["text"], "created_at": row["created_at"]}})
+
+    def handle_post_moderate(self, query, post_id, action):
+        """POST /posts/<id>/approve|reject — أدمن بس."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        if not (uid in self._admin_uids()):
+            self._reject(403, "المسار ده للأدمن بس")
+            return
+        status = "APPROVED" if action == "approve" else "REJECTED"
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT id FROM posts WHERE id = ? AND deleted_at IS NULL",
+                               (post_id,)).fetchone()
+            if row is None:
+                self._reject(404, "البوست مش موجود")
+                return
+            conn.execute("UPDATE posts SET status = ? WHERE id = ?", (status, post_id))
+        human_json(self, {"ok": True, "status": status})
 
     def handle_videos_get(self, query):
         """GET /videos?module= — مكتبة الفيديوهات للمستخدم المسجّل."""
