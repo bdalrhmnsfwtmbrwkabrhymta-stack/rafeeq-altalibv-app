@@ -548,7 +548,7 @@ fun MainAppContent(
         if (currentRoute != "quran" && currentRoute != "quran_audio") {
             isMushafFullScreen = false
         }
-        if (currentRoute != "dofaati" && currentRoute != "dofaat") {
+        if (currentRoute != "dofaati") {
             isDofaatiFullScreen = false
         }
     }
@@ -818,7 +818,7 @@ fun MainAppContent(
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val isLandscape = maxWidth > maxHeight && maxWidth >= 480.dp
                     val isStudyToolsRoute = currentRoute == "study_tools" || currentRoute.startsWith("study_") && currentRoute != "study_schedule_ai"
-                    val isFullScreenPdfRoute = currentRoute == "pdf_studio" || currentRoute == "documents" || currentRoute == "calculator" || currentRoute == "educational_games_hub" || currentRoute == "shantaty" || currentRoute == "book_trainer" || isStudyToolsRoute || (isMushafFullScreen && (currentRoute == "quran" || currentRoute == "quran_audio")) || (isDofaatiFullScreen && (currentRoute == "dofaati" || currentRoute == "dofaat"))
+                    val isFullScreenPdfRoute = currentRoute == "pdf_studio" || currentRoute == "documents" || currentRoute == "calculator" || currentRoute == "educational_games_hub" || currentRoute == "shantaty" || currentRoute == "book_trainer" || isStudyToolsRoute || (isMushafFullScreen && (currentRoute == "quran" || currentRoute == "quran_audio")) || (isDofaatiFullScreen && currentRoute == "dofaati")
                     val isImeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                     // جوه قسم «مهام» مفيش شريط تنقل سفلي زي مرجع المستخدم — الرجوع من سهم الهيدر
                     val isMahamiSection = currentRoute == "tasks"
@@ -1008,14 +1008,6 @@ fun MainAppContent(
                                         currentRoute = next
                                     },
                                     onNavigateBack = { currentRoute = "home" }
-                                )
-                                com.example.ui.navigation.AppDestination.DOFAAT -> com.example.ui.screens.dofaat.DofaatHostScreen(
-                                    viewModel = mainViewModel,
-                                    onNavigateBack = {
-                                        isDofaatiFullScreen = false
-                                        currentRoute = "home"
-                                    },
-                                    onFullScreenChanged = { isDofaatiFullScreen = it }
                                 )
                                 com.example.ui.navigation.AppDestination.AFKAR_MUTALLIM -> com.example.ui.screens.publicchat.AfkarMutallimScreen(
                                     viewModel = mainViewModel,
