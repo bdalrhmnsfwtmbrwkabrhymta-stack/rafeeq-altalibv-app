@@ -34,6 +34,8 @@
                             من الكوميت ده ويشغّله في الخلفية — توكن أدمن بس
                             (الاسم من whitelist بس: model. مفيش أي args ولا cmd من الريكوست)
     GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
+    GET    /admin/llm-log?lines=120  آخر سطور llm/llm.log (١..٥٠٠) — توكن أدمن بس
+                            (المسار ثابت في الكود — مفيش أي مسار ملف من الريكوست)
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
 مسارات الشات:
@@ -934,7 +936,8 @@ class SetupBusy(RuntimeError):
     """فيه تثبيت شغال بالفعل — الرد 409 مش خطأ في الطلب."""
 
 
-SETUP_SCRIPTS = {"model": "setup-model.sh"}
+SETUP_SCRIPTS = {"model": "setup-model.sh",
+                 "model-small": "setup-model-small.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
                 "started_at": None, "ended_at": None}
@@ -4061,8 +4064,12 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
-        if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status"):
+        if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
+                    "/admin/llm-log"):
             if not self._admin_gate(path):
+                return
+            if path == "/admin/llm-log":
+                self.handle_admin_llm_log(query)
                 return
             if path == "/admin/setup-status":
                 human_json(self, {"ok": True, "setup": setup_state()})
@@ -7098,6 +7105,31 @@ class Handler(BaseHTTPRequestHandler):
                           "canModerate": can_manage,
                           "canPostFiles": batch_can_post_files(conn, cohort, role, uid),
                           "banned": banned, "reason": "محظور" if banned else ""})
+
+    def handle_admin_llm_log(self, query):
+        """GET /admin/llm-log?lines=120 — آخر سطور لوج الموديل.
+
+        المسار ثابت في الكود (llm/llm.log) — مفيش أي مسار ملف جاي من الريكوست،
+        والعدد بيتحدد بين ١ و٥٠٠.
+        """
+        count, error = self._int_param(query, "lines", 120)
+        if error:
+            self._reject(400, error)
+            return
+        count = max(1, min(count, 500))
+        log_path = os.path.join(BASE_DIR, "llm", "llm.log")
+        if not os.path.exists(log_path):
+            LOG.info("admin /admin/llm-log from %s -> 404 (مفيش لوج)", self.address_string())
+            self._reject(404, "مفيش لوج للموديل لسه")
+            return
+        try:
+            with open(log_path, "r", encoding="utf-8", errors="replace") as handle:
+                tail = handle.read().splitlines()[-count:]
+        except OSError as exc:
+            self._reject(500, "مش قادر أقرا اللوج: %s" % exc)
+            return
+        human_json(self, {"ok": True, "lines": tail, "count": len(tail)})
+        LOG.info("admin /admin/llm-log from %s -> 200 (%d سطر)", self.address_string(), len(tail))
 
     def handle_bans_me(self, query):
         """GET /bans/me — هل الحساب محظور."""
