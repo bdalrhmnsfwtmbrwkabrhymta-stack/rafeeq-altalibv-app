@@ -293,41 +293,6 @@ def human_json(handler, payload, status=200, headers=None):
     handler.wfile.write(body)
 
 
-# ---------------- صوت عربي من اللابتوب للموبايل ----------------
-VOICE_DIR = os.path.join(BASE_DIR, "voice")
-VOICE_TTS_BIN = os.path.join(VOICE_DIR, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "bin",
-                             "sherpa-onnx-offline-tts")
-VOICE_TTS_LIB = os.path.join(VOICE_DIR, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "lib")
-VOICE_TTS_VOICE = os.path.join(VOICE_DIR, "sherpa", "vits-piper-ar_JO-kareem-medium-int8")
-VOICE_TTS_PORT = 9932
-
-
-def voice_page_token():
-    try:
-        with open(os.path.join(VOICE_DIR, "config.json"), "r", encoding="utf-8") as handle:
-            return str(json.load(handle).get("page_token") or "")
-    except (OSError, ValueError):
-        return ""
-
-
-def voice_tts_wav(text, out_path):
-    """نص عربي -> ملف wav بصوت Kareem (sherpa-onnx). بيرفع RuntimeError لو فشل."""
-    cmd = [VOICE_TTS_BIN,
-           "--vits-model=%s" % os.path.join(VOICE_TTS_VOICE, "ar_JO-kareem-medium.onnx"),
-           "--vits-tokens=%s" % os.path.join(VOICE_TTS_VOICE, "tokens.txt"),
-           "--vits-data-dir=%s" % os.path.join(VOICE_TTS_VOICE, "espeak-ng-data"),
-           "--num-threads=2",
-           "--vits-length-scale=0.95",
-           "--output-filename=%s" % out_path,
-           text]
-    env = dict(os.environ)
-    env["LD_LIBRARY_PATH"] = VOICE_TTS_LIB + ":" + env.get("LD_LIBRARY_PATH", "")
-    result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=env)
-    if result.returncode != 0 or not os.path.exists(out_path):
-        raise RuntimeError((result.stderr or "tts failed")[-300:])
-    return out_path
-
-
 # ---------------- الإعدادات ----------------
 DEFAULT_CONFIG = {
     "auth_mode": "shared",              # shared | firebase | both
@@ -1083,7 +1048,7 @@ SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "watchdog": "setup-watchdog.sh",
                  "voice-probe": "voice-probe.sh",
                  "voice": "setup-voice.sh",
-                 "tts": "setup-tts.sh",
+                 "maint": "setup-maint.sh",
                  "phone": "setup-phone.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
@@ -4396,50 +4361,6 @@ class Handler(BaseHTTPRequestHandler):
                     "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
                 }
             human_json(self, payload)
-            return
-        if path == "/voice/tts":
-            token = voice_page_token()
-            if token and (query.get("k") or [""])[0] != token:
-                human_json(self, {"ok": False, "error": "توكن غلط"}, status=403)
-                return
-            text = (query.get("text") or [""])[0].strip()
-            if not text:
-                human_json(self, {"ok": False, "error": "محتاج text"}, status=400)
-                return
-            text = text[:400]
-            body = b""
-            try:
-                warm = "http://127.0.0.1:%d/tts?text=%s" % (VOICE_TTS_PORT,
-                                                            urllib.parse.quote(text))
-                with urllib.request.urlopen(warm, timeout=20) as response:
-                    body = response.read()
-                LOG.info("voice tts: warm service %d bytes", len(body))
-            except Exception as exc:  # noqa: BLE001
-                LOG.warning("voice tts: warm service unavailable (%s) - using cli", exc)
-                body = b""
-            if body:
-                self.send_response(200)
-                self.send_header("Content-Type", "audio/wav")
-                self.send_header("Content-Length", str(len(body)))
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                self.wfile.write(body)
-                return
-            out = os.path.join(VOICE_DIR, "tts-phone.wav")
-            try:
-                voice_tts_wav(text, out)
-                with open(out, "rb") as handle:
-                    body = handle.read()
-            except Exception as exc:  # noqa: BLE001
-                LOG.error("voice tts: %s", exc)
-                human_json(self, {"ok": False, "error": str(exc)[:200]}, status=500)
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "audio/wav")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
             return
         # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
         if path in ("/link/lookup", "/schedule", "/study") and self._internal_ok():
