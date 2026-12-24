@@ -8277,9 +8277,19 @@ class Handler(BaseHTTPRequestHandler):
         if not uid:
             self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
             return
-        row, role = self._cohort_chat_member(uid, cohort_id)
-        if row is None:
-            return
+        # الأدمن العام (admin_uids) بيمسح في أي دفعة من غير ما يكون عضو فيها
+        if uid in self._admin_uids():
+            with _DB_LOCK:
+                row = db().execute("SELECT * FROM cohorts WHERE id = ?",
+                                   (cohort_id,)).fetchone()
+            if row is None:
+                self._reject(404, "الدفعة مش موجودة")
+                return
+            role = "ADMIN"
+        else:
+            row, role = self._cohort_chat_member(uid, cohort_id)
+            if row is None:
+                return
         with _DB_LOCK:
             conn = db()
             message = conn.execute(
@@ -8287,7 +8297,7 @@ class Handler(BaseHTTPRequestHandler):
             if message is None or message["room"] != cohort_id:
                 self._reject(404, "الرسالة مش موجودة")
                 return
-            if message["sender"] != uid and role not in ("CREATOR", "SUPERVISOR"):
+            if message["sender"] != uid and role not in ("CREATOR", "SUPERVISOR", "ADMIN"):
                 self._reject(403, "تقدر تمسح رسالتك بس")
                 return
             if not message["deleted_at"]:
