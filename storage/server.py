@@ -52,6 +52,11 @@
     GET    /unread?room=&sender=
                             → {ok,unread,last_id} أو {ok,rooms:[{room,unread,last_id}]}
     POST   /react           {message_id,sender,emoji} — رياكشن واحد لكل عضو (نفس الإيموجي تاني = إزالة)
+    PATCH  /msg/<id>        {body} — تعديل رسالتي أنا (صاحبها بس، 409 لو ممسوحة)
+    DELETE /msg/<id>        مسح ناعم لصاحبة الرسالة أو uid في admin_uids (idempotent)
+    POST   /report          {room,message_id,reason} — بلاغ عن رسالة (١٠ في الساعة للحساب)
+    GET    /progress/<module>   تقدّمي أنا في مادة (computer|english) — uid من التوكن
+    PUT    /progress/<module>   {profile:{...}} — كتابة تقدّمي (٦٤ كيلو كحد أقصى)
     POST   /forward         {room,sender,sender_name,message_id,client_id}
     POST   /call/start      {room,to,client_id} → {ok,call_id,call}
     POST   /call/signal     {call_id,type,payload} — accept/reject/busy/offer/answer/ice/hangup
@@ -174,6 +179,9 @@ LOG_MAX_BYTES = 5 * 1024 * 1024
 MAX_TEXT = 4000                          # أقصى طول للرسالة النصية (حرف)
 MAX_ID_LEN = 64                          # room / sender
 MAX_SENDER_NAME = 80
+PROGRESS_MODULES = ("computer", "english")   # قايمة ثابتة — مفيش اسم جدول من الريكوست
+MAX_PROGRESS_BYTES = 64 * 1024
+REPORT_COUNT = 10                             # بلاغات في الساعة للحساب الواحد
 MAX_CLIENT_ID = 128
 MAX_JSON_BODY = 64 * 1024                # أقصى حجم لطلب JSON
 DRAIN_LIMIT = 2 * 1024 * 1024             # لو الاتصال اترفض، نقرا الـbody لغاية الحجم ده عشان الرد يوصل
@@ -319,6 +327,7 @@ DEFAULT_CONFIG = {
     "bot_username": "motaaalim_helper_bot",
     "internal_secret": "",               # لو فاضي بيتولّد في ~/rafiq-server/internal.secret
     "admin_token": "",                   # سر مسارات /admin/* — فاضي = المسارات مقفولة (404)
+    "admin_uids": [],                     # uids مسموح لها تحذف رسائل غيرها في الشات العام
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
@@ -3712,6 +3721,27 @@ SCHEMA = (
         value TEXT NOT NULL DEFAULT ''
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS reports (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        room       TEXT    NOT NULL,
+        message_id INTEGER NOT NULL,
+        reporter   TEXT    NOT NULL,
+        reason     TEXT    NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_reports_created ON reports(created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_reports_message ON reports(message_id)",
+    """
+    CREATE TABLE IF NOT EXISTS progress (
+        uid        TEXT    NOT NULL,
+        module     TEXT    NOT NULL,
+        body       TEXT    NOT NULL DEFAULT '{}',
+        updated_at INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (uid, module)
+    )
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -4375,6 +4405,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/msgs":
             self.handle_msgs(query)
             return
+        if path.startswith("/progress/"):
+            module = path[len("/progress/"):].strip("/").lower()
+            if module not in PROGRESS_MODULES:
+                self._reject(404, "module لازم يكون واحد من: " + ", ".join(PROGRESS_MODULES))
+                return
+            self.handle_progress_get(module)
+            return
         if path == "/rooms":
             self.handle_rooms(query)
             return
@@ -4807,6 +4844,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
             self.handle_admin_wipe(query, path.split("/")[2])
+            return
+        if path == "/report":
+            self.handle_report(query)
             return
         if path == "/msg":
             self.handle_msg(query)
@@ -5637,6 +5677,171 @@ class Handler(BaseHTTPRequestHandler):
             "duplicate": duplicate,
             "message": message,
         })
+
+    def _admin_uids(self):
+        raw = current_config().get("admin_uids") or []
+        if not isinstance(raw, list):
+            return set()
+        return {str(item) for item in raw if isinstance(item, str) and item}
+
+    def _message_row(self, message_id):
+        with _DB_LOCK:
+            return db().execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+
+    def handle_msg_edit(self, message_id):
+        """PATCH /msg/<id> {body} — صاحب الرسالة بس، ومسموح لو مش ممسوحة."""
+        uid = self.uid
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        body = data.get("body")
+        if not isinstance(body, str) or not body.strip():
+            self._reject(400, "body مطلوب")
+            return
+        body = body.strip()
+        if len(body) > MAX_TEXT:
+            self._reject(400, "الرسالة أطول من %d حرف" % MAX_TEXT)
+            return
+        row = self._message_row(message_id)
+        if row is None:
+            self._reject(404, "الرسالة مش موجودة")
+            return
+        if not self._allow_room(row["room"]):
+            return
+        if row["deleted_at"]:
+            self._reject(409, "الرسالة دي اتمسحت")
+            return
+        if row["sender"] != uid:
+            self._reject(403, "تقدر تعدّل رسالتك بس")
+            return
+        with _DB_LOCK:
+            conn = db()
+            stamp = bump_message_updated(conn, row["room"], message_id)
+            conn.execute("UPDATE messages SET body = ? WHERE id = ?", (body, message_id))
+        human_json(self, {"ok": True, "id": str(message_id), "body": body, "updatedAt": stamp})
+
+    def handle_msg_delete(self, message_id):
+        """DELETE /msg/<id> — مسح ناعم لصاحب الرسالة (أو uid في admin_uids). idempotent."""
+        uid = self.uid
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row = self._message_row(message_id)
+        if row is None:
+            self._reject(404, "الرسالة مش موجودة")
+            return
+        if not self._allow_room(row["room"]):
+            return
+        if row["deleted_at"]:
+            human_json(self, {"ok": True, "id": str(message_id), "deleted": True, "already": True})
+            return
+        if row["sender"] != uid and uid not in self._admin_uids():
+            self._reject(403, "مش مسموح تمسح الرسالة دي")
+            return
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            conn.execute("UPDATE messages SET deleted_at = ?, body = '' WHERE id = ?",
+                         (stamp, message_id))
+            bump_message_updated(conn, row["room"], message_id)
+        human_json(self, {"ok": True, "id": str(message_id), "deleted": True})
+
+    def handle_report(self, query):
+        """POST /report {room,message_id,reason} — بلاغ عن رسالة، بحد ١٠ في الساعة."""
+        uid = self.uid
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        room = self._clean_id(data.get("room"))
+        if room is None:
+            self._reject(400, "room مطلوب")
+            return
+        message_id = int_or_none(data.get("message_id"))
+        if not message_id:
+            self._reject(400, "message_id لازم يكون رقم رسالة صحيح")
+            return
+        reason = data.get("reason") or ""
+        if not isinstance(reason, str):
+            self._reject(400, "reason لازم نص")
+            return
+        reason = " ".join(reason.split())[:200]
+        if not self._allow_room(room):
+            return
+        allowed, wait = rate_check("report:" + uid, REPORT_COUNT, 3600)
+        if not allowed:
+            self._reject(429, "بلاغات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        with _DB_LOCK:
+            conn = db()
+            target = conn.execute("SELECT room FROM messages WHERE id = ?", (message_id,)).fetchone()
+            if target is None or target["room"] != room:
+                self._reject(404, "الرسالة مش موجودة في الغرفة دي")
+                return
+            conn.execute(
+                "INSERT INTO reports (room, message_id, reporter, reason, created_at)"
+                " VALUES (?,?,?,?,?)", (room, message_id, uid, reason, int(time.time())))
+        LOG.info("report room=%s message=%s by=%s", room, message_id, uid[:8])
+        human_json(self, {"ok": True})
+
+    def handle_progress_get(self, module):
+        """GET /progress/<module> — تقدّم المستخدم نفسه (uid من التوكن)."""
+        uid = self.uid
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            row = db().execute(
+                "SELECT body, updated_at FROM progress WHERE uid = ? AND module = ?",
+                (uid, module)).fetchone()
+        profile = None
+        updated = 0
+        if row is not None:
+            updated = int(row["updated_at"] or 0)
+            try:
+                profile = json.loads(row["body"]) if row["body"] else None
+            except (TypeError, ValueError):
+                profile = None
+        human_json(self, {"ok": True, "module": module, "profile": profile, "updatedAt": updated})
+
+    def handle_progress_put(self, module):
+        """PUT /progress/<module> {profile:{...}} — كتابة تقدّم المستخدم نفسه."""
+        uid = self.uid
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        profile = data.get("profile")
+        if not isinstance(profile, dict):
+            self._reject(400, "profile لازم يكون object")
+            return
+        try:
+            text = json.dumps(profile, ensure_ascii=False)
+        except (TypeError, ValueError):
+            self._reject(400, "profile مش JSON صالح")
+            return
+        if len(text.encode("utf-8")) > MAX_PROGRESS_BYTES:
+            self._reject(400, "profile أكبر من ٦٤ كيلو")
+            return
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            db().execute(
+                "INSERT INTO progress (uid, module, body, updated_at) VALUES (?,?,?,?)"
+                " ON CONFLICT(uid, module) DO UPDATE SET body = excluded.body,"
+                " updated_at = excluded.updated_at",
+                (uid, module, text, stamp))
+        human_json(self, {"ok": True, "module": module, "updatedAt": stamp})
 
     def handle_react(self, query):
         data, error = self._read_json()
@@ -8547,6 +8752,13 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(401, "توكن غلط أو ناقص")
             return
         parts = [item for item in path.split("/") if item]
+        if len(parts) == 2 and parts[0] == "msg":
+            message_id = int_or_none(parts[1])
+            if not message_id:
+                self._reject(400, "معرّف رسالة غير صالح")
+                return
+            self.handle_msg_edit(message_id)
+            return
         if len(parts) == 2 and parts[0] == "batch":
             cohort_id = self._clean_id(parts[1])
             if cohort_id is None:
@@ -8574,6 +8786,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/study":
             self.handle_study_put(query)
+            return
+        if path.startswith("/progress/"):
+            module = path[len("/progress/"):].strip("/").lower()
+            if module not in PROGRESS_MODULES:
+                self._reject(404, "module لازم يكون واحد من: " + ", ".join(PROGRESS_MODULES))
+                return
+            self.handle_progress_put(module)
             return
         if not path.startswith("/f/"):
             self._reject(404, "مسار مش موجود")
@@ -8652,6 +8871,16 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
+        if path.startswith("/msg/"):
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            message_id = int_or_none(path[len("/msg/"):].strip("/"))
+            if not message_id:
+                self._reject(400, "معرّف رسالة غير صالح")
+                return
+            self.handle_msg_delete(message_id)
+            return
         if path == "/admin/cohorts" or path.startswith("/admin/cohorts/"):
             if not self._admin_gate(path):
                 return
