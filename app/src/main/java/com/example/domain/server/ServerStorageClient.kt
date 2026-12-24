@@ -2,7 +2,11 @@ package com.example.domain.server
 
 import android.content.Context
 import android.net.Uri
+import com.example.data.preferences.UserPreferencesRepository
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -738,6 +742,29 @@ data class StudyExamPayload(
     val totalTopics: Int,
     val studiedTopics: Int
 )
+
+/**
+ * عميل السيرفر من إعدادات الجهاز (serverBaseUrl + serverToken) مع توكن Firebase للحساب.
+ *
+ * بيرجع null لو المستخدم لسه مختارش سيرفر أو الإعدادات مش متاحة، وبيتبني بره أي
+ * constructor عن قصد: أي lambda جوّه تفويض الـconstructor بتحاول تلمس `this` قبل ما الكاين يتعمل.
+ */
+suspend fun storageClientFor(context: Context): ServerStorageClient? = runCatching {
+    val settings = UserPreferencesRepository(context.applicationContext).userSettingsFlow.first()
+    if (settings.serverBaseUrl.isBlank()) {
+        null
+    } else {
+        ServerStorageClient(
+            baseUrl = settings.serverBaseUrl,
+            token = settings.serverToken,
+            firebaseIdTokenProvider = {
+                runCatching {
+                    FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+                }.getOrNull()
+            }
+        )
+    }
+}.getOrNull()
 
 data class StudySessionPayload(
     val subjectId: String,
