@@ -390,6 +390,56 @@ def transcribe(path, cfg):
     return text
 
 
+GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+GEMINI_TTS_VOICE = "Kore"
+
+
+def tts_online(text, cfg):
+    """صوت من Gemini (أسرع من المحلي على الجهاز ده). بيرجّع المسار أو None."""
+    key = str(cfg.get("gemini_key") or "").strip()
+    if not key or not cfg.get("online", True):
+        return None
+    payload = json.dumps({
+        "contents": [{"parts": [{"text": text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": GEMINI_TTS_VOICE}}},
+        },
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"
+        % (GEMINI_TTS_MODEL, key), data=payload, headers={"Content-Type": "application/json"})
+    started = time.time()
+    try:
+        with urllib.request.urlopen(request, timeout=12) as response:
+            body = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        log("Gemini TTS فشل: %s" % error)
+        return None
+    try:
+        parts = body["candidates"][0]["content"]["parts"]
+        data = None
+        for part in parts:
+            inline = part.get("inlineData") or part.get("inline_data")
+            if inline and inline.get("data"):
+                data = inline["data"]
+                break
+        if not data:
+            raise KeyError("no audio")
+        pcm = base64.b64decode(data)
+    except (KeyError, IndexError, TypeError, ValueError):
+        log("Gemini TTS رد مش مفهوم: %s" % str(body)[:140])
+        return None
+    path = os.path.join(VOICE, "reply.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(24000)
+        wav.writeframes(pcm)
+    log("صوت Gemini في %.1f ث (%.1f ث كلام)" % (time.time() - started, len(pcm) / 2.0 / 24000))
+    return path
+
+
 def tts_to_file(text, cfg):
     """يحوّل نص لملف wav بصوت عربي (sherpa-onnx + piper voice). بيرجّع المسار أو None."""
     text = clean_for_speech(text)
@@ -397,6 +447,9 @@ def tts_to_file(text, cfg):
         return None
     if len(text) > cfg["reply_limit"]:
         text = text[:cfg["reply_limit"]].rsplit(" ", 1)[0] + "."
+    online = tts_online(text, cfg)
+    if online:
+        return online
     out = os.path.join(VOICE, "reply.wav")
     cmd = [cfg["tts_bin"],
            "--vits-model=%s" % cfg["tts_model"],
