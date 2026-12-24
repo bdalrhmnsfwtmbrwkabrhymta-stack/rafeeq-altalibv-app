@@ -117,6 +117,52 @@ data class ServerBatchMembers(
     val members: List<ServerBatchMember>
 )
 
+/**
+ * صلاحياتي في الدفعة من `GET /batch/<id>/permissions` — الشاشة تخفي الزراير بدل ما تجرّب وتفشل.
+ * 403 من المسار ده معناها مش عضو (أو الدفعة مش موجودة).
+ */
+data class ServerBatchPermissions(
+    val role: String,
+    val banned: Boolean,
+    val canSend: Boolean,
+    val canManage: Boolean,
+    val canModerate: Boolean,
+    val canPostFiles: Boolean,
+    val uploadPermission: String,
+    val reason: String
+) {
+    /** عضو فعّال: ليه دور ومش محظور. */
+    val isMember: Boolean get() = role.isNotBlank() && !banned
+
+    companion object {
+        fun from(json: JSONObject) = ServerBatchPermissions(
+            role = json.optString("role"),
+            banned = json.optBoolean("banned", false),
+            canSend = json.optBoolean("canSend", false),
+            canManage = json.optBoolean("canManage", false),
+            canModerate = json.optBoolean("canModerate", false),
+            canPostFiles = json.optBoolean("canPostFiles", false),
+            uploadPermission = json.optString("uploadPermission"),
+            reason = json.optString("reason")
+        )
+    }
+}
+
+/** حظر على مستوى الحساب من `GET /bans/me`. */
+data class ServerBanState(
+    val banned: Boolean,
+    val reason: String,
+    val until: Long?
+) {
+    companion object {
+        fun from(json: JSONObject) = ServerBanState(
+            banned = json.optBoolean("banned", false),
+            reason = json.optString("reason"),
+            until = if (json.isNull("until")) null else json.optLong("until")
+        )
+    }
+}
+
 class ServerBatchClient(private val storage: ServerStorageClient) {
 
     suspend fun listBatches(): Result<List<ServerBatchSummary>> =
@@ -150,6 +196,21 @@ class ServerBatchClient(private val storage: ServerStorageClient) {
                 }
             )
         }
+
+    /**
+     * صلاحياتي في الدفعة (`GET /batch/<id>/permissions`، §20).
+     * بترجّع role و banned و canSend/canManage/canModerate/uploadPermission في نداء واحد.
+     */
+    suspend fun getPermissions(batchId: String): Result<ServerBatchPermissions> =
+        storage.getJson("/batch/$batchId/permissions", bearerOnly = true)
+            .mapCatching { ServerBatchPermissions.from(it) }
+
+    /** هل الحساب محظور على مستوى السيرفر كله (`GET /bans/me`). */
+    suspend fun bansMe(): Result<ServerBanState> =
+        storage.getJson("/bans/me", bearerOnly = true).mapCatching { ServerBanState.from(it) }
+
+    /** تنزيل صورة الدفعة (المسار اللي في `imageUrl`) كبايتس — الصورة ملف على السيرفر مش base64. */
+    suspend fun downloadImage(imageUrl: String): ByteArray = storage.download(imageUrl)
 
     // ---------- المرحلة ٢: العضوية والطلبات (storage/BATCH-API.md §11) ----------
 
@@ -309,7 +370,8 @@ class ServerBatchClient(private val storage: ServerStorageClient) {
                 requestedAt = request?.optLong("requestedAt") ?: 0L,
                 cohortTitle = info?.optString("title")?.takeIf { it.isNotBlank() && it != "null" },
                 approvalRequired = info?.optBoolean("approvalRequired", true) ?: true,
-                imageUrl = info?.optString("imageUrl")?.takeIf { it.isNotBlank() && it != "null" }
+                imageUrl = info?.optString("imageUrl")?.takeIf { it.isNotBlank() && it != "null" },
+                banned = json.optJSONObject("me")?.optBoolean("banned", false) ?: false
             )
         }
 
@@ -378,7 +440,9 @@ data class ServerBatchMyRequest(
     val requestedAt: Long,
     val cohortTitle: String?,
     val approvalRequired: Boolean,
-    val imageUrl: String?
+    val imageUrl: String?,
+    /** `me.banned` من نفس النداء — مسار request/me مفتوح لغير الأعضاء، فبنجيب الحظر منه. */
+    val banned: Boolean = false
 )
 
 /** حدث دفعة من /batch/<id>/events/poll. */
