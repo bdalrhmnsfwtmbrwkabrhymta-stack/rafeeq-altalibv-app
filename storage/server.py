@@ -3818,6 +3818,26 @@ SCHEMA = (
         PRIMARY KEY (uid, module)
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS videos (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        module     TEXT    NOT NULL,
+        title      TEXT    NOT NULL,
+        video_id   TEXT    NOT NULL DEFAULT '',
+        url        TEXT    NOT NULL DEFAULT '',
+        channel    TEXT    NOT NULL DEFAULT '',
+        lesson_id  TEXT    NOT NULL DEFAULT '',
+        position   INTEGER NOT NULL DEFAULT 0,
+        created_by TEXT    NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL DEFAULT 0,
+        deleted_at INTEGER
+    )
+    """,
+    """
+    CREATE UNIQUE INDEX IF NOT EXISTS videos_module_video
+        ON videos (module, video_id) WHERE video_id <> ''
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -4385,6 +4405,12 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
+        if path == "/videos":
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            self.handle_videos_get(query)
+            return
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
                     "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog",
                     "/admin/storage-inventory", "/admin/alerts"):
@@ -4795,6 +4821,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(429, "طلبات كتير — استنى %d ثانية" % wait,
                              extra={"retry_after": wait})
                 return
+        if path in ("/videos", "/videos/import"):
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            self.handle_videos_put(query)
+            return
         if path == "/admin/set-secret":
             # مش ورا X-Admin-Token: بيتحمى بكود الإعداد لمرة واحدة
             self.handle_admin_set_secret()
@@ -7812,6 +7844,164 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info("admin /admin/login from %s -> 200", self.address_string())
         human_json(self, {"ok": True, "token": token, "uid": uid, "expires_in": ttl})
 
+    # ---------------- فيديوهات: مكتبة على السيرفر ----------------
+
+    def _video_json(self, row):
+        return {
+            "id": row["id"], "module": row["module"], "title": row["title"],
+            "video_id": row["video_id"], "url": row["url"], "channel": row["channel"],
+            "lesson_id": row["lesson_id"], "position": row["position"],
+            "created_by": row["created_by"], "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def _video_admin_ok(self, uid):
+        """الأدمن بس: uid في admin_uids (جلسة الأدمن أو توكن Firebase)."""
+        return bool(uid) and uid in self._admin_uids()
+
+    def handle_videos_get(self, query):
+        """GET /videos?module= — مكتبة الفيديوهات للمستخدم المسجّل."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        module = self._clean_id(query.get("module", [""])[0]) or ""
+        with _DB_LOCK:
+            conn = db()
+            if module:
+                rows = conn.execute(
+                    "SELECT * FROM videos WHERE deleted_at IS NULL AND module = ?"
+                    " ORDER BY position, id", (module,)).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM videos WHERE deleted_at IS NULL"
+                    " ORDER BY module, position, id").fetchall()
+        human_json(self, {"ok": True, "count": len(rows),
+                          "videos": [self._video_json(row) for row in rows]})
+
+    def handle_videos_put(self, query):
+        """POST /videos (فيديو واحد) وPOST /videos/import (دفعة) — أدمن بس.
+
+        الـimport idempotent: نفس (module, video_id) بيحدّث بدل ما يكرر، فالتطبيق
+        يقدر يبعته كل مرة من غير صفوف زيادة.
+        """
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        if not self._video_admin_ok(uid):
+            self._reject(403, "المسار ده للأدمن بس")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        items = data.get("videos") if isinstance(data.get("videos"), list) else [data]
+        stamp = int(time.time() * 1000)
+        added = 0
+        updated = 0
+        with _DB_LOCK:
+            conn = db()
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                module = self._clean_id(item.get("module")) or ""
+                title = str(item.get("title") or "").strip()[:300]
+                video_id = str(item.get("video_id") or "").strip()[:64]
+                url = str(item.get("url") or "").strip()[:1000]
+                channel = str(item.get("channel") or "").strip()[:200]
+                lesson_id = str(item.get("lesson_id") or "").strip()[:64]
+                try:
+                    position = int(item.get("position") or 0)
+                except (TypeError, ValueError):
+                    position = 0
+                if not module or not title or (not video_id and not url):
+                    continue
+                existing = None
+                if video_id:
+                    existing = conn.execute(
+                        "SELECT id FROM videos WHERE module = ? AND video_id = ?",
+                        (module, video_id)).fetchone()
+                if existing is not None:
+                    conn.execute(
+                        "UPDATE videos SET title = ?, channel = ?, url = ?, lesson_id = ?,"
+                        " position = ?, updated_at = ?, deleted_at = NULL WHERE id = ?",
+                        (title, channel, url, lesson_id, position, stamp, existing["id"]))
+                    updated += 1
+                else:
+                    conn.execute(
+                        "INSERT INTO videos (module, title, video_id, url, channel, lesson_id,"
+                        " position, created_by, created_at, updated_at)"
+                        " VALUES (?,?,?,?,?,?,?,?,?,?)",
+                        (module, title, video_id, url, channel, lesson_id, position,
+                         uid, stamp, stamp))
+                    added += 1
+        LOG.info("videos: uid=%s added=%d updated=%d", uid[:8], added, updated)
+        human_json(self, {"ok": True, "added": added, "updated": updated})
+
+    def handle_video_patch(self, query, video_id):
+        """PATCH /videos/<id> — تعديل/ترتيب فيديو (أدمن)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        if not self._video_admin_ok(uid):
+            self._reject(403, "المسار ده للأدمن بس")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        fields = []
+        params = []
+        for key, limit in (("title", 300), ("channel", 200), ("url", 1000),
+                           ("video_id", 64), ("module", 64), ("lesson_id", 64)):
+            if key in data:
+                fields.append("%s = ?" % key)
+                params.append(str(data.get(key) or "").strip()[:limit])
+        if "position" in data:
+            try:
+                fields.append("position = ?")
+                params.append(int(data.get("position") or 0))
+            except (TypeError, ValueError):
+                pass
+        if not fields:
+            self._reject(400, "مفيش حقل للتعديل")
+            return
+        fields.append("updated_at = ?")
+        params.append(int(time.time() * 1000))
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT id FROM videos WHERE id = ? AND deleted_at IS NULL",
+                               (video_id,)).fetchone()
+            if row is None:
+                self._reject(404, "الفيديو مش موجود")
+                return
+            params.append(video_id)
+            conn.execute("UPDATE videos SET %s WHERE id = ?" % ", ".join(fields), tuple(params))
+            updated = conn.execute("SELECT * FROM videos WHERE id = ?", (video_id,)).fetchone()
+        human_json(self, {"ok": True, "video": self._video_json(updated)})
+
+    def handle_video_delete(self, query, video_id):
+        """DELETE /videos/<id> — مسح ناعم (أدمن)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        if not self._video_admin_ok(uid):
+            self._reject(403, "المسار ده للأدمن بس")
+            return
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT id FROM videos WHERE id = ?", (video_id,)).fetchone()
+            if row is None:
+                self._reject(404, "الفيديو مش موجود")
+                return
+            conn.execute("UPDATE videos SET deleted_at = ?, updated_at = ? WHERE id = ?",
+                         (stamp, stamp, video_id))
+        human_json(self, {"ok": True, "deleted": str(video_id)})
+
     def handle_admin_alerts(self, query):
         """GET /admin/alerts?since=<epoch> — تنبيهات الحارس بعد لحظة معيّنة.
 
@@ -9033,6 +9223,13 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(401, "توكن غلط أو ناقص")
             return
         parts = [item for item in path.split("/") if item]
+        if len(parts) == 2 and parts[0] == "videos":
+            video_id = int_or_none(parts[1])
+            if not video_id:
+                self._reject(400, "معرّف فيديو غير صالح")
+                return
+            self.handle_video_patch(query, video_id)
+            return
         if len(parts) == 2 and parts[0] == "msg":
             message_id = int_or_none(parts[1])
             if not message_id:
@@ -9152,6 +9349,16 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
+        if path.startswith("/videos/"):
+            if not self._auth(query):
+                self._reject(401, "توكن غلط أو ناقص")
+                return
+            video_id = int_or_none(path[len("/videos/"):].strip("/"))
+            if not video_id:
+                self._reject(400, "معرّف فيديو غير صالح")
+                return
+            self.handle_video_delete(query, video_id)
+            return
         if path.startswith("/msg/"):
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
