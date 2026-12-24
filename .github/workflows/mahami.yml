@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '948'
+      MUTAALIM_VERSION_CODE: '949'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       # نسخة السيرفر: الفلاج مفتوح، الدفعات وأفكار متعلم وتقدم التعلم على سيرفر اللابتوب.
@@ -249,6 +249,21 @@ jobs:
             walk-mahami-output
           if-no-files-found: warn
           retention-days: 7
+      - name: Publish the feed and admin evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          TAG="qa-feed-${MUTAALIM_VERSION_CODE}"
+          ls -la qa-feed-admin 2>/dev/null || echo "no qa-feed-admin folder"
+          echo "--- report ---"
+          cat qa-feed-admin/feed_admin_report.txt 2>/dev/null | head -60 | sed "s/^/::notice::FARPT /"
+          echo "--- log tail ---"
+          tail -40 qa-feed-admin/qa_feed_admin.log 2>/dev/null | sed "s/^/::notice::FALOG /"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"               --title "Feed + admin emulator evidence ${MUTAALIM_VERSION_CODE}"               --notes "Screenshots and logs from tools/qa_feed_admin.py on the Android emulator."
+          gh release upload "$TAG" qa-feed-admin/* --repo "$GITHUB_REPOSITORY" --clobber || true
+          echo "evidence uploaded to $TAG"
       - name: Publish the screenshots
         env:
           GH_TOKEN: ${{ github.token }}
