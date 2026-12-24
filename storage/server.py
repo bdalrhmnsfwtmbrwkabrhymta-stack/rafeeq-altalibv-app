@@ -37,6 +37,7 @@
     GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
     GET    /admin/llm-log?lines=120  آخر سطور llm/llm.log (١..٥٠٠) — توكن أدمن بس
     GET    /admin/sysinfo   موديل الجهاز والرام والمعالج (ملفات نظام ثابتة) — توكن أدمن بس
+    GET    /admin/watchdog  محتوى watchdog-state.json زي ما هو — توكن أدمن بس
                             (المسار ثابت في الكود — مفيش أي مسار ملف من الريكوست)
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
@@ -1033,7 +1034,8 @@ class SetupBusy(RuntimeError):
 
 SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "model-small": "setup-model-small.sh",
-                 "bot": "setup-bot.sh"}
+                 "bot": "setup-bot.sh",
+                 "watchdog": "setup-watchdog.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
                 "started_at": None, "ended_at": None}
@@ -4164,7 +4166,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, query = self._split()
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
-                    "/admin/llm-log", "/admin/sysinfo"):
+                    "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
@@ -4172,6 +4174,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/admin/sysinfo":
                 self.handle_admin_sysinfo()
+                return
+            if path == "/admin/watchdog":
+                self.handle_admin_watchdog()
                 return
             if path == "/admin/setup-status":
                 human_json(self, {"ok": True, "setup": setup_state()})
@@ -7207,6 +7212,27 @@ class Handler(BaseHTTPRequestHandler):
                           "canModerate": can_manage,
                           "canPostFiles": batch_can_post_files(conn, cohort, role, uid),
                           "banned": banned, "reason": "محظور" if banned else ""})
+
+    def handle_admin_watchdog(self):
+        """GET /admin/watchdog — محتوى watchdog-state.json زي ما هو.
+
+        المسار ثابت في الكود؛ لو الملف مش موجود بنرجّع {"ok":true,"state":null}.
+        """
+        path = os.path.join(BASE_DIR, "watchdog-state.json")
+        if not os.path.exists(path):
+            human_json(self, {"ok": True, "state": None})
+            LOG.info("admin /admin/watchdog from %s -> 200 (مفيش حالة)", self.address_string())
+            return
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                state = json.load(handle)
+        except (OSError, ValueError) as error:
+            self._reject(500, "مش قادر أقرا الحالة: %s" % error)
+            return
+        if not isinstance(state, dict):
+            state = {"ok": True, "state": state}
+        human_json(self, state)
+        LOG.info("admin /admin/watchdog from %s -> 200", self.address_string())
 
     def handle_admin_sysinfo(self):
         """GET /admin/sysinfo — موديل الجهاز والرام والمعالج.
