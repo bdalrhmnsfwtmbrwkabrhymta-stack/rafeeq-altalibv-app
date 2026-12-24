@@ -38,7 +38,6 @@ enum class AppDestination {
     GRADE_SELECTION,
     PRAYER,
     QIBLA,
-    DOFAAT,
     AFKAR_MUTALLIM,
     DOFAATI,
     STUDY_TOOLS,
@@ -120,7 +119,6 @@ object AppRouteRegistry {
             "grade_selection" -> AppDestination.GRADE_SELECTION
             "prayer" -> AppDestination.PRAYER
             "qibla" -> AppDestination.QIBLA
-            "dofaat" -> AppDestination.DOFAAT
             "afkar_mutallim" -> AppDestination.AFKAR_MUTALLIM
             "dofaati" -> AppDestination.DOFAATI
             "study_tools" -> AppDestination.STUDY_TOOLS
@@ -203,7 +201,6 @@ object AppRouteRegistry {
             AppDestination.QURAN,
             AppDestination.QURAN_AUDIO -> RafiqTab.QURAN
 
-            AppDestination.DOFAAT,
             AppDestination.DOFAATI -> RafiqTab.PAYMENTS
 
             AppDestination.AFKAR_MUTALLIM -> RafiqTab.AFKAR
@@ -225,7 +222,6 @@ object AppRouteRegistry {
         "exam",
         "quran",
         "quran_audio",
-        "dofaat",
         "dofaati",
         "afkar_mutallim",
         "library",
