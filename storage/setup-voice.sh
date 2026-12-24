@@ -28,6 +28,11 @@ say() { echo "[$(date -u +%H:%M:%S)] $*"; }
 fail() { say "VOICE_FAIL $*"; exit 0; }
 
 say "== setup-voice start: user=$(id -un) sha=${SHA:0:10} =="
+# The running assistant holds the microphone open - stop it before any audio test.
+if pkill -f "$APP/voice-assistant.py" >/dev/null 2>&1; then
+  say "stopped the running assistant (it held the mic)"
+  sleep 2
+fi
 mkdir -p "$V" || fail "mkdir $V"
 say "python: $(python3 -V 2>&1) | mem: $(free -m 2>/dev/null | awk '/^Mem:/{print $7}') MB | cores: $(nproc)"
 
@@ -56,9 +61,10 @@ set_gain() {  # set_gain <percent>
 REC_DEV=""; PLAY_DEV=""
 for dev in plughw:0,0 hw:0,0 default sysdefault; do
   rm -f /tmp/va-mic.wav
-  arecord -q -D "$dev" -f S16_LE -r 16000 -c 1 -d 2 /tmp/va-mic.wav >/dev/null 2>&1
+  arecord -q -D "$dev" -f S16_LE -r 16000 -c 1 -d 2 /tmp/va-mic.wav >/dev/null 2>/tmp/va-arec.err
   size=$(stat -c %s /tmp/va-mic.wav 2>/dev/null || echo 0)
   if [ "${size:-0}" -gt 20000 ]; then REC_DEV=$dev; break; fi
+  say "  capture $dev failed: $(head -c 120 /tmp/va-arec.err 2>/dev/null | tr '\n' ' ')"
 done
 [ -n "$REC_DEV" ] || fail "no capture device works"
 say "capture device: $REC_DEV"
