@@ -32,7 +32,8 @@
                             يتأكد من sha256، يعمل نسخة احتياطية، يستبدل، ويعيد تشغيل الخدمة — توكن أدمن بس
     POST   /admin/setup     {name:"model",sha:"<40 hex>",confirm:"run"} → ينزّل storage/setup-<name>.sh
                             من الكوميت ده ويشغّله في الخلفية — توكن أدمن بس
-                            (الاسم من whitelist بس: model. مفيش أي args ولا cmd من الريكوست)
+                            (الاسم من whitelist بس: model، model-small، bot. مفيش أي args ولا cmd من الريكوست)
+                            الـsha بيوصل للسكربت كـRAFIQ_SETUP_SHA عشان ينزّل من الكوميت ده بالظبط
     GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
     GET    /admin/llm-log?lines=120  آخر سطور llm/llm.log (١..٥٠٠) — توكن أدمن بس
                             (المسار ثابت في الكود — مفيش أي مسار ملف من الريكوست)
@@ -937,7 +938,8 @@ class SetupBusy(RuntimeError):
 
 
 SETUP_SCRIPTS = {"model": "setup-model.sh",
-                 "model-small": "setup-model-small.sh"}
+                 "model-small": "setup-model-small.sh",
+                 "bot": "setup-bot.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
                 "started_at": None, "ended_at": None}
@@ -991,16 +993,19 @@ def start_setup(name, sha):
             raise SetupBusy("فيه تثبيت شغال دلوقتي: %s" % _SETUP_STATE["name"])
         _SETUP_STATE.update({"name": name, "state": "running", "returncode": None,
                              "started_at": int(time.time()), "ended_at": None})
+    # الـsha بيوصل للسكربت كـenv عشان ينزّل من الكوميت ده بالظبط مش من الفرع (كاش الـCDN).
+    # sudo بيشيل الـenv الافتراضي، فبنمرّره صريح في الأمر نفسه.
     command = ["bash", script]
+    child_env = dict(os.environ, RAFIQ_SETUP_SHA=sha)
     if os.geteuid() == 0:
-        command = ["sudo", "-n", "-u", "et", "bash", script]
+        command = ["sudo", "-n", "-u", "et", "env", "RAFIQ_SETUP_SHA=%s" % sha, "bash", script]
 
     def worker():
         code = -1
         try:
             with open(log_path, "wb") as log:
                 code = subprocess.call(command, stdout=log, stderr=subprocess.STDOUT,
-                                       cwd=BASE_DIR, timeout=3600)
+                                       cwd=BASE_DIR, timeout=3600, env=child_env)
         except subprocess.TimeoutExpired:
             code = -2
         except Exception as error:  # noqa: BLE001

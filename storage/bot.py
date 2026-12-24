@@ -15,6 +15,10 @@
     ./content/*.txt                 نصوص القرآن (الكهف، آية الكرسي، المعوذات)
 
 التوقيت: بيحسب بتوقيت القاهرة من zoneinfo، مش بتوقيت الجهاز.
+
+الكلام العادي (مش أوامر) بيروح لموديل محلي على 127.0.0.1:9931 عبر
+llama.cpp. لو الخدمة مش شغالة، البوت بيرد «الخدمة مش متاحة» — مفيش أي
+نداء سحابي.
 """
 
 import json
@@ -52,6 +56,39 @@ NAG_EVERY = 20 * 60
 NAG_MAX = 6
 BOT_NOW = None          # للاختبارات: ثواني epoch
 SCHEDULE_TTL = 300
+
+# الموديل المحلي (llama.cpp على 127.0.0.1:9931، OpenAI-compatible)
+LLM_URL = os.environ.get("RAFIQ_LLM_URL", "http://127.0.0.1:9931/v1/chat/completions")
+LLM_MODEL = os.environ.get("RAFIQ_LLM_MODEL", "qwen2.5-0.5b-instruct")
+LLM_TIMEOUT = int(os.environ.get("RAFIQ_LLM_TIMEOUT", "30"))
+LLM_MAX_TOKENS = int(os.environ.get("RAFIQ_LLM_MAX_TOKENS", "120"))
+LLM_GAP_SECONDS = int(os.environ.get("RAFIQ_LLM_GAP", "2"))
+LLM_UNAVAILABLE = "معلش، الخدمة مش متاحة دلوقتي 🙏 جرّب تاني بعد شوية."
+LLM_SYSTEM = (
+    "انت «متعلم»، مساعد دراسي ودود لتلاميذ مصريين. "
+    "اتكلم بالعامية المصرية وبس، وردودك قصيرة جدًا (سطر أو سطرين). "
+    "لو الطالب طلب حاجة من أوامر البوت (الجدول، الواجبات، المؤقت، الأذكار) قوله يكتب الأمر. "
+    "ولو السؤال محتاج شرح طويل، قوله يستخدم «فهيم» جوه التطبيق."
+)
+_LLM_LOCK = threading.Lock()
+_LLM_LAST = {}
+
+# لو الطالب طلب حاجة البوت بيعملها بأمر، منسيبش الموديل يوعد بحاجة مش هتحصل
+LLM_GREETINGS = ("السلام عليكم", "سلام عليكم", "سلام", "ازيك", "إزيك", "عامل ايه",
+                 "صباح الخير", "مساء الخير", "هاي", "هلا")
+LLM_GREETING_REPLY = "وعليكم السلام ورحمة الله 🌟 أنا متعلم. اسألني سؤال بسيط، أو اكتب /help للقائمة."
+
+LLM_COMMANDS = (
+    ("جدول", "/today للنهاردة أو /schedule للأسبوع"),
+    ("واجب", "/homework"),
+    ("امتحان", "/exams"),
+    ("مؤقت", "/timer"),
+    ("بومودورو", "/timer"),
+    ("أذكار", "/athkar"),
+    ("اذكار", "/athkar"),
+    ("تقرير", "/report"),
+    ("كهف", "/friday"),
+)
 
 # مواعيد ثابتة بتوقيت القاهرة
 MORNING_AT = (7, 0)
@@ -419,6 +456,53 @@ def server_call(method, path, body=None):
         return None
 
 
+def llm_reply(text):
+    """نداء الموديل المحلي. بيرمي exception لو الخدمة مش متاحة."""
+    payload = {
+        "model": LLM_MODEL,
+        "messages": [{"role": "system", "content": LLM_SYSTEM},
+                     {"role": "user", "content": text[:1000]}],
+        "max_tokens": LLM_MAX_TOKENS,
+        "temperature": 0.6,
+        "stream": False,
+    }
+    request = urllib.request.Request(
+        LLM_URL, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(request, timeout=LLM_TIMEOUT) as response:
+        data = json.loads(response.read().decode("utf-8"))
+    choices = data.get("choices") or []
+    message = (choices[0].get("message") or {}) if choices else {}
+    return (message.get("content") or "").strip()
+
+
+def answer_in_background(chat_id, text):
+    """رد الموديل في ثريد لوحده عشان الـpolling ما يتوقفش."""
+    if text.strip().strip("!؟?.") in LLM_GREETINGS:
+        send(chat_id, LLM_GREETING_REPLY)
+        return
+    for keyword, command in LLM_COMMANDS:
+        if keyword in text:
+            send(chat_id, "الحاجة دي ليها أمر جاهز 👈 اكتب %s" % command)
+            return
+    stamp = time.time()
+    with _LLM_LOCK:
+        if stamp - _LLM_LAST.get(chat_id, 0) < LLM_GAP_SECONDS:
+            send(chat_id, "استنى ثانية واحدة بس 😅")
+            return
+        _LLM_LAST[chat_id] = stamp
+
+    def worker():
+        try:
+            answer = llm_reply(text)
+        except Exception as error:  # noqa: BLE001
+            LOG.warning("الموديل المحلي مش بيرد: %s", error)
+            answer = ""
+        send(chat_id, answer or LLM_UNAVAILABLE)
+
+    threading.Thread(target=worker, name="llm-%s" % chat_id, daemon=True).start()
+
+
 _SCHEDULE_CACHE = {}
 
 
@@ -722,7 +806,9 @@ HELP = """📖 أوامر بوت متعلم
 /friday — الكهف وآية الكرسي
 /stop — إيقاف التذكيرات مؤقتًا
 /resume — رجوع التذكيرات
-/help — القائمة دي"""
+/help — القائمة دي
+
+أو اكتب أي حاجة عادية وأنا أرد عليك 🙋"""
 
 
 def show_today(chat_id, row):
@@ -939,6 +1025,8 @@ def handle_update(update):
         # كود ربط من غير /start
         if len(text) == 8 and text.upper().isalnum() and (not row or not row["uid"]):
             handle_start(chat_id, text.upper(), full_name)
+        elif text:
+            answer_in_background(chat_id, text)
         else:
             send(chat_id, "مش فاهم الرسالة 🤔\nاكتب /help لو عايز القائمة.")
 
@@ -1102,3 +1190,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
