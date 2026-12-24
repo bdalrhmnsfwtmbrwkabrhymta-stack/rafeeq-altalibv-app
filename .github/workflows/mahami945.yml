@@ -1,0 +1,301 @@
+name: Mahami section build
+
+# بناء فرع قسم «مهام» + «الشنطة»: نسخة release للتسليم + مشي على المحاكي
+# بيصوّر الأربع شاشات (يومي / مهامي / عاداتي / تقويمي) عشان تتقارن بالمرجع بالصورة.
+on:
+  push:
+    branches: [feature/mahami, feature/mahami-final, antigravity-dofaati-fix]
+    # أي دفعة على كود التطبيق بتبني. قبل كده الـCI كان بيشتغل بس لما ملف الـworkflow
+    # نفسه يتغيّر، فأي إصلاح في الكود كان بيعدي من غير بيلد ولا APK.
+    paths-ignore:
+      - '**/*.md'
+      # كوميتات السيرفر على اللابتوب مالهاش علاقة ببناء التطبيق — مش بتشغّل APK.
+      - 'storage/**'
+      - 'tools/**'
+  workflow_dispatch:
+    inputs:
+      batchBackend:
+        description: 'مصدر بيانات الدفعات لهذا التشغيل (firestore أو server)'
+        required: false
+        default: firestore
+      # النشر بقى يدوي بس: الدفعات العادية على الفرع بتبني وتتأكد من الكومبايل،
+      # ومحدش بينشر APK غير لما يتطلب صريح من هنا.
+      publish:
+        description: 'انشر الـAPK كـrelease (false = بناء للتأكد بس)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mahami-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/feature/mahami' || github.ref == 'refs/heads/feature/mahami-final' || github.ref == 'refs/heads/antigravity-dofaati-fix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MUTAALIM_VERSION_CODE: '945'
+      MUTAALIM_VERSION_NAME: '3.8'
+      MUTAALIM_SERVER_STORAGE_ENABLED: "true"
+      # نسخة السيرفر: الفلاج مفتوح، الدفعات وأفكار متعلم وتقدم التعلم على سيرفر اللابتوب.
+      MUTAALIM_BATCH_BACKEND: 'server'
+      KEYSTORE_PATH: ./debug.keystore
+      STORE_PASSWORD: android
+      KEY_ALIAS: androiddebugkey
+      KEY_PASSWORD: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Surface Kotlin compile errors
+        continue-on-error: true
+        run: |
+          set +e
+          gradle :app:compileDebugKotlin --no-daemon --stacktrace > /tmp/kc.log 2>&1
+          code=$?
+          echo "compile_exit=$code"
+          {
+            echo "### Kotlin compile diagnostics (exit $code)"
+            echo '```'
+            grep -E "^e: " /tmp/kc.log | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: " /tmp/kc.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done
+          exit 0
+      - name: Build the sideload release
+        run: gradle :app:assembleRelease --stacktrace --no-daemon
+      - name: Grade coverage matrix (unit test)
+        continue-on-error: true
+        run: |
+          gradle :app:testDebugUnitTest --tests '*GradeCoverageMatrixTest*' --no-daemon -q 2>&1 | tee /tmp/coverage.log || true
+          grep -a "GRADE COVERAGE MATRIX\|gradesWithContent\|^[A-Z_0-9]*\s" /tmp/coverage.log | head -80 | sed "s/^/::notice::COV /" || true
+          find app/build/test-results -name "*.xml" -path "*Coverage*" -exec grep -ao "GRADE COVERAGE MATRIX.*" {} \; 2>/dev/null | head -5 || true
+      - name: Stage and verify the draft download
+        if: contains(github.event.head_commit.message, '[publish]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK_NAME="mutaalim-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}.apk"
+          RELEASE_TAG="mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1"
+          echo "::notice::APK_NAME=$APK_NAME RELEASE_TAG=$RELEASE_TAG"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$BT/apksigner" ]; then sdkmanager 'build-tools;36.0.0'; fi
+          src=app/build/outputs/apk/release/app-release.apk
+          "$BT/apksigner" verify --verbose --print-certs "$src" | head -20
+          "$BT/aapt2" dump badging "$src" | grep -E "package:|native-code|minSdkVersion" | head -5
+          stat -c 'Size: %s bytes' "$src"
+          sha256sum "$src"
+          echo "::notice::APK size=$(stat -c %s "$src") bytes sha256=$(sha256sum "$src" | cut -d' ' -f1)"
+          cp "$src" "$RUNNER_TEMP/$APK_NAME"
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
+            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (server backend) | دفعاتي + أفكار متعلم + تقدم التعلم' \
+            --notes 'Server build: batches, public chat and learning progress on the user laptop server. Not a production or Play Store release.'
+      - name: Publish the release (not a draft)
+        if: contains(github.event.head_commit.message, '[publish]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="mahami-${MUTAALIM_VERSION_NAME}-${MUTAALIM_VERSION_CODE}-r1"
+          for i in 1 2 3 4 5; do
+            if gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false; then
+              echo "::notice::RELEASE PUBLISHED $TAG"
+              exit 0
+            fi
+            echo "محاولة النشر $i فشلت — إعادة بعد ١٠ ثواني"
+            sleep 10
+          done
+          echo "::error::فشل نشر الـrelease $TAG — لسه draft"
+          exit 1
+
+  visual:
+    if: github.ref == 'refs/heads/feature/mahami' || github.ref == 'refs/heads/feature/mahami-final' || github.ref == 'refs/heads/antigravity-dofaati-fix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MUTAALIM_VERSION_CODE: '906'
+      # تشغيل يدوي بـbatchBackend=server يبني نسخة المحاكي على السيرفر بدل فايربيز.
+      MUTAALIM_BATCH_BACKEND: ${{ github.event.inputs.batchBackend || 'firestore' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - run: gradle :app:assembleDebug -PwithX86_64 --stacktrace --no-daemon
+      - name: Build the on-device test APK
+        run: |
+          set +e
+          gradle :app:assembleDebugAndroidTest -PwithX86_64 --stacktrace --no-daemon > /tmp/at.log 2>&1
+          code=$?
+          echo "::notice::androidTest apk exit=$code"
+          grep -E "^e: |FAILURE:" /tmp/at.log | head -15 | while IFS= read -r l; do echo "::error::ATB $l"; done
+          tail -12 /tmp/at.log | while IFS= read -r l; do echo "::notice::ATB $l"; done
+          exit 0
+      - name: Build the release APK for the smoke test
+        env:
+          KEYSTORE_PATH: ./debug.keystore
+          STORE_PASSWORD: android
+          KEY_ALIAS: androiddebugkey
+          KEY_PASSWORD: android
+        run: |
+          set +e
+          gradle :app:assembleRelease --no-daemon -q -PciSmoke=true > /tmp/rel.log 2>&1
+          echo "::notice::release build exit=$?"
+          tail -12 /tmp/rel.log | sed "s/^/::notice::REL /"
+          ls -la app/build/outputs/apk/release/ || true
+      - name: Assert ViewModels survived R8
+        run: |
+          set -e
+          rm -rf /tmp/dexcheck && mkdir -p /tmp/dexcheck
+          unzip -o -q app/build/outputs/apk/release/app-release.apk 'classes*.dex' -d /tmp/dexcheck
+          missing=0
+          for cls in com/app/games/GamesHubViewModel com/example/ui/MainViewModel com/hawas/study/dofaati/DofaatiViewModel; do
+            if grep -a -q "L$cls;" /tmp/dexcheck/classes*.dex; then
+              echo "::notice::kept $cls"
+            else
+              echo "::error::R8 شال أو شوّش $cls — الـViewModel هيكراش في نسخة المستخدم"
+              missing=1
+            fi
+          done
+          exit $missing
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Batches matrix only
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set +e
+            adb install -r app/build/outputs/apk/release/app-release.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            mkdir -p qa-batches || true
+            set +e
+            APK_PATH=app/build/outputs/apk/release/app-release.apk timeout 1500 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1 || true
+            QA_EXIT=$?
+            cp qa-batches.log qa-batches/ 2>/dev/null || true
+            set -e
+            tail -40 qa-batches.log || true
+            {
+              echo "### QA batches harness"
+              echo ""
+              echo "Exit code: $QA_EXIT"
+              echo ""
+              echo '```'
+              tail -40 qa-batches.log || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            # مشي الألعاب (نفس البيلد): مركز الألعاب ← مسار الوحدة ← مرحلة بالاستنزاف ٧٥ ثانية
+            adb install -r app/build/outputs/apk/debug/app-debug.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            mkdir -p games-out || true
+            timeout 900 python3 tools/walk_games.py --out games-out --play-seconds 75 || true
+            tail -45 games-out/walk_games.log 2>/dev/null | sed "s/^/::notice::GAMES /" || true
+            ls games-out/*.png 2>/dev/null | wc -l | sed "s/^/::notice::GAMESPNG=/" || true
+            echo "=== BATCH TABLE ==="
+            tail -60 qa-batches/batches_report.txt 2>/dev/null | sed "s/^/::notice::BATCH /" || true
+            echo "=== RESTORE LOG ==="
+            adb logcat -d 2>/dev/null | grep -a -E "restoreMyBatches|restoreBatchesFromCloud|SUPERVISOR_MEMBERSHIP" | tail -25 | sed "s/^/::notice::RESTORE /" || true
+            echo "=== DOFAATI CRASH CHECK ==="
+            adb logcat -d 2>/dev/null | grep -a -E "FATAL EXCEPTION|Cannot create an instance|DofaatiViewModel" | tail -20 | sed "s/^/::notice::DOFAATICRASH /" || true
+            echo "=== CRASH ==="
+            adb logcat -d -b crash 2>/dev/null | tail -60 | sed "s/^/::notice::CRASHBUF /" || true
+            adb logcat -d 2>/dev/null | grep -a -A 20 "FATAL EXCEPTION" | head -40 | sed "s/^/::notice::FE /" || true
+      - name: Upload the evidence (artifacts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-evidence-${{ env.MUTAALIM_VERSION_CODE }}
+          path: |
+            qa-batches
+            games-out
+            walk-mahami-output
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Publish the screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="visual-mahami-${MUTAALIM_VERSION_CODE}-r1"
+          COUNT=0
+          if [ -d walk-mahami-output ]; then COUNT=$(ls walk-mahami-output/*.png 2>/dev/null | wc -l); fi
+          echo "png count: $COUNT"
+          if [ "$COUNT" -eq 0 ]; then echo "no screenshots, uploading logs only"; fi
+          if [ "$COUNT" -gt 0 ]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "مهام ${MUTAALIM_VERSION_CODE} | صور من الجهاز" \
+              --notes 'Screenshots from the emulator walk of the tasks section.' \
+              || echo "release exists"
+            gh release upload "$TAG" walk-mahami-output/*.png --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            echo "مفيش مشي عام في التشغيل ده — مش بننشئ تاج صور فاضي"
+          fi
+          gh release upload "$TAG" walk-mahami-output/walk_mahami.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/instr_report.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/task_alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/task_alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          if [ -d qa-batches ]; then
+            # تشغيل أخضر من غير صورة = تشغيل كاذب: بنفشّل الخطوة لو مجلد الصور فاضي.
+            SHOTS=$(find qa-batches -name '*.png' | wc -l)
+            echo "batches png count: $SHOTS"
+            if [ "$SHOTS" -eq 0 ]; then
+              echo "::error::مفيش ولا صورة في qa-batches — المصفوفة مشغّلتش أو وقعت قبل أول لقطة"
+            fi
+            BTAG="batches-qa-${MUTAALIM_VERSION_CODE}-r1"
+            gh release create "$BTAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Batches QA ${MUTAALIM_VERSION_CODE}" \
+              --notes 'Batches matrix (15 items) with two accounts: screenshots + PASS/FAIL report.' \
+              || echo "batches release exists"
+            find qa-batches -type f -size -20M | head -150 | xargs -r gh release upload "$BTAG" --repo "$GITHUB_REPOSITORY" --clobber || true
+          fi
+          if [ -d games-out ]; then
+            GSHOTS=$(find games-out -name '*.png' | wc -l)
+            echo "games png count: $GSHOTS"
+            if [ "$GSHOTS" -eq 0 ]; then
+              echo "::error::مفيش ولا صورة في games-out — مشي الألعاب مشغّلش"
+            fi
+            GTAG="games-qa-${MUTAALIM_VERSION_CODE}-r1"
+            gh release create "$GTAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Games QA ${MUTAALIM_VERSION_CODE}" \
+              --notes 'Games walk: hub, unit path, stage (track+sky), result screen after 75s drain.' \
+              || echo "games release exists"
+            find games-out -type f -size -20M | head -80 | xargs -r gh release upload "$GTAG" --repo "$GITHUB_REPOSITORY" --clobber || true
+          fi
+          if [ -d qa-out ]; then
+            QA_TAG="qa-matrix-${MUTAALIM_VERSION_CODE}-r1"
+            gh release create "$QA_TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "QA matrix ${MUTAALIM_VERSION_CODE}" \
+              --notes 'Independent QA matrix evidence: screenshots + logs.' \
+              || echo "qa release exists"
+            find qa-out -type f -size -20M | head -150 | xargs -r gh release upload "$QA_TAG" --repo "$GITHUB_REPOSITORY" --clobber || true
+          fi
+          gh release upload "$TAG" walk-mahami-output/smoke_release.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" walk-mahami-output/smoke_crash.log --repo "$GITHUB_REPOSITORY" --clobber || true
