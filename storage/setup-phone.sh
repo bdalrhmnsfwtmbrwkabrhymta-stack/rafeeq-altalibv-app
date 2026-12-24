@@ -7,7 +7,7 @@ PHONE_PORT=8022
 PHONE_IP=192.168.1.15
 TARGET=5592226016
 say() { echo "[$(date +%H:%M:%S)] $*"; }
-SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=20 -o LogLevel=ERROR -i $KEY -p $PHONE_PORT"
+SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -n -o BatchMode=yes -o ConnectTimeout=20 -o LogLevel=ERROR -i $KEY -p $PHONE_PORT"
 LOGIN=0
 for try in 1 2 3 4 5; do
   if $SSH "$PHONE_USER@$PHONE_IP" true >/dev/null 2>&1; then LOGIN=1; break; fi
@@ -26,8 +26,16 @@ B=$($SSH "$PHONE_USER@$PHONE_IP" 'stat -c %s ~/jais.gguf 2>/dev/null || echo 0')
 D=$(( ${B:-0} - ${A:-0} }))
 say "size2=$B delta=$D bytes/60s = $(( D / 1024 )) KB/s"
 $SSH "$PHONE_USER@$PHONE_IP" 'df -h ~ | tail -1; free -m | head -2 | tail -1'
-if [ "${B:-0}" -ge "$TARGET" ]; then
-  say "PHONE_READY size=$B"
+if [ "${B:-0}" -lt "$TARGET" ]; then
+  LEFT=$(( TARGET - ${B:-0} ))
+  if [ "$D" -gt 0 ]; then
+    say "PHONE_DOWNLOADING pct=$(( ${B:-0} * 100 / TARGET ))% remaining=$LEFT eta_min=$(( LEFT / (D/60) ))"
+  else
+    say "PHONE_DOWNLOADING pct=$(( ${B:-0} * 100 / TARGET ))% remaining=$LEFT rate=0 stalled"
+  fi
+  exit 0
+fi
+say "PHONE_READY size=$B"
   say "-- stopping any old llama-server --"
   $SSH "$PHONE_USER@$PHONE_IP" 'pkill -f llama-server 2>/dev/null; sleep 2; echo stopped'
   say "-- starting llama-server (ctx 2048, 4 threads) --"
@@ -55,11 +63,3 @@ try:
 except Exception as error:
     print("no answer:", error, "| raw:", raw[:200])
 '
-else
-  LEFT=$(( TARGET - ${B:-0} ))
-  if [ "$D" -gt 0 ]; then
-    say "PHONE_DOWNLOADING pct=$(( B * 100 / TARGET ))% remaining=$LEFT eta_min=$(( LEFT / (D/60) )) "
-  else
-    say "PHONE_DOWNLOADING pct=$(( B * 100 / TARGET ))% remaining=$LEFT rate=0 (no growth in 60s)"
-  fi
-fi
