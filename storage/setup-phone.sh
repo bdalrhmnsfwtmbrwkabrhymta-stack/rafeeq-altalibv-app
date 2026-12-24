@@ -6,7 +6,7 @@ PHONE_USER=u0_a425
 PHONE_PORT=8022
 MODEL="IFM/Jais-3-7B-GGUF:Jais-3-7B-Q4_K_M.gguf"
 KEY="$HOME/.ssh/id_ed25519"
-SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=6 -i $KEY -p $PHONE_PORT"
+SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=30 -i $KEY -p $PHONE_PORT"
 
 say() { echo "[$(date -u +%H:%M:%S)] $*"; }
 
