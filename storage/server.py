@@ -22,6 +22,9 @@
     DELETE /f/<path>        حذف
     GET    /list?prefix=    قايمة [{path,size,mtime}] — بس اللي الطالب مسموح له بيه
     GET    /health          {"ok":true,"uptime":...,"speedtest":{...}} — أرقام آخر قياس سرعة
+    GET    /admin/db-stats  نفس local_batch_stats() — توكن أدمن بس
+    GET    /admin/build     {"build":...,"uptime":...} — توكن أدمن بس
+    POST   /admin/import-firestore  {dry_run:true|false} → تقرير run_import_cli زي ما هو — توكن أدمن بس
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
 مسارات الشات:
@@ -76,8 +79,13 @@
 التوثيق (ماعدا /health):
     Authorization: Bearer <Firebase ID token>   → مصادقة Firebase (uid = صاحب التوكن)
     X-Token: <التوكن المشترك>                   → للتجربة الداخلية (auth_mode: shared أو both)
+    مسارات /admin/* ليها توكن لوحدها:
+        X-Admin-Token: <admin_token>   → مطلوب في كل مسار أدمن
+        لو admin_token مش متظبط في config.json، كل مسارات /admin/* بترجع 404 (كأنها مش موجودة).
+        التوكن غلط أو ناقص → 403 من غير أي تفاصيل. التوكن نفسه مش بيتكتب في اللوج أبدًا.
     الإعدادات في ~/rafiq-server/config.json وبتتقرا من غير restart:
         auth_mode: shared | firebase | both
+        admin_token: سر مسارات /admin/* (فاضي = المسارات مقفولة 404)
         firebase_project_id / firestore_database_id
         membership_check: يتأكد من عضوية الدفعة في Firestore (الشات)
         file_scope: cohort (افتراضي) | open — عزل الملفات لكل دفعة
@@ -294,6 +302,7 @@ DEFAULT_CONFIG = {
     "public_url": "https://2009.tail8bfb3b.ts.net",
     "bot_username": "motaaalim_helper_bot",
     "internal_secret": "",               # لو فاضي بيتولّد في ~/rafiq-server/internal.secret
+    "admin_token": "",                   # سر مسارات /admin/* — فاضي = المسارات مقفولة (404)
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
@@ -3764,6 +3773,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
 
+    def _admin_gate(self, path):
+        """بوابة مسارات الأدمن. بترفض بنفسها وبترجّع False لو مش مسموح.
+
+        - admin_token مش متظبط → 404 (المسارات كأنها مش موجودة).
+        - التوكن غلط أو ناقص → 403 من غير تفاصيل.
+        - كل نداء بيتسجل في اللوج بسطر واحد: المسار + IP + النتيجة، من غير التوكن.
+        """
+        token = str(current_config().get("admin_token") or "").strip()
+        if not token:
+            LOG.info("admin %s from %s -> 404 (admin_token مش متظبط)", path, self.address_string())
+            self._reject(404, "Not found")
+            return False
+        supplied = str(self.headers.get("X-Admin-Token", "") or "").strip()
+        if not supplied or not hmac.compare_digest(supplied, token):
+            LOG.info("admin %s from %s -> 403", path, self.address_string())
+            self._reject(403, "forbidden")
+            return False
+        return True
+
     def _reject(self, status, message, extra=None, headers=None):
         # لو فيه body صغير لسه ما اتقراش، نقراه ونتجاهله: العميل يستلم الرد بدل ما ياخد EPIPE
         # (الأجسام الكبيرة بنقفل عليها عشان ما نبلعش ٥٠٠ ميجا عشان نرفض)
@@ -3833,6 +3861,16 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
+        if path in ("/admin/db-stats", "/admin/build"):
+            if not self._admin_gate(path):
+                return
+            if path == "/admin/db-stats":
+                human_json(self, {"ok": True, "stats": local_batch_stats()})
+            else:
+                human_json(self, {"ok": True, "build": BUILD_TAG,
+                                  "uptime": round(time.time() - STARTED_AT, 1)})
+            LOG.info("admin %s from %s -> 200", path, self.address_string())
+            return
         if path == "/health":
             payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
                        # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
@@ -4196,6 +4234,25 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
+        if path == "/admin/import-firestore":
+            if not self._admin_gate(path):
+                return
+            data, error = self._read_json()
+            if error:
+                LOG.info("admin %s from %s -> 400", path, self.address_string())
+                self._reject(400, error)
+                return
+            dry_run = bool(data.get("dry_run", False))
+            try:
+                report = run_import_cli(dry_run=dry_run)
+            except Exception as exc:  # noqa: BLE001
+                LOG.exception("admin import-firestore وقع")
+                LOG.info("admin %s from %s -> 500", path, self.address_string())
+                self._reject(500, "الاستيراد وقع: %s" % exc)
+                return
+            LOG.info("admin %s from %s -> 200 dry_run=%s", path, self.address_string(), dry_run)
+            human_json(self, report)
+            return
         if path == "/study/session" and self._internal_ok():
             self.uid = None
             self.id_token = None
