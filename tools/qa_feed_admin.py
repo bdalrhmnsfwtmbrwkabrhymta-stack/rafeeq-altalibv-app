@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+qa_feed_admin.py — تحقق حقيقي على المحاكي لشاشتين جديدتين:
+  • «أفكار متعلم» (الفيد: منشور جديد، لايك، تعليق) على سيرفر اللابتوب.
+  • «بوابة الإدارة» (الشاشة تفضل مفتوحة وتطلع رسالة واضحة، ومفيش كراش).
+
+بيتعمل حساب اختبار حقيقي عبر Firebase REST، وبيتسجل بيه من شاشة التطبيق،
+فالتوكن اللي بيبعته التطبيق للسيرفر حقيقي — يعني البوست واللايك والتعليق
+بيتحفظوا فعلًا على السيرفر مش على واجهة فاضية.
+
+التشغيل:
+    timeout 1500 python3 tools/qa_feed_admin.py --out qa-feed-admin
+
+بيطلع:
+    qa-feed-admin/NN_*.png            صورة لكل خطوة
+    qa-feed-admin/feed_admin_report.txt   جدول PASS/FAIL بالعربية
+"""
+
+import argparse
+import os
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qa_batches as qb  # noqa: E402  — نفس سواق المحاكي المستخدم في مصفوفة الدفعات
+
+RESULTS = []
+
+
+def record(name, title, ok, evidence=""):
+    RESULTS.append((name, title, "PASS" if ok else "FAIL", evidence))
+    qb.note("%s %s — %s %s" % ("PASS" if ok else "FAIL", name, title, evidence[:160]))
+
+
+def texts():
+    return qb.screen_texts()
+
+
+def contains_any(haystack, *needles):
+    return any(n in haystack for n in needles)
+
+
+def open_route(route):
+    """يفتح التطبيق على مسار محدد بالظبط (بدل ما ندور على أيقونة في الرئيسية)."""
+    qb.sh("adb shell am force-stop %s" % qb.PKG)
+    time.sleep(1.0)
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s"
+          % (qb.PKG, route))
+    time.sleep(6.0)
+
+
+def editable_fields():
+    return sorted([n for n in qb.dump_ui() if "EditText" in n["cls"]], key=lambda n: n["cy"])
+
+
+def fill_field(field, value):
+    qb.sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+    time.sleep(0.8)
+    qb.type_text(value)
+    time.sleep(0.5)
+
+
+def hide_keyboard():
+    qb.sh("adb shell input keyevent 111")
+    time.sleep(0.6)
+
+
+def crash_lines():
+    rc, out, _ = qb.sh("adb logcat -d -b crash | tail -120")
+    return [ln for ln in out.splitlines() if "FATAL EXCEPTION" in ln or qb.PKG in ln]
+
+
+# ------------------------------------------------------------------ أفكار متعلم
+
+def test_feed(post_text, comment_text):
+    open_route("afkar_mutallim")
+    title = qb.wait_for("أفكار متعلم", timeout=40)
+    qb.shot("01_feed_open")
+    record("feed_open", "شاشة أفكار متعلم فتحت", bool(title), texts()[:160])
+    if not title:
+        return
+
+    composer = qb.wait_for("بتفكر في إيه", timeout=25)
+    record("feed_composer", "شريط الكتابة ظاهر", bool(composer), "")
+    qb.shot("02_feed_composer")
+
+    if not qb.tap_when("بتفكر في إيه", timeout=20, wait=4):
+        record("feed_new_post", "شاشة المنشور الجديد فتحت", False, texts()[:160])
+        return
+    new_post = qb.wait_for("منشور جديد", timeout=25)
+    qb.shot("03_new_post_empty")
+    record("feed_new_post", "شاشة المنشور الجديد فتحت", bool(new_post), texts()[:160])
+    if not new_post:
+        return
+
+    fields = editable_fields()
+    if not fields:
+        record("feed_typing", "خانة الكتابة موجودة", False, "مفيش EditText")
+        return
+    fill_field(fields[0], post_text)
+    hide_keyboard()
+    qb.shot("04_new_post_typed")
+    record("feed_typing", "الكتابة في المنشور", post_text in texts(), texts()[:160])
+
+    if not qb.tap_when("نشر", timeout=15, wait=8):
+        record("feed_publish", "زرار النشر", False, texts()[:160])
+        return
+    qb.shot("05_feed_after_publish")
+    after = texts()
+    record("feed_publish", "المنشور ظهر في الفيد", post_text in after, after[:200])
+
+    if not qb.tap_when("أعجبني", timeout=15, wait=3):
+        record("feed_like", "زر أعجبني", False, texts()[:160])
+    else:
+        qb.shot("06_feed_liked")
+        record("feed_like", "اللايك اتنفذ", True, texts()[:160])
+
+    if not qb.tap_when("تعليق", timeout=15, wait=3):
+        record("feed_comment_open", "فتح التعليقات", False, texts()[:160])
+        return
+    qb.shot("07_feed_comments_open")
+    fields = editable_fields()
+    if not fields:
+        record("feed_comment_write", "خانة التعليق موجودة", False, texts()[:160])
+        return
+    fill_field(fields[-1], comment_text)
+    hide_keyboard()
+    qb.shot("08_feed_comment_typed")
+    ok_send = qb.tap_when("إرسال", timeout=15, wait=6)
+    qb.shot("09_feed_comment_sent")
+    record("feed_comment_sent", "التعليق اتحفظ", ok_send and comment_text in texts(),
+           texts()[:220])
+
+
+# ------------------------------------------------------------------ بوابة الأدمن
+
+def test_admin(phone, wrong_password):
+    open_route("home")
+    qb.dismiss_overlays()
+
+    qb.tap_text("القائمة", "☰", optional=True, wait=1.6)
+    opened = qb.tap_when("الإعدادات", timeout=20, wait=3, optional=True)
+    record("admin_settings", "شاشة الإعدادات فتحت", opened, texts()[:160])
+    if not opened:
+        return
+
+    # رقم الإصدار في آخر شاشة الإعدادات — ٧ دوسات متتابعة (أقل من ٣ ثواني بينهم)
+    label = None
+    for _ in range(5):
+        label = qb.wait_for("الإصدار", timeout=6)
+        if label:
+            break
+        qb.swipe(540, 1800, 540, 700)
+    if not label:
+        record("admin_entry", "رقم الإصدار ظاهر", False, texts()[:200])
+        return
+    for _ in range(7):
+        qb.sh("adb shell input tap %d %d" % (label["cx"], label["cy"]))
+        time.sleep(0.22)
+    portal = qb.wait_for("بوابة الإدارة المحمية", "جاري التحقق من الجلسة", timeout=30)
+    qb.shot("10_admin_portal")
+    record("admin_entry", "بوابة الإدارة فتحت", bool(portal), texts()[:200])
+    if not portal:
+        return
+
+    qb.wait_for("بوابة الإدارة المحمية", timeout=20)
+    fields = editable_fields()
+    if len(fields) < 2:
+        record("admin_fields", "خانات الرقم والباسورد", False, "عدد الخانات=%d" % len(fields))
+        return
+    fill_field(fields[0], phone)
+    fill_field(fields[1], wrong_password)
+    hide_keyboard()
+    qb.shot("11_admin_filled")
+
+    qb.tap_when("التحقق والدخول", timeout=20, wait=12)
+    qb.shot("12_admin_after_submit")
+    after = texts()
+    still_open = contains_any(after, "بوابة الإدارة المحمية")
+    message = contains_any(
+        after,
+        "الرقم أو الرقم السري غلط",
+        "مش قادر أوصل بالسيرفر",
+        "محاولات كتير",
+        "أول مرة على السيرفر",
+    )
+    record("admin_still_open", "الشاشة فضلت مفتوحة بعد المحاولة", still_open, after[:220])
+    record("admin_message", "رسالة واضحة تحت الزرار", message, after[:220])
+    qb.shot("13_admin_message")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="qa-feed-admin")
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--project", default="gen-lang-client-0819404609")
+    ap.add_argument("--database",
+                    default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
+    ap.add_argument("--phone", default="01070743399")
+    ap.add_argument("--keep-account", action="store_true")
+    args = ap.parse_args()
+
+    qb.OUT = args.out
+    os.makedirs(args.out, exist_ok=True)
+
+    api_key = qb.load_api_key(args.repo)
+    if not api_key:
+        qb.note("مفيش API key — وقفت")
+        return 2
+
+    stamp = time.strftime("%H%M%S")
+    email = "qa.feed.%s@example.com" % stamp
+    password = "QaTest!%s" % stamp
+    post_text = "QA post %s" % stamp
+    comment_text = "QA comment %s" % stamp
+
+    code, body = qb.sign_up(api_key, email, password)
+    qb.note("حساب الاختبار: %s %s" % (code, body.get("localId", body)))
+    if code != 200:
+        qb.note("فشل إنشاء الحساب — وقفت")
+        return 2
+    uid = body["localId"]
+    token = body["idToken"]
+    sc, sb = qb.seed_user_profile(api_key, token, uid, "طالب اختبار", "01000000009",
+                                  args.project, args.database)
+    qb.note("بروفايل: %s %s" % (sc, str(sb)[:120]))
+
+    try:
+        qb.login(email, password)
+        qb.dismiss_overlays()
+        qb.shot("00_home_after_login")
+
+        try:
+            test_feed(post_text, comment_text)
+        except Exception as exc:  # noqa: BLE001
+            record("feed_exception", "أفكار متعلم", False, "استثناء: %s" % exc)
+            qb.shot("feed_exception")
+
+        try:
+            test_admin(args.phone, "WrongPass" + stamp)
+        except Exception as exc:  # noqa: BLE001
+            record("admin_exception", "بوابة الأدمن", False, "استثناء: %s" % exc)
+            qb.shot("admin_exception")
+
+        crashes = crash_lines()
+        record("no_crash", "مفيش FATAL EXCEPTION في اللوج", not crashes,
+               (crashes[0][:160] if crashes else ""))
+    finally:
+        with open(os.path.join(args.out, "feed_admin_report.txt"), "w", encoding="utf-8") as f:
+            f.write("تقرير أفكار متعلم + بوابة الأدمن على المحاكي\n")
+            f.write("الحساب: %s\n" % email)
+            f.write("المنشور: %s | التعليق: %s\n\n" % (post_text, comment_text))
+            for name, title, verdict, evidence in RESULTS:
+                f.write("[%s] %-20s %s\n        %s\n" % (verdict, name, title, evidence))
+            passed = sum(1 for r in RESULTS if r[2] == "PASS")
+            f.write("\nالنتيجة: %d/%d\n" % (passed, len(RESULTS)))
+
+    failed = [r for r in RESULTS if r[2] == "FAIL"]
+    qb.note("الخلاصة: %d/%d نجح" % (len(RESULTS) - len(failed), len(RESULTS)))
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
