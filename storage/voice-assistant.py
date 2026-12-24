@@ -1,0 +1,654 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""مساعد صوتي محلي (زي سيري) على لابتوب متعلم.
+
+يسمع من المايك، يحوّل الكلام لنص بـ whisper.cpp، يرد بـ qwen2.5-0.5b
+اللي شغال على 127.0.0.1:9931، وينطق الرد بصوت عربي بـ piper.
+كله محلي: مفيش إنترنت، مفيش أي خدمة مدفوعة، مكتبات بايثون القياسية بس.
+
+كمان بيشغّل جسر HTTP صغير عشان بورد ESP32 يبقى مايك وسبيكر عن بعد:
+  GET  /voice/health        -> حالة المساعد
+  POST /voice/ask?wake=0|1  -> ياخد WAV (أو PCM خام + X-Rate) ويرجّع WAV بالرد
+  GET  /voice/say?text=...  -> يرجّع WAV للنص من غير ما يشغّله على اللابتوب
+
+أوضاع:
+  python3 voice-assistant.py            # الحلقة العادية (يستنى كلمة التنبيه)
+  python3 voice-assistant.py --once      # جملة واحدة وبعدين يقفل
+  python3 voice-assistant.py --say TEXT  # ينطق نص ويقفل (اختبار الصوت)
+  python3 voice-assistant.py --ask TEXT  # يسأل الموديل وينطق الرد (اختبار العقل)
+  python3 voice-assistant.py --listen N  # يسجّل N ثانية ويكتب النص اللي سمعه
+  python3 voice-assistant.py --bridge    # الجسر بس، من غير مايك اللابتوب
+"""
+
+import array
+import http.server
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+import wave
+
+APP = "/home/et/rafiq-server"
+VOICE = os.path.join(APP, "voice")
+CONFIG_PATH = os.path.join(VOICE, "config.json")
+LOG_PATH = os.path.join(APP, "voice.log")
+PID_PATH = os.path.join(VOICE, "voice.pid")
+
+RATE = 16000
+CHANNELS = 1
+SAMPLE_WIDTH = 2
+FRAME_MS = 30
+FRAME_BYTES = int(RATE * FRAME_MS / 1000) * SAMPLE_WIDTH * CHANNELS
+
+DEFAULTS = {
+    "rec_device": "hw:0,0",
+    "play_device": "plughw:0,0",
+    "whisper_bin": os.path.join(VOICE, "whisper", "whisper-cli"),
+    "whisper_model": os.path.join(VOICE, "whisper", "ggml-base.bin"),
+    "piper_bin": os.path.join(VOICE, "piper", "piper"),
+    "piper_model": os.path.join(VOICE, "piper", "ar_JO-kareem-medium.onnx"),
+    "piper_espeak": os.path.join(VOICE, "piper", "espeak-ng-data"),
+    "piper_extra_args": [],
+    "llm_url": "http://127.0.0.1:9931/v1/chat/completions",
+    "llm_model": "qwen2.5-0.5b-instruct",
+    "threads": 4,
+    "lang": "ar",
+    "wake_words": ["متعلم", "سيري"],
+    "followup_seconds": 12,
+    "silence_ms": 850,
+    "max_utterance_seconds": 15,
+    "min_utterance_seconds": 0.45,
+    "speech_rms": 250,
+    "reply_limit": 400,
+    "bridge_port": 8099,
+    "bridge_enabled": True,
+    "local_mic_enabled": True,
+}
+
+
+# ---------------------------------------------------------------- أدوات صغيرة
+def load_config():
+    cfg = dict(DEFAULTS)
+    try:
+        with open(CONFIG_PATH, "r", encoding="utf-8") as handle:
+            cfg.update(json.load(handle) or {})
+    except (OSError, ValueError):
+        pass
+    return cfg
+
+
+def log(message):
+    line = "[%s] %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), message)
+    print(line, flush=True)
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+    except OSError:
+        pass
+
+
+def normalize_arabic(text):
+    """يشيل التشكيل ويوحّد الحروف عشان مقارنة كلمة التنبيه."""
+    text = unicodedata.normalize("NFKC", text or "")
+    text = re.sub(r"[\u064B-\u0652\u0670\u0640]", "", text)
+    text = text.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+    text = text.replace("ى", "ي").replace("ة", "ه").replace("ؤ", "و").replace("ئ", "ي")
+    return text
+
+
+def clean_for_speech(text):
+    """يشيل الماركداون والرموز اللي مالهاش لازمة في الكلام."""
+    text = re.sub(r"```.*?```", " ", text or "", flags=re.S)
+    text = re.sub(r"[*_#`>|]+", " ", text)
+    text = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", text)
+    text = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def play_wav(path, cfg):
+    try:
+        return subprocess.call(
+            ["aplay", "-q", "-D", cfg["play_device"], path],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+    except OSError as error:
+        log("aplay فشل: %s" % error)
+        return False
+
+
+def beep(cfg, freq=880, ms=90):
+    """نغمة قصيرة بتقول للمستخدم إن المساعد سمع كلمة التنبيه."""
+    try:
+        frames = array.array("h")
+        total = int(RATE * ms / 1000)
+        for i in range(total):
+            frames.append(int(6000 * math.sin(2 * math.pi * freq * i / RATE)))
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
+            path = handle.name
+        with wave.open(path, "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(RATE)
+            wav.writeframes(frames.tobytes())
+        play_wav(path, cfg)
+        os.unlink(path)
+    except Exception as error:  # noqa: BLE001 - النغمة مش أساسية
+        log("beep: %s" % error)
+
+
+# ---------------------------------------------------------------- التسجيل
+class Recorder:
+    """يقرا من arecord على طول ويقطّع الكلام بفاصل السكوت."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.proc = None
+        self.stderr_path = os.path.join(VOICE, "arecord.err")
+
+    def start(self):
+        self.stop()
+        cmd = ["arecord", "-q", "-D", self.cfg["rec_device"], "-f", "S16_LE",
+               "-r", str(RATE), "-c", str(CHANNELS), "-t", "raw"]
+        try:
+            err = open(self.stderr_path, "wb")
+            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err,
+                                         bufsize=0)
+        except OSError as error:
+            log("arecord مشتغلش: %s" % error)
+            self.proc = None
+            return False
+        return True
+
+    def stop(self):
+        if self.proc is not None:
+            try:
+                self.proc.terminate()
+                self.proc.wait(timeout=3)
+            except Exception:  # noqa: BLE001
+                try:
+                    self.proc.kill()
+                except Exception:  # noqa: BLE001
+                    pass
+            self.proc = None
+
+    def frames(self):
+        """جيلد الفريمات الخام من arecord."""
+        if self.proc is None or self.proc.stdout is None:
+            return
+        while True:
+            chunk = self.proc.stdout.read(FRAME_BYTES)
+            if not chunk:
+                raise IOError("arecord قفل")
+            if len(chunk) < FRAME_BYTES:
+                chunk += self.proc.stdout.read(FRAME_BYTES - len(chunk))
+            if len(chunk) < FRAME_BYTES:
+                raise IOError("arecord قفل")
+            yield chunk
+
+    @staticmethod
+    def rms(frame):
+        samples = array.array("h")
+        samples.frombytes(frame)
+        if not samples:
+            return 0.0
+        total = 0
+        for value in samples:
+            total += value * value
+        return math.sqrt(total / len(samples))
+
+
+def record_utterance(rec, cfg, max_seconds=None):
+    """يستنى كلام ويقف عند السكوت. بيرجّع مسار wav أو None."""
+    if not rec.start():
+        return None
+    max_seconds = max_seconds or cfg["max_utterance_seconds"]
+    silence_frames = int(cfg["silence_ms"] / FRAME_MS)
+    pre_roll = 10                      # ٣٠٠ ملي قبل بداية الكلام
+    threshold = cfg["speech_rms"]
+    noise = 60.0
+    ring = []
+    collected = []
+    speaking = False
+    quiet = 0
+    started_at = None
+    try:
+        for frame in rec.frames():
+            level = Recorder.rms(frame)
+            if not speaking:
+                noise = (noise * 0.985) + (level * 0.015)
+                gate = max(threshold, noise * 3.0)
+                ring.append(frame)
+                if len(ring) > pre_roll:
+                    ring.pop(0)
+                if level >= gate:
+                    speaking = True
+                    started_at = time.time()
+                    collected = list(ring)
+                    quiet = 0
+                    log("سمعت كلام (مستوى %.0f)" % level)
+                continue
+            collected.append(frame)
+            quiet = quiet + 1 if level < max(threshold, noise * 2.2) else 0
+            duration = time.time() - started_at
+            if quiet >= silence_frames:
+                break
+            if duration >= max_seconds:
+                log("قطعت التسجيل عند %.0f ثانية" % duration)
+                break
+    except Exception as error:  # noqa: BLE001
+        log("خطأ في التسجيل: %s" % error)
+        return None
+    finally:
+        rec.stop()
+    if not collected:
+        return None
+    seconds = len(collected) * FRAME_MS / 1000.0
+    if seconds < cfg["min_utterance_seconds"]:
+        log("الكلام قصير أوي (%.2f ث)" % seconds)
+        return None
+    path = os.path.join(VOICE, "last-utterance.wav")
+    with wave.open(path, "wb") as wav:
+        wav.setnchannels(CHANNELS)
+        wav.setsampwidth(SAMPLE_WIDTH)
+        wav.setframerate(RATE)
+        wav.writeframes(b"".join(collected))
+    log("سجلت %.1f ثانية" % seconds)
+    return path
+
+
+# ---------------------------------------------------------------- الكلام
+def transcribe(path, cfg):
+    cmd = [cfg["whisper_bin"], "-m", cfg["whisper_model"], "-f", path,
+           "-l", cfg["lang"], "-t", str(cfg["threads"]), "-nt", "-np", "-bs", "1"]
+    started = time.time()
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        log("whisper فشل: %s" % error)
+        return ""
+    text = (result.stdout or "").strip()
+    if result.returncode != 0:
+        log("whisper رجّع %s: %s" % (result.returncode, (result.stderr or "")[-300:]))
+    lines = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("["):
+            continue
+        lines.append(line)
+    text = " ".join(lines).strip()
+    log("النص (%.1f ث): %s" % (time.time() - started, text or "<فاضي>"))
+    return text
+
+
+def tts_to_file(text, cfg):
+    """يحوّل نص لملف wav بصوت piper. بيرجّع المسار أو None."""
+    text = clean_for_speech(text)
+    if not text:
+        return None
+    if len(text) > cfg["reply_limit"]:
+        text = text[:cfg["reply_limit"]].rsplit(" ", 1)[0] + "."
+    out = os.path.join(VOICE, "reply.wav")
+    cmd = [cfg["piper_bin"], "--model", cfg["piper_model"], "--output_file", out]
+    cmd += list(cfg.get("piper_extra_args") or [])
+    env = dict(os.environ)
+    env["LD_LIBRARY_PATH"] = os.path.dirname(cfg["piper_bin"]) + ":" + env.get("LD_LIBRARY_PATH", "")
+    started = time.time()
+    try:
+        result = subprocess.run(cmd, input=text + "\n", capture_output=True,
+                                text=True, timeout=180, env=env,
+                                cwd=os.path.dirname(cfg["piper_bin"]) or ".")
+    except (OSError, subprocess.TimeoutExpired) as error:
+        log("piper فشل: %s" % error)
+        return None
+    if result.returncode != 0 or not os.path.exists(out):
+        log("piper رجّع %s: %s" % (result.returncode, (result.stderr or "")[-300:]))
+        return None
+    log("اتحوّل لصوت في %.1f ث: %s" % (time.time() - started, text))
+    return out
+
+
+def speak(text, cfg):
+    path = tts_to_file(text, cfg)
+    if not path:
+        return False
+    return play_wav(path, cfg)
+
+
+# ---------------------------------------------------------------- العقل
+SYSTEM_PROMPT = (
+    "انت مساعد صوتي على لابتوب المستخدم، اسمك متعلم. بتتكلم عربي مصري بسيط "
+    "وطبيعي زي واحد صاحبه بيكلمه. ردودك قصيرة جدًا: جملة أو جملتين، من غير "
+    "تعداد ولا رموز ولا ماركداون، لأن كلامك بيتقرا بصوت عالي. لو مش عارف حاجة "
+    "قول مش عارف بدل ما تخترع."
+)
+
+
+def ask_llm(question, cfg, history=None):
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for item in (history or [])[-6:]:
+        messages.append(item)
+    messages.append({"role": "user", "content": question})
+    payload = json.dumps({
+        "model": cfg["llm_model"],
+        "messages": messages,
+        "temperature": 0.5,
+        "max_tokens": 160,
+        "stream": False,
+    }).encode("utf-8")
+    request = urllib.request.Request(cfg["llm_url"], data=payload,
+                                     headers={"Content-Type": "application/json"})
+    started = time.time()
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            body = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        log("الموديل مش راد: %s" % error)
+        return ""
+    try:
+        reply = body["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        log("رد الموديل مش مفهوم: %s" % str(body)[:200])
+        return ""
+    reply = clean_for_speech(reply)
+    log("الموديل رد في %.1f ث: %s" % (time.time() - started, reply))
+    return reply
+
+
+# ---------------------------------------------------------------- كلمة التنبيه
+def find_wake(text, cfg):
+    """بيرجّع السؤال من غير كلمة التنبيه، أو None لو مش بينادي عليه."""
+    norm = normalize_arabic(text)
+    for word in cfg["wake_words"]:
+        if normalize_arabic(word) not in norm:
+            continue
+        rest = text
+        for candidate in (word, "يا " + word, "يا" + word):
+            rest = re.sub(re.escape(candidate), " ", rest, count=1)
+        return rest.strip(" ،,.؟!؟")
+    return None
+
+
+# ---------------------------------------------------------------- جسر البورد
+def pcm_to_wav(pcm_path, wav_path, rate=16000, channels=1, width=2):
+    with open(pcm_path, "rb") as handle:
+        data = handle.read()
+    with wave.open(wav_path, "wb") as wav:
+        wav.setnchannels(channels)
+        wav.setsampwidth(width)
+        wav.setframerate(rate)
+        wav.writeframes(data)
+    return len(data)
+
+
+class BridgeHandler(http.server.BaseHTTPRequestHandler):
+    """جسر صغير لبورد ESP32: ياخد صوت ويرجّع صوت."""
+
+    protocol_version = "HTTP/1.1"
+    cfg = None
+    history = None
+
+    def log_message(self, fmt, *args):  # noqa: A003 - مفيش لوج لكل ريكوست
+        return
+
+    def _json(self, code, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_wav(self, path):
+        try:
+            with open(path, "rb") as handle:
+                data = handle.read()
+        except OSError:
+            self._json(500, {"ok": False, "error": "no audio"})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _read_body(self, dest):
+        """يقرا الجسم (chunked أو بطول معروف) ويكتبه في ملف."""
+        encoding = (self.headers.get("Transfer-Encoding") or "").lower()
+        total = 0
+        limit = 24 * 1024 * 1024
+        with open(dest, "wb") as handle:
+            if "chunked" in encoding:
+                while total < limit:
+                    line = self.rfile.readline(64).strip()
+                    if not line:
+                        break
+                    try:
+                        size = int(line.split(b";")[0], 16)
+                    except ValueError:
+                        break
+                    if size == 0:
+                        self.rfile.readline(64)
+                        break
+                    remaining = size
+                    while remaining > 0:
+                        chunk = self.rfile.read(min(65536, remaining))
+                        if not chunk:
+                            break
+                        handle.write(chunk)
+                        total += len(chunk)
+                        remaining -= len(chunk)
+                    self.rfile.read(2)
+            else:
+                remaining = int(self.headers.get("Content-Length") or 0)
+                while remaining > 0 and total < limit:
+                    chunk = self.rfile.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+                    total += len(chunk)
+                    remaining -= len(chunk)
+        return total
+
+    def do_GET(self):  # noqa: N802 - اسم إلزامي في http.server
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/voice/health":
+            self._json(200, {"ok": True, "wake_words": self.cfg["wake_words"],
+                             "model": self.cfg["llm_model"],
+                             "sample_rate": RATE})
+            return
+        if parsed.path == "/voice/say":
+            text = urllib.parse.parse_qs(parsed.query).get("text", [""])[0]
+            path = tts_to_file(text, self.cfg)
+            if not path:
+                self._json(400, {"ok": False, "error": "empty text"})
+                return
+            self._send_wav(path)
+            return
+        self._json(404, {"ok": False, "error": "unknown path"})
+
+    def do_POST(self):  # noqa: N802
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path != "/voice/ask":
+            self._json(404, {"ok": False, "error": "unknown path"})
+            return
+        query = urllib.parse.parse_qs(parsed.query)
+        require_wake = query.get("wake", ["1"])[0] not in ("0", "false", "no")
+        raw = os.path.join(VOICE, "board-upload.bin")
+        wav_path = os.path.join(VOICE, "board-utterance.wav")
+        size = self._read_body(raw)
+        if size < 8000:
+            self._json(400, {"ok": False, "error": "too short", "bytes": size})
+            return
+        try:
+            with open(raw, "rb") as handle:
+                head = handle.read(4)
+            if head == b"RIFF":
+                os.replace(raw, wav_path)
+            else:
+                rate = int(self.headers.get("X-Rate") or RATE)
+                pcm_to_wav(raw, wav_path, rate=rate)
+        except (OSError, ValueError) as error:
+            self._json(500, {"ok": False, "error": str(error)})
+            return
+        log("البورد بعت %.0f كيلو بايت صوت" % (size / 1024.0))
+        text = transcribe(wav_path, self.cfg)
+        if not text:
+            self._json(200, {"ok": False, "error": "no speech", "text": ""})
+            return
+        question = text
+        if require_wake:
+            question = find_wake(text, self.cfg)
+            if question is None:
+                self._json(200, {"ok": False, "error": "no wake word", "text": text})
+                return
+        reply = ask_llm(question, self.cfg, self.history)
+        if not reply:
+            self._json(200, {"ok": False, "error": "model silent", "text": text})
+            return
+        path = tts_to_file(reply, self.cfg)
+        if not path:
+            self._json(500, {"ok": False, "error": "tts failed", "text": text})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/wav")
+        self.send_header("X-Question", urllib.parse.quote(question[:200]))
+        with open(path, "rb") as handle:
+            data = handle.read()
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        if self.history is not None:
+            self.history.append({"role": "user", "content": question})
+            self.history.append({"role": "assistant", "content": reply})
+
+
+def start_bridge(cfg, history):
+    port = int(cfg.get("bridge_port") or 8099)
+    BridgeHandler.cfg = cfg
+    BridgeHandler.history = history
+    try:
+        server = http.server.ThreadingHTTPServer(("0.0.0.0", port), BridgeHandler)
+    except OSError as error:
+        log("الجسر مشتغلش على المنفذ %s: %s" % (port, error))
+        return None
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    log("الجسر شغال على المنفذ %s (للESP32)" % port)
+    return server
+
+
+# ---------------------------------------------------------------- الحلقة
+def listen_and_answer(cfg, history, allow_without_wake):
+    rec = Recorder(cfg)
+    path = record_utterance(rec, cfg)
+    if not path:
+        return None, False
+    text = transcribe(path, cfg)
+    if not text:
+        return None, False
+    if allow_without_wake:
+        question = text
+    else:
+        question = find_wake(text, cfg)
+        if question is None:
+            log("مش بينادي عليّا، سايبها")
+            return None, False
+        beep(cfg)
+        if not question:
+            speak("أيوه، قول.", cfg)
+            return None, True
+    reply = ask_llm(question, cfg, history)
+    if not reply:
+        speak("معلش، مخي مش راد دلوقتي.", cfg)
+        return None, False
+    speak(reply, cfg)
+    history.append({"role": "user", "content": question})
+    history.append({"role": "assistant", "content": reply})
+    return reply, True
+
+
+def single_instance():
+    try:
+        with open(PID_PATH, "r", encoding="utf-8") as handle:
+            old = int((handle.read() or "0").strip() or 0)
+        if old and old != os.getpid():
+            os.kill(old, 0)
+            return False
+    except (OSError, ValueError):
+        pass
+    try:
+        with open(PID_PATH, "w", encoding="utf-8") as handle:
+            handle.write(str(os.getpid()))
+    except OSError:
+        pass
+    return True
+
+
+def main(argv):
+    cfg = load_config()
+    mode = argv[1] if len(argv) > 1 else ""
+    if mode == "--say":
+        speak(" ".join(argv[2:]) or "أنا شغال.", cfg)
+        return 0
+    if mode == "--ask":
+        question = " ".join(argv[2:]) or "قولي انت مين في جملة"
+        reply = ask_llm(question, cfg)
+        speak(reply or "معلش، مخي مش راد دلوقتي.", cfg)
+        return 0
+    if mode == "--listen":
+        seconds = float(argv[2]) if len(argv) > 2 else 5.0
+        rec = Recorder(cfg)
+        path = record_utterance(rec, cfg, max_seconds=seconds)
+        if path:
+            transcribe(path, cfg)
+        return 0
+    if mode == "--bridge":
+        log("=== جسر الصوت بس (من غير مايك اللابتوب) ===")
+        history = []
+        if not cfg.get("bridge_enabled", True):
+            log("الجسر مقفول في الإعدادات")
+            return 1
+        start_bridge(cfg, history)
+        while True:
+            time.sleep(3600)
+    if not single_instance():
+        log("فيه نسخة شغالة بالفعل، هقفل")
+        return 0
+    log("=== المساعد الصوتي بدأ ===")
+    log("تسجيل من %s / سماع على %s" % (cfg["rec_device"], cfg["play_device"]))
+    history = []
+    if cfg.get("bridge_enabled", True):
+        start_bridge(cfg, history)
+    if not cfg.get("local_mic_enabled", True):
+        log("مايك اللابتوب مقفول — البورد بس اللي بيكلمني")
+        while True:
+            time.sleep(3600)
+    follow_until = 0.0
+    while True:
+        try:
+            allow = time.time() < follow_until
+            if not allow:
+                log("مستني كلمة التنبيه (%s)" % " / ".join(cfg["wake_words"]))
+            reply, woke = listen_and_answer(cfg, history, allow)
+            if reply or woke:
+                follow_until = time.time() + cfg["followup_seconds"]
+        except KeyboardInterrupt:
+            log("قفلت بأمر من المستخدم")
+            return 0
+        except Exception as error:  # noqa: BLE001 - الحلقة ما تقعش
+            log("خطأ غير متوقع: %r" % (error,))
+            time.sleep(2)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
