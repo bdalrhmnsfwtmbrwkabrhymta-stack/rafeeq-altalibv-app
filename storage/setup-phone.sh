@@ -4,7 +4,7 @@ set -u
 
 PHONE_USER=u0_a425
 PHONE_PORT=8022
-MODEL="IFM/Jais-3-7B-GGUF:Q4_K_M"
+MODEL="IFM/Jais-3-7B-GGUF:Jais-3-7B-Q4_K_M.gguf"
 KEY="$HOME/.ssh/id_ed25519"
 SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=6 -i $KEY -p $PHONE_PORT"
 
@@ -64,4 +64,9 @@ fi
 sleep 25
 say "-- srv.log tail --"
 $SSH "$PHONE_USER@$PHONE_IP" 'tail -6 ~/srv.log 2>/dev/null; echo "--- cache ---"; du -sh ~/.cache/llama.cpp 2>/dev/null; ls ~/.cache/llama.cpp 2>/dev/null | tail -3' 2>&1 | tail -12
+say "-- is it serving? --"
+$SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 6 http://127.0.0.1:9931/v1/models | head -c 200' 2>/dev/null
+echo
+say "-- download progress --"
+$SSH "$PHONE_USER@$PHONE_IP" 'du -sh ~/.cache/llama.cpp 2>/dev/null; tail -3 ~/srv.log 2>/dev/null' 2>&1 | tail -5
 say "PHONE_OK ip=$PHONE_IP llama=$(basename "$HAVE")"
