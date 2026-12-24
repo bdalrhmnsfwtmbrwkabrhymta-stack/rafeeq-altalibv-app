@@ -1004,7 +1004,8 @@ private fun QuickBatchActionsRow(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-        }        Surface(
+        }
+        Surface(
             onClick = onEnterCode,
             shape = RoundedCornerShape(20.dp),
             color = Color.White,
