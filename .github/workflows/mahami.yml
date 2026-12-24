@@ -32,11 +32,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '940'
+      MUTAALIM_VERSION_CODE: '941'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
-      # بناء الفلاج المفتوح: الدفعات بتقرا وتكتب على سيرفر اللابتوب بدل Firestore.
-      MUTAALIM_BATCH_BACKEND: 'server'
+      # نسخة الرجوع: الفلاج مقفول صريح، الدفعات على Firestore زي 939 بالظبط.
+      MUTAALIM_BATCH_BACKEND: 'firestore'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
@@ -93,8 +93,8 @@ jobs:
           echo "::notice::APK size=$(stat -c %s "$src") bytes sha256=$(sha256sum "$src" | cut -d' ' -f1)"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (server backend) | قسم مهام + الشنطة' \
-            --notes 'Temporary sideload build for the tasks section, batches on the laptop server. Not a production or Play Store release.'
+            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (firestore rollback) | قسم مهام + الشنطة' \
+            --notes 'Rollback build: batches back on Firestore, flag off. Higher version than the server build. Not a production or Play Store release.'
       - name: Publish the release (not a draft)
         env:
           GH_TOKEN: ${{ github.token }}
