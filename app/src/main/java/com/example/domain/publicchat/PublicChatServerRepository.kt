@@ -1,7 +1,7 @@
 package com.example.domain.publicchat
 
 import android.content.Context
-import com.example.domain.server.ServerStorageClient
+import com.example.domain.server.storageClientFor
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -21,13 +21,29 @@ import java.util.UUID
  */
 class PublicChatServerRepository(context: Context) : PublicChatRepository {
 
-    private val client = ServerPublicChatClient(ServerStorageClient(context.applicationContext))
+    private val appContext = context.applicationContext
+    private var cachedClient: ServerPublicChatClient? = null
+
+    /** العميل من إعدادات الجهاز (baseUrl + token) — بيتبني مرة واحدة وبيفضل محفوظ. */
+    private suspend fun client(): ServerPublicChatClient {
+        cachedClient?.let { return it }
+        val storage = storageClientFor(appContext)
+            ?: throw IllegalStateException("سيرفر متعلم مش متظبط في الإعدادات")
+        return ServerPublicChatClient(storage).also { cachedClient = it }
+    }
+
+    private suspend fun withClient(block: suspend (ServerPublicChatClient) -> Result<Unit>): Result<Unit> =
+        try {
+            block(client())
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
 
     override fun observeLatestMessages(): Flow<List<PublicChatMessage>> = flow {
         var lastSignature: List<String>? = null
         while (true) {
-            val result = client.messages()
-            val rows = result.getOrNull()
+            val result = runCatching { client().messages() }.getOrNull()
+            val rows = result?.getOrNull()
             if (rows == null) {
                 // مفيش اتصال بالسيرفر: نستنى ونحاول تاني بدل ما نفضّي الشاشة
                 delay(RETRY_MS)
@@ -61,15 +77,16 @@ class PublicChatServerRepository(context: Context) : PublicChatRepository {
                 IllegalArgumentException("الرسالة أطول من $PUBLIC_CHAT_MAX_CHARS حرف")
             )
         }
-        client.send(senderName.trim().take(80).ifBlank { "طالب متعلم" }, clean, replyTo?.id?.toLongOrNull())
-            .mapError()
+        withClient {
+            it.send(senderName.trim().take(80).ifBlank { "طالب متعلم" }, clean, replyTo?.id?.toLongOrNull())
+        }
     }
 
     override suspend fun toggleReaction(messageId: String, emoji: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             val id = messageId.toLongOrNull()
                 ?: return@withContext Result.failure(IllegalStateException("رسالة غير معروفة"))
-            client.react(id, emoji).mapError()
+            withClient { it.react(id, emoji) }
         }
 
     override suspend fun editMessage(messageId: String, newText: String): Result<Unit> =
@@ -78,21 +95,21 @@ class PublicChatServerRepository(context: Context) : PublicChatRepository {
                 ?: return@withContext Result.failure(IllegalStateException("رسالة غير معروفة"))
             val clean = newText.trim()
             if (clean.isEmpty()) return@withContext Result.failure(IllegalArgumentException("اكتب حاجة الأول"))
-            client.edit(id, clean).mapError()
+            withClient { it.edit(id, clean) }
         }
 
     override suspend fun deleteMessage(messageId: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             val id = messageId.toLongOrNull()
                 ?: return@withContext Result.failure(IllegalStateException("رسالة غير معروفة"))
-            client.delete(id).mapError()
+            withClient { it.delete(id) }
         }
 
     override suspend fun reportMessage(message: PublicChatMessage, reason: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             val id = message.id.toLongOrNull()
                 ?: return@withContext Result.failure(IllegalStateException("رسالة غير معروفة"))
-            client.report(id, reason.trim().take(200)).mapError()
+            withClient { it.report(id, reason.trim().take(200)) }
         }
 
     private fun parseMessage(json: JSONObject): PublicChatMessage? {
@@ -131,8 +148,6 @@ class PublicChatServerRepository(context: Context) : PublicChatRepository {
         }
         return map
     }
-
-    private fun Result<Unit>.mapError(): Result<Unit> = this
 
     private companion object {
         const val POLL_MS = 3_000L
