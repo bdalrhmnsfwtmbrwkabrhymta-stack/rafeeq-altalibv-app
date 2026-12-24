@@ -3099,6 +3099,23 @@ def study_totals(conn, uid, since_ms):
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
 BUILD_TAG = "2026-12-23.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+
+
+def build_fingerprint():
+    """بصمة الملف اللي شغال فعلًا: sha256 كامل + الحجم + وقت التعديل.
+
+    بتتغيّر لوحدها مع أي نشر من غير ما حد يفتكر يزوّد BUILD_TAG، فمقارنة
+    build_hash بالـsha256 بتاع الملف في الكوميت بتثبت إن النشر وصل.
+    """
+    try:
+        path = os.path.abspath(__file__)
+        with open(path, "rb") as handle:
+            digest = hashlib.sha256(handle.read()).hexdigest()
+        return {"build_hash": digest,
+                "build_bytes": os.path.getsize(path),
+                "build_mtime": int(os.path.getmtime(path))}
+    except OSError:
+        return {}
 CALL_WAIT_DEFAULT = 20
 CALL_WAIT_MAX = 25
 CALL_POLL_STEP = 0.25
@@ -4311,7 +4328,7 @@ class Handler(BaseHTTPRequestHandler):
         path, query = self._split()
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
                     "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog",
-                    "/admin/storage-inventory"):
+                    "/admin/storage-inventory", "/admin/alerts"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
@@ -4322,6 +4339,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/admin/watchdog":
                 self.handle_admin_watchdog()
+                return
+            if path == "/admin/alerts":
+                self.handle_admin_alerts(query)
                 return
             if path == "/admin/storage-inventory":
                 self.handle_admin_storage_inventory()
@@ -4345,6 +4365,7 @@ class Handler(BaseHTTPRequestHandler):
                                     "batch", "batch-chat"],
                        "notify": {"ready": fcm_ready(),
                                   "watch": bool(current_config().get("notify_watch", True))}}
+            payload.update(build_fingerprint())
             speed = last_speedtest()
             if speed:
                 payload["speedtest"] = {
@@ -7571,6 +7592,35 @@ class Handler(BaseHTTPRequestHandler):
             state = {"ok": True, "state": state}
         human_json(self, state)
         LOG.info("admin /admin/watchdog from %s -> 200", self.address_string())
+
+    def handle_admin_alerts(self, query):
+        """GET /admin/alerts?since=<epoch> — تنبيهات الحارس بعد لحظة معيّنة.
+
+        قراية بس من watchdog-state.json. بيرجّع التنبيهات اللي `at` بتاعها
+        أكبر من since، ومعاها آخر فحص وأسماء الفحوص الفاشلة، عشان أي مراقب
+        (وكيل بمفتاح أدمن) يعرف يقرر من غير ما يسحب الملف كله كل مرة.
+        """
+        since = int_or_none((query or {}).get("since", [""])[0]) or 0
+        path = os.path.join(BASE_DIR, "watchdog-state.json")
+        state = {}
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                loaded = json.load(handle)
+            if isinstance(loaded, dict):
+                state = loaded
+        except (OSError, ValueError):
+            state = {}
+        alerts = [item for item in (state.get("alerts") or [])
+                  if isinstance(item, dict) and int(item.get("at") or 0) > since]
+        checks = state.get("checks") or {}
+        failed = [name for name, item in checks.items()
+                  if isinstance(item, dict) and item.get("ok") is False]
+        latest = max([int(item.get("at") or 0) for item in alerts] or [since])
+        human_json(self, {"ok": True, "checked_at": state.get("checked_at"),
+                          "since": since, "count": len(alerts), "latest": latest,
+                          "failed": failed, "alerts": alerts[-20:],
+                          "state_present": bool(state)})
+        LOG.info("admin /admin/alerts since=%s -> 200 (%d)", since, len(alerts))
 
     def handle_admin_sysinfo(self):
         """GET /admin/sysinfo — موديل الجهاز والرام والمعالج.
