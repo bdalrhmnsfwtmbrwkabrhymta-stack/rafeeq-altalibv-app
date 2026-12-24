@@ -552,11 +552,17 @@ private class HeroWaveShape(private val waveHeight: Dp) : Shape {
         val path = Path().apply {
             moveTo(0f, 0f)
             lineTo(w, 0f)
-            lineTo(w, h - wave * 0.45f)
+            // القاع: أعلى نقطة على اليمين، قاع الموجة على حوالي ٣٢٪ من العرض، وبعدها يرتفع للشمال.
+            lineTo(w, h - wave * 0.15f)
             cubicTo(
-                w * 0.72f, h - wave * 1.55f,
-                w * 0.34f, h - wave * 0.05f,
-                0f, h - wave * 0.85f
+                w * 0.78f, h - wave * 0.55f,
+                w * 0.52f, h - wave * 1.05f,
+                w * 0.32f, h - wave * 1.0f
+            )
+            cubicTo(
+                w * 0.16f, h - wave * 0.97f,
+                w * 0.06f, h - wave * 0.72f,
+                0f, h - wave * 0.47f
             )
             close()
         }
