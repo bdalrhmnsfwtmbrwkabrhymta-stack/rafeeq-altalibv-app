@@ -53,13 +53,16 @@ if [ "$HAVE" = "MISSING" ]; then
 fi
 [ "$HAVE" = "MISSING" ] && { say "PHONE_FAIL llama-cpp not available in Termux"; exit 0; }
 
-RUNNING=$($SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 4 http://127.0.0.1:9931/v1/models 2>/dev/null | head -c 120' 2>/dev/null)
-if [ -n "$RUNNING" ]; then
-  say "already serving: $RUNNING"
-else
-  say "starting llama-server with $MODEL (downloads first, in the background)"
-  $SSH "$PHONE_USER@$PHONE_IP" "nohup llama-server -hf $MODEL -c 4096 -t 6 -rea off --port 9931 --host 127.0.0.1 > ~/srv.log 2>&1 & echo started" 2>&1 | tail -2
-fi
+RUNNING=$($SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 4 http://127.0.0.1:9931/v1/models 2>/dev/null | head -c 200' 2>/dev/null)
+case "$RUNNING" in
+  *'"id"'*) say "already serving a model: $RUNNING" ;;
+  *)
+    say "stopping any old llama-server on the phone"
+    $SSH "$PHONE_USER@$PHONE_IP" 'pkill -f llama-server 2>/dev/null; sleep 2; pgrep -f llama-server >/dev/null && echo STILL_RUNNING || echo stopped' 2>&1 | tail -1
+    say "starting llama-server with $MODEL (downloads first, in the background)"
+    $SSH "$PHONE_USER@$PHONE_IP" "cd ~ && nohup llama-server -hf $MODEL -c 4096 -t 6 -rea off --port 9931 --host 127.0.0.1 > ~/srv.log 2>&1 & echo started" 2>&1 | tail -2
+    ;;
+esac
 
 sleep 25
 say "-- srv.log tail --"
