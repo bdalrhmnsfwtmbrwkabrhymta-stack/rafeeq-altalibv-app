@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
@@ -43,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,6 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +76,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.admin.AdminAuthManager
+import com.example.domain.admin.AdminServerAuth
 import com.example.domain.admin.AdminSession
 import kotlinx.coroutines.launch
 
@@ -185,28 +189,101 @@ fun AdminSignInScreen(
     val scope = rememberCoroutineScope()
     val typography = MaterialTheme.typography
 
+    val context = LocalContext.current
+    val serverAuth = remember { AdminServerAuth(context) }
+
+    var phone by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var setupCode by rememberSaveable { mutableStateOf("") }
+    var setupRequired by rememberSaveable { mutableStateOf(false) }
+    var useEmailLogin by rememberSaveable { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     BackHandler(onBack = onBack)
 
-    fun submitLogin() {
+    fun submitServerLogin() {
         if (isSubmitting) return
         scope.launch {
             isSubmitting = true
             errorMessage = null
-            val result = authManager.signInAdmin(email = email, password = password)
+            val result = serverAuth.login(phone = phone, password = password)
             isSubmitting = false
-            result.onSuccess { session ->
-                password = ""
-                onAdminVerified(session)
+            result.onSuccess { outcome ->
+                if (outcome.setupRequired) {
+                    // السيرفر لسه مفيش فيه باسورد: الشاشة بتظهر خانة كود الإعداد
+                    setupRequired = true
+                    errorMessage = "أول مرة: اكتب كود الإعداد اللي وصلك، وأكد الرقم السري."
+                } else {
+                    val session = outcome.session
+                    if (session != null) {
+                        password = ""
+                        confirmPassword = ""
+                        setupCode = ""
+                        onAdminVerified(session)
+                    }
+                }
             }.onFailure { err ->
                 errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
                     ?: "تعذر التحقق من صلاحية الحساب."
             }
+        }
+    }
+
+    fun submitSetup() {
+        if (isSubmitting) return
+        if (password != confirmPassword) {
+            errorMessage = "الرقم السري والتأكيد مش زي بعض."
+            return
+        }
+        val firebaseUid = runCatching {
+            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        }.getOrNull().orEmpty()
+        scope.launch {
+            isSubmitting = true
+            errorMessage = null
+            val result = serverAuth.setSecret(
+                phone = phone,
+                password = password,
+                uid = firebaseUid,
+                setupCode = setupCode
+            )
+            isSubmitting = false
+            result.onSuccess { session ->
+                password = ""
+                confirmPassword = ""
+                setupCode = ""
+                onAdminVerified(session)
+            }.onFailure { err ->
+                errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: "تعذر إتمام الإعداد."
+            }
+        }
+    }
+
+    fun submitLogin() {
+        if (useEmailLogin) {
+            if (isSubmitting) return
+            scope.launch {
+                isSubmitting = true
+                errorMessage = null
+                val result = authManager.signInAdmin(email = email, password = password)
+                isSubmitting = false
+                result.onSuccess { session ->
+                    password = ""
+                    onAdminVerified(session)
+                }.onFailure { err ->
+                    errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                        ?: "تعذر التحقق من صلاحية الحساب."
+                }
+            }
+        } else if (setupRequired) {
+            submitSetup()
+        } else {
+            submitServerLogin()
         }
     }
 
@@ -381,7 +458,45 @@ fun AdminSignInScreen(
                             }
                         }
 
-                        // Email Input
+                        // Phone Input — مقنّع زي الباسورد
+                        if (!useEmailLogin) {
+                            OutlinedTextField(
+                                value = phone,
+                                onValueChange = {
+                                    phone = it
+                                    errorMessage = null
+                                },
+                                label = { Text("رقم الموبايل", color = AdminTextMuted) },
+                                placeholder = { Text("01xxxxxxxxx", color = AdminTextMuted.copy(alpha = 0.5f)) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Phone,
+                                        contentDescription = null,
+                                        tint = AdminAccentIndigo
+                                    )
+                                },
+                                visualTransformation = PasswordVisualTransformation(),
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Phone,
+                                    imeAction = ImeAction.Next
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = AdminTextPrimary,
+                                    unfocusedTextColor = AdminTextPrimary,
+                                    focusedBorderColor = AdminAccentIndigo,
+                                    unfocusedBorderColor = AdminBorderSubtle,
+                                    focusedContainerColor = AdminBgDarkTop.copy(alpha = 0.55f),
+                                    unfocusedContainerColor = AdminBgDarkTop.copy(alpha = 0.4f),
+                                    cursorColor = AdminAccentIndigo
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("input_admin_phone")
+                            )
+                        } else {
                         OutlinedTextField(
                             value = email,
                             onValueChange = {
@@ -417,6 +532,8 @@ fun AdminSignInScreen(
                                 .fillMaxWidth()
                                 .testTag("input_admin_email")
                         )
+
+                        }
 
                         // Password Input
                         OutlinedTextField(
@@ -472,12 +589,84 @@ fun AdminSignInScreen(
                                 .testTag("input_admin_password")
                         )
 
+                        if (setupRequired) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedTextField(
+                                value = confirmPassword,
+                                onValueChange = {
+                                    confirmPassword = it
+                                    errorMessage = null
+                                },
+                                label = { Text("تأكيد الرقم السري", color = AdminTextMuted) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Lock,
+                                        contentDescription = null,
+                                        tint = AdminAccentIndigo
+                                    )
+                                },
+                                visualTransformation = PasswordVisualTransformation(),
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                    imeAction = ImeAction.Next
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = AdminTextPrimary,
+                                    unfocusedTextColor = AdminTextPrimary,
+                                    focusedBorderColor = AdminAccentIndigo,
+                                    unfocusedBorderColor = AdminBorderSubtle,
+                                    focusedContainerColor = AdminBgDarkTop.copy(alpha = 0.55f),
+                                    unfocusedContainerColor = AdminBgDarkTop.copy(alpha = 0.4f),
+                                    cursorColor = AdminAccentIndigo
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("input_admin_confirm_password")
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedTextField(
+                                value = setupCode,
+                                onValueChange = {
+                                    setupCode = it
+                                    errorMessage = null
+                                },
+                                label = { Text("كود الإعداد (مرة واحدة)", color = AdminTextMuted) },
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Ascii,
+                                    imeAction = ImeAction.Done
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { submitLogin() }),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = AdminTextPrimary,
+                                    unfocusedTextColor = AdminTextPrimary,
+                                    focusedBorderColor = AdminAccentIndigo,
+                                    unfocusedBorderColor = AdminBorderSubtle,
+                                    focusedContainerColor = AdminBgDarkTop.copy(alpha = 0.55f),
+                                    unfocusedContainerColor = AdminBgDarkTop.copy(alpha = 0.4f),
+                                    cursorColor = AdminAccentIndigo
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("input_admin_setup_code")
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(4.dp))
 
                         // Submit Button
                         Button(
                             onClick = { submitLogin() },
-                            enabled = !isSubmitting && email.isNotBlank() && password.isNotBlank(),
+                            enabled = !isSubmitting && password.isNotBlank() && (
+                                if (useEmailLogin) email.isNotBlank()
+                                else if (setupRequired) phone.isNotBlank() && confirmPassword.isNotBlank() && setupCode.isNotBlank()
+                                else phone.isNotBlank()
+                            ),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AdminAccentIndigo,
@@ -509,8 +698,26 @@ fun AdminSignInScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "التحقق والدخول للوحة الإدارة",
+                                    text = if (setupRequired) "إعداد الرقم السري والدخول" else "التحقق والدخول للوحة الإدارة",
                                     style = typography.labelLarge.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                )
+                            }
+                        }
+                        if (!setupRequired) {
+                            TextButton(
+                                onClick = {
+                                    useEmailLogin = !useEmailLogin
+                                    errorMessage = null
+                                    password = ""
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .testTag("btn_admin_toggle_method")
+                            ) {
+                                Text(
+                                    text = if (useEmailLogin) "الدخول برقم الموبايل" else "الدخول بالبريد الإلكتروني",
+                                    style = typography.labelMedium,
+                                    color = AdminTextMuted
                                 )
                             }
                         }
@@ -520,7 +727,7 @@ fun AdminSignInScreen(
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
-                    text = "يتم التحقق من الصلاحية مباشرة عبر قاعدة البيانات، ويُرفض أي حساب غير مدرج فورًا.",
+                    text = "يتم التحقق من الصلاحية على السيرفر، ويُرفض أي حساب غير مصرح له فورًا.",
                     style = typography.labelSmall,
                     color = AdminTextMuted.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
