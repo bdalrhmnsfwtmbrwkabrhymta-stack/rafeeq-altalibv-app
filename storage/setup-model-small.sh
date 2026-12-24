@@ -5,8 +5,9 @@
 # Safe to re-run: it checks the binary, the model file, cron and the port first.
 # Downloads always; the memory gate (900 MB) only decides whether to *start* the server.
 # Shares port 9931 and llm/llm.log with setup-model.sh, so only one of the two can run:
-#   to test this one, drop the other model's cron lines first:
-#     crontab -l | grep -v 'setup-model.sh' | crontab -
+#   if another llama-server answers on the port, this script stops it (pid file first, then
+#   pkill -f llama-server) and starts the small model instead, and it replaces the big
+#   model's cron lines with its own.
 # Never touches mutaalim-storage.
 # Prints: SKIP low memory, model downloaded | SKIP another model is running | MODEL_OK | MODEL_FAIL <reason>
 set -u
@@ -25,6 +26,7 @@ MIN_MB=900
 SELF=$APP/setup-model-small.sh
 LOG=$LLM/llm.log
 PIDFILE=$LLM/llm-small.pid
+BIGPID=$LLM/llm.pid
 
 say() { echo "[$(date -u +%H:%M:%S)] $*"; }
 memline() { say "mem=$(free -m 2>/dev/null | awk '/^Mem:/{print $7}') MB free"; }
@@ -32,6 +34,40 @@ ok() { say "MODEL_OK"; memline; exit 0; }
 fail() { say "MODEL_FAIL $*"; memline; exit 0; }
 skip_low() { say "SKIP low memory, model downloaded"; memline; exit 0; }
 port_up() { curl -fsS -m 5 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; }
+running_model() {
+  curl -fsS -m 5 "http://127.0.0.1:$PORT/v1/models" 2>/dev/null \
+    | grep -o '"id":"[^"]*"' | head -n 1 | cut -d'"' -f4
+}
+
+# Stops any other llama-server on the port. Never touches anything else: the pid file first,
+# and only then pkill by name when the file is missing or its pid is already dead.
+stop_other_model() {
+  STOPPED=0
+  for f in "$BIGPID" "$PIDFILE"; do
+    [ -f "$f" ] || continue
+    p=$(tr -dc '0-9' < "$f" 2>/dev/null)
+    if [ -n "${p:-}" ] && kill -0 "$p" 2>/dev/null; then
+      say "stopping pid $p (from $f)"
+      kill "$p" 2>/dev/null && STOPPED=1
+      break
+    fi
+  done
+  if [ "$STOPPED" != "1" ]; then
+    say "no live pid file - looking for llama-server by name"
+    pkill -f llama-server 2>/dev/null && STOPPED=1
+  fi
+  i=0
+  while [ "$i" -lt 10 ]; do
+    if ! port_up; then
+      rm -f "$BIGPID" 2>/dev/null
+      say "port $PORT is free now"
+      return 0
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  return 1
+}
 
 say "== setup-model start: user=$(id -un) uid=$(id -u) =="
 
@@ -95,7 +131,13 @@ fi
 CRON_REBOOT="@reboot $SELF >> $LLM/cron.log 2>&1"
 CRON_EVERY="*/5 * * * * $SELF >> $LLM/cron.log 2>&1"
 CURRENT=$(crontab -l 2>/dev/null || true)
-NEW=$CURRENT
+# drop the big model's cron lines (this grep does not match setup-model-small.sh), keep the rest
+KEPT=$(printf '%s\n' "$CURRENT" | grep -v 'setup-model\.sh' || true)
+REMOVED=$(( $(printf '%s\n' "$CURRENT" | grep -c 'setup-model\.sh' || true) ))
+if [ "${REMOVED:-0}" -gt 0 ]; then
+  say "removing $REMOVED cron line(s) of setup-model.sh"
+fi
+NEW=$KEPT
 case "$NEW" in *"$SELF"*) : ;; *) NEW="${NEW}${NEW:+
 }${CRON_REBOOT}" ;; esac
 case "$NEW" in *"*/5 * * * * $SELF"*) : ;; *) NEW="${NEW}${NEW:+
@@ -112,13 +154,20 @@ fi
 
 # 5) start it with nohup if it is not already answering - this is the only step the gate blocks
 if port_up; then
-  RUNNING=$(curl -fsS -m 5 "http://127.0.0.1:$PORT/v1/models" 2>/dev/null | grep -o '"id":"[^"]*"' | head -n 1 | cut -d'"' -f4)
+  RUNNING=$(running_model)
   say "port $PORT already answers (model=${RUNNING:-unknown})"
   case "${RUNNING:-}" in
     *qwen2.5-0.5b*) say "already running the small model - not starting another one" ;;
-    *) say "SKIP another model is running on port $PORT"; memline; exit 0 ;;
+    *)
+      say "another model is running - stopping it to start the small one"
+      if ! stop_other_model; then
+        say "port $PORT still answers after 10s"
+        fail "could not stop the other model on port $PORT"
+      fi
+      ;;
   esac
-else
+fi
+if ! port_up; then
   if [ "$AVAIL" -lt "$MIN_MB" ]; then
     skip_low
   fi
@@ -151,8 +200,14 @@ REPLY=$(curl -sS -m 180 -H 'Content-Type: application/json' \
   -d '{"model":"qwen2.5-0.5b-instruct","messages":[{"role":"user","content":"Write one short Arabic sentence about studying."}],"max_tokens":48}' \
   "http://127.0.0.1:$PORT/v1/chat/completions" 2>/dev/null)
 TOOK=$(( $(date +%s) - START ))
+TOK=$(printf '%s' "${REPLY:-}" | sed -n 's/.*"completion_tokens": *\([0-9][0-9]*\).*/\1/p' | head -n 1)
 say "reply: $(printf '%s' "${REPLY:-}" | head -c 200)"
 say "seconds: $TOOK"
+if [ -n "${TOK:-}" ] && [ "$TOOK" -gt 0 ]; then
+  say "tokens: $TOK completion / $TOOK s = $(awk -v t="$TOK" -v s="$TOOK" 'BEGIN{printf "%.2f", t/s}') tok/s"
+else
+  say "tokens: unknown (no usage in the reply) / $TOOK s"
+fi
 case "${REPLY:-}" in
   *choices*) ok ;;
   *) fail "chat completion returned nothing usable" ;;
