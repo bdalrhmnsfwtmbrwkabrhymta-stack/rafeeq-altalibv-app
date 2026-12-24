@@ -270,6 +270,9 @@ sleep 6
 ALIVE=$(pgrep -f "$APP/voice-assistant.py" | head -1)
 [ -n "${ALIVE:-}" ] && say "assistant pid $ALIVE" || say "assistant NOT running"
 
+sleep 4
+say "mic levels the assistant saw: $(grep -c 'مستوى' "$APP/voice.log" 2>/dev/null) lines, last: $(grep 'مستوى' "$APP/voice.log" 2>/dev/null | tail -1)"
+say "mixer now: $(amixer -c 0 sget Capture 2>/dev/null | tr -s ' \n' ' ' | cut -c1-100)"
 say "--- voice.log tail ---"
 tail -8 "$APP/voice.log" 2>/dev/null | sed 's/^/  /'
 

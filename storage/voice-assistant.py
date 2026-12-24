@@ -121,6 +121,22 @@ def clean_for_speech(text):
     return text
 
 
+def drop_capture_gain(cfg):
+    """لو المايك بيشبع، ننزّل المكسب درجة ونحفظه."""
+    gain = int(cfg.get("capture_gain") or 100)
+    new_gain = max(20, int(gain * 0.5))
+    if new_gain == gain:
+        return
+    cfg["capture_gain"] = new_gain
+    for control in ("Capture", "Digital"):
+        try:
+            subprocess.call(["amixer", "-c", "0", "sset", control, "%d%%" % new_gain, "cap"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+    log("المايك كان مشبع، نزّلت المكسب من %d%% لـ%d%%" % (gain, new_gain))
+
+
 def apply_capture_gain(cfg):
     """يثبّت مكسب المايك اللي اتظبط وقت التثبيت (عشان ما يشبعش)."""
     gain = int(cfg.get("capture_gain") or 0)
@@ -239,9 +255,26 @@ def record_utterance(rec, cfg, max_seconds=None):
     speaking = False
     quiet = 0
     started_at = None
+    warmup = 6
+    saturated = 0
+    first_levels = []
     try:
         for frame in rec.frames():
+            if warmup > 0:
+                warmup -= 1
+                continue
             level = Recorder.rms(frame)
+            if len(first_levels) < 3:
+                first_levels.append(int(level))
+                if len(first_levels) == 3:
+                    log("أول ٣ مستويات من المايك: %s" % first_levels)
+            if level > 28000:
+                # saturation: the capture is clipping, this is not speech
+                saturated += 1
+                if saturated in (40, 80):
+                    drop_capture_gain(cfg)
+                continue
+            saturated = 0
             if not speaking:
                 noise = (noise * 0.985) + (level * 0.015)
                 gate = max(threshold, noise * 3.0)
