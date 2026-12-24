@@ -572,7 +572,7 @@ def ask_gemini(question, cfg, history=None):
         messages = messages + "\n\nآخر الكلام:\n" + tail
     started = time.time()
     text = gemini_call(cfg, [{"text": messages + "\n\nالمستخدم: " + question}],
-                       max_tokens=160, timeout=15)
+                       max_tokens=160, timeout=5)
     if not text:
         return ""
     text = clean_for_speech(text)
