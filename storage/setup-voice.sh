@@ -271,6 +271,19 @@ ALIVE=$(pgrep -f "$APP/voice-assistant.py" | head -1)
 [ -n "${ALIVE:-}" ] && say "assistant pid $ALIVE" || say "assistant NOT running"
 
 sleep 4
+say "test 5: end to end through the bridge (stt -> model -> tts)"
+BR=$(curl -s --max-time 150 -X POST --data-binary @/tmp/va-say.wav -H 'Content-Type: audio/wav' \
+     "http://127.0.0.1:8099/voice/ask?wake=0" -o /tmp/va-answer.wav \
+     -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}')
+say "bridge: $BR"
+python3 - <<'PY2' 2>/dev/null || true
+import wave
+try:
+    w = wave.open("/tmp/va-answer.wav")
+    print("bridge reply audio: %.2f s at %d Hz" % (w.getnframes() / w.getframerate(), w.getframerate()))
+except Exception as error:
+    print("bridge reply: no wav (%s)" % error)
+PY2
 say "mic levels the assistant saw: $(grep -c 'مستوى' "$APP/voice.log" 2>/dev/null) lines, last: $(grep 'مستوى' "$APP/voice.log" 2>/dev/null | tail -1)"
 say "mixer now: $(amixer -c 0 sget Capture 2>/dev/null | tr -s ' \n' ' ' | cut -c1-100)"
 say "--- voice.log tail ---"
