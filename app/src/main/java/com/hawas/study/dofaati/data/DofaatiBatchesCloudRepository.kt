@@ -976,6 +976,26 @@ class DofaatiBatchesCloudRepository(
 
     /** قراءة واحدة لحالة طلبي (للشاشات اللي بتعرض نتيجة بحث). */
     suspend fun getMyRequestOnce(batchId: String): CloudJoinRequest? = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            val res = server.myRequest(batchId).getOrNull() ?: return@withContext null
+            val status = when (res.state) {
+                "MEMBER" -> "APPROVED"
+                "PENDING" -> "PENDING"
+                "REJECTED" -> "REJECTED"
+                "BANNED" -> "BANNED"
+                else -> ""
+            }
+            if (status.isEmpty()) return@withContext null
+            return@withContext CloudJoinRequest(
+                userId = currentUid.orEmpty(),
+                displayName = "",
+                status = status,
+                requestedAtMillis = res.requestedAt,
+                note = "",
+                decidedBy = "",
+                batchId = batchId
+            )
+        }
         val fs = firestore ?: return@withContext null
         val uid = currentUid ?: return@withContext null
         try {
@@ -1342,6 +1362,11 @@ class DofaatiBatchesCloudRepository(
 
     /** هل المستخدم محظور من الدفعة؟ */
     suspend fun isBannedFromCohort(batchId: String, uid: String): Boolean = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            // request/me مفتوح لغير الأعضاء وبيرجّع me.banned، فبنعرف الحظر من غير صلاحية عرض.
+            val res = server.myRequest(batchId)
+            if (res.isSuccess) return@withContext res.getOrNull()?.banned == true
+        }
         val fs = firestore ?: return@withContext false
         runCatching {
             fs.collection("cohorts").document(batchId)
@@ -1355,6 +1380,13 @@ class DofaatiBatchesCloudRepository(
         gradeYear: String,
         maxAttempts: Int = 3
     ): Boolean = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            // السيرفر بيضيف العضوية في نفس معاملة الموافقة، فمفيش مستند نصلّحه — بنتأكد بس.
+            val state = server.myRequest(batchId).getOrNull()?.state.orEmpty()
+            val ok = state == "MEMBER"
+            android.util.Log.i("Dofaati", "healMembershipIfApproved(server) $batchId state=$state ok=$ok")
+            return@withContext ok
+        }
         val fs = firestore ?: return@withContext false
         val uid = currentUid ?: return@withContext false
         if (batchId.isBlank()) return@withContext false
@@ -1437,6 +1469,14 @@ class DofaatiBatchesCloudRepository(
         displayName: String,
         gradeYear: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            // على السيرفر العضوية بتتكتب في معاملة الموافقة، مش من جهاز الطالب.
+            val state = server.myRequest(batchId).getOrNull()?.state.orEmpty()
+            if (state == "MEMBER") return@withContext Result.success(Unit)
+            return@withContext Result.failure(
+                IllegalStateException("العضوية على السيرفر بتتفتح بالموافقة، وحالة الطلب: ${state.ifBlank { "NONE" }}")
+            )
+        }
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
