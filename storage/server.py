@@ -335,6 +335,9 @@ DEFAULT_CONFIG = {
     "admin_secret_hash": "",              # hex PBKDF2-HMAC-SHA256
     "admin_secret_salt": "",              # hex
     "admin_secret_iter": 200000,
+    # كود إعداد لمرة واحدة: بيتولّد على السيرفر، المستخدم بيكتبه مرة واحدة في شاشة «أول مرة»
+    "admin_setup_code": "",
+    "admin_setup_used": False,
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
@@ -4793,8 +4796,7 @@ class Handler(BaseHTTPRequestHandler):
                              extra={"retry_after": wait})
                 return
         if path == "/admin/set-secret":
-            if not self._admin_gate(path):
-                return
+            # مش ورا X-Admin-Token: بيتحمى بكود الإعداد لمرة واحدة
             self.handle_admin_set_secret()
             return
         if path == "/admin/login":
@@ -7716,16 +7718,31 @@ class Handler(BaseHTTPRequestHandler):
         return hmac.compare_digest(digest, stored)
 
     def handle_admin_set_secret(self):
-        """POST /admin/set-secret {phone, secret} — مرة واحدة، بـX-Admin-Token.
+        """POST /admin/set-secret {phone, password, code} — مرة واحدة بكود الإعداد.
 
-        الباسورد بيوصل هنا ومش بيتخزن؛ بيتحول لبصمة PBKDF2 بس. مفيش أي سر في اللوج.
+        الكود بيتولد على السيرفر (admin_setup_code)، والمستخدم بيكتبه مرة واحدة بس.
+        أول نجاح: الكود بيتمسح وadmin_setup_used=true، وأي محاولة تانية 403.
+        الباسورد نفسه مبيتخزنش — بصمة PBKDF2 بس.
         """
         data, error = self._read_json()
         if error:
             self._reject(400, error)
             return
+        cfg = current_config()
+        if bool(cfg.get("admin_setup_used")):
+            self._reject(403, "الإعداد خلص خلاص — استخدم شاشة الدخول")
+            return
+        expected_code = str(cfg.get("admin_setup_code") or "").strip()
+        if not expected_code:
+            self._reject(403, "مفيش كود إعداد متولّد على السيرفر")
+            return
+        supplied = str(self.headers.get("X-Setup-Code", "") or data.get("code") or "").strip()
+        if not supplied or not hmac.compare_digest(supplied, expected_code):
+            LOG.info("admin /admin/set-secret from %s -> 403 (كود غلط)", self.address_string())
+            self._reject(403, "كود الإعداد غلط")
+            return
         phone = normalize_phone(data.get("phone"))
-        secret = data.get("secret")
+        secret = data.get("password") if data.get("password") is not None else data.get("secret")
         if not phone:
             self._reject(400, "رقم الموبايل مش صحيح")
             return
@@ -7735,7 +7752,7 @@ class Handler(BaseHTTPRequestHandler):
         salt = os.urandom(16).hex()
         digest = hashlib.pbkdf2_hmac("sha256", secret.encode("utf-8"),
                                      bytes.fromhex(salt), 200000, dklen=32).hex()
-        uid = str(current_config().get("admin_uid") or "").strip()
+        uid = str(cfg.get("admin_uid") or "").strip()
         if not uid:
             self._reject(400, "admin_uid مش متظبط في config.json")
             return
@@ -7744,12 +7761,14 @@ class Handler(BaseHTTPRequestHandler):
             "admin_secret_hash": digest,
             "admin_secret_salt": salt,
             "admin_secret_iter": 200000,
+            "admin_setup_code": "",
+            "admin_setup_used": True,
         })
         if not ok:
             self._reject(500, error)
             return
-        LOG.info("admin /admin/set-secret: phone set, hash rotated")
-        human_json(self, {"ok": True, "phone": phone})
+        LOG.info("admin /admin/set-secret: phone set, hash rotated, setup code burnt")
+        human_json(self, {"ok": True, "phone": phone, "setup_used": True})
 
     def handle_admin_login(self):
         """POST /admin/login {phone, password} — بيرجّع جلسة موقّعة للأدمن.
@@ -7769,6 +7788,10 @@ class Handler(BaseHTTPRequestHandler):
         phone = normalize_phone(data.get("phone"))
         secret = data.get("password")
         cfg = current_config()
+        if not str(cfg.get("admin_secret_hash") or "").strip():
+            # لسه مفيش باسورد متظبط: الشاشة بتظهر خانة كود الإعداد
+            human_json(self, {"ok": False, "setup_required": True})
+            return
         expected_phone = normalize_phone(cfg.get("admin_phone"))
         phone_k = phone_key(phone)
         expected_k = phone_key(expected_phone)
