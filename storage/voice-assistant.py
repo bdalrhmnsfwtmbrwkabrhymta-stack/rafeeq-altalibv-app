@@ -21,11 +21,13 @@
 """
 
 import array
+import base64
 import http.server
 import json
 import math
 import os
 import re
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -77,6 +79,12 @@ DEFAULTS = {
     "reply_limit": 120,
     "bridge_port": 8099,
     "page_token": "",
+    "page_port": 8443,
+    "cert_file": os.path.join(VOICE, "cert.pem"),
+    "key_file": os.path.join(VOICE, "key.pem"),
+    "gemini_key": "",
+    "gemini_model": "gemini-flash-latest",
+    "online": True,
     "bridge_enabled": True,
     "local_mic_enabled": True,
 }
@@ -333,6 +341,10 @@ def record_utterance(rec, cfg, max_seconds=None):
 
 # ---------------------------------------------------------------- الكلام
 def transcribe(path, cfg):
+    if cfg.get("online", True) and cfg.get("gemini_key"):
+        online = transcribe_online(path, cfg)
+        if online:
+            return online
     cmd = [cfg["whisper_bin"], "-m", cfg["whisper_model"], "-f", path,
            "-l", cfg["lang"], "-t", str(cfg["threads"]), "-nt", "-np", "-bs", "1"]
     if cfg.get("stt_prompt"):
@@ -402,6 +414,80 @@ SYSTEM_PROMPT = (
     "بيتقال بصوت عالي والوقت مهم. لو السؤال محتاج تفصيل، ادّي أهم حاجة في سطر "
     "واسأله لو عايز تفصيل أكتر. لو مش عارف، قول «مش عارف» بصراحة."
 )
+
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"
+
+
+def gemini_call(cfg, parts, max_tokens=60, timeout=15):
+    """نداء واحد لـ Gemini. بيرجّع النص أو "" لو فشل/مفيش مفتاح."""
+    key = str(cfg.get("gemini_key") or "").strip()
+    if not key or not cfg.get("online", True):
+        return ""
+    model = cfg.get("gemini_model") or "gemini-flash-latest"
+    payload = json.dumps({
+        "contents": [{"parts": parts}],
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": max_tokens},
+    }).encode("utf-8")
+    for name in (model, "gemini-2.5-flash"):
+        request = urllib.request.Request(
+            GEMINI_URL % (name, key), data=payload,
+            headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                body = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            log("Gemini %s: HTTP %s" % (name, error.code))
+            if error.code in (400, 403, 404):
+                continue
+            return ""
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            log("Gemini %s: %s" % (name, error))
+            return ""
+        try:
+            pieces = body["candidates"][0]["content"]["parts"]
+            return "".join(p.get("text", "") for p in pieces).strip()
+        except (KeyError, IndexError, TypeError):
+            log("رد Gemini مش مفهوم: %s" % str(body)[:160])
+            return ""
+    return ""
+
+
+def transcribe_online(path, cfg):
+    """تحويل الكلام لنص عن طريق Gemini. بيرجّع "" لو فشل (فنرجع للمحلي)."""
+    try:
+        with open(path, "rb") as handle:
+            audio = base64.b64encode(handle.read()).decode("ascii")
+    except OSError:
+        return ""
+    started = time.time()
+    text = gemini_call(cfg, [
+        {"text": "فرّغ الكلام اللي في التسجيل ده بالحرف بالعربي المصري. "
+                 "اكتب النص بس، من غير أي شرح ولا تعليق."},
+        {"inline_data": {"mime_type": "audio/wav", "data": audio}},
+    ], max_tokens=300, timeout=20)
+    if not text:
+        return ""
+    text = text.strip().strip('"')
+    log("Gemini سمع في %.1f ث: %s" % (time.time() - started, text[:120]))
+    return text
+
+
+def ask_gemini(question, cfg, history=None):
+    """الرد من Gemini، وبيرجّع "" لو فشل (فنرجع للمحلي)."""
+    messages = SYSTEM_PROMPT
+    if history:
+        tail = "\n".join("%s: %s" % ("المستخدم" if m["role"] == "user" else "انت", m["content"])
+                         for m in history[-4:])
+        messages = messages + "\n\nآخر الكلام:\n" + tail
+    started = time.time()
+    text = gemini_call(cfg, [{"text": messages + "\n\nالمستخدم: " + question}],
+                       max_tokens=80, timeout=15)
+    if not text:
+        return ""
+    text = clean_for_speech(text)
+    log("Gemini رد في %.1f ث: %s" % (time.time() - started, text[:120]))
+    return text
 
 
 def ask_llm(question, cfg, history=None):
@@ -771,7 +857,8 @@ class BridgeHandler(http.server.BaseHTTPRequestHandler):
             if question is None:
                 self._json(200, {"ok": False, "error": "no wake word", "text": text})
                 return
-        reply = ask_llm(question, self.cfg, self.history)
+        reply = (ask_gemini(question, self.cfg, self.history)
+                 or ask_llm(question, self.cfg, self.history))
         if not reply:
             self._json(200, {"ok": False, "error": "model silent", "text": text})
             return
@@ -804,6 +891,18 @@ def start_bridge(cfg, history):
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     log("الجسر شغال على المنفذ %s (للESP32)" % port)
+    https_port = int(cfg.get("page_port") or 0)
+    cert, keyfile = cfg.get("cert_file"), cfg.get("key_file")
+    if https_port and cert and keyfile and os.path.exists(cert) and os.path.exists(keyfile):
+        try:
+            secure = http.server.ThreadingHTTPServer(("0.0.0.0", https_port), BridgeHandler)
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(cert, keyfile)
+            secure.socket = context.wrap_socket(secure.socket, server_side=True)
+            threading.Thread(target=secure.serve_forever, daemon=True).start()
+            log("صفحة الموبايل شغالة على https منفذ %s" % https_port)
+        except (OSError, ssl.SSLError) as error:
+            log("صفحة https مشتغلتش على %s: %s" % (https_port, error))
     return server
 
 
@@ -830,7 +929,7 @@ def listen_and_answer(cfg, history, allow_without_wake):
         if not question:
             speak("أيوه، قول.", cfg)
             return None, True
-    reply = ask_llm(question, cfg, history)
+    reply = ask_gemini(question, cfg, history) or ask_llm(question, cfg, history)
     if not reply:
         speak("معلش، مخي مش راد دلوقتي.", cfg)
         return None, False

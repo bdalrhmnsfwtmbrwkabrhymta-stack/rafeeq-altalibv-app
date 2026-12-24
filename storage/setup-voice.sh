@@ -164,6 +164,50 @@ fi
 [ -n "$TTS_DIR" ] || fail "Arabic voice not found"
 say "voice dir: $TTS_DIR ($(du -sh "$TTS_DIR" 2>/dev/null | cut -f1))"
 
+# ---------------------------------------------------------------- 3b) Google AI Studio key
+GEMINI_KEY=""
+GEMINI_SRC=""
+if [ -n "${GEMINI_API_KEY:-}" ]; then
+  GEMINI_KEY=$GEMINI_API_KEY; GEMINI_SRC="env GEMINI_API_KEY"
+elif [ -n "${GOOGLE_API_KEY:-}" ]; then
+  GEMINI_KEY=$GOOGLE_API_KEY; GEMINI_SRC="env GOOGLE_API_KEY"
+else
+  HIT=$(grep -rlE 'AIza[0-9A-Za-z_-]{30,}' "$APP" --include='*.json' --include='*.env' \
+        --include='*.txt' --include='*.py' --include='*.sh' 2>/dev/null \
+        | grep -v '/voice/' | head -1)
+  if [ -n "${HIT:-}" ]; then
+    GEMINI_KEY=$(grep -ohE 'AIza[0-9A-Za-z_-]{30,}' "$HIT" 2>/dev/null | head -1)
+    GEMINI_SRC=$HIT
+  fi
+fi
+if [ -n "$GEMINI_KEY" ]; then
+  say "gemini key: found in $GEMINI_SRC (len ${#GEMINI_KEY})"
+  GEMINI_LIVE=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' \
+    -X POST "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=$GEMINI_KEY" \
+    -H 'Content-Type: application/json' -d '{"contents":[{"parts":[{"text":"قول تمام"}]}],"generationConfig":{"maxOutputTokens":10}}')
+  say "gemini key test: HTTP $GEMINI_LIVE"
+  [ "$GEMINI_LIVE" = "200" ] || say "gemini key: not accepted, staying local"
+else
+  say "gemini key: NOT FOUND anywhere on the laptop"
+fi
+
+# ---------------------------------------------------------------- 3c) https for the phone page
+LAN_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+say "lan ip: ${LAN_IP:-unknown}"
+if command -v openssl >/dev/null 2>&1; then
+  if [ ! -s "$V/cert.pem" ] || [ ! -s "$V/key.pem" ]; then
+    openssl req -x509 -newkey rsa:2048 -sha256 -days 825 -nodes \
+      -keyout "$V/key.pem" -out "$V/cert.pem" -subj "/CN=rafiq-voice" \
+      -addext "subjectAltName=IP:${LAN_IP:-127.0.0.1},DNS:localhost" >/dev/null 2>&1 \
+      && say "https cert: created" || say "https cert: FAILED"
+  else
+    say "https cert: already there"
+  fi
+  chmod 600 "$V/key.pem" 2>/dev/null || true
+else
+  say "openssl missing - no https page"
+fi
+
 # ---------------------------------------------------------------- 4) the assistant
 say "downloading voice-assistant.py from $SHA"
 curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/va-assistant.py "$ASSISTANT_URL" || fail "assistant download"
@@ -172,9 +216,9 @@ install -m 755 /tmp/va-assistant.py "$APP/voice-assistant.py" || fail "assistant
 
 PAGE_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(8))")
 say "page token: ${PAGE_TOKEN:0:4}..."
-python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" "$PAGE_TOKEN" <<'PY' || fail "config write"
+python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" "$PAGE_TOKEN" "$GEMINI_KEY" <<'PY' || fail "config write"
 import json, sys
-path, rec, play, wbin, wmodel, tbin, tlib, tdir, gain, speech, cores, token = sys.argv[1:13]
+path, rec, play, wbin, wmodel, tbin, tlib, tdir, gain, speech, cores, token, gkey = sys.argv[1:14]
 cfg = {
     "rec_device": rec,
     "play_device": play,
@@ -200,6 +244,12 @@ cfg = {
     "reply_limit": 120,
     "bridge_port": 8099,
     "page_token": token,
+    "gemini_key": gkey,
+    "gemini_model": "gemini-flash-latest",
+    "online": bool(gkey),
+    "page_port": 8443,
+    "cert_file": os.path.join(os.path.dirname(path), "cert.pem"),
+    "key_file": os.path.join(os.path.dirname(path), "key.pem"),
     "bridge_enabled": True,
     "local_mic_enabled": True,
 }
@@ -315,9 +365,8 @@ else
   say "no tailscale binary on this machine"
 fi
 if [ -n "$PAGE_HOST" ]; then
-  say "PAGE_URL https://$PAGE_HOST:8443/?k=$PAGE_TOKEN"
-else
-  say "PAGE_URL unknown (funnel not available) - bridge is on port 8099"
+  say "PAGE_URL_WAN https://$PAGE_HOST:8443/?k=$PAGE_TOKEN"
 fi
+[ -n "${LAN_IP:-}" ] && say "PAGE_URL_LAN https://$LAN_IP:8443/?k=$PAGE_TOKEN"
 
 say "VOICE_OK rec=$REC_DEV play=$PLAY_DEV gain=$BEST_GAIN speech=$SPEECH_RMS whisper=$(basename "$WHISPER_BIN") tts=sherpa pid=${ALIVE:-none}"
