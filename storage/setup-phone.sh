@@ -23,7 +23,7 @@ A=$($SSH "$PHONE_USER@$PHONE_IP" 'stat -c %s ~/jais.gguf 2>/dev/null || echo 0')
 say "size1=$A"
 sleep 60
 B=$($SSH "$PHONE_USER@$PHONE_IP" 'stat -c %s ~/jais.gguf 2>/dev/null || echo 0')
-D=$(( ${B:-0} - ${A:-0} }))
+D=$(( ${B:-0} - ${A:-0} ))
 say "size2=$B delta=$D bytes/60s = $(( D / 1024 )) KB/s"
 $SSH "$PHONE_USER@$PHONE_IP" 'df -h ~ | tail -1; free -m | head -2 | tail -1'
 if [ "${B:-0}" -lt "$TARGET" ]; then
