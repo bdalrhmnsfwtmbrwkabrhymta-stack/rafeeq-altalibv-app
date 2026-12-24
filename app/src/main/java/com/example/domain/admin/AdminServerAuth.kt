@@ -20,7 +20,7 @@ import java.net.URL
  */
 class AdminServerAuth(
     context: Context,
-    baseUrl: String = BuildConfig.SERVER_BASE_URL.ifBlank { DEFAULT_BASE_URL }
+    val baseUrl: String = BuildConfig.SERVER_BASE_URL.ifBlank { DEFAULT_BASE_URL }
 ) {
 
     private val root = baseUrl.trim().trimEnd('/')
@@ -139,6 +139,11 @@ class AdminServerAuth(
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             Response(status, runCatching { JSONObject(text) }.getOrNull())
+        } catch (t: Throwable) {
+            // أي مشكلة شبكة (DNS، تايم أوت، شهادة SSL، السيرفر قافل) بترجع رد فاضي
+            // بدل ما ترمي exception يقفل شاشة الدخول من غير رسالة.
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            Response(0, null)
         } finally {
             connection.disconnect()
         }
@@ -151,7 +156,7 @@ class AdminServerAuth(
             status == 401 -> "الرقم أو الرقم السري غلط."
             status == 403 -> "كود الإعداد غلط أو مستخدم قبل كده."
             status == 429 -> "محاولات كتير — استنى شوية وجرّب تاني."
-            status == 0 -> "مش قادر أوصل للسيرفر."
+            status == 0 -> "مش قادر أوصل بالسيرفر ($root). اتأكد إن اللابتوب شغال وإن الجهاز على نفس الشبكة."
             else -> "مش قادر أدخل دلوقتي (كود $status)."
         }
     }
