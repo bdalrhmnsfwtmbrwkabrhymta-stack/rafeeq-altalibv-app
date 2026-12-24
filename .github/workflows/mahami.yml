@@ -82,7 +82,7 @@ jobs:
           grep -a "GRADE COVERAGE MATRIX\|gradesWithContent\|^[A-Z_0-9]*\s" /tmp/coverage.log | head -80 | sed "s/^/::notice::COV /" || true
           find app/build/test-results -name "*.xml" -path "*Coverage*" -exec grep -ao "GRADE COVERAGE MATRIX.*" {} \; 2>/dev/null | head -5 || true
       - name: Stage and verify the draft download
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true'
+        if: contains(github.event.head_commit.message, '[publish]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -103,7 +103,7 @@ jobs:
             --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (server backend) | دفعاتي + أفكار متعلم + تقدم التعلم' \
             --notes 'Server build: batches, public chat and learning progress on the user laptop server. Not a production or Play Store release.'
       - name: Publish the release (not a draft)
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true'
+        if: contains(github.event.head_commit.message, '[publish]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
