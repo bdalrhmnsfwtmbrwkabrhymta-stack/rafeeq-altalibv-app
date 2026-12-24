@@ -26,6 +26,9 @@ ASSISTANT_URL=https://raw.githubusercontent.com/$REPO/$SHA/storage/voice-assista
 
 say() { echo "[$(date -u +%H:%M:%S)] $*"; }
 fail() { say "VOICE_FAIL $*"; exit 0; }
+extract() {   # extract <tarball> <dir> - python3 handles .tar.bz2 even when bzip2 is missing
+  python3 -c 'import sys,tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2])' "$1" "$2"
+}
 
 say "== setup-voice start: user=$(id -un) sha=${SHA:0:10} =="
 # The running assistant holds the microphone open - stop it before any audio test.
@@ -111,7 +114,7 @@ done
 if [ -z "$WHISPER_BIN" ]; then
   say "downloading whisper.cpp $WHISPER_TAG"
   curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/va-whisper.tar.gz "$WHISPER_URL" || fail "whisper download"
-  mkdir -p "$V/whisper" && tar -xzf /tmp/va-whisper.tar.gz -C "$V/whisper" || fail "whisper extract"
+  mkdir -p "$V/whisper" && extract /tmp/va-whisper.tar.gz "$V/whisper" || fail "whisper extract"
   rm -f /tmp/va-whisper.tar.gz
   for name in whisper-cli main; do
     WHISPER_BIN=$(find "$V/whisper" -maxdepth 4 -type f -name "$name" -perm -u+x 2>/dev/null | head -1)
@@ -138,7 +141,7 @@ TTS_BIN=$(find "$V/sherpa" -maxdepth 4 -type f -name 'sherpa-onnx-offline-tts' 2
 if [ -z "$TTS_BIN" ]; then
   say "downloading sherpa-onnx $SHERPA_TAG"
   curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/va-sherpa.tar.bz2 "$SHERPA_URL" || fail "sherpa download"
-  mkdir -p "$V/sherpa" && tar -xjf /tmp/va-sherpa.tar.bz2 -C "$V/sherpa" || fail "sherpa extract"
+  mkdir -p "$V/sherpa" && extract /tmp/va-sherpa.tar.bz2 "$V/sherpa" || fail "sherpa extract"
   rm -f /tmp/va-sherpa.tar.bz2
   TTS_BIN=$(find "$V/sherpa" -maxdepth 4 -type f -name 'sherpa-onnx-offline-tts' 2>/dev/null | head -1)
 fi
@@ -152,7 +155,7 @@ TTS_DIR=$(find "$V/sherpa" -maxdepth 3 -type d -name "$VOICE_DIR" 2>/dev/null | 
 if [ -z "$TTS_DIR" ]; then
   say "downloading Arabic voice (~40 MB)"
   curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/va-voice.tar.bz2 "$VOICE_TAR" || fail "voice download"
-  tar -xjf /tmp/va-voice.tar.bz2 -C "$V/sherpa" || fail "voice extract"
+  extract /tmp/va-voice.tar.bz2 "$V/sherpa" || fail "voice extract"
   rm -f /tmp/va-voice.tar.bz2
   TTS_DIR=$(find "$V/sherpa" -maxdepth 3 -type d -name "$VOICE_DIR" 2>/dev/null | head -1)
 fi
