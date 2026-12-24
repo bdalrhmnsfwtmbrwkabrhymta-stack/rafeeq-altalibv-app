@@ -31,7 +31,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
@@ -376,7 +376,7 @@ fun DofaatiHubScreen(
                     .background(DofaatiColors.Background)
                     .testTag("dofaati_hub_root"),
                 // الهيدر full-bleed، فمفيش بادينج أفقي على القايمة — كل عنصر بيدّي نفسه ١٦dp.
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(bottom = 170.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
@@ -620,7 +620,7 @@ private fun DofaatiHubTopHeader(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        imageVector = Icons.Filled.KeyboardArrowRight,
                         contentDescription = "رجوع",
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
@@ -956,8 +956,55 @@ private fun QuickBatchActionsRow(
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // «ادخل بكود» يمين و«اعمل دفعة» شمال زي الموك أب.
+        // «اعمل دفعة» يمين و«ادخل بكود» شمال زي الموك أب.
         Surface(
+            onClick = onCreateBatch,
+            shape = RoundedCornerShape(20.dp),
+            color = DofaatiColors.RoyalBlue,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("btn_create_batch")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 86.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color.White.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Text(
+                    text = "اعمل دفعة",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = Color.White,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "وأنت المشرف",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.85f),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }        Surface(
             onClick = onEnterCode,
             shape = RoundedCornerShape(20.dp),
             color = Color.White,
@@ -1008,54 +1055,7 @@ private fun QuickBatchActionsRow(
             }
         }
 
-        Surface(
-            onClick = onCreateBatch,
-            shape = RoundedCornerShape(20.dp),
-            color = DofaatiColors.RoyalBlue,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("btn_create_batch")
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 86.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(Color.White.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Text(
-                    text = "اعمل دفعة",
-                    fontFamily = ReadexProFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = Color.White,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = "وأنت المشرف",
-                    fontFamily = ReadexProFontFamily,
-                    fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+
     }
 }
 @Composable
