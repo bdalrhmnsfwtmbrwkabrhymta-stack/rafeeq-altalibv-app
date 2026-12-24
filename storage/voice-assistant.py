@@ -85,6 +85,7 @@ DEFAULTS = {
     "gemini_key": "",
     "gemini_model": "gemini-3.1-flash-lite",
     "online": True,
+    "tts_online": True,
     "bridge_enabled": True,
     "local_mic_enabled": True,
 }
@@ -161,6 +162,15 @@ def probe_online(cfg):
     if took > 4.0:
         cfg["online"] = False
         log("Gemini بطيء (%0.1f ث) — المحلي أسرع، هشتغل محلي" % took)
+        return
+    voice_started = time.time()
+    voice = tts_online("تمام", cfg)
+    voice_took = time.time() - voice_started
+    if not voice:
+        cfg["tts_online"] = False
+        log("صوت Gemini مش راد (%.1f ث) — هستخدم الصوت المحلي" % voice_took)
+    else:
+        log("صوت Gemini سريع: %.1f ث" % voice_took)
 
 
 def warm_model(cfg):
@@ -397,7 +407,7 @@ GEMINI_TTS_VOICE = "Kore"
 def tts_online(text, cfg):
     """صوت من Gemini (أسرع من المحلي على الجهاز ده). بيرجّع المسار أو None."""
     key = str(cfg.get("gemini_key") or "").strip()
-    if not key or not cfg.get("online", True):
+    if not key or not cfg.get("online", True) or not cfg.get("tts_online", True):
         return None
     payload = json.dumps({
         "contents": [{"parts": [{"text": text}]}],
@@ -411,7 +421,7 @@ def tts_online(text, cfg):
         % (GEMINI_TTS_MODEL, key), data=payload, headers={"Content-Type": "application/json"})
     started = time.time()
     try:
-        with urllib.request.urlopen(request, timeout=12) as response:
+        with urllib.request.urlopen(request, timeout=6) as response:
             body = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, OSError, ValueError) as error:
         log("Gemini TTS فشل: %s" % error)
