@@ -14,12 +14,14 @@
 التوكن:  ~/rafiq-server/token  (لو مش موجود بيتولّد 32 حرف hex ويتطبع مرة واحدة)
 اللوج:   ~/rafiq-server/server.log
 
-مسارات الملفات:
+مسارات الملفات (معزولة لكل دفعة):
+    POST   /auth/session    Firebase ID token → {session,expires_in,cohorts} — جلسة ١٥ دقيقة مربوطة بالـuid
+    POST   /f/sign          {path,ttl?} → {url,expires_in} — رابط موقّع بينتهي بدل التوكن في الـURL
     PUT    /f/<path>        رفع (body خام)  → {"ok":true,"path":...,"size":...,"sha256":...}
-    GET    /f/<path>        تنزيل (streaming + Content-Disposition)
+    GET    /f/<path>        تنزيل (streaming) — إما Authorization أو ?sig=&exp=
     DELETE /f/<path>        حذف
-    GET    /list?prefix=    قايمة [{path,size,mtime}]
-    GET    /health          {"ok":true,"uptime":...}
+    GET    /list?prefix=    قايمة [{path,size,mtime}] — بس اللي الطالب مسموح له بيه
+    GET    /health          {"ok":true,"uptime":...,"speedtest":{...}} — أرقام آخر قياس سرعة
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
 مسارات الشات:
@@ -33,6 +35,42 @@
                             → {ok,unread,last_id} أو {ok,rooms:[{room,unread,last_id}]}
     POST   /react           {message_id,sender,emoji} — رياكشن واحد لكل عضو (نفس الإيموجي تاني = إزالة)
     POST   /forward         {room,sender,sender_name,message_id,client_id}
+    POST   /call/start      {room,to,client_id} → {ok,call_id,call}
+    POST   /call/signal     {call_id,type,payload} — accept/reject/busy/offer/answer/ice/hangup
+    GET    /call/poll       ?call_id=&since_id=&wait=20 — long-poll (بيتمسك لحد ما يجي signal)
+    GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN مؤقت)
+    POST   /link/code       {sender} → {ok,code,deep_link,expires_in}  (من التطبيق، موثّق)
+    GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
+    POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
+    GET    /link/lookup     ?chat_id= → {ok,uid,phone}                (داخلي)
+    PATCH  /batch/<id>  {title?,pinnedNotice?,subjectNames?,approvalRequired?,uploadPermission?,imageBase64?}
+    GET    /batch/<id>/bans          → المحظورين من الدفعة (مشرف)
+    POST   /batch/<id>/bans/<uid>    → حظر عضو من الدفعة (مشرف)
+    DELETE /batch/<id>/bans/<uid>    → رفع الحظر
+    GET    /batch/search?q=&limit=  → بحث بالاسم أو بالكود (من غير كشف الأعضاء)
+    POST   /batch  {title,educationalStage,gradeYear,approvalRequired,subjectNames,code?} → إنشاء دفعة
+    POST   /batch/join-by-code {code}  → انضمام بالكود (نفس منطق /join)
+    DELETE /batch/<id>  {"confirm":"delete"} → مسح الدفعة نهائيًا (صاحبها بس): صفوف + ملفات
+    GET    /batch/<id>/request/me?wait=20  → حالة طلبي أنا (لغير الأعضاء كمان، long-poll اختياري)
+    GET    /batch/<id>/messages?since_id=&before_id=&limit=  → رسايل الدفعة (شكل CloudCohortMessage)
+    POST   /batch/<id>/messages   {text,attachmentType,attachmentPath,audioDurationSec,replyToId,client_id}
+    POST   /batch/<id>/messages/<mid>/react {emoji}  — رياكشن لكل عضو (نفسه تاني = إزالة)
+    DELETE /batch/<id>/messages/<mid>  — صاحب الرسالة أو مشرف (مسح ناعم)
+    GET    /batch/<id>/messages/poll?since_id=&since_updated=&wait=20  — long-poll للشات
+    POST   /batch/<id>/purge  {"confirm":"delete"} → مسح كل ملفات batches/<id>/ (صاحب الدفعة بس)
+    POST   /notify          {event,cohort,...} أو {to_uid,title,body}  → إشعار FCM (يدوي/اختبار)
+    POST   /notify/watch    دورة مراقبة واحدة فورًا → {new_requests,decided,sent,...}
+    GET    /notify/status   متظبط؟ شغال؟ آخر إيه؟ (مش بيسرّب المفتاح)
+    POST   /notify/token    {token,platform} → تسجيل جهاز محليًا (من غير Firestore)
+    DELETE /notify/token    {token} → إلغاء تسجيل الجهاز
+    GET    /notify/tokens   الأجهزة المسجلة (التوكن مقصوص) + عدد الحسابات الفريدة
+    GET    /admin/accounts  قايمة حسابات Firebase Auth (قراءة، من غير أي هاش)
+    POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات example.com بس
+                                  {"confirm":"delete","all":true} → حذف كل الحسابات (بموافقة صريحة)
+    POST   /admin/firestore/wipe · /admin/files/wipe · /admin/chatdb/wipe  {"confirm":"wipe"} → مسح شامل
+    POST   /notify/prune    تنضيف: توكنات حسابات محذوفة أو أقدم من notify_prune_days
+    PUT    /schedule        {sender,sessions:[...]} → {ok,count}      (من التطبيق، موثّق)
+    GET    /schedule        ?uid= → {ok,sessions,updated_at}          (داخلي)
     GET    /msgs بيرجّع كمان: attachments[], reactions[], reply_preview, forwarded_preview
 
 التوثيق (ماعدا /health):
@@ -41,13 +79,35 @@
     الإعدادات في ~/rafiq-server/config.json وبتتقرا من غير restart:
         auth_mode: shared | firebase | both
         firebase_project_id / firestore_database_id
-        membership_check: يتأكد من عضوية الدفعة في Firestore
+        membership_check: يتأكد من عضوية الدفعة في Firestore (الشات)
+        file_scope: cohort (افتراضي) | open — عزل الملفات لكل دفعة
+        file_membership: true — يتحقق من العضوية في Firestore قبل أي ملف (مستقل عن membership_check)
+        session_ttl: 900 — عمر الجلسة القصيرة بالثواني
+        signed_url_ttl: 600 / signed_url_max_ttl: 3600 — عمر الرابط الموقّع
 
-النسخ الاحتياطي:
-    python3 server.py --backup   → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
+    العزل (file_scope=cohort):
+        batches/<id>/… و groups/<id>/… → لازم عضوية متحققة في <id> (وإلا 403)
+        users/<uid>/…                 → صاحب التوكن بس
+        أي مسار تاني                  → التوكن المشترك بس (السيرفر)
+        X-Token المشترك بيفضل على كل المسارات — للتجربة والـCI (فترة انتقالية)
+
+الإشعارات (FCM HTTP v1):
+    ثريد في الخلفية كل notify_poll_seconds بيبص على طلبات الانضمام PENDING:
+    طلب جديد → إشعار لمشرفي الدفعة، وتغيّر الحالة → إشعار لصاحب الطلب.
+    التوقيع بـservice account: ~/rafiq-server/fcm-service-account.json (مش في git).
+    التوكنات من push_tokens/{token} (التطبيق بيكتبها) — والميت بيتحذف لوحده.
+
+النسخ الاحتياطي والقياس:
+    python3 server.py --backup      → ~/rafiq-server/backups (آخر ٧ نسخ، مؤقت systemd يومي)
+    python3 server.py --speedtest   → ~/rafiq-server/speedtest.json (و/health بيرجّعه)
+    python3 server.py --batch-members <cohort_id>   → أعضاء الدفعة من الداتابيز المحلية
+    python3 server.py --add-member <cohort_id> <uid> [--name] [--role] [--title]
+    python3 server.py --notify-prune [--days 7] [--dry-run] → تنضيف توكنات الأجهزة
+    python3 server.py --wipe-batches [--dry-run] → مسح كل الملفات المرفوعة تحت data/
 """
 
 import base64
+from datetime import datetime, timedelta, timezone
 import collections
 import glob
 import hashlib
@@ -58,7 +118,9 @@ import logging.handlers
 import os
 import posixpath
 import re
+import secrets
 import shutil
+import socket
 import sqlite3
 import sys
 import threading
@@ -66,6 +128,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -79,6 +142,7 @@ CONFIG_FILE = os.environ.get("RAFIQ_CONFIG") or os.path.join(BASE_DIR, "config.j
 BACKUP_DIR = os.environ.get("RAFIQ_BACKUP_DIR") or os.path.join(BASE_DIR, "backups")
 BACKUP_KEEP = 7
 MAX_UPLOAD = 500 * 1024 * 1024          # 500 ميجا
+UPLOAD_IDLE_TIMEOUT = int(os.environ.get("RAFIQ_UPLOAD_IDLE_TIMEOUT", "120"))  # ثانية من غير بيانات = اتقطع
 CHUNK = 1024 * 1024                      # ميجا في المرة — مفيش قراءة كاملة في الرام
 LOG_MAX_BYTES = 5 * 1024 * 1024
 
@@ -88,6 +152,7 @@ MAX_ID_LEN = 64                          # room / sender
 MAX_SENDER_NAME = 80
 MAX_CLIENT_ID = 128
 MAX_JSON_BODY = 64 * 1024                # أقصى حجم لطلب JSON
+DRAIN_LIMIT = 2 * 1024 * 1024             # لو الاتصال اترفض، نقرا الـbody لغاية الحجم ده عشان الرد يوصل
 MAX_PAGE = 100                           # أقصى عدد رسايل في الرد
 DEFAULT_PAGE = 50
 RATE_COUNT = 50                          # ٥٠ رسالة
@@ -98,6 +163,7 @@ MAX_ATTACHMENTS = 10                     # أقصى عدد مرفقات في ر�
 MAX_EMOJI = 64
 REACT_COUNT = 200                        # رياكشنات في الدقيقة لكل عضو
 PREVIEW_LEN = 120
+CODE_RE = re.compile(r"^\d{8}$")            # كود الدفعة: ٨ أرقام (نفس التطبيق)
 ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_ID_LEN)
 CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_CLIENT_ID)
 
@@ -107,6 +173,10 @@ RESERVED_FILES = {
     posixpath.basename(CHAT_DB) + "-wal",
     posixpath.basename(CHAT_DB) + "-shm",
 }
+
+# سياق التوقيع للطلب الحالي: كل thread بيخدم طلب واحد، فده آمن من غير أقفال.
+# لما الطالب داخل بـFirebase/جلسة، file_url بيرجع رابط موقّع بدل ما يبعت توكن في الـURL.
+_SIGN_CTX = threading.local()
 
 STARTED_AT = time.time()
 
@@ -197,8 +267,33 @@ DEFAULT_CONFIG = {
     "firebase_project_id": "gen-lang-client-0819404609",
     "firebase_project_number": "538453565193",
     "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
-    "membership_check": False,          # يتأكد من Firestore إن العضو في الدفعة
+    "membership_check": False,          # يتأكد من Firestore إن العضو في الدفعة (الشات)
     "membership_cache_seconds": 60,
+    "file_scope": "cohort",              # cohort | open — عزل الملفات لكل دفعة
+    "file_membership": True,             # تحقق العضوية في Firestore قبل أي ملف
+    "session_ttl": 900,                  # عمر الجلسة القصيرة (ثانية) — ١٥ دقيقة
+    "signed_url_ttl": 600,               # عمر الرابط الموقّع (ثانية) — ١٠ دقايق
+    "signed_url_max_ttl": 3600,          # أقصى عمر مسموح لطلب رابط
+    "session_secret": "",                # لو فاضي بيتولّد في ~/rafiq-server/session.secret
+    "notify_enabled": True,              # إرسال الإشعارات متاح (محتاج fcm-service-account.json)
+    "notify_watch": True,                # متابعة طلبات الانضمام من السيرفر لوحده
+    "notify_poll_seconds": 60,           # كل قد إيه السيرفر يبص على الطلبات
+    "notify_max_per_poll": 50,           # أقصى إشعارات في الدورة الواحدة (حماية من الطوفان)
+    "notify_daily_cap": 2000,            # أقصى إشعار في اليوم للسيرفر كله
+    "notify_prune_days": 7,              # التوكنات الأقدم من كده بتتشال في التنضيف
+    "notify_messages": True,             # إشعار لكل رسالة/ملف جديد في شات الدفعة
+    "livekit_token_ttl": 7200,          # صلاحية توكن دخول غرفة LiveKit (ثانية)
+    "notify_calls": True,               # إشعار مكالمة جاية (عشان التليفون يرن والتطبيق مقفول)
+    "call_notify_channel": "",          # قناة الرنين في التطبيق (فاضية = mutaalim_push_v1)
+    "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
+    "purge_only_domain": "example.com",  # حذف الحسابات: النطاق المسموح بس (حاجز أمان)
+    "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
+    "turn_url": "",                      # مثال: turn:relay.metered.ca:80
+    "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
+    "turn_ttl": 3600,
+    "public_url": "https://2009.tail8bfb3b.ts.net",
+    "bot_username": "motaaalim_helper_bot",
+    "internal_secret": "",               # لو فاضي بيتولّد في ~/rafiq-server/internal.secret
 }
 
 _CONFIG_CACHE = {"mtime": None, "data": None}
@@ -441,11 +536,16 @@ def firestore_get(id_token, path):
         return 0, None
 
 
-def is_batch_member(id_token, uid, room):
-    """عضو في الدفعة؟ بيقرا من Firestore: cohorts/{room}/members/{uid} أو groups/{room}.memberUids."""
+def is_batch_member(id_token, uid, room, enforce=False):
+    """عضو في الدفعة؟ بيقرا من Firestore: cohorts/{room}/members/{uid} أو groups/{room}.memberUids.
+
+    enforce=True → التحقق إجباري (الملفات) ومش متأثر بمفتاح الشات membership_check.
+    """
     config = current_config()
-    if not config.get("membership_check"):
+    if not enforce and not config.get("membership_check"):
         return True
+    if not id_token or not uid or not room:
+        return False
     key = uid + "|" + room
     cached = member_cache_get(key)
     if cached is not None:
@@ -472,6 +572,2360 @@ def is_batch_member(id_token, uid, room):
         return False
     member_cache_put(key, False, 10)
     return False
+
+
+def is_batch_member_admin(uid, room):
+    """عضوية الدفعة بصلاحية السيرفر — للجلسات اللي معاها id_token مش موجود.
+
+    الجلسة بتشيل الدفعات اللي التطبيق صرّح بيها وقت إنشائها بس، فأي دفعة
+    اتعملت بعد كده (أو تطبيق بيبعت قايمة فاضية) كانت بتترفض غلط بـ403.
+    """
+    if not uid or not room:
+        return False
+    key = "admin|" + uid + "|" + room
+    cached = member_cache_get(key)
+    if cached is not None:
+        return cached
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    status, fields = admin_get("cohorts/%s/members/%s" % (room, uid))
+    if status == 200 and fields is not None:
+        member_cache_put(key, True, ttl)
+        return True
+    if status not in (403, 404):
+        member_cache_put(key, False, 10)      # مفيش صلاحية أدمن أو فشل شبكة
+        return False
+    status, fields = admin_get("groups/%s" % room)
+    if status == 200 and isinstance(fields, dict):
+        values = (((fields.get("memberUids") or {}).get("arrayValue") or {}).get("values") or [])
+        if any(isinstance(item, dict) and item.get("stringValue") == uid for item in values):
+            member_cache_put(key, True, ttl)
+            return True
+    member_cache_put(key, False, 30)
+    return False
+
+
+# ---------------- جلسات قصيرة العمر + روابط موقّعة + عزل المسارات ----------------
+SESSION_SECRET_FILE = os.environ.get("RAFIQ_SESSION_SECRET_FILE") or os.path.join(BASE_DIR, "session.secret")
+_SESSION = {"secret": None}
+
+
+def session_secret():
+    """سر توقيع الجلسات والروابط — مش بيطلع في أي رد ولا بيوصل للتطبيق."""
+    if _SESSION["secret"]:
+        return _SESSION["secret"]
+    from_config = str(current_config().get("session_secret") or "").strip()
+    if from_config:
+        _SESSION["secret"] = from_config.encode("utf-8")
+        return _SESSION["secret"]
+    try:
+        with open(SESSION_SECRET_FILE, "r", encoding="utf-8") as handle:
+            stored = handle.read().strip()
+        if stored:
+            _SESSION["secret"] = stored.encode("utf-8")
+            return _SESSION["secret"]
+    except OSError:
+        pass
+    generated = os.urandom(32).hex()
+    try:
+        fd = os.open(SESSION_SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(generated + "\n")
+    except OSError as error:
+        LOG.warning("كتابة سر الجلسات فشلت: %s", error)
+    _SESSION["secret"] = generated.encode("utf-8")
+    return _SESSION["secret"]
+
+
+def _b64url_encode(data):
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
+
+
+def session_ttl():
+    try:
+        value = int(current_config().get("session_ttl") or 900)
+    except (TypeError, ValueError):
+        value = 900
+    return max(60, min(value, 3600))
+
+
+def signed_ttl():
+    try:
+        value = int(current_config().get("signed_url_ttl") or 600)
+    except (TypeError, ValueError):
+        value = 600
+    return max(30, min(value, 3600))
+
+
+def signed_max_ttl():
+    try:
+        value = int(current_config().get("signed_url_max_ttl") or 3600)
+    except (TypeError, ValueError):
+        value = 3600
+    return max(signed_ttl(), min(value, 86400))
+
+
+def file_membership_on():
+    """هل نتحقق من عضوية الدفعة قبل أي ملف؟ (افتراضي: آه)"""
+    return bool(current_config().get("file_membership", True))
+
+
+def file_scope_mode():
+    return str(current_config().get("file_scope") or "cohort").lower()
+
+
+def session_token(uid, cohorts, ttl):
+    """جلسة موقّعة: s1.<base64(uid|exp|cohorts)>.<hmac> — مربوطة بالـuid وبالدفعات المتحققة."""
+    expires = int(time.time()) + int(ttl)
+    payload = "|".join(["v1", uid, str(expires), ",".join(sorted(cohorts))])
+    signature = hmac.new(session_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return "s1." + _b64url_encode(payload.encode("utf-8")) + "." + signature
+
+
+def verify_session(token):
+    """(info, خطأ) — info = {uid, exp, cohorts}."""
+    if not isinstance(token, str) or not token.startswith("s1."):
+        return None, "مش جلسة"
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None, "جلسة تالفة"
+    try:
+        payload = b64url_decode(parts[1]).decode("utf-8")
+    except Exception:  # noqa: BLE001
+        return None, "جلسة تالفة"
+    bits = payload.split("|")
+    if len(bits) != 4 or bits[0] != "v1":
+        return None, "جلسة تالفة"
+    expected = hmac.new(session_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, parts[2]):
+        return None, "توقيع الجلسة غلط"
+    try:
+        expires = int(bits[2])
+    except (TypeError, ValueError):
+        return None, "جلسة تالفة"
+    if expires <= int(time.time()):
+        return None, "الجلسة انتهت — اعمل /auth/session من جديد"
+    uid = bits[1]
+    if not uid or len(uid) > 128:
+        return None, "جلسة تالفة"
+    cohorts = [item for item in bits[3].split(",") if item]
+    return {"uid": uid, "exp": expires, "cohorts": cohorts}, None
+
+
+def file_sig(path, uid, expires):
+    """توقيع الرابط — مربوط بالمسار وصاحبه ووقت الانتهاء، فأي تغيير فيهم يلغيه."""
+    message = "f1|%s|%s|%d" % (path, uid or "", int(expires))
+    return hmac.new(session_secret(), message.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def verify_file_sig(path, uid, sig, expires):
+    """(ok, خطأ) — الرابط الموقّع صالح؟"""
+    if not sig or not expires:
+        return False, "مفيش توقيع"
+    try:
+        expires_at = int(expires)
+    except (TypeError, ValueError):
+        return False, "توقيع تالف"
+    if expires_at <= int(time.time()):
+        return False, "الرابط انتهى — اطلب رابط جديد"
+    expected = file_sig(path, uid, expires_at)
+    if not hmac.compare_digest(expected, str(sig)):
+        return False, "توقيع الرابط غلط"
+    return True, ""
+
+
+def path_scope(relative):
+    """(نوع, معرّف) — batches/<id>/… أو groups/<id>/… أو users/<uid>/… أو (None, None)."""
+    parts = relative.split("/")
+    if len(parts) >= 2 and parts[0] in ("batches", "groups", "users"):
+        return parts[0], parts[1]
+    return None, None
+
+
+def file_access(caller, relative):
+    """(مسموح, سبب) — هل صاحب الطلب يقدر يوصل للمسار ده؟
+
+    caller = {kind: shared|session|firebase, uid, cohorts, id_token}
+    """
+    if caller.get("kind") == "shared":
+        return True, ""
+    if file_scope_mode() == "open":
+        return True, ""
+    uid = caller.get("uid") or ""
+    head, ident = path_scope(relative)
+    if head in ("batches", "groups"):
+        if ident in (caller.get("cohorts") or []):
+            return True, ""
+        # عضوية محلية (السيرفر عارف الدفعة) — من غير ما نسأل Firestore
+        if head == "batches":
+            known, role = local_batch_access(uid, ident)
+            if known:
+                if batch_can_view(role):
+                    return True, ""
+                return False, "مش عضو في %s" % ident
+        if file_membership_on():
+            if caller.get("id_token") and is_batch_member(caller["id_token"], uid, ident, enforce=True):
+                return True, ""
+            # الجلسة مفيهاش id_token: بنسأل Firestore بمفتاح السيرفر بدل ما نرفض
+            if is_batch_member_admin(uid, ident):
+                return True, ""
+        return False, "مش عضو في %s" % ident
+    if head == "users":
+        if ident and ident == uid:
+            return True, ""
+        return False, "المسار ده مش بتاعك"
+    return False, "المسار ده للسيرفر بس (التوكن المشترك)"
+
+
+# ---------------- مسح دفعة كاملة (لصاحب الدفعة بس) ----------------
+def batch_dir(cohort):
+    """مسار مجلد الدفعة — بيمنع أي خروج بره مجلد البيانات."""
+    relative = safe_rel_path("batches/%s" % cohort)
+    if relative is None:
+        return None
+    absolute = os.path.realpath(os.path.join(DATA_DIR, relative))
+    root = os.path.realpath(DATA_DIR)
+    if absolute != os.path.join(root, "batches", cohort):
+        return None
+    return absolute
+
+
+def batch_file_stats(cohort):
+    """(عدد الملفات, مجموع البايتات) لملفات الدفعة."""
+    target = batch_dir(cohort)
+    if not target or not os.path.isdir(target):
+        return 0, 0
+    count = 0
+    total = 0
+    for current, _dirs, files in os.walk(target):
+        for name in files:
+            path = os.path.join(current, name)
+            try:
+                total += os.path.getsize(path)
+            except OSError:
+                continue
+            count += 1
+    return count, total
+
+
+def purge_batch_files(cohort):
+    """مسح كل ملفات batches/<id>/ — (مسح؟, عدد, بايت). مفيش رجوع."""
+    target = batch_dir(cohort)
+    if not target:
+        return False, 0, 0
+    if not os.path.isdir(target):
+        return True, 0, 0
+    count, total = batch_file_stats(cohort)
+    shutil.rmtree(target, ignore_errors=True)
+    return True, count, total
+
+
+def purge_batch_chat(cohort):
+    """مسح رسايل/مرفقات/رياكشنات الغرفة اللي اسمها = معرّف الدفعة (لو موجودة)."""
+    conn = db()
+    ids = [row["id"] for row in conn.execute("SELECT id FROM messages WHERE room = ?", (cohort,))]
+    if ids:
+        marks = ",".join("?" * len(ids))
+        conn.execute("DELETE FROM reactions WHERE message_id IN (%s)" % marks, tuple(ids))
+        conn.execute("DELETE FROM attachments WHERE message_id IN (%s)" % marks, tuple(ids))
+        conn.execute("DELETE FROM messages WHERE room = ?", (cohort,))
+    conn.execute("DELETE FROM reads WHERE room = ?", (cohort,))
+    conn.execute("DELETE FROM calls WHERE room = ?", (cohort,))
+    return len(ids)
+
+
+def delete_batch_rows(conn, cohort):
+    """مسح كل صفوف الدفعة (أعضاء، طلبات، أحداث، شات، مكالمات) — بيرجّع الأعداد."""
+    counts = {"members": 0, "requests": 0, "events": 0, "messages": 0, "attachments": 0,
+              "reactions": 0, "reads": 0, "calls": 0, "notify_state": 0}
+    ids = [row["id"] for row in conn.execute(
+        "SELECT id FROM messages WHERE room = ?", (cohort,))]
+    if ids:
+        marks = ",".join("?" * len(ids))
+        counts["reactions"] = conn.execute(
+            "DELETE FROM reactions WHERE message_id IN (%s)" % marks, tuple(ids)).rowcount
+        counts["attachments"] = conn.execute(
+            "DELETE FROM attachments WHERE message_id IN (%s)" % marks, tuple(ids)).rowcount
+        counts["messages"] = conn.execute(
+            "DELETE FROM messages WHERE room = ?", (cohort,)).rowcount
+    counts["reads"] = conn.execute("DELETE FROM reads WHERE room = ?", (cohort,)).rowcount
+    counts["calls"] = conn.execute("DELETE FROM calls WHERE room = ?", (cohort,)).rowcount
+    counts["members"] = conn.execute(
+        "DELETE FROM cohort_members WHERE cohort_id = ?", (cohort,)).rowcount
+    counts["requests"] = conn.execute(
+        "DELETE FROM cohort_requests WHERE cohort_id = ?", (cohort,)).rowcount
+    counts["events"] = conn.execute(
+        "DELETE FROM batch_events WHERE cohort_id = ?", (cohort,)).rowcount
+    counts["notify_state"] = conn.execute(
+        "DELETE FROM notify_state WHERE cohort = ?", (cohort,)).rowcount
+    conn.execute("DELETE FROM op_log WHERE cohort_id = ?", (cohort,))
+    conn.execute("DELETE FROM cohorts WHERE id = ?", (cohort,))
+    return counts
+
+
+# ---------------- إشعارات FCM (HTTP v1) من غير أي مكتبة خارجية ----------------
+FCM_KEY_FILE = os.environ.get("RAFIQ_FCM_KEY_FILE") or os.path.join(BASE_DIR, "fcm-service-account.json")
+OAUTH_BASE = os.environ.get("RAFIQ_OAUTH_BASE") or "https://oauth2.googleapis.com"
+FCM_BASE = os.environ.get("RAFIQ_FCM_BASE") or "https://fcm.googleapis.com"
+SCOPE_MESSAGING = "https://www.googleapis.com/auth/firebase.messaging"
+SCOPE_DATASTORE = "https://www.googleapis.com/auth/datastore"
+SCOPE_IDENTITY = "https://www.googleapis.com/auth/identitytoolkit"
+IDENTITY_BASE = os.environ.get("RAFIQ_IDENTITY_BASE") or "https://identitytoolkit.googleapis.com"
+NOTIFY_SCOPES = (SCOPE_MESSAGING, SCOPE_DATASTORE)
+_FCM_KEY = {"mtime": None, "data": None}
+_SA_TOKEN = {}
+_SA_LOCK = threading.Lock()
+
+
+def fcm_key():
+    """service account بتاع Firebase (JSON) — من اللابتوب بس، مش في git ولا في أي رد."""
+    try:
+        mtime = os.path.getmtime(FCM_KEY_FILE)
+    except OSError:
+        return None
+    if _FCM_KEY["data"] is not None and _FCM_KEY["mtime"] == mtime:
+        return _FCM_KEY["data"]
+    try:
+        with open(FCM_KEY_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("ملف service account مش مقروء: %s", error)
+        return None
+    if not isinstance(data, dict) or not data.get("private_key") or not data.get("client_email"):
+        LOG.warning("ملف service account ناقص (private_key/client_email)")
+        return None
+    _FCM_KEY["data"] = data
+    _FCM_KEY["mtime"] = mtime
+    return data
+
+
+def fcm_ready():
+    """إرسال الإشعارات متاح؟ (مفتاح موجود + المفتاح في الإعدادات + المشروع معروف)"""
+    return bool(fcm_key()) and bool(current_config().get("notify_enabled", True))
+
+
+def _pem_der(pem):
+    body = "".join(line.strip() for line in pem.strip().splitlines() if "-----" not in line)
+    return base64.b64decode(body)
+
+
+def _der_int(data, offset):
+    tag, start, end = _der_tlv(data, offset)
+    if tag != 0x02:
+        raise ValueError("مش INTEGER")
+    return int.from_bytes(data[start:end], "big"), end
+
+
+def _rsa_private_der(der):
+    """(n, d) من RSAPrivateKey DER — بيفكّ PKCS#8 بردو."""
+    tag, start, _end = _der_tlv(der, 0)
+    if tag != 0x30:
+        raise ValueError("DER مش sequence")
+    offset = start
+    _version, offset = _der_int(der, offset)
+    tag2, _s2, end2 = _der_tlv(der, offset)
+    if tag2 == 0x30:  # PKCS#8: version, AlgorithmIdentifier, OCTET STRING { RSAPrivateKey }
+        offset = end2
+        tag3, start3, end3 = _der_tlv(der, offset)
+        if tag3 != 0x04:
+            raise ValueError("PKCS#8 مفيهوش OCTET STRING")
+        return _rsa_private_der(der[start3:end3])
+    # PKCS#1: version, n, e, d, p, q, dp, dq, qinv
+    modulus, offset = _der_int(der, offset)
+    _exponent, offset = _der_int(der, offset)
+    private, offset = _der_int(der, offset)
+    return modulus, private
+
+
+def rsa_sign_sha256(pem, message):
+    """توقيع RS256 (PKCS#1 v1.5) بـpow() — نفس أسلوب التحقق الموجود، من غير pip."""
+    modulus, private = _rsa_private_der(_pem_der(pem))
+    size = (modulus.bit_length() + 7) // 8
+    digest = hashlib.sha256(message).digest()
+    padding = size - 3 - len(SHA256_DIGEST_INFO) - len(digest)
+    if padding < 8:
+        raise ValueError("مفتاح صغير أوي")
+    block = b"\x00\x01" + b"\xff" * padding + b"\x00" + SHA256_DIGEST_INFO + digest
+    return pow(int.from_bytes(block, "big"), private, modulus).to_bytes(size, "big")
+
+
+def service_jwt(key, scopes, lifetime=3600):
+    """JWT للـOAuth2 (jwt-bearer grant) موقّع بمفتاح الـservice account."""
+    now = int(time.time())
+    header = {"alg": "RS256", "typ": "JWT"}
+    if key.get("private_key_id"):
+        header["kid"] = key["private_key_id"]
+    claims = {
+        "iss": key["client_email"],
+        "scope": " ".join(scopes),
+        "aud": key.get("token_uri") or (OAUTH_BASE + "/token"),
+        "iat": now,
+        "exp": now + lifetime,
+    }
+    message = (_b64url_encode(json.dumps(header).encode("utf-8")) + "."
+               + _b64url_encode(json.dumps(claims).encode("utf-8")))
+    signature = rsa_sign_sha256(key["private_key"], message.encode("ascii"))
+    return message + "." + _b64url_encode(signature)
+
+
+def service_access_token(scopes=NOTIFY_SCOPES):
+    """توكن OAuth2 للـservice account مع كاش — (token, خطأ)."""
+    cache_key = " ".join(scopes)
+    now = time.time()
+    with _SA_LOCK:
+        cached = _SA_TOKEN.get(cache_key)
+        if cached and cached[1] > now:
+            return cached[0], None
+    key = fcm_key()
+    if not key:
+        return None, "مفيش fcm-service-account.json على السيرفر"
+    try:
+        assertion = service_jwt(key, scopes)
+    except Exception as error:  # noqa: BLE001
+        return None, "مفتاح service account مش مقروء: %s" % error
+    body = urllib.parse.urlencode({
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": assertion,
+    }).encode()
+    request = urllib.request.Request(
+        OAUTH_BASE.rstrip("/") + "/token", data=body,
+        headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "rafiq-server"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        detail = error.read()[:300].decode("utf-8", "replace")
+        return None, "جوجل رفضت توقيع المفتاح (%d): %s" % (error.code, detail)
+    except Exception as error:  # noqa: BLE001
+        return None, "مش قادر أوصل OAuth: %s" % error
+    token = payload.get("access_token")
+    if not token:
+        return None, "رد OAuth مفيهوش access_token"
+    try:
+        expires_in = int(payload.get("expires_in") or 3600)
+    except (TypeError, ValueError):
+        expires_in = 3600
+    with _SA_LOCK:
+        _SA_TOKEN[cache_key] = (token, now + max(60, expires_in - 120))
+    return token, None
+
+
+def admin_request(method, path, body=None, scopes=NOTIFY_SCOPES):
+    """طلب لـFirestore/FCM بصلاحية السيرفر (بتتجاوز القواعد). (status, json, خطأ)"""
+    token, error = service_access_token(scopes)
+    if error:
+        return 0, None, error
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {"Authorization": "Bearer " + token, "User-Agent": "rafiq-server"}
+    if data is not None:
+        headers["Content-Type"] = "application/json; charset=utf-8"
+    request = urllib.request.Request(path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            raw = response.read()
+            return response.status, (json.loads(raw) if raw else {}), None
+    except urllib.error.HTTPError as error:
+        raw = error.read()[:400]
+        try:
+            payload = json.loads(raw or b"{}")
+        except Exception:  # noqa: BLE001
+            payload = {"_raw": raw.decode("utf-8", "replace")}
+        return error.code, payload, None
+    except Exception as error:  # noqa: BLE001
+        return 0, None, str(error)
+
+
+def firestore_doc_path(path):
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return None
+    return "%s/v1/projects/%s/databases/%s/documents/%s" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""),
+        urllib.parse.quote(path, safe="/"))
+
+
+def admin_get(path):
+    """قراءة مستند بصلاحية السيرفر — (status, fields|None)."""
+    url = firestore_doc_path(path)
+    if not url:
+        return 0, None
+    status, payload, _error = admin_request("GET", url)
+    if status == 200 and isinstance(payload, dict):
+        return 200, payload.get("fields") or {}
+    return status, None
+
+
+def admin_delete(path):
+    url = firestore_doc_path(path)
+    if not url:
+        return 0
+    status, _payload, _error = admin_request("DELETE", url)
+    return status
+
+
+def admin_query_messages(since_ms, limit=50):
+    """رسايل جديدة بعد وقت معيّن (collection group) — بحقول مختارة بس.
+
+    بنستبعد attachmentPreviewBase64 من القراءة — ممكن يوصل ٧٠٠ كيلو للرسالة الواحدة.
+    """
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    url = "%s/v1/projects/%s/databases/%s/documents:runQuery" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    moment = datetime.fromtimestamp(since_ms / 1000.0, tz=timezone.utc)
+    stamp = moment.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    query = {
+        "from": [{"collectionId": "messages", "allDescendants": True}],
+        "where": {"fieldFilter": {
+            "field": {"fieldPath": "createdAt"},
+            "op": "GREATER_THAN",
+            "value": {"timestampValue": stamp},
+        }},
+        "orderBy": [{"field": {"fieldPath": "createdAt"}, "direction": "ASCENDING"}],
+        "limit": max(1, min(limit, 200)),
+        "select": {"fields": [
+            {"fieldPath": "cohortId"}, {"fieldPath": "senderUid"},
+            {"fieldPath": "senderName"}, {"fieldPath": "text"},
+            {"fieldPath": "attachmentType"}, {"fieldPath": "attachmentName"},
+            {"fieldPath": "createdAt"},
+        ]},
+    }
+    status, payload, error = admin_request("POST", url, {"structuredQuery": query})
+    if error:
+        return 0, []
+    if status != 200 or not isinstance(payload, list):
+        _LAST_FS_ERROR["text"] = json.dumps(payload or {}, ensure_ascii=False)[:600]
+        return status, []
+    documents = []
+    for item in payload:
+        document = (item or {}).get("document")
+        if isinstance(document, dict):
+            documents.append({"path": document.get("name", ""),
+                              "fields": document.get("fields") or {}})
+    return 200, documents
+
+
+def admin_query(collection, field, value, all_descendants=False, parent=None):
+    """(status, [{"path":..., "fields":{...}}]) — استعلام واحد على حقل واحد."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    base = "%s/v1/projects/%s/databases/%s/documents" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    if parent:
+        url = base + "/" + urllib.parse.quote(parent.strip("/"), safe="/") + ":runQuery"
+    else:
+        url = base + ":runQuery"
+    query = {
+        "from": [{"collectionId": collection, "allDescendants": bool(all_descendants)}],
+        "where": {"fieldFilter": {
+            "field": {"fieldPath": field},
+            "op": "EQUAL",
+            "value": {"stringValue": value},
+        }},
+    }
+    status, payload, _error = admin_request("POST", url, {"structuredQuery": query})
+    if status != 200 or not isinstance(payload, list):
+        # بنحتفظ بنص الخطأ: لو الفهرسة ناقصة، جوجل بتبعت رابط إنشاء الفهرس جوّاه
+        _LAST_FS_ERROR["text"] = json.dumps(payload or _error, ensure_ascii=False)[:600]
+        if "index" in _LAST_FS_ERROR["text"].lower():
+            _NOTIFY_STATS["last_index_hint"] = _LAST_FS_ERROR["text"]
+        return status, []
+    documents = []
+    for item in payload:
+        document = (item or {}).get("document")
+        if isinstance(document, dict):
+            documents.append({"path": document.get("name", ""), "fields": document.get("fields") or {}})
+    return status, documents
+
+
+def fs_string(fields, name):
+    value = (fields or {}).get(name) or {}
+    if isinstance(value, dict):
+        return value.get("stringValue") or ""
+    return ""
+
+
+def fs_array(fields, name):
+    value = ((fields or {}).get(name) or {}).get("arrayValue") or {}
+    return [item.get("stringValue") for item in (value.get("values") or [])
+            if isinstance(item, dict) and item.get("stringValue")]
+
+
+def fs_map(fields, name):
+    """mapValue (زي reactions: {emoji: عدد}) → dict أرقام."""
+    value = (fields.get(name) or {}).get("mapValue") or {}
+    result = {}
+    for key, item in (value.get("fields") or {}).items():
+        if "integerValue" in item:
+            result[key] = int_or_none(item["integerValue"]) or 0
+        elif "doubleValue" in item:
+            result[key] = int(item.get("doubleValue") or 0)
+    return result
+
+
+def server_path_from_url(url):
+    """رابط /f/batches/... (اللي التطبيق بيحفظه في attachmentUrl) → مسار داخلي."""
+    text = str(url or "").strip()
+    marker = "/f/"
+    index = text.find(marker)
+    if index < 0:
+        return None
+    raw = text[index + len(marker):].split("?")[0]
+    try:
+        raw = urllib.parse.unquote(raw)
+    except Exception:  # noqa: BLE001
+        return None
+    return safe_rel_path(raw)
+
+
+def short_doc_id(path):
+    """المعرّف الأخير في مسار مستند Firestore."""
+    return (path or "").rstrip("/").rsplit("/", 1)[-1]
+
+
+def admin_query_tokens(page_size=300, limit=3000):
+    """كل مستندات push_tokens مع تتبّع الصفحات — (status, [مستندات])."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    base = "%s/v1/projects/%s/databases/%s/documents/push_tokens" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    documents = []
+    token_page = ""
+    for _ in range(50):
+        url = "%s?pageSize=%d" % (base, page_size)
+        if token_page:
+            url += "&pageToken=" + urllib.parse.quote(token_page)
+        status, payload, _error = admin_request("GET", url)
+        if status != 200 or not isinstance(payload, dict):
+            return status, documents
+        for item in (payload.get("documents") or []):
+            documents.append({"path": item.get("name", ""), "fields": item.get("fields") or {}})
+        token_page = payload.get("nextPageToken") or ""
+        if not token_page or len(documents) >= limit:
+            break
+    return 200, documents
+
+
+def admin_list_docs(path, page_size=300, limit=5000):
+    """كل مستندات كوليكشن (أو كوليكشن فرعي) بترقيم صفحات — (status, [مستندات])."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return 0, []
+    base = "%s/v1/projects/%s/databases/%s/documents/%s" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""),
+        urllib.parse.quote(path.strip("/"), safe="/"))
+    documents = []
+    page = ""
+    for _ in range(60):
+        url = "%s?pageSize=%d" % (base, page_size)
+        if page:
+            url += "&pageToken=" + urllib.parse.quote(page)
+        status, payload, _error = admin_request("GET", url)
+        if status == 404:
+            return 200, documents
+        if status != 200 or not isinstance(payload, dict):
+            return status, documents
+        for item in (payload.get("documents") or []):
+            documents.append({"path": item.get("name", ""), "fields": item.get("fields") or {}})
+        page = payload.get("nextPageToken") or ""
+        if not page or len(documents) >= limit:
+            break
+    return 200, documents
+
+
+# ---------------- بيانات الدفعات على السيرفر (BATCH-API.md) ----------------
+BATCH_ROLES = ("CREATOR", "SUPERVISOR", "STUDENT")
+
+
+COHORT_ID_ALPHABET = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+
+
+def new_cohort_id():
+    """معرّف دفعة جديد بنفس شكل معرّفات فايربيز (٢٠ حرف/رقم)."""
+    return "".join(secrets.choice(COHORT_ID_ALPHABET) for _ in range(20))
+
+
+def batch_cohort_json(row):
+    """صف الدفعة → نفس أسماء حقول فايربيز اللي التطبيق بيعرفها."""
+    subjects = []
+    if row["subject_names"]:
+        try:
+            subjects = json.loads(row["subject_names"])
+        except (TypeError, ValueError):
+            subjects = []
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "educationalStage": row["stage"] or "",
+        "gradeYear": ("" if row["grade_year"] is None else str(row["grade_year"])),
+        "creatorUid": row["creator_uid"],
+        "visibility": row["visibility"] or "PRIVATE",
+        "approvalRequired": bool(row["approval_required"]),
+        "pinnedNotice": row["pinned_notice"] or "",
+        "subjectNames": subjects if isinstance(subjects, list) else [],
+        "uploadPermission": (row["upload_permission"] or "ADMIN_ONLY"),
+        "imageUrl": ("/f/%s" % row["image_path"]) if row["image_path"] else None,
+        "createdAt": row["created_at"],
+        "updatedAt": row["updated_at"],
+        "rev": row["rev"],
+    }
+
+
+def batch_search_json(conn, row, uid):
+    """ملخص دفعة لنتيجة بحث — غير العضو مايشوفش كود ولا عدد أعضاء ولا تعليق مثبّت."""
+    item = batch_cohort_json(row)
+    role = batch_role(conn, row, uid)
+    item["role"] = role if batch_can_view(role) else ""
+    if batch_can_view(role):
+        item["code"] = row["code"] or ""
+        item["studentsCount"] = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_members WHERE cohort_id = ?", (row["id"],)).fetchone()["n"]
+        creator = conn.execute(
+            "SELECT display_name FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+            (row["id"], row["creator_uid"] or "")).fetchone()
+        item["creatorName"] = (creator["display_name"] if creator is not None else "") or ""
+    else:
+        item.pop("pinnedNotice", None)
+    return item
+
+
+def batch_member_row(conn, cohort_id, uid):
+    return conn.execute(
+        "SELECT * FROM cohort_members WHERE cohort_id = ? AND uid = ?", (cohort_id, uid)).fetchone()
+
+
+def batch_role(conn, cohort_row, uid):
+    """CREATOR | SUPERVISOR | STUDENT | "" (مش عضو)."""
+    if not cohort_row or not uid:
+        return ""
+    if cohort_row["creator_uid"] == uid:
+        return "CREATOR"
+    member = batch_member_row(conn, cohort_row["id"], uid)
+    if member is None:
+        return ""
+    return "SUPERVISOR" if (member["role"] or "").upper() == "SUPERVISOR" else "STUDENT"
+
+
+UPLOAD_PERMISSIONS = ("ADMIN_ONLY", "ALL")
+
+
+def batch_upload_permission(row):
+    """صلاحية رفع الملفات في الدفعة: ADMIN_ONLY (المشرف بس) أو ANY_MEMBER."""
+    value = (row["upload_permission"] or "ADMIN_ONLY").upper() if row is not None else "ADMIN_ONLY"
+    return value if value in UPLOAD_PERMISSIONS else "ADMIN_ONLY"
+
+
+def batch_can_post_files(conn, row, role, uid):
+    """يقدر يبعت ملف/صورة/تسجيل؟ (مش محظور، والصلاحية تسمح)."""
+    if batch_is_banned(conn, uid) or cohort_is_banned(conn, row["id"], uid):
+        return False
+    if role in ("CREATOR", "SUPERVISOR"):
+        return True
+    return batch_upload_permission(row) == "ALL"
+
+
+def cohort_is_banned(conn, cohort_id, uid):
+    """محظور من الدفعة دي تحديدًا؟ (الحظر على مستوى الدفعة مش الحساب)."""
+    if not uid:
+        return False
+    return conn.execute(
+        "SELECT 1 FROM cohort_bans WHERE cohort_id = ? AND uid = ?",
+        (cohort_id, uid)).fetchone() is not None
+
+
+def batch_is_banned(conn, uid):
+    if not uid:
+        return False
+    row = conn.execute("SELECT until FROM bans WHERE uid = ?", (uid,)).fetchone()
+    if row is None:
+        return False
+    return not (row["until"] and row["until"] < int(time.time()))
+
+
+def batch_bump_rev(conn, cohort_id):
+    """كل تعديل على الدفعة أو عضويتها بيزوّد rev — أساس قفل التزامن."""
+    conn.execute("UPDATE cohorts SET rev = rev + 1, updated_at = ? WHERE id = ?",
+                 (int(time.time() * 1000), cohort_id))
+
+
+def batch_event_add(conn, cohort_id, kind, payload=None, actor=None):
+    """حدث للـlong-poll: أي تغيير في الدفعة بيتسجل هنا عشان الشاشات المفتوحة تعرف فورًا."""
+    row = conn.execute("SELECT rev FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+    rev = int(row["rev"]) if row else 0
+    cursor = conn.execute(
+        "INSERT INTO batch_events (cohort_id, kind, payload, actor, rev, created_at)"
+        " VALUES (?,?,?,?,?,?)",
+        (cohort_id, kind, json.dumps(payload or {}, ensure_ascii=False), actor or "", rev,
+         int(time.time() * 1000)))
+    return cursor.lastrowid
+
+
+def op_log_get(conn, op_id):
+    """نتيجة عملية اتسجلت قبل كده بنفس client_op_id (منع التكرار)."""
+    if not op_id:
+        return None
+    row = conn.execute("SELECT result FROM op_log WHERE op_id = ?", (op_id,)).fetchone()
+    if row is None:
+        return None
+    try:
+        return json.loads(row["result"])
+    except (TypeError, ValueError):
+        return None
+
+
+def op_log_put(conn, op_id, cohort_id, uid, action, result):
+    if not op_id:
+        return
+    conn.execute(
+        "INSERT OR REPLACE INTO op_log (op_id, cohort_id, uid, action, result, created_at)"
+        " VALUES (?,?,?,?,?,?)",
+        (op_id, cohort_id, uid, action, json.dumps(result, ensure_ascii=False), int(time.time())))
+
+
+def batch_client_op(data):
+    """client_op_id اختياري من الـbody — طوله محدود."""
+    value = data.get("client_op_id") if isinstance(data, dict) else None
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    return value[:64] if value else ""
+
+
+def batch_rev_conflict(conn, cohort_id, data):
+    """True لو العميل شايف نسخة قديمة (rev)."""
+    wanted = data.get("rev") if isinstance(data, dict) else None
+    if wanted in (None, ""):
+        return False
+    try:
+        wanted = int(wanted)
+    except (TypeError, ValueError):
+        return True
+    row = conn.execute("SELECT rev FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+    return row is None or int(row["rev"]) != wanted
+
+
+def batch_member_json(row, cohort_id):
+    return {
+        "uid": row["uid"],
+        "userId": row["uid"],
+        "cohortId": cohort_id,
+        "displayName": row["display_name"] or "",
+        "gradeYear": row["grade_year"] or 0,
+        "role": "SUPERVISOR" if (row["role"] or "").upper() == "SUPERVISOR" else "STUDENT",
+        "joinedAt": row["joined_at"],
+    }
+
+
+def batch_can_view(role):
+    return role in ("CREATOR", "SUPERVISOR", "STUDENT")
+
+
+# ---------------- شات الدفعة: عضوية محلية بدل Firestore ----------------
+COHORT_TEXT_MAX = 5000                 # أقصى طول لرسالة الدفعة (نفس حد التطبيق)
+CHAT_KIND_BY_TYPE = {"NONE": "text", "IMAGE": "image", "AUDIO": "voice",
+                     "FILE": "file", "LINK": "file"}
+CHAT_TYPE_BY_KIND = {"text": "NONE", "image": "IMAGE", "voice": "AUDIO", "file": "FILE"}
+
+
+def pick_field(data, *names):
+    """أول قيمة موجودة من الأسماء دي (بيaccept snake_case وcamelCase)."""
+    for name in names:
+        if isinstance(data, dict) and data.get(name) not in (None, ""):
+            return data[name]
+    return None
+
+
+def local_batch_access(uid, cohort_id):
+    """(الدور) لو الدفعة معروفة محليًا وفيه دور — وإلا ("",) يعني «مش عارف، اسأل Firestore».
+
+    ليه؟ لأن الداتابيز المحلية ممكن تكون ناقصة (الاستيراد لسه ما اشتغلش)، وساعتها
+    عضو حقيقي في فايربيز مالوش صف محلي — مانرفضهوش، نسيب فايربيز تقرر.
+    """
+    if not uid or not cohort_id:
+        return False, ""
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        if row is None:
+            return False, ""
+        role = batch_role(conn, row, uid)
+        if not batch_can_view(role):
+            return False, ""
+        return True, role
+
+
+def parse_fs_ts(text):
+    """"2026-12-23T08:00:00.123Z" → ثواني Unix (٠ لو مش معروف)."""
+    text = str(text or "").strip()
+    if len(text) < 19:
+        return 0
+    try:
+        moment = datetime.strptime(text[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return 0
+    return int(moment.timestamp())
+
+
+def accounts_existing(uids):
+    """(set من الـuid الموجودين فعلًا في Firebase Auth، خطأ) — دفعات ١٠٠."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    if not project:
+        return None, "مشروع Firebase مش معروف"
+    url = "%s/v1/projects/%s/accounts:lookup" % (IDENTITY_BASE.rstrip("/"), project)
+    found = set()
+    for start in range(0, len(uids), 100):
+        chunk = uids[start:start + 100]
+        status, payload, error = admin_request(
+            "POST", url, {"localId": chunk}, scopes=(SCOPE_IDENTITY,))
+        if error:
+            return None, error
+        if status != 200:
+            return None, "accounts:lookup رد %s" % status
+        for user in ((payload or {}).get("users") or []):
+            local = user.get("localId")
+            if local:
+                found.add(local)
+    return found, None
+
+
+def list_auth_accounts(limit=5000):
+    """كل حسابات Firebase Auth — (قايمة, خطأ). مابيرجّعش أي هاش ولا كلمة سر."""
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    if not project:
+        return None, "مشروع Firebase مش معروف"
+    base = "%s/v1/projects/%s/accounts:batchGet" % (IDENTITY_BASE.rstrip("/"), project)
+    accounts = []
+    token_page = ""
+    for _ in range(60):
+        url = base + "?maxResults=1000"
+        if token_page:
+            url += "&pageToken=" + urllib.parse.quote(token_page)
+        status, payload, error = admin_request("GET", url, scopes=(SCOPE_IDENTITY,))
+        if error:
+            return None, error
+        if status != 200 or not isinstance(payload, dict):
+            return None, "accounts:batchGet رد %s: %s" % (
+                status, json.dumps(payload, ensure_ascii=False)[:200])
+        for user in (payload.get("users") or []):
+            providers = sorted({(item.get("providerId") or "") for item in (user.get("providerUserInfo") or [])
+                                if isinstance(item, dict)} - {""})
+            accounts.append({
+                "uid": user.get("localId") or "",
+                "email": user.get("email") or "",
+                "created_at": int(user.get("createdAt") or 0),
+                "last_login_at": int(user.get("lastLoginAt") or 0),
+                "providers": providers,
+                "disabled": bool(user.get("disabled")),
+            })
+        token_page = payload.get("nextPageToken") or ""
+        if not token_page or len(accounts) >= limit:
+            break
+    return accounts, None
+
+
+def account_domain(email):
+    return (email or "").rsplit("@", 1)[-1].strip().lower() if "@" in (email or "") else ""
+
+
+# ---------------- إشعارات شات الدفعة (رسالة/ملف جديد) ----------------
+def cohort_member_uids(cohort):
+    """(uids, خطأ) — كل أعضاء الدفعة (مع كاش)."""
+    cache_key = "mem|" + cohort
+    cached = member_cache_get(cache_key)
+    if cached is not None:
+        return cached, None
+    # الدفعة معروفة محليًا → الأعضاء من الداتابيز المحلية (Firestore بره المسار)
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT creator_uid FROM cohorts WHERE id = ?", (cohort,)).fetchone()
+        if row is not None:
+            uids = [item["uid"] for item in conn.execute(
+                "SELECT uid FROM cohort_members WHERE cohort_id = ? ORDER BY joined_at",
+                (cohort,))]
+            creator = row["creator_uid"] or ""
+            if creator and creator not in uids:
+                uids.insert(0, creator)
+            member_cache_put(cache_key, uids,
+                             int(current_config().get("membership_cache_seconds") or 60))
+            return uids, None
+    status, documents = admin_query("members", "cohortId", cohort, parent="cohorts/%s" % cohort)
+    if status not in (200, 404):
+        return [], "قراءة الأعضاء فشلت (%s)" % status
+    uids = []
+    for document in documents:
+        uid = fs_string(document["fields"], "userId") or short_doc_id(document["path"])
+        if uid and uid not in uids:
+            uids.append(uid)
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    member_cache_put(cache_key, uids, ttl)
+    return uids, None
+
+
+def group_member_uids(group):
+    """أعضاء مجموعة (groups/<id>.memberUids) مع كاش."""
+    cache_key = "gmem|" + group
+    cached = member_cache_get(cache_key)
+    if cached is not None:
+        return cached, None
+    status, fields = admin_get("groups/%s" % group)
+    if status != 200 or fields is None:
+        return [], "المجموعة مش موجودة (%s)" % status
+    uids = fs_array(fields, "memberUids")
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    member_cache_put(cache_key, uids, ttl)
+    return uids, None
+
+
+def message_parts(path):
+    """cohorts/<id>/messages/<mid> أو groups/<id>/messages/<mid> → (النوع, المعرّف, messageId)."""
+    bits = [part for part in short_fs_path(path).split("/") if part]
+    if len(bits) >= 4 and bits[-2] == "messages" and bits[-4] in ("cohorts", "groups"):
+        return bits[-4], bits[-3], bits[-1]
+    return "", "", ""
+
+
+def message_preview(fields):
+    """نص قصير للإشعار + نوع المحتوى."""
+    kind = fs_string(fields, "attachmentType").upper() or "NONE"
+    text = clean_text(fs_string(fields, "text"), 140)
+    name = clean_text(fs_string(fields, "attachmentName"), 60)
+    if kind == "IMAGE":
+        return ("📷 صورة" + ((": " + text) if text else "")), "image"
+    if kind == "AUDIO":
+        return "🎤 رسالة صوتية", "voice"
+    if kind == "FILE":
+        return ("📎 ملف" + (": " + name if name else "")), "file"
+    if kind == "LINK":
+        return ("🔗 رابط" + (": " + text if text else "")), "link"
+    return (text or "رسالة جديدة"), "text"
+
+
+def seen_once(key, stamp):
+    """بنسجّل الرسالة كـ«اتبعتت» — بيرجّع True أول مرة بس (منع التكرار)."""
+    conn = db()
+    cursor = conn.execute("INSERT OR IGNORE INTO notify_seen (path, ts) VALUES (?, ?)", (key, stamp))
+    return bool(cursor.rowcount)
+
+
+def meta_get(key, default=""):
+    row = db().execute("SELECT value FROM notify_meta WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row is not None else default
+
+
+def meta_put(key, value):
+    db().execute("INSERT INTO notify_meta (key, value) VALUES (?, ?)"
+                 " ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, str(value)))
+
+
+def notify_chat_message(kind, owner, message_id, fields, sender=None, budget=50):
+    """إشعار أعضاء الدفعة/المجموعة برسالة جديدة (من غير المرسل)."""
+    sender_uid = clean_text(fs_string(fields, "senderUid"), 128)
+    sender_name = clean_text(fs_string(fields, "senderName"), 60) or "عضو"
+    if sender and sender_uid and sender != sender_uid:
+        return {"skipped": "sender mismatch"}
+    if kind == "cohorts":
+        uids, error = cohort_member_uids(owner)
+        _title, cohort_title = cohort_supervisors(owner)
+    else:
+        uids, error = group_member_uids(owner)
+        status, fields_group = admin_get("groups/%s" % owner)
+        cohort_title = clean_text(fs_string(fields_group or {}, "name"), 60) or "المجموعة"
+    if error:
+        return {"skipped": error}
+    recipients = [uid for uid in uids if uid and uid != sender_uid][:max(1, budget)]
+    if not recipients:
+        return {"skipped": "مفيش مستلمين"}
+    body, content_kind = message_preview(fields)
+    data = {
+        "type": "chat_message",
+        "route": "dofaati",
+        "batchId": owner,
+        "messageId": message_id,
+        "kind": content_kind,
+        "senderUid": sender_uid,
+        "senderName": sender_name,
+        "group": "1" if kind == "groups" else "0",
+    }
+    return notify_uids(recipients, "%s · %s" % (sender_name, cohort_title), body, data,
+                       sender="watch", event="chat_message")
+
+
+def watch_messages_once(budget=50):
+    """دورة واحدة: رسايل جديدة في شات الدفعات والمجموعات → إشعار للباقي."""
+    config = current_config()
+    if not config.get("notify_messages", True):
+        return {"ok": True, "skipped": "notify_messages مقفول"}
+    since = meta_get("messages_since", "")
+    if not since:
+        # أول تشغيل: من دلوقتي — مفيش إشعارات عن تاريخ قديم
+        stamp = int(time.time() * 1000) - 5000
+        meta_put("messages_since", stamp)
+        return {"ok": True, "first_run": True, "sent": 0}
+    try:
+        since_ms = int(since)
+    except (TypeError, ValueError):
+        since_ms = int(time.time() * 1000) - 5000
+        meta_put("messages_since", since_ms)
+    # تداخل ثانية واحدة: رسالتين في نفس المللي ثانية مايضيعش واحدة،
+    # والتكرار مأمون لأن notify_seen بيمنع الإرسال المكرر
+    status, documents = admin_query_messages(max(0, since_ms - 1000))
+    if status != 200:
+        _NOTIFY_STATS["last_error"] = "قراءة الرسايل فشلت (%s)" % status
+        return {"ok": False, "error": _NOTIFY_STATS["last_error"]}
+    total = {"ok": True, "messages": 0, "sent": 0, "failed": 0, "removed": 0, "skipped": 0}
+    newest = since_ms
+    for document in documents:
+        kind, owner, message_id = message_parts(document["path"])
+        stamp = parse_fs_ts((document["fields"].get("createdAt") or {}).get("timestampValue"))
+        stamp = stamp * 1000 if stamp and stamp < 10 ** 11 else stamp
+        if stamp and stamp > newest:
+            newest = stamp
+        if not kind or not owner or not message_id:
+            continue
+        if not seen_once("%s/%s/messages/%s" % (kind, owner, message_id), int(time.time() * 1000)):
+            continue
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        result = notify_chat_message(kind, owner, message_id, document["fields"], budget=budget)
+        total["messages"] += 1
+        if "skipped" in result:
+            total["skipped"] += 1
+            continue
+        total["sent"] += result.get("sent", 0)
+        total["failed"] += result.get("failed", 0)
+        total["removed"] += result.get("removed", 0)
+        budget -= 1
+    if newest > since_ms:
+        meta_put("messages_since", newest)
+    if total["sent"] or total["messages"]:
+        LOG.info("إشعارات رسايل: %s", total)
+    return total
+
+
+# ---------------- مسح شامل: Firestore + ملفات + قاعدة الشات ----------------
+FS_TOP_COLLECTIONS = (
+    "users", "cohorts", "groups", "chats", "batch_index", "cohort_codes",
+    "group_invites", "bans", "admins", "reports", "publicChat", "push_tokens",
+)
+# كوليكشنز فرعية معروفة من الكود والقواعد (ولو فيه غيرها، listCollectionIds بيلاقيه)
+FS_KNOWN_SUBS = ("members", "requests", "messages", "tasks", "notes", "exam_attempts",
+                 "english", "computer", "subjects", "diagnostics")
+
+
+def fs_doc_url(relative, suffix=""):
+    config = current_config()
+    project = str(config.get("firebase_project_id") or "").strip()
+    database = str(config.get("firestore_database_id") or "").strip()
+    if not project:
+        return None
+    return "%s/v1/projects/%s/databases/%s/documents/%s%s" % (
+        FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""),
+        urllib.parse.quote(relative.strip("/"), safe="/"), suffix)
+
+
+def fs_list_ids(collection_path, limit=20000):
+    """[مسارات نسبية للمستندات داخل كوليكشن] — صفحة صفحة."""
+    url = fs_doc_url(collection_path)
+    if not url:
+        return []
+    found = []
+    token_page = ""
+    for _ in range(200):
+        page_url = url + "?pageSize=300"
+        if token_page:
+            page_url += "&pageToken=" + urllib.parse.quote(token_page)
+        status, payload, _error = admin_request("GET", page_url)
+        if status == 404:      # كوليكشن فاضي
+            return found
+        if status != 200 or not isinstance(payload, dict):
+            return found
+        for document in (payload.get("documents") or []):
+            name = document.get("name") or ""
+            if "/documents/" in name:
+                found.append(name.split("/documents/", 1)[1])
+        token_page = payload.get("nextPageToken") or ""
+        if not token_page or len(found) >= limit:
+            break
+    return found
+
+
+def fs_list_subcollections(document_path):
+    """أسماء الكوليكشنز الفرعية جوه مستند (أو على المستوى الأعلى لو __root__)."""
+    if document_path == "__root__":
+        config = current_config()
+        project = str(config.get("firebase_project_id") or "").strip()
+        database = str(config.get("firestore_database_id") or "").strip()
+        if not project:
+            return []
+        url = "%s/v1/projects/%s/databases/%s/documents:listCollectionIds" % (
+            FIRESTORE_BASE.rstrip("/"), project, urllib.parse.quote(database, safe=""))
+    else:
+        url = fs_doc_url(document_path, ":listCollectionIds")
+    if not url:
+        return []
+    status, payload, _error = admin_request("POST", url, {})
+    if status != 200 or not isinstance(payload, dict):
+        return []
+    return [str(item) for item in (payload.get("collectionIds") or []) if isinstance(item, str)]
+
+
+def fs_delete_doc(document_path):
+    url = fs_doc_url(document_path)
+    if not url:
+        return False
+    status, _payload, _error = admin_request("DELETE", url)
+    return status in (200, 204, 404)
+
+
+def wipe_firestore(dry_run=False, workers=8):
+    """مسح كل كوليكشنز التطبيق (مع الفرعية) — dry_run بيعد بس."""
+    report = {"ok": True, "dry_run": bool(dry_run), "collections": {}, "documents": 0,
+              "subcollections": 0, "deleted": 0, "failed": 0, "leftovers": [],
+              "extra_top": [], "extra_subs": []}
+    plan = []
+    top = list(FS_TOP_COLLECTIONS)
+    root_ids = fs_list_subcollections("__root__")
+    for name in root_ids:
+        if name not in top:
+            top.append(name)
+            report["extra_top"].append(name)
+    for collection in top:
+        documents = fs_list_ids(collection)
+        report["collections"][collection] = len(documents)
+        report["documents"] += len(documents)
+        for document in documents:
+            for sub in fs_list_subcollections(document):
+                if sub not in FS_KNOWN_SUBS:
+                    report["extra_subs"].append("%s/%s" % (document, sub))
+                sub_docs = fs_list_ids("%s/%s" % (document, sub))
+                report["subcollections"] += 1
+                report["documents"] += len(sub_docs)
+                plan.extend(sub_docs)
+            plan.append(document)
+    if dry_run:
+        report["would_delete"] = len(plan)
+        report["sample"] = plan[:10]
+        return report
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, 16))) as pool:
+        for ok in pool.map(fs_delete_doc, plan):
+            if ok:
+                report["deleted"] += 1
+            else:
+                report["failed"] += 1
+    for collection in top:
+        for leftover in fs_list_ids(collection)[:5]:
+            report["leftovers"].append(leftover)
+    LOG.warning("مسح Firestore: %d اتمسح، %d فشل، %d فاضل",
+                report["deleted"], report["failed"], len(report["leftovers"]))
+    return report
+
+
+def files_inventory():
+    """(عدد الملفات, البايتات, المجلدات الأعلى) تحت data/ ما عدا قاعدة الشات."""
+    root = os.path.realpath(DATA_DIR)
+    count = 0
+    total = 0
+    folders = set()
+    for current, _dirs, files in os.walk(root):
+        for name in files:
+            if name in RESERVED_FILES:
+                continue
+            path = os.path.join(current, name)
+            try:
+                total += os.path.getsize(path)
+            except OSError:
+                continue
+            count += 1
+            relative = os.path.relpath(current, root).replace(os.sep, "/")
+            folders.add(relative.split("/")[0] if relative != "." else "")
+    return count, total, sorted(item for item in folders if item)
+
+
+def wipe_files(dry_run=False):
+    """مسح كل الملفات المرفوعة تحت data/ — قاعدة الشات مستثناة."""
+    root = os.path.realpath(DATA_DIR)
+    count, total, folders = files_inventory()
+    report = {"ok": True, "dry_run": bool(dry_run), "files": count, "bytes": total,
+              "folders": folders, "removed_files": 0}
+    if dry_run:
+        return report
+    removed = 0
+    for entry in os.listdir(root):
+        path = os.path.join(root, entry)
+        if entry in RESERVED_FILES:
+            continue
+        if os.path.isdir(path):
+            for current, _dirs, files in os.walk(path):
+                removed += sum(1 for name in files if name not in RESERVED_FILES)
+            shutil.rmtree(path, ignore_errors=True)
+        elif os.path.isfile(path):
+            try:
+                os.remove(path)
+                removed += 1
+            except OSError:
+                pass
+    report["removed_files"] = removed
+    LOG.warning("مسح ملفات: %d ملف (%d بايت)", removed, total)
+    return report
+
+
+CHAT_TABLES = ("messages", "attachments", "reactions", "reads", "calls", "call_signals",
+               "link_codes", "telegram_links", "schedules", "study_subjects", "study_tasks",
+               "study_exams", "study_sessions", "notify_state", "notify_log")
+
+
+def wipe_chatdb(dry_run=False):
+    """تفريغ قاعدة الشات (الجداول تفضل، البيانات تمسح)."""
+    conn = db()
+    counts = {}
+    for table in CHAT_TABLES:
+        try:
+            counts[table] = conn.execute("SELECT COUNT(*) FROM %s" % table).fetchone()[0]
+        except sqlite3.Error:
+            counts[table] = 0
+    report = {"ok": True, "dry_run": bool(dry_run), "rows": counts,
+              "total_rows": sum(counts.values()), "removed": 0}
+    if dry_run:
+        return report
+    removed = 0
+    for table in CHAT_TABLES:
+        try:
+            removed += conn.execute("DELETE FROM %s" % table).rowcount or 0
+        except sqlite3.Error as error:
+            LOG.warning("تفريغ %s فشل: %s", table, error)
+    try:
+        conn.execute("VACUUM")
+    except sqlite3.Error:
+        pass
+    report["removed"] = removed
+    LOG.warning("تفريغ قاعدة الشات: %d صف", removed)
+    return report
+
+
+def prune_push_tokens(days=None, dry_run=False):
+    """تنضيف توكنات الأجهزة: حساب محذوف أو توكن أقدم من المدة → حذف.
+
+    الحساب المحذوف بنعرفه من Firebase Auth نفسه (accounts:lookup) — أدق من
+    إننا نبص على مستند users/{uid}، لأن المستند ده مش مضمون إنه موجود لحساب شغال.
+    """
+    if days is None:
+        try:
+            days = int(current_config().get("notify_prune_days") or 7)
+        except (TypeError, ValueError):
+            days = 7
+    days = max(1, min(days, 3650))
+    cutoff = int(time.time()) - days * 86400
+    status, documents = admin_query_tokens()
+    if status != 200:
+        return {"ok": False, "error": "قراءة التوكنات فشلت (%s)" % status}
+    devices = []
+    for document in documents:
+        fields = document["fields"]
+        devices.append({
+            "path": short_fs_path(document["path"]),
+            "uid": fs_string(fields, "uid"),
+            "updated": parse_fs_ts((fields.get("updatedAt") or {}).get("timestampValue")),
+        })
+    uids = sorted({item["uid"] for item in devices if item["uid"]})
+    existing, error = accounts_existing(uids) if uids else (set(), None)
+    if error:
+        return {"ok": False, "error": "التحقق من الحسابات فشل: %s" % error}
+    report = {"ok": True, "dry_run": bool(dry_run), "days": days, "total": len(devices),
+              "unique_uids": len(uids), "kept": 0, "deleted_dead_account": 0,
+              "deleted_stale": 0, "deleted_no_uid": 0, "failed": 0}
+    for item in devices:
+        uid = item["uid"]
+        reason = ""
+        if not uid:
+            reason = "deleted_no_uid"
+        elif existing is not None and uid not in existing:
+            reason = "deleted_dead_account"
+        elif item["updated"] and item["updated"] < cutoff:
+            reason = "deleted_stale"
+        if not reason:
+            report["kept"] += 1
+            continue
+        if dry_run:
+            report[reason] += 1
+            continue
+        if admin_delete(item["path"]) in (200, 204, 404):
+            report[reason] += 1
+        else:
+            report["failed"] += 1
+    if report["deleted_dead_account"] or report["deleted_stale"] or report["deleted_no_uid"]:
+        LOG.info("تنضيف توكنات: %s", report)
+    return report
+
+
+def local_push_tokens(uid):
+    """توكنات الأجهزة من الداتابيز المحلية (التطبيق بيسجلها على /notify/token)."""
+    if not uid:
+        return []
+    with _DB_LOCK:
+        conn = db()
+        return [row["token"] for row in conn.execute(
+            "SELECT token FROM push_tokens WHERE uid = ? ORDER BY updated_at DESC LIMIT 20", (uid,))]
+
+
+def notify_token_register(uid, token, platform="android"):
+    """تسجيل جهاز محليًا — مفيش Firestore في المسار."""
+    now = int(time.time())
+    with _DB_LOCK:
+        conn = db()
+        conn.execute(
+            "INSERT INTO push_tokens (token, uid, platform, updated_at) VALUES (?,?,?,?)"
+            " ON CONFLICT(token) DO UPDATE SET uid = excluded.uid,"
+            " platform = excluded.platform, updated_at = excluded.updated_at",
+            (token, uid, platform, now))
+    LOG.info("تسجيل جهاز: uid=%s platform=%s", uid, platform)
+    return {"ok": True, "uid": uid, "platform": platform, "registered": True}
+
+
+def notify_token_forget(token):
+    with _DB_LOCK:
+        conn = db()
+        cur = conn.execute("DELETE FROM push_tokens WHERE token = ?", (token,))
+    return {"ok": True, "removed": cur.rowcount > 0}
+
+
+def push_tokens_for(uid):
+    """(توكنات الأجهزة، خطأ) — المحلي الأول، وبعدين Firestore لو مفيش حاجة محلية."""
+    tokens = local_push_tokens(uid)
+    if tokens:
+        return tokens, None
+    status, documents = admin_query("push_tokens", "uid", uid)
+    if status != 200:
+        # Firestore مش متاح: مفيش توكن محلي، بس ده مش خطأ في السيرفر
+        return [], "قراءة التوكنات فشلت (%s)" % status
+    tokens = []
+    for document in documents:
+        token = fs_string(document["fields"], "token") or short_doc_id(document["path"])
+        if token and token not in tokens:
+            tokens.append(token)
+    return tokens, None
+
+
+def fcm_send(token, title, body, data, channel=None, collapse_key=None, ttl=None, visible=True):
+    """إرسال إشعار لجهاز واحد. (ok, error_code, خطأ)
+
+    visible=False → رسالة بيانات بس (من غير notification): التطبيق بيستقبلها
+    في onMessageReceived ومابيظهرش أي حاجة في شريط الإشعارات. بتستخدم في
+    إلغاء رنين مكالمة، مش في إشعار المستخدم.
+    """
+    config = current_config()
+    project = str((fcm_key() or {}).get("project_id") or config.get("firebase_project_id") or "").strip()
+    if not project:
+        return False, "NO_PROJECT", "مشروع Firebase مش معروف"
+    android = {"priority": "HIGH"}
+    if visible:
+        android["notification"] = {"channel_id": channel or "mutaalim_push_v1"}
+    if collapse_key:
+        android["collapse_key"] = str(collapse_key)[:64]
+    if ttl:
+        android["ttl"] = str(ttl)
+    message = {
+        "message": {
+            "token": token,
+            "data": {str(k): str(v) for k, v in (data or {}).items()},
+            "android": android,
+        }
+    }
+    if visible:
+        message["message"]["notification"] = {"title": title, "body": body}
+    url = "%s/v1/projects/%s/messages:send" % (FCM_BASE.rstrip("/"), project)
+    status, payload, error = admin_request("POST", url, message, scopes=(SCOPE_MESSAGING,))
+    if error:
+        return False, "NETWORK", error
+    if status == 200:
+        # اسم الرسالة اللي جوجل رجّعته = دليل القبول (بيتسجل في الرد للتشخيص)
+        return True, "", str((payload or {}).get("name") or "")
+    details = payload if isinstance(payload, dict) else {}
+    error_info = (((details.get("error") or {}).get("details") or [{}])[0] or {}).get("errorCode") or ""
+    if not error_info:
+        error_info = str((details.get("error") or {}).get("status") or "")
+    return False, error_info or "HTTP_%d" % status, json.dumps(details, ensure_ascii=False)[:200]
+
+
+def user_display_name(uid):
+    """اسم صاحب الحساب من users/<uid> — بكاش ٥ دقايق. بيرجّع "" لو مش موجود."""
+    if not uid:
+        return ""
+    key = "name|" + uid
+    cached = member_cache_get(key)
+    if cached is not None:
+        return cached
+    name = ""
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute(
+            "SELECT display_name FROM cohort_members WHERE uid = ? AND display_name <> ''"
+            " ORDER BY joined_at DESC LIMIT 1", (uid,)).fetchone()
+        if row is not None:
+            name = clean_text(row["display_name"], 60)
+    if name:
+        member_cache_put(key, name, 300)
+        return name
+    status, fields = admin_get("users/%s" % uid)
+    if status == 200 and isinstance(fields, dict):
+        for field in ("displayName", "name", "studentName"):
+            name = fs_string(fields, field)
+            if name:
+                break
+    name = clean_text(name, 60)
+    member_cache_put(key, name, 300)
+    return name
+
+
+LIVEKIT_KEYS_FILE = os.environ.get("RAFIQ_LIVEKIT_KEYS") or os.path.join(BASE_DIR, "livekit-keys")
+
+
+def livekit_settings():
+    """(api_key, api_secret, public_url) — من config.json أو من livekit-keys اللي المثبّت بيكتبه."""
+    config = current_config()
+    values = {
+        "API_KEY": str(config.get("livekit_api_key") or "").strip(),
+        "API_SECRET": str(config.get("livekit_api_secret") or "").strip(),
+        "PUBLIC_IP": str(config.get("livekit_public_ip") or "").strip(),
+        "PORT": str(config.get("livekit_port") or "7880").strip(),
+    }
+    if os.path.isfile(LIVEKIT_KEYS_FILE):
+        try:
+            with open(LIVEKIT_KEYS_FILE, encoding="utf-8") as handle:
+                for line in handle:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    name, value = line.split("=", 1)
+                    name = name.strip().upper()
+                    if name in values and not values[name]:
+                        values[name] = value.strip().strip('"').strip("'")
+        except OSError:
+            pass
+    url = str(config.get("livekit_public_url") or "").strip()
+    if not url and values["PUBLIC_IP"]:
+        url = "ws://%s:%s" % (values["PUBLIC_IP"], values["PORT"] or "7880")
+    return values["API_KEY"], values["API_SECRET"], url
+
+
+def b64url_json(payload):
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def livekit_token(api_key, api_secret, identity, name, room, ttl=7200):
+    """توكن دخول LiveKit (JWT HS256) — الغرفة والهوية والصلاحيات جواه."""
+    now = int(time.time())
+    header = {"alg": "HS256", "typ": "JWT"}
+    claims = {
+        "exp": now + int(ttl), "nbf": now - 5, "iss": api_key, "sub": identity,
+        "name": name or identity,
+        "video": {"room": room, "roomJoin": True, "canPublish": True,
+                  "canSubscribe": True, "canPublishData": True},
+    }
+    signing = b64url_json(header) + "." + b64url_json(claims)
+    signature = hmac.new(api_secret.encode("utf-8"), signing.encode("ascii"),
+                         hashlib.sha256).digest()
+    return signing + "." + base64.urlsafe_b64encode(signature).decode("ascii").rstrip("=")
+
+
+def notify_call_ring(callee, caller, call_id, room):
+    """إشعار مكالمة جاية — عشان التليفون يرن والتطبيق مش مفتوح.
+
+    رسالة إشعار عادية (مش بيانات بس) عشان النظام يعرضها حتى لو التطبيق مقفول،
+    وttl قصير عشان مكالمة فاتت ما توصلش متأخرة بعد دقايق.
+    """
+    config = current_config()
+    if not config.get("notify_enabled", True) or not config.get("notify_calls", True):
+        return {"ok": False, "skipped": "notify_calls مقفول", "sent": 0}
+    caller_name = user_display_name(caller) or "طالب"
+    data = {
+        "type": "call_ring", "route": "dofaati", "callId": str(call_id),
+        "batchId": room, "room": room, "fromUid": caller,
+        "fromName": caller_name, "kind": "audio", "group": "0",
+    }
+    return notify_uids([callee], "مكالمة من %s" % caller_name,
+                       "مكالمة صوتية جاية — افتح التطبيق للرد", data,
+                       sender="call", event="call_ring",
+                       channel=str(config.get("call_notify_channel") or "mutaalim_push_v1"),
+                       collapse_key="call_%s" % call_id, ttl="60s")
+
+
+def notify_room_ring(uid, host, call_id, room, count):
+    """إشعار مكالمة جماعية — نفس نوع call_ring ومعاه groupCall=1."""
+    config = current_config()
+    if not config.get("notify_enabled", True) or not config.get("notify_calls", True):
+        return {"ok": False, "skipped": "notify_calls مقفول", "sent": 0}
+    host_name = user_display_name(host) or "طالب"
+    data = {
+        "type": "call_ring", "groupCall": "1", "route": "dofaati",
+        "callId": str(call_id), "batchId": room, "room": room,
+        "fromUid": host, "fromName": host_name, "kind": "audio",
+        "members": str(count),
+    }
+    return notify_uids([uid], "مكالمة جماعية من %s" % host_name,
+                       "مكالمة صوتية جماعية — افتح التطبيق للانضمام", data,
+                       sender="call", event="call_group_ring",
+                       channel=str(config.get("call_notify_channel") or "mutaalim_push_v1"),
+                       collapse_key="call_g%s" % call_id, ttl="60s")
+
+
+def notify_room_end(uids, call_id, reason="ended"):
+    """قفل المكالمة الجماعية: رسالة بيانات بس — بتوقف الرنين والشاشة عند الباقي."""
+    data = {"type": "call_cancel", "groupCall": "1", "route": "dofaati",
+            "callId": str(call_id), "reason": reason}
+    return notify_uids(uids, "", "", data, sender="call", event="call_group_end",
+                       collapse_key="call_g%s" % call_id, ttl="20s", visible=False)
+
+
+def notify_call_cancel(callee, call_id, reason="hangup"):
+    """إلغاء الرنين: رسالة بيانات بس — بتوقف النغمة من غير أي إشعار في الشريط."""
+    data = {"type": "call_cancel", "route": "dofaati", "callId": str(call_id),
+            "reason": reason}
+    return notify_uids([callee], "", "", data, sender="call", event="call_cancel",
+                       collapse_key="call_%s" % call_id, ttl="20s", visible=False)
+
+
+def notify_event_texts(event, cohort_title, name):
+    """نصوص الإشعارات — مكتوبة هنا، مش من التطبيق (عشان محدش يزوّر «تم القبول»)."""
+    if event == "join_request":
+        return ("طلب انضمام جديد", "%s عايز ينضم لدفعة %s" % (name, cohort_title),
+                {"type": event, "route": "dofaati"})
+    if event == "join_approved":
+        return ("تم قبولك في الدفعة", "أهلاً بيك في %s — تقدر تدخل الشات دلوقتي" % cohort_title,
+                {"type": event, "route": "dofaati"})
+    if event == "join_rejected":
+        return ("طلب الانضمام", "طلبك في %s ما اتقبلش" % cohort_title, {"type": event, "route": "dofaati"})
+    return ("متعلم", "عندك إشعار جديد", {"type": event})
+
+
+# ---------------- محرّك الإشعارات: مراقبة طلبات الانضمام ----------------
+_NOTIFY_LOCK = threading.RLock()
+_NOTIFY_STATS = {"last_run": None, "last_error": "", "last_index_hint": "", "runs": 0, "sent": 0}
+_LAST_FS_ERROR = {"text": ""}
+
+
+def clean_text(value, limit=120):
+    """نص آمن للإشعار: من غير أسطر ولا حروف تحكم ولا طول زيادة."""
+    text = "".join(char for char in str(value or "") if char.isprintable())
+    return text.strip()[:limit]
+
+
+def cohort_supervisors(cohort):
+    """(قايمة المشرفين, اسم الدفعة) — من creatorUid + الأعضاء role=SUPERVISOR."""
+    cache_key = "sup|" + cohort
+    cached = member_cache_get(cache_key)
+    if cached is not None:
+        return cached
+    ttl = int(current_config().get("membership_cache_seconds") or 60)
+    uids = []
+    title = ""
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT creator_uid, title FROM cohorts WHERE id = ?", (cohort,)).fetchone()
+        if row is not None:
+            title = clean_text(row["title"], 80)
+            if row["creator_uid"]:
+                uids.append(row["creator_uid"])
+            for item in conn.execute(
+                "SELECT uid FROM cohort_members WHERE cohort_id = ? AND role = 'SUPERVISOR'"
+                " ORDER BY joined_at", (cohort,)):
+                if item["uid"] and item["uid"] not in uids:
+                    uids.append(item["uid"])
+            result = (uids, title or "الدفعة")
+            member_cache_put(cache_key, result, ttl)
+            return result
+    status, fields = admin_get("cohorts/%s" % cohort)
+    if status == 200 and fields is not None:
+        creator = fs_string(fields, "creatorUid")
+        title = clean_text(fs_string(fields, "title"), 80)
+        if creator:
+            uids.append(creator)
+    status, documents = admin_query("members", "role", "SUPERVISOR", parent="cohorts/%s" % cohort)
+    if status == 200:
+        for document in documents:
+            uid = fs_string(document["fields"], "userId") or short_doc_id(document["path"])
+            if uid and uid not in uids:
+                uids.append(uid)
+    result = (uids, title or "الدفعة")
+    if status in (200, 404) or uids:
+        member_cache_put(cache_key, result, ttl)
+    return result
+
+
+def notify_uids(uids, title, body, data, sender="server", event="",
+               channel=None, collapse_key=None, ttl=None, visible=True):
+    """إرسال إشعار لمجموعة مستخدمين، مع تنضيف التوكنات الميتة. بيرجّع ملخص."""
+    summary = {"recipients": 0, "tokens": 0, "sent": 0, "failed": 0, "removed": 0, "errors": []}
+    title = clean_text(title, 100)
+    body = clean_text(body, 200)
+    seen = set()
+    for uid in uids:
+        uid = clean_text(uid, 128)
+        if not uid or uid in seen:
+            continue
+        seen.add(uid)
+        tokens, error = push_tokens_for(uid)
+        if error:
+            summary["errors"].append({"uid": uid, "error": error})
+            continue
+        summary["recipients"] += 1
+        for token in tokens:
+            summary["tokens"] += 1
+            ok, code, detail = fcm_send(token, title, body, data, channel=channel,
+                                       collapse_key=collapse_key, ttl=ttl, visible=visible)
+            if ok:
+                summary["sent"] += 1
+                if detail and len(summary.setdefault("message_ids", [])) < 3:
+                    summary["message_ids"].append(detail)
+                continue
+            summary["failed"] += 1
+            summary["errors"].append({"uid": uid, "code": code})
+            # التوكن الميت بيتشال فورًا عشان ما نحاولش تاني
+            if code in ("UNREGISTERED", "INVALID_ARGUMENT", "SENDER_ID_MISMATCH"):
+                if admin_delete("push_tokens/%s" % token) in (200, 204, 404):
+                    summary["removed"] += 1
+        conn = db()
+        conn.execute(
+            "INSERT INTO notify_log (ts, sender, event, recipient, tokens, sent, failed, removed)"
+            " VALUES (?,?,?,?,?,?,?,?)",
+            (int(time.time()), sender, event, uid, len(tokens), summary["sent"], summary["failed"],
+             summary["removed"]))
+    return summary
+
+
+def notify_state_row(path):
+    row = db().execute("SELECT * FROM notify_state WHERE path = ?", (path,)).fetchone()
+    return row
+
+
+def notify_state_save(path, cohort, requester, name, status, pending=0, final=0):
+    now = int(time.time())
+    conn = db()
+    existing = notify_state_row(path)
+    if existing is None:
+        conn.execute(
+            "INSERT INTO notify_state (path, cohort, requester, name, status, notified_pending,"
+            " notified_final, first_seen, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (path, cohort, requester, name, status, pending, final, now, now))
+    else:
+        conn.execute(
+            "UPDATE notify_state SET status = ?, name = ?, updated_at = ?,"
+            " notified_pending = MAX(notified_pending, ?), notified_final = MAX(notified_final, ?)"
+            " WHERE path = ?",
+            (status, name or existing["name"], now, pending, final, path))
+
+
+def short_fs_path(path):
+    """اسم المستند الكامل من Firestore → مسار نسبي (cohorts/x/requests/y)."""
+    text = path or ""
+    if "/documents/" in text:
+        text = text.split("/documents/", 1)[1]
+    return text.strip("/")
+
+
+def request_parts(path):
+    """cohorts/<id>/requests/<uid> → (id, uid) — وإلا ("", "")."""
+    bits = [part for part in short_fs_path(path).split("/") if part]
+    if len(bits) >= 4 and bits[-4] == "cohorts" and bits[-2] == "requests":
+        return bits[-3], bits[-1]
+    return "", ""
+
+
+def notify_pending_requests():
+    """(قايمة [(cohort, requester, name)] أو None لو فشلت) — المحلي الأول، Firestore بديل."""
+    with _DB_LOCK:
+        conn = db()
+        known = conn.execute("SELECT COUNT(*) AS n FROM cohorts").fetchone()["n"]
+        if known:
+            rows = conn.execute(
+                "SELECT cohort_id, uid, display_name FROM cohort_requests"
+                " WHERE status = 'PENDING' ORDER BY requested_at LIMIT 200").fetchall()
+            return [(row["cohort_id"], row["uid"], row["display_name"] or "") for row in rows]
+    status, documents = admin_query("requests", "status", "PENDING", all_descendants=True)
+    if status != 200:
+        return None
+    items = []
+    for document in documents:
+        cohort, requester = request_parts(document["path"])
+        if cohort and requester:
+            items.append((cohort, requester, fs_string(document["fields"], "displayName") or ""))
+    return items
+
+
+def local_cohort_known(cohort_id):
+    with _DB_LOCK:
+        conn = db()
+        return conn.execute("SELECT 1 FROM cohorts WHERE id = ?", (cohort_id,)).fetchone() is not None
+
+
+def notify_watch_once():
+    """دورة واحدة: طلب جديد → إشعار للمشرفين، وتغيّر الحالة → إشعار للطالب."""
+    if not fcm_ready():
+        return {"ok": False, "error": "الإشعارات مش متظبطة (مفيش fcm-service-account.json)"}
+    config = current_config()
+    max_per_poll = int(config.get("notify_max_per_poll") or 50)
+    total = {"new_requests": 0, "decided": 0, "sent": 0, "failed": 0, "removed": 0, "skipped": 0}
+    budget = max_per_poll
+    pending = notify_pending_requests()
+    if pending is None:
+        detail = (_LAST_FS_ERROR.get("text") or "")[:300]
+        message = "قراءة الطلبات فشلت%s" % ((" — " + detail) if detail else "")
+        _NOTIFY_STATS["last_error"] = message
+        return {"ok": False, "error": message, "index_hint": _NOTIFY_STATS.get("last_index_hint") or None}
+    for cohort, requester, display in pending:
+        relative = "cohorts/%s/requests/%s" % (cohort, requester)
+        name = clean_text(display, 60) or "طالب"
+        row = notify_state_row(relative)
+        if row is not None and row["notified_pending"]:
+            continue
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        supervisors, cohort_title = cohort_supervisors(cohort)
+        if not supervisors:
+            notify_state_save(relative, cohort, requester, name, "PENDING")
+            continue
+        title, body, data = notify_event_texts("join_request", cohort_title, name)
+        data = dict(data, batchId=cohort, requesterUid=requester)
+        result = notify_uids(supervisors, title, body, data, sender="watch", event="join_request")
+        total["new_requests"] += 1
+        total["sent"] += result["sent"]
+        total["failed"] += result["failed"]
+        total["removed"] += result["removed"]
+        budget -= max(1, result["sent"])
+        # لو مفيش أي جهاز استلم (المشرف لسه ما سجّلش توكن)، بنسيبها مفتوحة ساعة ونحاول تاني
+        fresh = bool(row is None) or (int(time.time()) - int(row["first_seen"] or 0) < 3600)
+        notify_state_save(relative, cohort, requester, name, "PENDING",
+                          pending=1 if result["sent"] > 0 else 0)
+        if result["sent"] == 0 and not fresh:
+            notify_state_save(relative, cohort, requester, name, "PENDING", final=1)
+    # الطلبات اللي شفناها واتقررت بعد كده
+    cutoff = int(time.time()) - 7 * 86400
+    rows = db().execute(
+        "SELECT * FROM notify_state WHERE notified_final = 0 AND notified_pending = 1"
+        " AND first_seen >= ? ORDER BY updated_at LIMIT 200", (cutoff,)).fetchall()
+    for row in rows:
+        current = ""
+        if local_cohort_known(row["cohort"]):
+            with _DB_LOCK:
+                conn = db()
+                local = conn.execute(
+                    "SELECT status FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                    (row["cohort"], row["requester"])).fetchone()
+            if local is None:
+                notify_state_save(row["path"], row["cohort"], row["requester"], row["name"],
+                                  "GONE", final=1)
+                continue
+            current = (local["status"] or "").upper()
+        else:
+            status, fields = admin_get(short_fs_path(row["path"]))
+            if status == 404:
+                notify_state_save(row["path"], row["cohort"], row["requester"], row["name"],
+                                  "GONE", final=1)
+                continue
+            if status != 200 or fields is None:
+                continue
+            current = fs_string(fields, "status").upper()
+        if current == "PENDING":
+            continue
+        if current not in ("APPROVED", "REJECTED"):
+            continue
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        _supervisors, cohort_title = cohort_supervisors(row["cohort"])
+        event = "join_approved" if current == "APPROVED" else "join_rejected"
+        title, body, data = notify_event_texts(event, cohort_title, row["name"] or "طالب")
+        data = dict(data, batchId=row["cohort"])
+        result = notify_uids([row["requester"]], title, body, data, sender="watch", event=event)
+        total["decided"] += 1
+        total["sent"] += result["sent"]
+        total["failed"] += result["failed"]
+        total["removed"] += result["removed"]
+        budget -= 1
+        stale = (int(time.time()) - int(row["first_seen"] or 0)) > 86400
+        notify_state_save(row["path"], row["cohort"], row["requester"], row["name"], current,
+                          final=1 if (result["sent"] > 0 or stale) else 0)
+    _NOTIFY_STATS["last_run"] = int(time.time())
+    _NOTIFY_STATS["runs"] += 1
+    _NOTIFY_STATS["sent"] += total["sent"]
+    _NOTIFY_STATS["last_error"] = ""
+    # بعد الطلبات: رسايل شات الدفعات الجديدة
+    try:
+        with _DB_LOCK:
+            local_cohorts = db().execute("SELECT COUNT(*) AS n FROM cohorts").fetchone()["n"]
+        if local_cohorts:
+            messages = watch_local_messages_once(budget=max(1, max_per_poll - total["sent"]))
+        else:
+            messages = watch_messages_once(budget=max(1, max_per_poll - total["sent"]))
+        if messages.get("messages") or messages.get("sent"):
+            total["chat_messages"] = messages.get("messages", 0)
+            total["sent"] += messages.get("sent", 0)
+            total["failed"] += messages.get("failed", 0)
+            total["removed"] += messages.get("removed", 0)
+        if not messages.get("ok", True):
+            total["messages_error"] = messages.get("error")
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("دورة رسايل فشلت: %s", error)
+        total["messages_error"] = str(error)
+    if total["sent"] or total["decided"] or total["new_requests"]:
+        LOG.info("إشعارات: %s", total)
+    return dict(total, ok=True)
+
+
+def watch_local_messages_once(budget=50):
+    """رسايل جديدة في شات الدفعات من الداتابيز المحلية → إشعار للباقي (مفيش Firestore)."""
+    config = current_config()
+    if not config.get("notify_messages", True):
+        return {"ok": True, "skipped": "notify_messages مقفول"}
+    cursor = meta_get("local_messages_since", "")
+    if not cursor:
+        # أول تشغيل: من آخر رسالة موجودة دلوقتي — مفيش إشعارات عن تاريخ قديم
+        with _DB_LOCK:
+            top = db().execute("SELECT COALESCE(MAX(id), 0) AS m FROM messages").fetchone()["m"]
+        meta_put("local_messages_since", int(top or 0))
+        return {"ok": True, "first_run": True, "sent": 0}
+    since_id = int_or_none(cursor) or 0
+    with _DB_LOCK:
+        conn = db()
+        rows = conn.execute(
+            "SELECT m.id, m.room, m.sender, m.sender_name, m.kind, m.body FROM messages m"
+            " JOIN cohorts c ON c.id = m.room WHERE m.id > ? AND m.deleted_at IS NULL"
+            " ORDER BY m.id LIMIT 200", (since_id,)).fetchall()
+    total = {"ok": True, "messages": 0, "sent": 0, "failed": 0, "removed": 0, "skipped": 0}
+    newest = since_id
+    for row in rows:
+        newest = max(newest, int(row["id"]))
+        if budget <= 0:
+            total["skipped"] += 1
+            continue
+        members, title = cohort_member_uids(row["room"])
+        targets = [uid for uid in members if uid and uid != row["sender"]]
+        if not targets:
+            continue
+        sender_name = row["sender_name"] or user_display_name(row["sender"]) or "طالب"
+        preview = " ".join((row["body"] or "").split())[:120]
+        if not preview:
+            preview = KIND_LABEL.get(row["kind"], "مرفق")
+        data = {"type": "chat_message", "route": "dofaati", "batchId": row["room"],
+                "room": row["room"], "messageId": str(row["id"])}
+        result = notify_uids(targets, "دفعة %s" % (title or ""), "%s: %s" % (sender_name, preview),
+                             data, sender="watch", event="chat_message")
+        total["messages"] += 1
+        total["sent"] += result["sent"]
+        total["failed"] += result["failed"]
+        total["removed"] += result["removed"]
+        budget -= 1
+    meta_put("local_messages_since", newest)
+    return total
+
+
+def notify_watcher_loop():
+    """ثريد في الخلفية: طلبات الانضمام + رسايل الشات كل notify_poll_seconds."""
+    while True:
+        interval = 60
+        try:
+            interval = max(15, int(current_config().get("notify_poll_seconds") or 60))
+            if fcm_ready() and current_config().get("notify_watch", True):
+                with _NOTIFY_LOCK:
+                    notify_watch_once()
+        except Exception as error:  # noqa: BLE001
+            _NOTIFY_STATS["last_error"] = str(error)
+            LOG.warning("دورة إشعارات فشلت: %s", error)
+        time.sleep(interval)
+
+
+def start_notify_watcher():
+    thread = threading.Thread(target=notify_watcher_loop, name="notify-watcher", daemon=True)
+    thread.start()
+    return thread
+
+
+# ---------------- الربط بتليجرام وجدول المذاكرة ----------------
+INTERNAL_SECRET_FILE = os.environ.get("RAFIQ_INTERNAL_SECRET_FILE") or os.path.join(BASE_DIR, "internal.secret")
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # من غير 0/O/1/I عشان تتقرا
+CODE_LENGTH = 8
+CODE_TTL = 600                       # ١٠ دقايق
+CODE_MAX_ATTEMPTS = 5
+MAX_SESSIONS = 100
+TIME_RE = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+_INTERNAL = {"secret": None}
+
+
+def internal_secret():
+    """سر داخلي بين السيرفر والبوت — مش بيوصل للتطبيق ولا بيطلع في أي رد."""
+    if _INTERNAL["secret"]:
+        return _INTERNAL["secret"]
+    from_config = str(current_config().get("internal_secret") or "").strip()
+    if from_config:
+        _INTERNAL["secret"] = from_config
+        return from_config
+    try:
+        with open(INTERNAL_SECRET_FILE, "r", encoding="utf-8") as handle:
+            stored = handle.read().strip()
+        if stored:
+            _INTERNAL["secret"] = stored
+            return stored
+    except OSError:
+        pass
+    generated = os.urandom(24).hex()
+    try:
+        fd = os.open(INTERNAL_SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(generated + "\n")
+    except OSError as error:
+        LOG.warning("كتابة السر الداخلي فشلت: %s", error)
+    _INTERNAL["secret"] = generated
+    return generated
+
+
+def new_code():
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+
+
+def deep_link(code):
+    username = str(current_config().get("bot_username") or "motaaalim_helper_bot").lstrip("@")
+    return "https://t.me/%s?start=%s" % (username, code)
+
+
+def schedule_dict(row):
+    if row is None:
+        return {"sessions": [], "updated_at": None}
+    try:
+        sessions = json.loads(row["payload"])
+    except (TypeError, ValueError):
+        sessions = []
+    return {"sessions": sessions if isinstance(sessions, list) else [],
+            "updated_at": row["updated_at"]}
+
+
+# ---------------- الواجبات والامتحانات والساعات ----------------
+STUDY_TZ = "Africa/Cairo"
+MAX_STUDY_SUBJECTS = 60
+MAX_STUDY_TASKS = 500
+MAX_STUDY_EXAMS = 100
+MAX_STUDY_SESSIONS = 3000
+
+
+def study_tz():
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(STUDY_TZ)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _local_moment(stamp=None):
+    seconds = time.time() if stamp is None else stamp
+    zone = study_tz()
+    return datetime.fromtimestamp(seconds, zone) if zone else datetime.fromtimestamp(seconds)
+
+
+def week_start_ms(stamp=None):
+    """بداية الأسبوع الدراسي (السبت ٠٠:٠٠ بتوقيت القاهرة) بالميلي ثانية."""
+    moment = _local_moment(stamp)
+    back = (moment.weekday() - 5) % 7          # ٥ = السبت
+    start = (moment - timedelta(days=back)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(start.timestamp() * 1000)
+
+
+def day_start_ms(stamp=None):
+    moment = _local_moment(stamp)
+    return int(moment.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+
+
+def study_totals(conn, uid, since_ms):
+    rows = conn.execute(
+        "SELECT subject_id, SUM(minutes) AS minutes, COUNT(*) AS sessions FROM study_sessions"
+        " WHERE uid = ? AND started_at >= ? GROUP BY subject_id",
+        (uid, since_ms)).fetchall()
+    total, count, by_subject = 0, 0, {}
+    for row in rows:
+        minutes = int(row["minutes"] or 0)
+        total += minutes
+        count += int(row["sessions"] or 0)
+        by_subject[str(row["subject_id"] or "")] = minutes
+    return {"minutes": total, "hours": round(total / 60.0, 2),
+            "sessions": count, "by_subject": by_subject}
+
+
+# ---------------- المكالمات ----------------
+CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
+CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
+BUILD_TAG = "2026-12-23.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+CALL_WAIT_DEFAULT = 20
+CALL_WAIT_MAX = 25
+CALL_POLL_STEP = 0.25
+ROOM_MAX_PARTICIPANTS = 6       # المايسترو + 5 (ميش: كل واحد بيتصل بكل واحد)
+MAX_WAITERS = 300
+_WAITERS = {"count": 0}
+_WAITERS_LOCK = threading.Lock()
+
+
+def call_dict(row):
+    duration = 0
+    if row["answered_at"] and row["ended_at"]:
+        duration = max(0, int((row["ended_at"] - row["answered_at"]) / 1000))
+    return {
+        "id": row["id"],
+        "room": row["room"],
+        "caller": row["caller"],
+        "callee": row["callee"],
+        "state": row["state"],
+        "created_at": row["created_at"],
+        "answered_at": row["answered_at"],
+        "ended_at": row["ended_at"],
+        "ended_reason": row["ended_reason"],
+        "duration": duration,
+    }
+
+
+def room_call_dict(row):
+    """مكالمة جماعية — نفس شكل call_dict بس بعلم group وبدون callee."""
+    return {
+        "id": row["id"], "room": row["room"], "host": row["host"], "state": row["state"],
+        "created_at": row["created_at"], "ended_at": row["ended_at"],
+        "ended_reason": row["ended_reason"], "group": True,
+    }
+
+
+def room_members_raw(conn, call_id):
+    """صفوف الأعضاء الخام — من غير أي نداء شبكة (الأسماء بتتحسب بره قفل الداتابيز)."""
+    return conn.execute(
+        "SELECT * FROM room_members WHERE call_id = ?"
+        " ORDER BY (state = 'JOINED') DESC, joined_at IS NULL, joined_at, uid", (call_id,)
+    ).fetchall()
+
+
+def room_members_named(rows):
+    """أعضاء المكالمة بأسمائهم (الاسم بكاش 5 دقايق)."""
+    return [{"uid": row["uid"], "state": row["state"],
+             "name": user_display_name(row["uid"]), "joined_at": row["joined_at"]}
+            for row in rows]
+
+
+def room_call_state(conn, call_id, now_ms):
+    """(row|None, صفوف الأعضاء الخام) — مع تنضيف المكالمات القديمة الأول."""
+    expire_room_calls(conn, now_ms)
+    row = conn.execute("SELECT * FROM room_calls WHERE id = ?", (call_id,)).fetchone()
+    if row is None:
+        return None, []
+    return row, room_members_raw(conn, call_id)
+
+
+def room_joined_count(conn, call_id):
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM room_members WHERE call_id = ? AND state = 'JOINED'", (call_id,)
+    ).fetchone()
+    return int(row["n"] if row else 0)
+
+
+def expire_room_calls(conn, now_ms):
+    """رنين عدّى 45 ثانية من غير اتنين = missed، ومكالمة فضل فيها واحد = خلصت."""
+    limit = now_ms - CALL_RING_TIMEOUT * 1000
+    for row in conn.execute(
+        "SELECT * FROM room_calls WHERE state = 'RINGING' AND created_at < ?", (limit,)
+    ).fetchall():
+        if room_joined_count(conn, row["id"]) >= 2:
+            conn.execute("UPDATE room_calls SET state = 'ACTIVE' WHERE id = ?", (row["id"],))
+        else:
+            conn.execute(
+                "UPDATE room_calls SET state = 'ENDED', ended_at = ?, ended_reason = 'missed'"
+                " WHERE id = ?", (now_ms, row["id"]))
+    for row in conn.execute("SELECT * FROM room_calls WHERE state = 'ACTIVE'").fetchall():
+        if room_joined_count(conn, row["id"]) < 2:
+            conn.execute(
+                "UPDATE room_calls SET state = 'ENDED', ended_at = ?, ended_reason = 'left'"
+                " WHERE id = ?", (now_ms, row["id"]))
+
+
+def expire_calls(conn, now_ms):
+    """المكالمات اللي رنّت أكتر من ٤٥ ثانية بتبقى missed وتتقفل."""
+    limit = now_ms - CALL_RING_TIMEOUT * 1000
+    stale = conn.execute(
+        "SELECT * FROM calls WHERE state = 'RINGING' AND created_at < ?", (limit,)
+    ).fetchall()
+    for row in stale:
+        conn.execute(
+            "UPDATE calls SET state = 'ENDED', ended_at = ?, ended_reason = 'missed' WHERE id = ?",
+            (now_ms, row["id"]),
+        )
+        record_call_message(conn, row["id"], now_ms)
+
+
+def record_call_message(conn, call_id, now_ms):
+    """بيسجّل المكالمة في الشات (idempotent بمفتاح client_id)."""
+    row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+    if row is None:
+        return
+    duration = 0
+    if row["answered_at"] and row["ended_at"]:
+        duration = max(0, int((row["ended_at"] - row["answered_at"]) / 1000))
+    body = json.dumps({
+        "call_id": row["id"],
+        "status": row["ended_reason"] or "ended",
+        "duration": duration,
+        "caller": row["caller"],
+        "callee": row["callee"],
+    }, ensure_ascii=False)
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO messages
+            (room, sender, sender_name, kind, body, file_path, created_at, client_id,
+             reply_to, forwarded_from, forwarded_room)
+        VALUES (?, ?, '', 'call', ?, NULL, ?, ?, NULL, NULL, NULL)
+        """,
+        (row["room"], row["caller"], body, now_ms, "call-%d" % row["id"]),
+    )
+
+
+# STUN عام مجاني — لازم على الأقل ده عشان الـP2P يشتغل من ورا NAT عادي
+DEFAULT_STUN = ("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
+
+
+def ice_servers(uid):
+    """STUN (افتراضي مجاني) + TURN بصلاحية مؤقتة (TURN REST) لو متظبط في الإعدادات."""
+    config = current_config()
+    servers = []
+    stun = [url for url in (config.get("ice_stun") or DEFAULT_STUN)
+            if isinstance(url, str) and url.strip()]
+    if stun:
+        servers.append({"urls": [url.strip() for url in stun]})
+    turn_url = str(config.get("turn_url") or "").strip()
+    secret = str(config.get("turn_secret") or "").strip()
+    if turn_url and secret:
+        ttl = int(config.get("turn_ttl") or 3600)
+        username = "%d:%s" % (int(time.time()) + ttl, uid or "guest")
+        digest = hmac.new(secret.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()
+        servers.append({
+            "urls": [item.strip() for item in turn_url.split(",") if item.strip()],
+            "username": username,
+            "credential": base64.b64encode(digest).decode("ascii"),
+        })
+    return servers
+
+
+# ---------------- قياس السرعة ----------------
+SPEED_FILE = os.environ.get("RAFIQ_SPEED_FILE") or os.path.join(BASE_DIR, "speedtest.json")
+SPEED_UA = "Mozilla/5.0 (X11; Linux x86_64) rafiq-speedtest/1.0"
+SPEED_PLAN = ((5 * 1024 * 1024, 2), (10 * 1024 * 1024, 1))   # (الحجم، عدد المرات)
+_SPEED_CACHE = {"mtime": None, "data": None}
+
+
+def _mbps(byte_count, seconds):
+    if seconds <= 0:
+        return 0.0
+    return round((byte_count * 8) / seconds / 1_000_000, 2)
+
+
+def _speed_download(url, headers=None, timeout=60):
+    hdrs = {"User-Agent": SPEED_UA}
+    hdrs.update(headers or {})
+    request = urllib.request.Request(url, headers=hdrs)
+    started = time.perf_counter()
+    total = 0
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        while True:
+            block = response.read(256 * 1024)
+            if not block:
+                break
+            total += len(block)
+    return total, time.perf_counter() - started
+
+
+def _speed_upload(url, size, method="POST", headers=None, timeout=90):
+    blob = b"\0" * size
+    hdrs = {"User-Agent": SPEED_UA, "Content-Type": "application/octet-stream"}
+    hdrs.update(headers or {})
+    request = urllib.request.Request(url, data=blob, headers=hdrs, method=method)
+    started = time.perf_counter()
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            response.read()
+    except urllib.error.HTTPError as error:
+        if error.code >= 400:
+            raise
+    return size, time.perf_counter() - started
+
+
+def _bench(fn, label):
+    samples = []
+    for size, runs in SPEED_PLAN:
+        for _ in range(runs):
+            try:
+                count, seconds = fn(size)
+            except Exception as error:  # noqa: BLE001
+                LOG.warning("قياس %s فشل: %s", label, error)
+                continue
+            samples.append(_mbps(count, seconds))
+    if not samples:
+        return None
+    return round(sum(samples) / len(samples), 2)
+
+
+def run_speedtest():
+    """بياخد الأرقام ويحفظها في speedtest.json (اللي /health بيرجّعه)."""
+    started = int(time.time())
+    result = {"at": started, "at_text": time.strftime("%Y-%m-%d %H:%M:%S")}
+    result["line_down_mbps"] = _bench(
+        lambda size: _speed_download("https://speed.cloudflare.com/__down?bytes=%d" % size), "تنزيل الخط")
+    result["line_up_mbps"] = _bench(
+        lambda size: _speed_upload("https://speed.cloudflare.com/__up", size), "رفع الخط")
+
+    # ملاحظة: قياس المسار العام من اللابتوب نفسه بيطلع غلط (Tailscale MagicDNS
+    # بيحوّل اسم الـts.net للـIP الداخلي، فالطلب بيفضل محلي). الرقم المعتمد هو رقم الخط.
+    up = result.get("line_up_mbps") or 0
+    # تقدير المكالمات المتزامنة على افتراضين واضحين (٦٠٪ من الرفع للمكالمات):
+    # ٨٠ كيلوبت للمكالمة = جودة اقتصادية، ١٥٠ كيلوبت = جودة مريحة
+    result["relayed_calls_estimate"] = int((up * 1000 / 80) * 0.6) if up else 0
+    result["relayed_calls_comfort"] = int((up * 1000 / 150) * 0.6) if up else 0
+    result["ok"] = bool(result.get("line_down_mbps") or result.get("line_up_mbps"))
+    try:
+        with open(SPEED_FILE, "w", encoding="utf-8") as handle:
+            json.dump(result, handle, ensure_ascii=False, indent=2)
+    except OSError as error:
+        LOG.warning("حفظ نتيجة السرعة فشل: %s", error)
+    print("قياس السرعة %s" % result["at_text"], flush=True)
+    print("  تنزيل الخط: %.2f ميجابت/ث" % (result.get("line_down_mbps") or 0), flush=True)
+    print("  رفع الخط:   %.2f ميجابت/ث" % (result.get("line_up_mbps") or 0), flush=True)
+    print("  مكالمات relayed متزامنة: %d على ٨٠ كيلوبت (اقتصادي) — %d على ١٥٠ كيلوبت (مريح)"
+          % (result["relayed_calls_estimate"], result["relayed_calls_comfort"]), flush=True)
+    return 0 if result["ok"] else 1
+
+
+def last_speedtest():
+    """آخر نتيجة محفوظة (بيتقرا في /health)."""
+    try:
+        mtime = os.path.getmtime(SPEED_FILE)
+    except OSError:
+        return None
+    if _SPEED_CACHE["mtime"] == mtime and _SPEED_CACHE["data"] is not None:
+        return _SPEED_CACHE["data"]
+    try:
+        with open(SPEED_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if not isinstance(data, dict):
+            data = None
+    except (OSError, ValueError):
+        data = None
+    _SPEED_CACHE["mtime"] = mtime
+    _SPEED_CACHE["data"] = data
+    return data
 
 
 # ---------------- نسخة احتياطية ----------------
@@ -506,7 +2960,7 @@ def run_backup(keep=BACKUP_KEEP):
 
 # ---------------- قاعدة بيانات الشات ----------------
 # اتصال واحد مشترك + قفل: الجهاز ٤ جيجا، فمش عاوزين اتصال SQLite لكل thread.
-_DB_LOCK = threading.Lock()
+_DB_LOCK = threading.RLock()   # RLock: بعض المسارات بتنادي مساعدين بياخدوا القفل جوّه القفل
 _DB_CONN = None
 
 SCHEMA = (
@@ -564,10 +3018,286 @@ SCHEMA = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_reactions_message ON reactions(message_id)",
+    """
+    CREATE TABLE IF NOT EXISTS calls (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        room         TEXT    NOT NULL,
+        caller       TEXT    NOT NULL,
+        callee       TEXT    NOT NULL,
+        state        TEXT    NOT NULL DEFAULT 'RINGING',
+        created_at   INTEGER NOT NULL,
+        answered_at  INTEGER,
+        ended_at     INTEGER,
+        ended_reason TEXT,
+        client_id    TEXT UNIQUE
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_calls_state ON calls(state, created_at)",
+    """
+    CREATE TABLE IF NOT EXISTS call_signals (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        call_id    INTEGER NOT NULL,
+        sender     TEXT    NOT NULL,
+        type       TEXT    NOT NULL,
+        payload    TEXT,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_call_signals_call ON call_signals(call_id, id)",
+    """
+    CREATE TABLE IF NOT EXISTS room_calls (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        room         TEXT    NOT NULL,
+        host         TEXT    NOT NULL,
+        state        TEXT    NOT NULL,
+        created_at   INTEGER NOT NULL,
+        ended_at     INTEGER,
+        ended_reason TEXT,
+        client_id    TEXT UNIQUE
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_room_calls_room ON room_calls(room, state)",
+    """
+    CREATE TABLE IF NOT EXISTS room_members (
+        call_id   INTEGER NOT NULL,
+        uid       TEXT    NOT NULL,
+        state     TEXT    NOT NULL,
+        joined_at INTEGER,
+        left_at   INTEGER,
+        PRIMARY KEY (call_id, uid)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS room_signals (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        call_id    INTEGER NOT NULL,
+        sender     TEXT    NOT NULL,
+        target     TEXT    NOT NULL,
+        type       TEXT    NOT NULL,
+        payload    TEXT,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_room_signals_target ON room_signals(call_id, target, id)",
+    """
+    CREATE TABLE IF NOT EXISTS cohorts (
+        id                TEXT PRIMARY KEY,
+        title             TEXT    NOT NULL,
+        stage             TEXT,
+        grade_year        INTEGER,
+        creator_uid       TEXT    NOT NULL,
+        visibility        TEXT    NOT NULL DEFAULT 'PRIVATE',
+        approval_required INTEGER NOT NULL DEFAULT 1,
+        pinned_notice     TEXT,
+        image_path        TEXT,
+        subject_names     TEXT,
+        code              TEXT,
+        created_at        INTEGER NOT NULL,
+        updated_at        INTEGER NOT NULL,
+        rev               INTEGER NOT NULL DEFAULT 1
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohorts_creator ON cohorts(creator_uid)",
+    """
+    CREATE TABLE IF NOT EXISTS cohort_members (
+        cohort_id    TEXT    NOT NULL,
+        uid          TEXT    NOT NULL,
+        role         TEXT    NOT NULL DEFAULT 'STUDENT',
+        display_name TEXT,
+        grade_year   INTEGER,
+        joined_at    INTEGER NOT NULL,
+        PRIMARY KEY (cohort_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohort_members_uid ON cohort_members(uid)",
+    """
+    CREATE TABLE IF NOT EXISTS cohort_requests (
+        cohort_id    TEXT    NOT NULL,
+        uid          TEXT    NOT NULL,
+        display_name TEXT,
+        status       TEXT    NOT NULL DEFAULT 'PENDING',
+        note         TEXT,
+        requested_at INTEGER NOT NULL,
+        decided_at   INTEGER,
+        decided_by   TEXT,
+        PRIMARY KEY (cohort_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohort_requests_status ON cohort_requests(cohort_id, status)",
+    """
+    CREATE TABLE IF NOT EXISTS batch_events (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        cohort_id  TEXT    NOT NULL,
+        kind       TEXT    NOT NULL,
+        payload    TEXT,
+        actor      TEXT,
+        rev        INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_batch_events_cohort ON batch_events(cohort_id, id)",
+    """
+    CREATE TABLE IF NOT EXISTS op_log (
+        op_id      TEXT PRIMARY KEY,
+        cohort_id  TEXT,
+        uid        TEXT,
+        action     TEXT,
+        result     TEXT    NOT NULL,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS bans (
+        uid        TEXT PRIMARY KEY,
+        reason     TEXT,
+        until      INTEGER,
+        created_at INTEGER NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS cohort_bans (
+        cohort_id  TEXT    NOT NULL,
+        uid        TEXT    NOT NULL,
+        reason     TEXT,
+        created_by TEXT,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (cohort_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_cohort_bans_uid ON cohort_bans(uid)",
+    """
+    CREATE TABLE IF NOT EXISTS link_codes (
+        code       TEXT PRIMARY KEY,
+        uid        TEXT    NOT NULL,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        used       INTEGER NOT NULL DEFAULT 0,
+        attempts   INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_link_codes_uid ON link_codes(uid, created_at)",
+    """
+    CREATE TABLE IF NOT EXISTS telegram_links (
+        uid       TEXT PRIMARY KEY,
+        chat_id   INTEGER NOT NULL UNIQUE,
+        phone     TEXT,
+        linked_at INTEGER NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS schedules (
+        uid        TEXT PRIMARY KEY,
+        payload    TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_subjects (
+        uid                 TEXT NOT NULL,
+        subject_id          TEXT NOT NULL,
+        name                TEXT NOT NULL DEFAULT '',
+        target_weekly_hours REAL NOT NULL DEFAULT 0,
+        updated_at          INTEGER NOT NULL,
+        PRIMARY KEY (uid, subject_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_tasks (
+        uid        TEXT NOT NULL,
+        task_id    TEXT NOT NULL,
+        subject_id TEXT,
+        title      TEXT NOT NULL DEFAULT '',
+        due_at     INTEGER,
+        priority   TEXT,
+        done       INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (uid, task_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_exams (
+        uid           TEXT NOT NULL,
+        exam_id       TEXT NOT NULL,
+        subject_id    TEXT,
+        title         TEXT NOT NULL DEFAULT '',
+        at_ms         INTEGER,
+        location      TEXT,
+        total_topics  INTEGER NOT NULL DEFAULT 0,
+        studied_topics INTEGER NOT NULL DEFAULT 0,
+        updated_at    INTEGER NOT NULL,
+        PRIMARY KEY (uid, exam_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS study_sessions (
+        uid         TEXT NOT NULL,
+        session_key TEXT NOT NULL,
+        subject_id  TEXT,
+        minutes     INTEGER NOT NULL DEFAULT 0,
+        started_at  INTEGER NOT NULL,
+        source      TEXT NOT NULL DEFAULT 'app',
+        created_at  INTEGER NOT NULL,
+        PRIMARY KEY (uid, session_key)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_study_sessions_uid ON study_sessions (uid, started_at)",
+    """
+    CREATE TABLE IF NOT EXISTS push_tokens (
+        token      TEXT    PRIMARY KEY,
+        uid        TEXT    NOT NULL,
+        platform   TEXT    NOT NULL DEFAULT 'android',
+        updated_at INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_push_tokens_uid ON push_tokens(uid)",
+    """
+    CREATE TABLE IF NOT EXISTS notify_state (
+        path             TEXT PRIMARY KEY,
+        cohort           TEXT NOT NULL DEFAULT '',
+        requester        TEXT NOT NULL DEFAULT '',
+        name             TEXT NOT NULL DEFAULT '',
+        status           TEXT NOT NULL DEFAULT '',
+        notified_pending INTEGER NOT NULL DEFAULT 0,
+        notified_final   INTEGER NOT NULL DEFAULT 0,
+        first_seen       INTEGER NOT NULL DEFAULT 0,
+        updated_at       INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_notify_state_status ON notify_state(status, notified_final)",
+    """
+    CREATE TABLE IF NOT EXISTS notify_log (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts         INTEGER NOT NULL,
+        sender     TEXT NOT NULL DEFAULT '',
+        event      TEXT NOT NULL DEFAULT '',
+        recipient  TEXT NOT NULL DEFAULT '',
+        tokens     INTEGER NOT NULL DEFAULT 0,
+        sent       INTEGER NOT NULL DEFAULT 0,
+        failed     INTEGER NOT NULL DEFAULT 0,
+        removed    INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_notify_log_ts ON notify_log(ts)",
+    """
+    CREATE TABLE IF NOT EXISTS notify_seen (
+        path TEXT PRIMARY KEY,
+        ts   INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS notify_meta (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL DEFAULT ''
+    )
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
 MIGRATIONS = (
+    ("cohorts", "upload_permission", "TEXT"),
+    ("attachments", "name", "TEXT"),
+    ("messages", "updated_at", "INTEGER"),
+    ("messages", "deleted_at", "INTEGER"),
     ("messages", "reply_to", "INTEGER"),
     ("messages", "forwarded_from", "INTEGER"),
     ("messages", "forwarded_room", "TEXT"),
@@ -607,7 +3337,37 @@ KIND_LABEL = {"voice": "رسالة صوتية", "image": "صورة", "file": "م
 
 
 def file_url(path):
-    return ("/f/" + urllib.parse.quote(path, safe="/")) if path else None
+    """رابط الملف. لو الطالب داخل بـFirebase/جلسة، بيرجع رابط موقّع بينتهي (مفيش توكن في الـURL)."""
+    if not path:
+        return None
+    base = "/f/" + urllib.parse.quote(path, safe="/")
+    signer = getattr(_SIGN_CTX, "signer", None)
+    if not signer:
+        return base
+    expires = int(time.time()) + int(signer.get("ttl") or signed_ttl())
+    uid = signer.get("uid") or ""
+    signature = file_sig(path, uid, expires)
+    return "%s?sig=%s&exp=%d&u=%s" % (base, signature, expires, urllib.parse.quote(uid, safe=""))
+
+
+def float_or_zero(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def ms_or_none(value):
+    """طابع زمني بالميلي ثانية (لحد ٢١٠٠). int_or_none مخصص للثواني وبيقف عند 10^9."""
+    if value in (None, ""):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number < 0 or number > 4_102_444_800_000:
+        return None
+    return number
 
 
 def int_or_none(value):
@@ -618,6 +3378,19 @@ def int_or_none(value):
     except (TypeError, ValueError):
         return None
     if number < 0 or number > 10 ** 9:
+        return None
+    return number
+
+
+def chat_id_or_none(value):
+    """معرّف شات تليجرام — أرقامه بتعدّي المليار (10 خانات)، فمش بنستخدم حد int_or_none بتاع المكالمات."""
+    if value in (None, ""):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number <= 0 or number > 10 ** 15:
         return None
     return number
 
@@ -744,6 +3517,97 @@ def enrich(conn, rows, viewer=None):
     return messages
 
 
+def bump_message_updated(conn, room, message_id):
+    """updated_at متزايد دايمًا في نفس الدفعة — عشان كورسور الـpoll مايفوّتش تغيير."""
+    now = int(time.time() * 1000)
+    top = conn.execute(
+        "SELECT MAX(COALESCE(updated_at, created_at)) AS m FROM messages WHERE room = ?", (room,)
+    ).fetchone()["m"] or 0
+    stamp = max(now, int(top) + 1)
+    conn.execute("UPDATE messages SET updated_at = ? WHERE id = ?", (stamp, message_id))
+    return stamp
+
+
+def next_message_stamp(conn, room):
+    """ختم زمني متزايد للرسالة الجديدة (created_at من الساعة، updated_at متزايد)."""
+    now = int(time.time() * 1000)
+    top = conn.execute(
+        "SELECT MAX(COALESCE(updated_at, created_at)) AS m FROM messages WHERE room = ?", (room,)
+    ).fetchone()["m"] or 0
+    return now, max(now, int(top) + 1)
+
+
+def cohort_messages_json(conn, rows, cohort_id, viewer, role):
+    """صفوف الرسايل بشكل التطبيق متوقعه (نفس أسماء حقول CloudCohortMessage)."""
+    if not rows:
+        return []
+    ids = [row["id"] for row in rows]
+    marks = ",".join("?" * len(ids))
+    attachments = {}
+    for att in conn.execute(
+        "SELECT * FROM attachments WHERE message_id IN (%s) ORDER BY message_id, position, id" % marks,
+        tuple(ids),
+    ):
+        attachments.setdefault(att["message_id"], []).append(att)
+    counts = {}
+    for react in conn.execute(
+        "SELECT message_id, emoji, COUNT(*) AS n FROM reactions"
+        " WHERE message_id IN (%s) GROUP BY message_id, emoji" % marks, tuple(ids)
+    ):
+        counts.setdefault(react["message_id"], {})[react["emoji"]] = react["n"]
+    mine = {}
+    if viewer:
+        for react in conn.execute(
+            "SELECT message_id, emoji FROM reactions WHERE sender = ? AND message_id IN (%s)" % marks,
+            (viewer,) + tuple(ids),
+        ):
+            mine[react["message_id"]] = react["emoji"]
+    previews = {}
+    refs = {row["reply_to"] for row in rows if row["reply_to"]}
+    if refs:
+        ref_marks = ",".join("?" * len(refs))
+        for ref in conn.execute(
+            "SELECT id, sender, sender_name, kind, body, file_path FROM messages"
+            " WHERE id IN (%s)" % ref_marks, tuple(refs)
+        ):
+            previews[ref["id"]] = preview_of(ref)
+    can_moderate = role in ("CREATOR", "SUPERVISOR")
+    items = []
+    for row in rows:
+        deleted = bool(row["deleted_at"])
+        atts = attachments.get(row["id"]) or []
+        primary = atts[0] if (atts and not deleted) else None
+        name = row["sender_name"] or ""
+        reply = previews.get(row["reply_to"]) if row["reply_to"] else None
+        fallback_name = primary["file_path"].rsplit("/", 1)[-1] if primary else None
+        items.append({
+            "id": str(row["id"]),
+            "cohortId": cohort_id,
+            "senderUid": row["sender"],
+            "senderName": name,
+            "senderInitial": name[:1] or "ط",
+            "text": "" if deleted else (row["body"] or ""),
+            "replyToId": str(row["reply_to"]) if row["reply_to"] else None,
+            "replyToPreview": None if (deleted or reply is None) else (reply["body"] or ""),
+            "attachmentType": "NONE" if not primary else CHAT_TYPE_BY_KIND.get(primary["kind"], "FILE"),
+            "attachmentName": (primary["name"] or fallback_name) if primary else None,
+            "attachmentPath": primary["file_path"] if primary else None,
+            "attachmentUrl": file_url(primary["file_path"]) if primary else None,
+            "attachmentThumbUrl": file_url(primary["thumb_path"]) if (primary and primary["thumb_path"]) else None,
+            "attachmentSize": int(primary["size"] or 0) if primary else 0,
+            "attachmentMime": primary["mime"] if primary else None,
+            "audioDurationSec": int(primary["duration"] or 0) if primary else 0,
+            "reactions": counts.get(row["id"], {}),
+            "myReaction": mine.get(row["id"], ""),
+            "createdAt": int(row["created_at"]),
+            "updatedAt": int(row["updated_at"] or row["created_at"]),
+            "deleted": deleted,
+            "mine": bool(viewer) and row["sender"] == viewer,
+            "canDelete": (bool(viewer) and row["sender"] == viewer) or can_moderate,
+        })
+    return items
+
+
 def build_attachment(index, item, fallback_kind):
     """(dict, خطأ) — بيتحقق من مرفق واحد ويتأكد إن الملف مرفوع فعلًا."""
     if not isinstance(item, dict):
@@ -811,40 +3675,84 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info("%s - %s", self.address_string(), fmt % args)
 
     def _split(self):
+        self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
         parsed = urllib.parse.urlsplit(self.path)
         return parsed.path, urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
 
-    def _auth(self, query):
-        """(uid, id_token) — توكن مشترك بيرجّع uid=None. بيرفض بنفسه لو فشل."""
-        header = self.headers.get("Authorization", "")
+    def _reset_auth(self):
         self.uid = None
         self.id_token = None
         self.claims = None
         self.shared_token = False
+        self.session = None
+        self.auth_kind = None
+        _SIGN_CTX.signer = None
+
+    def _auth(self, query):
+        """بيرفض بنفسه لو فشل. بيعيّن uid / id_token / session / auth_kind."""
+        header = self.headers.get("Authorization", "")
+        self._reset_auth()
         if header.lower().startswith("bearer "):
-            info, error = verify_firebase_token(header[7:].strip())
+            raw = header[7:].strip()
+            if raw.startswith("s1."):
+                info, error = verify_session(raw)
+                if error:
+                    self._reject(401, "جلسة مرفوضة: " + error)
+                    return False
+                self.uid = info["uid"]
+                self.session = info
+                self.auth_kind = "session"
+                _SIGN_CTX.signer = {"uid": self.uid, "ttl": signed_ttl()}
+                return True
+            info, error = verify_firebase_token(raw)
             if error:
                 self._reject(401, "توكن Firebase مرفوض: " + error)
                 return False
             self.uid = info["uid"]
             self.claims = info["claims"]
-            self.id_token = header[7:].strip()
+            self.id_token = raw
+            self.auth_kind = "firebase"
+            _SIGN_CTX.signer = {"uid": self.uid, "ttl": signed_ttl()}
             return True
         if (current_config().get("auth_mode") or "shared").lower() == "firebase":
-            self._reject(401, "لازم Firebase ID token (Authorization: Bearer)")
+            self._reject(401, "لازم Firebase ID token أو جلسة (Authorization: Bearer)")
             return False
         supplied = self.headers.get("X-Token") or (query.get("token", [""])[0] if query else "")
         if not supplied or not hmac.compare_digest(supplied, TOKEN):
             self._reject(401, "توكن غلط أو ناقص")
             return False
         self.shared_token = True
+        self.auth_kind = "shared"
         return True
+
+    def _caller(self):
+        return {
+            "kind": self.auth_kind or ("shared" if self.shared_token else "firebase"),
+            "uid": self.uid,
+            "cohorts": (self.session or {}).get("cohorts") or [],
+            "id_token": self.id_token,
+        }
+
+    def _allow_file(self, relative):
+        """عزل الملفات: كل طالب في دفعته بس."""
+        allowed, reason = file_access(self._caller(), relative)
+        if allowed:
+            return True
+        LOG.info("رفض ملف %s لـ%s: %s", relative, self.uid, reason)
+        self._reject(403, reason, extra={"path": relative})
+        return False
 
     def _allow_room(self, room):
         """بيتأكد إن المستخدم المسجل عضو في الدفعة (لو المصادقة مفعّلة)."""
         if self.uid is None:
             return True
-        if is_batch_member(self.id_token, self.uid, room):
+        known, role = local_batch_access(self.uid, room)
+        if known:
+            if batch_can_view(role):
+                return True
+            self._reject(403, "مش عضو في الدفعة دي")
+            return False
+        if is_batch_member(self.id_token, self.uid, room) or is_batch_member_admin(self.uid, room):
             return True
         self._reject(403, "مش عضو في الدفعة دي")
         return False
@@ -857,6 +3765,19 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _reject(self, status, message, extra=None, headers=None):
+        # لو فيه body صغير لسه ما اتقراش، نقراه ونتجاهله: العميل يستلم الرد بدل ما ياخد EPIPE
+        # (الأجسام الكبيرة بنقفل عليها عشان ما نبلعش ٥٠٠ ميجا عشان نرفض)
+        try:
+            pending = int(self.headers.get("Content-Length", "") or 0)
+        except (TypeError, ValueError):
+            pending = 0
+        if 0 < pending <= DRAIN_LIMIT and not getattr(self, "_body_read", False):
+            try:
+                self.connection.settimeout(10)
+                self.rfile.read(pending)
+                self._body_read = True
+            except Exception:  # noqa: BLE001
+                pass
         # بنقفل الاتصال: ممكن يكون فيه body لسه ما اتقراش، والقفل بيمنع تلوّث الطلب اللي بعده
         self.close_connection = True
         payload = {"ok": False, "error": message}
@@ -875,6 +3796,7 @@ class Handler(BaseHTTPRequestHandler):
         if length > MAX_JSON_BODY:
             return None, "الطلب أكبر من 64 كيلو"
         raw = self.rfile.read(length)
+        self._body_read = True
         if len(raw) != length:
             return None, "الطلب ناقص"
         try:
@@ -912,19 +3834,68 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, query = self._split()
         if path == "/health":
-            human_json(self, {"ok": True, "uptime": round(time.time() - STARTED_AT, 1)})
+            payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
+                       # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
+                       "build": BUILD_TAG,
+                       "features": ["files", "chat", "calls", "study", "sessions", "notify",
+                                    "batch", "batch-chat"],
+                       "notify": {"ready": fcm_ready(),
+                                  "watch": bool(current_config().get("notify_watch", True))}}
+            speed = last_speedtest()
+            if speed:
+                payload["speedtest"] = {
+                    "at": speed.get("at"),
+                    "line_down_mbps": speed.get("line_down_mbps"),
+                    "line_up_mbps": speed.get("line_up_mbps"),
+                    "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
+                    "relayed_calls_estimate_kbps": 80,
+                    "relayed_calls_comfort": speed.get("relayed_calls_comfort"),
+                    "relayed_calls_comfort_kbps": 150,
+                    "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
+                }
+            human_json(self, payload)
+            return
+        # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
+        if path in ("/link/lookup", "/schedule", "/study") and self._internal_ok():
+            self.uid = None
+            self.id_token = None
+            self.claims = None
+            if path == "/link/lookup":
+                self.handle_link_lookup(query)
+            elif path == "/schedule":
+                self.handle_schedule_get(query)
+            else:
+                self.handle_study_get(query)
+            return
+        if path.startswith("/f/") and query.get("sig") and query.get("exp"):
+            # رابط موقّع: التوقيع نفسه هو الإذن، مفيش هيدر ولا توكن في الـURL
+            self._reset_auth()
+            self.handle_download(path[3:], query)
             return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
         if path == "/whoami":
-            human_json(self, {
+            session = self.session or {}
+            wanted = (query.get("path", [""])[0] or "").strip().lstrip("/")
+            payload = {
                 "ok": True,
-                "auth": "firebase" if self.uid else "shared",
+                "auth": self.auth_kind,
                 "uid": self.uid,
                 "aud": self.claims.get("aud") if self.claims else None,
                 "exp": self.claims.get("exp") if self.claims else None,
-            })
+                "session_exp": session.get("exp"),
+                "cohorts": session.get("cohorts") or [],
+                "file_scope": file_scope_mode(),
+                "file_membership": file_membership_on(),
+            }
+            if wanted:
+                relative = safe_rel_path(wanted)
+                allowed, reason = file_access(self._caller(), relative or "")
+                payload["path"] = relative
+                payload["allowed"] = bool(relative) and allowed
+                payload["reason"] = reason
+            human_json(self, payload)
             return
         if path == "/list":
             self.handle_list(query)
@@ -937,6 +3908,84 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/unread":
             self.handle_unread(query)
+            return
+        if path == "/link/status":
+            self.handle_link_status(query)
+            return
+        if path == "/link/lookup":
+            self.handle_link_lookup(query)
+            return
+        if path == "/schedule":
+            self.handle_schedule_get(query)
+            return
+        if path == "/study":
+            self.handle_study_get(query)
+            return
+        if path == "/call/poll":
+            self.handle_call_poll(query)
+            return
+        if path == "/call/room/poll":
+            self.handle_room_poll(query)
+            return
+        if path in ("/batch", "/batch/"):
+            self.handle_batch_list(query)
+            return
+        if path == "/bans/me":
+            self.handle_bans_me(query)
+            return
+        if path == "/batch/search":
+            self.handle_batch_search(query)
+            return
+        parts = [item for item in path.split("/") if item]
+        if len(parts) >= 2 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            if len(parts) == 2:
+                self.handle_batch_get(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "members":
+                self.handle_batch_members(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "requests":
+                self.handle_batch_requests(query, cohort_id)
+                return
+            if len(parts) == 4 and parts[2] == "request" and parts[3] == "me":
+                self.handle_batch_request_me(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "bans":
+                self.handle_batch_bans(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "permissions":
+                self.handle_batch_permissions(query, cohort_id)
+                return
+            if len(parts) == 4 and parts[2] == "events" and parts[3] == "poll":
+                self.handle_batch_events_poll(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "messages":
+                self.handle_batch_messages(query, cohort_id)
+                return
+            if len(parts) == 4 and parts[2] == "messages" and parts[3] == "poll":
+                self.handle_batch_messages_poll(query, cohort_id)
+                return
+        if path == "/call/incoming":
+            self.handle_call_incoming(query)
+            return
+        if path == "/call/ice":
+            human_json(self, {"ok": True, "ice_servers": ice_servers(self.uid)})
+            return
+        if path == "/notify/status":
+            self.handle_notify_status(query)
+            return
+        if path == "/notify/tokens":
+            self.handle_notify_tokens(query)
+            return
+        if path == "/notify/token":
+            self.handle_notify_token_register(query)
+            return
+        if path == "/admin/accounts":
+            self.handle_admin_accounts(query)
             return
         if path.startswith("/f/"):
             self.handle_download(path[3:])
@@ -955,6 +4004,8 @@ class Handler(BaseHTTPRequestHandler):
                     if name in RESERVED_FILES:
                         continue
                     if prefix and not relative.startswith(prefix):
+                        continue
+                    if not file_access(self._caller(), relative)[0]:
                         continue
                     try:
                         stat = os.stat(absolute)
@@ -1102,13 +4153,24 @@ class Handler(BaseHTTPRequestHandler):
                      if is_batch_member(self.id_token, self.uid, item["room"])]
         human_json(self, {"ok": True, "sender": sender, "rooms": rooms})
 
-    def handle_download(self, raw):
+    def handle_download(self, raw, query=None):
         relative = safe_rel_path(raw)
         if relative is None:
             self._reject(400, "مسار مرفوض")
             return
         if posixpath.basename(relative) in RESERVED_FILES:
             self._reject(400, "مسار محجوز")
+            return
+        query = query or {}
+        sig = (query.get("sig", [""])[0] or "").strip()
+        exp = (query.get("exp", [""])[0] or "").strip()
+        if sig or exp:
+            owner = (query.get("u", [""])[0] or "").strip()
+            ok, error = verify_file_sig(relative, owner, sig, exp)
+            if not ok:
+                self._reject(403, error)
+                return
+        elif not self._allow_file(relative):
             return
         absolute = os.path.join(DATA_DIR, relative)
         if not os.path.isfile(absolute):
@@ -1134,8 +4196,47 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
+        if path == "/study/session" and self._internal_ok():
+            self.uid = None
+            self.id_token = None
+            self.claims = None
+            self.handle_study_session(query)
+            return
+        if path == "/link/claim" and self._internal_ok():
+            self.uid = None
+            self.id_token = None
+            self.claims = None
+            self.handle_link_claim(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
+            return
+        if path == "/auth/session":
+            self.handle_auth_session(query)
+            return
+        if path == "/f/sign":
+            self.handle_file_sign(query)
+            return
+        if path.startswith("/batch/") and path.endswith("/purge"):
+            self.handle_batch_purge(query)
+            return
+        if path == "/notify":
+            self.handle_notify(query)
+            return
+        if path == "/notify/token":
+            self.handle_notify_token_register(query)
+            return
+        if path == "/notify/watch":
+            self.handle_notify_watch(query)
+            return
+        if path == "/notify/prune":
+            self.handle_notify_prune(query)
+            return
+        if path == "/admin/accounts/purge":
+            self.handle_admin_accounts_purge(query)
+            return
+        if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
+            self.handle_admin_wipe(query, path.split("/")[2])
             return
         if path == "/msg":
             self.handle_msg(query)
@@ -1149,7 +4250,640 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/read":
             self.handle_read(query)
             return
+        if path == "/link/code":
+            self.handle_link_code(query)
+            return
+        if path == "/link/claim":
+            self.handle_link_claim(query)
+            return
+        if path == "/study/session":
+            self.handle_study_session(query)
+            return
+        if path == "/call/room/token":
+            self.handle_room_token(query)
+            return
+        if path == "/admin/import/firestore":
+            self.handle_batch_import(query)
+            return
+        if path == "/admin/bans":
+            self.handle_bans_admin(query)
+            return
+        parts = [item for item in path.split("/") if item]
+        if path in ("/batch", "/batch/"):
+            self.handle_batch_create(query)
+            return
+        if path == "/batch/join-by-code":
+            self.handle_batch_join_by_code(query)
+            return
+        if len(parts) >= 3 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            if len(parts) == 3 and parts[2] == "join":
+                self.handle_batch_join(query, cohort_id)
+                return
+            if len(parts) == 4 and parts[2] == "requests":
+                target = self._clean_id(parts[3])
+                if target is None:
+                    self._reject(400, "معرّف مستخدم غير صالح")
+                    return
+                self.handle_batch_request_decide(query, cohort_id, target)
+                return
+            if len(parts) == 4 and parts[2] == "bans":
+                target = self._clean_id(parts[3])
+                if target is None:
+                    self._reject(400, "معرّف مستخدم غير صالح")
+                    return
+                self.handle_batch_ban(query, cohort_id, target)
+                return
+            if len(parts) == 3 and parts[2] == "messages":
+                self.handle_batch_message_send(query, cohort_id)
+                return
+            if len(parts) == 5 and parts[2] == "messages" and parts[4] == "react":
+                message_id = int_or_none(parts[3])
+                if not message_id:
+                    self._reject(400, "معرّف رسالة غير صالح")
+                    return
+                self.handle_batch_message_react(query, cohort_id, message_id)
+                return
+        if path == "/call/room/start":
+            self.handle_room_start(query)
+            return
+        if path == "/call/room/join":
+            self.handle_room_join(query)
+            return
+        if path == "/call/room/signal":
+            self.handle_room_signal(query)
+            return
+        if path == "/call/room/leave":
+            self.handle_room_leave(query)
+            return
+        if path == "/call/start":
+            self.handle_call_start(query)
+            return
+        if path == "/call/signal":
+            self.handle_call_signal(query)
+            return
         self._reject(404, "مسار مش موجود")
+
+    def handle_auth_session(self, query):
+        """POST /auth/session — Firebase ID token → جلسة قصيرة مربوطة بالـuid + الدفعات المتحققة.
+
+        التطبيق بيبعت الدفعات اللي هو عضو فيها في body {"cohorts": [...]}،
+        والسيرفر بيتحقق من كل واحدة في Firestore وبيحط المتحقق بس جوّه الجلسة.
+        """
+        if not self.id_token or not self.uid:
+            self._reject(401, "لازم Firebase ID token (مش جلسة ولا توكن مشترك)")
+            return
+        data, error = self._read_json()
+        if error == "الطلب فاضي":
+            data = {}
+        elif error:
+            self._reject(400, error)
+            return
+        declared = data.get("cohorts") or []
+        if not isinstance(declared, list):
+            self._reject(400, "cohorts لازم قايمة")
+            return
+        declared = [str(item).strip() for item in declared][:50]
+        declared = [item for item in declared if ID_RE.match(item)]
+        ttl = session_ttl()
+        verified = []
+        unknown = []
+        for ident in declared:
+            known, role = local_batch_access(self.uid, ident)
+            if known and batch_can_view(role):
+                verified.append(ident)
+            else:
+                unknown.append(ident)
+        if not file_membership_on():
+            verified.extend(unknown)
+        else:
+            for ident in unknown:
+                if is_batch_member(self.id_token, self.uid, ident, enforce=True):
+                    verified.append(ident)
+        token = session_token(self.uid, verified, ttl)
+        LOG.info("جلسة %s — %d دفعة متحققة من %d", self.uid, len(verified), len(declared))
+        human_json(self, {
+            "ok": True,
+            "session": token,
+            "uid": self.uid,
+            "expires_in": ttl,
+            "expires_at": int(time.time()) + ttl,
+            "cohorts": verified,
+            "rejected_cohorts": [item for item in declared if item not in verified],
+            "file_scope": file_scope_mode(),
+            "signed_url_ttl": signed_ttl(),
+        })
+
+    def handle_file_sign(self, query):
+        """POST /f/sign — رابط موقّع بينتهي بدل ما التوكن يتحط في الـURL."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        raw = str(data.get("path") or query.get("path", [""])[0] or "").strip()
+        if raw.startswith("/f/"):
+            raw = raw[3:]
+        relative = safe_rel_path(raw.lstrip("/"))
+        if relative is None:
+            self._reject(400, "مسار مرفوض")
+            return
+        if posixpath.basename(relative) in RESERVED_FILES:
+            self._reject(400, "مسار محجوز")
+            return
+        if not self._allow_file(relative):
+            return
+        try:
+            ttl = int(data.get("ttl") or query.get("ttl", ["0"])[0] or 0)
+        except (TypeError, ValueError):
+            ttl = 0
+        if ttl <= 0:
+            ttl = signed_ttl()
+        ttl = max(30, min(ttl, signed_max_ttl()))
+        expires = int(time.time()) + ttl
+        uid = self.uid or ""
+        signature = file_sig(relative, uid, expires)
+        path_url = "/f/%s?sig=%s&exp=%d&u=%s" % (
+            urllib.parse.quote(relative, safe="/"), signature, expires,
+            urllib.parse.quote(uid, safe=""))
+        public = str(current_config().get("public_url") or "").rstrip("/")
+        human_json(self, {
+            "ok": True,
+            "url": path_url,
+            "absolute_url": (public + path_url) if public else None,
+            "path": relative,
+            "expires_in": ttl,
+            "expires_at": expires,
+        })
+
+    def handle_batch_purge(self, query):
+        """POST /batch/<id>/purge — مسح دفعة كاملة (ملفات + شات). صاحب الدفعة بس.
+
+        الترتيب المتفق عليه: السيرفر بيمسح الملفات **قبل** ما التطبيق يمسح مستندات
+        Firestore، لأن التحقق من الملكية بيقرا creatorUid من مستند الدفعة.
+        """
+        path, _query = self._split()
+        parts = [part for part in path.split("/") if part]
+        if len(parts) != 3 or parts[0] != "batch" or parts[2] != "purge":
+            self._reject(404, "مسار مش موجود")
+            return
+        cohort = parts[1]
+        if not ID_RE.match(cohort):
+            self._reject(400, "معرّف دفعة غير صالح")
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        if str(data.get("confirm") or "") != "delete":
+            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+            return
+        dry_run = bool(data.get("dry_run"))
+        shared = self.uid is None
+        if not shared:
+            status, fields = admin_get("cohorts/%s" % cohort)
+            if status != 200 or fields is None:
+                self._reject(403, "الدفعة مش موجودة في Firestore — امسح الملفات قبل ما تمسح الدفعة")
+                return
+            creator = fs_string(fields, "creatorUid")
+            if creator != self.uid:
+                self._reject(403, "صاحب الدفعة بس هو اللي يمسحها")
+                return
+        count, total = batch_file_stats(cohort)
+        if dry_run:
+            human_json(self, {"ok": True, "cohort": cohort, "dry_run": True,
+                              "files": count, "bytes": total, "removed": False})
+            return
+        allowed, wait = rate_check("purge:" + (self.uid or "shared"), 5, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        removed, count, total = purge_batch_files(cohort)
+        if not removed:
+            self._reject(400, "مسار الدفعة مرفوض")
+            return
+        messages = purge_batch_chat(cohort)
+        LOG.warning("مسح دفعة %s: %d ملف (%d بايت) و%d رسالة — بواسطة %s",
+                    cohort, count, total, messages, self.uid or "shared")
+        human_json(self, {"ok": True, "cohort": cohort, "dry_run": False, "files": count,
+                          "bytes": total, "chat_messages": messages, "removed": True})
+
+    def handle_notify(self, query):
+        """POST /notify — إشعار يدوي/للاختبار (المسار الأساسي هو المراقب في الخلفية)."""
+        if not fcm_ready():
+            self._reject(503, "الإشعارات مش متظبطة على السيرفر (مفيش fcm-service-account.json)")
+            return
+        allowed, wait = rate_check("notify:" + (self.uid or "shared"), 30, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        with _NOTIFY_LOCK:
+            event = clean_text(data.get("event"), 40).lower()
+            if event:
+                self._notify_event(event, data)
+            else:
+                self._notify_free(data)
+
+    def _notify_event(self, event, data):
+        """حدث جاهز: السيرفر بيتحقق من الصلاحية والنص بيتكتب هنا (مش من التطبيق)."""
+        if event == "chat_message":
+            self._notify_chat_message_event(data)
+            return
+        if event not in ("join_request", "join_approved", "join_rejected"):
+            self._reject(400, "event مش معروف — join_request | join_approved | join_rejected | chat_message")
+            return
+        cohort = clean_text(data.get("cohort"), 64)
+        if not cohort or not ID_RE.match(cohort):
+            self._reject(400, "cohort مطلوب (معرّف الدفعة)")
+            return
+        shared = self.uid is None
+        fields = None
+        supervisors, cohort_title = cohort_supervisors(cohort)
+        if event == "join_request":
+            requester = self.uid or clean_text(data.get("to_uid"), 128)
+            if not requester:
+                self._reject(400, "مش عارف مين صاحب الطلب")
+                return
+            if not shared:
+                status, fields = admin_get("cohorts/%s/requests/%s" % (cohort, requester))
+                if status != 200 or fields is None:
+                    self._reject(404, "مفيش طلب انضمام بالمعرّف ده في الدفعة")
+                    return
+                if fs_string(fields, "status").upper() != "PENDING":
+                    self._reject(409, "الطلب مش PENDING — مفيش داعي لإشعار انضمام")
+                    return
+            name = clean_text((fields or {}).get("displayName") if not shared else data.get("name"), 60) or "طالب"
+            title, body, extra = notify_event_texts(event, cohort_title, name)
+            result = notify_uids(supervisors, title, body, dict(extra, batchId=cohort, requesterUid=requester),
+                                 sender=self.uid or "shared", event=event)
+            human_json(self, dict(result, ok=True, event=event, cohort=cohort))
+            return
+        target = clean_text(data.get("to_uid"), 128)
+        if not target:
+            self._reject(400, "to_uid مطلوب")
+            return
+        if not shared and self.uid not in supervisors:
+            self._reject(403, "مشرف الدفعة بس اللي يبعت قرار الانضمام")
+            return
+        status, fields = admin_get("cohorts/%s/requests/%s" % (cohort, target))
+        if status != 200 or fields is None:
+            self._reject(404, "مفيش طلب انضمام للطالب ده في الدفعة")
+            return
+        current = fs_string(fields, "status").upper()
+        expected = "APPROVED" if event == "join_approved" else "REJECTED"
+        if current != expected:
+            self._reject(409, "حالة الطلب في Firestore %s مش %s" % (current or "؟", expected),
+                         extra={"status": current})
+            return
+        name = clean_text(fs_string(fields, "displayName"), 60) or "طالب"
+        title, body, extra = notify_event_texts(event, cohort_title, name)
+        result = notify_uids([target], title, body, dict(extra, batchId=cohort),
+                             sender=self.uid or "shared", event=event)
+        human_json(self, dict(result, ok=True, event=event, cohort=cohort))
+
+    def _notify_chat_message_event(self, data):
+        """إشعار فوري برسالة لسه مكتوبة في Firestore — التطبيق بيناديها بعد الإرسال.
+
+        مكررة مع المراقب؟ لأ: الاتنين بيمروا على notify_seen، فأول واحد بس بيبعت.
+        """
+        cohort = clean_text(data.get("cohort"), 64)
+        message_id = clean_text(data.get("message_id"), 128)
+        if not cohort or not ID_RE.match(cohort) or not message_id or not ID_RE.match(message_id):
+            self._reject(400, "cohort و message_id مطلوبين ومعرّفات صالحة")
+            return
+        is_group = str(data.get("group") or "") in ("1", "true", "yes")
+        kind = "groups" if is_group else "cohorts"
+        path = "%s/%s/messages/%s" % (kind, cohort, message_id)
+        status, fields = admin_get(path)
+        if status != 200 or fields is None:
+            self._reject(404, "الرسالة مش موجودة في Firestore")
+            return
+        if self.uid is not None and fs_string(fields, "senderUid") != self.uid:
+            self._reject(403, "مش مسموح تبعت إشعار عن رسالة مش بتاعتك")
+            return
+        if not seen_once(path, int(time.time() * 1000)):
+            human_json(self, {"ok": True, "event": "chat_message", "duplicate": True,
+                              "sent": 0, "failed": 0, "removed": 0})
+            return
+        result = notify_chat_message(kind, cohort, message_id, fields)
+        human_json(self, dict(result, ok=True, event="chat_message"))
+
+    def _notify_free(self, data):
+        """إشعار حر: مشرف → عضو في دفعة بيشرف عليها، أو لنفسه بس."""
+        targets = data.get("to_uids")
+        if isinstance(targets, str):
+            targets = [targets]
+        if not isinstance(targets, list) or not targets:
+            targets = [data.get("to_uid")]
+        targets = [clean_text(item, 128) for item in targets if clean_text(item, 128)]
+        if not targets:
+            self._reject(400, "to_uid أو to_uids مطلوب")
+            return
+        if len(targets) > 50:
+            self._reject(400, "أقصى ٥٠ مستلم في الطلب الواحد")
+            return
+        title = clean_text(data.get("title"), 100)
+        body = clean_text(data.get("body"), 200)
+        if not title or not body:
+            self._reject(400, "title و body مطلوبين")
+            return
+        payload = data.get("data") or {}
+        if not isinstance(payload, dict):
+            self._reject(400, "data لازم يكون object")
+            return
+        if len(payload) > 10:
+            self._reject(400, "data أقصاها ١٠ مفاتيح")
+            return
+        payload = {clean_text(key, 40): clean_text(value, 200) for key, value in payload.items()}
+        if self.uid is None and not current_config().get("notify_shared_full", True):
+            self._reject(403, "التوكن المشترك مش مسموح يبعت إشعارات — استخدم جلسة مستخدم")
+            return
+        if self.uid is not None:
+            denied = [item for item in targets if not self._can_notify(self.uid, item)]
+            if denied:
+                self._reject(403, "مش مسموح تبعت إشعار لـ%d مستخدم" % len(denied),
+                             extra={"denied": denied[:5]})
+                return
+        result = notify_uids(targets, title, body, payload, sender=self.uid or "shared", event="manual")
+        human_json(self, dict(result, ok=True, event="manual"))
+
+    def _can_notify(self, sender, target):
+        """مشرف في دفعة فيها المستقبل، أو بيبعت لنفسه."""
+        if not sender or not target:
+            return False
+        if sender == target:
+            return True
+        cache_key = "supcohorts|" + sender
+        cohorts = member_cache_get(cache_key)
+        if cohorts is None:
+            cohorts = []
+            status, documents = admin_query("members", "userId", sender, all_descendants=True)
+            if status == 200:
+                for document in documents:
+                    bits = [part for part in document["path"].split("/") if part]
+                    if len(bits) >= 4 and bits[-4] == "cohorts" and fs_string(document["fields"], "role").upper() == "SUPERVISOR":
+                        cohorts.append(bits[-3])
+            status, documents = admin_query("cohorts", "creatorUid", sender)
+            if status == 200:
+                for document in documents:
+                    cohort_id = fs_string(document["fields"], "cohortId") or short_doc_id(document["path"])
+                    if cohort_id and cohort_id not in cohorts:
+                        cohorts.append(cohort_id)
+            member_cache_put(cache_key, cohorts, 60)
+        for cohort in cohorts:
+            status, fields = admin_get("cohorts/%s/members/%s" % (cohort, target))
+            if status == 200 and fields is not None:
+                return True
+        return False
+
+    def handle_notify_watch(self, query):
+        """POST /notify/watch — دورة مراقبة واحدة فورًا (للتشخيص والاختبار)."""
+        allowed, wait = rate_check("notifywatch:" + (self.uid or "shared"), 10, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        with _NOTIFY_LOCK:
+            result = notify_watch_once()
+        human_json(self, result, 200 if result.get("ok") else 503)
+
+    def handle_notify_token_register(self, query):
+        """POST/DELETE /notify/token — تسجيل جهاز في الداتابيز المحلية (مفيش Firestore)."""
+        if not self._auth(query):
+            self._reject(401, "توكن غلط أو ناقص")
+            return
+        if self.command == "DELETE":
+            data, error = self._read_json()
+            if error:
+                self._reject(400, error)
+                return
+            token = (data or {}).get("token")
+            if not isinstance(token, str) or not token.strip():
+                self._reject(400, "token مطلوب")
+                return
+            human_json(self, notify_token_forget(token.strip()))
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        token = (data or {}).get("token")
+        if not isinstance(token, str) or not (10 <= len(token.strip()) <= 4096):
+            self._reject(400, "token مطلوب")
+            return
+        uid = self.uid or self._clean_id((data or {}).get("uid"))
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم")
+            return
+        platform = (data or {}).get("platform") or "android"
+        human_json(self, notify_token_register(uid, token.strip(),
+                                               str(platform)[:20] or "android"))
+
+    def handle_notify_tokens(self, query):
+        """GET /notify/tokens — مين عنده أجهزة مسجلة (التوكن مقصوص، مش كامل)."""
+        status, documents = admin_query_tokens()
+        if status != 200:
+            self._reject(503, "قراءة التوكنات فشلت (%s)" % status)
+            return
+        devices = []
+        for document in documents:
+            fields = document["fields"]
+            token = fs_string(fields, "token") or short_doc_id(document["path"])
+            devices.append({
+                "uid": fs_string(fields, "uid"),
+                "platform": fs_string(fields, "platform"),
+                "updated_at": (fields.get("updatedAt") or {}).get("timestampValue"),
+                "token_tail": ("…" + token[-6:]) if len(token) > 6 else "…",
+            })
+        devices.sort(key=lambda item: item.get("updated_at") or "", reverse=True)
+        uids = sorted({item["uid"] for item in devices if item["uid"]})
+        stamps = sorted(item["updated_at"] for item in devices if item.get("updated_at"))
+        human_json(self, {
+            "ok": True,
+            "count": len(devices),
+            "unique_uids": len(uids),
+            "oldest": stamps[0] if stamps else None,
+            "newest": stamps[-1] if stamps else None,
+            "devices": devices[:50],
+        })
+
+    def handle_admin_wipe(self, query, what):
+        """POST /admin/firestore/wipe · /admin/files/wipe · /admin/chatdb/wipe."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        confirm = str(data.get("confirm") or "")
+        dry_run = bool(data.get("dry_run"))
+        if not dry_run and confirm != "wipe":
+            self._reject(400, "محتاج تأكيد صريح: confirm=wipe (أو dry_run=true)")
+            return
+        allowed, wait = rate_check("wipe:" + what + ":" + (self.uid or "shared"), 5, 120)
+        if not allowed:
+            self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        if what == "firestore":
+            report = wipe_firestore(dry_run=dry_run)
+        elif what == "files":
+            report = wipe_files(dry_run=dry_run)
+        else:
+            report = wipe_chatdb(dry_run=dry_run)
+        LOG.warning("طلب مسح %s (%s) من %s", what, "dry" if dry_run else "حقيقي", self.uid or "shared")
+        human_json(self, report)
+
+    def handle_admin_accounts(self, query):
+        """GET /admin/accounts — قايمة حسابات Firebase Auth (قراءة بس، من غير أي هاش)."""
+        allowed, wait = rate_check("accounts:" + (self.uid or "shared"), 30, 300)
+        if not allowed:
+            self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        accounts, error = list_auth_accounts()
+        if error:
+            self._reject(503, "قراءة الحسابات فشلت: %s" % error)
+            return
+        suffix = (query.get("suffix", [""])[0] or "").strip().lower()
+        rows = accounts
+        if suffix:
+            rows = [item for item in accounts if account_domain(item["email"]) == suffix]
+        domains = {}
+        for item in accounts:
+            domains[account_domain(item["email"])] = domains.get(account_domain(item["email"]), 0) + 1
+        summary_only = (query.get("summary", [""])[0] or "") in ("1", "true", "yes")
+        payload = {
+            "ok": True,
+            "total": len(accounts),
+            "returned": len(rows),
+            "by_domain": dict(sorted(domains.items(), key=lambda pair: -pair[1])),
+            "suffix": suffix or None,
+        }
+        if not summary_only:
+            rows = sorted(rows, key=lambda item: item["created_at"])
+            payload["accounts"] = rows
+        human_json(self, payload)
+
+    def handle_admin_accounts_purge(self, query):
+        """POST /admin/accounts/purge — حذف حسابات نطاق معيّن (example.com بس).
+
+        حاجز أمان: بيرفض أي حساب نطاقه مش النطاق المسموح، حتى لو الـuid اتبعت صريح.
+        """
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        if str(data.get("confirm") or "") != "delete":
+            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+            return
+        only_domain = str(current_config().get("purge_only_domain") or "example.com").strip().lower()
+        wanted = data.get("uids")
+        dry_run = bool(data.get("dry_run"))
+        wipe_all = bool(data.get("all"))
+        accounts, error = list_auth_accounts()
+        if error:
+            self._reject(503, "قراءة الحسابات فشلت: %s" % error)
+            return
+        if wipe_all:
+            targets = list(accounts)
+            only_domain = "*"
+        elif wanted is None:
+            targets = [item for item in accounts if account_domain(item["email"]) == only_domain]
+        else:
+            if not isinstance(wanted, list):
+                self._reject(400, "uids لازم قايمة")
+                return
+            by_uid = {item["uid"]: item for item in accounts}
+            targets = [by_uid[uid] for uid in wanted if uid in by_uid]
+        refused = []
+        if not wipe_all:
+            refused = [item for item in targets if account_domain(item["email"]) != only_domain]
+            targets = [item for item in targets if account_domain(item["email"]) == only_domain]
+        if dry_run:
+            human_json(self, {"ok": True, "dry_run": True, "only_domain": only_domain,
+                              "wipe_all": wipe_all, "would_delete": len(targets),
+                              "uids": [item["uid"] for item in targets][:500],
+                              "emails": [item["email"] for item in targets][:100],
+                              "refused_other_domain": [item["email"] for item in refused][:20]})
+            return
+        config = current_config()
+        project = str(config.get("firebase_project_id") or "").strip()
+        url = "%s/v1/projects/%s/accounts:batchDelete" % (IDENTITY_BASE.rstrip("/"), project)
+        deleted = []
+        failed = []
+        for start in range(0, len(targets), 100):
+            chunk = [item["uid"] for item in targets[start:start + 100]]
+            status, payload, error = admin_request(
+                "POST", url, {"localIds": chunk, "force": True}, scopes=(SCOPE_IDENTITY,))
+            if error or status != 200:
+                failed.extend(chunk)
+                LOG.warning("حذف حسابات فشل (%s): %s", status, error or payload)
+                continue
+            deleted.extend(chunk)
+        tokens_removed = 0
+        for uid in deleted:
+            status, documents = admin_query("push_tokens", "uid", uid)
+            if status != 200:
+                continue
+            for document in documents:
+                if admin_delete(short_fs_path(document["path"])) in (200, 204, 404):
+                    tokens_removed += 1
+        LOG.warning("حذف حسابات %s: %d اتحذف، %d فشل، %d توكن اتشال — بواسطة %s",
+                    only_domain, len(deleted), len(failed), tokens_removed, self.uid or "shared")
+        human_json(self, {"ok": True, "dry_run": False, "only_domain": only_domain,
+                          "wipe_all": wipe_all,
+                          "deleted": len(deleted), "failed": len(failed),
+                          "refused_other_domain": [item["email"] for item in refused][:20],
+                          "tokens_removed": tokens_removed,
+                          "deleted_uids": deleted[:500]})
+
+    def handle_notify_prune(self, query):
+        """POST /notify/prune — تنضيف التوكنات: حساب محذوف أو توكن قديم."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        try:
+            days = int(data.get("days") or current_config().get("notify_prune_days") or 7)
+        except (TypeError, ValueError):
+            days = 7
+        dry_run = bool(data.get("dry_run"))
+        allowed, wait = rate_check("prune:" + (self.uid or "shared"), 3, 300)
+        if not allowed:
+            self._reject(429, "التنضيف اشتغل قريب — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        report = prune_push_tokens(days=days, dry_run=dry_run)
+        human_json(self, report, 200 if report.get("ok") else 503)
+
+    def handle_notify_status(self, query):
+        """GET /notify/status — متظبط؟ شغال؟ آخر إيه؟"""
+        key = fcm_key()
+        conn = db()
+        last = [dict(row) for row in conn.execute(
+            "SELECT ts, sender, event, recipient, sent, failed, removed FROM notify_log"
+            " ORDER BY id DESC LIMIT 5")]
+        watched = conn.execute(
+            "SELECT COUNT(*) FROM notify_state WHERE notified_final = 0").fetchone()[0]
+        human_json(self, {
+            "ok": True,
+            "configured": bool(key),
+            "key_file": FCM_KEY_FILE,
+            "project_id": (key or {}).get("project_id") or current_config().get("firebase_project_id"),
+            "client_email": (key or {}).get("client_email"),
+            "enabled": bool(current_config().get("notify_enabled", True)),
+            "watch": bool(current_config().get("notify_watch", True)),
+            "poll_seconds": current_config().get("notify_poll_seconds"),
+            "stats": dict(_NOTIFY_STATS),
+            "watching": watched,
+            "recent": last,
+        })
 
     def handle_msg(self, query):
         data, error = self._read_json()
@@ -1502,6 +5236,2589 @@ class Handler(BaseHTTPRequestHandler):
         human_json(self, {"ok": True, "id": new_id, "created_at": created_at,
                           "duplicate": False, "message": message})
 
+    # ---------- الربط بتليجرام + جدول المذاكرة ----------
+    def _internal_ok(self):
+        supplied = self.headers.get("X-Internal", "")
+        return bool(supplied) and hmac.compare_digest(supplied, internal_secret())
+
+    def _uid_from(self, data):
+        if self.uid is not None:
+            return self.uid
+        return self._clean_id(data.get("sender")) if isinstance(data, dict) else None
+
+    def handle_link_code(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data)
+        if uid is None:
+            self._reject(400, "sender مطلوب")
+            return
+        allowed, wait = rate_check("link:" + uid, 10)
+        if not allowed:
+            self._reject(429, "طلبات ربط كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        now = int(time.time())
+        code = None
+        with _DB_LOCK:
+            conn = db()
+            conn.execute("DELETE FROM link_codes WHERE expires_at < ?", (now - 86400,))
+            for _ in range(6):
+                candidate = new_code()
+                try:
+                    conn.execute(
+                        "INSERT INTO link_codes (code, uid, created_at, expires_at, used, attempts)"
+                        " VALUES (?, ?, ?, ?, 0, 0)",
+                        (candidate, uid, now, now + CODE_TTL),
+                    )
+                    code = candidate
+                    break
+                except sqlite3.IntegrityError:
+                    continue
+        if code is None:
+            self._reject(500, "مش قادر أولّد كود")
+            return
+        human_json(self, {"ok": True, "code": code, "deep_link": deep_link(code),
+                          "expires_in": CODE_TTL, "bot_username": str(current_config().get("bot_username") or "")})
+
+    def handle_link_status(self, query):
+        """GET /link/status — هل الحساب ده مربوط بتليجرام؟ (بيانات صاحبه بس)"""
+        if self.uid is None:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        allowed, wait = rate_check("linkstatus:" + self.uid, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        row = db().execute(
+            "SELECT chat_id, phone, linked_at FROM telegram_links WHERE uid = ?", (self.uid,)).fetchone()
+        if row is None:
+            human_json(self, {"ok": True, "linked": False})
+            return
+        human_json(self, {
+            "ok": True,
+            "linked": True,
+            "chat_id": row["chat_id"],
+            "linked_at": row["linked_at"],
+            "phone": row["phone"] or None,
+        })
+
+    def handle_link_claim(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        raw_code = data.get("code")
+        code = raw_code.strip().upper() if isinstance(raw_code, str) else ""
+        if not code:
+            self._reject(400, "code مطلوب")
+            return
+        chat_id = chat_id_or_none(data.get("chat_id"))
+        if not chat_id:
+            self._reject(400, "chat_id لازم رقم")
+            return
+        if not (len(code) == CODE_LENGTH and code.isalnum()):
+            self._reject(400, "الكود لازم %d حروف أو أرقام — ابعت الكود اللي ظهر في التطبيق زي ما هو"
+                         % CODE_LENGTH)
+            return
+        phone = data.get("phone")
+        phone = phone.strip()[:32] if isinstance(phone, str) and phone.strip() else None
+        now = int(time.time())
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM link_codes WHERE code = ?", (code,)).fetchone()
+            if row is None:
+                self._reject(404, "الكود مش موجود")
+                return
+            if row["used"]:
+                self._reject(409, "الكود مستخدم قبل كده")
+                return
+            if row["expires_at"] <= now:
+                self._reject(400, "الكود انتهى — اطلب كود جديد من التطبيق")
+                return
+            if row["attempts"] >= CODE_MAX_ATTEMPTS:
+                self._reject(429, "محاولات كتير على الكود ده")
+                return
+            conn.execute("UPDATE link_codes SET attempts = attempts + 1 WHERE code = ?", (code,))
+            conn.execute("DELETE FROM telegram_links WHERE chat_id = ? AND uid <> ?", (chat_id, row["uid"]))
+            conn.execute(
+                """
+                INSERT INTO telegram_links (uid, chat_id, phone, linked_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(uid) DO UPDATE SET
+                    chat_id = excluded.chat_id,
+                    phone = COALESCE(excluded.phone, telegram_links.phone),
+                    linked_at = excluded.linked_at
+                """,
+                (row["uid"], chat_id, phone, now),
+            )
+            conn.execute("UPDATE link_codes SET used = 1 WHERE code = ?", (code,))
+        LOG.info("ربط تليجرام: uid=%s chat=%s", row["uid"], chat_id)
+        human_json(self, {"ok": True, "uid": row["uid"], "chat_id": chat_id})
+
+    def handle_link_lookup(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        chat_id = chat_id_or_none(query.get("chat_id", [""])[0])
+        if not chat_id:
+            self._reject(400, "chat_id مطلوب")
+            return
+        with _DB_LOCK:
+            row = db().execute(
+                "SELECT uid, phone, linked_at FROM telegram_links WHERE chat_id = ?", (chat_id,)
+            ).fetchone()
+        if row is None:
+            human_json(self, {"ok": True, "uid": None})
+            return
+        human_json(self, {"ok": True, "uid": row["uid"], "phone": row["phone"],
+                          "linked_at": row["linked_at"]})
+
+    def handle_schedule_put(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data)
+        if uid is None:
+            self._reject(400, "sender مطلوب")
+            return
+        raw = data.get("sessions")
+        if not isinstance(raw, list):
+            self._reject(400, "sessions لازم قايمة")
+            return
+        if len(raw) > MAX_SESSIONS:
+            self._reject(400, "أقصى %d جلسة في الجدول" % MAX_SESSIONS)
+            return
+        sessions = []
+        for index, item in enumerate(raw):
+            if not isinstance(item, dict):
+                self._reject(400, "كل جلسة لازم تكون object")
+                return
+            day = int_or_none(item.get("day"))
+            if not day or day < 1 or day > 7:
+                self._reject(400, "day لازم ١..٧ (١=السبت)")
+                return
+            start = item.get("start")
+            end = item.get("end")
+            if not isinstance(start, str) or not TIME_RE.match(start.strip()):
+                self._reject(400, "start لازم يكون HH:MM")
+                return
+            if not isinstance(end, str) or not TIME_RE.match(end.strip()):
+                self._reject(400, "end لازم يكون HH:MM")
+                return
+            subject = item.get("subject")
+            if not isinstance(subject, str) or not subject.strip():
+                self._reject(400, "subject مطلوب")
+                return
+            sessions.append({
+                "day": day,
+                "subject": " ".join(subject.split())[:60],
+                "start": start.strip(),
+                "end": end.strip(),
+                "note": " ".join(str(item.get("note") or "").split())[:120],
+                "room": " ".join(str(item.get("room") or "").split())[:120],
+            })
+        allowed, wait = rate_check("sched:" + uid, 30)
+        if not allowed:
+            self._reject(429, "تحديثات كتير للجدول — استنى %d ثانية" % wait)
+            return
+        now = int(time.time() * 1000)
+        payload = json.dumps(sessions, ensure_ascii=False)
+        with _DB_LOCK:
+            conn = db()
+            conn.execute(
+                """
+                INSERT INTO schedules (uid, payload, updated_at) VALUES (?, ?, ?)
+                ON CONFLICT(uid) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at
+                """,
+                (uid, payload, now),
+            )
+        human_json(self, {"ok": True, "count": len(sessions), "updated_at": now})
+
+    def handle_schedule_get(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        uid = self._clean_id(query.get("uid", [""])[0])
+        if uid is None:
+            self._reject(400, "uid مطلوب")
+            return
+        with _DB_LOCK:
+            row = db().execute(
+                "SELECT payload, updated_at FROM schedules WHERE uid = ?", (uid,)
+            ).fetchone()
+        data = schedule_dict(row)
+        human_json(self, {"ok": True, "uid": uid, "sessions": data["sessions"],
+                          "updated_at": data["updated_at"]})
+
+    # ---------- الواجبات والامتحانات والساعات ----------
+    def handle_study_put(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data)
+        if uid is None:
+            self._reject(400, "sender مطلوب")
+            return
+        allowed, wait = rate_check("study:" + uid, 30)
+        if not allowed:
+            self._reject(429, "تحديثات كتير — استنى %d ثانية" % wait)
+            return
+
+        subjects = data.get("subjects") or []
+        tasks = data.get("tasks") or []
+        exams = data.get("exams") or []
+        sessions = data.get("sessions") or data.get("pomodoro") or []
+        for name, value, limit in (("subjects", subjects, MAX_STUDY_SUBJECTS),
+                                   ("tasks", tasks, MAX_STUDY_TASKS),
+                                   ("exams", exams, MAX_STUDY_EXAMS),
+                                   ("sessions", sessions, MAX_STUDY_SESSIONS)):
+            if not isinstance(value, list):
+                self._reject(400, "%s لازم قايمة" % name)
+                return
+            if len(value) > limit:
+                self._reject(400, "أقصى %d عنصر في %s" % (limit, name))
+                return
+
+        now = int(time.time() * 1000)
+        clean_subjects, clean_tasks, clean_exams, clean_sessions = [], [], [], []
+        for item in subjects:
+            if not isinstance(item, dict):
+                self._reject(400, "كل مادة لازم تكون object")
+                return
+            subject_id = self._clean_id(item.get("id") or item.get("subject_id"))
+            if subject_id is None:
+                self._reject(400, "id المادة مطلوب")
+                return
+            clean_subjects.append((
+                uid, subject_id, " ".join(str(item.get("name") or "").split())[:80],
+                max(0.0, min(80.0, float_or_zero(item.get("target_weekly_hours")))), now))
+        for item in tasks:
+            if not isinstance(item, dict):
+                self._reject(400, "كل واجب لازم يكون object")
+                return
+            task_id = self._clean_id(item.get("id") or item.get("task_id"))
+            if task_id is None:
+                self._reject(400, "id الواجب مطلوب")
+                return
+            clean_tasks.append((
+                uid, task_id, self._clean_id(item.get("subject_id")),
+                " ".join(str(item.get("title") or "").split())[:200],
+                ms_or_none(item.get("due_at")), str(item.get("priority") or "")[:16] or None,
+                1 if item.get("done") or item.get("completed") else 0, now))
+        for item in exams:
+            if not isinstance(item, dict):
+                self._reject(400, "كل امتحان لازم يكون object")
+                return
+            exam_id = self._clean_id(item.get("id") or item.get("exam_id"))
+            if exam_id is None:
+                self._reject(400, "id الامتحان مطلوب")
+                return
+            clean_exams.append((
+                uid, exam_id, self._clean_id(item.get("subject_id")),
+                " ".join(str(item.get("title") or "").split())[:120],
+                ms_or_none(item.get("at") or item.get("at_ms")),
+                " ".join(str(item.get("location") or "").split())[:80] or None,
+                max(0, int_or_none(item.get("total_topics")) or 0),
+                max(0, int_or_none(item.get("studied_topics")) or 0), now))
+        for item in sessions:
+            if not isinstance(item, dict):
+                self._reject(400, "كل جلسة لازم تكون object")
+                return
+            minutes = int_or_none(item.get("minutes") or item.get("duration_minutes"))
+            if not minutes or minutes < 1 or minutes > 600:
+                self._reject(400, "minutes لازم ١..٦٠٠")
+                return
+            started = ms_or_none(item.get("started_at") or item.get("at")) or now
+            subject_id = self._clean_id(item.get("subject_id")) or ""
+            key = str(item.get("key") or "%s:%s:%s" % (started, subject_id, minutes))[:120]
+            clean_sessions.append((uid, key, subject_id or None, minutes, started, "app", now))
+
+        with _DB_LOCK:
+            conn = db()
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("DELETE FROM study_subjects WHERE uid = ?", (uid,))
+                conn.executemany(
+                    "INSERT INTO study_subjects (uid, subject_id, name, target_weekly_hours, updated_at)"
+                    " VALUES (?, ?, ?, ?, ?)", clean_subjects)
+                conn.execute("DELETE FROM study_tasks WHERE uid = ?", (uid,))
+                conn.executemany(
+                    "INSERT INTO study_tasks (uid, task_id, subject_id, title, due_at, priority, done,"
+                    " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", clean_tasks)
+                conn.execute("DELETE FROM study_exams WHERE uid = ?", (uid,))
+                conn.executemany(
+                    "INSERT INTO study_exams (uid, exam_id, subject_id, title, at_ms, location,"
+                    " total_topics, studied_topics, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    clean_exams)
+                conn.executemany(
+                    "INSERT OR IGNORE INTO study_sessions (uid, session_key, subject_id, minutes,"
+                    " started_at, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", clean_sessions)
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+        human_json(self, {"ok": True, "subjects": len(clean_subjects), "tasks": len(clean_tasks),
+                          "exams": len(clean_exams), "sessions": len(clean_sessions),
+                          "updated_at": now})
+
+    def handle_study_session(self, query):
+        internal = self._internal_ok()
+        if not internal and not self._auth(query):
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._uid_from(data) or self._clean_id(data.get("uid"))
+        if uid is None:
+            self._reject(400, "sender/uid مطلوب")
+            return
+        minutes = int_or_none(data.get("minutes"))
+        if not minutes or minutes < 1 or minutes > 600:
+            self._reject(400, "minutes لازم ١..٦٠٠")
+            return
+        started = ms_or_none(data.get("started_at")) or int(time.time() * 1000)
+        subject_id = self._clean_id(data.get("subject_id")) or ""
+        key = str(data.get("key") or "%s:%s:%s" % (started, subject_id, minutes))[:120]
+        source = "bot" if internal else "app"
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            cursor = db().execute(
+                "INSERT OR IGNORE INTO study_sessions (uid, session_key, subject_id, minutes,"
+                " started_at, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (uid, key, subject_id or None, minutes, started, source, now))
+            inserted = cursor.rowcount > 0
+        human_json(self, {"ok": True, "inserted": inserted, "key": key, "source": source})
+
+    def handle_study_get(self, query):
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        uid = self._clean_id(query.get("uid", [""])[0])
+        if uid is None:
+            self._reject(400, "uid مطلوب")
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            subjects = [dict(row) for row in conn.execute(
+                "SELECT subject_id, name, target_weekly_hours FROM study_subjects WHERE uid = ?"
+                " ORDER BY subject_id", (uid,)).fetchall()]
+            tasks = [dict(row) for row in conn.execute(
+                "SELECT task_id, subject_id, title, due_at, priority, done FROM study_tasks"
+                " WHERE uid = ? AND done = 0 ORDER BY (due_at IS NULL), due_at LIMIT 200",
+                (uid,)).fetchall()]
+            exams = [dict(row) for row in conn.execute(
+                "SELECT exam_id, subject_id, title, at_ms, location, total_topics, studied_topics"
+                " FROM study_exams WHERE uid = ? AND (at_ms IS NULL OR at_ms >= ?)"
+                " ORDER BY (at_ms IS NULL), at_ms LIMIT 50", (uid, now - 3 * 86400000)).fetchall()]
+            today = study_totals(conn, uid, day_start_ms())
+            week = study_totals(conn, uid, week_start_ms())
+            recent = [dict(row) for row in conn.execute(
+                "SELECT subject_id, minutes, started_at, source FROM study_sessions"
+                " WHERE uid = ? ORDER BY started_at DESC LIMIT 20", (uid,)).fetchall()]
+        human_json(self, {"ok": True, "uid": uid, "now": now,
+                          "week_start": week_start_ms(), "day_start": day_start_ms(),
+                          "subjects": subjects, "tasks": tasks, "exams": exams,
+                          "today": today, "week": week, "recent": recent})
+
+    # ---------- المكالمات ----------
+    def _wait_slot(self):
+        """بيحدد عدد الطلبات الممسوكة في نفس الوقت (كل واحد thread)."""
+        with _WAITERS_LOCK:
+            if _WAITERS["count"] >= MAX_WAITERS:
+                return False
+            _WAITERS["count"] += 1
+            return True
+
+    def _wait_release(self):
+        with _WAITERS_LOCK:
+            if _WAITERS["count"] > 0:
+                _WAITERS["count"] -= 1
+
+    def _call_party(self, data, key="sender"):
+        if self.uid is not None:
+            return self.uid
+        return self._clean_id(data.get(key)) if isinstance(data, dict) else None
+
+    def handle_room_start(self, query):
+        """POST /call/room/start — يرن على كل أعضاء الدفعة (ميش: كل واحد بيتصل بكل واحد)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        room = self._clean_id(data.get("room"))
+        host = self._call_party(data)
+        if room is None or host is None:
+            self._reject(400, "room و sender مطلوبين")
+            return
+        if not self._allow_room(room):
+            return
+        client_id = data.get("client_id")
+        if client_id in (None, ""):
+            client_id = None
+        elif not isinstance(client_id, str) or not CLIENT_ID_RE.match(client_id.strip()):
+            self._reject(400, "client_id غير صالح")
+            return
+        else:
+            client_id = client_id.strip()
+
+        allowed, wait = rate_check("room:" + host, 6)
+        if not allowed:
+            self._reject(429, "مكالمات جماعية كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        invited = []
+        raw_members = data.get("members")
+        if isinstance(raw_members, list):
+            for item in raw_members[:20]:
+                uid = self._clean_id(item)
+                if uid and uid != host and uid not in invited:
+                    invited.append(uid)
+        if not invited:
+            uids, _err = cohort_member_uids(room)
+            invited = [uid for uid in uids if uid and uid != host]
+        invited = invited[:ROOM_MAX_PARTICIPANTS - 1]
+        if not invited:
+            self._reject(409, "مفيش أعضاء تانيين في الدفعة")
+            return
+
+        now = int(time.time() * 1000)
+        ringing = []
+        with _DB_LOCK:
+            conn = db()
+            expire_room_calls(conn, now)
+            if client_id:
+                existing = conn.execute("SELECT * FROM room_calls WHERE client_id = ?",
+                                        (client_id,)).fetchone()
+                if existing is not None:
+                    row, rows = room_call_state(conn, existing["id"], now)
+                    human_json(self, {"ok": True, "call_id": existing["id"], "duplicate": True,
+                                      "call": room_call_dict(row),
+                                      "members": room_members_named(rows)})
+                    return
+            live = conn.execute(
+                "SELECT * FROM room_calls WHERE room = ? AND state IN ('RINGING','ACTIVE')"
+                " ORDER BY id DESC LIMIT 1", (room,)).fetchone()
+            if live is not None:
+                if live["host"] == host:
+                    row, rows = room_call_state(conn, live["id"], now)
+                    human_json(self, {"ok": True, "call_id": live["id"], "duplicate": True,
+                                      "call": room_call_dict(row),
+                                      "members": room_members_named(rows)})
+                    return
+                self._reject(409, "فيه مكالمة جماعية شغالة في الدفعة",
+                             extra={"busy": True, "call_id": live["id"]})
+                return
+            busy_uids = set()
+            for row in conn.execute(
+                    "SELECT caller, callee FROM calls WHERE state IN ('RINGING','ACTIVE')").fetchall():
+                busy_uids.add(row["caller"])
+                busy_uids.add(row["callee"])
+            if host in busy_uids:
+                self._reject(409, "انت في مكالمة تانية", extra={"busy": True})
+                return
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                cursor = conn.execute(
+                    "INSERT INTO room_calls (room, host, state, created_at, client_id)"
+                    " VALUES (?, ?, 'RINGING', ?, ?)", (room, host, now, client_id))
+                call_id = cursor.lastrowid
+                conn.execute(
+                    "INSERT INTO room_members (call_id, uid, state, joined_at)"
+                    " VALUES (?, ?, 'JOINED', ?)", (call_id, host, now))
+                for uid in invited:
+                    state = "BUSY" if uid in busy_uids else "INVITED"
+                    conn.execute("INSERT INTO room_members (call_id, uid, state) VALUES (?,?,?)",
+                                 (call_id, uid, state))
+                    if state == "INVITED":
+                        ringing.append(uid)
+                conn.execute("COMMIT")
+            except Exception as error:  # noqa: BLE001
+                conn.execute("ROLLBACK")
+                LOG.warning("بدء مكالمة جماعية فشل: %s", error)
+                self._reject(500, "فشل بدء المكالمة الجماعية")
+                return
+            row, rows = room_call_state(conn, call_id, now)
+        members = room_members_named(rows)
+        LOG.info("مكالمة جماعية %d في %s: %s → %d مدعو (%d مشغول)",
+                 call_id, room, host, len(ringing), len(invited) - len(ringing))
+        human_json(self, {"ok": True, "call_id": call_id, "duplicate": False,
+                          "call": room_call_dict(row), "members": members,
+                          "ringing": ringing})
+        if ringing:
+            count = len(members)
+            for uid in ringing:
+                threading.Thread(target=notify_room_ring,
+                                 args=(uid, host, call_id, room, count), daemon=True).start()
+
+    def handle_room_join(self, query):
+        """POST /call/room/join — المدعو ينضم؛ أول اتنين ينضموا يخلوا المكالمة ACTIVE."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        if not call_id or me is None:
+            self._reject(400, "call_id و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            row, rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None:
+                self._reject(403, "مش مدعو للمكالمة دي")
+                return
+            if row["state"] != "ENDED" and mine["state"] in ("INVITED", "BUSY"):
+                conn.execute(
+                    "UPDATE room_members SET state = 'JOINED', joined_at = ?, left_at = NULL"
+                    " WHERE call_id = ? AND uid = ?", (now, call_id, me))
+                if room_joined_count(conn, call_id) >= 2:
+                    conn.execute(
+                        "UPDATE room_calls SET state = 'ACTIVE'"
+                        " WHERE id = ? AND state = 'RINGING'", (call_id,))
+            row, rows = room_call_state(conn, call_id, now)
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows)})
+
+    def handle_room_signal(self, query):
+        """POST /call/room/signal — إشارة موجّهة لشخص واحد (offer/answer/ice/hangup/…)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        target = self._clean_id(data.get("target"))
+        raw_type = data.get("type")
+        kind = raw_type.strip().lower() if isinstance(raw_type, str) else ""
+        if not call_id or me is None or target is None:
+            self._reject(400, "call_id و sender و target مطلوبين")
+            return
+        if kind not in CALL_TYPES:
+            self._reject(400, "type لازم يكون واحد من: " + ", ".join(CALL_TYPES))
+            return
+        if target == me:
+            self._reject(400, "مينفعش تبعت إشارة لنفسك")
+            return
+        payload = data.get("payload")
+        payload_text = None
+        if payload is not None:
+            try:
+                payload_text = json.dumps(payload, ensure_ascii=False)
+            except (TypeError, ValueError):
+                self._reject(400, "payload مش JSON صالح")
+                return
+            if len(payload_text) > 32 * 1024:
+                self._reject(400, "payload أكبر من 32 كيلو")
+                return
+        allowed, wait = rate_check("rsig:" + me, 400)
+        if not allowed:
+            self._reject(429, "إشارات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            row, _rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            if row["state"] == "ENDED":
+                human_json(self, {"ok": True, "closed": True, "signal_id": None})
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None or mine["state"] != "JOINED":
+                self._reject(403, "مش في المكالمة")
+                return
+            theirs = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                  (call_id, target)).fetchone()
+            if theirs is None:
+                self._reject(404, "الطرف التاني مش في المكالمة")
+                return
+            cursor = conn.execute(
+                "INSERT INTO room_signals (call_id, sender, target, type, payload, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)", (call_id, me, target, kind, payload_text, now))
+            signal_id = cursor.lastrowid
+        human_json(self, {"ok": True, "closed": False, "signal_id": signal_id})
+
+    def handle_room_poll(self, query):
+        """GET /call/room/poll — long-poll: إشاراتي أنا + قايمة الأعضاء + حالة المكالمة."""
+        call_id, error = self._int_param(query, "call_id", None)
+        if error or not call_id:
+            self._reject(400, "call_id مطلوب")
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        me = self.uid if self.uid is not None else self._clean_id(query.get("sender", [""])[0])
+        if me is None:
+            self._reject(400, "sender مطلوب")
+            return
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            row = None
+            rows = []
+            signals = []
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    row, rows = room_call_state(conn, call_id, int(time.time() * 1000))
+                    if row is None:
+                        self._reject(404, "المكالمة مش موجودة")
+                        return
+                    signals = conn.execute(
+                        "SELECT * FROM room_signals WHERE call_id = ? AND target = ? AND id > ?"
+                        " ORDER BY id ASC LIMIT 50", (call_id, me, since_id)).fetchall()
+                if signals or row["state"] == "ENDED" or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+
+        items = []
+        for signal in signals:
+            try:
+                body = json.loads(signal["payload"]) if signal["payload"] else None
+            except (TypeError, ValueError):
+                body = None
+            items.append({
+                "id": signal["id"], "sender": signal["sender"], "type": signal["type"],
+                "payload": body, "created_at": signal["created_at"],
+            })
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows),
+                          "signals": items,
+                          "last_id": items[-1]["id"] if items else since_id})
+
+    def handle_room_leave(self, query):
+        """POST /call/room/leave — الخروج؛ لو المايسترو خرج أو فضل واحد بس، المكالمة تخلص للكل."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        if not call_id or me is None:
+            self._reject(400, "call_id و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        ended = False
+        reason = ""
+        notify = []
+        with _DB_LOCK:
+            conn = db()
+            row, rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None:
+                self._reject(403, "مش مدعو للمكالمة دي")
+                return
+            if row["state"] != "ENDED" and mine["state"] != "LEFT":
+                conn.execute(
+                    "UPDATE room_members SET state = 'LEFT', left_at = ?"
+                    " WHERE call_id = ? AND uid = ?", (now, call_id, me))
+                if me == row["host"]:
+                    ended, reason = True, "host_left"
+                elif room_joined_count(conn, call_id) < 2:
+                    ended, reason = True, "left"
+                if ended:
+                    conn.execute(
+                        "UPDATE room_calls SET state = 'ENDED', ended_at = ?, ended_reason = ?"
+                        " WHERE id = ?", (now, reason, call_id))
+                    notify = [item["uid"] for item in
+                              conn.execute("SELECT uid FROM room_members WHERE call_id = ?"
+                                           " AND state IN ('INVITED','JOINED','BUSY')"
+                                           " AND uid <> ?", (call_id, me)).fetchall()]
+            row, rows = room_call_state(conn, call_id, now)
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows)})
+        if ended and notify:
+            threading.Thread(target=notify_room_end,
+                             args=(notify, call_id, reason), daemon=True).start()
+
+    # ---------- بيانات الدفعات (المرحلة 1: قراية) ----------
+    def _batch_uid(self, query):
+        """صاحب الطلب — من التوكن، أو ?uid= للتوكن المشترك (داخلي/اختبار بس)."""
+        if self.uid:
+            return self.uid
+        return self._clean_id((query.get("uid") or [""])[0])
+
+    def handle_batch_list(self, query):
+        """GET /batch — الدفعات اللي أنا عضو فيها (أو مالكها)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        rows = conn.execute(
+            "SELECT c.*, m.role AS my_role FROM cohorts c"
+            " LEFT JOIN cohort_members m ON m.cohort_id = c.id AND m.uid = ?"
+            " WHERE c.creator_uid = ? OR m.uid IS NOT NULL"
+            " ORDER BY c.updated_at DESC LIMIT 200", (uid, uid)).fetchall()
+        items = []
+        for row in rows:
+            item = batch_cohort_json(row)
+            role = "CREATOR" if row["creator_uid"] == uid else (
+                "SUPERVISOR" if (row["my_role"] or "").upper() == "SUPERVISOR" else "STUDENT")
+            item["role"] = role
+            if role in ("CREATOR", "SUPERVISOR"):
+                item["code"] = row["code"] or ""
+            items.append(item)
+        human_json(self, {"ok": True, "count": len(items), "batches": items})
+
+    def handle_batch_get(self, query, cohort_id):
+        """GET /batch/<id> — الدفعة + دوري + الأعداد. غير العضو = 403 موحّد."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, row, uid) if row is not None else ""
+        if row is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        members = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_members WHERE cohort_id = ?", (cohort_id,)).fetchone()["n"]
+        pending = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_requests WHERE cohort_id = ? AND status = 'PENDING'",
+            (cohort_id,)).fetchone()["n"]
+        can_manage = role in ("CREATOR", "SUPERVISOR")
+        cohort_item = batch_cohort_json(row)
+        cohort_item["role"] = role
+        if can_manage:
+            cohort_item["code"] = row["code"] or ""
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_item,
+            "me": {"uid": uid, "role": role, "canSend": True,
+                   "canManage": can_manage, "canModerate": can_manage,
+                   "banned": batch_is_banned(conn, uid)},
+            "counts": {"members": members, "pending": pending},
+        })
+
+    def handle_batch_search(self, query):
+        """GET /batch/search?q=&limit= — بحث بالاسم أو بالكود. مابيسرّبش أعضاء ولا محتوى."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        raw = (query.get("q") or [""])[0]
+        q = " ".join(str(raw).split())[:80]
+        limit, error = self._int_param(query, "limit", 20)
+        if error:
+            self._reject(400, error)
+            return
+        limit = max(1, min(limit, 50))
+        if not q:
+            human_json(self, {"ok": True, "query": "", "count": 0, "batches": []})
+            return
+        with _DB_LOCK:
+            conn = db()
+            rows = []
+            if CODE_RE.match(q):
+                row = conn.execute("SELECT * FROM cohorts WHERE code = ?", (q,)).fetchone()
+                if row is not None:
+                    rows = [row]
+            if not rows:
+                escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                rows = conn.execute(
+                    "SELECT * FROM cohorts WHERE title LIKE ? ESCAPE '\\'"
+                    " ORDER BY title LIMIT ?", (escaped + "%", limit)).fetchall()
+            items = [batch_search_json(conn, row, uid) for row in rows]
+        human_json(self, {"ok": True, "query": q, "count": len(items), "batches": items})
+
+    def handle_batch_create(self, query):
+        """POST /batch — إنشاء دفعة. صاحبها بيبقى CREATOR + مشرف، والكود ٨ أرقام."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        title = " ".join(str(data.get("title") or "").split())[:80]
+        if not title:
+            self._reject(400, "title مطلوب")
+            return
+        allowed, wait = rate_check("batchnew:" + uid, 10, 3600)
+        if not allowed:
+            self._reject(429, "عملت دفعات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        stage = str(data.get("educationalStage") or "")[:60]
+        grade_raw = pick_field(data, "gradeYear", "grade_year")
+        grade = ("" if grade_raw is None else str(grade_raw))[:60]
+        visibility = str(data.get("visibility") or "PUBLIC_COHORT").upper()[:20]
+        if visibility not in ("PUBLIC_COHORT", "PRIVATE"):
+            visibility = "PUBLIC_COHORT"
+        approval = data.get("approvalRequired")
+        approval_required = 0 if approval is False else 1
+        notice = str(data.get("pinnedNotice") or "")[:300]
+        upload_permission = str(data.get("uploadPermission") or "ADMIN_ONLY").upper()[:20]
+        if upload_permission not in UPLOAD_PERMISSIONS:
+            upload_permission = "ADMIN_ONLY"
+        subjects_raw = data.get("subjectNames") or []
+        if not isinstance(subjects_raw, list):
+            self._reject(400, "subjectNames لازم قايمة")
+            return
+        subjects = [str(item).strip()[:60] for item in subjects_raw if str(item).strip()][:20]
+        code = str(data.get("code") or "").strip()
+        if code and not CODE_RE.match(code):
+            self._reject(400, "الكود ٨ أرقام")
+            return
+        display = " ".join(str(data.get("displayName") or data.get("creatorName") or "").split())[:80]
+        display = display or user_display_name(uid) or "مشرف الدفعة"
+        now = int(time.time() * 1000)
+        cohort_id = new_cohort_id()
+        with _DB_LOCK:
+            conn = db()
+            if code:
+                if conn.execute("SELECT 1 FROM cohorts WHERE code = ?", (code,)).fetchone():
+                    self._reject(409, "الكود ده مستخدم — جرّب غيره")
+                    return
+            else:
+                for _ in range(20):
+                    candidate = "%08d" % secrets.randbelow(10 ** 8)
+                    if conn.execute("SELECT 1 FROM cohorts WHERE code = ?",
+                                    (candidate,)).fetchone() is None:
+                        code = candidate
+                        break
+                if not code:
+                    self._reject(500, "مش قادر أولّد كود — جرّب تاني")
+                    return
+            image_path = ""
+            raw_image = data.get("imageBase64")
+            if isinstance(raw_image, str) and raw_image.strip():
+                image_path = self._batch_cover_from_base64(cohort_id, raw_image)
+            conn.execute(
+                "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+                " approval_required, pinned_notice, image_path, subject_names, code,"
+                " upload_permission, created_at, updated_at, rev)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                (cohort_id, title, stage, grade, uid, visibility, approval_required,
+                 notice, image_path, json.dumps(subjects, ensure_ascii=False) if subjects else "",
+                 code, upload_permission, now, now),
+            )
+            conn.execute(
+                "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                " VALUES (?,?, 'SUPERVISOR', ?, 0, ?)",
+                (cohort_id, uid, display, now),
+            )
+            batch_event_add(conn, cohort_id, "member_joined",
+                            {"uid": uid, "displayName": display}, uid)
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            item = batch_cohort_json(row)
+        item["role"] = "CREATOR"
+        item["code"] = code
+        item["studentsCount"] = 1
+        item["creatorName"] = display
+        LOG.info("دفعة جديدة %s لـ%s", cohort_id, uid)
+        human_json(self, {"ok": True, "id": cohort_id, "code": code, "cohort": item})
+
+    def handle_batch_patch(self, query, cohort_id):
+        """PATCH /batch/<id> — تعديل عنوان/تعليق مثبّت/مواد/موافقة. مشرف أو صاحب الدفعة."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            if row is None:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            role = batch_role(conn, row, uid)
+            if role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "المشرف بس هو اللي يعدّل الدفعة")
+                return
+            if batch_rev_conflict(conn, cohort_id, data):
+                self._reject(409, "الدفعة اتغيّرت — حدّث وشوف", extra={"rev": int(row["rev"])})
+                return
+            updates = {}
+            for names, column, limit in (
+                    (("title",), "title", 80),
+                    (("pinnedNotice", "pinned_notice"), "pinned_notice", 300),
+                    (("educationalStage", "educational_stage"), "stage", 60),
+                    (("gradeYear", "grade_year"), "grade_year", 60)):
+                value = pick_field(data, *names)
+                if value is not None:
+                    updates[column] = " ".join(str(value).split())[:limit]
+            approval = data.get("approvalRequired")
+            if approval is not None:
+                updates["approval_required"] = 0 if approval is False else 1
+            upload_permission = pick_field(data, "uploadPermission", "upload_permission")
+            if upload_permission is not None:
+                value = str(upload_permission).upper()[:20]
+                if value not in UPLOAD_PERMISSIONS:
+                    self._reject(400, "uploadPermission لازم ADMIN_ONLY أو ALL")
+                    return
+                updates["upload_permission"] = value
+            raw_image = data.get("imageBase64")
+            if isinstance(raw_image, str) and raw_image.strip():
+                cover = self._batch_cover_from_base64(cohort_id, raw_image)
+                if cover:
+                    updates["image_path"] = cover
+            subjects = data.get("subjectNames")
+            if subjects is not None:
+                if not isinstance(subjects, list):
+                    self._reject(400, "subjectNames لازم قايمة")
+                    return
+                clean = [str(item).strip()[:60] for item in subjects if str(item).strip()][:20]
+                updates["subject_names"] = json.dumps(clean, ensure_ascii=False) if clean else ""
+            if "title" in updates and not updates["title"]:
+                self._reject(400, "العنوان مايفضاش")
+                return
+            if not updates:
+                self._reject(400, "مفيش حاجة تتعدّل")
+                return
+            assignments = ", ".join("%s = ?" % column for column in updates)
+            conn.execute(
+                "UPDATE cohorts SET %s, updated_at = ? WHERE id = ?" % assignments,
+                tuple(updates.values()) + (int(time.time() * 1000), cohort_id))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id, "cohort_updated",
+                            {"fields": sorted(updates.keys())}, uid)
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            item = batch_cohort_json(row)
+        item["role"] = role
+        item["code"] = row["code"] or ""
+        human_json(self, {"ok": True, "cohort": item})
+
+    def handle_batch_delete(self, query, cohort_id):
+        """DELETE /batch/<id> {"confirm":"delete"} — صاحب الدفعة بس. مسح كامل، مفيش رجوع."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        if str(data.get("confirm") or "") != "delete":
+            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+            return
+        allowed, wait = rate_check("batchdel:" + uid, 5, 60)
+        if not allowed:
+            self._reject(429, "طلبات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            if row is None:
+                self._reject(404, "الدفعة مش موجودة")
+                return
+            role = batch_role(conn, row, uid)
+            if role != "CREATOR":
+                self._reject(403, "صاحب الدفعة بس هو اللي يمسحها")
+                return
+            counts = delete_batch_rows(conn, cohort_id)
+        removed, files, total = purge_batch_files(cohort_id)
+        if not removed:
+            counts["files_error"] = True
+        LOG.warning("مسح دفعة %s نهائيًا: %s ملف (%s بايت) — بواسطة %s",
+                    cohort_id, files, total, uid)
+        deleted = dict(counts)
+        deleted["files"] = files
+        deleted["bytes"] = total
+        human_json(self, {"ok": True, "cohort": cohort_id, "deleted": deleted})
+
+    def _batch_uid_body(self, data):
+        if self.uid:
+            return self.uid
+        return self._clean_id((data or {}).get("uid"))
+
+    def handle_batch_join(self, query, cohort_id):
+        """POST /batch/<id>/join — طلب انضمام، أو انضمام مباشر لو الدفعة مش محتاجة موافقة."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        self._batch_join_apply(data or {}, cohort_id)
+
+    def handle_batch_join_by_code(self, query):
+        """POST /batch/join-by-code {code} — نفس منطق /join بس بالكود (٨ أرقام)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        code = str(data.get("code") or "").strip()
+        if not CODE_RE.match(code):
+            self._reject(400, "الكود ٨ أرقام")
+            return
+        with _DB_LOCK:
+            conn = db()
+            row = conn.execute("SELECT id FROM cohorts WHERE code = ?", (code,)).fetchone()
+        if row is None:
+            self._reject(404, "مفيش دفعة بالكود ده")
+            return
+        self._batch_join_apply(data, row["id"])
+
+    def _batch_join_apply(self, data, cohort_id):
+        """الحتة المشتركة بين /join و/join-by-code."""
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        op_id = batch_client_op(data)
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            if cohort is None:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            cached = op_log_get(conn, op_id)
+            if cached is not None:
+                human_json(self, cached)
+                return
+            if batch_is_banned(conn, uid) or cohort_is_banned(conn, cohort_id, uid):
+                self._reject(403, "محظور")
+                return
+            if batch_role(conn, cohort, uid):
+                result = {"ok": True, "state": "JOINED", "cohort": cohort_id}
+                human_json(self, result)
+                return
+            if batch_rev_conflict(conn, cohort_id, data):
+                self._reject(409, "الدفعة اتغيّرت — حدّث وشوف",
+                             extra={"rev": int(cohort["rev"])})
+                return
+            existing = conn.execute(
+                "SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                (cohort_id, uid)).fetchone()
+            if existing is not None and existing["status"] == "PENDING":
+                result = {"ok": True, "state": "PENDING", "cohort": cohort_id,
+                          "request": {"uid": uid, "status": "PENDING",
+                                      "requestedAt": existing["requested_at"]}}
+                human_json(self, result)
+                return
+            display = (data.get("display_name") or "").strip()[:80] or user_display_name(uid)
+            if not cohort["approval_required"]:
+                conn.execute(
+                    "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                    " VALUES (?,?, 'STUDENT', ?, 0, ?)"
+                    " ON CONFLICT(cohort_id, uid) DO UPDATE SET joined_at = excluded.joined_at",
+                    (cohort_id, uid, display, now))
+                conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                             (cohort_id, uid))
+                batch_bump_rev(conn, cohort_id)
+                batch_event_add(conn, cohort_id, "member_joined",
+                                {"uid": uid, "displayName": display}, uid)
+                result = {"ok": True, "state": "JOINED", "cohort": cohort_id}
+                op_log_put(conn, op_id, cohort_id, uid, "join", result)
+                human_json(self, result)
+                return
+            conn.execute(
+                "INSERT INTO cohort_requests (cohort_id, uid, display_name, status, note,"
+                " requested_at) VALUES (?,?,?,'PENDING',?,?)"
+                " ON CONFLICT(cohort_id, uid) DO UPDATE SET status = 'PENDING',"
+                " requested_at = excluded.requested_at, display_name = excluded.display_name,"
+                " decided_at = NULL, decided_by = NULL",
+                (cohort_id, uid, display, (data.get("note") or "").strip()[:200] or None, now))
+            batch_event_add(conn, cohort_id, "request_new",
+                            {"uid": uid, "displayName": display}, uid)
+            result = {"ok": True, "state": "PENDING", "cohort": cohort_id,
+                      "request": {"uid": uid, "status": "PENDING", "requestedAt": now}}
+            op_log_put(conn, op_id, cohort_id, uid, "join", result)
+        human_json(self, result)
+
+    def _batch_request_state(self, conn, cohort_id, uid, cohort_row):
+        """حالة طلب الانضمام بتاعي في الدفعة (لغير الأعضاء كمان)."""
+        role = batch_role(conn, cohort_row, uid)
+        request = conn.execute(
+            "SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+            (cohort_id, uid)).fetchone()
+        member = batch_member_row(conn, cohort_id, uid)
+        banned = batch_is_banned(conn, uid)
+        if banned:
+            state = "BANNED"
+        elif batch_can_view(role):
+            state = "MEMBER"
+        elif request is not None:
+            state = (request["status"] or "PENDING").upper()
+        else:
+            state = "NONE"
+        visible = request is not None or batch_can_view(role)
+        payload = {
+            "ok": True,
+            "cohort": cohort_id,
+            "state": state,
+            "request": None if request is None else {
+                "uid": request["uid"],
+                "status": (request["status"] or "").upper(),
+                "requestedAt": request["requested_at"],
+                "decidedAt": request["decided_at"],
+            },
+            "member": batch_member_json(member, cohort_id) if member is not None else None,
+            "me": {"uid": uid, "role": role if batch_can_view(role) else "",
+                   "canSend": batch_can_view(role) and not banned,
+                   "canModerate": role in ("CREATOR", "SUPERVISOR"),
+                   "banned": banned},
+            "cohortInfo": {
+                "id": cohort_id,
+                "title": (cohort_row["title"] if visible else None),
+                "approvalRequired": bool(cohort_row["approval_required"]),
+                "imageUrl": file_url(cohort_row["image_path"]) if visible else None,
+            },
+        }
+        return payload
+
+    def handle_batch_request_me(self, query, cohort_id):
+        """GET /batch/<id>/request/me — حالة طلبي أنا، لغير الأعضاء كمان.
+
+        ?wait= يخليها long-poll: بتستنى لحد ما الحالة تتغير (قبول/رفض) أو الوقت يخلص.
+        """
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        wait, error = self._int_param(query, "wait", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    cohort_row = conn.execute(
+                        "SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+                    if cohort_row is None:
+                        self._reject(403, "الدفعة مش متاحة للحساب ده")
+                        return
+                    payload = self._batch_request_state(conn, cohort_id, uid, cohort_row)
+                if payload["state"] != "PENDING" or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        payload["wait"] = wait
+        human_json(self, payload)
+
+    def handle_batch_requests(self, query, cohort_id):
+        """GET /batch/<id>/requests — طلبات الانضمام المعلقة (مشرف بس)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, cohort, uid) if cohort is not None else ""
+        if cohort is None or role not in ("CREATOR", "SUPERVISOR"):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        rows = conn.execute(
+            "SELECT * FROM cohort_requests WHERE cohort_id = ? AND status = 'PENDING'"
+            " ORDER BY requested_at ASC LIMIT 200", (cohort_id,)).fetchall()
+        items = [{
+            "uid": row["uid"],
+            "userId": row["uid"],
+            "displayName": row["display_name"] or user_display_name(row["uid"]),
+            "status": row["status"],
+            "note": row["note"] or "",
+            "requestedAt": row["requested_at"],
+        } for row in rows]
+        human_json(self, {"ok": True, "cohort": cohort_id, "count": len(items), "requests": items})
+
+    def handle_batch_request_decide(self, query, cohort_id, target_uid):
+        """POST /batch/<id>/requests/<uid> {action} — قبول/رفض (مشرف بس)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        actor = self._batch_uid_body(data)
+        if not actor:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        action = str(data.get("action") or "").strip().lower()
+        if action not in ("approve", "reject"):
+            self._reject(400, "action لازم approve أو reject")
+            return
+        op_id = batch_client_op(data)
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, actor) if cohort is not None else ""
+            if cohort is None or role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            cached = op_log_get(conn, op_id)
+            if cached is not None:
+                human_json(self, cached)
+                return
+            request = conn.execute(
+                "SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                (cohort_id, target_uid)).fetchone()
+            if request is None:
+                self._reject(404, "الطلب مش موجود")
+                return
+            if request["status"] != "PENDING":
+                self._reject(409, "الطلب اتقرر قبل كده",
+                             extra={"status": request["status"]})
+                return
+            state = "APPROVED" if action == "approve" else "REJECTED"
+            conn.execute(
+                "UPDATE cohort_requests SET status = ?, decided_at = ?, decided_by = ?"
+                " WHERE cohort_id = ? AND uid = ?", (state, now, actor, cohort_id, target_uid))
+            if action == "approve":
+                display = request["display_name"] or user_display_name(target_uid)
+                conn.execute(
+                    "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                    " VALUES (?,?, 'STUDENT', ?, 0, ?)"
+                    " ON CONFLICT(cohort_id, uid) DO NOTHING",
+                    (cohort_id, target_uid, display, now))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id,
+                            "request_approved" if action == "approve" else "request_rejected",
+                            {"uid": target_uid, "displayName": request["display_name"] or ""}, actor)
+            member = batch_member_row(conn, cohort_id, target_uid)
+            result = {"ok": True, "status": state, "cohort": cohort_id,
+                      "member": batch_member_json(member, cohort_id) if member else None}
+            op_log_put(conn, op_id, cohort_id, actor, "decide_" + action, result)
+        human_json(self, result)
+
+    def handle_batch_members(self, query, cohort_id):
+        """GET /batch/<id>/members — الأسماء والأدوار للأعضاء بس."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, row, uid) if row is not None else ""
+        if row is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        members = conn.execute(
+            "SELECT * FROM cohort_members WHERE cohort_id = ?"
+            " ORDER BY (role = 'SUPERVISOR') DESC, joined_at ASC, uid", (cohort_id,)).fetchall()
+        items = [{
+            "uid": item["uid"],
+            "userId": item["uid"],
+            "cohortId": cohort_id,
+            "displayName": item["display_name"] or user_display_name(item["uid"]),
+            "gradeYear": "" if item["grade_year"] is None else str(item["grade_year"]),
+            "role": "SUPERVISOR" if (item["role"] or "").upper() == "SUPERVISOR" else "STUDENT",
+            "joinedAt": item["joined_at"],
+            "banned": cohort_is_banned(conn, cohort_id, item["uid"]),
+        } for item in members]
+        # التطبيق بيقرا "cohort" كـobject (نفس ملخص /batch/<id>) مش كنص
+        cohort_item = batch_cohort_json(row)
+        cohort_item["role"] = role
+        if role in ("CREATOR", "SUPERVISOR"):
+            cohort_item["code"] = row["code"] or ""
+        human_json(self, {"ok": True, "cohort": cohort_item, "cohortId": cohort_id,
+                          "count": len(items), "members": items})
+
+    def handle_batch_request_delete(self, query, cohort_id, target_uid):
+        """DELETE /batch/<id>/requests/<uid> — صاحب الطلب يلغيه أو المشرف يشيله."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, uid) if cohort is not None else ""
+            if cohort is None or not role:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if uid != target_uid and role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            row = conn.execute("SELECT * FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                               (cohort_id, target_uid)).fetchone()
+            if row is None:
+                self._reject(404, "الطلب مش موجود")
+                return
+            conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            batch_event_add(conn, cohort_id, "request_cancelled", {"uid": target_uid}, uid)
+        human_json(self, {"ok": True, "cohort": cohort_id, "cancelled": target_uid})
+
+    def handle_batch_ban(self, query, cohort_id, target_uid):
+        """POST/DELETE /batch/<id>/bans/<uid> — حظر/رفع حظر عضو (مشرف أو صاحب الدفعة)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        data = {}
+        if self.command != "DELETE":
+            payload, error = self._read_json()
+            if error and error != "الطلب فاضي":
+                self._reject(400, error)
+                return
+            data = payload or {}
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, uid) if cohort is not None else ""
+            if cohort is None or not batch_can_view(role):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "المشرف بس هو اللي يحظر")
+                return
+            if target_uid == uid:
+                self._reject(400, "مش هتحظر نفسك")
+                return
+            if self.command == "DELETE":
+                conn.execute("DELETE FROM cohort_bans WHERE cohort_id = ? AND uid = ?",
+                             (cohort_id, target_uid))
+                batch_bump_rev(conn, cohort_id)
+                batch_event_add(conn, cohort_id, "member_unbanned", {"uid": target_uid}, uid)
+                human_json(self, {"ok": True, "cohort": cohort_id, "uid": target_uid,
+                                  "banned": False})
+                return
+            member = batch_member_row(conn, cohort_id, target_uid)
+            if member is None:
+                self._reject(404, "العضو مش في الدفعة")
+                return
+            reason = " ".join(str(data.get("reason") or "").split())[:200]
+            conn.execute(
+                "INSERT INTO cohort_bans (cohort_id, uid, reason, created_by, created_at)"
+                " VALUES (?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+                " reason = excluded.reason, created_by = excluded.created_by,"
+                " created_at = excluded.created_at",
+                (cohort_id, target_uid, reason or None, uid, int(time.time() * 1000)))
+            conn.execute("DELETE FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id, "member_banned",
+                            {"uid": target_uid, "reason": reason}, uid)
+        LOG.info("حظر %s من الدفعة %s بواسطة %s", target_uid, cohort_id, uid)
+        human_json(self, {"ok": True, "cohort": cohort_id, "uid": target_uid,
+                          "banned": True, "reason": reason})
+
+    def handle_batch_bans(self, query, cohort_id):
+        """GET /batch/<id>/bans — المحظورين من الدفعة دي (مشرف بس)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, cohort, uid) if cohort is not None else ""
+        if cohort is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        if role not in ("CREATOR", "SUPERVISOR"):
+            self._reject(403, "المشرف بس هو اللي يشوف المحظورين")
+            return
+        rows = conn.execute(
+            "SELECT * FROM cohort_bans WHERE cohort_id = ? ORDER BY created_at DESC LIMIT 200",
+            (cohort_id,)).fetchall()
+        human_json(self, {"ok": True, "cohort": cohort_id, "count": len(rows),
+                          "bans": [{"uid": item["uid"], "reason": item["reason"] or "",
+                                    "by": item["created_by"] or "",
+                                    "createdAt": item["created_at"]} for item in rows]})
+
+    def handle_batch_member_patch(self, query, cohort_id, target_uid):
+        """PATCH /batch/<id>/members/<uid> {role} — ترقية/تنزيل دور (مشرف بس)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        actor = self._batch_uid_body(data)
+        if not actor:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        wanted = str(data.get("role") or "").strip().upper()
+        if wanted not in ("SUPERVISOR", "STUDENT"):
+            self._reject(400, "role لازم SUPERVISOR أو STUDENT")
+            return
+        op_id = batch_client_op(data)
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, actor) if cohort is not None else ""
+            if cohort is None or role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            cached = op_log_get(conn, op_id)
+            if cached is not None:
+                human_json(self, cached)
+                return
+            member = batch_member_row(conn, cohort_id, target_uid)
+            if member is None:
+                self._reject(404, "العضو مش في الدفعة")
+                return
+            if cohort["creator_uid"] == target_uid:
+                self._reject(409, "دور صاحب الدفعة مايتغيّرش")
+                return
+            if batch_rev_conflict(conn, cohort_id, data):
+                self._reject(409, "الدفعة اتغيّرت — حدّث وشوف", extra={"rev": int(cohort["rev"])})
+                return
+            conn.execute("UPDATE cohort_members SET role = ? WHERE cohort_id = ? AND uid = ?",
+                         (wanted, cohort_id, target_uid))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id, "member_role",
+                            {"uid": target_uid, "role": wanted}, actor)
+            member = batch_member_row(conn, cohort_id, target_uid)
+            result = {"ok": True, "member": batch_member_json(member, cohort_id)}
+            op_log_put(conn, op_id, cohort_id, actor, "role_" + wanted, result)
+        human_json(self, result)
+
+    def handle_batch_member_delete(self, query, cohort_id, target_uid):
+        """DELETE /batch/<id>/members/<uid> — انسحاب (نفسه) أو إزالة (مشرف)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        with _DB_LOCK:
+            conn = db()
+            cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+            role = batch_role(conn, cohort, uid) if cohort is not None else ""
+            if cohort is None or not role:
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if uid != target_uid and role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "الدفعة مش متاحة للحساب ده")
+                return
+            if cohort["creator_uid"] == target_uid:
+                self._reject(409, "صاحب الدفعة ماينشالش — امسح الدفعة بدل كده")
+                return
+            member = batch_member_row(conn, cohort_id, target_uid)
+            if member is None:
+                self._reject(404, "العضو مش في الدفعة")
+                return
+            conn.execute("DELETE FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, target_uid))
+            batch_bump_rev(conn, cohort_id)
+            batch_event_add(conn, cohort_id,
+                            "member_left" if uid == target_uid else "member_removed",
+                            {"uid": target_uid}, uid)
+        human_json(self, {"ok": True, "cohort": cohort_id, "removed": target_uid})
+
+    def handle_batch_permissions(self, query, cohort_id):
+        """GET /batch/<id>/permissions — التطبيق يخفي الزراير من غير ما يجرّب ويفشل."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        cohort = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, cohort, uid) if cohort is not None else ""
+        if cohort is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return
+        banned = batch_is_banned(conn, uid) or cohort_is_banned(conn, cohort_id, uid)
+        can_manage = role in ("CREATOR", "SUPERVISOR")
+        human_json(self, {"ok": True, "cohort": cohort_id, "role": role,
+                          "uploadPermission": batch_upload_permission(cohort),
+                          "canSend": not banned, "canManage": can_manage,
+                          "canModerate": can_manage,
+                          "canPostFiles": batch_can_post_files(conn, cohort, role, uid),
+                          "banned": banned, "reason": "محظور" if banned else ""})
+
+    def handle_bans_me(self, query):
+        """GET /bans/me — هل الحساب محظور."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        conn = db()
+        row = conn.execute("SELECT reason, until FROM bans WHERE uid = ?", (uid,)).fetchone()
+        banned = batch_is_banned(conn, uid) or conn.execute(
+            "SELECT 1 FROM cohort_bans WHERE uid = ? LIMIT 1", (uid,)).fetchone() is not None
+        human_json(self, {"ok": True, "banned": banned,
+                          "reason": (row["reason"] if (banned and row) else "") or "",
+                          "until": (row["until"] if banned and row else None)})
+
+    def handle_bans_admin(self, query):
+        """POST/DELETE /admin/bans?uid= — حظر/رفع حظر (X-Internal بس)."""
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        uid = self._clean_id((query.get("uid") or [""])[0])
+        if not uid:
+            self._reject(400, "uid مطلوب")
+            return
+        conn = db()
+        if self.command == "DELETE":
+            conn.execute("DELETE FROM bans WHERE uid = ?", (uid,))
+            human_json(self, {"ok": True, "uid": uid, "banned": False})
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        reason = (data.get("reason") or "").strip()[:200]
+        until = int_or_none(data.get("until"))
+        conn.execute(
+            "INSERT INTO bans (uid, reason, until, created_at) VALUES (?,?,?,?)"
+            " ON CONFLICT(uid) DO UPDATE SET reason = excluded.reason, until = excluded.until",
+            (uid, reason, until, int(time.time())))
+        human_json(self, {"ok": True, "uid": uid, "banned": True, "reason": reason, "until": until})
+
+    def handle_batch_events_poll(self, query, cohort_id):
+        """GET /batch/<id>/events/poll — long-poll: أي تغيير في الدفعة بيوصل فورًا."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        since_id, error = self._int_param(query, "since", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            events = []
+            row = None
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+                    role = batch_role(conn, row, uid) if row is not None else ""
+                    if row is None or not batch_can_view(role):
+                        self._reject(403, "الدفعة مش متاحة للحساب ده")
+                        return
+                    events = conn.execute(
+                        "SELECT * FROM batch_events WHERE cohort_id = ? AND id > ?"
+                        " ORDER BY id ASC LIMIT 100", (cohort_id, since_id)).fetchall()
+                if events or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        items = []
+        for event in events:
+            try:
+                payload = json.loads(event["payload"]) if event["payload"] else {}
+            except (TypeError, ValueError):
+                payload = {}
+            items.append({"id": event["id"], "kind": event["kind"], "payload": payload,
+                          "actor": event["actor"], "rev": event["rev"],
+                          "createdAt": event["created_at"]})
+        human_json(self, {"ok": True, "cohort": cohort_id, "events": items,
+                          "last_id": items[-1]["id"] if items else since_id,
+                          "rev": int(row["rev"])})
+
+    # ---------------- شات الدفعة (المرحلة ٤) ----------------
+    def _cohort_chat_member(self, uid, cohort_id):
+        """(صف الدفعة, الدور) — أو يرفض 403 ويرجّع (None, "")."""
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        role = batch_role(conn, row, uid) if row is not None else ""
+        if row is None or not batch_can_view(role):
+            self._reject(403, "الدفعة مش متاحة للحساب ده")
+            return None, ""
+        return row, role
+
+    def handle_batch_messages(self, query, cohort_id):
+        """GET /batch/<id>/messages — صفحة رسايل + كورسورين (آخر id وآخر updated)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        before_id, error = self._int_param(query, "before_id", None)
+        if error:
+            self._reject(400, error)
+            return
+        limit, error = self._int_param(query, "limit", DEFAULT_PAGE)
+        if error:
+            self._reject(400, error)
+            return
+        limit = max(1, min(limit, MAX_PAGE))
+        with _DB_LOCK:
+            conn = db()
+            if before_id is not None:
+                rows = conn.execute(
+                    "SELECT * FROM messages WHERE room = ? AND id < ? ORDER BY id DESC LIMIT ?",
+                    (cohort_id, before_id, limit + 1),
+                ).fetchall()
+                has_more = len(rows) > limit
+                rows = list(reversed(rows[:limit]))
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM messages WHERE room = ? AND id > ? ORDER BY id ASC LIMIT ?",
+                    (cohort_id, since_id, limit + 1),
+                ).fetchall()
+                has_more = len(rows) > limit
+                rows = rows[:limit]
+            messages = cohort_messages_json(conn, rows, cohort_id, uid, role)
+            banned = batch_is_banned(conn, uid)
+        last_id = int(rows[-1]["id"]) if rows else since_id
+        last_updated = max([int(r["updated_at"] or r["created_at"]) for r in rows] or [0])
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "messages": messages,
+            "count": len(messages),
+            "last_id": last_id,
+            "last_updated": last_updated,
+            "has_more": has_more,
+            "me": {"uid": uid, "role": role, "canSend": not banned,
+                   "canModerate": role in ("CREATOR", "SUPERVISOR"), "banned": banned},
+        })
+
+    def handle_batch_message_send(self, query, cohort_id):
+        """POST /batch/<id>/messages — إرسال رسالة/صورة/ملف/تسجيل صوتي."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        conn = db()
+        if batch_is_banned(conn, uid):
+            self._reject(403, "محظور")
+            return
+
+        text = pick_field(data, "text", "body") or ""
+        if not isinstance(text, str):
+            self._reject(400, "text لازم نص")
+            return
+        text = text.strip()
+        if len(text) > COHORT_TEXT_MAX:
+            self._reject(400, "الرسالة أطول من %d حرف" % COHORT_TEXT_MAX)
+            return
+
+        raw_type = pick_field(data, "attachmentType", "attachment_type") or "NONE"
+        atype = str(raw_type).strip().upper()
+        if atype not in CHAT_KIND_BY_TYPE:
+            self._reject(400, "attachmentType لازم NONE أو IMAGE أو AUDIO أو FILE أو LINK")
+            return
+        kind = CHAT_KIND_BY_TYPE[atype]
+        if kind == "text" and not text:
+            self._reject(400, "الرسالة فاضية")
+            return
+
+        if kind != "text" and not batch_can_post_files(conn, row, role, uid):
+            self._reject(403, "الرفع مقفول في الدفعة دي — المشرف بس اللي يبعت ملفات")
+            return
+        attachment = None
+        if kind != "text":
+            raw_path = pick_field(data, "attachmentPath", "attachment_path", "file_path")
+            relative = safe_rel_path(raw_path if isinstance(raw_path, str) else "")
+            if relative is None:
+                self._reject(400, "attachmentPath مرفوض")
+                return
+            head, ident = path_scope(relative)
+            if head != "batches" or ident != cohort_id:
+                self._reject(400, "المرفق لازم يكون جوّه batches/%s/" % cohort_id)
+                return
+            absolute = os.path.join(DATA_DIR, relative)
+            if not os.path.isfile(absolute):
+                self._reject(400, "المرفق مش موجود — ارفعه على /f/ الأول")
+                return
+            thumb_rel = None
+            raw_thumb = pick_field(data, "thumbPath", "thumb_path")
+            if isinstance(raw_thumb, str) and raw_thumb.strip():
+                candidate = safe_rel_path(raw_thumb.strip())
+                if candidate and os.path.isfile(os.path.join(DATA_DIR, candidate)):
+                    thumb_rel = candidate
+            duration = int_or_none(pick_field(data, "audioDurationSec", "audio_duration", "duration")) or 0
+            mime = pick_field(data, "attachmentMime", "mime")
+            name = pick_field(data, "attachmentName", "attachment_name")
+            attachment = {
+                "kind": kind,
+                "file_path": relative,
+                "thumb_path": thumb_rel,
+                "size": os.path.getsize(absolute),
+                "mime": (str(mime).strip()[:120] or None) if mime else None,
+                "name": (str(name).strip()[:140] or None) if name else None,
+                "duration": max(0, min(duration, 3600)) if kind == "voice" else 0,
+            }
+
+        reply_to = pick_field(data, "replyToId", "reply_to")
+        if reply_to in (None, "", "0", 0):
+            reply_to = None
+        else:
+            reply_to = int_or_none(reply_to)
+            if not reply_to:
+                self._reject(400, "replyToId لازم يكون رقم رسالة صحيح")
+                return
+
+        client_id = pick_field(data, "client_id", "clientId")
+        if client_id in (None, ""):
+            client_id = None
+        elif not isinstance(client_id, str) or not CLIENT_ID_RE.match(client_id.strip()):
+            self._reject(400, "client_id غير صالح")
+            return
+        else:
+            client_id = client_id.strip()
+
+        sender_name = pick_field(data, "senderName", "sender_name") or ""
+        if not isinstance(sender_name, str):
+            self._reject(400, "senderName لازم نص")
+            return
+        sender_name = " ".join(sender_name.split())[:MAX_SENDER_NAME]
+        if not sender_name:
+            member = batch_member_row(conn, cohort_id, uid)
+            sender_name = (member["display_name"] if member is not None else "") or "طالب"
+
+        allowed, wait = rate_check("msg:" + uid)
+        if not allowed:
+            self._reject(429, "بعّتت كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        with _DB_LOCK:
+            conn = db()
+            if client_id:
+                existing = conn.execute(
+                    "SELECT * FROM messages WHERE client_id = ?", (client_id,)).fetchone()
+                if existing is not None:
+                    if existing["room"] != cohort_id:
+                        self._reject(409, "client_id مستخدم في دفعة تانية")
+                        return
+                    items = cohort_messages_json(conn, [existing], cohort_id, uid, role)
+                    human_json(self, {"ok": True, "duplicate": True, "id": str(existing["id"]),
+                                      "message": items[0] if items else None})
+                    return
+            if reply_to is not None:
+                parent = conn.execute(
+                    "SELECT id, room FROM messages WHERE id = ?", (reply_to,)).fetchone()
+                if parent is None or parent["room"] != cohort_id:
+                    self._reject(400, "الرسالة المردود عليها مش في الدفعة دي")
+                    return
+            created_at, stamp = next_message_stamp(conn, cohort_id)
+            cursor = conn.execute(
+                "INSERT INTO messages (room, sender, sender_name, kind, body, file_path,"
+                " created_at, updated_at, client_id, reply_to) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (cohort_id, uid, sender_name, kind, text,
+                 attachment["file_path"] if attachment else None,
+                 created_at, stamp, client_id, reply_to),
+            )
+            message_id = cursor.lastrowid
+            if attachment:
+                conn.execute(
+                    "INSERT INTO attachments (message_id, position, kind, file_path, thumb_path,"
+                    " size, mime, duration, name, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (message_id, 0, attachment["kind"], attachment["file_path"],
+                     attachment["thumb_path"], attachment["size"], attachment["mime"],
+                     attachment["duration"], attachment["name"], created_at),
+                )
+            saved = conn.execute("SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+            items = cohort_messages_json(conn, [saved], cohort_id, uid, role)
+        human_json(self, {"ok": True, "duplicate": False, "id": str(message_id),
+                          "message": items[0] if items else None})
+
+    def handle_batch_message_react(self, query, cohort_id, message_id):
+        """POST /batch/<id>/messages/<mid>/react {emoji} — رياكشن واحد لكل عضو (نفسه تاني = إزالة)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        uid = self._batch_uid_body(data)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        emoji = pick_field(data, "emoji") or ""
+        emoji = emoji.strip() if isinstance(emoji, str) else ""
+        if not emoji or len(emoji) > 16 or any(ch.isspace() for ch in emoji):
+            self._reject(400, "emoji لازم إيموجي واحد")
+            return
+        with _DB_LOCK:
+            conn = db()
+            message = conn.execute(
+                "SELECT id, room, deleted_at FROM messages WHERE id = ?", (message_id,)).fetchone()
+            if message is None or message["room"] != cohort_id or message["deleted_at"]:
+                self._reject(404, "الرسالة مش موجودة")
+                return
+            existing = conn.execute(
+                "SELECT emoji FROM reactions WHERE message_id = ? AND sender = ?",
+                (message_id, uid)).fetchone()
+            if existing is not None and existing["emoji"] == emoji:
+                conn.execute("DELETE FROM reactions WHERE message_id = ? AND sender = ?",
+                             (message_id, uid))
+                mine_now = ""
+            else:
+                conn.execute(
+                    "INSERT INTO reactions (message_id, sender, emoji, created_at) VALUES (?,?,?,?)"
+                    " ON CONFLICT(message_id, sender) DO UPDATE SET emoji = excluded.emoji,"
+                    " created_at = excluded.created_at",
+                    (message_id, uid, emoji, int(time.time() * 1000)),
+                )
+                mine_now = emoji
+            bump_message_updated(conn, cohort_id, message_id)
+            counts = {}
+            for react in conn.execute(
+                "SELECT emoji, COUNT(*) AS n FROM reactions WHERE message_id = ? GROUP BY emoji",
+                (message_id,),
+            ):
+                counts[react["emoji"]] = react["n"]
+            stamp = conn.execute(
+                "SELECT COALESCE(updated_at, created_at) AS s FROM messages WHERE id = ?",
+                (message_id,)).fetchone()["s"]
+        human_json(self, {"ok": True, "cohort": cohort_id, "messageId": str(message_id),
+                          "reactions": counts, "myReaction": mine_now,
+                          "updatedAt": int(stamp or 0)})
+
+    def handle_batch_message_delete(self, query, cohort_id, message_id):
+        """DELETE /batch/<id>/messages/<mid> — صاحب الرسالة أو مشرف (مسح ناعم)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        with _DB_LOCK:
+            conn = db()
+            message = conn.execute(
+                "SELECT * FROM messages WHERE id = ?", (message_id,)).fetchone()
+            if message is None or message["room"] != cohort_id:
+                self._reject(404, "الرسالة مش موجودة")
+                return
+            if message["sender"] != uid and role not in ("CREATOR", "SUPERVISOR"):
+                self._reject(403, "تقدر تمسح رسالتك بس")
+                return
+            if not message["deleted_at"]:
+                conn.execute("UPDATE messages SET deleted_at = ? WHERE id = ?",
+                             (int(time.time() * 1000), message_id))
+                bump_message_updated(conn, cohort_id, message_id)
+        human_json(self, {"ok": True, "cohort": cohort_id, "deleted": str(message_id)})
+
+    def handle_batch_messages_poll(self, query, cohort_id):
+        """GET /batch/<id>/messages/poll — long-poll: رسايل جديدة + تغييرات (رياكشن/مسح)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        since_updated, error = self._int_param(query, "since_updated", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        limit = 100
+        initial = since_id <= 0 and since_updated <= 0
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    if initial:
+                        rows = conn.execute(
+                            "SELECT * FROM messages WHERE room = ? ORDER BY id DESC LIMIT ?",
+                            (cohort_id, 50),
+                        ).fetchall()
+                        rows = list(reversed(rows))
+                    else:
+                        rows = conn.execute(
+                            "SELECT * FROM messages WHERE room = ? AND"
+                            " (id > ? OR COALESCE(updated_at, created_at) > ?)"
+                            " ORDER BY id ASC LIMIT ?",
+                            (cohort_id, since_id, since_updated, limit),
+                        ).fetchall()
+                    messages = cohort_messages_json(conn, rows, cohort_id, uid, role)
+                if messages or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        last_id = since_id
+        last_updated = since_updated
+        for row in rows:
+            last_id = max(last_id, int(row["id"]))
+            last_updated = max(last_updated, int(row["updated_at"] or row["created_at"]))
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "messages": messages,
+            "count": len(messages),
+            "last_id": last_id,
+            "last_updated": last_updated,
+            "initial": initial,
+            "wait": wait,
+        })
+
+    def handle_batch_import(self, query):
+        """POST /admin/import/firestore — استيراد الدفعات من فايربيز (idempotent)."""
+        if not self._internal_ok():
+            self._reject(401, "محتاج السر الداخلي")
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        dry_run = bool(data.get("dry_run"))
+        report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
+                  "requests": 0, "messages": 0, "cohort_bans": 0, "bans": 0, "skipped": 0}
+        status, documents = admin_list_docs("cohorts")
+        if status != 200:
+            self._reject(502, "قراءة الدفعات من فايربيز فشلت (%s)" % status)
+            return
+        now = int(time.time() * 1000)
+        conn = db()
+        with _DB_LOCK:
+            for document in documents:
+                cohort_id = short_doc_id(document["path"])
+                fields = document["fields"]
+                if not cohort_id or not ID_RE.match(cohort_id):
+                    report["skipped"] += 1
+                    continue
+                creator = fs_string(fields, "creatorUid")
+                if not creator:
+                    report["skipped"] += 1
+                    continue
+                created = parse_fs_ts((fields.get("createdAt") or {}).get("timestampValue")) * 1000 or now
+                updated = parse_fs_ts((fields.get("updatedAt") or {}).get("timestampValue")) * 1000 or created
+                grade_field = fields.get("gradeYear") or {}
+                grade = int_or_none(grade_field.get("integerValue")) or int_or_none(
+                    grade_field.get("stringValue")) or 0
+                flag = fields.get("approvalRequired") or {}
+                approval = 0 if flag.get("booleanValue") is False else 1
+                upload_value = (fs_string(fields, "uploadPermission") or "ADMIN_ONLY").upper()
+                if upload_value not in UPLOAD_PERMISSIONS:
+                    upload_value = "ADMIN_ONLY"
+                subjects = fs_array(fields, "subjectNames")
+                image_path = ""
+                image_b64 = fs_string(fields, "imageBase64")
+                if image_b64 and not dry_run:
+                    image_path = self._batch_cover_from_base64(cohort_id, image_b64)
+                report["cohorts"] += 1
+                report["members"] += self._batch_import_members(conn, cohort_id, dry_run)
+                report["requests"] += self._batch_import_requests(conn, cohort_id, dry_run)
+                report["messages"] += self._batch_import_messages(conn, cohort_id, dry_run)
+                report["cohort_bans"] += self._batch_import_cohort_bans(conn, cohort_id, dry_run)
+                if dry_run:
+                    continue
+                conn.execute(
+                    "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+                    " approval_required, pinned_notice, image_path, subject_names, code,"
+                    " upload_permission, created_at, updated_at, rev)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
+                    " ON CONFLICT(id) DO UPDATE SET title=excluded.title, stage=excluded.stage,"
+                    " grade_year=excluded.grade_year, creator_uid=excluded.creator_uid,"
+                    " visibility=excluded.visibility, approval_required=excluded.approval_required,"
+                    " pinned_notice=excluded.pinned_notice,"
+                    " image_path=CASE WHEN excluded.image_path <> '' THEN excluded.image_path"
+                    " ELSE cohorts.image_path END,"
+                    " subject_names=excluded.subject_names, code=excluded.code,"
+                    " upload_permission=excluded.upload_permission,"
+                    " updated_at=excluded.updated_at",
+                    (cohort_id, fs_string(fields, "title") or "دفعة",
+                     fs_string(fields, "educationalStage"), grade, creator,
+                     fs_string(fields, "visibility") or "PRIVATE", approval,
+                     fs_string(fields, "pinnedNotice"), image_path,
+                     json.dumps(subjects, ensure_ascii=False) if subjects else "",
+                     fs_string(fields, "code"), upload_value, created, updated))
+            report["bans"] = self._batch_import_bans(conn, dry_run)
+        if not dry_run:
+            report["local"] = local_batch_stats()
+        human_json(self, report)
+
+    def _batch_cover_from_base64(self, cohort_id, raw):
+        """صورة غلاف الدفعة: base64 → ملف batches/<id>/cover.jpg (بحد 400 كيلو)."""
+        try:
+            blob = base64.b64decode(raw, validate=False)
+        except Exception:  # noqa: BLE001
+            return ""
+        if not blob or len(blob) > 400 * 1024:
+            return ""
+        relative = "batches/%s/cover.jpg" % cohort_id
+        target = os.path.join(DATA_DIR, relative)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "wb") as handle:
+            handle.write(blob)
+        return relative
+
+    def _batch_import_members(self, conn, cohort_id, dry_run=False):
+        status, documents = admin_list_docs("cohorts/%s/members" % cohort_id)
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid or not ID_RE.match(uid):
+                continue
+            fields = document["fields"]
+            role = "SUPERVISOR" if fs_string(fields, "role").upper() == "SUPERVISOR" else "STUDENT"
+            joined = parse_fs_ts((fields.get("joinedAt") or {}).get("timestampValue")) * 1000
+            if dry_run:
+                count += 1
+                continue
+            conn.execute(
+                "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+                " VALUES (?,?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+                " role=excluded.role, display_name=excluded.display_name",
+                (cohort_id, uid, role, fs_string(fields, "displayName"), 0,
+                 joined or int(time.time() * 1000)))
+            count += 1
+        return count
+
+    def _batch_import_media(self, cohort_id, doc_id, kind, encoded):
+        """base64 قديم من فايربيز → ملف على السيرفر (الرسايل القديمة اللي ملهاش URL)."""
+        try:
+            raw = base64.b64decode(encoded, validate=False)
+        except Exception:  # noqa: BLE001
+            return None
+        if not raw or len(raw) > 4 * 1024 * 1024:
+            return None
+        extension = {"voice": "m4a", "image": "jpg"}.get(kind, "bin")
+        relative = safe_rel_path("batches/%s/import/%s.%s" % (cohort_id, doc_id, extension))
+        if relative is None:
+            return None
+        absolute = os.path.join(DATA_DIR, relative)
+        try:
+            os.makedirs(os.path.dirname(absolute), exist_ok=True)
+            with open(absolute, "wb") as handle:
+                handle.write(raw)
+        except OSError:
+            return None
+        return relative
+
+    def _batch_import_messages(self, conn, cohort_id, dry_run=False):
+        """رسايل شات الدفعة من cohorts/<id>/messages — idempotent بـclient_id = fs:<docId>."""
+        status, documents = admin_list_docs("cohorts/%s/messages" % cohort_id)
+        if status != 200:
+            return 0
+        rows = []
+        for document in documents:
+            doc_id = short_doc_id(document["path"])
+            if not doc_id:
+                continue
+            fields = document["fields"]
+            created = parse_fs_ts((fields.get("createdAt") or {}).get("timestampValue")) * 1000
+            rows.append((created or 0, doc_id, fields))
+        rows.sort(key=lambda item: item[0])
+        count = 0
+        ids_by_doc = {}
+        replies = []
+        for created, doc_id, fields in rows:
+            client_id = "fs:%s:%s" % (cohort_id, doc_id)
+            existing = conn.execute(
+                "SELECT id, room FROM messages WHERE client_id = ?", (client_id,)).fetchone()
+            if existing is not None:
+                ids_by_doc[doc_id] = existing["id"]
+                continue
+            raw_type = (fs_string(fields, "attachmentType") or "NONE").upper()
+            kind = CHAT_KIND_BY_TYPE.get(raw_type, "text")
+            text = (fs_string(fields, "text") or "")[:COHORT_TEXT_MAX]
+            if kind == "text" and not text.strip():
+                continue
+            if dry_run:
+                count += 1
+                continue
+            duration = int_or_none((fields.get("audioDurationSec") or {}).get("integerValue")) or 0
+            file_path = server_path_from_url(fs_string(fields, "attachmentUrl"))
+            mime = fs_string(fields, "attachmentMime") or {
+                "voice": "audio/mp4", "image": "image/jpeg"}.get(kind)
+            if kind != "text" and file_path is None:
+                preview = fs_string(fields, "attachmentPreviewBase64")
+                if preview:
+                    file_path = self._batch_import_media(cohort_id, doc_id, kind, preview)
+                if file_path is None:
+                    kind = "text"
+                    mime = None
+            sender = fs_string(fields, "senderUid") or "unknown"
+            sender_name = (fs_string(fields, "senderName") or "")[:MAX_SENDER_NAME]
+            stamp = created or int(time.time() * 1000)
+            cursor = conn.execute(
+                "INSERT INTO messages (room, sender, sender_name, kind, body, file_path,"
+                " created_at, updated_at, client_id, reply_to) VALUES (?,?,?,?,?,?,?,?,?,NULL)",
+                (cohort_id, sender, sender_name, kind, text, file_path, stamp, stamp, client_id),
+            )
+            message_id = cursor.lastrowid
+            ids_by_doc[doc_id] = message_id
+            if file_path:
+                absolute = os.path.join(DATA_DIR, file_path)
+                size = os.path.getsize(absolute) if os.path.isfile(absolute) else 0
+                conn.execute(
+                    "INSERT INTO attachments (message_id, position, kind, file_path, thumb_path,"
+                    " size, mime, duration, name, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (message_id, 0, kind, file_path, None, size, mime,
+                     max(0, duration) if kind == "voice" else 0,
+                     (fs_string(fields, "attachmentName") or None), stamp),
+                )
+            for emoji, total in fs_map(fields, "reactions").items():
+                if not emoji or total <= 0:
+                    continue
+                for index in range(min(int(total), 200)):
+                    conn.execute(
+                        "INSERT INTO reactions (message_id, sender, emoji, created_at)"
+                        " VALUES (?,?,?,?) ON CONFLICT(message_id, sender) DO NOTHING",
+                        (message_id, "import:%d" % index, emoji[:16], stamp),
+                    )
+            reply_doc = fs_string(fields, "replyToId")
+            if reply_doc:
+                replies.append((message_id, reply_doc))
+            count += 1
+        for message_id, reply_doc in replies:
+            target = ids_by_doc.get(reply_doc)
+            if target:
+                conn.execute("UPDATE messages SET reply_to = ? WHERE id = ?", (target, message_id))
+        return count
+
+    def _batch_import_requests(self, conn, cohort_id, dry_run=False):
+        status, documents = admin_list_docs("cohorts/%s/requests" % cohort_id)
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid or not ID_RE.match(uid):
+                continue
+            fields = document["fields"]
+            state = (fs_string(fields, "status") or "PENDING").upper()
+            if state not in ("PENDING", "APPROVED", "REJECTED"):
+                state = "PENDING"
+            requested = parse_fs_ts((fields.get("requestedAt") or {}).get("timestampValue")) * 1000
+            decided = parse_fs_ts((fields.get("decidedAt") or {}).get("timestampValue")) * 1000
+            if dry_run:
+                count += 1
+                continue
+            conn.execute(
+                "INSERT INTO cohort_requests (cohort_id, uid, display_name, status, note,"
+                " requested_at, decided_at, decided_by) VALUES (?,?,?,?,?,?,?,?)"
+                " ON CONFLICT(cohort_id, uid) DO UPDATE SET status=excluded.status,"
+                " display_name=excluded.display_name, decided_at=excluded.decided_at,"
+                " decided_by=excluded.decided_by",
+                (cohort_id, uid, fs_string(fields, "displayName"), state,
+                 fs_string(fields, "note"), requested or int(time.time() * 1000),
+                 decided or None, fs_string(fields, "decidedBy") or None))
+            count += 1
+        return count
+
+    def _batch_import_cohort_bans(self, conn, cohort_id, dry_run=False):
+        """حظر الدفعة الواحدة: cohorts/<id>/bans/<uid> → cohort_bans."""
+        status, documents = admin_list_docs("cohorts/%s/bans" % cohort_id)
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid:
+                continue
+            fields = document["fields"]
+            if dry_run:
+                count += 1
+                continue
+            created = parse_fs_ts((fields.get("bannedAt") or {}).get("timestampValue")) * 1000
+            conn.execute(
+                "INSERT INTO cohort_bans (cohort_id, uid, reason, created_by, created_at)"
+                " VALUES (?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+                " reason = excluded.reason, created_by = excluded.created_by",
+                (cohort_id, uid, fs_string(fields, "reason") or None,
+                 fs_string(fields, "bannedBy") or None, created or int(time.time() * 1000)))
+            conn.execute("DELETE FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+                         (cohort_id, uid))
+            count += 1
+        return count
+
+    def _batch_import_bans(self, conn, dry_run=False):
+        status, documents = admin_list_docs("bans")
+        if status != 200:
+            return 0
+        count = 0
+        for document in documents:
+            uid = short_doc_id(document["path"])
+            if not uid:
+                continue
+            fields = document["fields"]
+            if dry_run:
+                count += 1
+                continue
+            conn.execute(
+                "INSERT INTO bans (uid, reason, until, created_at) VALUES (?,?,?,?)"
+                " ON CONFLICT(uid) DO UPDATE SET reason=excluded.reason",
+                (uid, fs_string(fields, "reason"), None, int(time.time() * 1000)))
+            count += 1
+        return count
+
+    def handle_room_token(self, query):
+        """POST /call/room/token — توكن دخول غرفة جماعية (LiveKit) لعضو الدفعة بس."""
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        room = self._clean_id(data.get("room") or (query.get("room") or [""])[0])
+        if room is None:
+            self._reject(400, "room مطلوب")
+            return
+        key, secret, url = livekit_settings()
+        if not key or not secret or not url:
+            self._reject(503, "سيرفر المكالمات الجماعية مش متظبط "
+                              "(livekit-keys ناقص أو livekit_public_url مش معروف)")
+            return
+        uid = self.uid
+        if uid is None:
+            uid = self._clean_id(data.get("uid") or (query.get("uid") or [""])[0])
+        if uid is None:
+            self._reject(400, "محتاج جلسة أو uid")
+            return
+        if not self._allow_room(room):
+            return
+        ttl = int(current_config().get("livekit_token_ttl") or 7200)
+        ttl = max(60, min(ttl, 43200))
+        name = user_display_name(uid)
+        token = livekit_token(key, secret, uid, name, room, ttl)
+        LOG.info("توكن غرفة %s لـ%s", room, uid)
+        human_json(self, {"ok": True, "url": url, "room": room, "identity": uid,
+                          "name": name, "token": token, "expires_in": ttl})
+
+    def handle_call_start(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        room = self._clean_id(data.get("room"))
+        callee = self._clean_id(data.get("to"))
+        caller = self._call_party(data)
+        if room is None or callee is None or caller is None:
+            self._reject(400, "room و to و sender مطلوبين")
+            return
+        if callee == caller:
+            self._reject(400, "مينفعش تتصل بنفسك")
+            return
+        if not self._allow_room(room):
+            return
+        client_id = data.get("client_id")
+        if client_id in (None, ""):
+            client_id = None
+        elif not isinstance(client_id, str) or not CLIENT_ID_RE.match(client_id.strip()):
+            self._reject(400, "client_id غير صالح")
+            return
+        else:
+            client_id = client_id.strip()
+
+        allowed, wait = rate_check("call:" + caller, 20)
+        if not allowed:
+            self._reject(429, "مكالمات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            expire_calls(conn, now)
+            if client_id:
+                existing = conn.execute(
+                    "SELECT * FROM calls WHERE client_id = ?", (client_id,)
+                ).fetchone()
+                if existing is not None:
+                    human_json(self, {"ok": True, "call_id": existing["id"],
+                                      "duplicate": True, "call": call_dict(existing)})
+                    return
+            busy = conn.execute(
+                """
+                SELECT * FROM calls
+                WHERE state IN ('RINGING', 'ACTIVE')
+                  AND (caller IN (?, ?) OR callee IN (?, ?))
+                ORDER BY id DESC LIMIT 1
+                """,
+                (caller, callee, caller, callee),
+            ).fetchone()
+            if busy is not None:
+                self._reject(409, "مشغول في مكالمة تانية", extra={"busy": True, "call_id": busy["id"]})
+                return
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                cursor = conn.execute(
+                    "INSERT INTO calls (room, caller, callee, state, created_at, client_id)"
+                    " VALUES (?, ?, ?, 'RINGING', ?, ?)",
+                    (room, caller, callee, now, client_id),
+                )
+                call_id = cursor.lastrowid
+                conn.execute(
+                    "INSERT INTO call_signals (call_id, sender, type, payload, created_at)"
+                    " VALUES (?, ?, 'invite', ?, ?)",
+                    (call_id, caller, json.dumps({"room": room}, ensure_ascii=False), now),
+                )
+                conn.execute("COMMIT")
+            except sqlite3.IntegrityError:
+                conn.execute("ROLLBACK")
+                existing = conn.execute(
+                    "SELECT * FROM calls WHERE client_id = ?", (client_id,)
+                ).fetchone() if client_id else None
+                if existing is None:
+                    self._reject(500, "فشل بدء المكالمة")
+                    return
+                human_json(self, {"ok": True, "call_id": existing["id"], "duplicate": True,
+                                  "call": call_dict(existing)})
+                return
+            except Exception as error:  # noqa: BLE001
+                conn.execute("ROLLBACK")
+                LOG.warning("بدء مكالمة فشل: %s", error)
+                self._reject(500, "فشل بدء المكالمة")
+                return
+            row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+
+        LOG.info("مكالمة %d في %s: %s → %s", call_id, room, caller, callee)
+        human_json(self, {"ok": True, "call_id": call_id, "duplicate": False, "call": call_dict(row)})
+        # بعد الرد (مش قبله): إشعار للمستلم في الخلفية — الرد ما يتأخرش لو FCM بطيء
+        try:
+            threading.Thread(target=notify_call_ring, args=(callee, caller, call_id, room),
+                             daemon=True).start()
+        except Exception as error:  # noqa: BLE001
+            LOG.warning("إشعار مكالمة فشل: %s", error)
+
+    def handle_call_signal(self, query):
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        if not call_id:
+            self._reject(400, "call_id لازم يكون رقم صحيح")
+            return
+        raw_type = data.get("type")
+        kind = raw_type.strip().lower() if isinstance(raw_type, str) else ""
+        if kind not in CALL_TYPES:
+            self._reject(400, "type لازم يكون واحد من: " + ", ".join(CALL_TYPES))
+            return
+        sender = self._call_party(data)
+        if sender is None:
+            self._reject(400, "sender مطلوب")
+            return
+        payload = data.get("payload")
+        payload_text = None
+        if payload is not None:
+            try:
+                payload_text = json.dumps(payload, ensure_ascii=False)
+            except (TypeError, ValueError):
+                self._reject(400, "payload مش JSON صالح")
+                return
+            if len(payload_text) > 32 * 1024:
+                self._reject(400, "payload أكبر من ٣٢ كيلو")
+                return
+
+        allowed, wait = rate_check("sig:" + sender, 300)
+        if not allowed:
+            self._reject(429, "إشارات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            expire_calls(conn, now)
+            row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            if sender not in (row["caller"], row["callee"]):
+                self._reject(403, "مش طرف في المكالمة")
+                return
+            if row["state"] == "ENDED":
+                human_json(self, {"ok": True, "closed": True, "signal_id": None, "call": call_dict(row)})
+                return
+            was_ringing = row["state"] == "RINGING"
+            if kind == "accept":
+                if sender != row["callee"]:
+                    self._reject(403, "القبول من اللي بيتصل بيه بس")
+                    return
+                conn.execute("UPDATE calls SET state = 'ACTIVE', answered_at = ? WHERE id = ?",
+                             (now, call_id))
+            elif kind in ("reject", "busy"):
+                if sender != row["callee"]:
+                    self._reject(403, "الرفض من اللي بيتصل بيه بس")
+                    return
+                conn.execute(
+                    "UPDATE calls SET state = 'ENDED', ended_at = ?, ended_reason = ? WHERE id = ?",
+                    (now, kind, call_id))
+            elif kind == "hangup":
+                conn.execute(
+                    "UPDATE calls SET state = 'ENDED', ended_at = ?, ended_reason = 'hangup' WHERE id = ?",
+                    (now, call_id))
+            cursor = conn.execute(
+                "INSERT INTO call_signals (call_id, sender, type, payload, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (call_id, sender, kind, payload_text, now),
+            )
+            signal_id = cursor.lastrowid
+            if kind in ("reject", "busy", "hangup"):
+                record_call_message(conn, call_id, now)
+            row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED", "signal_id": signal_id,
+                          "call": call_dict(row)})
+        # قفل قبل الرد → وقّف الرنين على جهاز اللي بيتصل بيه (من غير إشعار)
+        if kind == "hangup" and was_ringing:
+            try:
+                threading.Thread(target=notify_call_cancel, args=(row["callee"], call_id, "hangup"),
+                                 daemon=True).start()
+            except Exception as error:  # noqa: BLE001
+                LOG.warning("إلغاء إشعار مكالمة فشل: %s", error)
+
+    def handle_call_poll(self, query):
+        call_id, error = self._int_param(query, "call_id", None)
+        if error or not call_id:
+            self._reject(400, "call_id مطلوب")
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        sender = self.uid if self.uid is not None else self._clean_id(query.get("sender", [""])[0])
+        if sender is None:
+            self._reject(400, "sender مطلوب")
+            return
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            row = None
+            signals = []
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    expire_calls(conn, int(time.time() * 1000))
+                    row = conn.execute("SELECT * FROM calls WHERE id = ?", (call_id,)).fetchone()
+                    if row is None:
+                        self._reject(404, "المكالمة مش موجودة")
+                        return
+                    if sender not in (row["caller"], row["callee"]):
+                        self._reject(403, "مش طرف في المكالمة")
+                        return
+                    signals = conn.execute(
+                        "SELECT * FROM call_signals WHERE call_id = ? AND id > ? AND sender <> ?"
+                        " ORDER BY id ASC LIMIT 50",
+                        (call_id, since_id, sender),
+                    ).fetchall()
+                if signals or row["state"] == "ENDED" or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+
+        items = []
+        for signal in signals:
+            try:
+                body = json.loads(signal["payload"]) if signal["payload"] else None
+            except (TypeError, ValueError):
+                body = None
+            items.append({
+                "id": signal["id"],
+                "sender": signal["sender"],
+                "type": signal["type"],
+                "payload": body,
+                "created_at": signal["created_at"],
+            })
+        human_json(self, {
+            "ok": True,
+            "call": call_dict(row),
+            "signals": items,
+            "last_id": items[-1]["id"] if items else since_id,
+        })
+
+    def handle_call_incoming(self, query):
+        callee = self.uid if self.uid is not None else self._clean_id(query.get("callee", [""])[0])
+        if callee is None:
+            self._reject(400, "callee مطلوب")
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            row = None
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    expire_calls(conn, int(time.time() * 1000))
+                    row = conn.execute(
+                        "SELECT * FROM calls WHERE callee = ? AND state = 'RINGING'"
+                        " ORDER BY id DESC LIMIT 1", (callee,)
+                    ).fetchone()
+                if row is not None or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        human_json(self, {"ok": True, "call": call_dict(row) if row else None})
+
     def handle_read(self, query):
         data, error = self._read_json()
         if error:
@@ -1547,10 +7864,39 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     # ---------- PUT ----------
+    def do_PATCH(self):
+        path, query = self._split()
+        if not self._auth(query):
+            self._reject(401, "توكن غلط أو ناقص")
+            return
+        parts = [item for item in path.split("/") if item]
+        if len(parts) == 2 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            self.handle_batch_patch(query, cohort_id)
+            return
+        if len(parts) == 4 and parts[0] == "batch" and parts[2] == "members":
+            cohort_id = self._clean_id(parts[1])
+            target = self._clean_id(parts[3])
+            if cohort_id is None or target is None:
+                self._reject(400, "معرّف غير صالح")
+                return
+            self.handle_batch_member_patch(query, cohort_id, target)
+            return
+        self._reject(404, "مسار مش موجود")
+
     def do_PUT(self):
         path, query = self._split()
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
+            return
+        if path == "/schedule":
+            self.handle_schedule_put(query)
+            return
+        if path == "/study":
+            self.handle_study_put(query)
             return
         if not path.startswith("/f/"):
             self._reject(404, "مسار مش موجود")
@@ -1574,6 +7920,14 @@ class Handler(BaseHTTPRequestHandler):
         if posixpath.basename(relative) in RESERVED_FILES:
             self._reject(400, "مسار محجوز")
             return
+        # العزل قبل قراءة أي بايت من الـbody
+        if not self._allow_file(relative):
+            return
+        # لو العميل ساب الرفع في النص، الاتصال يتقفل بدل ما يفضل ماسك thread
+        try:
+            self.connection.settimeout(UPLOAD_IDLE_TIMEOUT)
+        except OSError:
+            pass
         target = os.path.join(DATA_DIR, relative)
         os.makedirs(os.path.dirname(target) or DATA_DIR, exist_ok=True)
         temp = target + ".part"
@@ -1588,9 +7942,19 @@ class Handler(BaseHTTPRequestHandler):
                     digest.update(chunk)
                     handle.write(chunk)
                     written += len(chunk)
+            self._body_read = True
             if written != length:
                 raise IOError("الرفع ناقص: %d من %d" % (written, length))
             os.replace(temp, target)
+        except socket.timeout:
+            try:
+                if os.path.exists(temp):
+                    os.remove(temp)
+            except OSError:
+                pass
+            LOG.warning("رفع اتقطع (timeout) %s بعد %d بايت", relative, written)
+            self._reject(408, "الرفع وقف — مفيش بيانات من العميل")
+            return
         except Exception as error:  # noqa: BLE001
             try:
                 if os.path.exists(temp):
@@ -1611,9 +7975,45 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
+        if path == "/admin/bans" and self._internal_ok():
+            self.handle_bans_admin(query)
+            return
+        if path == "/notify/token":
+            self.handle_notify_token_register(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
+        parts = [item for item in path.split("/") if item]
+        if len(parts) == 2 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            if cohort_id is None:
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            self.handle_batch_delete(query, cohort_id)
+            return
+        if len(parts) == 4 and parts[0] == "batch":
+            cohort_id = self._clean_id(parts[1])
+            target = self._clean_id(parts[3])
+            if cohort_id is None or target is None:
+                self._reject(400, "معرّف غير صالح")
+                return
+            if parts[2] == "members":
+                self.handle_batch_member_delete(query, cohort_id, target)
+                return
+            if parts[2] == "requests":
+                self.handle_batch_request_delete(query, cohort_id, target)
+                return
+            if parts[2] == "bans":
+                self.handle_batch_ban(query, cohort_id, target)
+                return
+            if parts[2] == "messages":
+                message_id = int_or_none(target)
+                if not message_id:
+                    self._reject(400, "معرّف رسالة غير صالح")
+                    return
+                self.handle_batch_message_delete(query, cohort_id, message_id)
+                return
         if not path.startswith("/f/"):
             self._reject(404, "مسار مش موجود")
             return
@@ -1623,6 +8023,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if posixpath.basename(relative) in RESERVED_FILES:
             self._reject(400, "مسار محجوز")
+            return
+        if not self._allow_file(relative):
             return
         absolute = os.path.join(DATA_DIR, relative)
         if not os.path.isfile(absolute):
@@ -1637,11 +8039,257 @@ class Handler(BaseHTTPRequestHandler):
         human_json(self, {"ok": True, "path": relative, "deleted": True})
 
 
+def export_batch_json():
+    """تصدير بيانات الدفعات JSON في backups/ — طبقة نسخ تانية فوق نسخة chat.db اليومية."""
+    conn = db()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    target = os.path.join(BASE_DIR, "backups", "batch-%s.json" % stamp)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    cohorts = [dict(row) for row in conn.execute("SELECT * FROM cohorts ORDER BY id").fetchall()]
+    members = [dict(row) for row in conn.execute("SELECT * FROM cohort_members ORDER BY cohort_id, uid").fetchall()]
+    requests = [dict(row) for row in conn.execute("SELECT * FROM cohort_requests ORDER BY cohort_id, uid").fetchall()]
+    bans = [dict(row) for row in conn.execute("SELECT * FROM bans ORDER BY uid").fetchall()]
+    cohort_bans = [dict(row) for row in conn.execute(
+        "SELECT * FROM cohort_bans ORDER BY cohort_id, uid").fetchall()]
+    messages = [dict(row) for row in conn.execute(
+        "SELECT m.* FROM messages m JOIN cohorts c ON c.id = m.room ORDER BY m.id").fetchall()]
+    payload = {"exported_at": int(time.time() * 1000), "cohorts": cohorts,
+               "members": members, "requests": requests, "bans": bans,
+               "cohort_bans": cohort_bans, "messages": messages}
+    with open(target, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False)
+    os.chmod(target, 0o600)
+    return {"ok": True, "path": target, "cohorts": len(cohorts), "members": len(members),
+            "requests": len(requests), "bans": len(bans),
+            "cohort_bans": len(cohort_bans), "messages": len(messages)}
+
+
+def run_import_cli(dry_run=False):
+    """استيراد الدفعات من Firestore من غير HTTP — أمر CLI على اللابتوب."""
+    report = {"ok": True, "dry_run": dry_run, "cohorts": 0, "members": 0,
+              "requests": 0, "messages": 0, "cohort_bans": 0, "bans": 0, "skipped": 0}
+    status, documents = admin_list_docs("cohorts")
+    if status != 200:
+        report["ok"] = False
+        report["error"] = "قراءة الدفعات من فايربيز فشلت (%s)" % status
+        report["firestore_error"] = _LAST_FS_ERROR.get("text", "")[:400]
+        return report
+    handler = Handler.__new__(Handler)
+    now = int(time.time() * 1000)
+    conn = db()
+    for document in documents:
+        cohort_id = short_doc_id(document["path"])
+        fields = document["fields"]
+        if not cohort_id or not ID_RE.match(cohort_id):
+            report["skipped"] += 1
+            continue
+        creator = fs_string(fields, "creatorUid")
+        if not creator:
+            report["skipped"] += 1
+            continue
+        created = parse_fs_ts((fields.get("createdAt") or {}).get("timestampValue")) * 1000 or now
+        updated = parse_fs_ts((fields.get("updatedAt") or {}).get("timestampValue")) * 1000 or created
+        grade_field = fields.get("gradeYear") or {}
+        grade = int_or_none(grade_field.get("integerValue")) or int_or_none(
+            grade_field.get("stringValue")) or 0
+        flag = fields.get("approvalRequired") or {}
+        approval = 0 if flag.get("booleanValue") is False else 1
+        upload_value = (fs_string(fields, "uploadPermission") or "ADMIN_ONLY").upper()
+        if upload_value not in UPLOAD_PERMISSIONS:
+            upload_value = "ADMIN_ONLY"
+        subjects = fs_array(fields, "subjectNames")
+        image_path = ""
+        image_b64 = fs_string(fields, "imageBase64")
+        if image_b64 and not dry_run:
+            image_path = handler._batch_cover_from_base64(cohort_id, image_b64)
+        report["cohorts"] += 1
+        report["members"] += handler._batch_import_members(conn, cohort_id, dry_run)
+        report["requests"] += handler._batch_import_requests(conn, cohort_id, dry_run)
+        report["messages"] += handler._batch_import_messages(conn, cohort_id, dry_run)
+        report["cohort_bans"] += handler._batch_import_cohort_bans(conn, cohort_id, dry_run)
+        if dry_run:
+            continue
+        conn.execute(
+            "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+            " approval_required, pinned_notice, image_path, subject_names, code,"
+            " upload_permission, created_at, updated_at, rev)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)"
+            " ON CONFLICT(id) DO UPDATE SET title=excluded.title, stage=excluded.stage,"
+            " grade_year=excluded.grade_year, creator_uid=excluded.creator_uid,"
+            " visibility=excluded.visibility, approval_required=excluded.approval_required,"
+            " pinned_notice=excluded.pinned_notice,"
+            " image_path=CASE WHEN excluded.image_path <> '' THEN excluded.image_path"
+            " ELSE cohorts.image_path END,"
+            " subject_names=excluded.subject_names, code=excluded.code,"
+            " upload_permission=excluded.upload_permission,"
+            " updated_at=excluded.updated_at",
+            (cohort_id, fs_string(fields, "title") or "دفعة",
+             fs_string(fields, "educationalStage"), grade, creator,
+             fs_string(fields, "visibility") or "PRIVATE", approval,
+             fs_string(fields, "pinnedNotice"), image_path,
+             json.dumps(subjects, ensure_ascii=False) if subjects else "",
+             fs_string(fields, "code"), upload_value, created, updated))
+    report["bans"] = handler._batch_import_bans(conn, dry_run)
+    if not dry_run:
+        report["local"] = local_batch_stats()
+    return report
+
+
+def local_batch_stats():
+    """أعداد الداتابيز المحلية — للمصالحة بعد الاستيراد."""
+    conn = db()
+    def one(sql, args=()):
+        return conn.execute(sql, args).fetchone()[0]
+    return {
+        "cohorts": one("SELECT COUNT(*) FROM cohorts"),
+        "members": one("SELECT COUNT(*) FROM cohort_members"),
+        "requests_pending": one("SELECT COUNT(*) FROM cohort_requests WHERE status = 'PENDING'"),
+        "requests_all": one("SELECT COUNT(*) FROM cohort_requests"),
+        "cohort_bans": one("SELECT COUNT(*) FROM cohort_bans"),
+        "account_bans": one("SELECT COUNT(*) FROM bans"),
+        "messages": one("SELECT COUNT(*) FROM messages m JOIN cohorts c ON c.id = m.room"),
+    }
+
+
+def ascii_out(text):
+    """نص آمن للترمينال: أي حرف مش ASCII بيتحوّل '?' (الترمينال عند المستخدم بيعكس العربي)."""
+    return "".join(ch if 32 <= ord(ch) < 127 else "?" for ch in str(text or ""))
+
+
+def run_batch_members_cli(cohort_id):
+    """طبع أعضاء الدفعة من الداتابيز المحلية (uid, دور, اسم, وقت الانضمام) + صاحبها."""
+    conn = db()
+    row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+    if row is None:
+        print("not_found cohort=%s (no local row)" % cohort_id)
+        return 1
+    members = conn.execute(
+        "SELECT uid, role, display_name, joined_at FROM cohort_members"
+        " WHERE cohort_id = ? ORDER BY joined_at, uid", (cohort_id,)).fetchall()
+    requests = conn.execute(
+        "SELECT uid, status, requested_at FROM cohort_requests WHERE cohort_id = ?",
+        (cohort_id,)).fetchall()
+    print("cohort=%s creatorUid=%s approvalRequired=%s rev=%s members=%d pending=%d"
+          % (cohort_id, row["creator_uid"] or "-", "true" if row["approval_required"] else "false",
+             row["rev"], len(members), len(requests)))
+    for item in members:
+        print("member uid=%s role=%s joinedAt=%s name=%s"
+              % (item["uid"], item["role"], item["joined_at"], ascii_out(item["display_name"])))
+    for item in requests:
+        print("request uid=%s status=%s requestedAt=%s"
+              % (item["uid"], item["status"], item["requested_at"]))
+    return 0
+
+
+def run_add_member_cli(cohort_id, uid, name="", role="STUDENT", title=""):
+    """يضيف عضو معتمد للدفعة في الداتابيز المحلية (لو الدفعة مش موجودة بيعملها)."""
+    role = (role or "STUDENT").upper()
+    if role not in BATCH_ROLES:
+        print("error=bad_role allowed=CREATOR,SUPERVISOR,STUDENT")
+        return 1
+    now = int(time.time() * 1000)
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        created_cohort = False
+        if row is None:
+            conn.execute(
+                "INSERT INTO cohorts (id, title, stage, grade_year, creator_uid, visibility,"
+                " approval_required, pinned_notice, image_path, subject_names, code,"
+                " created_at, updated_at, rev) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                (cohort_id, title or "دفعة", "", 0,
+                 uid if role == "CREATOR" else "", "PRIVATE", 0, "", "", "", "", now, now),
+            )
+            created_cohort = True
+        conn.execute(
+            "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year, joined_at)"
+            " VALUES (?,?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+            " role=excluded.role,"
+            " display_name=CASE WHEN excluded.display_name <> '' THEN excluded.display_name"
+            " ELSE cohort_members.display_name END",
+            (cohort_id, uid, role, name, 0, now),
+        )
+        # الطلب المعلق بيتشال: العضو بقى معتمد
+        conn.execute("DELETE FROM cohort_requests WHERE cohort_id = ? AND uid = ?",
+                     (cohort_id, uid))
+        if role == "CREATOR":
+            conn.execute("UPDATE cohorts SET creator_uid = ? WHERE id = ?", (uid, cohort_id))
+        batch_bump_rev(conn, cohort_id)
+        batch_event_add(conn, cohort_id, "member_joined",
+                        {"uid": uid, "displayName": name}, uid)
+        total = conn.execute(
+            "SELECT COUNT(*) AS n FROM cohort_members WHERE cohort_id = ?", (cohort_id,)).fetchone()["n"]
+    print("ok cohort=%s uid=%s role=%s name=%s cohortCreated=%s members=%d"
+          % (cohort_id, uid, role, ascii_out(name), "true" if created_cohort else "false", total))
+    return 0
+
+
 def main():
+    if "--import-firestore" in sys.argv:
+        dry = "--dry-run" in sys.argv
+        report = run_import_cli(dry_run=dry)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
+    if "--batch-members" in sys.argv:
+        index = sys.argv.index("--batch-members")
+        if index + 1 >= len(sys.argv):
+            print("usage: python3 server.py --batch-members <cohort_id>")
+            return 2
+        return run_batch_members_cli(sys.argv[index + 1].strip())
+    if "--add-member" in sys.argv:
+        index = sys.argv.index("--add-member")
+        if index + 2 >= len(sys.argv):
+            print('usage: python3 server.py --add-member <cohort_id> <uid>'
+                  ' [--name "QA Caller"] [--role STUDENT] [--title "Batch"]')
+            return 2
+        cohort_arg = sys.argv[index + 1].strip()
+        uid_arg = sys.argv[index + 2].strip()
+        name_arg = title_arg = ""
+        role_arg = "STUDENT"
+        if "--name" in sys.argv:
+            name_arg = sys.argv[sys.argv.index("--name") + 1]
+        if "--title" in sys.argv:
+            title_arg = sys.argv[sys.argv.index("--title") + 1]
+        if "--role" in sys.argv:
+            role_arg = sys.argv[sys.argv.index("--role") + 1]
+        if not ID_RE.match(cohort_arg) or not ID_RE.match(uid_arg):
+            print("error=bad_id")
+            return 1
+        return run_add_member_cli(cohort_arg, uid_arg, name_arg, role_arg, title_arg)
+    if "--export-batch" in sys.argv:
+        report = export_batch_json()
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0
     if "--backup" in sys.argv:
         return run_backup()
+    if "--speedtest" in sys.argv:
+        return run_speedtest()
+    if "--notify-prune" in sys.argv:
+        days = None
+        dry = "--dry-run" in sys.argv
+        for index, value in enumerate(sys.argv):
+            if value == "--days" and index + 1 < len(sys.argv):
+                try:
+                    days = int(sys.argv[index + 1])
+                except ValueError:
+                    days = None
+        report = prune_push_tokens(days=days, dry_run=dry)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
+    if "--wipe-batches" in sys.argv:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        report = wipe_files(dry_run="--dry-run" in sys.argv)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
+    if "--wipe-chatdb" in sys.argv:
+        init_chat_db()
+        report = wipe_chatdb(dry_run="--dry-run" in sys.argv)
+        print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
+        return 0 if report.get("ok") else 1
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
+    internal_secret()  # عشان الملف يتولّد مع بدء الخدمة (البوت بيقراه)
+    start_notify_watcher()  # مراقبة طلبات الانضمام + إشعارات FCM (بتشتغل لما المفتاح يكون موجود)
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     server.daemon_threads = True
     LOG.info("بدء السيرفر على %s:%d — التخزين %s — الشات %s", HOST, PORT, DATA_DIR, CHAT_DB)
