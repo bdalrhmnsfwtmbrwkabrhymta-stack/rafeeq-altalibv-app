@@ -1,27 +1,22 @@
 #!/bin/bash
-# setup-maint v6: read the watchdog self-test result and disarm the cron line
+# setup-maint v7: final verification of the cleanup and the watchdog
 set -u
-R="$HOME/rafiq-server"
-echo "===== self-test result ====="
-cat /tmp/wd-selftest.txt 2>/dev/null || echo "(no result file yet)"
-echo "===== service ====="
-systemctl is-active mutaalim-storage
-systemctl show mutaalim-storage -p ActiveEnterTimestamp -p NRestarts 2>&1
-echo "===== health ====="
-curl -s -m 8 http://127.0.0.1:$(python3 - <<'PY'
-import json, os
-cfg = os.path.expanduser("~/rafiq-server/config.json")
-try:
-    print(json.load(open(cfg)).get("port") or 8080)
-except Exception:
-    print(8080)
-PY
-)/health | head -c 200
-echo
-echo "===== watchdog log tail ====="
-tail -3 "$R/watchdog.log" 2>/dev/null
-echo "===== disarm self-test ====="
-( crontab -l 2>/dev/null | grep -v wd-selftest.py ) | crontab -
-rm -f "$R/wd-selftest.py"
-crontab -l 2>/dev/null | grep -E "watchdog|wd-selftest"
-echo "MAINT6_DONE"
+R="$HOME/rafiq-server"; V="$R/voice"
+echo "===== voice dir ====="
+ls -l "$V" | head -14
+echo "tts-server.py present? $(ls "$V/tts-server.py" 2>/dev/null || echo NO)"
+echo "tts-phone.wav present? $(ls "$V/tts-phone.wav" 2>/dev/null || echo NO)"
+echo "===== port 9932 ====="
+(ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | grep 9932 || echo "9932 closed"
+echo "===== crontab ====="
+crontab -l 2>/dev/null
+echo "===== watchdog ====="
+echo "sudo lines: $(grep -c sudo "$R/watchdog.py")"
+echo "backup: $(ls "$R"/watchdog.py.bak-* 2>/dev/null | tail -1)"
+echo "===== polkit ====="
+ls -l /etc/polkit-1/rules.d/49-rafiq-restart.rules 2>&1 | head -2
+sudo -n -l 2>/dev/null | grep -i systemctl
+echo "===== voice assistant alive ====="
+pgrep -af voice-assistant.py | head -2 || echo "not running"
+curl -sk -m 5 "http://127.0.0.1:8443/voice/health" | head -c 120; echo
+echo "MAINT7_DONE"
