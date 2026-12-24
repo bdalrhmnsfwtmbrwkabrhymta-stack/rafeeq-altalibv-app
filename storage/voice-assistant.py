@@ -73,7 +73,7 @@ DEFAULTS = {
     "silence_ms": 850,
     "max_utterance_seconds": 15,
     "min_utterance_seconds": 0.45,
-    "speech_rms": 250,
+    "speech_rms": 2500,
     "reply_limit": 400,
     "bridge_port": 8099,
     "bridge_enabled": True,
@@ -249,7 +249,7 @@ def record_utterance(rec, cfg, max_seconds=None):
     silence_frames = int(cfg["silence_ms"] / FRAME_MS)
     pre_roll = 10                      # ٣٠٠ ملي قبل بداية الكلام
     threshold = cfg["speech_rms"]
-    noise = 60.0
+    noise = None
     ring = []
     collected = []
     speaking = False
@@ -268,6 +268,8 @@ def record_utterance(rec, cfg, max_seconds=None):
                 first_levels.append(int(level))
                 if len(first_levels) == 3:
                     log("أول ٣ مستويات من المايك: %s" % first_levels)
+            if noise is None:
+                noise = max(level, 50.0)
             if level > 28000:
                 # saturation: the capture is clipping, this is not speech
                 saturated += 1
@@ -277,7 +279,7 @@ def record_utterance(rec, cfg, max_seconds=None):
             saturated = 0
             if not speaking:
                 noise = (noise * 0.985) + (level * 0.015)
-                gate = max(threshold, noise * 3.0)
+                gate = max(threshold, noise * 2.5)
                 ring.append(frame)
                 if len(ring) > pre_roll:
                     ring.pop(0)

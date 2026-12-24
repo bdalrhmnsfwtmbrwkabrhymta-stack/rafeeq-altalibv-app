@@ -100,8 +100,8 @@ done
 [ "$CHOSEN" = "1" ] || say "WARN: every gain clipped, keeping 20%"
 set_gain "$BEST_GAIN"
 say "chosen capture gain: $BEST_GAIN% (peak $BEST_PEAK rms $BEST_RMS)"
-SPEECH_RMS=$(( BEST_RMS * 4 ))
-[ "$SPEECH_RMS" -lt 300 ] && SPEECH_RMS=300
+SPEECH_RMS=$(( BEST_RMS * 3 ))
+[ "$SPEECH_RMS" -lt 2500 ] && SPEECH_RMS=2500
 say "speech threshold: $SPEECH_RMS (noise rms $BEST_RMS)"
 amixer -c 0 sset Master 85% unmute >/dev/null 2>&1 || true
 
