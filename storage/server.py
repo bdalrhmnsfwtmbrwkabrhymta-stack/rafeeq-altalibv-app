@@ -30,6 +30,9 @@
                             (مفيش مسار يمسح كل الدفعات — واحدة بالمعرّف بس)
     POST   /admin/deploy    {sha,sha256,confirm:"deploy"} → ينزّل storage/server.py من كوميت،
                             يتأكد من sha256، يعمل نسخة احتياطية، يستبدل، ويعيد تشغيل الخدمة — توكن أدمن بس
+    POST   /admin/setup     {name:"model",confirm:"run"} → يشغّل setup-<name>.sh في الخلفية — توكن أدمن بس
+                            (الاسم من whitelist بس: model. مفيش أي args ولا cmd من الريكوست)
+    GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
 مسارات الشات:
@@ -924,6 +927,69 @@ def deploy_server_file(sha, digest):
             LOG.error("رجوع الملف القديم فشل كمان: %s", error)
         raise RuntimeError("إعادة التشغيل فشلت (%s) — رجّعت الملف القديم" % restart_error)
     return {"from": BUILD_TAG, "to": new_build or "?", "backup": os.path.basename(backup)}
+
+
+SETUP_SCRIPTS = {"model": "setup-model.sh"}
+_SETUP_LOCK = threading.Lock()
+_SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
+                "started_at": None, "ended_at": None}
+
+
+def setup_log_path(name):
+    return os.path.join(BASE_DIR, "setup-%s.log" % name)
+
+
+def setup_state():
+    """آخر حالة تثبيت + آخر ٤٠ سطر من اللوج بتاعه."""
+    with _SETUP_LOCK:
+        state = dict(_SETUP_STATE)
+    tail = []
+    if state["name"]:
+        try:
+            with open(setup_log_path(state["name"]), "r", encoding="utf-8",
+                      errors="replace") as handle:
+                tail = handle.read().splitlines()[-40:]
+        except OSError:
+            tail = []
+    state["log"] = tail
+    return state
+
+
+def start_setup(name):
+    """بيشغّل setup-<name>.sh في ثريد ويرجّع فورًا. الاسم لازم يكون من الـwhitelist.
+
+    مفيش أي وسيلة تمرير args أو cmd من الريكوست — الاسم بس.
+    """
+    script = os.path.join(BASE_DIR, SETUP_SCRIPTS[name])
+    if not os.path.isfile(script):
+        raise RuntimeError("السكربت مش موجود: %s" % SETUP_SCRIPTS[name])
+    log_path = setup_log_path(name)
+    with _SETUP_LOCK:
+        if _SETUP_STATE["state"] == "running":
+            raise RuntimeError("فيه تثبيت شغال دلوقتي: %s" % _SETUP_STATE["name"])
+        _SETUP_STATE.update({"name": name, "state": "running", "returncode": None,
+                             "started_at": int(time.time()), "ended_at": None})
+    command = ["bash", script]
+    if os.geteuid() == 0:
+        command = ["sudo", "-n", "-u", "et", "bash", script]
+
+    def worker():
+        code = -1
+        try:
+            with open(log_path, "wb") as log:
+                code = subprocess.call(command, stdout=log, stderr=subprocess.STDOUT,
+                                       cwd=BASE_DIR, timeout=3600)
+        except subprocess.TimeoutExpired:
+            code = -2
+        except Exception as error:  # noqa: BLE001
+            LOG.error("setup %s وقع: %s", name, error)
+            code = -1
+        with _SETUP_LOCK:
+            _SETUP_STATE.update({"state": "finished" if code == 0 else "failed",
+                                 "returncode": code, "ended_at": int(time.time())})
+
+    threading.Thread(target=worker, name="setup-" + name, daemon=True).start()
+    return log_path
 
 
 def admin_cohorts_list():
@@ -3976,10 +4042,12 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
-        if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts"):
+        if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status"):
             if not self._admin_gate(path):
                 return
-            if path == "/admin/cohorts":
+            if path == "/admin/setup-status":
+                human_json(self, {"ok": True, "setup": setup_state()})
+            elif path == "/admin/cohorts":
                 human_json(self, {"ok": True, "cohorts": admin_cohorts_list()})
             elif path == "/admin/db-stats":
                 human_json(self, {"ok": True, "stats": local_batch_stats()})
@@ -4359,6 +4427,34 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(429, "طلبات كتير — استنى %d ثانية" % wait,
                              extra={"retry_after": wait})
                 return
+        if path == "/admin/setup":
+            if not self._admin_gate(path):
+                return
+            data, error = self._read_json()
+            if error:
+                LOG.info("admin %s from %s -> 400", path, self.address_string())
+                self._reject(400, error)
+                return
+            name = str(data.get("name") or "").strip().lower()
+            if name not in SETUP_SCRIPTS:
+                LOG.info("admin %s from %s -> 400 (اسم مش في القايمة)", path, self.address_string())
+                self._reject(400, "name لازم يكون واحد من: %s" % ", ".join(sorted(SETUP_SCRIPTS)))
+                return
+            if str(data.get("confirm") or "") != "run":
+                LOG.info("admin %s from %s -> 400 (مفيش confirm)", path, self.address_string())
+                self._reject(400, "محتاج تأكيد صريح: confirm=run")
+                return
+            try:
+                log_path = start_setup(name)
+            except RuntimeError as exc:
+                LOG.info("admin %s from %s -> 409", path, self.address_string())
+                self._reject(409, str(exc))
+                return
+            LOG.warning("admin setup بدأ: %s (اللوج %s)", name, os.path.basename(log_path))
+            LOG.info("admin %s from %s -> 200", path, self.address_string())
+            human_json(self, {"ok": True, "started": True, "name": name,
+                              "log": os.path.basename(log_path)})
+            return
         if path == "/admin/deploy":
             if not self._admin_gate(path):
                 return
