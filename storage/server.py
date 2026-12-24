@@ -7752,11 +7752,13 @@ class Handler(BaseHTTPRequestHandler):
         salt = os.urandom(16).hex()
         digest = hashlib.pbkdf2_hmac("sha256", secret.encode("utf-8"),
                                      bytes.fromhex(salt), 200000, dklen=32).hex()
-        uid = str(cfg.get("admin_uid") or "").strip()
-        if not uid:
-            self._reject(400, "admin_uid مش متظبط في config.json")
+        # الـuid بييجي من التطبيق (حساب الأدمن الحقيقي) وبيتخزن هنا — الجلسة بتتربط بيه
+        uid = str(data.get("uid") or "").strip()
+        if not uid or len(uid) > 128:
+            self._reject(400, "uid مطلوب")
             return
         ok, error = write_config_keys({
+            "admin_uid": uid,
             "admin_phone": phone,
             "admin_secret_hash": digest,
             "admin_secret_salt": salt,
