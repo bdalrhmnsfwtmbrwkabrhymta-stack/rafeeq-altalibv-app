@@ -76,7 +76,7 @@ DEFAULTS = {
     "max_utterance_seconds": 15,
     "min_utterance_seconds": 0.45,
     "speech_rms": 2500,
-    "reply_limit": 120,
+    "reply_limit": 60,
     "bridge_port": 8099,
     "page_token": "",
     "page_port": 8443,
@@ -84,6 +84,7 @@ DEFAULTS = {
     "key_file": os.path.join(VOICE, "key.pem"),
     "gemini_key": "",
     "gemini_model": "gemini-3.1-flash-lite",
+    "tts_length_scale": 0.9,
     "online": True,
     "tts_online": True,
     "bridge_enabled": True,
@@ -466,6 +467,7 @@ def tts_to_file(text, cfg):
            "--vits-tokens=%s" % cfg["tts_tokens"],
            "--vits-data-dir=%s" % cfg["tts_data_dir"],
            "--num-threads=%d" % cfg["threads"],
+           "--vits-length-scale=%s" % (cfg.get("tts_length_scale") or 1.0),
            "--output-filename=%s" % out,
            text]
     env = dict(os.environ)
@@ -492,90 +494,12 @@ def speak(text, cfg):
 
 # ---------------------------------------------------------------- العقل
 SYSTEM_PROMPT = (
-    "انت «متعلم»، مساعد صوتي على لابتوب المستخدم. اتكلم **عامية مصرية** بس، "
-    "زي صاحبك: «أيوه»، «معلش»، «تحت أمرك». ممنوع الفصحى الرسمية وممنوع "
-    "«كيف يمكنني مساعدتك». **الرد سطر واحد قصير، ١٢ كلمة بالكتير**، لأن كلامك "
-    "بيتقال بصوت عالي والوقت مهم. لو السؤال محتاج تفصيل، ادّي أهم حاجة في سطر "
-    "واسأله لو عايز تفصيل أكتر. لو مش عارف، قول «مش عارف» بصراحة."
+    "انت «متعلم»، مساعد صوتي على لابتوب المستخدم. اتكلم **عامية مصرية** بس "
+    "(«أيوه»، «معلش»، «تحت أمرك»، «زي الفل»). ممنوع الفصحى الرسمية وممنوع "
+    "«كيف يمكنني مساعدتك». **الرد سطر واحد بس، ١٠ كلمات بالكتير**، لأن كلامك "
+    "بيتقال بصوت عالي والوقت مهم. لو السؤال محتاج تفصيل، ادّي أهم حاجة واسأله "
+    "لو عايز أكتر. لو مش عارف، قول «مش عارف» بصراحة."
 )
-
-
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s"
-
-
-def gemini_call(cfg, parts, max_tokens=60, timeout=15):
-    """نداء واحد لـ Gemini. بيرجّع النص أو "" لو فشل/مفيش مفتاح."""
-    key = str(cfg.get("gemini_key") or "").strip()
-    if not key or not cfg.get("online", True):
-        return ""
-    model = cfg.get("gemini_model") or "gemini-flash-latest"
-    for name, budget in ((model, 0), (model, None), ("gemini-flash-latest", 0)):
-        config = {"temperature": 0.4, "maxOutputTokens": max_tokens}
-        if budget is not None:
-            config["thinkingConfig"] = {"thinkingBudget": budget}
-        payload = json.dumps({"contents": [{"parts": parts}],
-                              "generationConfig": config}).encode("utf-8")
-        request = urllib.request.Request(
-            GEMINI_URL % (name, key), data=payload,
-            headers={"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                body = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as error:
-            log("Gemini %s (budget %s): HTTP %s" % (name, budget, error.code))
-            if error.code in (400, 403, 404):
-                continue
-            return ""
-        except (urllib.error.URLError, OSError, ValueError) as error:
-            log("Gemini %s: %s" % (name, error))
-            return ""
-        try:
-            candidate = body["candidates"][0]
-            pieces = candidate["content"]["parts"]
-            text = "".join(p.get("text", "") for p in pieces).strip()
-        except (KeyError, IndexError, TypeError):
-            text = ""
-        if text:
-            return text
-        log("Gemini %s: رد فاضي (%s)" % (name, str(body)[:120]))
-    return ""
-
-
-def transcribe_online(path, cfg):
-    """تحويل الكلام لنص عن طريق Gemini. بيرجّع "" لو فشل (فنرجع للمحلي)."""
-    try:
-        with open(path, "rb") as handle:
-            audio = base64.b64encode(handle.read()).decode("ascii")
-    except OSError:
-        return ""
-    started = time.time()
-    text = gemini_call(cfg, [
-        {"text": "فرّغ الكلام اللي في التسجيل ده بالحرف بالعربي المصري. "
-                 "اكتب النص بس، من غير أي شرح ولا تعليق."},
-        {"inline_data": {"mime_type": "audio/wav", "data": audio}},
-    ], max_tokens=400, timeout=20)
-    if not text:
-        return ""
-    text = text.strip().strip('"')
-    log("Gemini سمع في %.1f ث: %s" % (time.time() - started, text[:120]))
-    return text
-
-
-def ask_gemini(question, cfg, history=None):
-    """الرد من Gemini، وبيرجّع "" لو فشل (فنرجع للمحلي)."""
-    messages = SYSTEM_PROMPT
-    if history:
-        tail = "\n".join("%s: %s" % ("المستخدم" if m["role"] == "user" else "انت", m["content"])
-                         for m in history[-4:])
-        messages = messages + "\n\nآخر الكلام:\n" + tail
-    started = time.time()
-    text = gemini_call(cfg, [{"text": messages + "\n\nالمستخدم: " + question}],
-                       max_tokens=160, timeout=15)
-    if not text:
-        return ""
-    text = clean_for_speech(text)
-    log("Gemini رد في %.1f ث: %s" % (time.time() - started, text[:120]))
-    return text
 
 
 def ask_llm(question, cfg, history=None):
@@ -587,7 +511,7 @@ def ask_llm(question, cfg, history=None):
         "model": cfg["llm_model"],
         "messages": messages,
         "temperature": 0.6,
-        "max_tokens": 30,
+        "max_tokens": 40,
         "stream": False,
     }).encode("utf-8")
     request = urllib.request.Request(cfg["llm_url"], data=payload,
