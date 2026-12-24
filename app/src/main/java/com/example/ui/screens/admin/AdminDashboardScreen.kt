@@ -461,6 +461,18 @@ fun AdminDashboardScreen(
                                 },
                                 modifier = Modifier.testTag("tab_admin_batches")
                             )
+                            Tab(
+                                selected = selectedTab == 4,
+                                onClick = { selectedTab = 4 },
+                                text = {
+                                    Text(
+                                        "الفيديوهات",
+                                        fontWeight = if (selectedTab == 4) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                },
+                                modifier = Modifier.testTag("tab_admin_videos")
+                            )
                         }
                     }
                 }
@@ -512,6 +524,8 @@ fun AdminDashboardScreen(
                         .fillMaxWidth()
                 ) {
                     when (selectedTab) {
+                        4 -> AdminVideosTab()
+
                         3 -> AdminBatchMembersTab(
                             serverBaseUrl = com.example.BuildConfig.SERVER_BASE_URL
                         )
