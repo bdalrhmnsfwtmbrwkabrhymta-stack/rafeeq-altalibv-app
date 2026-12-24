@@ -25,6 +25,9 @@
     GET    /admin/db-stats  نفس local_batch_stats() — توكن أدمن بس
     GET    /admin/build     {"build":...,"uptime":...} — توكن أدمن بس
     POST   /admin/import-firestore  {dry_run:true|false} → تقرير run_import_cli زي ما هو — توكن أدمن بس
+    GET    /admin/cohorts   {cohorts:[{id,title,members,messages,bans,created_at}]} — توكن أدمن بس
+    DELETE /admin/cohorts/<id>  {"confirm":"delete"} → مسح دفعة واحدة بكل اللي يخصها — توكن أدمن بس
+                            (مفيش مسار يمسح كل الدفعات — واحدة بالمعرّف بس)
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
 مسارات الشات:
@@ -840,6 +843,34 @@ def purge_batch_chat(cohort):
     conn.execute("DELETE FROM reads WHERE room = ?", (cohort,))
     conn.execute("DELETE FROM calls WHERE room = ?", (cohort,))
     return len(ids)
+
+
+def admin_cohorts_list():
+    """كل دفعة في الداتابيز المحلية بأعدادها — لمسارات الأدمن بس."""
+    conn = db()
+    rows = conn.execute(
+        "SELECT c.id, c.title, c.created_at,"
+        " (SELECT COUNT(*) FROM cohort_members m WHERE m.cohort_id = c.id) AS members,"
+        " (SELECT COUNT(*) FROM messages g WHERE g.room = c.id) AS messages,"
+        " (SELECT COUNT(*) FROM cohort_bans b WHERE b.cohort_id = c.id) AS bans"
+        " FROM cohorts c ORDER BY c.created_at DESC").fetchall()
+    return [{"id": row["id"], "title": row["title"], "members": row["members"],
+             "messages": row["messages"], "bans": row["bans"],
+             "created_at": row["created_at"]} for row in rows]
+
+
+def admin_delete_cohort(cohort):
+    """مسح دفعة واحدة: صفوفها + حظرها + شاتها + ملفات batches/<id>/ — بيرجّع الأعداد."""
+    conn = db()
+    existed = conn.execute("SELECT 1 FROM cohorts WHERE id = ?", (cohort,)).fetchone() is not None
+    counts = delete_batch_rows(conn, cohort)
+    counts["cohort_bans"] = conn.execute(
+        "DELETE FROM cohort_bans WHERE cohort_id = ?", (cohort,)).rowcount
+    removed, files, size = purge_batch_files(cohort)
+    counts["files"] = files
+    counts["bytes"] = size
+    counts["files_removed"] = bool(removed)
+    return existed, counts
 
 
 def delete_batch_rows(conn, cohort):
@@ -3861,10 +3892,12 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
-        if path in ("/admin/db-stats", "/admin/build"):
+        if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts"):
             if not self._admin_gate(path):
                 return
-            if path == "/admin/db-stats":
+            if path == "/admin/cohorts":
+                human_json(self, {"ok": True, "cohorts": admin_cohorts_list()})
+            elif path == "/admin/db-stats":
                 human_json(self, {"ok": True, "stats": local_batch_stats()})
             else:
                 human_json(self, {"ok": True, "build": BUILD_TAG,
@@ -8032,6 +8065,35 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
+        if path == "/admin/cohorts" or path.startswith("/admin/cohorts/"):
+            if not self._admin_gate(path):
+                return
+            parts = [part for part in path.split("/") if part]
+            if len(parts) != 3:
+                LOG.info("admin %s from %s -> 404", path, self.address_string())
+                self._reject(404, "مسار مش موجود")
+                return
+            cohort = parts[2]
+            if not ID_RE.match(cohort):
+                LOG.info("admin %s from %s -> 400 (معرّف غير صالح)", path, self.address_string())
+                self._reject(400, "معرّف دفعة غير صالح")
+                return
+            data, error = self._read_json()
+            if error and error != "الطلب فاضي":
+                LOG.info("admin %s from %s -> 400", path, self.address_string())
+                self._reject(400, error)
+                return
+            data = data or {}
+            if str(data.get("confirm") or "") != "delete":
+                LOG.info("admin %s from %s -> 400 (مفيش confirm)", path, self.address_string())
+                self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+                return
+            existed, counts = admin_delete_cohort(cohort)
+            LOG.warning("admin مسح دفعة %s: %s — موجودة=%s", cohort, counts, existed)
+            LOG.info("admin %s from %s -> 200", path, self.address_string())
+            human_json(self, {"ok": True, "cohort": cohort, "existed": existed,
+                              "deleted": counts})
+            return
         if path == "/admin/bans" and self._internal_ok():
             self.handle_bans_admin(query)
             return
