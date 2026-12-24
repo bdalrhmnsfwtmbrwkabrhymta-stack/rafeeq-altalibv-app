@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.computer.ComputerCurriculum
 import com.example.domain.computer.ComputerLesson
+import com.example.domain.computer.ComputerVideo
 import com.example.domain.computer.ComputerProfile
 import com.example.domain.computer.ComputerPlacementResult
 import com.example.domain.computer.ComputerPlacementTestData
@@ -96,6 +97,13 @@ private val SmallLine = 24.sp
 
 @Composable
 fun ComputerLearningScreen(onNavigateBack: () -> Unit = {}) {
+    // ميجريشن لمرة واحدة: الفيديوهات المكتوبة في الكود تترفع للسيرفر (idempotent)
+    val migrationContext = LocalContext.current
+    LaunchedEffect(Unit) {
+        runCatching {
+            com.example.domain.videos.VideoLibrary.syncBuiltIn(migrationContext.applicationContext)
+        }
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { ComputerProgressRepository(context) }
@@ -786,7 +794,18 @@ private fun LessonSheet(
 
 @Composable
 private fun VideoCard(lesson: ComputerLesson, onOpen: (String) -> Unit) {
-    val video = lesson.video
+    // السيرفر بيكسب لو فيه فيديو للدرس، وإلا المكتوب في الكود — والكاش لو مفيش نت
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var serverVideo by remember(lesson.id) { mutableStateOf<ComputerVideo?>(null) }
+    LaunchedEffect(lesson.id) {
+        serverVideo = com.example.domain.videos.VideoLibrary.videoForLesson(
+            context = context.applicationContext,
+            module = com.example.domain.videos.VideoLibrary.MODULE_COMPUTER,
+            lessonId = lesson.id,
+            fallback = null
+        )
+    }
+    val video = serverVideo ?: lesson.video
     val label: String
     val sub: String
     val url: String
