@@ -38,6 +38,7 @@
     GET    /admin/llm-log?lines=120  آخر سطور llm/llm.log (١..٥٠٠) — توكن أدمن بس
     GET    /admin/sysinfo   موديل الجهاز والرام والمعالج (ملفات نظام ثابتة) — توكن أدمن بس
     GET    /admin/watchdog  محتوى watchdog-state.json زي ما هو — توكن أدمن بس
+    GET    /admin/storage-inventory  جرد Firebase Storage (عدد/حجم/بادئات) — قراية بس — توكن أدمن بس
                             (المسار ثابت في الكود — مفيش أي مسار ملف من الريكوست)
     GET    /whoami          {"ok":true,"auth":"firebase|shared","uid":...} — يتأكد من التوكن
 
@@ -1180,6 +1181,8 @@ FCM_BASE = os.environ.get("RAFIQ_FCM_BASE") or "https://fcm.googleapis.com"
 SCOPE_MESSAGING = "https://www.googleapis.com/auth/firebase.messaging"
 SCOPE_DATASTORE = "https://www.googleapis.com/auth/datastore"
 SCOPE_IDENTITY = "https://www.googleapis.com/auth/identitytoolkit"
+SCOPE_STORAGE = "https://www.googleapis.com/auth/devstorage.read_only"
+STORAGE_BASE = os.environ.get("RAFIQ_STORAGE_BASE") or "https://storage.googleapis.com"
 IDENTITY_BASE = os.environ.get("RAFIQ_IDENTITY_BASE") or "https://identitytoolkit.googleapis.com"
 NOTIFY_SCOPES = (SCOPE_MESSAGING, SCOPE_DATASTORE)
 _FCM_KEY = {"mtime": None, "data": None}
@@ -1276,6 +1279,114 @@ def service_jwt(key, scopes, lifetime=3600):
                + _b64url_encode(json.dumps(claims).encode("utf-8")))
     signature = rsa_sign_sha256(key["private_key"], message.encode("ascii"))
     return message + "." + _b64url_encode(signature)
+
+
+def _storage_get(path, token, timeout=30):
+    """GET على Storage JSON API — (json, خطأ). قراية بس."""
+    request = urllib.request.Request(
+        STORAGE_BASE.rstrip("/") + path,
+        headers={"Authorization": "Bearer " + token, "User-Agent": "rafiq-server"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read() or b"{}"), None
+    except urllib.error.HTTPError as error:
+        detail = error.read()[:300].decode("utf-8", "replace")
+        return None, "Storage رفض (%d): %s" % (error.code, detail)
+    except Exception as error:  # noqa: BLE001
+        return None, "مش قادر أوصل Storage: %s" % error
+
+
+def storage_bucket(token, project_id):
+    """اسم الـbucket الافتراضي: من قايمة المشروع، وإلا من الأسماء المتوقعة."""
+    names = []
+    payload, error = _storage_get("/storage/v1/b?project=" + urllib.parse.quote(project_id or ""), token)
+    if payload is not None:
+        names = [item.get("name") or "" for item in (payload.get("items") or [])]
+    candidates = [name for name in names if name.endswith(".appspot.com") or
+                  name.endswith(".firebasestorage.app")]
+    for name in candidates:
+        return name, None
+    for name in (project_id + ".firebasestorage.app", project_id + ".appspot.com"):
+        if not project_id:
+            continue
+        meta, _meta_error = _storage_get("/storage/v1/b/" + urllib.parse.quote(name, safe=""), token)
+        if meta and meta.get("name"):
+            return meta["name"], None
+    if names:
+        return names[0], None
+    return "", error or "مفيش bucket في المشروع"
+
+
+def storage_inventory(max_objects=200000):
+    """جرد Firebase Storage: العدد والحجم والتوزيع بالبادئات. قراية بس، مفيش تنزيل."""
+    key = fcm_key()
+    if not key:
+        return None, "مفيش fcm-service-account.json على السيرفر"
+    project_id = str(key.get("project_id") or "")
+    token, error = service_access_token((SCOPE_STORAGE,))
+    if error:
+        return None, error
+    bucket, bucket_error = storage_bucket(token, project_id)
+    if not bucket:
+        return None, bucket_error or "مش لاقي الـbucket"
+    count = 0
+    total_bytes = 0
+    by_top = {}
+    by_second = {}
+    by_type = {}
+    page_token = ""
+    truncated = False
+    while True:
+        query = {"maxResults": "1000",
+                 "fields": "items(name,size,contentType),nextPageToken"}
+        if page_token:
+            query["pageToken"] = page_token
+        path = "/storage/v1/b/%s/o?%s" % (urllib.parse.quote(bucket, safe=""),
+                                          urllib.parse.urlencode(query))
+        payload, list_error = _storage_get(path, token, timeout=60)
+        if list_error:
+            return None, list_error
+        items = payload.get("items") or []
+        for item in items:
+            name = str(item.get("name") or "")
+            try:
+                size = int(item.get("size") or 0)
+            except (TypeError, ValueError):
+                size = 0
+            count += 1
+            total_bytes += size
+            parts = name.split("/")
+            top = (parts[0] + "/") if len(parts) > 1 else "(root)"
+            second = ("/".join(parts[:2]) + "/") if len(parts) > 2 else top
+            kind = str(item.get("contentType") or "unknown")
+            for table, key_name in ((by_top, top), (by_second, second), (by_type, kind)):
+                entry = table.setdefault(key_name, {"count": 0, "bytes": 0})
+                entry["count"] += 1
+                entry["bytes"] += size
+        if count >= max_objects:
+            truncated = True
+            break
+        page_token = payload.get("nextPageToken") or ""
+        if not page_token:
+            break
+
+    def top_of(table, limit):
+        rows = [{"name": name, "count": value["count"], "bytes": value["bytes"]}
+                for name, value in table.items()]
+        rows.sort(key=lambda row: row["bytes"], reverse=True)
+        return rows[:limit]
+
+    return {
+        "ok": True,
+        "project": project_id,
+        "bucket": bucket,
+        "count": count,
+        "total_bytes": total_bytes,
+        "truncated": truncated,
+        "prefixes": top_of(by_top, 20),
+        "prefixes_two_levels": top_of(by_second, 30),
+        "content_types": top_of(by_type, 15),
+    }, None
 
 
 def service_access_token(scopes=NOTIFY_SCOPES):
@@ -4167,7 +4278,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, query = self._split()
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
-                    "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog"):
+                    "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog",
+                    "/admin/storage-inventory"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
@@ -4178,6 +4290,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/admin/watchdog":
                 self.handle_admin_watchdog()
+                return
+            if path == "/admin/storage-inventory":
+                self.handle_admin_storage_inventory()
                 return
             if path == "/admin/setup-status":
                 human_json(self, {"ok": True, "setup": setup_state()})
@@ -7213,6 +7328,21 @@ class Handler(BaseHTTPRequestHandler):
                           "canModerate": can_manage,
                           "canPostFiles": batch_can_post_files(conn, cohort, role, uid),
                           "banned": banned, "reason": "محظور" if banned else ""})
+
+    def handle_admin_storage_inventory(self):
+        """GET /admin/storage-inventory — جرد Firebase Storage بالقراية بس.
+
+        بيستخدم service account الموجود، وبيقرا بس: مفيش تنزيل ولا تعديل ولا حذف.
+        """
+        inventory, error = storage_inventory()
+        if error:
+            LOG.info("admin /admin/storage-inventory from %s -> 502 (%s)",
+                     self.address_string(), error[:120])
+            self._reject(502, error)
+            return
+        human_json(self, inventory)
+        LOG.info("admin /admin/storage-inventory from %s -> 200 (%d objects)",
+                 self.address_string(), inventory.get("count") or 0)
 
     def handle_admin_watchdog(self):
         """GET /admin/watchdog — محتوى watchdog-state.json زي ما هو.
