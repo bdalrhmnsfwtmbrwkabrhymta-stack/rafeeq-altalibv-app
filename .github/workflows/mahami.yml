@@ -18,6 +18,12 @@ on:
         description: 'مصدر بيانات الدفعات لهذا التشغيل (firestore أو server)'
         required: false
         default: firestore
+      # النشر بقى يدوي بس: الدفعات العادية على الفرع بتبني وتتأكد من الكومبايل،
+      # ومحدش بينشر APK غير لما يتطلب صريح من هنا.
+      publish:
+        description: 'انشر الـAPK كـrelease (false = بناء للتأكد بس)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -32,11 +38,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '941'
+      MUTAALIM_VERSION_CODE: '942'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
-      # نسخة الرجوع: الفلاج مقفول صريح، الدفعات على Firestore زي 939 بالظبط.
-      MUTAALIM_BATCH_BACKEND: 'firestore'
+      # نسخة السيرفر: الفلاج مفتوح، الدفعات وأفكار متعلم وتقدم التعلم على سيرفر اللابتوب.
+      MUTAALIM_BATCH_BACKEND: 'server'
       KEYSTORE_PATH: ./debug.keystore
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
@@ -76,6 +82,7 @@ jobs:
           grep -a "GRADE COVERAGE MATRIX\|gradesWithContent\|^[A-Z_0-9]*\s" /tmp/coverage.log | head -80 | sed "s/^/::notice::COV /" || true
           find app/build/test-results -name "*.xml" -path "*Coverage*" -exec grep -ao "GRADE COVERAGE MATRIX.*" {} \; 2>/dev/null | head -5 || true
       - name: Stage and verify the draft download
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -93,9 +100,10 @@ jobs:
           echo "::notice::APK size=$(stat -c %s "$src") bytes sha256=$(sha256sum "$src" | cut -d' ' -f1)"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (firestore rollback) | قسم مهام + الشنطة' \
-            --notes 'Rollback build: batches back on Firestore, flag off. Higher version than the server build. Not a production or Play Store release.'
+            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (server backend) | دفعاتي + أفكار متعلم + تقدم التعلم' \
+            --notes 'Server build: batches, public chat and learning progress on the user laptop server. Not a production or Play Store release.'
       - name: Publish the release (not a draft)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
