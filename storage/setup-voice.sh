@@ -94,7 +94,7 @@ for g in 100 60 35 20; do
   arecord -q -D "$REC_DEV" -f S16_LE -r 16000 -c 1 -d 2 /tmp/va-mic.wav >/dev/null 2>&1
   read -r P R <<< "$(measure)"
   say "gain $g% -> peak $P rms $R"
-  if [ "${P:-0}" -lt 26000 ] && [ "${R:-0}" -gt 60 ]; then
+  if [ "${P:-0}" -lt 26000 ]; then
     BEST_GAIN=$g; BEST_PEAK=$P; BEST_RMS=$R; CHOSEN=1; break
   fi
 done
@@ -102,7 +102,7 @@ done
 set_gain "$BEST_GAIN"
 say "chosen capture gain: $BEST_GAIN% (peak $BEST_PEAK rms $BEST_RMS)"
 SPEECH_RMS=$(( BEST_RMS * 22 / 10 ))
-[ "$SPEECH_RMS" -lt 800 ] && SPEECH_RMS=800
+[ "$SPEECH_RMS" -lt 600 ] && SPEECH_RMS=600
 say "speech threshold: $SPEECH_RMS (noise rms $BEST_RMS)"
 amixer -c 0 sset Master 85% unmute >/dev/null 2>&1 || true
 
@@ -335,7 +335,7 @@ ALIVE=$(pgrep -f "$APP/voice-assistant.py" | head -1)
 sleep 4
 say "test 5: end to end through the bridge (stt -> model -> tts)"
 BR=$(curl -s --max-time 150 -X POST --data-binary @/tmp/va-say.wav -H 'Content-Type: audio/wav' \
-     "http://127.0.0.1:8099/voice/ask?wake=0" -o /tmp/va-answer.wav \
+     "http://127.0.0.1:8099/voice/ask?wake=0&k=$PAGE_TOKEN" -o /tmp/va-answer.wav \
      -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}')
 say "bridge: $BR"
 python3 - <<'PY2' 2>/dev/null || true
@@ -346,6 +346,9 @@ try:
 except Exception as error:
     print("bridge reply: no wav (%s)" % error)
 PY2
+say "test 6: phone page over https"
+PAGE_HEAD=$(curl -sk --max-time 20 "https://127.0.0.1:8443/?k=$PAGE_TOKEN" | head -c 120 | tr '\n' ' ')
+say "https page: $(curl -sk -o /dev/null -w '%{http_code} %{size_download}b' --max-time 20 "https://127.0.0.1:8443/?k=$PAGE_TOKEN") | ${PAGE_HEAD:0:80}"
 say "mic levels the assistant saw: $(grep -c 'مستوى' "$APP/voice.log" 2>/dev/null) lines, last: $(grep 'مستوى' "$APP/voice.log" 2>/dev/null | tail -1)"
 say "mixer now: $(amixer -c 0 sget Capture 2>/dev/null | tr -s ' \n' ' ' | cut -c1-100)"
 say "--- voice.log tail ---"
