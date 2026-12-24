@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '946'
+      MUTAALIM_VERSION_CODE: '947'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       # نسخة السيرفر: الفلاج مفتوح، الدفعات وأفكار متعلم وتقدم التعلم على سيرفر اللابتوب.
@@ -217,6 +217,24 @@ jobs:
             timeout 900 python3 tools/walk_games.py --out games-out --play-seconds 75 || true
             tail -45 games-out/walk_games.log 2>/dev/null | sed "s/^/::notice::GAMES /" || true
             ls games-out/*.png 2>/dev/null | wc -l | sed "s/^/::notice::GAMESPNG=/" || true
+            # ---- أفكار متعلم + بوابة الأدمن: تجربة حقيقية على الإيموليتور ----
+            adb install -r app/build/outputs/apk/release/app-release.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            mkdir -p qa-feed-admin || true
+            timeout 1500 python3 tools/qa_feed_admin.py --out qa-feed-admin > qa-feed-admin.log 2>&1 || true
+            FEED_EXIT=$?
+            cp qa-feed-admin.log qa-feed-admin/ 2>/dev/null || true
+            tail -50 qa-feed-admin.log | sed "s/^/::notice::FEEDADMIN /" || true
+            ls qa-feed-admin/*.png 2>/dev/null | wc -l | sed "s/^/::notice::FEEDADMINPNG=/" || true
+            {
+              echo "### Feed + admin portal on the emulator"
+              echo ""
+              echo "Exit code: $FEED_EXIT"
+              echo ""
+              echo '```'
+              tail -50 qa-feed-admin.log || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             echo "=== BATCH TABLE ==="
             tail -60 qa-batches/batches_report.txt 2>/dev/null | sed "s/^/::notice::BATCH /" || true
             echo "=== RESTORE LOG ==="
@@ -233,6 +251,7 @@ jobs:
           name: qa-evidence-${{ env.MUTAALIM_VERSION_CODE }}
           path: |
             qa-batches
+            qa-feed-admin
             games-out
             walk-mahami-output
           if-no-files-found: warn
@@ -262,6 +281,11 @@ jobs:
           gh release upload "$TAG" walk-mahami-output/alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/task_alarm_log.txt --repo "$GITHUB_REPOSITORY" --clobber || true
           gh release upload "$TAG" walk-mahami-output/task_alarm_notification.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+          if [ -d qa-feed-admin ]; then
+            gh release upload "$TAG" qa-feed-admin/*.png --repo "$GITHUB_REPOSITORY" --clobber || true
+            gh release upload "$TAG" qa-feed-admin/feed_admin_report.txt --repo "$GITHUB_REPOSITORY" --clobber || true
+            gh release upload "$TAG" qa-feed-admin/qa_feed_admin.log --repo "$GITHUB_REPOSITORY" --clobber || true
+          fi
           if [ -d qa-batches ]; then
             # تشغيل أخضر من غير صورة = تشغيل كاذب: بنفشّل الخطوة لو مجلد الصور فاضي.
             SHOTS=$(find qa-batches -name '*.png' | wc -l)
