@@ -17,7 +17,8 @@ SHA=${RAFIQ_SETUP_SHA:?missing}
 WHISPER_TAG=b5907
 WHISPER_URL=https://github.com/ggml-org/whisper.cpp/releases/download/$WHISPER_TAG/whisper-bin-ubuntu-x64.tar.gz
 MODEL_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
-MODEL_MIN=100000000
+MODEL_MIN=60000000
+TINY_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
 SHERPA_TAG=v1.13.8
 SHERPA_URL=https://github.com/k2-fsa/sherpa-onnx/releases/download/$SHERPA_TAG/sherpa-onnx-$SHERPA_TAG-linux-x64-shared.tar.bz2
 VOICE_TAR=https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ar_JO-kareem-medium-int8.tar.bz2
@@ -125,16 +126,17 @@ fi
 chmod +x "$WHISPER_BIN" 2>/dev/null || true
 say "whisper: $WHISPER_BIN"
 
-MODEL=$V/whisper/ggml-base.bin
+MODEL=$V/whisper/ggml-tiny.bin
 MSIZE=$(stat -c %s "$MODEL" 2>/dev/null || echo 0)
 if [ "${MSIZE:-0}" -lt "$MODEL_MIN" ]; then
-  say "downloading ggml-base.bin (~142 MB)"
-  curl -fsSL --retry 3 --connect-timeout 20 -o "$MODEL.part" "$MODEL_URL" || fail "whisper model download"
+  say "downloading ggml-tiny.bin (~75 MB)"
+  curl -fsSL --retry 3 --connect-timeout 20 -o "$MODEL.part" "$TINY_URL" || fail "whisper model download"
   mv -f "$MODEL.part" "$MODEL"
 fi
 MSIZE=$(stat -c %s "$MODEL" 2>/dev/null || echo 0)
 [ "${MSIZE:-0}" -ge "$MODEL_MIN" ] || fail "whisper model too small ($MSIZE)"
-say "whisper model: $MSIZE bytes"
+say "whisper model: $MSIZE bytes (tiny)"
+rm -f "$V/whisper/ggml-small.bin" "$V/whisper/ggml-small.bin.part" 2>/dev/null
 
 # ---------------------------------------------------------------- 3) sherpa-onnx (TTS)
 TTS_BIN=$(find "$V/sherpa" -maxdepth 4 -type f -name 'sherpa-onnx-offline-tts' 2>/dev/null | head -1)
@@ -186,14 +188,14 @@ cfg = {
     "llm_model": "qwen2.5-0.5b-instruct",
     "threads": max(1, min(4, int(cores or 4))),
     "lang": "ar",
-    "stt_prompt": "أسئلة قصيرة بالعربي المصري",
+    "stt_prompt": "أسئلة قصيرة بالعامية المصرية: يا متعلم، الساعة كام؟ الجو عامل ايه؟ افتح ملف المحاضرة. عايز ألخص الدرس.",
     "wake_words": ["متعلم", "سيري"],
     "followup_seconds": 12,
-    "silence_ms": 550,
+    "silence_ms": 500,
     "max_utterance_seconds": 15,
     "min_utterance_seconds": 0.45,
     "speech_rms": int(speech),
-    "reply_limit": 220,
+    "reply_limit": 120,
     "bridge_port": 8099,
     "bridge_enabled": True,
     "local_mic_enabled": True,
@@ -201,6 +203,11 @@ cfg = {
 open(path, "w", encoding="utf-8").write(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
 print("config written:", path)
 PY
+
+# ---------------------------------------------------------------- 4b) start it now (so it is up while we test)
+pkill -f "$APP/voice-assistant.py" >/dev/null 2>&1
+sleep 1
+/bin/bash "$V/run-voice.sh" 2>/dev/null || true
 
 # ---------------------------------------------------------------- 5) self tests
 say "test 1: tts"
@@ -237,39 +244,6 @@ say "llm in $(( (T1-T0)/1000000 )) ms: ${LLM:-<empty>}"
 
 say "test 4: speaker"
 aplay -q -D "$PLAY_DEV" "$V/beep.wav" >/dev/null 2>&1 && say "speaker beep played" || say "speaker FAILED"
-
-# ---------------------------------------------------------------- 5b) base vs small
-say "eval: whisper base vs small on Arabic audio"
-SMALL=$V/whisper/ggml-small.bin
-if [ ! -s "$SMALL" ]; then
-  say "downloading ggml-small.bin (~466 MB, once)"
-  if curl -fsSL --retry 3 --connect-timeout 20 -o "$SMALL.part" \
-       https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin; then
-    mv -f "$SMALL.part" "$SMALL"
-  else
-    say "eval: small download failed"
-  fi
-fi
-if [ -s "$SMALL" ]; then
-  CLIPS=""
-  for f in "$V/last-utterance.wav" /tmp/va-say.wav; do
-    [ -s "$f" ] && CLIPS="$CLIPS $f"
-  done
-  n=0
-  for clip in $CLIPS; do
-    n=$((n + 1))
-    DUR=$(python3 -c "import wave;w=wave.open('$clip');print(round(w.getnframes()/max(1,w.getframerate()),2))" 2>/dev/null || echo 0)
-    for tag in base small; do
-      M=$MODEL
-      [ "$tag" = "small" ] && M=$SMALL
-      T0=$(date +%s%N)
-      TXT=$(timeout 300 "$WHISPER_BIN" -m "$M" -f "$clip" -l ar -t 4 -nt -np -bs 1 \
-            --prompt "أسئلة قصيرة بالعربي المصري" 2>/dev/null | tr '\n' ' ')
-      T1=$(date +%s%N)
-      say "eval clip$n $tag (${DUR}s audio): $(( (T1-T0)/1000000 )) ms -> ${TXT:0:110}"
-    done
-  done
-fi
 
 # ---------------------------------------------------------------- 6) autostart
 cat > "$V/run-voice.sh" <<'RUN'

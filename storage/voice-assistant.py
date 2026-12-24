@@ -53,7 +53,7 @@ DEFAULTS = {
     "rec_device": "hw:0,0",
     "play_device": "plughw:0,0",
     "whisper_bin": os.path.join(VOICE, "whisper", "whisper-cli"),
-    "whisper_model": os.path.join(VOICE, "whisper", "ggml-base.bin"),
+    "whisper_model": os.path.join(VOICE, "whisper", "ggml-tiny.bin"),
     "tts_bin": os.path.join(VOICE, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "bin",
                             "sherpa-onnx-offline-tts"),
     "tts_lib": os.path.join(VOICE, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "lib"),
@@ -63,18 +63,18 @@ DEFAULTS = {
     "tts_data_dir": os.path.join(VOICE, "sherpa", "vits-piper-ar_JO-kareem-medium-int8",
                                  "espeak-ng-data"),
     "capture_gain": 60,
-    "stt_prompt": "أسئلة قصيرة بالعربي المصري",
+    "stt_prompt": "أسئلة قصيرة بالعامية المصرية: يا متعلم، الساعة كام؟ الجو عامل ايه؟ افتح ملف المحاضرة. عايز ألخص الدرس.",
     "llm_url": "http://127.0.0.1:9931/v1/chat/completions",
     "llm_model": "qwen2.5-0.5b-instruct",
     "threads": 4,
     "lang": "ar",
     "wake_words": ["متعلم", "سيري"],
     "followup_seconds": 12,
-    "silence_ms": 550,
+    "silence_ms": 500,
     "max_utterance_seconds": 15,
     "min_utterance_seconds": 0.45,
     "speech_rms": 2500,
-    "reply_limit": 220,
+    "reply_limit": 120,
     "bridge_port": 8099,
     "bridge_enabled": True,
     "local_mic_enabled": True,
@@ -143,6 +143,7 @@ def warm_model(cfg):
     try:
         reply = ask_llm("السلام عليكم", cfg)
         log("تسخين الموديل: %.1f ث (%s)" % (time.time() - started, (reply or "")[:40]))
+        tts_to_file("تمام", cfg)
     except Exception as error:  # noqa: BLE001 - مش مشكلة لو فشل
         log("تسخين الموديل فشل: %r" % (error,))
 
@@ -395,11 +396,10 @@ def speak(text, cfg):
 # ---------------------------------------------------------------- العقل
 SYSTEM_PROMPT = (
     "انت «متعلم»، مساعد صوتي على لابتوب المستخدم. اتكلم **عامية مصرية** بس، "
-    "زي ما بتتكلم مع صاحبك: «أيوه»، «معلش»، «خلي بالك»، «تحت أمرك». ممنوع الفصحى "
-    "الرسمية وممنوع «كيف يمكنني مساعدتك». الرد **سطرين بالكتير**، وأغلب الأوقات "
-    "سطر واحد قصير، لأن كلامك بيتقال بصوت عالي والوقت مهم. مفيش تعداد ولا رموز "
-    "ولا ماركداون. لو السؤال محتاج تفصيل، ادّي أهم حاجة بس واسأله لو عايز تفصيل "
-    "أكتر. لو مش عارف، قول «مش عارف» بصراحة بدل ما تخترع."
+    "زي صاحبك: «أيوه»، «معلش»، «تحت أمرك». ممنوع الفصحى الرسمية وممنوع "
+    "«كيف يمكنني مساعدتك». **الرد سطر واحد قصير، ١٢ كلمة بالكتير**، لأن كلامك "
+    "بيتقال بصوت عالي والوقت مهم. لو السؤال محتاج تفصيل، ادّي أهم حاجة في سطر "
+    "واسأله لو عايز تفصيل أكتر. لو مش عارف، قول «مش عارف» بصراحة."
 )
 
 
@@ -412,7 +412,7 @@ def ask_llm(question, cfg, history=None):
         "model": cfg["llm_model"],
         "messages": messages,
         "temperature": 0.6,
-        "max_tokens": 70,
+        "max_tokens": 30,
         "stream": False,
     }).encode("utf-8")
     request = urllib.request.Request(cfg["llm_url"], data=payload,
@@ -624,9 +624,12 @@ def listen_and_answer(cfg, history, allow_without_wake):
     path = record_utterance(rec, cfg)
     if not path:
         return None, False
+    asked_at = time.time()
     text = transcribe(path, cfg)
     if not text:
         return None, False
+    if time.time() - asked_at > 4.5:
+        beep(cfg, freq=660, ms=110)
     if allow_without_wake:
         question = text
     else:
