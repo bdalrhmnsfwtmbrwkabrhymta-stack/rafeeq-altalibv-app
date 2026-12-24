@@ -299,6 +299,7 @@ VOICE_TTS_BIN = os.path.join(VOICE_DIR, "sherpa", "sherpa-onnx-v1.13.8-linux-x64
                              "sherpa-onnx-offline-tts")
 VOICE_TTS_LIB = os.path.join(VOICE_DIR, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "lib")
 VOICE_TTS_VOICE = os.path.join(VOICE_DIR, "sherpa", "vits-piper-ar_JO-kareem-medium-int8")
+VOICE_TTS_PORT = 9932
 
 
 def voice_page_token():
@@ -1082,6 +1083,7 @@ SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "watchdog": "setup-watchdog.sh",
                  "voice-probe": "voice-probe.sh",
                  "voice": "setup-voice.sh",
+                 "tts": "setup-tts.sh",
                  "phone": "setup-phone.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
@@ -4404,9 +4406,28 @@ class Handler(BaseHTTPRequestHandler):
             if not text:
                 human_json(self, {"ok": False, "error": "محتاج text"}, status=400)
                 return
+            text = text[:400]
+            body = b""
+            try:
+                warm = "http://127.0.0.1:%d/tts?text=%s" % (VOICE_TTS_PORT,
+                                                            urllib.parse.quote(text))
+                with urllib.request.urlopen(warm, timeout=20) as response:
+                    body = response.read()
+                LOG.info("voice tts: warm service %d bytes", len(body))
+            except Exception as exc:  # noqa: BLE001
+                LOG.warning("voice tts: warm service unavailable (%s) - using cli", exc)
+                body = b""
+            if body:
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             out = os.path.join(VOICE_DIR, "tts-phone.wav")
             try:
-                voice_tts_wav(text[:400], out)
+                voice_tts_wav(text, out)
                 with open(out, "rb") as handle:
                     body = handle.read()
             except Exception as exc:  # noqa: BLE001
