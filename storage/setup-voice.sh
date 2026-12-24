@@ -190,7 +190,7 @@ except Exception:
 if [ -n "$GEMINI_KEY" ]; then
   say "gemini key: found in $GEMINI_SRC (len ${#GEMINI_KEY})"
   GEMINI_LIVE=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' \
-    -X POST "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=$GEMINI_KEY" \
+    -X POST "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$GEMINI_KEY" \
     -H 'Content-Type: application/json' -d '{"contents":[{"parts":[{"text":"قول تمام"}]}],"generationConfig":{"maxOutputTokens":10}}')
   say "gemini key test: HTTP $GEMINI_LIVE"
   [ "$GEMINI_LIVE" = "200" ] || say "gemini key: not accepted, staying local"
@@ -260,7 +260,7 @@ cfg = {
     "bridge_port": 8099,
     "page_token": token,
     "gemini_key": gkey,
-    "gemini_model": "gemini-flash-latest",
+    "gemini_model": "gemini-3.1-flash-lite",
     "online": bool(gkey),
     "page_port": 8443,
     "cert_file": os.path.join(os.path.dirname(path), "cert.pem"),
@@ -363,7 +363,7 @@ say "test 5b: gemini latency from this laptop (3 tries)"
 if [ -n "$GEMINI_KEY" ]; then
   for i in 1 2 3; do
     GT=$(curl -s --max-time 25 -o /tmp/va-g.json -w '%{http_code} %{time_total}' \
-      -X POST "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=$GEMINI_KEY" \
+      -X POST "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$GEMINI_KEY" \
       -H 'Content-Type: application/json' \
       -d '{"contents":[{"parts":[{"text":"قول تمام"}]}],"generationConfig":{"maxOutputTokens":16,"thinkingConfig":{"thinkingBudget":0}}}')
     say "gemini try$i: $GT $(head -c 90 /tmp/va-g.json 2>/dev/null | tr '\n' ' ')"

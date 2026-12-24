@@ -83,7 +83,7 @@ DEFAULTS = {
     "cert_file": os.path.join(VOICE, "cert.pem"),
     "key_file": os.path.join(VOICE, "key.pem"),
     "gemini_key": "",
-    "gemini_model": "gemini-flash-latest",
+    "gemini_model": "gemini-3.1-flash-lite",
     "online": True,
     "bridge_enabled": True,
     "local_mic_enabled": True,
@@ -446,7 +446,7 @@ def gemini_call(cfg, parts, max_tokens=60, timeout=15):
     if not key or not cfg.get("online", True):
         return ""
     model = cfg.get("gemini_model") or "gemini-flash-latest"
-    for name, budget in ((model, 0), (model, None), ("gemini-2.5-flash-lite", 0)):
+    for name, budget in ((model, 0), (model, None), ("gemini-flash-latest", 0)):
         config = {"temperature": 0.4, "maxOutputTokens": max_tokens}
         if budget is not None:
             config["thinkingConfig"] = {"thinkingBudget": budget}
