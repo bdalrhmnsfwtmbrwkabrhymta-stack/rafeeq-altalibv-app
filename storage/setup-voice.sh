@@ -359,6 +359,19 @@ try:
 except Exception as error:
     print("bridge reply: no wav (%s)" % error)
 PY2
+say "test 5b: gemini latency from this laptop (3 tries)"
+if [ -n "$GEMINI_KEY" ]; then
+  for i in 1 2 3; do
+    GT=$(curl -s --max-time 25 -o /tmp/va-g.json -w '%{http_code} %{time_total}' \
+      -X POST "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=$GEMINI_KEY" \
+      -H 'Content-Type: application/json' \
+      -d '{"contents":[{"parts":[{"text":"قول تمام"}]}],"generationConfig":{"maxOutputTokens":16,"thinkingConfig":{"thinkingBudget":0}}}')
+    say "gemini try$i: $GT $(head -c 90 /tmp/va-g.json 2>/dev/null | tr '\n' ' ')"
+  done
+else
+  say "gemini: no key, skipped"
+fi
+
 say "test 6: phone page over https"
 PAGE_HEAD=$(curl -sk --max-time 20 "https://127.0.0.1:8443/?k=$PAGE_TOKEN" | head -c 120 | tr '\n' ' ')
 say "https page: $(curl -sk -o /dev/null -w '%{http_code} %{size_download}b' --max-time 20 "https://127.0.0.1:8443/?k=$PAGE_TOKEN") | ${PAGE_HEAD:0:80}"

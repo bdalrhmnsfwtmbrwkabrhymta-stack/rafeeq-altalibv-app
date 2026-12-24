@@ -146,6 +146,23 @@ def drop_capture_gain(cfg):
     log("المايك كان مشبع، نزّلت المكسب من %d%% لـ%d%%" % (gain, new_gain))
 
 
+def probe_online(cfg):
+    """بيقيس Gemini مرة واحدة: لو بطيء أو فشل، بنشتغل محلي في الجلسة دي."""
+    if not cfg.get("gemini_key"):
+        return
+    started = time.time()
+    text = gemini_call(cfg, [{"text": "قول تمام"}], max_tokens=16, timeout=8)
+    took = time.time() - started
+    if not text:
+        cfg["online"] = False
+        log("Gemini مش راد (%0.1f ث) — هشتغل محلي" % took)
+        return
+    log("Gemini سريع: %.1f ث (%s)" % (took, text[:30]))
+    if took > 4.0:
+        cfg["online"] = False
+        log("Gemini بطيء (%0.1f ث) — المحلي أسرع، هشتغل محلي" % took)
+
+
 def warm_model(cfg):
     """طلب صغير في الأول عشان الموديل يسخّن والرد الأول ما يبقاش بطيء."""
     started = time.time()
@@ -155,6 +172,10 @@ def warm_model(cfg):
         tts_to_file("تمام", cfg)
     except Exception as error:  # noqa: BLE001 - مش مشكلة لو فشل
         log("تسخين الموديل فشل: %r" % (error,))
+    try:
+        probe_online(cfg)
+    except Exception as error:  # noqa: BLE001
+        log("فحص Gemini فشل: %r" % (error,))
 
 
 def apply_capture_gain(cfg):
