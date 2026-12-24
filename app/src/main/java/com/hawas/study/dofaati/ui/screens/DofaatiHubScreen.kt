@@ -715,19 +715,148 @@ private fun EmptyBatchWelcomeCard(
     onEnterCode: () -> Unit,
     onOpenLectures: () -> Unit = {}
 ) {
-    // زي الموك أب: سطر واحد بس. الزرارين تحتيه على طول، مفيش شرح ولا شيبس.
-    Text(
-        text = "لسه مفيش دفعات عندك",
-        fontFamily = ReadexProFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        color = DofaatiColors.NavyInk,
-        textAlign = TextAlign.Center,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .testTag("empty_batch_welcome_card")
-    )
+            .testTag("empty_batch_welcome_card"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, shadowElevation = 2.dp) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "يلا نذاكر",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = DofaatiColors.NavyInk
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.MenuBook,
+                        contentDescription = null,
+                        tint = Color(0xFF16A34A),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .clickable { onOpenLectures() }
+                    .testTag("empty_state_lectures_chip")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "تسجيل",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = DofaatiColors.NavyInk
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.GraphicEq,
+                        contentDescription = null,
+                        tint = Color(0xFFEF4444),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(96.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = 58.dp)
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF3AAFB9)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("م", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
+            }
+            Box(
+                modifier = Modifier
+                    .offset(x = (-58).dp)
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFD6477F)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("س", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White)
+            }
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF2F6FE0)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("د", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Color.White)
+            }
+        }
+
+        Text(
+            text = "لسه مش في أي دفعة",
+            fontFamily = ReadexProFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = DofaatiColors.NavyInk,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = "اعمل دفعة لسكشنك وابعت الكود لزمايلك، أو ادخل بكود من حد عملها",
+            fontFamily = ReadexProFontFamily,
+            fontSize = 13.sp,
+            color = DofaatiColors.SlateMuted,
+            textAlign = TextAlign.Center
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("شات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
+                }
+            }
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Mic, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("تسجيلات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
+                }
+            }
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Description, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("ملفات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
+                }
+            }
+            Surface(shape = RoundedCornerShape(999.dp), color = Color.White, border = BorderStroke(1.dp, DofaatiColors.BorderSoft)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Quiz, contentDescription = null, tint = DofaatiColors.RoyalBlue, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("امتحانات", fontFamily = ReadexProFontFamily, fontSize = 11.sp, color = DofaatiColors.NavyInk)
+                }
+            }
+        }
+    }
 }
 @Composable
 internal fun HubEmptySectionCard(title: String, subtitle: String) {
