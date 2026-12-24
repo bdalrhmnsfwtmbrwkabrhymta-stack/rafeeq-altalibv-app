@@ -449,6 +449,18 @@ fun AdminDashboardScreen(
                                 },
                                 modifier = Modifier.testTag("tab_admin_bans")
                             )
+                            Tab(
+                                selected = selectedTab == 3,
+                                onClick = { selectedTab = 3 },
+                                text = {
+                                    Text(
+                                        "الدفعات",
+                                        fontWeight = if (selectedTab == 3) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                },
+                                modifier = Modifier.testTag("tab_admin_batches")
+                            )
                         }
                     }
                 }
@@ -500,6 +512,10 @@ fun AdminDashboardScreen(
                         .fillMaxWidth()
                 ) {
                     when (selectedTab) {
+                        3 -> AdminBatchMembersTab(
+                            serverBaseUrl = com.example.BuildConfig.SERVER_BASE_URL
+                        )
+
                         0 -> AdminChatsTabContent(
                             chats = chats,
                             isLoading = isLoadingOverview,
