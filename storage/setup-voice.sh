@@ -101,8 +101,8 @@ done
 [ "$CHOSEN" = "1" ] || say "WARN: every gain clipped, keeping 20%"
 set_gain "$BEST_GAIN"
 say "chosen capture gain: $BEST_GAIN% (peak $BEST_PEAK rms $BEST_RMS)"
-SPEECH_RMS=$(( BEST_RMS * 3 ))
-[ "$SPEECH_RMS" -lt 2500 ] && SPEECH_RMS=2500
+SPEECH_RMS=$(( BEST_RMS * 22 / 10 ))
+[ "$SPEECH_RMS" -lt 800 ] && SPEECH_RMS=800
 say "speech threshold: $SPEECH_RMS (noise rms $BEST_RMS)"
 amixer -c 0 sset Master 85% unmute >/dev/null 2>&1 || true
 
@@ -170,9 +170,11 @@ curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/va-assistant.py "$ASSISTANT_UR
 python3 -c 'import ast,sys;ast.parse(open(sys.argv[1]).read())' /tmp/va-assistant.py || fail "assistant syntax"
 install -m 755 /tmp/va-assistant.py "$APP/voice-assistant.py" || fail "assistant install"
 
-python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" <<'PY' || fail "config write"
+PAGE_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(8))")
+say "page token: ${PAGE_TOKEN:0:4}..."
+python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" "$PAGE_TOKEN" <<'PY' || fail "config write"
 import json, sys
-path, rec, play, wbin, wmodel, tbin, tlib, tdir, gain, speech, cores = sys.argv[1:12]
+path, rec, play, wbin, wmodel, tbin, tlib, tdir, gain, speech, cores, token = sys.argv[1:13]
 cfg = {
     "rec_device": rec,
     "play_device": play,
@@ -197,6 +199,7 @@ cfg = {
     "speech_rms": int(speech),
     "reply_limit": 120,
     "bridge_port": 8099,
+    "page_token": token,
     "bridge_enabled": True,
     "local_mic_enabled": True,
 }
@@ -295,5 +298,26 @@ say "mic levels the assistant saw: $(grep -c 'مستوى' "$APP/voice.log" 2>/de
 say "mixer now: $(amixer -c 0 sget Capture 2>/dev/null | tr -s ' \n' ' ' | cut -c1-100)"
 say "--- voice.log tail ---"
 tail -8 "$APP/voice.log" 2>/dev/null | sed 's/^/  /'
+
+# ---------------------------------------------------------------- 8) phone page over https
+PAGE_HOST=""
+if command -v tailscale >/dev/null 2>&1; then
+  sudo -n tailscale funnel --bg --https=8443 http://127.0.0.1:8099 >/tmp/va-funnel.log 2>&1 \
+    && say "funnel on 8443: ok" || say "funnel failed: $(tail -c 160 /tmp/va-funnel.log 2>/dev/null | tr '\n' ' ')"
+  PAGE_HOST=$(tailscale status --json 2>/dev/null | python3 -c "
+import json,sys
+try:
+    d=json.load(sys.stdin); print((d.get('Self') or {}).get('DNSName','').rstrip('.'))
+except Exception:
+    print('')" 2>/dev/null)
+  say "funnel status: $(sudo -n tailscale funnel status 2>&1 | tr '\n' ' ' | cut -c1-200)"
+else
+  say "no tailscale binary on this machine"
+fi
+if [ -n "$PAGE_HOST" ]; then
+  say "PAGE_URL https://$PAGE_HOST:8443/?k=$PAGE_TOKEN"
+else
+  say "PAGE_URL unknown (funnel not available) - bridge is on port 8099"
+fi
 
 say "VOICE_OK rec=$REC_DEV play=$PLAY_DEV gain=$BEST_GAIN speech=$SPEECH_RMS whisper=$(basename "$WHISPER_BIN") tts=sherpa pid=${ALIVE:-none}"

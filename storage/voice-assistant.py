@@ -76,6 +76,7 @@ DEFAULTS = {
     "speech_rms": 2500,
     "reply_limit": 120,
     "bridge_port": 8099,
+    "page_token": "",
     "bridge_enabled": True,
     "local_mic_enabled": True,
 }
@@ -449,6 +450,181 @@ def find_wake(text, cfg):
 
 
 # ---------------------------------------------------------------- جسر البورد
+PAGE_HTML = """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#111827">
+<title>متعلم — المساعد الصوتي</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; min-height:100vh; background:#0b1220; color:#e5e7eb;
+         font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
+         display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+         padding:18px 16px 26px; }
+  header { text-align:center; margin-top:6px; }
+  h1 { font-size:20px; margin:0 0 4px; font-weight:700; }
+  #state { font-size:17px; color:#9ca3af; min-height:24px; }
+  #state.on { color:#34d399; }
+  #state.think { color:#fbbf24; }
+  #state.talk { color:#60a5fa; }
+  #log { width:100%; max-width:520px; font-size:14px; color:#94a3b8; line-height:1.7;
+         min-height:72px; text-align:center; }
+  #btn { width:min(74vw, 260px); height:min(74vw, 260px); border-radius:50%;
+         border:0; background:linear-gradient(160deg,#2563eb,#1e40af); color:#fff;
+         font-size:22px; font-weight:700; box-shadow:0 12px 40px rgba(37,99,235,.45);
+         transition:transform .08s ease, background .2s ease; touch-action:none;
+         display:flex; align-items:center; justify-content:center; user-select:none; }
+  #btn:active, #btn.rec { transform:scale(.96); background:linear-gradient(160deg,#dc2626,#991b1b);
+         box-shadow:0 12px 40px rgba(220,38,38,.45); }
+  #btn:disabled { opacity:.45; }
+  footer { font-size:12px; color:#64748b; text-align:center; line-height:1.6; }
+  #level { width:min(74vw,260px); height:6px; border-radius:3px; background:#1f2937; margin:10px 0 0; overflow:hidden; }
+  #level > i { display:block; height:100%; width:0; background:#34d399; transition:width .06s linear; }
+</style>
+</head>
+<body>
+<header>
+  <h1>متعلم</h1>
+  <div id="state">جاهز — دوس واتكلم</div>
+  <div id="level"><i></i></div>
+</header>
+<div id="log">اضغط الزرار وانت بتتكلم، وسيبه لما تخلص. الرد هيطلع من سماعة الموبايل.</div>
+<button id="btn">اتكلم</button>
+<footer>صفحة محلية على اللابتوب — مفيش إنترنت ومفيش تسجيل بيتحفظ</footer>
+<script>
+const K = new URLSearchParams(location.search).get("k") || "";
+const btn = document.getElementById("btn");
+const stateEl = document.getElementById("state");
+const logEl = document.getElementById("log");
+const levelEl = document.querySelector("#level > i");
+let ctx = null, stream = null, node = null, chunks = [], recording = false, busy = false, sampleRate = 16000;
+
+function setState(text, cls) {
+  stateEl.textContent = text;
+  stateEl.className = cls || "";
+}
+
+async function ensureMic() {
+  if (stream) return;
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  });
+  ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+  sampleRate = ctx.sampleRate || 16000;
+  const src = ctx.createMediaStreamSource(stream);
+  node = ctx.createScriptProcessor(4096, 1, 1);
+  node.onaudioprocess = (event) => {
+    if (!recording) return;
+    const data = event.inputBuffer.getChannelData(0);
+    chunks.push(new Float32Array(data));
+    let peak = 0;
+    for (let i = 0; i < data.length; i += 8) peak = Math.max(peak, Math.abs(data[i]));
+    levelEl.style.width = Math.min(100, Math.round(peak * 140)) + "%";
+  };
+  src.connect(node);
+  node.connect(ctx.destination);
+}
+
+function toWav(buffers, rate) {
+  let length = 0;
+  for (const b of buffers) length += b.length;
+  const pcm = new Int16Array(length);
+  let offset = 0;
+  for (const b of buffers) {
+    for (let i = 0; i < b.length; i++) {
+      const v = Math.max(-1, Math.min(1, b[i]));
+      pcm[offset++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+  }
+  const buffer = new ArrayBuffer(44 + pcm.length * 2);
+  const view = new DataView(buffer);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); view.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVE");
+  str(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  str(36, "data"); view.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buffer, 44).set(pcm);
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+async function start() {
+  if (recording || busy) return;
+  try {
+    await ensureMic();
+    if (ctx.state === "suspended") await ctx.resume();
+  } catch (err) {
+    setState("محتاج إذن المايك", "");
+    logEl.textContent = "المتصفح رفض المايك: " + err.message + " — لازم تفتح الرابط من غير تحذير شهادة، وتسمح بالمايك.";
+    return;
+  }
+  chunks = [];
+  recording = true;
+  btn.classList.add("rec");
+  btn.textContent = "بسمع…";
+  setState("بيسمع…", "on");
+  logEl.textContent = "اتكلم عادي، ولما تخلص سيب الزرار.";
+}
+
+async function stop() {
+  if (!recording) return;
+  recording = false;
+  btn.classList.remove("rec");
+  btn.textContent = "بيفكر…";
+  btn.disabled = true;
+  levelEl.style.width = "0%";
+  setState("بيفكر…", "think");
+  const blob = toWav(chunks, sampleRate);
+  chunks = [];
+  if (blob.size < 8000) {
+    setState("مسمعتش حاجة", "");
+    logEl.textContent = "الصوت كان قصير أوي — دوس تاني واتكلم أقرب للمايك.";
+    btn.disabled = false; btn.textContent = "اتكلم";
+    return;
+  }
+  const started = Date.now();
+  try {
+    const res = await fetch("/voice/ask?wake=0&k=" + encodeURIComponent(K), {
+      method: "POST", headers: { "Content-Type": "audio/wav" }, body: blob
+    });
+    const type = res.headers.get("Content-Type") || "";
+    if (type.indexOf("audio") === 0) {
+      const audio = new Audio(URL.createObjectURL(await res.blob()));
+      setState("بيرد…", "talk");
+      logEl.textContent = "الرد وصل بعد " + ((Date.now() - started) / 1000).toFixed(1) + " ثانية.";
+      audio.onended = () => { setState("جاهز — دوس واتكلم", ""); btn.disabled = false; btn.textContent = "اتكلم"; };
+      await audio.play();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setState("مفهمتش", "");
+      logEl.textContent = "اللابتوب مردّش: " + (data.error || res.status);
+      btn.disabled = false; btn.textContent = "اتكلم";
+    }
+  } catch (err) {
+    setState("مش قادر أوصل لللابتوب", "");
+    logEl.textContent = "الشبكة قطعت: " + err.message;
+    btn.disabled = false; btn.textContent = "اتكلم";
+  }
+}
+
+btn.addEventListener("pointerdown", (e) => { e.preventDefault(); start(); });
+btn.addEventListener("pointerup", (e) => { e.preventDefault(); stop(); });
+btn.addEventListener("pointercancel", () => stop());
+btn.addEventListener("pointerleave", () => { if (recording) stop(); });
+if (!navigator.mediaDevices || !window.isSecureContext) {
+  setState("الرابط لازم يبقى HTTPS", "");
+  logEl.textContent = "المتصفح بيمنع المايك على http. افتح رابط https اللي فوق.";
+  btn.disabled = true;
+}
+</script>
+</body>
+</html>
+"""
+
+
 def pcm_to_wav(pcm_path, wav_path, rate=16000, channels=1, width=2):
     with open(pcm_path, "rb") as handle:
         data = handle.read()
@@ -532,6 +708,15 @@ class BridgeHandler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):  # noqa: N802 - اسم إلزامي في http.server
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path in ("/", "/index.html"):
+            body = PAGE_HTML.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if parsed.path == "/voice/health":
             self._json(200, {"ok": True, "wake_words": self.cfg["wake_words"],
                              "model": self.cfg["llm_model"],
@@ -553,6 +738,10 @@ class BridgeHandler(http.server.BaseHTTPRequestHandler):
             self._json(404, {"ok": False, "error": "unknown path"})
             return
         query = urllib.parse.parse_qs(parsed.query)
+        token = str(self.cfg.get("page_token") or "")
+        if token and query.get("k", [""])[0] != token:
+            self._json(403, {"ok": False, "error": "token"})
+            return
         require_wake = query.get("wake", ["1"])[0] not in ("0", "false", "no")
         raw = os.path.join(VOICE, "board-upload.bin")
         wav_path = os.path.join(VOICE, "board-utterance.wav")
