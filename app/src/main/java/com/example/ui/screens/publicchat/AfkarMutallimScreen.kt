@@ -89,6 +89,7 @@ import com.example.domain.publicchat.PublicChatFirestoreRepository
 import com.example.domain.publicchat.PublicChatLocalGuestRepository
 import com.example.domain.publicchat.PublicChatMessage
 import com.example.domain.publicchat.PublicChatRepository
+import com.example.domain.publicchat.PublicChatServerRepository
 import com.example.ui.MainViewModel
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.flow.catch
@@ -113,10 +114,12 @@ fun AfkarMutallimScreen(
     val isDebugGuest = com.example.BuildConfig.DEBUG && isGuestMode
 
     val repository: PublicChatRepository = remember(context.applicationContext, isDebugGuest) {
-        if (isDebugGuest) {
-            PublicChatLocalGuestRepository.instance
-        } else {
-            PublicChatFirestoreRepository(context.applicationContext)
+        when {
+            isDebugGuest -> PublicChatLocalGuestRepository.instance
+            // الفلاج مفتوح: الغرفة على سيرفر اللابتوب (نفس غرفة publicChat) بدل Firestore
+            com.hawas.study.dofaati.data.BatchBackend.isServer ->
+                PublicChatServerRepository(context.applicationContext)
+            else -> PublicChatFirestoreRepository(context.applicationContext)
         }
     }
 
