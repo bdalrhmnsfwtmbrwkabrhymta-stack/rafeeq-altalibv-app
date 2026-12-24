@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup-phone v22: write rafiq-voice.sh (google tts only), syntax check, 12s smoke run
+# setup-phone v23: diagnose the voice loop on the phone
 set -u
 KEY=$HOME/.ssh/id_ed25519
 PHONE_USER=u0_a425
@@ -14,10 +14,14 @@ for try in 1 2 3 4 5; do
 done
 [ "$LOGIN" = 1 ] || { say "PHONE_FAIL no ssh login"; exit 0; }
 say "login ok"
-$SSH "$PHONE_USER@$PHONE_IP" 'cat > /data/data/com.termux/files/home/a.b64 <<"B64EOF"
-IyEvZGF0YS9kYXRhL2NvbS50ZXJtdXgvZmlsZXMvdXNyL2Jpbi9iYXNoCiMg2LHZgdmK2YIg4oCUINmF2LPYp9i52K8g2LXZiNiq2Yog2LnYsdio2Yog2LnZhNmJINin2YTZhdmI2KjYp9mK2YQgKNmF2YjYr9mK2YQgMC45QiDZhdit2YTZitiMINi12YjYqiDYrNmI2KzZhCDYp9mE2LnYsdio2YopCnNldCAtdQpQT1JUPTk5MzEKTU9ERUw9IiRIT01FL2phaXMwOS5nZ3VmIgpTWVM9Itin2YbYqiDZhdiz2KfYudivINin2LPZhdmDINix2YHZitmCLiDYsdivINio2LPYt9ixINmI2KfYrdivINmC2LXZitixINis2K/Zi9inINio2KfZhNi52KfZhdmK2Kkg2KfZhNmF2LXYsdmK2KnYjCDZhdi0INij2YPYqtixINmF2YYgMTIg2YPZhNmF2KnYjCDZhdmGINi62YrYsSDZhdmC2K/Zhdin2KouIgp0ZXJtdXgtd2FrZS1sb2NrIDI+L2Rldi9udWxsCgpzcGVhaygpIHsgWyAtbiAiJHsxOi19IiBdICYmIHRlcm11eC10dHMtc3BlYWsgLWwgYXIgIiQxIjsgfQoKaWYgISBjdXJsIC1zIC1tIDMgImh0dHA6Ly8xMjcuMC4wLjE6JFBPUlQvdjEvbW9kZWxzIiB8IGdyZXAgLXEgJyJpZCInOyB0aGVuCiAgZWNobyAi2KjYtNi62ZHZhCDYp9mE2YXZiNiv2YrZhOKApiDYo9mI2YQg2YXYsdipINio2YrYp9iu2K8g2K/ZgtmK2YLYqSIKICBwa2lsbCAteCBsbGFtYS1zZXJ2ZXIgMj4vZGV2L251bGwKICBub2h1cCBsbGFtYS1zZXJ2ZXIgLW0gIiRNT0RFTCIgLWMgMjA0OCAtdCA2IC0tamluamEgLS1wb3J0ICRQT1JUIC0taG9zdCAxMjcuMC4wLjEgPiAiJEhPTUUvc3J2MDkubG9nIiAyPiYxIDwgL2Rldi9udWxsICYKICBmb3IgaSBpbiAkKHNlcSAxIDkwKTsgZG8gc2xlZXAgMjsgY3VybCAtcyAtbSAzICJodHRwOi8vMTI3LjAuMC4xOiRQT1JUL3YxL21vZGVscyIgfCBncmVwIC1xICciaWQiJyAmJiBicmVhazsgZG9uZQpmaQoKc3BlYWsgItij2YbYpyDYsdmB2YrZgtiMINin2KrZg9mE2YUiCndoaWxlIHRydWU7IGRvCiAgZWNobyAi8J+OpCDYp9iq2YPZhNmF4oCmIgogIFRYVD0kKHRlcm11eC1zcGVlY2gtdG8tdGV4dCAyPi9kZXYvbnVsbCkKICBpZiBbIC16ICIkVFhUIiBdOyB0aGVuIGVjaG8gIijZhdiz2YXYudiq2LQg2K3Yp9is2KnYjCDYrNix2ZHYqCDYqtin2YbZiikiOyBjb250aW51ZTsgZmkKICBlY2hvICLYp9mG2KrZjjogJFRYVCIKICBjYXNlICIkVFhUIiBpbgogICAgKtiu2LHZiNisKnwq2KjYp9mKKnwq2LPZhNin2YUqfCrZgtmB2YQqKSBzcGVhayAi2YXYuSDYp9mE2LPZhNin2YXYqSI7IGJyZWFrIDs7CiAgZXNhYwogIEJPRFk9JChqcSAtbmMgLS1hcmcgcyAiJFNZUyIgLS1hcmcgdCAiJFRYVCIgJ3ttZXNzYWdlczpbe3JvbGU6InN5c3RlbSIsY29udGVudDokc30se3JvbGU6InVzZXIiLGNvbnRlbnQ6JHR9XSxtYXhfdG9rZW5zOjYwLHRlbXBlcmF0dXJlOjAuMyx0b3BfcDowLjk1LHRvcF9rOjIwLGNoYXRfdGVtcGxhdGVfa3dhcmdzOntyZWFzb25pbmdfZWZmb3J0OiJsb3cifX0nKQogIFJFU1A9JChjdXJsIC1zIC1tIDkwICJodHRwOi8vMTI3LjAuMC4xOiRQT1JUL3YxL2NoYXQvY29tcGxldGlvbnMiIC1IICJDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL2pzb24iIC1kICIkQk9EWSIpCiAgQU5TPSQocHJpbnRmICclcycgIiRSRVNQIiB8IGpxIC1yICcuY2hvaWNlc1swXS5tZXNzYWdlLmNvbnRlbnQgLy8gIiInIHwgdHIgLWQgJ1xyJyB8IHNlZCAnL14kL2QnIHwgaGVhZCAtMikKICBbIC16ICIkQU5TIiBdICYmIEFOUz0i2YXYudmE2LTYjCDZhdmC2K/Ysdiq2LQg2KPYsdivINiv2YTZiNmC2KrZii4iCiAgZWNobyAi2LHZgdmK2YI6ICRBTlMiCiAgc3BlYWsgIiRBTlMiCmRvbmUKdGVybXV4LXdha2UtdW5sb2NrIDI+L2Rldi9udWxsCg==
-B64EOF
-base64 -d /data/data/com.termux/files/home/a.b64 > /data/data/com.termux/files/home/rafiq-voice.sh; rm -f /data/data/com.termux/files/home/a.b64; chmod +x /data/data/com.termux/files/home/rafiq-voice.sh; bash -n /data/data/com.termux/files/home/rafiq-voice.sh && echo VOICE_SCRIPT_OK; ls -l /data/data/com.termux/files/home/rafiq-voice.sh'
-say "-- smoke run 12s --"
-$SSH "$PHONE_USER@$PHONE_IP" 'timeout 12 bash /data/data/com.termux/files/home/rafiq-voice.sh 2>&1 | head -6; echo smoke_done'
-say "PHONE_STEP11_DONE"
+say "-- 1) llama-server --"
+$SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 5 http://127.0.0.1:9931/v1/models | head -c 100; echo; pgrep -x llama-server | head -2; echo "(end)"'
+say "-- 2) mic record 3s --"
+$SSH "$PHONE_USER@$PHONE_IP" 'timeout 15 termux-microphone-record -d 3 -f /tmp/t.m4a; echo "rec_rc=$?"; sleep 4; ls -l /tmp/t.m4a 2>&1; termux-microphone-record -q 2>/dev/null; echo "(end)"'
+say "-- 3) speech-to-text alone (15s timeout, nobody speaks) --"
+$SSH "$PHONE_USER@$PHONE_IP" 'OUT=$(timeout 15 termux-speech-to-text 2>&1); echo "stt_rc=$?"; echo "stt_out=<$OUT>"; echo "(end)"'
+say "-- 4) run the voice script 20s --"
+$SSH "$PHONE_USER@$PHONE_IP" 'timeout 20 bash /data/data/com.termux/files/home/rafiq-voice.sh 2>&1 | head -20; echo "(end)"'
+say "-- 5) TTS one line --"
+$SSH "$PHONE_USER@$PHONE_IP" 'timeout 20 termux-tts-speak -l ar "اختبار" 2>&1; echo "tts_rc=$?"'
+say "PHONE_STEP12_DONE"
