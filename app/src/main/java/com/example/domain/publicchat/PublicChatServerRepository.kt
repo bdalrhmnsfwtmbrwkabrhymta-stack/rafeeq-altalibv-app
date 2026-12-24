@@ -165,7 +165,13 @@ class ServerPublicChatClient(private val storage: ServerStorageClient) {
     suspend fun messages(limit: Int = PUBLIC_CHAT_LIMIT.toInt()): Result<List<JSONObject>> =
         storage.getJson(
             "/msgs",
-            query = mapOf("room" to ROOM, "limit" to limit.toString()),
+            query = mapOf(
+                "room" to ROOM,
+                "limit" to limit.toString(),
+                // من غير before_id السيرفر بيرجّع أقدم صفحة (id > since_id تصاعدي)،
+                // وإحنا عايزين آخر رسايل الغرفة — فبنقوله هات اللي قبل آخر رقم ممكن.
+                "before_id" to LATEST_CURSOR
+            ),
             bearerOnly = true
         ).mapCatching { json ->
             val arr = json.optJSONArray("messages") ?: JSONArray()
@@ -209,5 +215,7 @@ class ServerPublicChatClient(private val storage: ServerStorageClient) {
 
     companion object {
         const val ROOM = "publicChat"
+        // رقم أكبر من أي message id ممكن — معناها «هات آخر صفحة».
+        const val LATEST_CURSOR = "2000000000"
     }
 }
