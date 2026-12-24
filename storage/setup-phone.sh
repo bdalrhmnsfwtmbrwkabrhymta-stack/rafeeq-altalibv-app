@@ -18,11 +18,18 @@ say "-- download processes --"
 $SSH "$PHONE_USER@$PHONE_IP" 'ps -eo pid,etime,args 2>/dev/null | grep -Ei "huggingface|hf_hub|hf download|aria2|wget|llama-server" | grep -v grep | head -6; echo "(end)"'
 say "-- hf cache tree --"
 $SSH "$PHONE_USER@$PHONE_IP" 'du -sh ~/.cache/huggingface 2>/dev/null; ls -l ~/.cache/huggingface/hub/models--IFM--Jais-3-7B-GGUF/blobs/ 2>/dev/null | tail -5; ls ~/.cache/huggingface/hub/models--IFM--Jais-3-7B-GGUF/snapshots/*/ 2>/dev/null'
-say "-- growth over 20s --"
+say "-- growth over 60s --"
 A=$($SSH "$PHONE_USER@$PHONE_IP" 'find ~/.cache/huggingface -name "*.downloadInProgress" -printf "%s\n" 2>/dev/null | head -1')
-sleep 20
+sleep 60
 B=$($SSH "$PHONE_USER@$PHONE_IP" 'find ~/.cache/huggingface -name "*.downloadInProgress" -printf "%s\n" 2>/dev/null | head -1')
-say "partial size A=$A B=$B delta=$(( ${B:-0} - ${A:-0} )) bytes in 20s"
+D=$(( ${B:-0} - ${A:-0} ))
+say "partial A=$A B=$B delta=$D bytes in 60s = $(( D / 1024 )) KB/s"
+if [ "$D" -gt 0 ]; then
+  LEFT=$(( 5592226016 - ${B:-0} ))
+  say "remaining=$LEFT bytes, ETA ~$(( LEFT / (D>0?D:1) / 60 )) minutes at this rate"
+else
+  say "DOWNLOAD_STALLED (no growth in 60s)"
+fi
 say "-- free space / mem --"
 $SSH "$PHONE_USER@$PHONE_IP" 'df -h ~ | tail -1; free -m | head -2'
 F=$($SSH "$PHONE_USER@$PHONE_IP" 'for d in "$HOME" /sdcard /storage/emulated/0; do find "$d" -xdev -type f -name "*.gguf" -printf "%s %p\n" 2>/dev/null; done | sort -rn | head -1 | cut -d" " -f2-')
@@ -30,7 +37,7 @@ say "complete gguf: [$F]"
 if [ -z "$F" ]; then say "PHONE_NOGGUF"; exit 0; fi
 $SSH "$PHONE_USER@$PHONE_IP" "ls -l '$F'"
 $SSH "$PHONE_USER@$PHONE_IP" 'pkill -f llama-server 2>/dev/null; sleep 2; echo stopped'
-$SSH "$PHONE_USER@$PHONE_IP" "cd ~ && nohup llama-server -m '$F' -c 4096 -t 6 --port 9931 --host 127.0.0.1 > ~/srv.log 2>&1 & echo started"
+$SSH "$PHONE_USER@$PHONE_IP" "cd ~ && nohup llama-server -m '$F' -c 2048 -t 4 --port 9931 --host 127.0.0.1 > ~/srv.log 2>&1 & echo started"
 for i in 1 2 3 4 5 6; do
   sleep 10
   READY=$($SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 4 http://127.0.0.1:9931/v1/models | head -c 120' 2>/dev/null)
