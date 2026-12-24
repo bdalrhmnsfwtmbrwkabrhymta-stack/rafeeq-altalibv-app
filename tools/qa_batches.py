@@ -236,13 +236,32 @@ def seed_user_profile(api_key, id_token, uid, name, phone, project, database,
     مش قابلة للكتابة أصلاً)."""
     url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/users/%s?key=%s"
            % (project, database, uid, api_key))
+    # القواعد بترفض أي مستند ناقص: create لازم فيه كل المفاتيح دي (شوف firestore.rules
+    # → match /users/{userId} → incoming().keys().hasAll([...]) + isValidUserProfile).
+    # أول نسخة كانت بتبعت ٦ مفاتيح بس، فالسيرفر بيرد 403 Missing or insufficient
+    # permissions، والتطبيق يفتح شاشة استكمال البيانات والاختبار يقع.
+    import datetime as _dt
+    stamp = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(seconds=5)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
     body = {"fields": {
         "userId": {"stringValue": uid},
         "displayName": {"stringValue": name},
-        "phoneNumber": {"stringValue": phone},
-        "gradeYear": {"stringValue": grade},
+        "userRole": {"stringValue": "STUDENT"},
+        "studentAge": {"integerValue": "18"},
+        "country": {"stringValue": "EG"},
         "educationalStage": {"stringValue": stage},
+        "gradeYear": {"stringValue": grade},
+        "studyTrack": {"stringValue": "عام"},
+        "studyGoal": {"stringValue": "مذاكرة منتظمة"},
+        "dailyMinutes": {"integerValue": "30"},
+        "preferredStudySlot": {"stringValue": "EVENING"},
+        "tutorPersona": {"stringValue": "SALLY"},
+        "themePreference": {"stringValue": "SYSTEM"},
+        "cohortId": {"stringValue": "eg_high_school_3"},
         "onboardingCompleted": {"booleanValue": True},
+        "createdAt": {"timestampValue": stamp},
+        "updatedAt": {"timestampValue": stamp},
+        "phoneNumber": {"stringValue": phone},
     }}
     return http_json(url, body, token=id_token, method="PATCH")
 
