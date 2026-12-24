@@ -149,16 +149,22 @@ fun AdminDashboardScreen(
         scope.launch {
             isLoadingOverview = true
             dashboardError = null
-            repository.fetchDashboardStats()
-                .onSuccess { stats = it }
-                .onFailure { handleAdminError(it.localizedMessage) }
-            repository.fetchAllChats()
-                .onSuccess { chats = it }
-                .onFailure { handleAdminError(it.localizedMessage) }
-            repository.fetchRegisteredUsersWithBanState()
-                .onSuccess { registeredUsers = it }
-                .onFailure { handleAdminError(it.localizedMessage) }
-            isLoadingOverview = false
+            try {
+                repository.fetchDashboardStats()
+                    .onSuccess { stats = it }
+                    .onFailure { handleAdminError(it.localizedMessage) }
+                repository.fetchAllChats()
+                    .onSuccess { chats = it }
+                    .onFailure { handleAdminError(it.localizedMessage) }
+                repository.fetchRegisteredUsersWithBanState()
+                    .onSuccess { registeredUsers = it }
+                    .onFailure { handleAdminError(it.localizedMessage) }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                handleAdminError(t.localizedMessage ?: "تعذر تحميل بيانات اللوحة.")
+            } finally {
+                isLoadingOverview = false
+            }
         }
     }
 
