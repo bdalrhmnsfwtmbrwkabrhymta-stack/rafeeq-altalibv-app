@@ -1,23 +1,27 @@
 #!/bin/bash
-# setup-maint v5: show the watchdog install log, arm a one-off watchdog self-test via cron
+# setup-maint v6: read the watchdog self-test result and disarm the cron line
 set -u
 R="$HOME/rafiq-server"
-say() { echo; echo "===== $* ====="; }
-say "1. previous maint run (watchdog install)"
-cat "$R/setup-maint.log" 2>/dev/null | head -40
-say "2. installed watchdog"
-md5sum "$R/watchdog.py"; echo "sudo lines: $(grep -c sudo "$R/watchdog.py")"; grep -n '"sudo", "-n"' "$R/watchdog.py" | head -2
-ls -l "$R"/watchdog.py.bak-* 2>/dev/null | tail -2
-say "3. arm the self-test (cron, runs outside the unit cgroup)"
-cat > "$R/wd-selftest.py" <<'PY'
-import sys
-sys.path.insert(0, "/home/et/rafiq-server")
-import watchdog
-ok, detail = watchdog.action_restart_storage()
-with open("/tmp/wd-selftest.txt", "w") as handle:
-    handle.write("%s | %s\n" % (ok, detail))
+echo "===== self-test result ====="
+cat /tmp/wd-selftest.txt 2>/dev/null || echo "(no result file yet)"
+echo "===== service ====="
+systemctl is-active mutaalim-storage
+systemctl show mutaalim-storage -p ActiveEnterTimestamp -p NRestarts 2>&1
+echo "===== health ====="
+curl -s -m 8 http://127.0.0.1:$(python3 - <<'PY'
+import json, os
+cfg = os.path.expanduser("~/rafiq-server/config.json")
+try:
+    print(json.load(open(cfg)).get("port") or 8080)
+except Exception:
+    print(8080)
 PY
-rm -f /tmp/wd-selftest.txt
-( crontab -l 2>/dev/null | grep -v wd-selftest.py; echo "* * * * * /usr/bin/python3 $R/wd-selftest.py >/dev/null 2>&1" ) | crontab -
+)/health | head -c 200
+echo
+echo "===== watchdog log tail ====="
+tail -3 "$R/watchdog.log" 2>/dev/null
+echo "===== disarm self-test ====="
+( crontab -l 2>/dev/null | grep -v wd-selftest.py ) | crontab -
+rm -f "$R/wd-selftest.py"
 crontab -l 2>/dev/null | grep -E "watchdog|wd-selftest"
-say "MAINT5_DONE"
+echo "MAINT6_DONE"
