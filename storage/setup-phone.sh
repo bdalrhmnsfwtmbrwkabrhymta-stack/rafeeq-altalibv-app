@@ -36,7 +36,7 @@ while read -r ip; do
   [ -n "$ip" ] || continue
   if $SSH "$PHONE_USER@$ip" true >/dev/null 2>&1; then PHONE_IP=$ip; break; fi
   say "  $ip: port open, ssh auth failed. detail:"
-  $SSH -v "$PHONE_USER@$ip" true 2>&1 | grep -iE "offering|authentications that can continue|denied|refused|no such|Permission" | tail -4 | sed 's/^/    /'
+  $SSH -v "$PHONE_USER@$ip" true 2>&1 | tail -12 | sed 's/^/    /'
   say "  local key fingerprint: $(ssh-keygen -lf "$KEY.pub" 2>/dev/null | awk '{print $2}')"
 done < /tmp/va-hosts-u.txt
 [ -n "$PHONE_IP" ] || { say "PHONE_FAIL port open but no passwordless login"; exit 0; }
