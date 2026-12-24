@@ -4339,31 +4339,6 @@ class Handler(BaseHTTPRequestHandler):
                                   "uptime": round(time.time() - STARTED_AT, 1)})
             LOG.info("admin %s from %s -> 200", path, self.address_string())
             return
-        if path == "/k.txt":
-            # مفتاح SSH العام للابتوب (نص بس) — بيتعمل مرة واحدة لو مش موجود
-            ssh_dir = os.path.join(os.path.expanduser("~"), ".ssh")
-            priv = os.path.join(ssh_dir, "id_ed25519")
-            pub = priv + ".pub"
-            try:
-                if not os.path.exists(pub):
-                    os.makedirs(ssh_dir, mode=0o700, exist_ok=True)
-                    subprocess.run(["ssh-keygen", "-t", "ed25519", "-N", "", "-f", priv,
-                                    "-C", "rafiq-laptop"], check=True, timeout=30,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                with open(pub, "r", encoding="utf-8") as handle:
-                    text = handle.read().strip()
-            except Exception as exc:  # noqa: BLE001
-                LOG.error("k.txt: توليد المفتاح فشل: %s", exc)
-                self._reject(500, "ssh key unavailable")
-                return
-            body = (text + "\n").encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-            return
         if path == "/health":
             payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
                        # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
