@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# setup-model.sh - install a small local LLM for the Rafiq bot.
+# setup-model.sh - install a small local LLM for the Rafiq bot (no root needed).
 #   llama.cpp (b13665, Ubuntu x64 build) + Qwen2.5-1.5B-Instruct Q4_K_M
 #   served on http://127.0.0.1:9931 with an OpenAI-compatible API.
-# Safe to re-run. Never touches mutaalim-storage.
-# Prints one of: SKIP low memory | MODEL_OK | MODEL_FAIL <reason>
+# Safe to re-run: it checks memory, the binary, the model file and the port first.
+# Never touches mutaalim-storage. Prints: SKIP low memory | MODEL_OK | MODEL_FAIL <reason>
 set -u
 
 APP=/home/et/rafiq-server
@@ -15,16 +15,24 @@ TAG=b13665
 LLAMA_TAR=llama-$TAG-bin-ubuntu-x64.tar.gz
 LLAMA_URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/$LLAMA_TAR
 MODEL_URL=https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
-UNIT=/etc/systemd/system/rafiq-llm.service
-STAGED=$APP/rafiq-llm.service
 PORT=9931
 MIN_MB=2000
+SELF=$APP/setup-model.sh
+LOG=$LLM/llm.log
+PIDFILE=$LLM/llm.pid
 
 say() { echo "[$(date -u +%H:%M:%S)] $*"; }
 ok() { say "MODEL_OK"; exit 0; }
 fail() { say "MODEL_FAIL $*"; exit 0; }
+port_up() { curl -fsS -m 5 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; }
 
 say "== setup-model start: user=$(id -un) uid=$(id -u) =="
+
+# 0) keep a stable copy next to the app so cron can call the same script
+mkdir -p "$LLM" 2>/dev/null
+if [ "$(readlink -f "$0")" != "$(readlink -f "$SELF")" ]; then
+  cp -f "$0" "$SELF" 2>/dev/null && chmod 700 "$SELF" 2>/dev/null
+fi
 
 # 1) memory gate - never install a 1.1 GB model on a machine that cannot hold it
 AVAIL=$(free -m 2>/dev/null | awk '/^Mem:/ {print $7}')
@@ -80,40 +88,35 @@ else
   say "model already present ($HAVE bytes)"
 fi
 
-# 4) unit file - staged next to the app, installed below
-cat > "$STAGED" <<UNIT
-[Unit]
-Description=Rafiq local LLM (llama.cpp, Qwen2.5-1.5B-Instruct Q4_K_M)
-After=network-online.target
-
-[Service]
-Type=simple
-User=et
-Group=et
-WorkingDirectory=$APP
-Environment=LD_LIBRARY_PATH=$LIBDIR
-ExecStart=$BIN -m $MODEL --host 127.0.0.1 --port $PORT -c 2048 -t 2 --no-webui
-Restart=on-failure
-RestartSec=3
-MemoryMax=2200M
-
-[Install]
-WantedBy=multi-user.target
-UNIT
-say "unit staged at $STAGED"
-
-# 5) install + start - needs root; sudo -n only (never prompts)
-SUDO=""
-if [ "$(id -u)" -ne 0 ]; then
-  SUDO="sudo -n"
-fi
-if $SUDO install -m 644 "$STAGED" "$UNIT" 2>/dev/null; then
-  $SUDO systemctl daemon-reload >/dev/null 2>&1
-  if ! $SUDO systemctl enable --now rafiq-llm >/dev/null 2>&1; then
-    fail "systemctl enable --now rafiq-llm failed"
-  fi
+# 4) start it with nohup if it is not already answering
+if port_up; then
+  say "already running on port $PORT - not starting another one"
 else
-  fail "needs_root: install -m 644 $STAGED $UNIT && systemctl daemon-reload && systemctl enable --now rafiq-llm"
+  say "starting llama-server on 127.0.0.1:$PORT"
+  : > "$LOG" 2>/dev/null
+  LD_LIBRARY_PATH=$LIBDIR nohup "$BIN" -m "$MODEL" --host 127.0.0.1 --port "$PORT" \
+    -c 2048 -t 2 --no-webui >> "$LOG" 2>&1 &
+  echo $! > "$PIDFILE" 2>/dev/null
+  say "pid $(cat "$PIDFILE" 2>/dev/null) - log $LOG"
+fi
+
+# 5) cron: @reboot + every 5 minutes (the script is a no-op while it answers)
+CRON_REBOOT="@reboot $SELF >> $LLM/cron.log 2>&1"
+CRON_EVERY="*/5 * * * * $SELF >> $LLM/cron.log 2>&1"
+CURRENT=$(crontab -l 2>/dev/null || true)
+NEW=$CURRENT
+case "$NEW" in *"$SELF"*) : ;; *) NEW="${NEW}${NEW:+
+}${CRON_REBOOT}" ;; esac
+case "$NEW" in *"*/5 * * * * $SELF"*) : ;; *) NEW="${NEW}${NEW:+
+}${CRON_EVERY}" ;; esac
+if [ "$NEW" = "$CURRENT" ]; then
+  say "cron entries already present"
+else
+  if printf '%s\n' "$NEW" | crontab - 2>/dev/null; then
+    say "cron entries installed"
+  else
+    say "WARN could not install cron entries"
+  fi
 fi
 
 # 6) smoke test on the OpenAI-compatible endpoint
@@ -122,14 +125,15 @@ UP=0
 i=0
 while [ "$i" -lt 12 ]; do
   sleep 5
-  if curl -fsS -m 10 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
+  if port_up; then
     UP=1
     break
   fi
   i=$((i + 1))
 done
 if [ "$UP" != "1" ]; then
-  say "no answer on /health after 60s"
+  say "no answer on /health after 60s - last log lines:"
+  tail -n 20 "$LOG" 2>/dev/null
   fail "llm not healthy"
 fi
 REPLY=$(curl -sS -m 180 -H 'Content-Type: application/json' \
