@@ -1,104 +1,70 @@
 package com.example.ui.screens.publicchat
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.Reply
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.example.domain.publicchat.PUBLIC_CHAT_MAX_CHARS
-import com.example.domain.publicchat.PUBLIC_CHAT_REPORT_REASONS
-import com.example.domain.publicchat.PublicChatFirestoreRepository
-import com.example.domain.publicchat.PublicChatLocalGuestRepository
-import com.example.domain.publicchat.PublicChatMessage
-import com.example.domain.publicchat.PublicChatRepository
-import com.example.domain.publicchat.PublicChatServerRepository
+import com.example.domain.publicchat.FeedComment
+import com.example.domain.publicchat.FeedPost
+import com.example.domain.publicchat.FeedRepository
 import com.example.ui.MainViewModel
 import com.example.ui.theme.ReadexProFontFamily
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
+/**
+ * «أفكار متعلم» — فيد على سيرفر اللابتوب بنفس شكل شاشة المجتمع:
+ * شريط كتابة فوق، بانر قناة الواتساب، وبوستات فيها لايك وتعليق.
+ *
+ * مفيش أي بيانات افتراضية: كل حاجة من `GET /posts`، والبوست الجديد بيتحفظ
+ * بحالة PENDING لحد ما الإدارة توافق عليه.
+ */
 @Composable
 fun AfkarMutallimScreen(
     viewModel: MainViewModel,
@@ -106,1266 +72,490 @@ fun AfkarMutallimScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
+    val repository = remember { FeedRepository(context.applicationContext) }
 
     val firebaseUser by viewModel.firebaseUser.collectAsState()
     val userSettings by viewModel.userSettings.collectAsState()
-    val isGuestMode by viewModel.isGuestMode.collectAsState()
-    val isDebugGuest = com.example.BuildConfig.DEBUG && isGuestMode
 
-    val repository: PublicChatRepository = remember(context.applicationContext, isDebugGuest) {
-        when {
-            isDebugGuest -> PublicChatLocalGuestRepository.instance
-            // الفلاج مفتوح: الغرفة على سيرفر اللابتوب (نفس غرفة publicChat) بدل Firestore
-            com.hawas.study.dofaati.data.BatchBackend.isServer ->
-                PublicChatServerRepository(context.applicationContext)
-            else -> PublicChatFirestoreRepository(context.applicationContext)
-        }
+    val currentName = remember(userSettings.userName, firebaseUser?.displayName) {
+        userSettings.userName.takeIf { it.isNotBlank() && it != "الطالب المثالي" }
+            ?: firebaseUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: ""
+    }
+    val currentPhoto = remember(firebaseUser?.photoUrl) {
+        firebaseUser?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
     }
 
-    val currentUid = if (isDebugGuest) {
-        PublicChatLocalGuestRepository.GUEST_UID
-    } else {
-        firebaseUser?.uid?.takeIf { it.isNotBlank() }
-    }
-
-    val currentUserName = remember(isDebugGuest, userSettings.userName, firebaseUser?.displayName) {
-        if (isDebugGuest) {
-            userSettings.userName.takeIf { it.isNotBlank() && it != "الطالب المثالي" }
-                ?: PublicChatLocalGuestRepository.GUEST_DISPLAY_NAME
-        } else {
-            userSettings.userName.takeIf { it.isNotBlank() && it != "الطالب المثالي" }
-                ?: firebaseUser?.displayName?.takeIf { it.isNotBlank() }
-                ?: "طالب متعلم"
-        }
-    }
-
-    val currentUserPhotoUrl = remember(isDebugGuest, firebaseUser?.photoUrl) {
-        if (isDebugGuest) null else firebaseUser?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
-    }
-
-    var messages by remember { mutableStateOf<List<PublicChatMessage>>(emptyList()) }
+    var posts by remember { mutableStateOf<List<FeedPost>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var showComposer by remember { mutableStateOf(false) }
+    var openCommentsFor by remember { mutableStateOf<Long?>(null) }
+    var comments by remember { mutableStateOf<Map<Long, List<FeedComment>>>(emptyMap()) }
+    var commentDraft by remember { mutableStateOf("") }
 
-    var textInput by rememberSaveable { mutableStateOf("") }
-    var isSending by remember { mutableStateOf(false) }
-
-    // Moderation report dialog state
-    var reportingMessage by remember { mutableStateOf<PublicChatMessage?>(null) }
-    var isSubmittingReport by remember { mutableStateOf(false) }
-
-    // Author-only edit & delete dialogs
-    var editingMessage by remember { mutableStateOf<PublicChatMessage?>(null) }
-    var isMutatingMessage by remember { mutableStateOf(false) }
-    var deletingMessage by remember { mutableStateOf<PublicChatMessage?>(null) }
-
-    // ردود ورياكشنز
-    var replyingTo by remember { mutableStateOf<PublicChatMessage?>(null) }
-    var reactingTo by remember { mutableStateOf<PublicChatMessage?>(null) }
-    var isReacting by remember { mutableStateOf(false) }
-
-    BackHandler(onBack = onNavigateBack)
-
-    // Real-time stream of latest 100 messages (Firestore when signed in; local in-memory in debug guest mode)
-    LaunchedEffect(currentUid, repository) {
-        if (currentUid.isNullOrBlank()) {
-            messages = emptyList()
+    fun reload() {
+        scope.launch {
+            isLoading = true
+            error = null
+            repository.posts()
+                .onSuccess { posts = it }
+                .onFailure { error = it.localizedMessage ?: "تعذر تحميل المنشورات." }
             isLoading = false
-            errorMessage = "يرجى تسجيل الدخول للمشاركة في «أفكار متعلم»."
-            return@LaunchedEffect
-        }
-        isLoading = true
-        errorMessage = null
-        repository.observeLatestMessages()
-            .catch { err ->
-                isLoading = false
-                errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "تعذر تحميل رسائل «أفكار متعلم» حاليًا."
-            }
-            .collect { latest ->
-                messages = latest
-                isLoading = false
-                errorMessage = null
-            }
-    }
-
-    // Auto-scroll smoothly to newest message
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.lastIndex)
         }
     }
 
-    // Report Reason Dialog
-    reportingMessage?.let { targetMsg ->
-        ReportPublicMessageDialog(
-            message = targetMsg,
-            isSubmitting = isSubmittingReport,
-            onDismiss = {
-                if (!isSubmittingReport) reportingMessage = null
-            },
-            onConfirmReport = { selectedReason ->
-                scope.launch {
-                    isSubmittingReport = true
-                    val res = repository.reportMessage(targetMsg, selectedReason)
-                    isSubmittingReport = false
-                    res.onSuccess {
-                        reportingMessage = null
-                        val feedback = if (isDebugGuest) {
-                            "تم تسجيل البلاغ محليًا في وضع الضيف ($selectedReason)"
-                        } else {
-                            "تم إرسال البلاغ بنجاح ($selectedReason). شكرًا لمساهمتك في أمان المجتمع."
-                        }
-                        Toast.makeText(context, feedback, Toast.LENGTH_LONG).show()
-                    }.onFailure { err ->
-                        Toast.makeText(
-                            context,
-                            err.localizedMessage ?: "تعذر إرسال البلاغ حاليًا.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
+    LaunchedEffect(Unit) { reload() }
+
+    if (showComposer) {
+        NewPostScreen(
+            authorName = currentName,
+            authorPhotoUrl = currentPhoto,
+            repository = repository,
+            onClose = { showComposer = false },
+            onPosted = {
+                showComposer = false
+                reload()
             }
         )
+        return
     }
 
-    // Reaction Picker Dialog
-    reactingTo?.let { targetMsg ->
-        ReactionPickerDialog(
-            message = targetMsg,
-            currentUid = currentUid,
-            isSaving = isReacting,
-            onDismiss = { if (!isReacting) reactingTo = null },
-            onPick = { emoji ->
-                scope.launch {
-                    isReacting = true
-                    repository.toggleReaction(targetMsg.id, emoji).onFailure { err ->
-                        Toast.makeText(
-                            context,
-                            err.localizedMessage ?: "تعذر حفظ التفاعل.",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    isReacting = false
-                }
-            }
-        )
-    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        // هيدر
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "أفكار متعلم",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                color = Color(0xFF111111),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = "رجوع",
+                tint = Color(0xFF111111),
+                modifier = Modifier
+                    .size(26.dp)
+                    .clickable { onNavigateBack() }
+                    .testTag("btn_afkar_back")
+            )
+        }
 
-    // Author Edit Dialog
-    editingMessage?.let { targetMsg ->
-        EditPublicMessageDialog(
-            initialText = targetMsg.text,
-            isSaving = isMutatingMessage,
-            onDismiss = {
-                if (!isMutatingMessage) editingMessage = null
-            },
-            onSave = { updatedText ->
-                scope.launch {
-                    isMutatingMessage = true
-                    val res = repository.editMessage(targetMsg.id, updatedText)
-                    isMutatingMessage = false
-                    res.onSuccess {
-                        editingMessage = null
-                        Toast.makeText(context, "تم تعديل الرسالة بنجاح", Toast.LENGTH_SHORT).show()
-                    }.onFailure { err ->
-                        Toast.makeText(
-                            context,
-                            err.localizedMessage ?: "تعذر تعديل الرسالة.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-            }
-        )
-    }
-
-    // Author Delete Dialog
-    deletingMessage?.let { targetMsg ->
-        AlertDialog(
-            onDismissRequest = {
-                if (!isMutatingMessage) deletingMessage = null
-            },
-            title = {
+        // شريط الكتابة
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Avatar(photoUrl = currentPhoto, size = 44)
+            Spacer(modifier = Modifier.width(10.dp))
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE0E0E0)),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { showComposer = true }
+                    .testTag("btn_afkar_compose")
+            ) {
                 Text(
-                    text = "حذف الرسالة",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    text = if (currentName.isNotBlank()) "بتفكر في إيه يا $currentName؟"
+                    else "بتفكر في إيه؟",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 15.sp,
+                    color = Color(0xFF6B6B6B),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                 )
-            },
-            text = {
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Icon(
+                imageVector = Icons.Default.Image,
+                contentDescription = "صورة",
+                tint = Color(0xFF2E7D32),
+                modifier = Modifier
+                    .size(28.dp)
+                    .clickable { showComposer = true }
+            )
+        }
+
+        // بانر قناة الواتساب
+        Surface(
+            color = Color(0xFFE8F5E9),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(color = Color(0xFF25D366), shape = CircleShape, modifier = Modifier.size(40.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.ChatBubbleOutline,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "قناة ذاكري على الواتساب",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = Color(0xFF1B1B1B)
+                    )
+                    Text(
+                        "كل جديد ونصائح المذاكرة أول بأول",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = Color(0xFF5A5A5A)
+                    )
+                }
+                TextButton(
+                    onClick = { Toast.makeText(context, "الرابط هيتفتح من قناة ذاكري.", Toast.LENGTH_SHORT).show() }
+                ) {
+                    Text(
+                        "انضم",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier
+                            .background(Color(0xFF25D366), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
+        error?.let { message ->
+            Surface(color = Color(0xFFFFEBEE), modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "هل أنت متأكد من حذف هذه الرسالة من «أفكار متعلم»؟",
-                    style = MaterialTheme.typography.bodyMedium
+                    text = message,
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 13.sp,
+                    color = Color(0xFFB71C1C),
+                    modifier = Modifier.padding(12.dp)
                 )
-            },
-            confirmButton = {
-                Button(
-                    enabled = !isMutatingMessage,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    onClick = {
-                        scope.launch {
-                            isMutatingMessage = true
-                            val res = repository.deleteMessage(targetMsg.id)
-                            isMutatingMessage = false
-                            res.onSuccess {
-                                deletingMessage = null
-                                Toast.makeText(context, "تم حذف الرسالة", Toast.LENGTH_SHORT).show()
-                            }.onFailure { err ->
-                                Toast.makeText(
-                                    context,
-                                    err.localizedMessage ?: "تعذر حذف الرسالة.",
-                                    Toast.LENGTH_LONG
-                                ).show()
+            }
+        }
+
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Color(0xFF5E35B1))
+            }
+            return@Column
+        }
+
+        if (posts.isEmpty()) {
+            Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    "لسه مفيش منشورات. ابدأ بأول فكرة.",
+                    fontFamily = ReadexProFontFamily,
+                    color = Color(0xFF6B6B6B)
+                )
+            }
+            return@Column
+        }
+
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            items(posts, key = { it.id }) { post ->
+                PostCard(
+                    post = post,
+                    comments = comments[post.id].orEmpty(),
+                    commentsOpen = openCommentsFor == post.id,
+                    commentDraft = commentDraft,
+                    onDraftChange = { commentDraft = it },
+                    onToggleComments = {
+                        val opening = openCommentsFor != post.id
+                        openCommentsFor = if (opening) post.id else null
+                        if (opening) {
+                            scope.launch {
+                                repository.comments(post.id).onSuccess { list ->
+                                    comments = comments + (post.id to list)
+                                }
                             }
                         }
                     },
-                    modifier = Modifier.testTag("btn_confirm_delete_public_msg")
-                ) {
-                    Text("حذف")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = !isMutatingMessage,
-                    onClick = { deletingMessage = null }
-                ) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
-
-    val colorScheme = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(colorScheme.background)
-                .statusBarsPadding()
-                .imePadding(),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 760.dp)
-            ) {
-                // Header
-                Surface(
-                    color = colorScheme.surface,
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = onNavigateBack,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .testTag("btn_afkar_back_home")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "العودة للرئيسية",
-                                    tint = colorScheme.onSurface
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(colorScheme.primary, colorScheme.tertiary)
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Forum,
-                                    contentDescription = null,
-                                    tint = colorScheme.onPrimary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.width(10.dp))
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "أفكار متعلم",
-                                    style = typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = if (isDebugGuest) {
-                                        "وضع الضيف المحلي • محفوظ على جهازك فقط"
-                                    } else {
-                                        "شات عام للأفكار والنصائح • نص فقط"
-                                    },
-                                    style = typography.bodySmall,
-                                    color = colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = colorScheme.primaryContainer,
-                                modifier = Modifier.padding(start = 4.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.TextFields,
-                                        contentDescription = null,
-                                        tint = colorScheme.primary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = "${messages.size}",
-                                        style = typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = colorScheme.onPrimaryContainer
-                                    )
+                    onLike = {
+                        scope.launch {
+                            repository.toggleLike(post.id).onSuccess { (liked, count) ->
+                                posts = posts.map {
+                                    if (it.id == post.id) it.copy(liked = liked, likes = count) else it
                                 }
                             }
                         }
-
-                        // Compact Text-Only Policy Strip
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(colorScheme.primaryContainer.copy(alpha = 0.35f))
-                                .padding(horizontal = 16.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Lightbulb,
-                                contentDescription = null,
-                                tint = colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "مساحة حوار نصية لمشاركة أفكار المذاكرة (حتى 5000 حرف، بدون صور أو صوت) • تقدر ترد وتتفاعل بالإيموجي.",
-                                style = typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    }
-                }
-
-                // Error Banner (if any)
-                if (!errorMessage.isNullOrBlank()) {
-                    Surface(
-                        color = colorScheme.errorContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
-                    ) {
-                        Text(
-                            text = errorMessage.orEmpty(),
-                            style = typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                        )
-                    }
-                }
-
-                // Messages Feed
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    when {
-                        isLoading -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = colorScheme.primary)
-                            }
-                        }
-
-                        messages.isEmpty() -> {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 28.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                com.example.ui.components.AppEmptyState(
-                                    icon = Icons.Default.Lightbulb,
-                                    title = "لسه مفيش أفكار",
-                                    message = "شارك طريقة مذاكرة، نصيحة تنظيم وقت، أو فكرة مفيدة مع زملائك في مجتمع متعلم.",
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-
-                        else -> {
-                            LazyColumn(
-                                state = listState,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .testTag("list_afkar_public_messages")
-                            ) {
-                                items(messages, key = { it.id }) { msg ->
-                                    val isMine = !currentUid.isNullOrBlank() && msg.senderUid == currentUid
-                                    PublicChatMessageCard(
-                                        message = msg,
-                                        isMine = isMine,
-                                        currentUid = currentUid,
-                                        onReportClick = { reportingMessage = msg },
-                                        onEditClick = { editingMessage = msg },
-                                        onDeleteClick = { deletingMessage = msg },
-                                        onReplyClick = { replyingTo = msg },
-                                        onReactClick = { reactingTo = msg },
-                                        onReactionChipClick = { emoji ->
-                                            scope.launch {
-                                                repository.toggleReaction(msg.id, emoji).onFailure { err ->
-                                                    Toast.makeText(
-                                                        context,
-                                                        err.localizedMessage ?: "تعذر حفظ التفاعل.",
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-                                            }
-                                        }
-                                    )
+                    },
+                    onSendComment = {
+                        val text = commentDraft.trim()
+                        if (text.isEmpty()) return@PostCard
+                        scope.launch {
+                            repository.addComment(post.id, text, currentName).onSuccess { added ->
+                                comments = comments + (post.id to (comments[post.id].orEmpty() + added))
+                                posts = posts.map {
+                                    if (it.id == post.id) it.copy(comments = it.comments + 1) else it
                                 }
+                                commentDraft = ""
+                            }.onFailure {
+                                Toast.makeText(context, it.localizedMessage ?: "تعذر إرسال التعليق", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
-                }
-
-                // Text-Only Composer Bar (Strictly NO Image/Audio Buttons)
-                Surface(
-                    color = colorScheme.surface,
-                    tonalElevation = 4.dp,
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                    ) {
-                        replyingTo?.let { target ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = colorScheme.primaryContainer.copy(alpha = 0.6f),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 6.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "رد على ${target.senderName.ifBlank { "مستخدم" }}",
-                                            style = typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = colorScheme.primary,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = target.text.replace("\n", " ").take(120),
-                                            style = typography.labelSmall,
-                                            color = colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { replyingTo = null },
-                                        modifier = Modifier.testTag("btn_cancel_reply")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = "إلغاء الرد",
-                                            tint = colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = textInput,
-                                onValueChange = { incomingText ->
-                                    if (incomingText.length <= PUBLIC_CHAT_MAX_CHARS) {
-                                        textInput = incomingText
-                                    } else {
-                                        textInput = incomingText.take(PUBLIC_CHAT_MAX_CHARS)
-                                    }
-                                },
-                                placeholder = {
-                                    Text(
-                                        text = "اكتب فكرتك أو نصيحتك (نص فقط)...",
-                                        style = typography.bodyMedium,
-                                        color = colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                                    )
-                                },
-                                maxLines = 4,
-                                keyboardOptions = KeyboardOptions(
-                                    capitalization = KeyboardCapitalization.Sentences
-                                ),
-                                shape = RoundedCornerShape(20.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = colorScheme.primary,
-                                    unfocusedBorderColor = colorScheme.outlineVariant,
-                                    focusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                    unfocusedContainerColor = colorScheme.surfaceVariant.copy(alpha = 0.25f)
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("input_afkar_public_message")
-                            )
-
-                            val canSend = !isSending && textInput.trim().isNotEmpty() && !currentUid.isNullOrBlank()
-                            Surface(
-                                shape = CircleShape,
-                                color = if (canSend) colorScheme.primary else colorScheme.surfaceVariant,
-                                modifier = Modifier
-                                    .size(50.dp)
-                                    .clip(CircleShape)
-                                    .clickable(enabled = canSend) {
-                                        val draft = textInput.trim()
-                                        if (draft.isEmpty()) return@clickable
-                                        scope.launch {
-                                            isSending = true
-                                            val res = repository.sendMessage(
-                                                senderName = currentUserName,
-                                                senderPhotoUrl = currentUserPhotoUrl,
-                                                text = draft,
-                                                replyTo = replyingTo
-                                            )
-                                            isSending = false
-                                            res.onSuccess {
-                                                textInput = ""
-                                                replyingTo = null
-                                            }.onFailure { err ->
-                                                Toast.makeText(
-                                                    context,
-                                                    err.localizedMessage ?: "تعذر إرسال الرسالة.",
-                                                    Toast.LENGTH_LONG
-                                                ).show()
-                                            }
-                                        }
-                                    }
-                                    .testTag("btn_send_afkar_public_message")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    if (isSending) {
-                                        CircularProgressIndicator(
-                                            strokeWidth = 2.dp,
-                                            color = colorScheme.onPrimary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.Send,
-                                            contentDescription = "إرسال الرسالة",
-                                            tint = if (canSend) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Character Counter Row
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp, start = 8.dp, end = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "الحد الأقصى 5000 حرف • نص فقط",
-                                style = typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                            )
-                            Text(
-                                text = "${textInput.length} / $PUBLIC_CHAT_MAX_CHARS",
-                                style = typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = if (textInput.length >= PUBLIC_CHAT_MAX_CHARS - 100) {
-                                    colorScheme.error
-                                } else {
-                                    colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                    }
-                }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }
 }
 
 @Composable
-private fun PublicChatMessageCard(
-    message: PublicChatMessage,
-    isMine: Boolean,
-    currentUid: String?,
-    onReportClick: () -> Unit,
-    onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit,
-    onReplyClick: () -> Unit,
-    onReactClick: () -> Unit,
-    onReactionChipClick: (String) -> Unit
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-
-    val cardBg = if (isMine) {
-        colorScheme.primaryContainer.copy(alpha = 0.55f)
-    } else {
-        colorScheme.surface
-    }
-    val borderColor = if (isMine) {
-        colorScheme.primary.copy(alpha = 0.35f)
-    } else {
-        colorScheme.outlineVariant.copy(alpha = 0.65f)
-    }
-
-    val timeLabel = remember(message.createdAtMillis) {
-        formatPublicChatTimestamp(message.createdAtMillis)
-    }
-    val senderInitial = remember(message.senderName) {
-        message.senderName.trim().firstOrNull()?.toString() ?: "م"
-    }
-
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = cardBg,
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = if (isMine) 0.dp else 1.dp,
+private fun Avatar(photoUrl: String?, size: Int) {
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .testTag("card_public_msg_${message.id}")
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(Color(0xFFF2E8D5)),
+        contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-            // Sender Header Row (Avatar + Name + Time)
+        if (!photoUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = photoUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                "👤",
+                fontSize = (size / 2).sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun PostCard(
+    post: FeedPost,
+    comments: List<FeedComment>,
+    commentsOpen: Boolean,
+    commentDraft: String,
+    onDraftChange: (String) -> Unit,
+    onToggleComments: () -> Unit,
+    onLike: () -> Unit,
+    onSendComment: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth().background(Color.White)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        post.authorName.ifBlank { "طالب متعلم" },
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = Color(0xFF111111)
+                    )
+                    Text(
+                        "من ${relativeTime(post.createdAt)} · 🌐",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = Color(0xFF6B6B6B)
+                    )
+                }
+                Avatar(photoUrl = null, size = 44)
+            }
+
+            if (post.text.isNotBlank()) {
+                Text(
+                    text = post.text,
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 15.sp,
+                    color = Color(0xFF111111),
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+
+            if (post.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = post.imageUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                )
+            }
+
+            if (post.pending) {
+                Text(
+                    "منشورك ده مستني مراجعة الإدارة — مش ظاهر لباقي الطلاب.",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFF8D6E63),
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Sender Avatar (Optional Photo URL via Coil or Initials Badge)
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isMine) colorScheme.primary else colorScheme.secondaryContainer
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!message.senderPhotoUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = message.senderPhotoUrl,
-                            contentDescription = "صورة ${message.senderName}",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                        )
-                    } else {
-                        Text(
-                            text = senderInitial,
-                            style = typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = if (isMine) colorScheme.onPrimary else colorScheme.onSecondaryContainer
-                        )
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = null,
+                        tint = if (post.likes > 0) Color(0xFFE53935) else Color(0xFFE0E0E0),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        post.likes.toString(),
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 13.sp,
+                        color = Color(0xFF444444)
+                    )
                 }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    when (post.comments) {
+                        0 -> ""
+                        1 -> "تعليق واحد"
+                        2 -> "تعليقين"
+                        else -> "${post.comments} تعليقات"
+                    },
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 13.sp,
+                    color = Color(0xFF444444)
+                )
+            }
+        }
 
-                Spacer(modifier = Modifier.width(10.dp))
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEDEDED)))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = message.senderName.ifBlank { "طالب متعلم" },
-                            style = typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (isMine) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = colorScheme.primary.copy(alpha = 0.14f)
-                            ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onLike() }
+                    .padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = if (post.liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = null,
+                    tint = if (post.liked) Color(0xFFE53935) else Color(0xFF555555),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "أعجبني",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 14.sp,
+                    color = Color(0xFF333333)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onToggleComments() }
+                    .padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ChatBubbleOutline,
+                    contentDescription = null,
+                    tint = Color(0xFF555555),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "تعليق",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 14.sp,
+                    color = Color(0xFF333333)
+                )
+            }
+        }
+
+        if (commentsOpen) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                comments.forEach { comment ->
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Avatar(photoUrl = null, size = 30)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(color = Color(0xFFF3F3F3), shape = RoundedCornerShape(14.dp)) {
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Text(
-                                    text = "أنت",
-                                    style = typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                    comment.authorName.ifBlank { "طالب" },
+                                    fontFamily = ReadexProFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF111111)
+                                )
+                                Text(
+                                    comment.text,
+                                    fontFamily = ReadexProFontFamily,
+                                    fontSize = 13.sp,
+                                    color = Color(0xFF222222)
                                 )
                             }
                         }
                     }
-                    Text(
-                        text = timeLabel,
-                        style = typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(9.dp))
-
-            // الرد على رسالة: شريط صغير فيه اسم صاحب الرسالة ومقتطف منها
-            if (!message.replyToId.isNullOrBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 7.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(3.dp)
-                                .height(26.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(colorScheme.primary.copy(alpha = 0.75f))
-                        )
-                        Spacer(modifier = Modifier.width(7.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "ردًا على ${message.replyToName.orEmpty().ifBlank { "مستخدم" }}",
-                                style = typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = message.replyToText.orEmpty(),
-                                style = typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Message Text Body
-            Text(
-                text = message.text,
-                style = typography.bodyMedium.copy(lineHeight = 23.sp),
-                color = colorScheme.onSurface
-            )
-
-            val summary = message.reactionSummary()
-            val mineReactions = message.myReactions(currentUid)
-            if (summary.isNotEmpty()) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    summary.take(8).forEach { (emoji, count) ->
-                        val isMineReaction = emoji in mineReactions
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (isMineReaction) colorScheme.primaryContainer else colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isMineReaction) colorScheme.primary.copy(alpha = 0.6f) else Color.Transparent
-                            ),
-                            modifier = Modifier
-                                .clickable { onReactionChipClick(emoji) }
-                                .testTag("chip_reaction_${message.id}_$emoji")
-                        ) {
-                            Text(
-                                text = "$emoji $count",
-                                style = typography.labelMedium,
-                                color = colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-            // Action Row: Always includes 'إبلاغ' button on every message, plus Author-Only Edit & Delete
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        onClick = onReactClick,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .testTag("btn_react_public_msg_${message.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FavoriteBorder,
-                            contentDescription = "تفاعل",
-                            tint = colorScheme.primary.copy(alpha = 0.9f),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "تفاعل",
-                            style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = colorScheme.primary.copy(alpha = 0.9f)
-                        )
-                    }
-
-                    TextButton(
-                        onClick = onReplyClick,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .testTag("btn_reply_public_msg_${message.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Reply,
-                            contentDescription = "رد",
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "رد",
-                            style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                // Report Button on EVERY message (minimum 48dp touch target)
-                TextButton(
-                    onClick = onReportClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .testTag("btn_report_public_msg_${message.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Flag,
-                        contentDescription = "إبلاغ عن الرسالة",
-                        tint = colorScheme.error.copy(alpha = 0.85f),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = "إبلاغ",
-                        style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = colorScheme.error.copy(alpha = 0.85f)
-                    )
-                }
-                }
-
-                if (isMine) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        TextButton(
-                            onClick = onEditClick,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .testTag("btn_edit_public_msg_${message.id}")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = "تعديل الرسالة",
-                                tint = colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "تعديل",
-                                style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = colorScheme.primary
-                            )
-                        }
-
-                        TextButton(
-                            onClick = onDeleteClick,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .testTag("btn_delete_public_msg_${message.id}")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "حذف الرسالة",
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "حذف",
-                                style = typography.labelMedium,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReportPublicMessageDialog(
-    message: PublicChatMessage,
-    isSubmitting: Boolean,
-    onDismiss: () -> Unit,
-    onConfirmReport: (String) -> Unit
-) {
-    var selectedReason by remember(message.id) { mutableStateOf(PUBLIC_CHAT_REPORT_REASONS.first()) }
-    val colorScheme = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Flag,
-                        contentDescription = null,
-                        tint = colorScheme.error
-                    )
-                    Text(
-                        text = "إبلاغ عن رسالة",
-                        style = typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "اختر سبب البلاغ ليتم مراجعته:",
-                        style = typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = message.text,
-                            style = typography.bodySmall,
-                            color = colorScheme.onSurface,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PUBLIC_CHAT_REPORT_REASONS.forEach { reason ->
-                            val isSelected = selectedReason == reason
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) {
-                                    colorScheme.errorContainer.copy(alpha = 0.55f)
-                                } else {
-                                    colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                                },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) colorScheme.error else colorScheme.outlineVariant
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(enabled = !isSubmitting) { selectedReason = reason }
-                                    .testTag("option_report_reason_$reason")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = { if (!isSubmitting) selectedReason = reason }
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = reason,
-                                        style = typography.bodyMedium.copy(
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                        ),
-                                        color = colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = !isSubmitting,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colorScheme.error,
-                        contentColor = colorScheme.onError
-                    ),
-                    onClick = { onConfirmReport(selectedReason) },
-                    modifier = Modifier.testTag("btn_submit_public_report")
-                ) {
-                    if (isSubmitting) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.dp,
-                            color = colorScheme.onError,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                    }
-                    Text("إرسال البلاغ")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    enabled = !isSubmitting,
-                    onClick = onDismiss
-                ) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun EditPublicMessageDialog(
-    initialText: String,
-    isSaving: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit
-) {
-    var draft by remember(initialText) { mutableStateOf(initialText) }
-    val colorScheme = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                Text(
-                    text = "تعديل الرسالة",
-                    style = typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = draft,
-                        onValueChange = { incoming ->
-                            draft = incoming.take(PUBLIC_CHAT_MAX_CHARS)
-                        },
-                        maxLines = 5,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("input_edit_public_message")
+                        value = commentDraft,
+                        onValueChange = onDraftChange,
+                        placeholder = { Text("اكتب تعليق...", fontFamily = ReadexProFontFamily, fontSize = 13.sp) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.weight(1f).testTag("input_afkar_comment")
                     )
-                    Text(
-                        text = "${draft.length} / $PUBLIC_CHAT_MAX_CHARS",
-                        style = typography.labelSmall,
-                        color = if (draft.length >= 900) colorScheme.error else colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.End)
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = !isSaving && draft.trim().isNotEmpty(),
-                    onClick = { onSave(draft.trim()) },
-                    modifier = Modifier.testTag("btn_save_edit_public_message")
-                ) {
-                    Text("حفظ")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = !isSaving,
-                    onClick = onDismiss
-                ) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
-}
-
-/** كل الإيموجي المتاحة للتفاعل، مقسومة على مجموعات. */
-private val REACTION_EMOJI_GROUPS: List<Pair<String, List<String>>> = listOf(
-    "وجوه" to listOf(
-        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰",
-        "😘", "😗", "😙", "😚", "😋", "😛", "😝", "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🥳", "😏", "😒",
-        "😞", "😔", "😟", "😕", "🙁", "☹️", "😣", "😖", "😫", "😩", "🥺", "😢", "😭", "😤", "😠", "😡",
-        "🤯", "😳", "🥵", "🥶", "😱", "😨", "😰", "😥", "😓", "🤗", "🤔", "🤭", "🤫", "🤥", "😶", "😐",
-        "😑", "😬", "🙄", "😯", "😦", "😧", "😮", "😲", "🥱", "😴", "🤤", "😪", "😵", "🤐", "🥴", "🤢"
-    ),
-    "إيدين وقلوب" to listOf(
-        "👍", "👎", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "👆", "👇", "☝️", "✋", "🤚", "🖐️",
-        "🖖", "👋", "🤝", "🙏", "✍️", "💪", "👏", "🙌", "👐", "🤲", "❤️", "🧡", "💛", "💚", "💙", "💜",
-        "🖤", "🤍", "🤎", "💔", "❣️", "💕", "💞", "💓", "💗", "💖", "💘", "💝", "💟", "🔥", "⭐", "🌟"
-    ),
-    "دراسة ومدرسة" to listOf(
-        "📚", "📖", "📕", "📗", "📘", "📙", "📓", "📒", "📝", "✏️", "🖊️", "🖋️", "🖍️", "📐", "📏", "🧮",
-        "🎓", "🏫", "🧑‍🏫", "👨‍🏫", "👩‍🏫", "🧪", "🔬", "🔭", "🧬", "⚗️", "🖥️", "💻", "⌨️", "🖨️", "📱", "🔔",
-        "💡", "🎯", "🏆", "🥇", "🥈", "🥉", "🎖️", "📅", "⏰", "⌛", "⏳", "✅", "❌", "⚠️", "❓", "❗"
-    )
-)
-
-@Composable
-private fun ReactionPickerDialog(
-    message: PublicChatMessage,
-    currentUid: String?,
-    isSaving: Boolean,
-    onDismiss: () -> Unit,
-    onPick: (String) -> Unit
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-    val mine = message.myReactions(currentUid)
-
-    AlertDialog(
-        onDismissRequest = { if (!isSaving) onDismiss() },
-        title = {
-            Text(
-                text = "تفاعل على الرسالة",
-                fontFamily = ReadexProFontFamily,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = message.text.take(160),
-                    style = typography.bodySmall,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                REACTION_EMOJI_GROUPS.forEach { group ->
-                    Text(
-                        text = group.first,
-                        style = typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = colorScheme.primary
-                    )
-                    group.second.chunked(8).forEach { rowEmojis ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            rowEmojis.forEach { emoji ->
-                                val selected = emoji in mine
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (selected) colorScheme.primaryContainer else Color.Transparent
-                                        )
-                                        .clickable(enabled = !isSaving) { onPick(emoji) }
-                                        .testTag("reaction_pick_$emoji"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(text = emoji, fontSize = 19.sp)
-                                }
-                            }
-                        }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = onSendComment) {
+                        Text("إرسال", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) { Text("تم") }
         }
-    )
+
+        Box(modifier = Modifier.fillMaxWidth().height(8.dp).background(Color(0xFFF2F2F2)))
+    }
 }
 
-private fun formatPublicChatTimestamp(millis: Long): String {
-    if (millis <= 0L) return "الآن"
-    val calNow = Calendar.getInstance()
-    val calMsg = Calendar.getInstance().apply { timeInMillis = millis }
-    val timeFmt = SimpleDateFormat("hh:mm a", Locale("ar"))
-    val timePart = timeFmt.format(Date(millis))
-    return if (
-        calNow.get(Calendar.YEAR) == calMsg.get(Calendar.YEAR) &&
-        calNow.get(Calendar.DAY_OF_YEAR) == calMsg.get(Calendar.DAY_OF_YEAR)
-    ) {
-        timePart
-    } else {
-        val dateFmt = SimpleDateFormat("dd MMM", Locale("ar"))
-        "${dateFmt.format(Date(millis))} • $timePart"
+private fun relativeTime(createdAtMillis: Long): String {
+    if (createdAtMillis <= 0L) return "الآن"
+    val diff = System.currentTimeMillis() - createdAtMillis
+    val minutes = diff / 60_000
+    return when {
+        minutes < 1 -> "الآن"
+        minutes < 60 -> "$minutes دقيقة"
+        minutes < 60 * 24 -> "${minutes / 60} ساعة"
+        else -> "${minutes / (60 * 24)} يوم"
     }
 }
