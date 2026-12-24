@@ -3,7 +3,7 @@ package com.example.domain.computer
 import android.content.Context
 import android.util.Log
 import com.example.domain.firebase.resolveFirestoreDatabase
-import com.example.domain.server.ServerStorageClient
+import com.example.domain.server.storageClientFor
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -45,7 +45,7 @@ class ComputerProgressRepository(private val context: Context) {
         context.applicationContext.getSharedPreferences(LOCAL_PREFS, Context.MODE_PRIVATE)
     }
 
-    private val server by lazy { ServerStorageClient(context.applicationContext) }
+    private val appContext = context.applicationContext
 
     private fun firestore(): FirebaseFirestore? = try {
         resolveFirestoreDatabase(context)
@@ -283,15 +283,19 @@ class ComputerProgressRepository(private val context: Context) {
 
     /** تقدّم الحاسوب على سيرفر اللابتوب: PUT /progress/computer (الـuid من التوكن). */
     private suspend fun pushServer(profile: ComputerProfile) {
+        val client = storageClientFor(appContext) ?: return
         try {
-            server.putJson(PROGRESS_PATH, JSONObject().put("profile", toJson(profile)), bearerOnly = true)
+            client.putJson(PROGRESS_PATH, JSONObject().put("profile", toJson(profile)), bearerOnly = true)
         } catch (t: Throwable) {
             Log.e(TAG, "Could not sync computer progress to the server", t)
         }
     }
 
     private suspend fun pullServer(): ComputerProfile? = try {
-        val obj = server.getJson(PROGRESS_PATH, bearerOnly = true).getOrNull()?.optJSONObject("profile")
+        val obj = storageClientFor(appContext)
+            ?.getJson(PROGRESS_PATH, bearerOnly = true)
+            ?.getOrNull()
+            ?.optJSONObject("profile")
         if (obj == null) {
             null
         } else {
