@@ -348,6 +348,10 @@ ALIVE=$(pgrep -f "$APP/voice-assistant.py" | head -1)
 
 sleep 4
 say "test 5: end to end through the bridge (stt -> model -> tts)"
+for i in $(seq 1 25); do
+  curl -s -o /dev/null --max-time 3 "http://127.0.0.1:8099/voice/health" && break
+  sleep 2
+done
 BR=$(curl -s --max-time 150 -X POST --data-binary @/tmp/va-say.wav -H 'Content-Type: audio/wav' \
      "http://127.0.0.1:8099/voice/ask?wake=0&k=$PAGE_TOKEN" -o /tmp/va-answer.wav \
      -w 'http=%{http_code} bytes=%{size_download} secs=%{time_total}')
