@@ -20,15 +20,20 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -801,6 +806,10 @@ class DofaatiBatchesCloudRepository(
      * الفهرس للبحث بالاسم — يعني الكود كان بيتسرب. القواعد بتسمح بحذف الحقل ده بس.
      */
     suspend fun purgeIndexJoinCodes(): Result<Int> = withContext(Dispatchers.IO) {
+        if (serverClient() != null) {
+            // فهرس البحث على السيرفر في الداتابيز المحلية، مفيش حقل code يتشال من Firestore.
+            return@withContext Result.success(0)
+        }
         val fs = firestore ?: return@withContext Result.success(0)
         try {
             requireUid()
@@ -1513,10 +1522,65 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
+    // ---------- بث تغييرات الدفعة على السيرفر (long-poll واحد لكل دفعة) ----------
+
+    private val eventFeedScopes =
+        java.util.concurrent.ConcurrentHashMap<String, CoroutineScope>()
+    private val eventFeeds = java.util.concurrent.ConcurrentHashMap<String, SharedFlow<Long>>()
+
+    /**
+     * أحداث الدفعة (`GET /batch/<id>/events/poll`): أول قيمة 0 عشان اللي بيسمع يقرا أول قراءة،
+     * وبعدها id الحدث مع كل تغيير. long-poll واحد لكل دفعة بيخدم كل الشاشات السامعة —
+     * مش اتصال لكل شاشة، عشان منستهلكش كل سلوتس الانتظار على السيرفر.
+     */
+    @Synchronized
+    private fun batchEventFeed(server: ServerBatchClient, batchId: String): SharedFlow<Long> {
+        eventFeeds[batchId]?.let { return it }
+        val scope = eventFeedScopes.getOrPut(batchId) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        }
+        val feed = flow {
+            emit(0L)
+            var since = 0L
+            while (true) {
+                val events = server.pollEvents(batchId, since).getOrNull()
+                if (events == null) {
+                    // مفيش اتصال (أو 403): نستنى شوية ونجرب تاني بدل ما نلف في حلقة فاضية.
+                    delay(3_000)
+                    continue
+                }
+                if (events.lastId > since) {
+                    since = events.lastId
+                    emit(since)
+                }
+            }
+        }.shareIn(scope, replay = 1, started = SharingStarted.WhileSubscribed(5_000))
+        eventFeeds[batchId] = feed
+        return feed
+    }
+
     /** الدفعات اللي أنا عضو فيها: عضوية المستخدم نفسه في كل دفعة. */
-    fun observeMyMembership(batchId: String): Flow<Boolean> {
-        val uid = currentUid ?: return kotlinx.coroutines.flow.flowOf(false)
-        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(false)
+    fun observeMyMembership(batchId: String): Flow<Boolean> = flow {
+        val server = serverClient()
+        if (server == null) {
+            emitAll(firestoreMyMembership(batchId))
+            return@flow
+        }
+        batchEventFeed(server, batchId).collect {
+            val res = server.getPermissions(batchId)
+            val failure = res.exceptionOrNull()
+            if (failure != null) {
+                // 403 معناها مش عضو (أو محظور) — دي إجابة، مش مشكلة نت.
+                if (failure.isBatchForbidden()) emit(false)
+                return@collect
+            }
+            emit(res.getOrNull()?.isMember == true)
+        }
+    }
+
+    private fun firestoreMyMembership(batchId: String): Flow<Boolean> {
+        val uid = currentUid ?: return flowOf(false)
+        val db = firestore ?: return flowOf(false)
         return db.collection("cohorts").document(batchId)
             .collection("members").document(uid)
             .snapshots()
@@ -1525,8 +1589,32 @@ class DofaatiBatchesCloudRepository(
     }
 
     /** كل أعضاء الدفعة (الاسم والدور) — للمشرف عشان يرقّي مشرفين تانيين. */
-    fun observeMembers(batchId: String): Flow<List<CloudMember>> {
-        val db = firestore ?: return kotlinx.coroutines.flow.flowOf(emptyList())
+    fun observeMembers(batchId: String): Flow<List<CloudMember>> = flow {
+        val server = serverClient()
+        if (server == null) {
+            emitAll(firestoreMembers(batchId))
+            return@flow
+        }
+        batchEventFeed(server, batchId).collect {
+            val res = server.getMembers(batchId)
+            val failure = res.exceptionOrNull()
+            if (failure != null) {
+                // 403: مش عضو/مش مشرف — الشاشة تقفل زي مسار الطلبات.
+                if (failure.isBatchForbidden()) throw failure
+                return@collect
+            }
+            emit(res.getOrNull()?.members.orEmpty().map { it.toCloudMember() })
+        }
+    }
+
+    private fun ServerBatchMember.toCloudMember(): CloudMember = CloudMember(
+        uid = userId.ifBlank { uid },
+        displayName = displayName.ifBlank { "عضو" },
+        role = role.ifBlank { "STUDENT" }
+    )
+
+    private fun firestoreMembers(batchId: String): Flow<List<CloudMember>> {
+        val db = firestore ?: return flowOf(emptyList())
         return db.collection("cohorts").document(batchId)
             .collection("members")
             .snapshots()
@@ -1616,9 +1704,39 @@ class DofaatiBatchesCloudRepository(
         }
 
     /** صورة الدفعة لحظيًا: أول ما تتغير على السيرفر بتظهر على كل الأجهزة. */
-    fun observeBatchImage(batchId: String): Flow<String> {
-        val db = firestore ?: return kotlinx.coroutines.flow.flowOf("")
-        if (batchId.isBlank()) return kotlinx.coroutines.flow.flowOf("")
+    fun observeBatchImage(batchId: String): Flow<String> = flow {
+        if (batchId.isBlank()) {
+            emit("")
+            return@flow
+        }
+        val server = serverClient()
+        if (server == null) {
+            emitAll(firestoreBatchImage(batchId))
+            return@flow
+        }
+        // الصورة على السيرفر ملف (imageUrl)، والشاشة بتفك base64 — فبننزّلها ونرمّزها هنا.
+        var lastUrl: String? = null
+        var lastImage = ""
+        batchEventFeed(server, batchId).collect {
+            val url = server.getBatch(batchId).getOrNull()?.cohort?.imageUrl
+            if (url == null) {
+                lastUrl = null
+                if (lastImage.isNotEmpty()) {
+                    lastImage = ""
+                    emit("")
+                }
+                return@collect
+            }
+            if (url == lastUrl) return@collect
+            val bytes = runCatching { server.downloadImage(url) }.getOrNull() ?: return@collect
+            lastUrl = url
+            lastImage = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+            emit(lastImage)
+        }
+    }
+
+    private fun firestoreBatchImage(batchId: String): Flow<String> {
+        val db = firestore ?: return flowOf("")
         return db.collection("cohorts").document(batchId)
             .snapshots()
             .map { snap -> snap.getString("imageBase64").orEmpty() }
