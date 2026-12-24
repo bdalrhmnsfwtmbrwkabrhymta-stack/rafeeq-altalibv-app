@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup-phone v3: find the downloaded gguf on the phone, start llama-server, measure speed
+# setup-phone v4: locate the downloaded model anywhere readable, then start llama-server and measure
 set -u
 KEY=$HOME/.ssh/id_ed25519
 PHONE_USER=u0_a425
@@ -12,26 +12,24 @@ for try in 1 2 3 4 5; do
   if $SSH "$PHONE_USER@$PHONE_IP" true >/dev/null 2>&1; then LOGIN=1; break; fi
   say "login attempt $try failed, retry in 4s"; sleep 4
 done
-[ "$LOGIN" = 1 ] || { say "PHONE_FAIL no ssh login to $PHONE_IP:$PHONE_PORT"; exit 0; }
-say "login ok $PHONE_USER@$PHONE_IP"
+[ "$LOGIN" = 1 ] || { say "PHONE_FAIL no ssh login"; exit 0; }
+say "login ok"
 
-say "-- mem --"
-$SSH "$PHONE_USER@$PHONE_IP" 'free -m | head -2; nproc'
+say "-- storage access --"
+$SSH "$PHONE_USER@$PHONE_IP" 'ls -ld ~/storage 2>&1; ls ~/storage 2>&1 | tr "\n" " "; echo; ls /sdcard >/dev/null 2>&1 && echo sdcard_readable || echo sdcard_DENIED; ls /storage/emulated/0/Download >/dev/null 2>&1 && echo download_readable || echo download_DENIED'
 
-say "-- gguf files found --"
-$SSH "$PHONE_USER@$PHONE_IP" 'for d in "$HOME" /sdcard/Download /storage/emulated/0/Download /sdcard/Android/data; do find "$d" -maxdepth 4 -name "*.gguf" -type f -printf "%s %p\n" 2>/dev/null; done | sort -rn | head -5'
-say "-- llama version --"
-$SSH "$PHONE_USER@$PHONE_IP" 'llama-server --version 2>&1 | head -3'
+say "-- files over 1G anywhere readable --"
+$SSH "$PHONE_USER@$PHONE_IP" 'for d in "$HOME" /sdcard /storage/emulated/0; do find "$d" -xdev -type f -size +900M -printf "%s %p\n" 2>/dev/null; done | sort -rn | head -8'
 
-F=$($SSH "$PHONE_USER@$PHONE_IP" 'for d in "$HOME" /sdcard/Download /storage/emulated/0/Download /sdcard/Android/data; do find "$d" -maxdepth 4 -name "*.gguf" -type f 2>/dev/null; done | head -1')
+say "-- home listing --"
+$SSH "$PHONE_USER@$PHONE_IP" 'ls -la ~ 2>/dev/null | head -20; echo "-- cache --"; du -sh ~/.cache/* 2>/dev/null | tail -6'
+
+F=$($SSH "$PHONE_USER@$PHONE_IP" 'for d in "$HOME" /sdcard /storage/emulated/0; do find "$d" -xdev -type f -name "*.gguf" -printf "%s %p\n" 2>/dev/null; done | sort -rn | head -1 | cut -d" " -f2-')
 say "model file: [$F]"
-if [ -z "$F" ]; then say "PHONE_FAIL no gguf on the phone (nothing to load)"; exit 0; fi
-say "-- model size --"
+if [ -z "$F" ]; then say "PHONE_NOGGUF"; exit 0; fi
 $SSH "$PHONE_USER@$PHONE_IP" "ls -l '$F'"
-
 say "-- stopping any old llama-server --"
 $SSH "$PHONE_USER@$PHONE_IP" 'pkill -f llama-server 2>/dev/null; sleep 2; pgrep -f llama-server >/dev/null && echo STILL_RUNNING || echo stopped'
-
 say "-- starting llama-server --"
 $SSH "$PHONE_USER@$PHONE_IP" "cd ~ && nohup llama-server -m '$F' -c 4096 -t 6 --port 9931 --host 127.0.0.1 > ~/srv.log 2>&1 & echo started"
 for i in 1 2 3 4 5 6; do
@@ -40,9 +38,9 @@ for i in 1 2 3 4 5 6; do
   case "$READY" in *'"id"'*) say "serving after ~$((i*10))s"; break ;; esac
 done
 say "-- srv.log tail --"
-$SSH "$PHONE_USER@$PHONE_IP" 'tail -12 ~/srv.log 2>/dev/null'
+$SSH "$PHONE_USER@$PHONE_IP" 'tail -14 ~/srv.log 2>/dev/null'
 say "-- speed test --"
-ANS=$($SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 180 http://127.0.0.1:9931/v1/chat/completions -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"ازيك، اقولي حاجة قصيرة\"}],\"max_tokens\":50}"' 2>/dev/null)
+ANS=$($SSH "$PHONE_USER@$PHONE_IP" 'curl -s -m 200 http://127.0.0.1:9931/v1/chat/completions -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"ازيك، اقولي حاجة قصيرة\"}],\"max_tokens\":50}"' 2>/dev/null)
 echo "$ANS" | python3 -c '
 import json, sys
 raw = sys.stdin.read()
