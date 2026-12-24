@@ -5,10 +5,13 @@ name: Mahami section build
 on:
   push:
     branches: [feature/mahami, feature/mahami-final, antigravity-dofaati-fix]
-    # مفيش paths filter: أي دفعة على الفرع بتبني. قبل كده الـCI كان بيشتغل بس لما
-    # ملف الـworkflow نفسه يتغيّر، فأي إصلاح في الكود كان بيعدي من غير بيلد ولا APK.
+    # أي دفعة على كود التطبيق بتبني. قبل كده الـCI كان بيشتغل بس لما ملف الـworkflow
+    # نفسه يتغيّر، فأي إصلاح في الكود كان بيعدي من غير بيلد ولا APK.
     paths-ignore:
       - '**/*.md'
+      # كوميتات السيرفر على اللابتوب مالهاش علاقة ببناء التطبيق — مش بتشغّل APK.
+      - 'storage/**'
+      - 'tools/**'
   workflow_dispatch:
     inputs:
       batchBackend:
