@@ -539,7 +539,6 @@ fun DofaatiHubScreen(
     }
 }
 
-@Composable
 /**
  * شكل الهيدر: حواف عليا مستقيمة (الشاشة full-bleed) وقاع **موجة** زي الموك أب.
  * مرسوم بـPath، مش صورة.
@@ -707,7 +706,6 @@ private fun DofaatiHubTopHeader(
         }
     }
 }
-@Composable
 @Composable
 private fun EmptyBatchWelcomeCard(
     onCreateBatch: () -> Unit,
@@ -948,7 +946,6 @@ internal fun AddSubjectDialog(
 }
 
 @Composable
-@Composable
 private fun QuickBatchActionsRow(
     onCreateBatch: () -> Unit,
     onEnterCode: () -> Unit
@@ -1061,7 +1058,6 @@ private fun QuickBatchActionsRow(
         }
     }
 }
-@Composable
 @Composable
 fun BatchDashboardCard(
     batch: DofaatiBatch,
@@ -1745,10 +1741,6 @@ private fun JoinByCodeDialog(
  * فيروح للدفعة على طول بدل ما يكتب 8 أرقام. المحتوى رابط بيفتح على الانضمام
  * بالكود نفسه، فحتى لو اتقرا بأي ماسح بيبان الكود واضح.
  */
-@Composable
-
-@Composable
-
 @Composable
 internal fun PendingJoinRequestsNoticeCard(
     requests: List<com.hawas.study.dofaati.data.CloudJoinRequest>,
