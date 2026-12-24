@@ -3,10 +3,12 @@ package com.example.domain.computer
 import android.content.Context
 import android.util.Log
 import com.example.domain.firebase.resolveFirestoreDatabase
+import com.example.domain.server.ServerStorageClient
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.hawas.study.dofaati.data.BatchBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -42,6 +44,8 @@ class ComputerProgressRepository(private val context: Context) {
     private val localPrefs by lazy {
         context.applicationContext.getSharedPreferences(LOCAL_PREFS, Context.MODE_PRIVATE)
     }
+
+    private val server by lazy { ServerStorageClient(context.applicationContext) }
 
     private fun firestore(): FirebaseFirestore? = try {
         resolveFirestoreDatabase(context)
@@ -89,20 +93,21 @@ class ComputerProgressRepository(private val context: Context) {
         }
     }
 
+    private fun toJson(profile: ComputerProfile): JSONObject = JSONObject().apply {
+        put("levelCode", profile.levelCode)
+        put("placementPercentage", profile.placementPercentage)
+        put("totalCorrect", profile.totalCorrect)
+        put("totalQuestions", profile.totalQuestions)
+        put("testTimestamp", profile.testTimestamp)
+        put("lessonsCompleted", profile.lessonsCompleted)
+        put("exercisesDone", profile.exercisesDone)
+        put("correctAnswers", profile.correctAnswers)
+        put("mistakes", profile.mistakes)
+        put("completedLessonIds", JSONArray(profile.completedLessonIds))
+    }
+
     private fun writeLocal(profile: ComputerProfile) {
-        val obj = JSONObject().apply {
-            put("levelCode", profile.levelCode)
-            put("placementPercentage", profile.placementPercentage)
-            put("totalCorrect", profile.totalCorrect)
-            put("totalQuestions", profile.totalQuestions)
-            put("testTimestamp", profile.testTimestamp)
-            put("lessonsCompleted", profile.lessonsCompleted)
-            put("exercisesDone", profile.exercisesDone)
-            put("correctAnswers", profile.correctAnswers)
-            put("mistakes", profile.mistakes)
-            put("completedLessonIds", JSONArray(profile.completedLessonIds))
-        }
-        localPrefs.edit().putString(LOCAL_KEY, obj.toString()).apply()
+        localPrefs.edit().putString(LOCAL_KEY, toJson(profile).toString()).apply()
     }
 
     private fun merge(local: ComputerProfile?, remote: ComputerProfile?): ComputerProfile? {
@@ -131,38 +136,41 @@ class ComputerProgressRepository(private val context: Context) {
      */
     suspend fun savePlacementResult(result: ComputerPlacementResult): Boolean = withContext(Dispatchers.IO) {
         val base = readLocal()
-        writeLocal(
-            (base ?: ComputerProfile(
-                levelCode = 0,
-                placementPercentage = 0,
-                totalCorrect = 0,
-                totalQuestions = 0,
-                testTimestamp = 0L
-            )).copy(
-                levelCode = result.determinedLevel,
-                placementPercentage = result.percentage,
-                totalCorrect = result.totalCorrect,
-                totalQuestions = result.totalQuestions,
-                testTimestamp = result.timestamp
-            )
+        val profile = (base ?: ComputerProfile(
+            levelCode = 0,
+            placementPercentage = 0,
+            totalCorrect = 0,
+            totalQuestions = 0,
+            testTimestamp = 0L
+        )).copy(
+            levelCode = result.determinedLevel,
+            placementPercentage = result.percentage,
+            totalCorrect = result.totalCorrect,
+            totalQuestions = result.totalQuestions,
+            testTimestamp = result.timestamp
         )
+        writeLocal(profile)
 
-        val doc = profileDoc()
-        if (doc != null) {
-            try {
-                doc.set(
-                    mapOf(
-                        "levelCode" to result.determinedLevel,
-                        "placementPercentage" to result.percentage,
-                        "totalCorrect" to result.totalCorrect,
-                        "totalQuestions" to result.totalQuestions,
-                        "testTimestamp" to result.timestamp,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    ),
-                    SetOptions.merge()
-                ).await()
-            } catch (t: Throwable) {
-                Log.e(TAG, "Could not sync computer placement result", t)
+        if (BatchBackend.isServer) {
+            pushServer(profile)
+        } else {
+            val doc = profileDoc()
+            if (doc != null) {
+                try {
+                    doc.set(
+                        mapOf(
+                            "levelCode" to result.determinedLevel,
+                            "placementPercentage" to result.percentage,
+                            "totalCorrect" to result.totalCorrect,
+                            "totalQuestions" to result.totalQuestions,
+                            "testTimestamp" to result.timestamp,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        ),
+                        SetOptions.merge()
+                    ).await()
+                } catch (t: Throwable) {
+                    Log.e(TAG, "Could not sync computer placement result", t)
+                }
             }
         }
         true
@@ -194,15 +202,19 @@ class ComputerProgressRepository(private val context: Context) {
         } else {
             base.completedLessonIds
         }
-        writeLocal(
-            base.copy(
-                lessonsCompleted = base.lessonsCompleted + lessons,
-                exercisesDone = base.exercisesDone + exercises,
-                correctAnswers = base.correctAnswers + correct,
-                mistakes = base.mistakes + mistakes,
-                completedLessonIds = ids
-            )
+        val updated = base.copy(
+            lessonsCompleted = base.lessonsCompleted + lessons,
+            exercisesDone = base.exercisesDone + exercises,
+            correctAnswers = base.correctAnswers + correct,
+            mistakes = base.mistakes + mistakes,
+            completedLessonIds = ids
         )
+        writeLocal(updated)
+
+        if (BatchBackend.isServer) {
+            pushServer(updated)
+            return@withContext true
+        }
 
         val doc = profileDoc()
         if (doc != null) {
@@ -227,6 +239,14 @@ class ComputerProgressRepository(private val context: Context) {
      */
     suspend fun loadProfile(): ComputerProfile? = withContext(Dispatchers.IO) {
         val local = readLocal()
+        if (BatchBackend.isServer) {
+            val remote = pullServer()
+            val merged = merge(local, remote)
+            if (merged != null && merged != local) writeLocal(merged)
+            // لو الدمج ضم حاجة من الجهاز، نرفعها للسيرفر مرة واحدة
+            if (merged != null && merged != remote) pushServer(merged)
+            return@withContext merged
+        }
         val doc = profileDoc() ?: return@withContext local
         val remote = try {
             val snapshot = doc.get().await()
@@ -259,9 +279,47 @@ class ComputerProgressRepository(private val context: Context) {
         merged
     }
 
+    // ---------------------------------------------------------------- server store
+
+    /** تقدّم الحاسوب على سيرفر اللابتوب: PUT /progress/computer (الـuid من التوكن). */
+    private suspend fun pushServer(profile: ComputerProfile) {
+        try {
+            server.putJson(PROGRESS_PATH, JSONObject().put("profile", toJson(profile)), bearerOnly = true)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Could not sync computer progress to the server", t)
+        }
+    }
+
+    private suspend fun pullServer(): ComputerProfile? = try {
+        val obj = server.getJson(PROGRESS_PATH, bearerOnly = true).getOrNull()?.optJSONObject("profile")
+        if (obj == null) {
+            null
+        } else {
+            val ids = obj.optJSONArray("completedLessonIds")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
+            } ?: emptyList()
+            ComputerProfile(
+                levelCode = obj.optInt("levelCode", 0),
+                placementPercentage = obj.optInt("placementPercentage", 0),
+                totalCorrect = obj.optInt("totalCorrect", 0),
+                totalQuestions = obj.optInt("totalQuestions", 0),
+                testTimestamp = obj.optLong("testTimestamp", 0L),
+                lessonsCompleted = obj.optInt("lessonsCompleted", 0),
+                exercisesDone = obj.optInt("exercisesDone", 0),
+                correctAnswers = obj.optInt("correctAnswers", 0),
+                mistakes = obj.optInt("mistakes", 0),
+                completedLessonIds = ids
+            )
+        }
+    } catch (t: Throwable) {
+        Log.e(TAG, "Could not read computer progress from the server", t)
+        null
+    }
+
     private companion object {
         const val TAG = "ComputerProgress"
         const val LOCAL_PREFS = "computer_progress_local"
         const val LOCAL_KEY = "profile_json"
+        const val PROGRESS_PATH = "/progress/computer"
     }
 }
