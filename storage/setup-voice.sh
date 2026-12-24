@@ -180,6 +180,13 @@ else
     GEMINI_SRC=$HIT
   fi
 fi
+[ -n "$GEMINI_KEY" ] || GEMINI_KEY=$(python3 -c "
+import json
+try:
+    print(json.load(open('$V/config.json')).get('gemini_key') or '')
+except Exception:
+    print('')")
+[ -n "$GEMINI_KEY" ] && [ -z "$GEMINI_SRC" ] && GEMINI_SRC="voice/config.json (already set)"
 if [ -n "$GEMINI_KEY" ]; then
   say "gemini key: found in $GEMINI_SRC (len ${#GEMINI_KEY})"
   GEMINI_LIVE=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' \
@@ -216,7 +223,13 @@ curl -fsSL --retry 3 --connect-timeout 20 -o /tmp/va-assistant.py "$ASSISTANT_UR
 python3 -c 'import ast,sys;ast.parse(open(sys.argv[1]).read())' /tmp/va-assistant.py || fail "assistant syntax"
 install -m 755 /tmp/va-assistant.py "$APP/voice-assistant.py" || fail "assistant install"
 
-PAGE_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(8))")
+PAGE_TOKEN=$(python3 -c "
+import json
+try:
+    print(json.load(open('$V/config.json')).get('page_token') or '')
+except Exception:
+    print('')")
+[ -n "$PAGE_TOKEN" ] || PAGE_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(8))")
 say "page token: ${PAGE_TOKEN:0:4}..."
 python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" "$PAGE_TOKEN" "$GEMINI_KEY" <<'PY' || fail "config write"
 import json, os, sys
