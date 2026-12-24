@@ -208,10 +208,23 @@ def ask_model(problem, tail):
 # ---------------- allowed actions (fixed whitelist, nothing from outside) ----------------
 
 def action_restart_storage():
-    done = subprocess.run(["systemctl", "restart", "mutaalim-storage"],
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
-    return done.returncode == 0, "exit %s %s" % (done.returncode,
-                                                 done.stdout.decode("utf-8", "replace").strip()[:120])
+    """Restart the storage unit. Cron runs as et, so try sudo -n first and fall
+    back to a plain systemctl (works when a polkit rule allows it)."""
+    commands = [["sudo", "-n", "systemctl", "restart", "mutaalim-storage"],
+                ["systemctl", "restart", "mutaalim-storage"]]
+    last = "no attempt"
+    for command in commands:
+        try:
+            done = subprocess.run(command, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=120)
+        except Exception as error:  # noqa: BLE001
+            last = "exception via %s: %s" % (command[0], str(error)[:120])
+            continue
+        text = done.stdout.decode("utf-8", "replace").strip()[:140]
+        if done.returncode == 0:
+            return True, "exit 0 via %s %s" % (command[0], text)
+        last = "exit %s via %s %s" % (done.returncode, command[0], text)
+    return False, last
 
 
 def action_start_llm():
