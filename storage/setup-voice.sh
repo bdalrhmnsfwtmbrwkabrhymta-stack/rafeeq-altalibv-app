@@ -192,7 +192,9 @@ else
 fi
 
 # ---------------------------------------------------------------- 3c) https for the phone page
-LAN_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+LAN_IP=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)' | head -1)
+[ -n "${LAN_IP:-}" ] || LAN_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+say "all ips: $(hostname -I 2>/dev/null)"
 say "lan ip: ${LAN_IP:-unknown}"
 if command -v openssl >/dev/null 2>&1; then
   if [ ! -s "$V/cert.pem" ] || [ ! -s "$V/key.pem" ]; then
@@ -217,7 +219,7 @@ install -m 755 /tmp/va-assistant.py "$APP/voice-assistant.py" || fail "assistant
 PAGE_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(8))")
 say "page token: ${PAGE_TOKEN:0:4}..."
 python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" "$PAGE_TOKEN" "$GEMINI_KEY" <<'PY' || fail "config write"
-import json, sys
+import json, os, sys
 path, rec, play, wbin, wmodel, tbin, tlib, tdir, gain, speech, cores, token, gkey = sys.argv[1:14]
 cfg = {
     "rec_device": rec,
