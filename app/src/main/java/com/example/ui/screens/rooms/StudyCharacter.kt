@@ -48,6 +48,13 @@ data class StudyCharacter(
     val glasses: Int = 0,            // 0 مدورة | 1 نظارة | 2 من غير
     val hoodieColor: Int = 0         // 0..7
 ) {
+    /**
+     * مفتاح الشخصية في الـassets: `qaada_<key>_<pose>.png`.
+     * دلوقتي: الولد الأزرق = "a" والبنت = "b". لو المستخدم بعت شخصيات تانية،
+     * بيتضاف سطر هنا وبس (وباقي الشاشة مابتتغيرش).
+     */
+    val assetKey: String get() = if (gender == "GIRL") "b" else "a"
+
     fun toJson(): String = JSONObject()
         .put("gender", gender)
         .put("skin", skin)
