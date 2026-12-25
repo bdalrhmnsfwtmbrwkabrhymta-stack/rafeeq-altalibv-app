@@ -303,6 +303,12 @@ def test_rooms():
     room = qb.wait_for("ارفع إيدك", "عندي سؤال", timeout=30)
     qb.shot("28_room_screen")
     record("rooms_room_screen", "شاشة القعدة فتحت بشريط الأدوات", bool(room), texts()[:240])
+    # بانل «أدوات القعدة»: لازم يفتح من زرار «المزيد» ويتصوّر مفتوح
+    qb.tap_when("المزيد", timeout=15, wait=2.5, exact=True, optional=True)
+    qb.shot("28b_room_tools_panel")
+    record("rooms_tools_panel", "بانل «أدوات القعدة» فتح",
+           contains_any(texts(), "أدوات القعدة"), texts()[:260])
+    qb.tap_when("✕", timeout=10, wait=1.5, exact=True, optional=True)
 
 
 def test_rooms_join(server, token, stamp):
@@ -359,6 +365,10 @@ def test_rooms_join(server, token, stamp):
     joined = qb.wait_for("ارفع إيدك", "عندي سؤال", timeout=30)
     record("rooms_join_entered", "دخل القعدة بالكود وشاشة القعدة فتحت", bool(joined), texts()[:260])
     qb.shot("32_room_screen_arabic")
+    qb.tap_when("المزيد", timeout=15, wait=2.5, exact=True, optional=True)
+    qb.shot("32b_room_tools_panel_arabic")
+    record("rooms_tools_panel_join", "بانل الأدوات فتح في القعدة العربية",
+           contains_any(texts(), "أدوات القعدة"), texts()[:260])
 
 
 def main():
