@@ -33,6 +33,20 @@ import kotlin.random.Random
 /** اسم الصورة اللي المستخدم هيبعتها — تتحط في `app/src/main/assets/`. */
 private const val BACKDROP_ASSET = "qaada_rooftop.png"
 
+/** صورة الشخصية الكرتون اللي المستخدم هيبعتها (PNG بخلفية شفافة). */
+private const val CHARACTER_ASSET = "qaada_character.png"
+
+/** بترجّع صورة الشخصية لو موجودة في الـassets، وإلا null (فنرجع للرسم بالكود). */
+@Composable
+fun rememberRoomCharacterBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = LocalContext.current
+    return remember {
+        runCatching {
+            context.assets.open(CHARACTER_ASSET).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }.getOrNull()
+    }
+}
+
 /** هل الصورة الأصلية موجودة في الـassets؟ الشاشة بتستخدم ده لتحديد مكان الشخصية. */
 @Composable
 fun rememberRooftopHasImage(): Boolean {
