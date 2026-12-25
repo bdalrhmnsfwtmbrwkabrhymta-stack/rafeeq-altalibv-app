@@ -46,20 +46,42 @@ def ensure_app():
     raise SystemExit("التطبيق مش في المقدمة — وقفت بدل ما أصوّر شاشة تانية")
 
 
-def login_robust(email, pw):
-    """تسجيل دخول مضمون.
+def on_login_screen():
+    nodes = qb.dump_ui()
+    return qb.find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد", "كلمة المرور") is not None
 
-    qb.login بيسيب الكيبورد مفتوح (ESC مش بيقفله على الشاشة دي)، فزرار
-    «تسجيل الدخول» بيبقى تحت الكيبورد والضغطة بتروح للكيبورد — وده اللي خلّى
-    أول لقطة تطلع شاشة الدخول بدل الرئيسية.
-    """
+
+def login_robust(email, pw):
+    """تسجيل دخول مضمون، ولو فشل بيسيب دليل (صورة + UI dump) بدل ما يعدّي بصمت."""
     qb.login(email, pw)
-    if qb.wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=8):
-        return True
-    qb.hide_keyboard()
-    qb.tap_text("تسجيل الدخول", wait=4)
-    qb.complete_profile_if_asked()
-    return qb.wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=45)
+    for _ in range(3):
+        if not on_login_screen():
+            return True
+        qb.hide_keyboard()
+        time.sleep(1.0)
+        nodes = qb.dump_ui()
+        button = None
+        for n in nodes:
+            if "Button" in n.get("cls", "") and qb.find([n], "تسجيل الدخول", "دخول"):
+                button = n
+                break
+        if button is not None:
+            qb.sh("adb shell input tap %d %d" % (button["cx"], button["cy"]))
+        else:
+            qb.tap_text("تسجيل الدخول", "دخول", wait=3)
+        time.sleep(4.5)
+        qb.complete_profile_if_asked()
+
+    if on_login_screen():
+        try:
+            qb.sh("adb exec-out screencap -p > %s/debug_login.png" % OUT)
+            rc, xml, _ = qb.sh("adb shell uiautomator dump /sdcard/dbg.xml >/dev/null 2>&1; adb shell cat /sdcard/dbg.xml")
+            with open(os.path.join(OUT, "debug_login.xml"), "w", encoding="utf-8") as f:
+                f.write(xml or "")
+        except Exception:
+            pass
+        return False
+    return True
 
 
 def settle(sec=1.6):
