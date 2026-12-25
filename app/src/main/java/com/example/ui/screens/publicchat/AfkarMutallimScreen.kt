@@ -22,12 +22,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -55,6 +60,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.domain.moderation.BlocksRepository
+import com.example.ui.components.ReportDialog
 import com.example.domain.publicchat.FeedComment
 import com.example.domain.publicchat.FeedPost
 import com.example.domain.publicchat.FeedRepository
@@ -96,6 +103,9 @@ fun AfkarMutallimScreen(
     var showComposer by remember { mutableStateOf(false) }
     var openCommentsFor by remember { mutableStateOf<Long?>(null) }
     var comments by remember { mutableStateOf<Map<Long, List<FeedComment>>>(emptyMap()) }
+    var reportPost by remember { mutableStateOf<FeedPost?>(null) }
+    var blockPost by remember { mutableStateOf<FeedPost?>(null) }
+    val myUid = remember { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty() }
     var commentDraft by remember { mutableStateOf("") }
 
     fun reload() {
@@ -296,6 +306,8 @@ fun AfkarMutallimScreen(
             items(posts, key = { it.id }) { post ->
                 PostCard(
                     post = post,
+                    onReport = { reportPost = post },
+                    onBlock = { blockPost = post },
                     comments = comments[post.id].orEmpty(),
                     commentsOpen = openCommentsFor == post.id,
                     commentDraft = commentDraft,
@@ -359,6 +371,41 @@ fun AfkarMutallimScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
+
+        reportPost?.let { target ->
+            ReportDialog(
+                chatId = "afkar",
+                chatName = "أفكار متعلم",
+                messageCollection = "publicChat",
+                messageId = target.id.toString(),
+                messageText = target.text.ifBlank { "منشور" }.take(1000),
+                reportedUid = target.uid,
+                reportedName = target.authorName,
+                reporterUid = myUid,
+                reporterName = currentName,
+                onDismiss = { reportPost = null }
+            )
+        }
+
+        blockPost?.let { target ->
+            AlertDialog(
+                onDismissRequest = { blockPost = null },
+                title = { Text("حظر ${target.authorName.ifBlank { "المستخدم" }}") },
+                text = { Text("مش هتشوف منشوراته ولا تعليقاته تاني، ومش هيقدر يبعتلك رسالة.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val t = target
+                        blockPost = null
+                        scope.launch {
+                            BlocksRepository.block(myUid, t.uid, t.authorName).onSuccess {
+                                posts = posts.filterNot { it.uid == t.uid }
+                            }
+                        }
+                    }) { Text("احظر") }
+                },
+                dismissButton = { TextButton(onClick = { blockPost = null }) { Text("إلغاء") } }
+            )
+        }
     }
 }
 
@@ -394,6 +441,8 @@ private fun Avatar(photoUrl: String?, size: Int, name: String = "") {
 @Composable
 private fun PostCard(
     post: FeedPost,
+    onReport: () -> Unit,
+    onBlock: () -> Unit,
     comments: List<FeedComment>,
     commentsOpen: Boolean,
     commentDraft: String,
@@ -426,6 +475,30 @@ private fun PostCard(
                             contentDescription = null,
                             tint = Color(0xFF6B6B6B),
                             modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+                var menuOpen by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier = Modifier.testTag("btn_post_menu_${post.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "خيارات المنشور",
+                            tint = Color(0xFF6B6B6B),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text("إبلاغ عن المنشور", fontFamily = ReadexProFontFamily) },
+                            onClick = { menuOpen = false; onReport() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("حظر صاحب المنشور", fontFamily = ReadexProFontFamily) },
+                            onClick = { menuOpen = false; onBlock() }
                         )
                     }
                 }
