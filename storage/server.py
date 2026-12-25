@@ -8277,7 +8277,7 @@ class Handler(BaseHTTPRequestHandler):
             (room["id"], since_id)).fetchall()
         return {
             "code": room["code"], "status": room["status"], "title": room["title"],
-            "subject": room["subject"], "seats": room["seats"],
+            "subject": room["subject"], "seats": int(room["seats"] or 0),
             "owner_uid": room["owner_uid"], "is_owner": room["owner_uid"] == uid,
             "focus_minutes": room["focus_minutes"],
             "focus_started_at": room["focus_started_at"],
