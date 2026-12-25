@@ -83,7 +83,9 @@ fun CreateRoomWizardScreen(
                 repository.createRoom(
                     title = roomName,
                     name = userName,
-                    character = character.toJson()
+                    character = character.toJson(),
+                    subject = subject,
+                    seats = seats
                 ).onSuccess { room ->
                     createdRoom = room
                     step = 3
