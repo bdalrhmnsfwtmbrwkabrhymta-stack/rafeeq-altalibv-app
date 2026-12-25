@@ -1175,6 +1175,7 @@ SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "voice": "setup-voice.sh",
                  "voice-tune": "setup-voice-tune.sh",
                  "voice-off": "setup-voice-off.sh",
+                 "llama": "setup-llama.sh",
                  "maint": "setup-maint.sh",
                  "phone": "setup-phone.sh"}
 _SETUP_LOCK = threading.Lock()
@@ -4460,6 +4461,107 @@ def media_etag(path):
         _MEDIA_ETAG.clear()
     _MEDIA_ETAG[path] = (key, value)
     return value
+
+
+# ---------------- read-only system probes for /admin/sysinfo ----------------
+# Every command below is a fixed string chosen here in the code. Nothing from a request
+# ever reaches a shell, there are no arguments, and each call has a short timeout.
+PROBE_TIMEOUT = 6
+
+
+def probe_run(args, timeout=PROBE_TIMEOUT):
+    """Run a fixed argv (no shell) and return {ok, code, text}. Never raises."""
+    try:
+        done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "code": None, "text": "timeout"}
+    except (OSError, ValueError) as error:
+        return {"ok": False, "code": None, "text": str(error)[:200]}
+    text = done.stdout.decode("utf-8", "replace").strip()
+    return {"ok": done.returncode == 0, "code": done.returncode, "text": text[:2000]}
+
+
+def probe_units():
+    """systemctl state for the units that matter. Read-only."""
+    out = {}
+    for unit in ("mutaalim-storage", "mutaalim-bot", "llama", "tailscaled"):
+        out[unit] = {
+            "enabled": probe_run(["systemctl", "is-enabled", unit])["text"][:80],
+            "active": probe_run(["systemctl", "is-active", unit])["text"][:80],
+        }
+    return out
+
+
+def probe_sudo():
+    """Can the service user restart storage without a password? Uses sudo -n -l (no password)."""
+    listing = probe_run(["sudo", "-n", "-l"], timeout=5)
+    text = listing["text"]
+    return {"listing_ok": listing["ok"],
+            "can_restart_storage": "mutaalim-storage" in text,
+            "text": text[:800]}
+
+
+def probe_tailscale():
+    status = probe_run(["tailscale", "status"], timeout=6)
+    funnel = probe_run(["tailscale", "funnel", "status"], timeout=6)
+    lines = [line for line in status["text"].splitlines() if line.strip()]
+    return {"ok": status["ok"], "peers": max(0, len(lines) - 1),
+            "first": lines[0][:200] if lines else "",
+            "funnel": funnel["text"][:400]}
+
+
+def probe_cron():
+    listing = probe_run(["crontab", "-l"], timeout=5)
+    lines = [line for line in listing["text"].splitlines()
+             if line.strip() and not line.strip().startswith("#")]
+    return {"ok": listing["ok"], "count": len(lines), "lines": [line[:200] for line in lines[:40]]}
+
+
+def probe_timers():
+    listing = probe_run(["systemctl", "list-timers", "--all", "--no-pager"], timeout=6)
+    keep = [line.strip() for line in listing["text"].splitlines()
+            if "rafiq" in line or "mutaalim" in line or "speedtest" in line]
+    return {"ok": listing["ok"], "lines": [line[:200] for line in keep[:20]]}
+
+
+def probe_disk():
+    try:
+        usage = shutil.disk_usage("/")
+        return {"ok": True, "total_bytes": usage.total, "free_bytes": usage.free,
+                "used_bytes": usage.used}
+    except OSError as error:
+        return {"ok": False, "error": str(error)[:200]}
+
+
+def probe_model():
+    result = {"ok": False}
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:9931/health", timeout=4) as response:
+            result["ok"] = response.status == 200
+            result["text"] = response.read(200).decode("utf-8", "replace")
+    except Exception as error:  # noqa: BLE001
+        result["error"] = str(error)[:160]
+    return result
+
+
+def probe_media():
+    root = MEDIA_DIR
+    if not os.path.isdir(root):
+        return {"ok": False, "exists": False, "dir": root, "error": "media folder missing"}
+    count = 0
+    total = 0
+    for folder, _dirs, files in os.walk(root, followlinks=False):
+        for name in files:
+            absolute = os.path.join(folder, name)
+            if os.path.islink(absolute):
+                continue
+            try:
+                total += os.path.getsize(absolute)
+            except OSError:
+                continue
+            count += 1
+    return {"ok": count > 0, "exists": True, "dir": root, "files": count, "bytes": total}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -9216,6 +9318,14 @@ class Handler(BaseHTTPRequestHandler):
             "cpu_count": cpu_count,
             "uname": uname,
             "mem_modules": dmi_memory_modules(),
+            "services": probe_units(),
+            "sudo": probe_sudo(),
+            "tailscale": probe_tailscale(),
+            "cron": probe_cron(),
+            "timers": probe_timers(),
+            "disk": probe_disk(),
+            "model_9931": probe_model(),
+            "media": probe_media(),
         }
         human_json(self, payload)
         LOG.info("admin /admin/sysinfo from %s -> 200 (%d modules)",
@@ -10858,6 +10968,14 @@ def main():
     internal_secret()  # عشان الملف يتولّد مع بدء الخدمة (البوت بيقراه)
     harden_files()     # chmod 600 على الملفات الحساسة
     start_notify_watcher()  # مراقبة طلبات الانضمام + إشعارات FCM (بتشتغل لما المفتاح يكون موجود)
+    media_report = probe_media()
+    if not media_report.get("ok"):
+        LOG.warning("MEDIA DIR missing or empty: %s exists=%s files=%s"
+                    " - media requests will 404",
+                    MEDIA_DIR, media_report.get("exists"), media_report.get("files"))
+    else:
+        LOG.info("media ready: %s files=%s bytes=%s", MEDIA_DIR,
+                 media_report.get("files"), media_report.get("bytes"))
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     server.daemon_threads = True
     LOG.info("بدء السيرفر على %s:%d — التخزين %s — الشات %s", HOST, PORT, DATA_DIR, CHAT_DB)

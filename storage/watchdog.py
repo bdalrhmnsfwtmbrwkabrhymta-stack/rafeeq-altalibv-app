@@ -49,7 +49,69 @@ PROBLEMS = {
     "disk_low": "free space on / is under 2 GB",
     "mem_low": "available memory is very low",
     "backup_old": "newest backup is older than 30 hours",
+    "tailscale_down": "tailscale is not reporting a healthy status",
+    "media_missing": "the media folder is missing or empty",
 }
+
+
+def tailscale_state():
+    """(ok, detail). ok is True/False, or None when we are not allowed to look.
+
+    `tailscale status` needs access to the root-owned tailscaled socket, so an
+    unprivileged user often gets EACCES. systemd answers is-active for any user,
+    so ask that first and only fall back to the CLI.
+    """
+    for unit in ("tailscaled", "tailscaled.service"):
+        try:
+            done = subprocess.run(["systemctl", "is-active", unit],
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  timeout=6)
+        except Exception:  # noqa: BLE001
+            continue
+        text = done.stdout.decode("utf-8", "replace").strip()
+        if text in ("active", "reloading", "inactive", "failed", "activating"):
+            return text in ("active", "reloading", "activating"), "systemd:" + text
+    try:
+        done = subprocess.run(["tailscale", "status"], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, timeout=8)
+    except PermissionError as error:
+        return None, "unavailable:%s" % str(error)[:100]
+    except Exception as error:  # noqa: BLE001
+        return None, "unavailable:%s" % str(error)[:100]
+    text = done.stdout.decode("utf-8", "replace").strip()
+    first = text.splitlines()[0][:140] if text else ""
+    if "permission denied" in first.lower() or "access denied" in first.lower():
+        return None, "unavailable:" + first
+    return done.returncode == 0, first
+
+
+def media_state():
+    root = os.environ.get("RAFIQ_MEDIA") or os.path.join(APP, "media")
+    files = 0
+    total = 0
+    if os.path.isdir(root):
+        for folder, _dirs, names in os.walk(root, followlinks=False):
+            for name in names:
+                path = os.path.join(folder, name)
+                if os.path.islink(path):
+                    continue
+                try:
+                    total += os.path.getsize(path)
+                except OSError:
+                    continue
+                files += 1
+    return {"exists": os.path.isdir(root), "files": files, "bytes": total}
+
+
+def should_alert(state, problem, every=1800):
+    """True when this problem has not been alerted in the last `every` seconds."""
+    cutoff = now() - every
+    for alert in reversed(state.get("alerts") or []):
+        if not isinstance(alert, dict):
+            continue
+        if alert.get("problem") == problem:
+            return int(alert.get("at") or 0) < cutoff
+    return True
 
 
 def now():
@@ -374,6 +436,11 @@ def main():
     backup_age = newest_backup_age()
     checks["backup"] = {"age_seconds": backup_age,
                         "ok": (backup_age is not None) and (backup_age <= BACKUP_MAX_AGE_SEC)}
+    ts_ok, ts_detail = tailscale_state()
+    checks["tailscale"] = {"ok": ts_ok, "detail": ts_detail}
+    media = media_state()
+    checks["media"] = {"ok": media["files"] > 0, "files": media["files"],
+                       "bytes": media["bytes"], "exists": media["exists"]}
 
     # a check has to fail twice in a row before anything is touched
     previous = state.get("checks") or {}
@@ -405,15 +472,22 @@ def main():
         add_alert(state, "mem_low", "MemAvailable=%s kB" % mem_available)
     if checks["backup"]["ok"] is False:
         add_alert(state, "backup_old", "age=%s s" % backup_age)
+    if checks["tailscale"]["ok"] is False and should_alert(state, "tailscale_down"):
+        add_alert(state, "tailscale_down", ts_detail)
+    if checks["media"]["ok"] is False and should_alert(state, "media_missing"):
+        add_alert(state, "media_missing", "files=%s bytes=%s exists=%s"
+                  % (media["files"], media["bytes"], media["exists"]))
 
     save_state(state)
-    log("checked storage=%s llm=%s bot=%s disk_gb=%.1f mem_mb=%s backup_h=%s" % (
+    log("checked storage=%s llm=%s bot=%s disk_gb=%.1f mem_mb=%s backup_h=%s ts=%s media=%s" % (
         "ok" if storage_ok else "fail",
         "ok" if llm_ok else "fail",
         bot_state,
         free_bytes / (1024.0 ** 3),
         None if mem_available is None else mem_available // 1024,
         None if backup_age is None else round(backup_age / 3600.0, 1),
+        {True: "ok", False: "fail"}.get(ts_ok, "unknown"),
+        media["files"],
     ))
     return 0
 
