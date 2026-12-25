@@ -499,7 +499,7 @@ fun MushafPageViewerScreen(
                                 text = "صفحة ${formatArabicDigits(currentPrintedPage)} من ٦٠٤",
                                 fontFamily = ReadexProFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.5.sp,
+                                fontSize = 14.sp,
                                 color = palette.buttonText
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -613,12 +613,15 @@ fun MushafPageViewerScreen(
                                         fontSize = 16.sp,
                                         color = palette.ink
                                     )
+                                    // اسم الحجم المقروء (مريح، كبير…) بدل رقم مجرد:
+                                    // «٤٣» لوحدها مكانت مفهومة للمستخدم.
                                     Text(
-                                        text = formatArabicDigits(fontSp.toInt()),
+                                        text = MushafFontSizes.label(fontSp.toInt(), isEnglish),
                                         fontFamily = ReadexProFontFamily,
-                                        fontSize = 10.5.sp,
-                                        color = palette.inkSecondary,
-                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        color = palette.ink,
+                                        modifier = Modifier.padding(horizontal = 6.dp)
                                     )
                                     IconButton(
                                         onClick = { changeFont(1) },
@@ -636,13 +639,7 @@ fun MushafPageViewerScreen(
                                     }
                                 }
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = MushafFontSizes.label(fontSp.toInt(), isEnglish),
-                                fontFamily = ReadexProFontFamily,
-                                fontSize = 10.5.sp,
-                                color = palette.inkSecondary
-                            )
+
                         }
 
                         TextButton(
