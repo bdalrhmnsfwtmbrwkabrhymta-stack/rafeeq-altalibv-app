@@ -374,7 +374,7 @@
       "license": "CC BY 3.0 (Tanzil Quran Text)",
       "licenseFile": "",
       "url": "https://tanzil.net/docs/text_license",
-      "description": "نص المصحف بخط عثماني مع التشكيل من مشروع تنزيل، منشور تحت رخصة Creative Commons Attribution 3.0: يسمح بالنسخ والتوزيع الحرفي والاستخدام في أي تطبيق (تجاريًا أو غير تجاري) بشرط ذكر المصدر والرابط وإدراج إشعار حقوق النشر، ومنع تغيير النص. النص في التطبيق لم يُغيَّر.",
+      "description": "نص المصحف العثماني كما هو من مشروع تنزيل (نسخة 1.1، فبراير 2021)، ملف uthmani الرسمي بدون أي تعديل. sha256 لملف النص: a0d9cd3755df1570c14a3a2c226b401ede4e4d12df44655f5873c0e1924bdd38. منشور تحت رخصة Creative Commons Attribution 3.0: يسمح بالنسخ والتوزيع الحرفي والاستخدام في أي تطبيق (تجاريًا أو غير تجاري) بشرط ذكر المصدر والرابط وإدراج إشعار حقوق النشر، ومنع تغيير النص. النص في التطبيق لم يُغيَّر.",
       "category": "إسلاميات وحساب المواقيت",
       "copyright": "Tanzil Quran Text — Copyright (C) 2007-2021 Tanzil Project — License: Creative Commons Attribution 3.0 — https://tanzil.net"
     },
@@ -421,6 +421,61 @@
       "description": "وحدات المنهج (assets/curriculum) مستخرجة من كتب الوزارة المصرية. الكتب محمية بحقوق نشر، فالقرار: تُستبعد من نسخة المتجر نهائيًا وتفضل في نسخة التوزيع المباشر بس.",
       "category": "محتوى ومكتبات مدمجة",
       "copyright": "وزارة التربية والتعليم المصرية"
+    },
+    {
+      "id": "azkar-text",
+      "title": "نصوص أذكار الصباح والمساء والأدعية والأذكار المأثورة",
+      "version": "—",
+      "license": "نصوص مأثورة (ملك عام) — لا تخضع لترخيص",
+      "licenseFile": "",
+      "url": "https://sunnah.com/",
+      "description": "نصوص الأذكار والأدعية المذكورة في التطبيق نصوص شرعية مأثورة من القرآن والسنة، وملكيتها العامة لا تتطلب ترخيصًا. المطلوب فقط دقة النقل، وقد راجعنا النصوص وحدّدنا المواضع الناقصة.",
+      "category": "إسلاميات وحساب المواقيت",
+      "copyright": "نصوص مأثورة — لا حقوق نشر"
+    },
+    {
+      "id": "asmaa-husna",
+      "title": "أسماء الله الحسنى (٩٩ اسمًا) وشرحها",
+      "version": "—",
+      "license": "محتوى ديني عام (ملك عام)",
+      "licenseFile": "",
+      "url": "https://quran.com/",
+      "description": "قائمة الأسماء التسعة والتسعين مع شرح مختصر وآية لكل اسم. القائمة والنصوص الشرعية ملك عام، والآيات من نص القرآن المذكور أعلاه.",
+      "category": "إسلاميات وحساب المواقيت",
+      "copyright": "محتوى ديني عام — لا حقوق نشر"
+    },
+    {
+      "id": "aladhan",
+      "title": "مواقيت الصلاة والقبلة (AlAdhan API)",
+      "version": "—",
+      "license": "شروط Islamic Network — استخدام مجاني مع الإسناد",
+      "licenseFile": "",
+      "url": "https://aladhan.com/prayer-times-api",
+      "description": "المواقيت بتتحسب محليًا بمكتبة Adhan، وأحيانًا بتُطلب من واجهة api.aladhan.com (ضمن Islamic Network). الشروط: الخدمة مجانية بدون مفتاح، مع الإسناد واحترام حدود الطلبات. الإسناد مذكور هنا وفي شاشة التراخيص.",
+      "category": "إسلاميات وحساب المواقيت",
+      "copyright": "Islamic Network — https://aladhan.com"
+    },
+    {
+      "id": "english-audio",
+      "title": "أصوات نطق الإنجليزية (٩٤٢ ملفًا)",
+      "version": "—",
+      "license": "مولّدة عبر Google Translate TTS — غير مسموح",
+      "licenseFile": "",
+      "url": "https://github.com/",
+      "description": "ملفات النطق في assets/english مولّدة بسكربت tools/gen_english_audio.py عبر نقطة translate.google.com/translate_tts، وده استخدام غير رسمي لخدمة جوجل خارج شروطها. مطلوب استبدالها قبل النشر: صوت الجهاز (Android TTS)، أو أصوات من ويكيميديا (CC BY-SA)، أو مزوّد TTS بترخيص.",
+      "category": "محتوى ومكتبات مدمجة",
+      "copyright": "Google Translate TTS — غير مرخّص للتضمين"
+    },
+    {
+      "id": "mosque-images",
+      "title": "خلفيات المساجد (bg_mosque_*)",
+      "version": "—",
+      "license": "مصدر غير موثّق — مراجعة مطلوبة",
+      "licenseFile": "",
+      "url": "",
+      "description": "ست صور خلفية للمساجد. صورتان تحملان ختم برنامج Picasa، وواحدة تحمل بيانات Google 2016، وده يرجّح إنها صور من الويب أُعيد حفظها. لازم استبدالها بصور مولّدة أو مرخّصة قبل النشر.",
+      "category": "محتوى ومكتبات مدمجة",
+      "copyright": "غير معروف"
     },
     {
       "id": "images",
