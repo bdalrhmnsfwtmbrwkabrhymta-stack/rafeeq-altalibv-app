@@ -92,22 +92,45 @@ def login_state():
     return "app"
 
 
-def dismiss_blocking_modals(max_tries=3):
-    """يقفل أي مودال واقف في نص الشاشة.
+SHEETS = (
+    ("setup_location", ("تحديد الموقع", "تثبيت الموقع تلقائيًا")),
+    ("setup_alarm", ("نظام إنذار ذكي وتثبيت الإشعارات", "منح الأذونات الآن")),
+)
 
-    التطبيق بيفتح مودال «تحديد الموقع» أول ما تدخل، وده كان بيخلي كل لقطة
-    تطلع هي المودال نفسه. بنقفل بزر X (إحداثيات ثابتة) وبعدين BACK.
+
+def peek_sheet(nodes):
+    """اسم الشيت اللي واقف في نص الشاشة، أو None."""
+    for name, labels in SHEETS:
+        if has_any(nodes, *labels):
+            return name
+    return None
+
+
+def dismiss_sheet(name):
+    """يقفل شيت معروف.
+
+    التطبيق بيفتح شيتين ورا بعض أول ما تدخل: «تحديد الموقع» و«نظام إنذار ذكي».
+    الاتنين كانوا بيغطّوا كل اللقطات، فكل الصور كانت بتطلع هي الشيت نفسه.
     """
     w, h = screen_wh()
-    for _ in range(max_tries):
-        nodes = dump_retry(tries=2)
-        if not has_any(nodes, "تحديد الموقع", "تثبيت الموقع تلقائيًا", "اختر مدينتك"):
-            return
-        tap_xy(w, h, 0.11, 0.169)   # زر X في المودال
+    if name == "setup_location":
+        tap_xy(w, h, 0.115, 0.167)   # زر X
         time.sleep(1.2)
-        if has_any(dump_retry(tries=2), "تحديد الموقع"):
+        if peek_sheet(dump_retry(tries=2)) == "setup_location":
             qb.back()
             time.sleep(1.2)
+    elif name == "setup_alarm":
+        if not qb.tap_text("تخطي الآن والمتابعة", "تخطي", wait=2.0, optional=True):
+            qb.back()
+        time.sleep(1.5)
+
+
+def dismiss_blocking_modals(max_tries=4):
+    for _ in range(max_tries):
+        name = peek_sheet(dump_retry(tries=2))
+        if not name:
+            return
+        dismiss_sheet(name)
 
 
 def login_robust(email, pw):
@@ -190,17 +213,39 @@ def main():
         raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
     settle(2.5)
     ensure_app()
-    dismiss_blocking_modals()
+    settle(1.5)
 
     shots = []
 
-    def snap(name, note):
+    def snap(name, note, clear_overlays=True):
         ensure_app()
-        dismiss_blocking_modals()
+        if clear_overlays:
+            dismiss_blocking_modals()
         path = os.path.join(OUT, name + ".png")
         qb.sh("adb exec-out screencap -p > %s" % path)
+        if shots:
+            prev = os.path.join(OUT, shots[-1][0] + ".png")
+            try:
+                if os.path.getsize(prev) and open(prev, "rb").read() == open(path, "rb").read():
+                    qb.note("تحذير: %s مطابقة تمامًا لـ%s — الضغطات مش واصلة للتطبيق"
+                            % (name, shots[-1][0]))
+            except OSError:
+                pass
         shots.append((name, note))
         qb.note("SHOT %s — %s" % (name, note))
+
+    def capture_sheets():
+        """يصور أي شيت إعداد ظاهر، وبعدين يقفله — بدل ما يتقفل قبل ما نشوفه."""
+        for i in range(3):
+            name = peek_sheet(dump_retry(tries=3))
+            if not name:
+                return
+            snap("00%d_%s" % (i + 1, name), "شيت إعداد: " + name, clear_overlays=False)
+            dismiss_sheet(name)
+            settle(1.5)
+
+    # ٠) شيتات الإعداد اللي بتفتح بعد الدخول — بنصوّرها وبعدين نقفلها
+    capture_sheets()
 
     # ١) الرئيسية
     snap("01_home", "الرئيسية")
@@ -301,11 +346,15 @@ def main():
         qb.back()
         settle()
 
+    if len(shots) < 8:
+        qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش (شوف السطور اللي فوق)" % len(shots))
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات نسخة المتجر\n\n")
         for name, note in shots:
             f.write("%s — %s\n" % (name, note))
         f.write("\nالحساب: %s\n" % email)
+        if len(shots) < 8:
+            f.write("\nناقص: %d لقطة بس\n" % len(shots))
     qb.note("خلصت: %d لقطة" % len(shots))
     return 0
 
