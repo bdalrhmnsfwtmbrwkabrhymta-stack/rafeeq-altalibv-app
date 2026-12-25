@@ -291,37 +291,48 @@ def main():
     dismiss_blocking_modals()
     settle(1.0)
 
-    # ===== ٨) المواقيت + بانر إذن المنبهات =====
+    # ===== ٨) قسم الإسلاميات → مواقيت الصلاة + بانر إذن المنبهات =====
+    # الرئيسية بتفتح قسم «الإسلاميات» (شبكة كروت)، ومنه بندخل المواقيت والأذان.
     if qb.tap_text("صلاة الفجر", "المواقيت", wait=3.0, optional=True):
         settle(3.0)
         ensure_app()
-        snap("12_prayer_screen", "شاشة المواقيت")
+        snap("12_islamic_hub", "قسم الإسلاميات")
 
-        nodes = dump_retry(tries=3)
-        if has_any(nodes, "اسمح بالمنبهات الدقيقة", "المنبهات الدقيقة"):
-            snap("13_exact_alarm_banner", "بانر إذن المنبهات الدقيقة")
-            if qb.tap_text("اسمح بالمنبهات الدقيقة", wait=3.0, optional=True):
-                time.sleep(2.5)
-                snap("14_exact_alarm_settings", "إعدادات المنبهات الدقيقة")
-                qb.back()
-                time.sleep(2.0)
-                ensure_app()
-        else:
-            snap("13_exact_alarm_banner_missing", "البانر مش ظاهر على شاشة المواقيت")
-
-        # ===== ٩) كتالوج أصوات الأذان =====
-        if qb.tap_text("الأذان والمؤذن", wait=2.5, optional=True):
+        if qb.tap_text("مواقيت الصلاة", wait=3.0, optional=True):
+            settle(3.5)
+            ensure_app()
+            snap("13_prayer_times", "مواقيت الصلاة")
+            nodes = dump_retry(tries=3)
+            if has_any(nodes, "اسمح بالمنبهات الدقيقة", "المنبهات الدقيقة"):
+                snap("14_exact_alarm_banner", "بانر إذن المنبهات الدقيقة")
+                if qb.tap_text("اسمح بالمنبهات الدقيقة", wait=3.0, optional=True):
+                    time.sleep(2.5)
+                    snap("14b_exact_alarm_settings", "إعدادات المنبهات الدقيقة")
+                    qb.back()
+                    time.sleep(2.0)
+                    ensure_app()
+            else:
+                qb.note("بانر المنبهات الدقيقة مش ظاهر على شاشة المواقيت")
+            qb.back()
             settle(2.0)
+            ensure_app()
+
+        # ===== ٩) شاشة الأذان: الكتالوج + معاينة الشاشة الكاملة =====
+        if qb.tap_text("الأذان", wait=3.0, optional=True):
+            settle(3.0)
+            ensure_app()
+            snap("15_adhan_screen", "شاشة الأذان")
             found_catalog = False
-            for _ in range(8):
+            for _ in range(10):
                 if has_any(dump_retry(tries=2), "مكتبة أصوات الأذان"):
                     found_catalog = True
                     break
                 qb.sh("adb shell input swipe 540 1500 540 700 300")
                 time.sleep(1.2)
-            snap("15_adhan_catalog", "كتالوج أصوات الأذان" if found_catalog else "الكتالوج مش ظاهر")
-
-            # ===== ١٠) شاشة الأذان الكاملة =====
+            if found_catalog:
+                snap("16_adhan_catalog", "كتالوج أصوات الأذان")
+            else:
+                qb.note("كتالوج أصوات الأذان مش ظاهر")
             for _ in range(8):
                 if has_any(dump_retry(tries=2), "معاينة شاشات الأذان"):
                     break
@@ -329,12 +340,12 @@ def main():
                 time.sleep(1.2)
             if qb.tap_text("الفجر", wait=4.0, optional=True):
                 time.sleep(4.0)
-                snap("16_adhan_fullscreen", "شاشة الأذان الكاملة", clear_overlays=False)
+                snap("17_adhan_fullscreen", "شاشة الأذان الكاملة", clear_overlays=False)
                 qb.back()
                 time.sleep(2.0)
                 ensure_app()
     else:
-        qb.note("مفيش مدخل للمواقيت من الرئيسية — رحلة المواقيت مكمّلتش")
+        qb.note("مفيش مدخل للإسلاميات من الرئيسية — رحلة المواقيت مكمّلتش")
 
     # ===== ١١) المصحف بالثيمات التلاتة =====
     qb.back()
