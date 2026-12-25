@@ -3898,6 +3898,8 @@ SCHEMA = (
         code             TEXT    NOT NULL UNIQUE,
         owner_uid        TEXT    NOT NULL,
         title            TEXT    NOT NULL DEFAULT '',
+        subject          TEXT    NOT NULL DEFAULT '',
+        seats            INTEGER NOT NULL DEFAULT 0,
         status           TEXT    NOT NULL DEFAULT 'OPEN',
         focus_minutes    INTEGER NOT NULL DEFAULT 0,
         focus_started_at INTEGER NOT NULL DEFAULT 0,
@@ -3953,6 +3955,8 @@ MIGRATIONS = (
     ("messages", "reply_to", "INTEGER"),
     ("messages", "forwarded_from", "INTEGER"),
     ("messages", "forwarded_room", "TEXT"),
+    ("study_rooms", "subject", "TEXT NOT NULL DEFAULT ''"),
+    ("study_rooms", "seats", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 
@@ -8273,6 +8277,7 @@ class Handler(BaseHTTPRequestHandler):
             (room["id"], since_id)).fetchall()
         return {
             "code": room["code"], "status": room["status"], "title": room["title"],
+            "subject": room["subject"], "seats": room["seats"],
             "owner_uid": room["owner_uid"], "is_owner": room["owner_uid"] == uid,
             "focus_minutes": room["focus_minutes"],
             "focus_started_at": room["focus_started_at"],
@@ -8310,8 +8315,16 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         title = str(data.get("title") or "").strip()[:80]
+        subject = str(data.get("subject") or "").strip()[:80]
         name = str(data.get("name") or "").strip()[:80]
         character = str(data.get("character") or "").strip()[:40]
+        try:
+            seats = int(data.get("seats") or 0)
+        except (TypeError, ValueError):
+            seats = 0
+        if seats < 0 or seats > 5:
+            self._reject(400, "عدد الكراسي من ٠ لـ٥")
+            return
         stamp = int(time.time() * 1000)
         with _DB_LOCK:
             conn = db()
@@ -8320,8 +8333,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(503, "مفيش كود فاضي دلوقتي — جرّب تاني")
                 return
             room_id = conn.execute(
-                "INSERT INTO study_rooms (code, owner_uid, title, status, created_at)"
-                " VALUES (?,?,?,'OPEN',?)", (code, uid, title, stamp)).lastrowid
+                "INSERT INTO study_rooms (code, owner_uid, title, subject, seats, status, created_at)"
+                " VALUES (?,?,?,?,?,'OPEN',?)", (code, uid, title, subject, seats, stamp)).lastrowid
             conn.execute(
                 "INSERT INTO study_room_members (room_id, uid, name, character, mic, hand, joined_at)"
                 " VALUES (?,?,?,?,1,0,?)", (room_id, uid, name, character, stamp))
