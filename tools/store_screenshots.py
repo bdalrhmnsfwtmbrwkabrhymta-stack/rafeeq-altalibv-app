@@ -24,6 +24,28 @@ def texts():
     return qb.screen_texts()
 
 
+def foreground_is_app():
+    rc, out, _ = qb.sh("adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp'")
+    return qb.PKG in (out or "")
+
+
+def ensure_app():
+    """يتأكد إن التطبيق هو اللي في المقدمة.
+
+    قبل كده كانت اللقطات بتطلع للانشر: dismiss_overlays بيدوس BACK كفاية إن
+    التطبيق يخرج، وكل النقرات بعدها كانت optional فبتفشل بصمت والجوب يعدّي أخضر.
+    """
+    if foreground_is_app():
+        return
+    qb.app_start()
+    for _ in range(3):
+        qb.dismiss_overlays()
+        time.sleep(1.5)
+        if foreground_is_app():
+            return
+    raise SystemExit("التطبيق مش في المقدمة — وقفت بدل ما أصوّر شاشة تانية")
+
+
 def settle(sec=1.6):
     time.sleep(sec)
 
@@ -62,11 +84,12 @@ def main():
     qb.login(email, pw)
     qb.dismiss_overlays()
     settle(3.0)
-    qb.dismiss_overlays()
+    ensure_app()
 
     shots = []
 
     def snap(name, note):
+        ensure_app()
         path = os.path.join(OUT, name + ".png")
         qb.sh("adb exec-out screencap -p > %s" % path)
         shots.append((name, note))
@@ -108,6 +131,27 @@ def main():
         if qb.tap_text("أدوات المذاكرة", "التلخيص والمراجعة", wait=2.5, optional=True):
             settle(2.0)
             snap("06_tools", "أدوات المذاكرة")
+
+    # ٧) المصحف بالثيمات التلاتة — من نفس الشاشة بزرار تبديل الثيم
+    if qb.tap_text("القرآن", wait=2.5, optional=True):
+        settle(2.5)
+        opened = qb.tap_text("المصحف", "افتح المصحف", "اقرأ المصحف", "المصحف الشريف", wait=3.0, optional=True)
+        if opened:
+            settle(3.0)
+            ensure_app()
+            snap("07_mushaf_default", "المصحف — الثيم الافتراضي")
+            for name, note in (
+                ("08_mushaf_theme2", "المصحف — بعد أول تبديل للثيم"),
+                ("09_mushaf_theme3", "المصحف — بعد تاني تبديل للثيم"),
+            ):
+                if qb.tap_text("تغيير ثيم القراءة", wait=2.0, optional=True):
+                    settle(1.5)
+                    ensure_app()
+                    snap(name, note)
+        else:
+            qb.note("مفيش زرار مصحف في تبويب القرآن — مفيش لقطات للمصحف")
+        qb.back()
+        settle()
 
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات نسخة المتجر\n\n")
