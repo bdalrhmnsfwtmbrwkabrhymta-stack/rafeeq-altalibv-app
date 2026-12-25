@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,6 +44,7 @@ import com.example.data.quran.JuzAudio
 import com.example.data.quran.SurahInfo
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
+import com.example.ui.components.RecitationAttributionDialog
 import com.example.ui.screens.AVAILABLE_RECITERS
 import com.example.ui.screens.findRawAudioForJuz
 import com.example.ui.screens.formatArabicDigits
@@ -73,6 +75,7 @@ fun QuranAudioTabContent(
 
     var audioSubFilter by remember { mutableStateOf("JUZ") } // "JUZ", "SURAHS", "OFFLINE"
     var searchQuery by remember { mutableStateOf("") }
+    var showRecitationSource by remember { mutableStateOf(false) }
 
     var showImportDialog by remember { mutableStateOf(false) }
     var selectedFileUri by remember { mutableStateOf<Uri?>(null) }
@@ -165,6 +168,20 @@ fun QuranAudioTabContent(
                                 fontSize = 16.5.sp,
                                 color = Color.White
                             )
+                            Spacer(modifier = Modifier.weight(1f))
+                            IconButton(
+                                onClick = { showRecitationSource = true },
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .testTag("recitation_source_info_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = if (isEnglish) "Recitation source and license" else "مصدر التلاوات وترخيصها",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
                         }
 
                         Row(
@@ -880,5 +897,10 @@ fun QuranAudioTabContent(
                 }
             }
         )
+    }
+
+    // إسناد مصدر التلاوات — مطلوب يبان للمستخدم جوه التطبيق.
+    if (showRecitationSource) {
+        RecitationAttributionDialog { showRecitationSource = false }
     }
 }

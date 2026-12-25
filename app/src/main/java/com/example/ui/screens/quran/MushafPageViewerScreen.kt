@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ import com.example.data.quran.MushafPage
 import com.example.data.quran.MushafPagePagination
 import com.example.data.quran.SurahInfo
 import com.example.ui.components.AutoSizeText
+import com.example.ui.components.MushafAttributionDialog
 import com.example.ui.screens.formatArabicDigits
 import com.example.ui.theme.AmiriQuranFontFamily
 import com.example.ui.theme.ReadexProFontFamily
@@ -113,6 +115,7 @@ fun MushafPageViewerScreen(
     )
 
     var showIndexSheet by remember { mutableStateOf(false) }
+    var showMushafSource by remember { mutableStateOf(false) }
     var showAudioBar by remember { mutableStateOf(false) }
     var bookmarkSavedToast by remember { mutableStateOf(false) }
 
@@ -219,6 +222,20 @@ fun MushafPageViewerScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.MenuBook,
                             contentDescription = if (isEnglish) "Index & Page Jump" else "فهرس السور والأجزاء والصفحات",
+                            tint = QuranPalette.RoyalBlue,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { showMushafSource = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("mushaf_source_info_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = if (isEnglish) "Text source and license" else "مصدر النص وترخيصه",
                             tint = QuranPalette.RoyalBlue,
                             modifier = Modifier.size(22.dp)
                         )
@@ -480,6 +497,11 @@ fun MushafPageViewerScreen(
                 },
                 onDismiss = { showIndexSheet = false }
             )
+        }
+
+        // إسناد مصدر النص القرآني وترخيصه — ظاهر جوه التطبيق، مش في ملف مخفي.
+        if (showMushafSource) {
+            MushafAttributionDialog { showMushafSource = false }
         }
     }
 }
