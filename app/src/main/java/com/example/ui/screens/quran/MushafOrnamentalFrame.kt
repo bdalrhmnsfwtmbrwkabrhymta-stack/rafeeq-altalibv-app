@@ -2,7 +2,6 @@ package com.example.ui.screens.quran
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -10,198 +9,190 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.quran.MushafPagePagination
 import com.example.ui.screens.formatArabicDigits
-import com.example.ui.theme.HeaderBrandAmiriFontFamily
+import com.example.ui.theme.AmiriQuranFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Full-page ornamental Islamic Mushaf frame in Royal Blue (#1A6FE3) and Warm Gold (#D97706)
- * surrounding a crisp white (#FFFFFF) reading page canvas.
+ * إطار صفحة المصحف — بيتغيّر لونه وزخارفه مع ثيم المصحف (كلاسيكي / حديث / ليلي).
+ *
+ * [MushafFrameStyle.ORNATE]: مستطيل خارجي + خط رفيع داخلي، وبينهم شريط نجوم ثمانية وميداليات أركان.
+ * [MushafFrameStyle.ROUNDED]: مستطيل مدوّر + خط داخلي، وبينهم شريط معينات وأقواس في الأركان.
  */
 @Composable
 fun MushafOrnamentalFrame(
+    palette: MushafPalette,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val blueBand = QuranPalette.RoyalBlue
-    val blueDeep = QuranPalette.RoyalBlueDark
-    val gold = QuranPalette.GoldAccent
-    val goldBright = QuranPalette.GoldBorder
-
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .clip(RoundedCornerShape(if (palette.frameStyle == MushafFrameStyle.ROUNDED) 10.dp else 4.dp))
+            .background(Brush.verticalGradient(listOf(palette.paperTop, palette.paperBottom)))
     ) {
-        // Geometric Islamic frame drawn crisply on Canvas behind page content
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val outerBand = 16.dp.toPx()
-            val goldLine = 2.dp.toPx()
-
-            // Outer royal blue geometric frame border
-            drawRect(
-                color = blueBand,
-                topLeft = Offset.Zero,
-                size = Size(w, h)
-            )
-
-            // Crisp white inner reading area bordered by warm gold trim
-            val innerLeft = outerBand + goldLine
-            val innerTop = outerBand + goldLine
-            val innerW = (w - 2f * innerLeft).coerceAtLeast(1f)
-            val innerH = (h - 2f * innerTop).coerceAtLeast(1f)
-
-            drawRect(
-                color = goldBright,
-                topLeft = Offset(outerBand, outerBand),
-                size = Size((w - 2f * outerBand).coerceAtLeast(1f), (h - 2f * outerBand).coerceAtLeast(1f))
-            )
-
-            drawRect(
-                color = Color.White,
-                topLeft = Offset(innerLeft, innerTop),
-                size = Size(innerW, innerH)
-            )
-
-            // Deep blue hairline border around outer frame
-            drawRect(
-                color = blueDeep,
-                topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
-                size = Size((w - 2.dp.toPx()).coerceAtLeast(1f), (h - 2.dp.toPx()).coerceAtLeast(1f)),
-                style = Stroke(width = 1.2.dp.toPx())
-            )
-
-            // Braided Gold Islamic diamond frieze along top and bottom bands
-            val bandMidTop = outerBand * 0.5f
-            val bandMidBottom = h - outerBand * 0.5f
-            val step = 18.dp.toPx()
-            val diamondHalfW = 7.dp.toPx()
-            val diamondHalfH = 4.2.dp.toPx()
-            val strokeThin = Stroke(width = 1.4.dp.toPx())
-
-            var x = outerBand
-            while (x < w - outerBand) {
-                val cx = x + step * 0.5f
-                if (cx + diamondHalfW <= w - outerBand) {
-                    val topPath = Path().apply {
-                        moveTo(cx, bandMidTop - diamondHalfH)
-                        lineTo(cx + diamondHalfW, bandMidTop)
-                        lineTo(cx, bandMidTop + diamondHalfH)
-                        lineTo(cx - diamondHalfW, bandMidTop)
-                        close()
-                    }
-                    drawPath(topPath, color = goldBright, style = strokeThin)
-
-                    val botPath = Path().apply {
-                        moveTo(cx, bandMidBottom - diamondHalfH)
-                        lineTo(cx + diamondHalfW, bandMidBottom)
-                        lineTo(cx, bandMidBottom + diamondHalfH)
-                        lineTo(cx - diamondHalfW, bandMidBottom)
-                        close()
-                    }
-                    drawPath(botPath, color = goldBright, style = strokeThin)
-                }
-                x += step
+            when (palette.frameStyle) {
+                MushafFrameStyle.ORNATE -> drawOrnateFrame(palette)
+                MushafFrameStyle.ROUNDED -> drawRoundedFrame(palette)
             }
-
-            // Braided Gold Islamic diamond frieze along left and right bands
-            val bandMidLeft = outerBand * 0.5f
-            val bandMidRight = w - outerBand * 0.5f
-            var y = outerBand
-            while (y < h - outerBand) {
-                val cy = y + step * 0.5f
-                if (cy + diamondHalfW <= h - outerBand) {
-                    val leftPath = Path().apply {
-                        moveTo(bandMidLeft, cy - diamondHalfW)
-                        lineTo(bandMidLeft + diamondHalfH, cy)
-                        lineTo(bandMidLeft, cy + diamondHalfW)
-                        lineTo(bandMidLeft - diamondHalfH, cy)
-                        close()
-                    }
-                    drawPath(leftPath, color = goldBright, style = strokeThin)
-
-                    val rightPath = Path().apply {
-                        moveTo(bandMidRight, cy - diamondHalfW)
-                        lineTo(bandMidRight + diamondHalfH, cy)
-                        lineTo(bandMidRight, cy + diamondHalfW)
-                        lineTo(bandMidRight - diamondHalfH, cy)
-                        close()
-                    }
-                    drawPath(rightPath, color = goldBright, style = strokeThin)
-                }
-                y += step
-            }
-
-            // Corner 8-pointed Rub el Hizb stars (overlapping rotated squares)
-            val cornerCenters = listOf(
-                Offset(outerBand * 0.5f, outerBand * 0.5f),
-                Offset(w - outerBand * 0.5f, outerBand * 0.5f),
-                Offset(outerBand * 0.5f, h - outerBand * 0.5f),
-                Offset(w - outerBand * 0.5f, h - outerBand * 0.5f)
-            )
-            val starSide = 8.4.dp.toPx()
-            cornerCenters.forEach { c ->
-                drawCircle(color = blueDeep, radius = starSide * 0.78f, center = c)
-                drawRect(
-                    color = goldBright,
-                    topLeft = Offset(c.x - starSide / 2f, c.y - starSide / 2f),
-                    size = Size(starSide, starSide),
-                    style = Stroke(width = 1.2.dp.toPx())
-                )
-                rotate(degrees = 45f, pivot = c) {
-                    drawRect(
-                        color = goldBright,
-                        topLeft = Offset(c.x - starSide / 2f, c.y - starSide / 2f),
-                        size = Size(starSide, starSide),
-                        style = Stroke(width = 1.2.dp.toPx())
-                    )
-                }
-                drawCircle(color = gold, radius = 1.8.dp.toPx(), center = c)
-            }
-
-            // Delicate inner gold corner brackets inside white page
-            val insetTick = innerLeft + 5.dp.toPx()
-            val tickLen = 10.dp.toPx()
-            val tickStroke = 1.2.dp.toPx()
-            drawLine(gold, Offset(insetTick, insetTick), Offset(insetTick + tickLen, insetTick), tickStroke)
-            drawLine(gold, Offset(insetTick, insetTick), Offset(insetTick, insetTick + tickLen), tickStroke)
-            drawLine(gold, Offset(w - insetTick, insetTick), Offset(w - insetTick - tickLen, insetTick), tickStroke)
-            drawLine(gold, Offset(w - insetTick, insetTick), Offset(w - insetTick, insetTick + tickLen), tickStroke)
-            drawLine(gold, Offset(insetTick, h - insetTick), Offset(insetTick + tickLen, h - insetTick), tickStroke)
-            drawLine(gold, Offset(insetTick, h - insetTick), Offset(insetTick, h - insetTick - tickLen), tickStroke)
-            drawLine(gold, Offset(w - insetTick, h - insetTick), Offset(w - insetTick - tickLen, h - insetTick), tickStroke)
-            drawLine(gold, Offset(w - insetTick, h - insetTick), Offset(w - insetTick, h - insetTick - tickLen), tickStroke)
         }
+        content()
+    }
+}
 
-        // Inner page content bounded neatly inside the golden trim
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 21.dp, vertical = 20.dp),
-            content = content
+private fun DrawScope.drawOrnateFrame(palette: MushafPalette) {
+    val w = size.width
+    val h = size.height
+    val outerInset = 6.dp.toPx()
+    val outerStroke = 1.2.dp.toPx()
+    val innerInset = outerInset + 7.dp.toPx()
+    val innerStroke = 0.5.dp.toPx()
+
+    drawRect(
+        color = palette.frameOuter,
+        topLeft = Offset(outerInset, outerInset),
+        size = Size(w - 2 * outerInset, h - 2 * outerInset),
+        style = Stroke(width = outerStroke)
+    )
+    drawRect(
+        color = palette.frameInner,
+        topLeft = Offset(innerInset, innerInset),
+        size = Size(w - 2 * innerInset, h - 2 * innerInset),
+        style = Stroke(width = innerStroke)
+    )
+
+    // شريط النجوم الثمانية بين الخطين
+    val bandY = (outerInset + innerInset) / 2f
+    val starStep = 18.7.dp.toPx()
+    val starRadius = 3.7.dp.toPx()
+    var x = innerInset + starStep / 2f
+    while (x < w - innerInset) {
+        drawStar8(Offset(x, bandY), starRadius, palette.frameInner)
+        drawStar8(Offset(x, h - bandY), starRadius, palette.frameInner)
+        x += starStep
+    }
+    var y = innerInset + starStep / 2f
+    while (y < h - innerInset) {
+        drawStar8(Offset(bandY, y), starRadius, palette.frameInner)
+        drawStar8(Offset(w - bandY, y), starRadius, palette.frameInner)
+        y += starStep
+    }
+
+    // ميداليات الأركان
+    val cornerRadius = 8.7.dp.toPx()
+    listOf(
+        Offset(innerInset + cornerRadius, innerInset + cornerRadius),
+        Offset(w - innerInset - cornerRadius, innerInset + cornerRadius),
+        Offset(innerInset + cornerRadius, h - innerInset - cornerRadius),
+        Offset(w - innerInset - cornerRadius, h - innerInset - cornerRadius)
+    ).forEach { center ->
+        drawCircle(palette.frameOuter, radius = cornerRadius, center = center, style = Stroke(1.dp.toPx()))
+        drawStar8(center, 6.3.dp.toPx(), palette.frameOuter)
+    }
+
+    // ميداليات منتصف الأضلاع
+    val midRadius = 6.7.dp.toPx()
+    listOf(
+        Offset(w / 2f, innerInset + midRadius),
+        Offset(w / 2f, h - innerInset - midRadius),
+        Offset(innerInset + midRadius, h / 2f),
+        Offset(w - innerInset - midRadius, h / 2f)
+    ).forEach { center ->
+        drawCircle(palette.frameOuter, radius = midRadius, center = center, style = Stroke(1.dp.toPx()))
+        drawStar8(center, 4.7.dp.toPx(), palette.frameOuter)
+    }
+}
+
+private fun DrawScope.drawRoundedFrame(palette: MushafPalette) {
+    val w = size.width
+    val h = size.height
+    val outerInset = 6.dp.toPx()
+    val innerInset = outerInset + 7.dp.toPx()
+
+    drawRoundRect(
+        color = palette.frameOuter,
+        topLeft = Offset(outerInset, outerInset),
+        size = Size(w - 2 * outerInset, h - 2 * outerInset),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+        style = Stroke(width = 1.6.dp.toPx())
+    )
+    drawRoundRect(
+        color = palette.frameInner,
+        topLeft = Offset(innerInset, innerInset),
+        size = Size(w - 2 * innerInset, h - 2 * innerInset),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()),
+        style = Stroke(width = 1.dp.toPx())
+    )
+
+    val bandY = (outerInset + innerInset) / 2f
+    val step = 14.7.dp.toPx()
+    val r = 2.4.dp.toPx()
+    var x = innerInset + step / 2f
+    while (x < w - innerInset) {
+        drawDiamond(Offset(x, bandY), r, palette.frameInner)
+        drawDiamond(Offset(x, h - bandY), r, palette.frameInner)
+        x += step
+    }
+    var y = innerInset + step / 2f
+    while (y < h - innerInset) {
+        drawDiamond(Offset(bandY, y), r, palette.frameInner)
+        drawDiamond(Offset(w - bandY, y), r, palette.frameInner)
+        y += step
+    }
+
+    // نجمة في منتصف كل ضلع
+    listOf(
+        Offset(w / 2f, bandY),
+        Offset(w / 2f, h - bandY),
+        Offset(bandY, h / 2f),
+        Offset(w - bandY, h / 2f)
+    ).forEach { drawStar8(it, 4.7.dp.toPx(), palette.frameOuter) }
+}
+
+private fun DrawScope.drawStar8(center: Offset, radius: Float, color: Color) {
+    val path = Path()
+    val points = 8
+    val inner = radius * 0.42f
+    for (i in 0 until points * 2) {
+        val r = if (i % 2 == 0) radius else inner
+        val angle = (PI / points) * i - PI / 2
+        val px = center.x + (r * cos(angle)).toFloat()
+        val py = center.y + (r * sin(angle)).toFloat()
+        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+    }
+    path.close()
+    drawPath(path, color)
+}
+
+private fun DrawScope.drawDiamond(center: Offset, radius: Float, color: Color) {
+    rotate(45f, pivot = center) {
+        drawRect(
+            color = color,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2, radius * 2)
         )
     }
 }
 
 /**
- * Ornate Royal Blue & Gold Surah Header Cartouche matching Screenshots 1 & 2.
+ * شريط اسم السورة أعلى أول صفحة فيها السورة.
+ * الكلاسيكي/الليلي بلسان سداسي، والحديث مستطيل مدوّر.
  */
 @Composable
 fun MushafSurahHeaderBanner(
@@ -209,135 +200,80 @@ fun MushafSurahHeaderBanner(
     surahNumber: Int,
     revelationType: String,
     ayahCount: Int,
+    palette: MushafPalette,
     modifier: Modifier = Modifier
 ) {
-    val blue = QuranPalette.RoyalBlue
-    val blueDark = QuranPalette.RoyalBlueDark
-    val gold = QuranPalette.GoldBorder
-    val voweledTitle = MushafPagePagination.getCalligraphicSurahBannerTitle(surahNumber, surahNameAr)
-
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(blueDark)
-            .border(1.5.dp, gold, RoundedCornerShape(8.dp)),
+            .heightIn(min = 28.dp)
+            .clip(
+                if (palette.frameStyle == MushafFrameStyle.ROUNDED) RoundedCornerShape(14.dp)
+                else RoundedCornerShape(6.dp)
+            )
+            .background(palette.bannerBackground),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-
-            drawRoundRect(
-                color = blue,
-                topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
-                size = Size((w - 6.dp.toPx()).coerceAtLeast(1f), (h - 6.dp.toPx()).coerceAtLeast(1f)),
-                cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx())
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "سورة ${surahNameAr}",
+                fontFamily = AmiriQuranFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.3.sp,
+                color = palette.bannerText,
+                textAlign = TextAlign.Center
             )
-
-            val sideInset = 18.dp.toPx()
-            val cy = h / 2f
-            val loopRadius = 11.dp.toPx()
-            val stroke = Stroke(width = 1.4.dp.toPx())
-
-            listOf(sideInset, w - sideInset).forEach { sx ->
-                drawCircle(color = gold.copy(alpha = 0.25f), radius = loopRadius, center = Offset(sx, cy))
-                drawCircle(color = gold, radius = loopRadius, center = Offset(sx, cy), style = stroke)
-                drawCircle(color = gold, radius = loopRadius * 0.45f, center = Offset(sx, cy), style = stroke)
-            }
-
-            val plaqueW = (w * 0.64f).coerceAtLeast(130.dp.toPx())
-            val plaqueLeft = (w - plaqueW) / 2f
-            val plaqueTop = 5.dp.toPx()
-            val plaqueH = h - 10.dp.toPx()
-            drawRoundRect(
-                color = blueDark,
-                topLeft = Offset(plaqueLeft, plaqueTop),
-                size = Size(plaqueW, plaqueH),
-                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
-            )
-            drawRoundRect(
-                color = gold,
-                topLeft = Offset(plaqueLeft, plaqueTop),
-                size = Size(plaqueW, plaqueH),
-                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                style = Stroke(width = 1.4.dp.toPx())
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "${formatArabicDigits(surahNumber)} • ${formatArabicDigits(ayahCount)} آية • $revelationType",
+                fontFamily = ReadexProFontFamily,
+                fontSize = 8.7.sp,
+                color = palette.bannerText.copy(alpha = 0.82f)
             )
         }
-
-        Text(
-            text = voweledTitle,
-            fontFamily = HeaderBrandAmiriFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 21.sp,
-            lineHeight = 27.sp,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
     }
 }
 
-/**
- * Dual-tone Warm Gold (#D97706) & Royal Blue (#1A6FE3) ornamental circular Ayah end medallion
- * (matching PDF Section 2: "فواصل آيات دائرية مزخرفة بالذهبي والأزرق").
- */
+/** وردة رقم الآية في نهاية كل آية، بلون الثيم. */
 @Composable
 fun AyahEndMedallion(
     ayahNumber: Int,
+    palette: MushafPalette,
     modifier: Modifier = Modifier
 ) {
-    val arabicNum = formatArabicDigits(ayahNumber)
-    val gold = QuranPalette.GoldAccent
-    val blue = QuranPalette.RoyalBlue
-    val goldFill = QuranPalette.GoldSoft
-    val fontSize = when {
-        ayahNumber >= 100 -> 8.5.sp
-        ayahNumber >= 10 -> 10.sp
-        else -> 11.sp
-    }
-
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val r = (size.minDimension / 2f) * 0.90f
-
-            val outerPath = Path()
-            val points = 16
-            for (i in 0 until points) {
-                val angle = (2.0 * PI * i) / points
-                val rad = if (i % 2 == 0) r else r * 0.80f
-                val px = cx + (rad * cos(angle)).toFloat()
-                val py = cy + (rad * sin(angle)).toFloat()
-                if (i == 0) outerPath.moveTo(px, py) else outerPath.lineTo(px, py)
-            }
-            outerPath.close()
-
-            drawPath(outerPath, color = goldFill)
-            drawPath(outerPath, color = gold, style = Stroke(width = 1.3.dp.toPx()))
+            val radius = size.minDimension / 2f
+            val center = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(palette.ayahRose.copy(alpha = 0.16f), radius = radius, center = center)
+            drawCircle(palette.ayahRose, radius = radius, center = center, style = Stroke(0.9.dp.toPx()))
             drawCircle(
-                color = blue.copy(alpha = 0.72f),
-                radius = r * 0.62f,
-                center = Offset(cx, cy),
-                style = Stroke(width = 0.9.dp.toPx())
+                palette.ayahRose,
+                radius = radius * 0.78f,
+                center = center,
+                style = Stroke(0.5.dp.toPx())
             )
+            // ٨ بتلات
+            repeat(8) { i ->
+                val angle = (PI / 4) * i
+                val px = center.x + (radius * 0.86f * cos(angle)).toFloat()
+                val py = center.y + (radius * 0.86f * sin(angle)).toFloat()
+                drawCircle(palette.ayahRose.copy(alpha = 0.55f), radius = radius * 0.09f, center = Offset(px, py))
+            }
         }
-
         Text(
-            text = arabicNum,
+            text = formatArabicDigits(ayahNumber),
             fontFamily = ReadexProFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = fontSize,
-            color = QuranPalette.NavyInk,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false
+            fontSize = 8.5.sp,
+            color = palette.ayahRose
         )
     }
 }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -29,11 +28,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,16 +57,18 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.quran.JuzInfo
+import com.example.data.quran.MushafFlowAyah
+import com.example.data.quran.MushafFlowPaginator
 import com.example.data.quran.MushafPage
 import com.example.data.quran.MushafPagePagination
+import com.example.data.quran.MushafScreen
+import com.example.data.quran.SurahDetail
 import com.example.data.quran.SurahInfo
 import com.example.ui.components.AutoSizeText
 import com.example.ui.components.MushafAttributionDialog
@@ -73,16 +79,27 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/**
+ * شاشة قراءة المصحف.
+ *
+ * القراءة تدفّق (reflow): الترقيم بيتحسب من حجم الخط ومقاس منطقة النص
+ * ([MushafFlowPaginator])، ورقم الصفحة المطبوع (١..٦٠٤) يفضل مرجع في الشريط والفوتر،
+ * وشريط التقدم بيتقاس على ٦٠٤ مش على عدد الشاشات.
+ *
+ * ٣ ثيمات: كلاسيكي ورقي / حديث أزرق / ليلي داكن، والألوان كلها من [MushafPalette].
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MushafPageViewerScreen(
     pages: List<MushafPage>,
+    surahs: List<SurahDetail>,
     allSurahInfoList: List<SurahInfo>,
     allJuzList: List<JuzInfo>,
     initialPageNumber: Int,
     bookmarkedSurahNumber: Int,
     bookmarkedAyahNumber: Int,
     preferredFontSizeSp: Int,
+    mushafThemePreference: String,
     isEnglish: Boolean,
     currentPlayingTitle: String?,
     isAudioPlaying: Boolean,
@@ -94,15 +111,16 @@ fun MushafPageViewerScreen(
     onStopAudio: () -> Unit,
     onSaveBookmark: (surahNumber: Int, surahNameAr: String, ayahNumber: Int) -> Unit,
     onMarkPageRead: () -> Unit,
+    onChangeFontSize: (Int) -> Unit,
+    onChangeTheme: (MushafTheme) -> Unit,
     onExit: () -> Unit
 ) {
-    BackHandler {
-        onExit()
-    }
+    BackHandler { onExit() }
 
-    val safeTotalPages = pages.size.coerceAtLeast(1)
-    val initialIndex = (initialPageNumber - 1).coerceIn(0, safeTotalPages - 1)
-    val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { safeTotalPages })
+    val mushafTheme = rememberResolvedMushafTheme(mushafThemePreference)
+    val palette = mushafPaletteFor(mushafTheme)
+    val fontSp = MushafFontSizes.normalize(preferredFontSizeSp).toFloat()
+
     val coroutineScope = rememberCoroutineScope()
 
     var targetScale by remember { mutableFloatStateOf(1f) }
@@ -115,29 +133,12 @@ fun MushafPageViewerScreen(
     )
 
     var showIndexSheet by remember { mutableStateOf(false) }
-    var showMushafSource by remember { mutableStateOf(false) }
     var showAudioBar by remember { mutableStateOf(false) }
     var bookmarkSavedToast by remember { mutableStateOf(false) }
+    var showMushafSource by remember { mutableStateOf(false) }
 
-    val currentPage = pages.getOrNull(pagerState.currentPage)
-    val currentDisplayPageNum = currentPage?.pageNumber ?: (pagerState.currentPage + 1)
-    val currentSurah = currentPage?.primarySurah ?: allSurahInfoList.firstOrNull()
-    val currentJuzNum = currentPage?.juzNumber ?: 1
-
-    val isCurrentPageBookmarked = currentPage?.segments?.any { seg ->
-        seg.surahInfo.number == bookmarkedSurahNumber &&
-            seg.ayahs.any { it.numberInSurah == bookmarkedAyahNumber }
-    } == true
-
-    // Reset zoom gently when switching pages via index sheet
-    fun jumpToPage(pageNumber: Int) {
-        val targetIdx = (pageNumber - 1).coerceIn(0, safeTotalPages - 1)
-        targetScale = 1f
-        panOffset = Offset.Zero
-        coroutineScope.launch {
-            pagerState.animateScrollToPage(targetIdx)
-        }
-    }
+    // الموضع محفوظ بالآية مش بفهرس الشاشة، عشان تغيير الخط ما يضيّعش القارئ.
+    var anchor by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
     LaunchedEffect(bookmarkSavedToast) {
         if (bookmarkSavedToast) {
@@ -147,537 +148,670 @@ fun MushafPageViewerScreen(
     }
 
     LaunchedEffect(currentPlayingTitle) {
-        if (currentPlayingTitle != null) {
-            showAudioBar = true
-        }
+        if (currentPlayingTitle != null) showAudioBar = true
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.White)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .testTag("mushaf_viewer_root")
-        ) {
-            // Sleek White Top Bar matching reference mockups 2 & 3
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
-                shadowElevation = 2.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onExit,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("mushaf_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = if (isEnglish) "Back" else "رجوع",
-                            tint = QuranPalette.NavyInk,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(palette.screenTop, palette.screenBottom)))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("mushaf_viewer_root")
+    ) {
+        // منطقة النص داخل الإطار: ١٠dp هامش + ١٨.٧dp حشو داخلي على كل جنب.
+        val textAreaWidthDp = (maxWidth - 2 * 28.7.dp).coerceAtLeast(80.dp)
+        val textAreaHeightDp = (maxHeight - 190.dp).coerceAtLeast(120.dp)
+        val charsPerLine = (textAreaWidthDp.value / (fontSp * 0.46f)).toInt().coerceAtLeast(8)
+        val maxLines = (textAreaHeightDp.value / (fontSp * MushafFlowPaginator.LINE_HEIGHT_MULTIPLIER))
+            .toInt().coerceAtLeast(1)
 
-                    val headerText = if (currentSurah != null) {
-                        "سورة ${currentSurah.nameAr} • الجزء ${formatArabicDigits(currentJuzNum)} • صفحة ${formatArabicDigits(currentDisplayPageNum)}"
-                    } else {
-                        "المصحف الشريف • صفحة ${formatArabicDigits(currentDisplayPageNum)}"
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 4.dp)
-                    ) {
-                        AutoSizeText(
-                            text = headerText,
-                            maxFontSize = 15.5.sp,
-                            minFontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = ReadexProFontFamily,
-                            color = QuranPalette.NavyInk,
-                            textAlign = TextAlign.Start,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("mushaf_top_title")
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { showIndexSheet = true },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("mushaf_index_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                            contentDescription = if (isEnglish) "Index & Page Jump" else "فهرس السور والأجزاء والصفحات",
-                            tint = QuranPalette.RoyalBlue,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = { showMushafSource = true },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("mushaf_source_info_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = if (isEnglish) "Text source and license" else "مصدر النص وترخيصه",
-                            tint = QuranPalette.RoyalBlue,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            val firstSegment = currentPage?.segments?.firstOrNull()
-                            val firstAyah = firstSegment?.ayahs?.firstOrNull()
-                            if (firstSegment != null && firstAyah != null) {
-                                onSaveBookmark(
-                                    firstSegment.surahInfo.number,
-                                    firstSegment.surahInfo.nameAr,
-                                    firstAyah.numberInSurah
-                                )
-                                bookmarkSavedToast = true
-                            }
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("mushaf_bookmark_button")
-                    ) {
-                        Icon(
-                            imageVector = if (isCurrentPageBookmarked || bookmarkSavedToast) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = if (isEnglish) "Bookmark Page" else "حفظ علامة مرجعية",
-                            tint = QuranPalette.RoyalBlue,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            if (currentPlayingTitle != null) {
-                                showAudioBar = !showAudioBar
-                            } else if (currentSurah != null) {
-                                showAudioBar = true
-                                onPlaySurah(currentSurah.number, currentSurah.nameAr)
-                            }
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("mushaf_audio_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Headphones,
-                            contentDescription = if (isEnglish) "Play Surah Audio" else "تشغيل التلاوة الصوتية",
-                            tint = QuranPalette.RoyalBlue,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+        val screens = remember(surahs, pages, fontSp, charsPerLine, maxLines) {
+            MushafFlowPaginator.paginate(
+                surahs = surahs,
+                printedPages = pages,
+                allSurahInfo = allSurahInfoList,
+                juzList = allJuzList,
+                maxLines = maxLines,
+                linesFor = { ayah ->
+                    val base = (ayah.text.length + charsPerLine - 1) / charsPerLine
+                    base + if (ayah.showBismillahHeader) 1 else 0
                 }
-            }
+            )
+        }
 
-            // Optional collapsible mini audio player directly inside Mushaf reader
-            AnimatedVisibility(
-                visible = showAudioBar && (currentPlayingTitle != null || isAudioLoading),
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                QuranMiniAudioPlayer(
-                    title = currentPlayingTitle ?: "سورة ${currentSurah?.nameAr ?: "الفاتحة"}",
-                    isPlaying = isAudioPlaying,
-                    isLoading = isAudioLoading,
-                    progressMs = audioProgressMs,
-                    durationMs = audioDurationMs,
-                    onTogglePlayPause = onToggleAudioPlayPause,
-                    onStop = {
-                        onStopAudio()
-                        showAudioBar = false
-                    }
-                )
-            }
+        val safeCount = screens.size.coerceAtLeast(1)
+        val initialIndex = remember(screens, initialPageNumber) {
+            val byPage = screens.indexOfFirst { it.printedPage >= initialPageNumber }
+            if (byPage >= 0) byPage else (screens.size - 1).coerceAtLeast(0)
+        }
+        val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { safeCount })
 
-            // Main Interactive Sequential 604-Page Mushaf Viewport
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clipToBounds()
-                    .onSizeChanged { viewportSize = it }
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    userScrollEnabled = targetScale <= 1.02f,
-                    beyondViewportPageCount = 1,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("mushaf_horizontal_pager")
-                ) { pageIndex ->
-                    val pageData = pages.getOrNull(pageIndex)
-                    if (pageData != null) {
-                        val isActivePage = pageIndex == pagerState.currentPage
-                        val pageScale = if (isActivePage) animatedScale else 1f
-                        val pageOffset = if (isActivePage) panOffset else Offset.Zero
+        // بعد إعادة الترقيم (تغيير الخط) نرجع لنفس الآية.
+        LaunchedEffect(screens, anchor) {
+            val target = anchor ?: return@LaunchedEffect
+            val idx = MushafFlowPaginator.findScreenForAyah(screens, target.first, target.second)
+            if (idx != pagerState.currentPage) pagerState.scrollToPage(idx)
+            anchor = null
+        }
+
+        val currentScreen = screens.getOrNull(pagerState.currentPage)
+        val currentPrintedPage = currentScreen?.printedPage ?: initialPageNumber
+        val currentSurahInfo = currentScreen?.primarySurahNumber?.let { num ->
+            allSurahInfoList.firstOrNull { it.number == num }
+        }
+        val currentJuzNum = currentScreen?.juzNumber ?: 1
+
+        val isCurrentScreenBookmarked = currentScreen?.ayahs?.any {
+            it.surahNumber == bookmarkedSurahNumber && it.ayahNumberInSurah == bookmarkedAyahNumber
+        } == true
+
+        fun jumpToPrintedPage(pageNumber: Int) {
+            val targetIdx = screens.indexOfFirst { it.printedPage >= pageNumber }
+            targetScale = 1f
+            panOffset = Offset.Zero
+            coroutineScope.launch {
+                pagerState.animateScrollToPage(if (targetIdx >= 0) targetIdx else (screens.size - 1).coerceAtLeast(0))
+            }
+        }
+
+        fun changeFont(delta: Int) {
+            val first = currentScreen?.ayahs?.firstOrNull()
+            anchor = first?.let { it.surahNumber to it.ayahNumberInSurah }
+            val next = (fontSp.toInt() + delta).let {
+                if (delta > 0) MushafFontSizes.largerThan(fontSp.toInt()) else MushafFontSizes.smallerThan(fontSp.toInt())
+            }
+            if (next != fontSp.toInt()) onChangeFontSize(next)
+        }
+
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Column(modifier = Modifier.fillMaxSize()) {
+
+                // ===== الشريط العلوي بلون الثيم =====
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = palette.paperTop.copy(alpha = 0.97f),
+                    shadowElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onExit,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("mushaf_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = if (isEnglish) "Back" else "رجوع",
+                                tint = palette.ink,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        val headerText = if (currentSurahInfo != null) {
+                            "سورة ${currentSurahInfo.nameAr} • الجزء ${formatArabicDigits(currentJuzNum)} • صفحة ${formatArabicDigits(currentPrintedPage)}"
+                        } else {
+                            "المصحف الشريف • صفحة ${formatArabicDigits(currentPrintedPage)}"
+                        }
 
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .pointerInput(isActivePage) {
-                                    if (!isActivePage) return@pointerInput
-                                    detectTapGestures(
-                                        onDoubleTap = {
-                                            if (targetScale > 1.05f) {
-                                                targetScale = 1f
-                                                panOffset = Offset.Zero
-                                            } else {
-                                                targetScale = 1.8f
-                                            }
-                                        }
-                                    )
-                                }
-                                .pointerInput(isActivePage) {
-                                    if (!isActivePage) return@pointerInput
-                                    awaitEachGesture {
-                                        awaitFirstDown(requireUnconsumed = false)
-                                        do {
-                                            val event = awaitPointerEvent()
-                                            val pointerCount = event.changes.count { it.pressed }
-                                            val zoomChange = event.calculateZoom()
-                                            val panChange = event.calculatePan()
-
-                                            val isPinching = pointerCount > 1 && abs(zoomChange - 1f) > 0.002f
-                                            val isZoomedPan = targetScale > 1.02f
-
-                                            if (isPinching || (pointerCount > 1 && event.calculateCentroidSize() > 0f)) {
-                                                val nextScale = (targetScale * zoomChange).coerceIn(1f, 3f)
-                                                targetScale = nextScale
-                                                if (nextScale <= 1.02f) {
-                                                    panOffset = Offset.Zero
-                                                } else {
-                                                    panOffset = clampPanOffset(
-                                                        current = panOffset + panChange,
-                                                        scale = nextScale,
-                                                        viewport = viewportSize
-                                                    )
-                                                }
-                                                event.changes.forEach {
-                                                    if (it.positionChanged()) it.consume()
-                                                }
-                                            } else if (isZoomedPan) {
-                                                panOffset = clampPanOffset(
-                                                    current = panOffset + panChange,
-                                                    scale = targetScale,
-                                                    viewport = viewportSize
-                                                )
-                                                event.changes.forEach {
-                                                    if (it.positionChanged()) it.consume()
-                                                }
-                                            }
-                                        } while (event.changes.any { it.pressed })
-                                    }
-                                }
-                                .graphicsLayer {
-                                    scaleX = pageScale
-                                    scaleY = pageScale
-                                    translationX = pageOffset.x
-                                    translationY = pageOffset.y
-                                }
+                                .weight(1f)
+                                .padding(horizontal = 2.dp)
                         ) {
-                            MushafSinglePageCanvas(
-                                page = pageData,
-                                preferredFontSizeSp = preferredFontSizeSp
+                            AutoSizeText(
+                                text = headerText,
+                                maxFontSize = 14.5.sp,
+                                minFontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = ReadexProFontFamily,
+                                color = palette.ink,
+                                textAlign = TextAlign.Start,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("mushaf_top_title")
+                            )
+                        }
+
+                        // تبديل الثيم: كلاسيكي ← حديث ← ليلي
+                        IconButton(
+                            onClick = {
+                                val next = when (mushafTheme) {
+                                    MushafTheme.CLASSIC -> MushafTheme.MODERN
+                                    MushafTheme.MODERN -> MushafTheme.NIGHT
+                                    MushafTheme.NIGHT -> MushafTheme.CLASSIC
+                                }
+                                onChangeTheme(next)
+                            },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("mushaf_theme_button")
+                        ) {
+                            Icon(
+                                imageVector = if (mushafTheme == MushafTheme.NIGHT) Icons.Default.LightMode else Icons.Default.DarkMode,
+                                contentDescription = if (isEnglish) "Change reading theme" else "تغيير ثيم القراءة",
+                                tint = palette.frameOuter,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showMushafSource = true },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("mushaf_source_info_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = if (isEnglish) "Text source and license" else "مصدر النص وترخيصه",
+                                tint = palette.frameOuter,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showIndexSheet = true },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("mushaf_index_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = if (isEnglish) "Index & Page Jump" else "فهرس السور والأجزاء والصفحات",
+                                tint = palette.frameOuter,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                val firstAyah = currentScreen?.ayahs?.firstOrNull()
+                                if (firstAyah != null) {
+                                    onSaveBookmark(
+                                        firstAyah.surahNumber,
+                                        firstAyah.surahNameAr,
+                                        firstAyah.ayahNumberInSurah
+                                    )
+                                    bookmarkSavedToast = true
+                                }
+                            },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("mushaf_bookmark_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isCurrentScreenBookmarked || bookmarkSavedToast) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                contentDescription = if (isEnglish) "Bookmark" else "حفظ علامة مرجعية",
+                                tint = palette.frameOuter,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                if (currentPlayingTitle != null) {
+                                    showAudioBar = !showAudioBar
+                                } else if (currentSurahInfo != null) {
+                                    showAudioBar = true
+                                    onPlaySurah(currentSurahInfo.number, currentSurahInfo.nameAr)
+                                }
+                            },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("mushaf_audio_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Headphones,
+                                contentDescription = if (isEnglish) "Play Surah Audio" else "تشغيل التلاوة الصوتية",
+                                tint = palette.frameOuter,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
 
-                // Bottom-center sequential page capsule ("صفحة ١ من ٦٠٤")
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 14.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable { showIndexSheet = true }
-                        .testTag("mushaf_page_indicator"),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.White.copy(alpha = 0.96f),
-                    border = BorderStroke(1.dp, QuranPalette.Border),
-                    shadowElevation = 4.dp
+                AnimatedVisibility(
+                    visible = showAudioBar && (currentPlayingTitle != null || isAudioLoading),
+                    enter = expandVertically(),
+                    exit = shrinkVertically()
                 ) {
-                    Text(
-                        text = "صفحة ${formatArabicDigits(currentDisplayPageNum)} من ٦٠٤",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = QuranPalette.NavyInk,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
-                    )
-                }
-
-                // Bottom-end (visual left in RTL) zoom percentage pill ("100%" / "125%", tap resets to 100%)
-                val zoomPercent = (targetScale * 100f).roundToInt()
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 14.dp, bottom = 14.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable {
-                            targetScale = 1f
-                            panOffset = Offset.Zero
+                    QuranMiniAudioPlayer(
+                        title = currentPlayingTitle ?: "سورة ${currentSurahInfo?.nameAr ?: "الفاتحة"}",
+                        isPlaying = isAudioPlaying,
+                        isLoading = isAudioLoading,
+                        progressMs = audioProgressMs,
+                        durationMs = audioDurationMs,
+                        onTogglePlayPause = onToggleAudioPlayPause,
+                        onStop = {
+                            onStopAudio()
+                            showAudioBar = false
                         }
-                        .testTag("mushaf_zoom_badge"),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.White.copy(alpha = 0.96f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (targetScale > 1.02f) QuranPalette.RoyalBlue else QuranPalette.Border
-                    ),
-                    shadowElevation = 4.dp
-                ) {
-                    Text(
-                        text = "$zoomPercent%",
-                        fontFamily = ReadexProFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.5.sp,
-                        color = if (targetScale > 1.02f) QuranPalette.RoyalBlue else QuranPalette.NavyInk,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                     )
                 }
 
-                // Bookmark saved feedback banner
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = bookmarkSavedToast,
+                // ===== منطقة القراءة =====
+                Box(
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 24.dp)
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clipToBounds()
+                        .onSizeChanged { viewportSize = it }
                 ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        userScrollEnabled = targetScale <= 1.02f,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("mushaf_horizontal_pager")
+                    ) { pageIndex ->
+                        val screen = screens.getOrNull(pageIndex)
+                        if (screen != null) {
+                            val isActive = pageIndex == pagerState.currentPage
+                            val pageScale = if (isActive) animatedScale else 1f
+                            val pageOffset = if (isActive) panOffset else Offset.Zero
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .pointerInput(isActive) {
+                                        if (!isActive) return@pointerInput
+                                        detectTapGestures(
+                                            onDoubleTap = {
+                                                if (targetScale > 1.05f) {
+                                                    targetScale = 1f
+                                                    panOffset = Offset.Zero
+                                                } else {
+                                                    targetScale = 1.8f
+                                                }
+                                            }
+                                        )
+                                    }
+                                    .pointerInput(isActive) {
+                                        if (!isActive) return@pointerInput
+                                        awaitEachGesture {
+                                            awaitFirstDown(requireUnconsumed = false)
+                                            do {
+                                                val event = awaitPointerEvent()
+                                                val pointerCount = event.changes.count { it.pressed }
+                                                val zoomChange = event.calculateZoom()
+                                                val panChange = event.calculatePan()
+                                                val isPinching = pointerCount > 1 && abs(zoomChange - 1f) > 0.002f
+                                                val isZoomedPan = targetScale > 1.02f
+
+                                                if (isPinching || (pointerCount > 1 && event.calculateCentroidSize() > 0f)) {
+                                                    val nextScale = (targetScale * zoomChange).coerceIn(1f, 2f)
+                                                    targetScale = nextScale
+                                                    panOffset = if (nextScale <= 1.02f) {
+                                                        Offset.Zero
+                                                    } else {
+                                                        clampPanOffset(panOffset + panChange, nextScale, viewportSize)
+                                                    }
+                                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                                } else if (isZoomedPan) {
+                                                    panOffset = clampPanOffset(panOffset + panChange, targetScale, viewportSize)
+                                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                                }
+                                            } while (event.changes.any { it.pressed })
+                                        }
+                                    }
+                                    .graphicsLayer {
+                                        scaleX = pageScale
+                                        scaleY = pageScale
+                                        translationX = pageOffset.x
+                                        translationY = pageOffset.y
+                                    }
+                            ) {
+                                MushafFlowScreenCanvas(
+                                    screen = screen,
+                                    palette = palette,
+                                    fontSp = fontSp,
+                                    isEnglish = isEnglish
+                                )
+                            }
+                        }
+                    }
+
+                    // شريط التقدم + رقم الصفحة المطبوع (مرجع ٦٠٤)
                     Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 10.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { showIndexSheet = true }
+                            .testTag("mushaf_page_indicator"),
                         shape = RoundedCornerShape(20.dp),
-                        color = QuranPalette.RoyalBlue,
-                        shadowElevation = 4.dp
+                        color = palette.buttonBackground,
+                        border = BorderStroke(1.dp, palette.buttonBorder),
+                        shadowElevation = 3.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "صفحة ${formatArabicDigits(currentPrintedPage)} من ٦٠٤",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                                color = palette.buttonText
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(72.dp)
+                                    .height(2.3.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(palette.buttonBorder)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth((currentPrintedPage / 604f).coerceIn(0.01f, 1f))
+                                        .background(palette.frameOuter)
+                                )
+                            }
+                        }
+                    }
+
+                    val zoomPercent = (targetScale * 100f).roundToInt()
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 12.dp, bottom = 10.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable {
+                                targetScale = 1f
+                                panOffset = Offset.Zero
+                            }
+                            .testTag("mushaf_zoom_badge"),
+                        shape = RoundedCornerShape(20.dp),
+                        color = palette.buttonBackground,
+                        border = BorderStroke(1.dp, if (targetScale > 1.02f) palette.frameOuter else palette.buttonBorder),
+                        shadowElevation = 3.dp
                     ) {
                         Text(
-                            text = "تم حفظ العلامة المرجعية في صفحة ${formatArabicDigits(currentDisplayPageNum)}",
+                            text = "$zoomPercent%",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.5.sp,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            fontSize = 11.5.sp,
+                            color = if (targetScale > 1.02f) palette.frameOuter else palette.buttonText,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
+                    }
+
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = bookmarkSavedToast,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 16.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = palette.primaryBackground,
+                            shadowElevation = 4.dp
+                        ) {
+                            Text(
+                                text = "تم حفظ العلامة المرجعية في صفحة ${formatArabicDigits(currentPrintedPage)}",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = palette.primaryText,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+
+                // ===== شريط سفلي: حجم الخط − أ + =====
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = palette.paperTop.copy(alpha = 0.97f),
+                    shadowElevation = 3.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = palette.buttonBackground,
+                                border = BorderStroke(1.dp, palette.buttonBorder)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(
+                                        onClick = { changeFont(-1) },
+                                        enabled = MushafFontSizes.canShrink(fontSp.toInt()),
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .testTag("mushaf_font_minus")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Remove,
+                                            contentDescription = if (isEnglish) "Smaller text" else "تصغير الخط",
+                                            tint = palette.buttonText,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = "أ",
+                                        fontFamily = AmiriQuranFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        color = palette.ink
+                                    )
+                                    Text(
+                                        text = formatArabicDigits(fontSp.toInt()),
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 10.5.sp,
+                                        color = palette.inkSecondary,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
+                                    IconButton(
+                                        onClick = { changeFont(1) },
+                                        enabled = MushafFontSizes.canGrow(fontSp.toInt()),
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .testTag("mushaf_font_plus")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = if (isEnglish) "Larger text" else "تكبير الخط",
+                                            tint = palette.buttonText,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = MushafFontSizes.label(fontSp.toInt(), isEnglish),
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 10.5.sp,
+                                color = palette.inkSecondary
+                            )
+                        }
+
+                        TextButton(
+                            onClick = onMarkPageRead,
+                            colors = ButtonDefaults.textButtonColors(contentColor = palette.frameOuter)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (isEnglish) "Mark read" else "تسجيل قراءة",
+                                fontFamily = ReadexProFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Quick Navigation Index Sheet: Jump by Page (1..604), Surah (114), or Juz (30) + Mark Page Read
-        if (showIndexSheet) {
-            MushafQuickIndexBottomSheet(
-                currentPageNumber = currentDisplayPageNum,
-                allSurahInfoList = allSurahInfoList,
-                allJuzList = allJuzList,
-                onJumpToPage = { pageNum ->
-                    showIndexSheet = false
-                    jumpToPage(pageNum)
-                },
-                onMarkPageRead = {
-                    onMarkPageRead()
-                    showIndexSheet = false
-                },
-                onDismiss = { showIndexSheet = false }
-            )
-        }
+            if (showIndexSheet) {
+                MushafQuickIndexBottomSheet(
+                    currentPageNumber = currentPrintedPage,
+                    allSurahInfoList = allSurahInfoList,
+                    allJuzList = allJuzList,
+                    onJumpToPage = { pageNum ->
+                        showIndexSheet = false
+                        jumpToPrintedPage(pageNum)
+                    },
+                    onMarkPageRead = {
+                        onMarkPageRead()
+                        showIndexSheet = false
+                    },
+                    onDismiss = { showIndexSheet = false }
+                )
+            }
 
-        // إسناد مصدر النص القرآني وترخيصه — ظاهر جوه التطبيق، مش في ملف مخفي.
-        if (showMushafSource) {
-            MushafAttributionDialog { showMushafSource = false }
+            if (showMushafSource) {
+                MushafAttributionDialog { showMushafSource = false }
+            }
         }
     }
 }
 
+/**
+ * صفحة واحدة في وضع التدفّق: إطار بلون الثيم، شريط السورة، البسملة، الآيات على سطور متبربرة
+ * بوردة رقم في نهاية كل آية، وفوتر فيه الجزء ورقم الصفحة المطبوع.
+ */
 @Composable
-private fun MushafSinglePageCanvas(
-    page: MushafPage,
-    preferredFontSizeSp: Int
+private fun MushafFlowScreenCanvas(
+    screen: MushafScreen,
+    palette: MushafPalette,
+    fontSp: Float,
+    isEnglish: Boolean
 ) {
-    val baseFontSp = preferredFontSizeSp.coerceIn(19, 27).toFloat().coerceAtLeast(22f)
-
-    MushafOrnamentalFrame(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 4.dp, vertical = 2.dp)
-            .testTag("mushaf_page_canvas_${page.pageNumber}")
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-        ) {
-            val isFatihahPage = page.pageNumber == 1
-            val textMeasurer = rememberTextMeasurer()
-            val density = androidx.compose.ui.platform.LocalDensity.current
-            val reservedBannerAndBottomPx = with(density) { (54.dp + 10.dp + 32.dp + 8.dp).roundToPx() }
-
-            // For Page 1 (Al-Fatihah), prefer exact PDF spec (24.sp, lineHeight = 1.95) whenever
-            // viewport height permits, gracefully scaling down only on ultra-compact viewports so
-            // all 7 ayahs always remain completely visible without clipping or scrolling.
-            val (page1FontSp, page1LineHeightMult, fitsInsideViewport) = remember(
-                page.pageNumber,
-                constraints.maxWidth,
-                constraints.maxHeight,
-                baseFontSp,
-                reservedBannerAndBottomPx
-            ) {
-                if (!isFatihahPage) {
-                    Triple(baseFontSp.coerceAtLeast(24f), 1.95f, false)
-                } else {
-                    val sampleText = buildAnnotatedString {
-                        page.segments.forEach { seg ->
-                            seg.ayahs.forEach { ayah ->
-                                append(ayah.text)
-                                append(" \u06DD${formatArabicDigits(ayah.numberInSurah)} ")
-                            }
-                        }
-                    }
-                    val availHeightPx = (constraints.maxHeight - reservedBannerAndBottomPx).coerceAtLeast(100)
-                    var candidateSp = 24f
-                    var chosenMult = 1.95f
-                    var fits = false
-
-                    val fullMeasured = textMeasurer.measure(
-                        text = sampleText,
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = AmiriQuranFontFamily,
-                            fontSize = 24f.sp,
-                            lineHeight = (24f * 1.95f).sp,
-                            textAlign = TextAlign.Center
-                        ),
-                        constraints = Constraints(maxWidth = (constraints.maxWidth - 4).coerceAtLeast(80))
-                    )
-                    if (fullMeasured.size.height <= availHeightPx) {
-                        fits = true
-                    } else {
-                        chosenMult = 1.82f
-                        while (candidateSp >= 13f) {
-                            val measured = textMeasurer.measure(
-                                text = sampleText,
-                                style = androidx.compose.ui.text.TextStyle(
-                                    fontFamily = AmiriQuranFontFamily,
-                                    fontSize = candidateSp.sp,
-                                    lineHeight = (candidateSp * chosenMult).sp,
-                                    textAlign = TextAlign.Center
-                                ),
-                                constraints = Constraints(maxWidth = (constraints.maxWidth - 4).coerceAtLeast(80))
-                            )
-                            if (measured.size.height <= availHeightPx) {
-                                fits = true
-                                break
-                            }
-                            candidateSp -= 1f
-                        }
-                    }
-                    Triple(candidateSp.coerceAtLeast(13f), chosenMult, fits)
-                }
-            }
-
-            val effectiveFontSp = if (isFatihahPage) page1FontSp else 24f.coerceAtLeast(baseFontSp)
-            val lineHeightSp = effectiveFontSp * if (isFatihahPage) page1LineHeightMult else 1.95f
-            val scrollState = rememberScrollState()
-
+        MushafOrnamentalFrame(palette = palette, modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(
-                        if (isFatihahPage && fitsInsideViewport) Modifier else Modifier.verticalScroll(scrollState)
-                    )
-                    .padding(bottom = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (isFatihahPage && fitsInsideViewport) Arrangement.Center else Arrangement.Top
+                    .padding(horizontal = 18.7.dp, vertical = 14.dp)
             ) {
-                page.segments.forEachIndexed { segIndex, segment ->
-                    if (segIndex > 0) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                    }
+                if (screen.startsSurah) {
+                    MushafSurahHeaderBanner(
+                        surahNameAr = screen.primarySurahNameAr,
+                        surahNumber = screen.primarySurahNumber,
+                        revelationType = screen.ayahs.first().revelationType,
+                        ayahCount = screen.ayahs.first().surahAyahCount,
+                        palette = palette
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
-                    if (segment.startsSurah) {
-                        MushafSurahHeaderBanner(
-                            surahNameAr = segment.surahInfo.nameAr,
-                            surahNumber = segment.surahInfo.number,
-                            revelationType = segment.surahInfo.revelationType,
-                            ayahCount = segment.surahInfo.numberOfAyahs
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-
-                    if (segment.showBismillahHeader) {
-                        Text(
-                            text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                            fontFamily = AmiriQuranFontFamily,
-                            fontSize = (effectiveFontSp - 1f).coerceAtLeast(21f).sp,
-                            lineHeight = (effectiveFontSp * 1.75f).sp,
-                            color = QuranPalette.NavyInk,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp)
-                        )
-                    }
-
-                    // Build continuous Uthmani verse paragraph with inline ornate gold ayah medallions
-                    val inlineMap = remember(segment.surahInfo.number, segment.ayahs, effectiveFontSp) {
-                        val medallionSp = (effectiveFontSp * 1.05f).sp
-                        segment.ayahs.associate { ayah ->
-                            val id = "ayah_${segment.surahInfo.number}_${ayah.numberInSurah}"
-                            id to InlineTextContent(
-                                Placeholder(
-                                    width = medallionSp,
-                                    height = medallionSp,
-                                    placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
-                                )
-                            ) {
-                                AyahEndMedallion(ayahNumber = ayah.numberInSurah)
-                            }
-                        }
-                    }
-
-                    val annotatedVerses = remember(segment.surahInfo.number, segment.ayahs) {
-                        buildAnnotatedString {
-                            segment.ayahs.forEachIndexed { index, ayah ->
-                                append(ayah.text)
-                                append(" ")
-                                appendInlineContent(
-                                    id = "ayah_${segment.surahInfo.number}_${ayah.numberInSurah}",
-                                    alternateText = "۝${formatArabicDigits(ayah.numberInSurah)}"
-                                )
-                                if (index < segment.ayahs.lastIndex) {
-                                    append(" ")
-                                }
-                            }
-                        }
-                    }
-
+                if (screen.showBismillahHeader) {
                     Text(
-                        text = annotatedVerses,
-                        inlineContent = inlineMap,
+                        text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
                         fontFamily = AmiriQuranFontFamily,
-                        fontSize = effectiveFontSp.sp,
-                        lineHeight = lineHeightSp.sp,
-                        color = QuranPalette.NavyInk,
-                        textAlign = if (isFatihahPage || segment.ayahs.size <= 3) TextAlign.Center else TextAlign.Justify,
+                        fontSize = (fontSp - 2f).coerceAtLeast(14f).sp,
+                        color = palette.ink,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("mushaf_page_${page.pageNumber}_segment_${segment.surahInfo.number}")
+                            .padding(bottom = 6.dp)
+                    )
+                }
+
+                val medallionSize = (fontSp * 1.05f).sp
+                val inlineMap = remember(screen.index, fontSp, palette) {
+                    screen.ayahs.associate { ayah ->
+                        val id = "ayah_${ayah.surahNumber}_${ayah.ayahNumberInSurah}"
+                        id to InlineTextContent(
+                            Placeholder(
+                                width = medallionSize,
+                                height = medallionSize,
+                                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
+                            )
+                        ) {
+                            AyahEndMedallion(
+                                ayahNumber = ayah.ayahNumberInSurah,
+                                palette = palette
+                            )
+                        }
+                    }
+                }
+
+                val annotated = remember(screen.index, fontSp) {
+                    buildAnnotatedString {
+                        screen.ayahs.forEach { ayah ->
+                            append(ayah.text)
+                            append(" ")
+                            appendInlineContent(
+                                id = "ayah_${ayah.surahNumber}_${ayah.ayahNumberInSurah}",
+                                alternateText = "۝${formatArabicDigits(ayah.ayahNumberInSurah)}"
+                            )
+                            append(" ")
+                        }
+                    }
+                }
+
+                Box(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = annotated,
+                        inlineContent = inlineMap,
+                        fontFamily = AmiriQuranFontFamily,
+                        fontSize = fontSp.sp,
+                        lineHeight = (fontSp * MushafFlowPaginator.LINE_HEIGHT_MULTIPLIER).sp,
+                        color = palette.ink,
+                        textAlign = TextAlign.Justify,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .testTag("mushaf_screen_text_${screen.index}")
+                    )
+                }
+
+                // فوتر الصفحة: الجزء · رقم الصفحة المطبوع · نوع السورة وعدد آياتها
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    val first = screen.ayahs.first()
+                    Text(
+                        text = "الجزء ${formatArabicDigits(screen.juzNumber)}",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 8.7.sp,
+                        color = palette.inkSecondary
+                    )
+                    Text(
+                        text = "صفحة ${formatArabicDigits(screen.printedPage)}",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 8.7.sp,
+                        color = palette.pageLabel
+                    )
+                    Text(
+                        text = "${first.revelationType} • ${formatArabicDigits(first.surahAyahCount)} آية",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 8.7.sp,
+                        color = palette.inkSecondary
                     )
                 }
             }
@@ -700,7 +834,6 @@ private fun clampPanOffset(
         y = current.y.coerceIn(-maxY, maxY)
     )
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MushafQuickIndexBottomSheet(
