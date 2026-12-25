@@ -80,7 +80,6 @@ fun StudyRoomScreen(
     var room by remember { mutableStateOf<StudyRoom?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var panel by remember { mutableStateOf("NONE") }   // NONE | TOOLS | PAGE
-    var showReactions by remember { mutableStateOf(false) }
     var focusChoice by remember { mutableStateOf(25) }
     var myMicOn by remember { mutableStateOf(true) }
     var lastEventId by remember { mutableStateOf(0L) }
@@ -133,8 +132,8 @@ fun StudyRoomScreen(
                 drawCharacterFigure(
                     character = if (isMe) myCharacter else StudyCharacter.fromJson(member.character),
                     centerX = cx,
-                    baseY = size.height * 0.68f,
-                    scale = size.width * 0.00085f,
+                    baseY = size.height * 0.70f,
+                    scale = size.width * 0.00115f,
                     micOn = if (isMe) myMicOn else member.mic
                 )
             }
@@ -256,7 +255,8 @@ fun StudyRoomScreen(
                 }
             }
 
-            if (showReactions) {
+            // شريط الرياكشن ظاهر دايمًا فوق الشريط السفلي (زي المرجع) — مش بيستنى دوسة.
+            run {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -266,16 +266,6 @@ fun StudyRoomScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .background(Color(0xFF2A3450), CircleShape)
-                            .clickable { showReactions = false }
-                            .testTag("btn_reactions_close"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("✕", fontSize = 14.sp, color = PanelText)
-                    }
                     ReactionEmojis.forEach { emoji ->
                         Box(
                             modifier = Modifier
@@ -284,7 +274,6 @@ fun StudyRoomScreen(
                                 .clickable {
                                     sendAction("reaction", JSONObject().put("emoji", emoji))
                                     flyingReaction = emoji
-                                    showReactions = false
                                 }
                                 .testTag("reaction_$emoji"),
                             contentAlignment = Alignment.Center
@@ -329,9 +318,6 @@ fun StudyRoomScreen(
                 }
                 BottomBarItem(label = "ارفع إيدك", tint = Color(0xFF64B5F6), tag = "bar_hand") {
                     sendAction("hand", JSONObject().put("up", true))
-                }
-                BottomBarItem(label = "رأيكم", tint = Color(0xFFF06292), tag = "bar_reactions") {
-                    showReactions = !showReactions
                 }
                 BottomBarItem(label = "عندي سؤال", tint = Color(0xFFBA68C8), tag = "bar_question") {
                     panel = "PAGE"
