@@ -2403,6 +2403,7 @@ fun LiveAudioRecorderDialog(
             Toast.makeText(context, "يلزم إذن الميكروفون لتسجيل الريكورد", Toast.LENGTH_SHORT).show()
         }
     }
+    val askMicPermLauncher = com.example.ui.components.permissionWithDisclosure(micPermLauncher, android.Manifest.permission.RECORD_AUDIO)
 
     LaunchedEffect(isRecording) {
         while (isRecording) {
@@ -2426,7 +2427,7 @@ fun LiveAudioRecorderDialog(
             Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
         if (!hasPerm) {
-            micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            askMicPermLauncher()
             return
         }
         val target = File(

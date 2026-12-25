@@ -1144,6 +1144,7 @@ private fun SubjectFolderDetailView(
             Toast.makeText(context, "يلزم إذن الكاميرا لتصوير السبورة", Toast.LENGTH_SHORT).show()
         }
     }
+    val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -1539,7 +1540,7 @@ private fun SubjectFolderDetailView(
                                 )
                                 cameraBoardLauncher.launch(uri)
                             } else {
-                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                askCameraPermissionLauncher()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
