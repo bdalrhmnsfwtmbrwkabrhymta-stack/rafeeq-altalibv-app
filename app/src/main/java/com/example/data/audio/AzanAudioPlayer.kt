@@ -278,6 +278,8 @@ class AzanAudioPlayer(private val context: Context) {
     }
 
     fun playPrayForMuhammad() {
+        // نسخة المتجر: تسجيلات الصلاة على النبي اتشالت (بدون ترخيص) — النص بس.
+        if (com.example.BuildConfig.STORE_BUILD) return
         playRawSound(R.raw.salli_ala_muhammad)
     }
 
@@ -292,6 +294,8 @@ class AzanAudioPlayer(private val context: Context) {
      * 3. Full Morning Azkar audio recitation
      */
     fun playMorningAzkar(onFinish: (() -> Unit)? = null) {
+        // نسخة المتجر: صوت الأذكار اتشال — الشاشة بتستخدم صوت الجهاز (TTS).
+        if (com.example.BuildConfig.STORE_BUILD) { onFinish?.invoke(); return }
         AppAudioManager.stopQuranAndSalawatOnly(appContext)
         AppAudioManager.requestAudioFocus(appContext, isAdhan = false)
         stopAudio()
@@ -370,6 +374,8 @@ class AzanAudioPlayer(private val context: Context) {
      * Ayat Al-Kursi (Surah Al-Baqarah 2:255) full recitation
      */
     fun playEveningAzkar(onFinish: (() -> Unit)? = null) {
+        // نسخة المتجر: صوت الأذكار اتشال — الشاشة بتستخدم صوت الجهاز (TTS).
+        if (com.example.BuildConfig.STORE_BUILD) { onFinish?.invoke(); return }
         AppAudioManager.stopQuranAndSalawatOnly(appContext)
         AppAudioManager.requestAudioFocus(appContext, isAdhan = false)
         stopAudio()
