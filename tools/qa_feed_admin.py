@@ -51,6 +51,20 @@ def open_route(route):
     time.sleep(6.0)
 
 
+def force_ipv4():
+    """الإيموليتور بيجرّب IPv6 الأول ومالوش مسار، فالاتصال بسيرفر اللابتوب بيفشل
+    (`Failed to connect to 2009.tail8bfb3b.ts.net/2a00:...:443`). بنعطّل IPv6 عشان
+    كل الطلبات تمشي على IPv4 — من غير كده الفيد واللايك والتعليق مش بيتجربوا حقيقي."""
+    qb.sh("adb root")
+    time.sleep(2.5)
+    qb.sh("adb wait-for-device")
+    qb.sh("adb shell 'echo 1 > /proc/sys/net/ipv6/conf/all/disable_ipv6'")
+    qb.sh("adb shell 'echo 1 > /proc/sys/net/ipv6/conf/wlan0/disable_ipv6'")
+    time.sleep(1.0)
+    rc, out, _ = qb.sh("adb shell 'cat /proc/sys/net/ipv6/conf/all/disable_ipv6'")
+    qb.note("IPv6 disabled=%s" % out.strip())
+
+
 def editable_fields():
     return sorted([n for n in qb.dump_ui() if "EditText" in n["cls"]], key=lambda n: n["cy"])
 
@@ -109,7 +123,9 @@ def test_feed(post_text, comment_text):
         return
     qb.shot("05_feed_after_publish")
     after = texts()
-    record("feed_publish", "المنشور ظهر في الفيد", post_text in after, after[:200])
+    back_on_feed = ("منشور جديد" not in after) and ("أفكار متعلم" in after)
+    record("feed_publish", "المنشور اتحفظ ورجعنا للفيد",
+           back_on_feed and (post_text in after), after[:220])
 
     if not qb.tap_when("أعجبني", timeout=15, wait=3):
         record("feed_like", "زر أعجبني", False, texts()[:160])
@@ -148,11 +164,11 @@ def test_admin(phone, wrong_password):
 
     # رقم الإصدار في آخر شاشة الإعدادات — ٧ دوسات متتابعة (أقل من ٣ ثواني بينهم)
     label = None
-    for _ in range(5):
-        label = qb.wait_for("الإصدار", timeout=6)
+    for _ in range(10):
+        label = qb.wait_for("الإصدار", timeout=5)
         if label:
             break
-        qb.swipe(540, 1800, 540, 700)
+        qb.swipe(40, 1700, 40, 500)
     if not label:
         record("admin_entry", "رقم الإصدار ظاهر", False, texts()[:200])
         return
@@ -245,6 +261,8 @@ def main():
         qb.shot("00_home_after_login")
         record("home_reached", "التطبيق وصل الرئيسية بعد الدخول",
                "استكمال بيانات الحساب" not in texts(), texts()[:160])
+
+        force_ipv4()
 
         try:
             test_feed(post_text, comment_text)
