@@ -165,7 +165,6 @@ fun DofaatiCloudCohortChatPanel(
         com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository(context.applicationContext)
     }
     var uploadAdminOnly by remember(cohortId) { mutableStateOf(false) }
-    var reportTarget by remember { mutableStateOf<CloudCohortMessage?>(null) }
     LaunchedEffect(cohortId, activeUid) {
         if (cohortId.isBlank() || activeUid.isNullOrBlank()) {
             uploadAdminOnly = false
@@ -280,6 +279,7 @@ private fun SignedInCloudCohortChatContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    var reportTarget by remember { mutableStateOf<CloudCohortMessage?>(null) }
     val localStore = remember(context, uid) {
         com.hawas.study.dofaati.data.DofaatiLocalStore(context.applicationContext)
     }
@@ -1913,15 +1913,15 @@ private fun SignedInCloudCohortChatContent(
 
     reportTarget?.let { target ->
         ReportDialog(
-            chatId = target.cohortId.ifBlank { cohortId },
+            chatId = target.cohortId.ifBlank { batchCohortId.ifBlank { "cohort" } },
             chatName = "دفعة",
             messageCollection = "chats",
             messageId = target.id,
             messageText = target.text.ifBlank { "رسالة" }.take(1000),
             reportedUid = target.senderUid,
             reportedName = target.senderName,
-            reporterUid = activeUid.orEmpty(),
-            reporterName = "طالب",
+            reporterUid = uid,
+            reporterName = displayName.ifBlank { "طالب" },
             onDismiss = { reportTarget = null }
         )
     }
