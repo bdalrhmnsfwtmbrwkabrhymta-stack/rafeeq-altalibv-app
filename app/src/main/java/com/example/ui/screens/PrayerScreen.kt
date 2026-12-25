@@ -50,6 +50,7 @@ import com.example.domain.prayer.CalculationMethod
 import com.example.domain.prayer.PrayerDataConstants
 import com.example.domain.prayer.SalawatAudioData
 import com.example.ui.MainViewModel
+import com.example.ui.components.PrayerTimesAttributionDialog
 import com.example.ui.screens.islamic.AdhanDiagAuraIcon
 import com.example.ui.screens.islamic.AdhanSettingsSubScreen
 import com.example.ui.screens.islamic.AdhanSpeakerAuraIcon
@@ -148,6 +149,7 @@ fun PrayerScreen(
 
     var currentSection by remember(initialSection) { mutableStateOf(initialSection) }
     var showInfoDialog by remember { mutableStateOf(false) }
+    var showPrayerTimesSource by remember { mutableStateOf(false) }
     var showQuickSettingsDialog by remember { mutableStateOf(false) }
     var showLocationModalSheet by remember { mutableStateOf(false) }
 
@@ -553,11 +555,26 @@ fun PrayerScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showInfoDialog = false }) {
-                        Text("إغلاق")
+                    Row {
+                        TextButton(
+                            onClick = {
+                                showInfoDialog = false
+                                showPrayerTimesSource = true
+                            }
+                        ) {
+                            Text("مصدر المواقيت وترخيصه", fontSize = 12.5.sp)
+                        }
+                        TextButton(onClick = { showInfoDialog = false }) {
+                            Text("إغلاق")
+                        }
                     }
                 }
             )
+        }
+
+        // إسناد مصدر مواقيت الصلاة — من نفس زرار المعلومات، جوه التطبيق.
+        if (showPrayerTimesSource) {
+            PrayerTimesAttributionDialog { showPrayerTimesSource = false }
         }
 
         if (showQuickSettingsDialog) {

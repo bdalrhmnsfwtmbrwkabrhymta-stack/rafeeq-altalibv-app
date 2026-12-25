@@ -467,14 +467,124 @@ private val OPEN_SOURCE_RESOURCES = listOf(
         copyright = "Google Translate TTS — غير مرخّص للتضمين"
     ),
     OpenSourceResource(
-        title = "خلفيات المساجد (bg_mosque_*)",
+        title = "شعار متعلم والأيقونة (app_icon_logo، ic_launcher_art، ic_student_logo، splash_*)",
+        category = "الصور والرسومات والأصوات",
+        version = "—",
+        description = "شعار التطبيق وصور السبلاش والوورد-مارك، منتجة للمشروع ولا تحمل حقوق طرف ثالث.",
+        url = "",
+        license = "إنتاج داخلي / مولَّد",
+        licenseFile = "",
+        copyright = "عبد الرحمن صفوت"
+    ),
+    OpenSourceResource(
+        title = "الشخصيات الكرتونية (img_char_front_* و img_char_back_* — ١٢ صورة)",
+        category = "الصور والرسومات والأصوات",
+        version = "—",
+        description = "شخصيات القعدة بوضعياتها الأمامية والخلفية، مولّدة للمشروع.",
+        url = "",
+        license = "إنتاج داخلي / مولَّد",
+        licenseFile = "",
+        copyright = "عبد الرحمن صفوت"
+    ),
+    OpenSourceResource(
+        title = "كروت الواجهة وشاشات الترحيب (img_card_* و img_onboard_* و notebook_mascot و daily_letter_heart)",
+        category = "الصور والرسومات والأصوات",
+        version = "—",
+        description = "صور الكروت والشاشات التعريفية، مولّدة للمشروع.",
+        url = "",
+        license = "إنتاج داخلي / مولَّد",
+        licenseFile = "",
+        copyright = "عبد الرحمن صفوت"
+    ),
+    OpenSourceResource(
+        title = "خلفيات الألعاب (img_stage01..20، img_extra_*، games_art/*، img_obs_*_3d، img_coin_gold_3d)",
+        category = "الصور والرسومات والأصوات",
+        version = "—",
+        description = "٣٥ صورة لمراحل الألعاب والبيئات، مولّدة للمشروع.",
+        url = "",
+        license = "إنتاج داخلي / مولَّد",
+        licenseFile = "",
+        copyright = "عبد الرحمن صفوت"
+    ),
+    OpenSourceResource(
+        title = "قطع الشطرنج (assets/chess — ١٢ صورة)",
+        category = "الصور والرسومات والأصوات",
+        version = "Cburnett (2005)",
+        description = "١٢ قطعة شطرنج (٦ أبيض و٦ أسود) من مجموعة Cburnett على ويكيميديا كومنز، محوّلة من SVG إلى PNG بمقاس ٥١٢×٥١٢ بدون تغيير في الرسم. الإسناد مطلوب، وأي عمل مشتق يتوزّع بنفس الرخصة.",
+        url = "https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces",
+        license = "CC BY-SA 3.0",
+        licenseFile = "",
+        copyright = "Cburnett (2005)، مساهمو ويكيميديا كومنز"
+    ),
+    OpenSourceResource(
+        title = "خلفيات المساجد (bg_mosque_* و img_mosque_*)",
         category = "محتوى ومكتبات مدمجة",
         version = "—",
-        description = "ست صور خلفية للمساجد. صورتان تحملان ختم برنامج Picasa، وواحدة تحمل بيانات Google 2016، وده يرجّح إنها صور من الويب أُعيد حفظها. لازم استبدالها بصور مولّدة أو مرخّصة قبل النشر.",
+        description = "عشر صور مساجد مرسومة برمجيًا (PIL) بنفس أبعاد الملفات القديمة، بدل صور مصدرها غير موثّق. مفيش أي صورة من الويب في المجموعة.",
         url = "",
-        license = "مصدر غير موثّق — مراجعة مطلوبة",
+        license = "إنتاج داخلي / مولَّد",
         licenseFile = "",
-        copyright = "غير معروف"
+        copyright = "عبد الرحمن صفوت"
+    ),
+    OpenSourceResource(
+        title = "Firebase (Auth، Firestore، Cloud Messaging، AI Logic، App Check)",
+        category = "خدمات وبنية تحتية",
+        version = "—",
+        description = "بنية التطبيق السحابية: تسجيل الدخول، قاعدة البيانات، الإشعارات، والذكاء الاصطناعي. الخدمة من جوجل والبيانات على خوادمها.",
+        url = "https://firebase.google.com/terms",
+        license = "Firebase / Google APIs Terms of Service",
+        licenseFile = "",
+        copyright = "Google LLC"
+    ),
+    OpenSourceResource(
+        title = "Google Gemini (عبر Firebase AI Logic)",
+        category = "خدمات وبنية تحتية",
+        version = "—",
+        description = "مزوّد الذكاء الاصطناعي وراء «فهيم» وتفريغ المحاضرات. نص سؤال المستخدم بيتحول للموديل لتوليد الرد، والاستخدام يخضع لشروط Gemini API الإضافية.",
+        url = "https://ai.google.dev/gemini-api/terms",
+        license = "Google APIs Terms of Service + شروط Gemini API",
+        licenseFile = "",
+        copyright = "Google LLC"
+    ),
+    OpenSourceResource(
+        title = "Google Play services و ML Kit",
+        category = "خدمات وبنية تحتية",
+        version = "—",
+        description = "خدمات جوجل على الجهاز: قراءة النصوص من الصور (ML Kit) ومكوّنات المنصة.",
+        url = "https://developers.google.com/android/guides/overview",
+        license = "Google APIs Terms of Service",
+        licenseFile = "",
+        copyright = "Google LLC"
+    ),
+    OpenSourceResource(
+        title = "AlQuran Cloud / Islamic Network (تلاوات وواجهات)",
+        category = "خدمات وبنية تحتية",
+        version = "—",
+        description = "بث التلاوات وواجهات القرآن. الشروط: مجاني بدون مفتاح، مع ذكر المصدر وأسماء القراء، وبث للاستخدام الشخصي والتعليمي.",
+        url = "https://alquran.cloud/terms-and-conditions",
+        license = "شروط Islamic Network — استخدام مجاني مع الإسناد",
+        licenseFile = "",
+        copyright = "Islamic Network"
+    ),
+    OpenSourceResource(
+        title = "AlAdhan (مواقيت الصلاة)",
+        category = "خدمات وبنية تحتية",
+        version = "—",
+        description = "واجهة حساب مواقيت الصلاة من إحداثيات الموقع.",
+        url = "https://aladhan.com/prayer-times-api",
+        license = "شروط Islamic Network — استخدام مجاني مع الإسناد",
+        licenseFile = "",
+        copyright = "Islamic Network"
+    ),
+    OpenSourceResource(
+        title = "Tailscale (شبكة الوصول لخادم المالك)",
+        category = "خدمات وبنية تحتية",
+        version = "—",
+        description = "يُستخدم للوصول لخادم التطبيق الخاص بالمالك في نسخة التوزيع المباشر. نسخة المتجر لا تعتمد عليه: التخزين بيعمل على Firebase ومتغيرات البناء بتقفل مسار السيرفر.",
+        url = "https://tailscale.com/",
+        license = "BSD-3-Clause (العميل) + شروط خدمة Tailscale",
+        licenseFile = "BSD-3-Clause.txt",
+        copyright = "Tailscale Inc."
     ),
     OpenSourceResource(
         title = "الصور والرسومات والأصوات المدمجة",
@@ -515,7 +625,7 @@ fun OpenSourceScreen() {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "متعلم مبني على مكتبات ومحتوى من مشروعات مفتوحة المصدر. اضغط على أي مكوّن لقراءة ترخيصه كاملًا.",
+                text = "متعلم مبني على مكتبات ومحتوى من مشروعات مفتوحة المصدر، ونص المصحف من مشروع تنزيل بترخيص CC BY 3.0. اضغط على أي مكوّن لقراءة ترخيصه كاملًا، وكل المصادر والخدمات مذكورة تحت.",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
