@@ -466,6 +466,11 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
 
     /** يفتح أول وحدة في صف الطالب نفسه — لو الصف مش معروف بنعرض اختيار الصف بدل التخمين. */
     fun openFirstUnitPath() {
+        // مفيش خريطة منهج (نسخة المتجر) → رسالة واضحة بدل مودال اختيار صف فاضي.
+        if (curriculumRepository.grades().isEmpty()) {
+            _uiState.update { it.copy(statusBannerMessage = "مسار المنهج مش متاح في النسخة دي.") }
+            return
+        }
         val gradeId = curriculumGradeIdFor(_uiState.value.selectedGrade)
         val unit = firstUnitIn(gradeId)
         if (unit != null) {
