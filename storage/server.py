@@ -3458,8 +3458,24 @@ def _bench(fn, label):
     return round(sum(samples) / len(samples), 2)
 
 
+SPEEDTEST_ENV = "RAFIQ_SPEEDTEST"
+
+
+def speedtest_allowed():
+    """القياس مش بيشتغل غير لما حد يطلبه صريح: RAFIQ_SPEEDTEST=1.
+
+    كل تشغيل بيسحب وينزّل ~٤٠ ميجا من cloudflare، والخط محدود. التايمر اليومي
+    بيفضل موجود لكنه بيخرج في جزء من الثانية من غير أي طلب شبكة.
+    """
+    value = str(os.environ.get(SPEEDTEST_ENV, "") or "").strip().lower()
+    return value in ("1", "true", "yes", "on")
+
+
 def run_speedtest():
     """بياخد الأرقام ويحفظها في speedtest.json (اللي /health بيرجّعه)."""
+    if not speedtest_allowed():
+        print("speedtest skipped (set %s=1 to run)" % SPEEDTEST_ENV, flush=True)
+        return 0
     started = int(time.time())
     result = {"at": started, "at_text": time.strftime("%Y-%m-%d %H:%M:%S")}
     result["line_down_mbps"] = _bench(
