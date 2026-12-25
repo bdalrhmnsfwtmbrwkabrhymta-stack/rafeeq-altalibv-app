@@ -97,8 +97,8 @@ DEFAULTS = {
     "gemini_key": "",
     "gemini_model": "gemini-3.1-flash-lite",
     "tts_length_scale": 0.9,
-    "online": True,
-    "tts_online": True,
+    "online": False,
+    "tts_online": False,
     "bridge_enabled": True,
     "local_mic_enabled": True,
 }
@@ -863,7 +863,7 @@ def pick_whisper_model(cfg):
 
 
 def transcribe(path, cfg):
-    if cfg.get("online", True) and cfg.get("gemini_key"):
+    if cfg.get("online", False) and cfg.get("gemini_key"):
         online = transcribe_online(path, cfg)
         if online:
             return online
@@ -901,7 +901,7 @@ GEMINI_TTS_VOICE = "Kore"
 def tts_online(text, cfg):
     """صوت من Gemini (أسرع من المحلي على الجهاز ده). بيرجّع المسار أو None."""
     key = str(cfg.get("gemini_key") or "").strip()
-    if not key or not cfg.get("online", True) or not cfg.get("tts_online", True):
+    if not key or not cfg.get("online", False) or not cfg.get("tts_online", False):
         return None
     payload = json.dumps({
         "contents": [{"parts": [{"text": text}]}],

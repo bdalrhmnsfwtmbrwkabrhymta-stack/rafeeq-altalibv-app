@@ -182,38 +182,29 @@ fi
 [ -n "$TTS_DIR" ] || fail "Arabic voice not found"
 say "voice dir: $TTS_DIR ($(du -sh "$TTS_DIR" 2>/dev/null | cut -f1))"
 
-# ---------------------------------------------------------------- 3b) Google AI Studio key
-GEMINI_KEY=""
-GEMINI_SRC=""
-if [ -n "${GEMINI_API_KEY:-}" ]; then
-  GEMINI_KEY=$GEMINI_API_KEY; GEMINI_SRC="env GEMINI_API_KEY"
-elif [ -n "${GOOGLE_API_KEY:-}" ]; then
-  GEMINI_KEY=$GOOGLE_API_KEY; GEMINI_SRC="env GOOGLE_API_KEY"
-else
-  HIT=$(grep -rlE 'AIza[0-9A-Za-z_-]{30,}' "$APP" --include='*.json' --include='*.env' \
-        --include='*.txt' --include='*.py' --include='*.sh' 2>/dev/null \
-        | grep -v '/voice/' | head -1)
-  if [ -n "${HIT:-}" ]; then
-    GEMINI_KEY=$(grep -ohE 'AIza[0-9A-Za-z_-]{30,}' "$HIT" 2>/dev/null | head -1)
-    GEMINI_SRC=$HIT
-  fi
-fi
-[ -n "$GEMINI_KEY" ] || GEMINI_KEY=$(python3 -c "
+# ---------------------------------------------------------------- 3b) online fallback (OFF by default)
+# Local only: the setup never looks for a Google key anywhere on the laptop and never
+# calls Google. A key already in voice/config.json is kept, and online stays on only if
+# the user already turned it on themselves. Fresh installs are fully offline.
+GEMINI_KEY=$(python3 -c "
 import json
 try:
     print(json.load(open('$V/config.json')).get('gemini_key') or '')
 except Exception:
     print('')")
-[ -n "$GEMINI_KEY" ] && [ -z "$GEMINI_SRC" ] && GEMINI_SRC="voice/config.json (already set)"
-if [ -n "$GEMINI_KEY" ]; then
-  say "gemini key: found in $GEMINI_SRC (len ${#GEMINI_KEY})"
-  GEMINI_LIVE=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' \
-    -X POST "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=$GEMINI_KEY" \
-    -H 'Content-Type: application/json' -d '{"contents":[{"parts":[{"text":"قول تمام"}]}],"generationConfig":{"maxOutputTokens":10}}')
-  say "gemini key test: HTTP $GEMINI_LIVE"
-  [ "$GEMINI_LIVE" = "200" ] || say "gemini key: not accepted, staying local"
+ONLINE_FLAG=$(python3 -c "
+import json
+try:
+    cfg = json.load(open('$V/config.json'))
+except Exception:
+    cfg = {}
+key = str(cfg.get('gemini_key') or '')
+print('1' if (cfg.get('online') is True and key) else '0')")
+if [ "$ONLINE_FLAG" = "1" ]; then
+  say "online fallback: ON (kept from voice/config.json - the user turned it on)"
 else
-  say "gemini key: NOT FOUND anywhere on the laptop"
+  say "online fallback: OFF (local only, nothing is sent to Google)"
+  GEMINI_KEY=""
 fi
 
 # ---------------------------------------------------------------- 3c) https for the phone page
@@ -249,9 +240,9 @@ except Exception:
     print('')")
 [ -n "$PAGE_TOKEN" ] || PAGE_TOKEN=$(python3 -c "import secrets;print(secrets.token_hex(8))")
 say "page token: ${PAGE_TOKEN:0:4}..."
-python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" "$PAGE_TOKEN" "$GEMINI_KEY" <<'PY' || fail "config write"
+python3 - "$V/config.json" "$REC_DEV" "$PLAY_DEV" "$WHISPER_BIN" "$MODEL" "$TTS_BIN" "$TTS_LIB" "$TTS_DIR" "$BEST_GAIN" "$SPEECH_RMS" "$(nproc)" "$PAGE_TOKEN" "$GEMINI_KEY" "$ONLINE_FLAG" <<'PY' || fail "config write"
 import json, os, sys
-path, rec, play, wbin, wmodel, tbin, tlib, tdir, gain, speech, cores, token, gkey = sys.argv[1:14]
+path, rec, play, wbin, wmodel, tbin, tlib, tdir, gain, speech, cores, token, gkey, online_flag = sys.argv[1:15]
 cfg = {
     "rec_device": rec,
     "play_device": play,
@@ -292,7 +283,8 @@ cfg = {
     "gemini_key": gkey,
     "gemini_model": "gemini-3.1-flash-lite",
     "tts_length_scale": 0.9,
-    "online": bool(gkey),
+    "online": online_flag == "1",
+    "tts_online": online_flag == "1",
     "page_port": 8443,
     "cert_file": os.path.join(os.path.dirname(path), "cert.pem"),
     "key_file": os.path.join(os.path.dirname(path), "key.pem"),
@@ -344,14 +336,14 @@ say "llm in $(( (T1-T0)/1000000 )) ms: ${LLM:-<empty>}"
 say "test 4: speaker"
 aplay -q -D "$PLAY_DEV" "$V/beep.wav" >/dev/null 2>&1 && say "speaker beep played" || say "speaker FAILED"
 
-say "test 5: صفحة الوش"
+say "test 5: face page"
 sleep 3
 FACE_CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8099/voice/face" 2>/dev/null || echo 000)
 STATE_CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8099/voice/state" 2>/dev/null || echo 000)
 say "face http=$FACE_CODE | state http=$STATE_CODE"
-[ "$FACE_CODE" = "200" ] || say "WARN صفحة الوش مش بترد - الجسر لسه بيقوم؟"
+[ "$FACE_CODE" = "200" ] || say "WARN the face page did not answer - is the bridge still starting?"
 
-say "test 6: قياس كل مرحلة (BENCH)"
+say "test 6: per-stage timing (BENCH)"
 ( cd "$APP" && timeout 600 python3 "$APP/voice-assistant.py" --bench ) 2>&1 | tail -30
 
 # ---------------------------------------------------------------- 6) autostart
@@ -420,7 +412,7 @@ fi
 say "test 6: phone page over https"
 PAGE_HEAD=$(curl -sk --max-time 20 "https://127.0.0.1:8443/?k=$PAGE_TOKEN" | head -c 120 | tr '\n' ' ')
 say "https page: $(curl -sk -o /dev/null -w '%{http_code} %{size_download}b' --max-time 20 "https://127.0.0.1:8443/?k=$PAGE_TOKEN") | ${PAGE_HEAD:0:80}"
-say "mic levels the assistant saw: $(grep -c 'مستوى' "$APP/voice.log" 2>/dev/null) lines, last: $(grep 'مستوى' "$APP/voice.log" 2>/dev/null | tail -1)"
+say "mic level lines in voice.log: $(grep -c level "$APP/voice.log" 2>/dev/null)"
 say "mixer now: $(amixer -c 0 sget Capture 2>/dev/null | tr -s ' \n' ' ' | cut -c1-100)"
 say "--- voice.log tail ---"
 tail -8 "$APP/voice.log" 2>/dev/null | sed 's/^/  /'
@@ -428,15 +420,20 @@ tail -8 "$APP/voice.log" 2>/dev/null | sed 's/^/  /'
 # ---------------------------------------------------------------- 8) phone page over https
 PAGE_HOST=""
 if command -v tailscale >/dev/null 2>&1; then
-  sudo -n tailscale funnel --bg --https=8443 http://127.0.0.1:8099 >/tmp/va-funnel.log 2>&1 \
-    && say "funnel on 8443: ok" || say "funnel failed: $(tail -c 160 /tmp/va-funnel.log 2>/dev/null | tr '\n' ' ')"
+  if sudo -n tailscale funnel --bg --https=8443 http://127.0.0.1:8099 >/tmp/va-funnel.log 2>&1; then
+    say "funnel on 8443: ok"
+  else
+    say "WARN funnel on 8443 FAILED - the phone page will work on the local network only"
+    say "WARN fix: run once by hand:  sudo tailscale funnel --bg --https=8443 http://127.0.0.1:8099"
+    say "WARN log: $(tail -c 160 /tmp/va-funnel.log 2>/dev/null | tr '\n' ' ')"
+  fi
   PAGE_HOST=$(tailscale status --json 2>/dev/null | python3 -c "
 import json,sys
 try:
     d=json.load(sys.stdin); print((d.get('Self') or {}).get('DNSName','').rstrip('.'))
 except Exception:
     print('')" 2>/dev/null)
-  say "funnel status: $(sudo -n tailscale funnel status 2>&1 | tr '\n' ' ' | cut -c1-200)"
+  say "funnel status: $(sudo -n tailscale funnel status 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
 else
   say "no tailscale binary on this machine"
 fi
