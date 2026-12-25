@@ -112,11 +112,20 @@ else
   say "no passwordless sudo - systemd unit skipped, using cron + ulimit -v"
 fi
 
+# 3b) a unit copied in by hand (see llama.service in the repo) counts too
+UNIT_ACTIVE=0
+case "$(systemctl is-enabled llama 2>/dev/null || true)" in
+  enabled|static|enabled-runtime) UNIT_ACTIVE=1;;
+esac
+if [ "$UNIT_ACTIVE" = "1" ] && [ "$UNIT_INSTALLED" != "1" ]; then
+  say "systemd unit llama is installed and enabled already - cron path skipped"
+fi
+
 # 4) cron: keep exactly one runner for the model
 CUR=$(crontab -l 2>/dev/null || true)
 KEPT=$(printf '%s\n' "$CUR" | grep -v 'setup-model-1\.7b\.sh' | grep -v 'setup-model-small\.sh' \
         | grep -v 'setup-model\.sh' | grep -v 'run-llama\.sh' || true)
-if [ "$UNIT_INSTALLED" = "1" ]; then
+if [ "$UNIT_INSTALLED" = "1" ] || [ "$UNIT_ACTIVE" = "1" ]; then
   NEW=$KEPT
   say "cron: model lines removed (systemd owns the model now)"
 else
@@ -148,6 +157,9 @@ if port_up; then
 fi
 if [ "$UNIT_INSTALLED" = "1" ]; then
   sudo -n systemctl restart llama >/dev/null 2>&1 || say "WARN systemctl restart llama failed"
+elif [ "$UNIT_ACTIVE" = "1" ]; then
+  # Restart=always brings it back with the cap; no privilege needed to signal it
+  pkill -f 'llama-server' 2>/dev/null
 else
   setsid "$WRAP" >/dev/null 2>&1 &
 fi
