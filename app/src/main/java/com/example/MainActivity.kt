@@ -698,6 +698,12 @@ fun MainAppContent(
         com.example.ui.screens.admin.AdminPortalHostScreen(
             onExitPortal = { currentRoute = "home" }
         )
+    } else if (currentRoute == "challenge_rooms") {
+        com.example.ui.screens.rooms.ChallengeRoomsHost(
+            myUid = firebaseUser?.uid.orEmpty(),
+            userName = userSettings.userName,
+            onExit = { currentRoute = "home" }
+        )
     } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
     ) {
