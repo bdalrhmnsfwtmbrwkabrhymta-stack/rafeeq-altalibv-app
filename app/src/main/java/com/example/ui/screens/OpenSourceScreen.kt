@@ -367,6 +367,16 @@ private val OPEN_SOURCE_RESOURCES = listOf(
         copyright = "Copyright © The Alexandria Project Authors"
     ),
     OpenSourceResource(
+        title = "خط Amiri Quran (نص المصحف)",
+        category = "محتوى ومكتبات مدمجة",
+        version = "Amiri Quran (Google Fonts)",
+        description = "خط المصحف المستخدم في رسم النص القرآني (res/font/amiri_quran.ttf)، مضمّن كما هو بدون تعديل.",
+        url = "https://github.com/aliftype/amiri",
+        license = "OFL-1.1",
+        licenseFile = "OFL-1.1.txt",
+        copyright = "Copyright © The Amiri Quran Project Authors"
+    ),
+    OpenSourceResource(
         title = "Compact Dictionaries (بيانات JSON)",
         category = "محتوى ومكتبات مدمجة",
         version = "—",

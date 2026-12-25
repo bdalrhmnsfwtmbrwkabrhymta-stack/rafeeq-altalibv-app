@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ import com.example.data.quran.MushafPagePagination
 import com.example.data.quran.SurahInfo
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoSizeText
+import com.example.ui.screens.quran.MushafFontSizes
 import com.example.ui.screens.quran.MushafPageViewerScreen
 import com.example.ui.screens.quran.QuranAudioTabContent
 import com.example.ui.screens.quran.QuranCalligraphicScreenHeader
@@ -50,6 +52,7 @@ import com.example.ui.screens.quran.QuranMiniAudioPlayer
 import com.example.ui.screens.quran.QuranPalette
 import com.example.ui.screens.quran.QuranProgressRing
 import com.example.ui.screens.quran.formatNumberLocale
+import com.example.ui.theme.AmiriQuranFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.delay
 import java.io.File
@@ -162,12 +165,15 @@ fun QuranScreen(
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var selectedReciterIndex by remember { mutableIntStateOf(0) }
 
+    // نص المصحف كامل + الصفحات المطبوعة (٦٠٤) — الاتنين من نفس التحميل.
+    var mushafSurahs by remember { mutableStateOf<List<com.example.data.quran.SurahDetail>>(emptyList()) }
     val mushafPages by produceState<List<com.example.data.quran.MushafPage>>(
         initialValue = emptyList(),
         key1 = viewModel.quranRepo
     ) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val fullSurahs = viewModel.quranRepo.getAllSurahs()
+            mushafSurahs = fullSurahs
             MushafPagePagination.buildPages(fullSurahs, allJuzList)
         }
     }
@@ -445,7 +451,7 @@ fun QuranScreen(
     // Full-screen Sequential Mushaf Page Reader Overlay
     val activeStartPage = mushafStartPage
     if (activeStartPage != null) {
-        if (mushafPages.isEmpty()) {
+        if (mushafPages.isEmpty() || mushafSurahs.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -465,12 +471,14 @@ fun QuranScreen(
         } else {
             MushafPageViewerScreen(
                 pages = mushafPages,
+                surahs = mushafSurahs,
                 allSurahInfoList = allSurahInfoList,
                 allJuzList = allJuzList,
                 initialPageNumber = activeStartPage,
                 bookmarkedSurahNumber = userSettings.quranBookmarkSurah,
                 bookmarkedAyahNumber = userSettings.quranBookmarkAyah,
                 preferredFontSizeSp = userSettings.quranFontSizeSp,
+                mushafThemePreference = userSettings.quranMushafTheme,
                 isEnglish = isEnglish,
                 currentPlayingTitle = currentPlayingTitle,
                 isAudioPlaying = isAudioPlaying,
@@ -487,6 +495,8 @@ fun QuranScreen(
                     viewModel.incrementQuranPagesRead()
                     Toast.makeText(context, "تم احتساب صفحة ضمن ورد اليوم", Toast.LENGTH_SHORT).show()
                 },
+                onChangeFontSize = { viewModel.setQuranFontSize(it) },
+                onChangeTheme = { viewModel.setQuranMushafTheme(it.name) },
                 onExit = { mushafStartPage = null }
             )
         }
@@ -663,24 +673,147 @@ fun QuranScreen(
                     color = QuranPalette.NavyInk
                 )
 
+                // ===== ١) الثيم =====
                 Text(
-                    text = "حجم الخط العثماني الأساسي: ${formatArabicDigits(userSettings.quranFontSizeSp)} نقطة",
+                    text = "ثيم المصحف",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
+                    color = QuranPalette.NavyInk
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val themeOptions = listOf(
+                        Triple("AUTO", "يتبع التطبيق", QuranPalette.RoyalBlue),
+                        Triple("CLASSIC", "كلاسيكي ورقي", Color(0xFFA67C2E)),
+                        Triple("MODERN", "حديث أزرق", Color(0xFF1A6FE3)),
+                        Triple("NIGHT", "ليلي داكن", Color(0xFF0D1524))
+                    )
+                    themeOptions.forEach { (key, label, swatch) ->
+                        val selected = userSettings.quranMushafTheme.equals(key, ignoreCase = true)
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 58.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.setQuranMushafTheme(key) }
+                                .testTag("mushaf_theme_$key"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) QuranPalette.RoyalBlueTint else Color.White,
+                            border = BorderStroke(
+                                if (selected) 1.5.dp else 1.dp,
+                                if (selected) QuranPalette.RoyalBlue else QuranPalette.Border
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(18.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(swatch)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = label,
+                                    fontFamily = ReadexProFontFamily,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 9.5.sp,
+                                    color = QuranPalette.NavyInk,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // ===== ٢) حجم الخط (٦ مستويات) =====
+                Text(
+                    text = "حجم خط المصحف: ${MushafFontSizes.label(userSettings.quranFontSizeSp, isEnglish)} • ${formatArabicDigits(MushafFontSizes.normalize(userSettings.quranFontSizeSp))} نقطة",
                     fontFamily = ReadexProFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.5.sp,
                     color = QuranPalette.SlateBody
                 )
 
-                Slider(
-                    value = userSettings.quranFontSizeSp.coerceIn(19, 27).toFloat(),
-                    onValueChange = { viewModel.setQuranFontSize(it.roundToInt()) },
-                    valueRange = 19f..27f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = QuranPalette.RoyalBlue,
-                        activeTrackColor = QuranPalette.RoyalBlue,
-                        inactiveTrackColor = QuranPalette.RoyalBlueTint
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val currentSize = MushafFontSizes.normalize(userSettings.quranFontSizeSp)
+                    FilledTonalButton(
+                        onClick = { viewModel.setQuranFontSize(MushafFontSizes.smallerThan(currentSize)) },
+                        enabled = MushafFontSizes.canShrink(currentSize),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.testTag("mushaf_settings_font_minus")
+                    ) { Text("−", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                    Slider(
+                        value = MushafFontSizes.indexOf(currentSize).toFloat(),
+                        onValueChange = { index ->
+                            viewModel.setQuranFontSize(MushafFontSizes.levels[index.roundToInt().coerceIn(0, MushafFontSizes.levels.lastIndex)])
+                        },
+                        valueRange = 0f..(MushafFontSizes.levels.lastIndex).toFloat(),
+                        steps = MushafFontSizes.levels.size - 2,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp),
+                        colors = SliderDefaults.colors(
+                            thumbColor = QuranPalette.RoyalBlue,
+                            activeTrackColor = QuranPalette.RoyalBlue,
+                            inactiveTrackColor = QuranPalette.RoyalBlueTint
+                        )
                     )
-                )
+                    FilledTonalButton(
+                        onClick = { viewModel.setQuranFontSize(MushafFontSizes.largerThan(currentSize)) },
+                        enabled = MushafFontSizes.canGrow(currentSize),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.testTag("mushaf_settings_font_plus")
+                    ) { Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                }
+
+                // ===== ٣) معاينة حيّة بخط المصحف =====
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = QuranPalette.Background,
+                    border = BorderStroke(1.dp, QuranPalette.Border)
+                ) {
+                    val previewAyahs = allSurahs.firstOrNull { it.info.number == 1 }?.ayahs?.take(3).orEmpty()
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "معاينة",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.5.sp,
+                            color = QuranPalette.SlateMuted
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        if (previewAyahs.isEmpty()) {
+                            Text(
+                                text = "جاري تحميل نص سورة الفاتحة…",
+                                fontFamily = ReadexProFontFamily,
+                                fontSize = 11.sp,
+                                color = QuranPalette.SlateMuted
+                            )
+                        } else {
+                            Text(
+                                text = previewAyahs.joinToString(" ") { it.text },
+                                fontFamily = AmiriQuranFontFamily,
+                                fontSize = MushafFontSizes.normalize(userSettings.quranFontSizeSp).sp,
+                                lineHeight = (MushafFontSizes.normalize(userSettings.quranFontSizeSp) * 2.0f).sp,
+                                color = QuranPalette.NavyInk,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
 
                 Button(
                     onClick = {
