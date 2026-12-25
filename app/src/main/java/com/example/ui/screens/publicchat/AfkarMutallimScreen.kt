@@ -549,14 +549,15 @@ private fun PostCard(
 }
 
 private fun relativeTime(createdAtMillis: Long): String {
-    // زي المرجع: «من دقيقة» / «من ٩ ساعة» — مش «الآن».
-    if (createdAtMillis <= 0L) return "من دقيقة"
+    // «من» موجودة أصلًا في نص السطر عند الرسم (`"من ${relativeTime(...)}"`)،
+    // فالدالة بترجّع المدة لوحدها: «دقيقة» / «٩ ساعة» — مش «الآن» ومش «من من ...».
+    if (createdAtMillis <= 0L) return "دقيقة"
     val diff = (System.currentTimeMillis() - createdAtMillis).coerceAtLeast(0L)
     val minutes = diff / 60_000
     return when {
-        minutes < 1 -> "من دقيقة"
-        minutes < 60 -> "من $minutes دقيقة"
-        minutes < 60 * 24 -> "من ${minutes / 60} ساعة"
-        else -> "من ${minutes / (60 * 24)} يوم"
+        minutes < 1 -> "دقيقة"
+        minutes < 60 -> "$minutes دقيقة"
+        minutes < 60 * 24 -> "${minutes / 60} ساعة"
+        else -> "${minutes / (60 * 24)} يوم"
     }
 }
