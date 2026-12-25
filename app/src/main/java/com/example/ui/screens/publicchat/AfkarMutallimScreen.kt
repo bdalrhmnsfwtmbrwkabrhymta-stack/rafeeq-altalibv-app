@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Image
@@ -145,7 +146,9 @@ fun AfkarMutallimScreen(
         ) {
             // السهم أول عنصر في الصف = أقصى اليمين في RTL، زي المرجع.
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                // سهم عادي مش AutoMirrored: في RTL الاتجاه بيتقلب فيبقى ← ،
+                // والمرجع سهمه بيشاور يمين → .
+                imageVector = Icons.Filled.ArrowForward,
                 contentDescription = "رجوع",
                 tint = Color(0xFF111111),
                 modifier = Modifier
