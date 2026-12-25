@@ -118,6 +118,7 @@ fun PomodoroStrictAppLockSection(
     var hasBatteryExemption by remember { mutableStateOf(AppFocusManager.isIgnoringBatteryOptimizations(context)) }
     var hasDeviceAdmin by remember { mutableStateOf(AppFocusManager.isDeviceAdminActive(context)) }
     var showAppPickerDialog by remember { mutableStateOf(false) }
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
 
     val isStrictEnforcedNow = remember(isTimerRunning, appLockEnabled, strictModeEnabled, remainingSeconds) {
         AppFocusManager.isStrictLockCurrentlyEnforced(context)
@@ -470,7 +471,7 @@ fun PomodoroStrictAppLockSection(
                                     subtitle = "حظر فوري 0ms ومنع فرض الإيقاف أو التلاعب بالإعدادات",
                                     isGranted = hasAccessibilityPermission,
                                     accentColor = accentColor,
-                                    onClick = { AppFocusManager.openAccessibilitySettings(context) }
+                                    onClick = { showAccessibilityDisclosure = true }
                                 )
 
                                 PermissionStepRow(
@@ -541,7 +542,10 @@ fun PomodoroStrictAppLockSection(
                                             Text("١. فتح معلومات التطبيق (لفك القيد من ⋮)", fontWeight = FontWeight.Bold)
                                         }
                                         OutlinedButton(
-                                            onClick = { AppFocusManager.openAccessibilitySettings(context) },
+                                            onClick = {
+                                                showRestrictedHelpDialog = false
+                                                showAccessibilityDisclosure = true
+                                            },
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
@@ -669,6 +673,16 @@ fun PomodoroStrictAppLockSection(
                 }
             }
         }
+    }
+
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAgree = {
+                showAccessibilityDisclosure = false
+                AppFocusManager.openAccessibilitySettings(context)
+            },
+            onDismiss = { showAccessibilityDisclosure = false }
+        )
     }
 
     if (showAppPickerDialog) {
