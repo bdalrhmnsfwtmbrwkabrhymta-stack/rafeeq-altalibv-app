@@ -46,6 +46,22 @@ def ensure_app():
     raise SystemExit("التطبيق مش في المقدمة — وقفت بدل ما أصوّر شاشة تانية")
 
 
+def login_robust(email, pw):
+    """تسجيل دخول مضمون.
+
+    qb.login بيسيب الكيبورد مفتوح (ESC مش بيقفله على الشاشة دي)، فزرار
+    «تسجيل الدخول» بيبقى تحت الكيبورد والضغطة بتروح للكيبورد — وده اللي خلّى
+    أول لقطة تطلع شاشة الدخول بدل الرئيسية.
+    """
+    qb.login(email, pw)
+    if qb.wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=8):
+        return True
+    qb.hide_keyboard()
+    qb.tap_text("تسجيل الدخول", wait=4)
+    qb.complete_profile_if_asked()
+    return qb.wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=45)
+
+
 def settle(sec=1.6):
     time.sleep(sec)
 
@@ -81,7 +97,8 @@ def main():
 
     qb.sh("adb shell pm clear %s" % qb.PKG)
     time.sleep(2.5)
-    qb.login(email, pw)
+    if not login_robust(email, pw):
+        raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
     settle(2.5)
     ensure_app()
 
@@ -97,7 +114,7 @@ def main():
     # ١) الرئيسية
     snap("01_home", "الرئيسية")
     # ٢) القرآن
-    if qb.tap_text("القرآن", wait=2.5, optional=True):
+    if qb.tap_text("القرآن", "القرآن الكريم", "المصحف", wait=2.5, optional=True):
         settle(2.5)
         snap("02_quran", "المصحف")
         qb.back()
@@ -132,9 +149,9 @@ def main():
             snap("06_tools", "أدوات المذاكرة")
 
     # ٧) المصحف بالثيمات التلاتة — من نفس الشاشة بزرار تبديل الثيم
-    if qb.tap_text("القرآن", wait=2.5, optional=True):
+    if qb.tap_text("القرآن", "القرآن الكريم", "المصحف", wait=2.5, optional=True):
         settle(2.5)
-        opened = qb.tap_text("المصحف", "افتح المصحف", "اقرأ المصحف", "المصحف الشريف", wait=3.0, optional=True)
+        opened = qb.tap_text("المصحف", "افتح المصحف", "اقرأ المصحف", "المصحف الشريف", "اقرأ", wait=3.0, optional=True)
         if opened:
             settle(3.0)
             ensure_app()
