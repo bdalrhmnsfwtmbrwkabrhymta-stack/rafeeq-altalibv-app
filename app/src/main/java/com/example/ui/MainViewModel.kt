@@ -1429,6 +1429,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.setQuranFontSize(size) }
     }
 
+    /** ثيم المصحف: AUTO / CLASSIC / MODERN / NIGHT — بيتحفظ في DataStore. */
+    fun setQuranMushafTheme(theme: String) {
+        viewModelScope.launch { prefsRepo.setQuranMushafTheme(theme) }
+    }
+
     fun setQuranFontSize(size: Float) {
         setQuranFontSize(size.toInt())
     }
