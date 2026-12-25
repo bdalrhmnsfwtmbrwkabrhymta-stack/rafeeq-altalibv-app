@@ -131,9 +131,9 @@ class QuranRepository(private val context: Context) {
 
     fun getRawResForJuz(juzNumber: Int): Int? {
         return when (juzNumber) {
-            1 -> R.raw.juz_01
-            29 -> R.raw.juz_29
-            30 -> R.raw.juz_30
+            1 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_01
+            29 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_29
+            30 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_30
             else -> null
         }
     }
@@ -180,9 +180,14 @@ class QuranRepository(private val context: Context) {
             rawResId = getRawResForJuz(jNum),
             surahsDesc = juzInfo?.descriptionAr ?: ""
         )
-    } + listOf(
-        JuzAudio(0, "آية الكرسي كاملة", "Ayat Al-Kursi", R.raw.juz_01, "سورة البقرة - آية 255 (بصوت خاشع)")
-    )
+    } + if (com.example.BuildConfig.STORE_BUILD) {
+        // نسخة المتجر: ملفات التلاوات المحفوظة اتشالت (بدون ترخيص) — البث من AlQuran Cloud هو المسار.
+        emptyList()
+    } else {
+        listOf(
+            JuzAudio(0, "آية الكرسي كاملة", "Ayat Al-Kursi", R.raw.juz_01, "سورة البقرة - آية 255 (بصوت خاشع)")
+        )
+    }
 
     suspend fun getAllSurahs(): List<SurahDetail> = withContext(Dispatchers.IO) {
         cachedSurahs?.let { return@withContext it }
