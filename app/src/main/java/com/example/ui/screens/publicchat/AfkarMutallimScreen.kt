@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -47,6 +48,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,16 +111,23 @@ fun AfkarMutallimScreen(
     LaunchedEffect(Unit) { reload() }
 
     if (showComposer) {
-        NewPostScreen(
-            authorName = currentName,
-            authorPhotoUrl = currentPhoto,
-            repository = repository,
-            onClose = { showComposer = false },
-            onPosted = {
-                showComposer = false
-                reload()
-            }
-        )
+        // مودال على مستوى الشاشة (مش جوه محتوى التطبيق) عشان الشريط السفلي يختفي،
+        // زي المرجع بالظبط.
+        Dialog(
+            onDismissRequest = { showComposer = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            NewPostScreen(
+                authorName = currentName,
+                authorPhotoUrl = currentPhoto,
+                repository = repository,
+                onClose = { showComposer = false },
+                onPosted = {
+                    showComposer = false
+                    reload()
+                }
+            )
+        }
         return
     }
 
@@ -133,15 +143,7 @@ fun AfkarMutallimScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "أفكار متعلم",
-                fontFamily = ReadexProFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                color = Color(0xFF111111),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
+            // السهم أول عنصر في الصف = أقصى اليمين في RTL، زي المرجع.
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "رجوع",
@@ -151,6 +153,16 @@ fun AfkarMutallimScreen(
                     .clickable { onNavigateBack() }
                     .testTag("btn_afkar_back")
             )
+            Text(
+                text = "أفكار متعلم",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                color = Color(0xFF111111),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(26.dp))
         }
 
         // شريط الكتابة
@@ -160,7 +172,7 @@ fun AfkarMutallimScreen(
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Avatar(photoUrl = currentPhoto, size = 44)
+            Avatar(photoUrl = currentPhoto, size = 44, name = currentName)
             Spacer(modifier = Modifier.width(10.dp))
             Surface(
                 color = Color.White,
@@ -328,7 +340,7 @@ fun AfkarMutallimScreen(
 }
 
 @Composable
-private fun Avatar(photoUrl: String?, size: Int) {
+private fun Avatar(photoUrl: String?, size: Int, name: String = "") {
     Box(
         modifier = Modifier
             .size(size.dp)
@@ -344,9 +356,13 @@ private fun Avatar(photoUrl: String?, size: Int) {
                 modifier = Modifier.fillMaxSize()
             )
         } else {
+            // أول حرف من الاسم في دايرة — زي المرجع، مش أيقونة شخص عامة.
             Text(
-                "👤",
-                fontSize = (size / 2).sp
+                text = name.trim().firstOrNull()?.toString() ?: "؟",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size * 0.42f).sp,
+                color = Color(0xFF7A5C2E)
             )
         }
     }
@@ -374,14 +390,23 @@ private fun PostCard(
                         fontSize = 15.sp,
                         color = Color(0xFF111111)
                     )
-                    Text(
-                        "من ${relativeTime(post.createdAt)} · 🌐",
-                        fontFamily = ReadexProFontFamily,
-                        fontSize = 12.sp,
-                        color = Color(0xFF6B6B6B)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "من ${relativeTime(post.createdAt)} ·",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 12.sp,
+                            color = Color(0xFF6B6B6B)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Default.Public,
+                            contentDescription = null,
+                            tint = Color(0xFF6B6B6B),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
-                Avatar(photoUrl = null, size = 44)
+                Avatar(photoUrl = null, size = 44, name = post.authorName)
             }
 
             if (post.text.isNotBlank()) {
@@ -503,7 +528,7 @@ private fun PostCard(
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 comments.forEach { comment ->
                     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Avatar(photoUrl = null, size = 30)
+                        Avatar(photoUrl = null, size = 30, name = comment.authorName)
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(color = Color(0xFFF3F3F3), shape = RoundedCornerShape(14.dp)) {
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
