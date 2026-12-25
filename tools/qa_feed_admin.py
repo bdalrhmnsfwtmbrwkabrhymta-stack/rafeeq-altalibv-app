@@ -31,8 +31,10 @@ RESULTS = []
 
 
 def record(name, title, ok, evidence=""):
-    RESULTS.append((name, title, "PASS" if ok else "FAIL", evidence))
-    qb.note("%s %s — %s %s" % ("PASS" if ok else "FAIL", name, title, evidence[:160]))
+    """ok=True → PASS، ok=False → FAIL، ok=None → SKIP (مش متاح يتجرب في البيئة دي)."""
+    verdict = "SKIP" if ok is None else ("PASS" if ok else "FAIL")
+    RESULTS.append((name, title, verdict, evidence))
+    qb.note("%s %s — %s %s" % (verdict, name, title, evidence[:160]))
 
 
 def texts():
@@ -240,23 +242,38 @@ def test_rooms():
     if not wizard:
         return
 
+    # أسماء لاتيني عمدًا: `adb shell input text` مش بيكتب عربي، فالكتابة العربية
+    # بتسيب الخانة فاضية والزرار «التالي» يفضل مقفول — ده قيد في الهارنس مش في التطبيق.
+    room_name = "QA room"
+    room_subject = "Biology"
     fields = editable_fields()
     record("rooms_wizard_fields", "خطوة القعدة فيها خانة الاسم وخانة المادة",
            len(fields) >= 2, "عدد الخانات=%d" % len(fields))
     if len(fields) >= 2:
-        fill_field(fields[0], "قعدة اختبار")
-        fill_field(fields[1], "أحياء")
+        fill_field(fields[0], room_name)
+        fill_field(fields[1], room_subject)
     hide_keyboard()
     qb.shot("23_wizard_filled")
+    typed = contains_any(texts(), room_name)
+    record("rooms_wizard_typed", "الاسم والمادة اتكتبوا في الخانات", typed, texts()[:200])
+    if not typed:
+        return
 
-    qb.tap_when("التالي", timeout=15, wait=2.0)
-    seats = qb.wait_for("كام واحد في القعدة؟", timeout=20)
+    seats = False
+    for _ in range(3):
+        qb.tap_when("التالي", timeout=15, wait=2.5)
+        seats = qb.wait_for("كام واحد في القعدة؟", timeout=12)
+        if seats:
+            break
     qb.shot("24_wizard_seats")
     record("rooms_seats_step", "خطوة عدد الكراسي ظاهرة", bool(seats), texts()[:200])
     if seats:
         qb.tap_when("3", timeout=10, wait=1.5, exact=True, optional=True)
         qb.shot("25_wizard_seat_picked")
-        qb.tap_when("التالي", timeout=15, wait=2.0)
+        for _ in range(3):
+            qb.tap_when("التالي", timeout=15, wait=2.5)
+            if qb.wait_for("اختار شخصيتك", timeout=8):
+                break
 
     character = qb.wait_for("اختار شخصيتك", timeout=20)
     qb.shot("26_wizard_character")
@@ -345,6 +362,14 @@ def main():
         except Exception as exc:  # noqa: BLE001
             record("admin_exception", "بوابة الأدمن", False, "استثناء: %s" % exc)
             qb.shot("admin_exception")
+
+        # صلاحيات الأدمن الحقيقية (200 مش 403) مش بتتأكد من هنا: الإيموليتور مالوش
+        # باسورد أدمن، ومش بنحط باسورد حقيقي في أي مكان في المستودع. وكيل اللابتوب
+        # هو اللي بيوقّع جلسة أدمن على السيرفر وينده مسارات الأدمن. الإيموليتور
+        # بيغطي الشاشة والرسائل بس — عشان كده السطر ده SKIP مش PASS ولا FAIL.
+        record("admin_permissions_skipped",
+               "صلاحيات الأدمن الحقيقية (200 مش 403) — بتتأكد من وكيل اللابتوب",
+               None, "الإيموليتور بيختبر شاشة الأدمن ورسايلها؛ الجلسة الموقّعة والصلاحيات على السيرفر")
 
         try:
             test_rooms()
