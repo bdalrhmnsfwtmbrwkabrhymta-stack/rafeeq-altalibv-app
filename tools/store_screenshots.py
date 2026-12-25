@@ -11,6 +11,7 @@ store_screenshots.py — لقطات شاشة نظيفة لنسخة المتجر 
 """
 import argparse
 import os
+import re
 import sys
 import time
 
@@ -46,30 +47,82 @@ def ensure_app():
     raise SystemExit("التطبيق مش في المقدمة — وقفت بدل ما أصوّر شاشة تانية")
 
 
+def dump_retry(tries=6, pause=1.2):
+    """uiautomator بيرجع فاضي أحيانًا لو الشاشة لسه بتتحرك — بنعيد المحاولة."""
+    for _ in range(tries):
+        nodes = qb.dump_ui()
+        if nodes:
+            return nodes
+        time.sleep(pause)
+    return []
+
+
+def screen_wh():
+    rc, out, _ = qb.sh("adb shell wm size")
+    m = re.findall(r"(\d+)x(\d+)", out or "")
+    if not m:
+        return 1080, 1920
+    return int(m[-1][0]), int(m[-1][1])
+
+
+def tap_xy(w, h, fx, fy):
+    qb.sh("adb shell input tap %d %d" % (int(w * fx), int(h * fy)))
+    time.sleep(0.9)
+
+
 def on_login_screen():
-    nodes = qb.dump_ui()
+    nodes = dump_retry(tries=3)
     return qb.find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد", "كلمة المرور") is not None
 
 
 def login_robust(email, pw):
-    """تسجيل دخول مضمون، ولو فشل بيسيب دليل (صورة + UI dump) بدل ما يعدّي بصمت."""
-    qb.login(email, pw)
+    """تسجيل دخول مضمون.
+
+    qb.login بيعتمد على uiautomator dump، والـdump بيرجع فاضي أحيانًا فبيفشل
+    من غير ما يكتب حاجة. هنا بنعيد المحاولة، ولو الشجرة لسه مش متاحة بنستخدم
+    إحداثيات الشاشة النسبية لشاشة الدخول.
+    """
+    w, h = screen_wh()
     for _ in range(3):
         if not on_login_screen():
             return True
+
+        nodes = dump_retry()
+        email_field = next((n for n in nodes if "EditText" in n.get("cls", "") and not n.get("pwd")), None)
+        pwd_field = next((n for n in nodes if n.get("pwd")), None)
+
+        if email_field is not None and pwd_field is not None:
+            qb.sh("adb shell input tap %d %d" % (email_field["cx"], email_field["cy"]))
+            time.sleep(0.7)
+            qb.sh("adb shell input text '%s'" % email)
+            time.sleep(0.5)
+            qb.sh("adb shell input tap %d %d" % (pwd_field["cx"], pwd_field["cy"]))
+            time.sleep(0.7)
+            qb.sh("adb shell input text '%s'" % pw.replace(" ", "%s"))
+            time.sleep(0.5)
+        else:
+            # شاشة الدخول معروفة الشكل: الإيميل فوق، الباسورد تحت، الزرار تحتهم.
+            tap_xy(w, h, 0.5, 0.380)
+            qb.sh("adb shell input text '%s'" % email)
+            time.sleep(0.6)
+            tap_xy(w, h, 0.5, 0.478)
+            qb.sh("adb shell input text '%s'" % pw.replace(" ", "%s"))
+            time.sleep(0.6)
+
         qb.hide_keyboard()
         time.sleep(1.0)
-        nodes = qb.dump_ui()
+
+        nodes = dump_retry()
         button = None
         for n in nodes:
-            if "Button" in n.get("cls", "") and qb.find([n], "تسجيل الدخول", "دخول"):
+            if "تسجيل الدخول" in (n.get("text") or ""):
                 button = n
                 break
         if button is not None:
             qb.sh("adb shell input tap %d %d" % (button["cx"], button["cy"]))
         else:
-            qb.tap_text("تسجيل الدخول", "دخول", wait=3)
-        time.sleep(4.5)
+            tap_xy(w, h, 0.5, 0.649)
+        time.sleep(6.0)
         qb.complete_profile_if_asked()
 
     if on_login_screen():
