@@ -86,6 +86,7 @@
 | math.js | 14.x | Apache-2.0 | Copyright © Math.js contributors | https://mathjs.org/ |
 | Nerdamer (core + Algebra + Calculus + Solve) | 1.1.x | MIT | Copyright © Martin Donk | https://github.com/jiggzson/nerdamer |
 | خط Alexandria | — | OFL-1.1 | Copyright © The Alexandria Project Authors | https://fonts.google.com/specimen/Alexandria |
+| خط Amiri Quran (نص المصحف) | Amiri Quran (Google Fonts) | OFL-1.1 | Copyright © The Amiri Quran Project Authors | https://github.com/aliftype/amiri |
 | Compact Dictionaries (بيانات JSON) | — | MIT | Copyright © tdulcet and dictionary contributors | https://github.com/tdulcet/compact-dictionaries |
 
 ## ٢) المحتوى الديني والمحتوى المرفق
@@ -260,6 +261,8 @@
 **Apache License 2.0** — المكوّنات المرخّصة بهذا الترخيص تُستخدم وفق شروط الترخيص، ونصّه الكامل في `licenses/Apache-2.0.txt`. لا يوجد في التطبيق أي تعديل على ملفات تلك المكتبات، ولا إعادة توزيع لأسماء علاماتها التجارية.
 
 **SIL Open Font License 1.1** — خط Alexandria مضمّن كملفات خط دون تعديل، ويجوز تضمينه ودمجه في تطبيق طالما لم يُبع الخط منفردًا. نص الترخيص في `licenses/OFL-1.1.txt`.
+
+**SIL Open Font License 1.1 — Amiri Quran** — ملف `res/font/amiri_quran.ttf` (AmiriQuran-Regular.ttf) مضمّن كما هو بدون تعديل، وهو الخط اللي بيترسم بيه نص المصحف. الرخصة OFL 1.1 تسمح بالتضمين في تطبيق مع الإسناد وعدم بيع الخط منفردًا. نص الترخيص في `assets/licenses/OFL-1.1.txt`.
 
 **Creative Commons BY 3.0** — تسجيل الأذان المستخدم في نسخة المتجر منشور تحت CC BY 3.0، والإسناد مذكور أعلاه وفي شاشة التراخيص داخل التطبيق.
 
