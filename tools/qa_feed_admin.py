@@ -273,7 +273,7 @@ def test_rooms():
         qb.tap_when("أنت", timeout=10, wait=1.5, exact=True, optional=True)
         qb.shot("25_wizard_seat_picked")
         record("rooms_seat_selected", "اختيار كرسي واحد اشتغل والعدّاد اتحدّث",
-               contains_any(texts(), "1 كراسي"), texts()[:200])
+               contains_any(texts(), "كرسي واحد"), texts()[:200])
         for _ in range(3):
             qb.tap_when("التالي", timeout=15, wait=2.5)
             if qb.wait_for("اختار شخصيتك", timeout=8):
