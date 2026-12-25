@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  نسخة المتجر (flavor: store)
+
+  هذا الملف يُدمج مع app/src/main/AndroidManifest.xml عند بناء نسخة المتجر فقط.
+  كل سطر هنا سببه سياسة من سياسات Google Play، ومفيش أي سطر بيلمس نسخة التوزيع المباشر.
+
+  ١) Device Admin: بيمنع إلغاء تثبيت التطبيق أثناء المؤقت الصارم.
+     سياسة جوجل تمنع منع المستخدم من إلغاء تثبيت تطبيق إلا لأدوات الرقابة الأبوية أو إدارة
+     أجهزة المؤسسات، ومتعلم مش واحد منهم. في نسخة المتجر بنشيل المكوّن بالكامل، والقفل
+     بيفضل شغّال بخدمة إمكانية الوصول + شاشة الحجب الكاملة.
+
+  ٢) USE_EXACT_ALARM: جوجل بتسمح بيها بس لتطبيقات المنبّه والتقويم. بنعتمد على
+     SCHEDULE_EXACT_ALARM اللي المستخدم بيوافق عليها بنفسه.
+
+  ٣) SYSTEM_ALERT_WINDOW: كان للطبقة العائمة فوق التطبيقات. شاشة الحجب الكاملة
+     (PomodoroLockShieldActivity) بتغطي الوظيفة من غير الإذن الحسّاس ده.
+
+  ٤) PACKAGE_USAGE_STATS: كان لمعرفة التطبيق المفتوح. خدمة إمكانية الوصول بتوفّر نفس
+     المعلومة، فالإذن الحسّاس بيتشال من نسخة المتجر.
+
+  ٥) REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: جوجل بتقصره على حالات محددة. بنستبدله
+     بزرار بيفتح شاشة إعدادات البطارية يدويًا.
+
+  ٦) AdMob: مكتبة الإعلانات بتتشال بالكامل من نسخة المتجر (شوف BUILD-CHANGES.md).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.USE_EXACT_ALARM"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.SYSTEM_ALERT_WINDOW"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:node="remove" />
+
+    <application>
+        <receiver
+            android:name=".domain.pomodoro.StrictFocusDeviceAdminReceiver"
+            tools:node="remove" />
+
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            tools:node="remove" />
+    </application>
+</manifest>
