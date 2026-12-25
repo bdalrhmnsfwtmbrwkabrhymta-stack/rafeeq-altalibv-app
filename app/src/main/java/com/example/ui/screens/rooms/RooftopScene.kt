@@ -1,8 +1,14 @@
 package com.example.ui.screens.rooms
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -24,8 +30,42 @@ import kotlin.random.Random
  * معزولة في composable واحد عن قصد: لو المستخدم لقى الصورة الأصلية بعدين،
  * الاستبدال بيبقى تعديل الملف ده بس.
  */
+/** اسم الصورة اللي المستخدم هيبعتها — تتحط في `app/src/main/assets/`. */
+private const val BACKDROP_ASSET = "qaada_rooftop.png"
+
+/** هل الصورة الأصلية موجودة في الـassets؟ الشاشة بتستخدم ده لتحديد مكان الشخصية. */
+@Composable
+fun rememberRooftopHasImage(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        runCatching { context.assets.open(BACKDROP_ASSET).close(); true }.getOrDefault(false)
+    }
+}
+
 @Composable
 fun RooftopSceneBackground(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    // لو الصورة الأصلية موجودة في الـassets بنستخدمها ونغطّي الشاشة بيها؛
+    // لو لسه مش موجودة، بنرجع للرسم بالكود (fallback) عشان الشاشة تفضل شغالة.
+    val hasAsset = remember {
+        runCatching { context.assets.open(BACKDROP_ASSET).close(); true }.getOrDefault(false)
+    }
+    if (hasAsset) {
+        val bitmap = remember {
+            runCatching {
+                context.assets.open(BACKDROP_ASSET).use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = modifier.fillMaxSize()
+            )
+            return
+        }
+    }
     Canvas(modifier = modifier.fillMaxSize()) {
         drawRooftopScene()
     }
