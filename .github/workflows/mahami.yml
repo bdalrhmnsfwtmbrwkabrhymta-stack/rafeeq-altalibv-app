@@ -12,11 +12,6 @@ on:
       # كوميتات السيرفر على اللابتوب مالهاش علاقة ببناء التطبيق — مش بتشغّل APK.
       - 'storage/**'
       - 'tools/**'
-      # مؤقت (٢٥ ديسمبر): شاشات قاعة التحديات بتتكتب على دفعات، ومش عايزين بيلد
-      # كامل لكل دفعة. البيلد الأخير بيتشال السطر ده قبل ما يتعمل.
-      - 'app/src/main/java/com/example/ui/screens/rooms/**'
-      - 'app/src/main/java/com/example/MainActivity.kt'
-      - 'app/src/main/java/com/example/ui/screens/HomeScreen.kt'
   workflow_dispatch:
     inputs:
       batchBackend:
@@ -126,7 +121,8 @@ jobs:
           exit 1
 
   visual:
-    if: github.ref == 'refs/heads/feature/mahami' || github.ref == 'refs/heads/feature/mahami-final' || github.ref == 'refs/heads/antigravity-dofaati-fix'
+    # [compile-only] في رسالة الكوميت بتخلي البيلد يكومبايل بس ويوفّر وقت المحاكي.
+    if: (github.ref == 'refs/heads/feature/mahami' || github.ref == 'refs/heads/feature/mahami-final' || github.ref == 'refs/heads/antigravity-dofaati-fix') && !contains(github.event.head_commit.message, '[compile-only]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
