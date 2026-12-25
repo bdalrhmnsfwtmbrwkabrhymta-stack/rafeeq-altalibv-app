@@ -615,6 +615,10 @@ private fun SignedInCloudCohortChatContent(
         }
     }
 
+    // إفصاح صريح قبل أول طلب إذن ميكروفون — جوجل بلاي بترفض التطبيقات اللي بتطلب
+    // الميكروفون من غير ما تقول للمستخدم ليه.
+    var showMicDisclosure by remember { mutableStateOf(false) }
+
     fun requestAndStartVoiceRecording() {
         val granted = ContextCompat.checkSelfPermission(
             context,
@@ -623,7 +627,7 @@ private fun SignedInCloudCohortChatContent(
         if (granted) {
             startVoiceRecordingInternal()
         } else {
-            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            showMicDisclosure = true
         }
     }
 
@@ -1907,6 +1911,31 @@ private fun SignedInCloudCohortChatContent(
             },
             dismissButton = {
                 TextButton(onClick = { showAttachLinkDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+
+    if (showMicDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showMicDisclosure = false },
+            title = { Text("قبل ما نسجّل صوتك") },
+            text = {
+                Text(
+                    "متعلم بيستخدم الميكروفون في حاجة واحدة بس: إنك تسجّل رسالة صوتية تبعتها لدفعتك.\n\n" +
+                        "التسجيل بيبدأ لما تدوس زرار الميكروفون وبيقف لما تخلص. الملف بيتحفظ في مساحة التطبيق " +
+                        "وبيتشاف من أعضاء دفعتك بس. مفيش أي تسجيل بيحصل في الخلفية، ومفيش صوت بيتبعت لأي جهة تانية."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showMicDisclosure = false
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                ) { Text("موافق، اطلب الإذن") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMicDisclosure = false }) { Text("مش دلوقتي") }
             }
         )
     }
