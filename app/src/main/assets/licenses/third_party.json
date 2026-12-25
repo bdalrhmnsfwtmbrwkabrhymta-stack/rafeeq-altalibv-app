@@ -467,15 +467,136 @@
       "copyright": "Google Translate TTS — غير مرخّص للتضمين"
     },
     {
-      "id": "mosque-images",
-      "title": "خلفيات المساجد (bg_mosque_*)",
+      "id": "brand-logo",
+      "title": "شعار متعلم والأيقونة (app_icon_logo، ic_launcher_art، ic_student_logo، splash_*)",
       "version": "—",
-      "license": "مصدر غير موثّق — مراجعة مطلوبة",
+      "license": "إنتاج داخلي / مولَّد",
       "licenseFile": "",
       "url": "",
-      "description": "ست صور خلفية للمساجد. صورتان تحملان ختم برنامج Picasa، وواحدة تحمل بيانات Google 2016، وده يرجّح إنها صور من الويب أُعيد حفظها. لازم استبدالها بصور مولّدة أو مرخّصة قبل النشر.",
+      "description": "شعار التطبيق وصور السبلاش والوورد-مارك، منتجة للمشروع ولا تحمل حقوق طرف ثالث.",
+      "category": "الصور والرسومات والأصوات",
+      "copyright": "عبد الرحمن صفوت"
+    },
+    {
+      "id": "characters",
+      "title": "الشخصيات الكرتونية (img_char_front_* و img_char_back_* — ١٢ صورة)",
+      "version": "—",
+      "license": "إنتاج داخلي / مولَّد",
+      "licenseFile": "",
+      "url": "",
+      "description": "شخصيات القعدة بوضعياتها الأمامية والخلفية، مولّدة للمشروع.",
+      "category": "الصور والرسومات والأصوات",
+      "copyright": "عبد الرحمن صفوت"
+    },
+    {
+      "id": "cards-onboarding",
+      "title": "كروت الواجهة وشاشات الترحيب (img_card_* و img_onboard_* و notebook_mascot و daily_letter_heart)",
+      "version": "—",
+      "license": "إنتاج داخلي / مولَّد",
+      "licenseFile": "",
+      "url": "",
+      "description": "صور الكروت والشاشات التعريفية، مولّدة للمشروع.",
+      "category": "الصور والرسومات والأصوات",
+      "copyright": "عبد الرحمن صفوت"
+    },
+    {
+      "id": "game-art",
+      "title": "خلفيات الألعاب (img_stage01..20، img_extra_*، games_art/*، img_obs_*_3d، img_coin_gold_3d)",
+      "version": "—",
+      "license": "إنتاج داخلي / مولَّد",
+      "licenseFile": "",
+      "url": "",
+      "description": "٣٥ صورة لمراحل الألعاب والبيئات، مولّدة للمشروع.",
+      "category": "الصور والرسومات والأصوات",
+      "copyright": "عبد الرحمن صفوت"
+    },
+    {
+      "id": "chess-pieces",
+      "title": "قطع الشطرنج (assets/chess — ١٢ صورة)",
+      "version": "Cburnett (2005)",
+      "license": "CC BY-SA 3.0",
+      "licenseFile": "",
+      "url": "https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces",
+      "description": "١٢ قطعة شطرنج (٦ أبيض و٦ أسود) من مجموعة Cburnett على ويكيميديا كومنز، محوّلة من SVG إلى PNG بمقاس ٥١٢×٥١٢ بدون تغيير في الرسم. الإسناد مطلوب، وأي عمل مشتق يتوزّع بنفس الرخصة.",
+      "category": "الصور والرسومات والأصوات",
+      "copyright": "Cburnett (2005)، مساهمو ويكيميديا كومنز"
+    },
+    {
+      "id": "mosque-images",
+      "title": "خلفيات المساجد (bg_mosque_* و img_mosque_*)",
+      "version": "—",
+      "license": "إنتاج داخلي / مولَّد",
+      "licenseFile": "",
+      "url": "",
+      "description": "عشر صور مساجد مرسومة برمجيًا (PIL) بنفس أبعاد الملفات القديمة، بدل صور مصدرها غير موثّق. مفيش أي صورة من الويب في المجموعة.",
       "category": "محتوى ومكتبات مدمجة",
-      "copyright": "غير معروف"
+      "copyright": "عبد الرحمن صفوت"
+    },
+    {
+      "id": "svc-firebase",
+      "title": "Firebase (Auth، Firestore، Cloud Messaging، AI Logic، App Check)",
+      "version": "—",
+      "license": "Firebase / Google APIs Terms of Service",
+      "licenseFile": "",
+      "url": "https://firebase.google.com/terms",
+      "description": "بنية التطبيق السحابية: تسجيل الدخول، قاعدة البيانات، الإشعارات، والذكاء الاصطناعي. الخدمة من جوجل والبيانات على خوادمها.",
+      "category": "خدمات وبنية تحتية",
+      "copyright": "Google LLC"
+    },
+    {
+      "id": "svc-gemini",
+      "title": "Google Gemini (عبر Firebase AI Logic)",
+      "version": "—",
+      "license": "Google APIs Terms of Service + شروط Gemini API",
+      "licenseFile": "",
+      "url": "https://ai.google.dev/gemini-api/terms",
+      "description": "مزوّد الذكاء الاصطناعي وراء «فهيم» وتفريغ المحاضرات. نص سؤال المستخدم بيتحول للموديل لتوليد الرد، والاستخدام يخضع لشروط Gemini API الإضافية.",
+      "category": "خدمات وبنية تحتية",
+      "copyright": "Google LLC"
+    },
+    {
+      "id": "svc-play",
+      "title": "Google Play services و ML Kit",
+      "version": "—",
+      "license": "Google APIs Terms of Service",
+      "licenseFile": "",
+      "url": "https://developers.google.com/android/guides/overview",
+      "description": "خدمات جوجل على الجهاز: قراءة النصوص من الصور (ML Kit) ومكوّنات المنصة.",
+      "category": "خدمات وبنية تحتية",
+      "copyright": "Google LLC"
+    },
+    {
+      "id": "svc-alquran",
+      "title": "AlQuran Cloud / Islamic Network (تلاوات وواجهات)",
+      "version": "—",
+      "license": "شروط Islamic Network — استخدام مجاني مع الإسناد",
+      "licenseFile": "",
+      "url": "https://alquran.cloud/terms-and-conditions",
+      "description": "بث التلاوات وواجهات القرآن. الشروط: مجاني بدون مفتاح، مع ذكر المصدر وأسماء القراء، وبث للاستخدام الشخصي والتعليمي.",
+      "category": "خدمات وبنية تحتية",
+      "copyright": "Islamic Network"
+    },
+    {
+      "id": "svc-aladhan",
+      "title": "AlAdhan (مواقيت الصلاة)",
+      "version": "—",
+      "license": "شروط Islamic Network — استخدام مجاني مع الإسناد",
+      "licenseFile": "",
+      "url": "https://aladhan.com/prayer-times-api",
+      "description": "واجهة حساب مواقيت الصلاة من إحداثيات الموقع.",
+      "category": "خدمات وبنية تحتية",
+      "copyright": "Islamic Network"
+    },
+    {
+      "id": "svc-tailscale",
+      "title": "Tailscale (شبكة الوصول لخادم المالك)",
+      "version": "—",
+      "license": "BSD-3-Clause (العميل) + شروط خدمة Tailscale",
+      "licenseFile": "BSD-3-Clause.txt",
+      "url": "https://tailscale.com/",
+      "description": "يُستخدم للوصول لخادم التطبيق الخاص بالمالك في نسخة التوزيع المباشر. نسخة المتجر لا تعتمد عليه: التخزين بيعمل على Firebase ومتغيرات البناء بتقفل مسار السيرفر.",
+      "category": "خدمات وبنية تحتية",
+      "copyright": "Tailscale Inc."
     },
     {
       "id": "images",
