@@ -232,6 +232,7 @@ fun AiScreen(
             Toast.makeText(context, "مطلوب إذن الكاميرا لمسح المسائل", Toast.LENGTH_SHORT).show()
         }
     }
+    val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -283,6 +284,7 @@ fun AiScreen(
             Toast.makeText(context, "مطلوب إذن الميكروفون للتحدث مع فهيم", Toast.LENGTH_SHORT).show()
         }
     }
+    val askRecordAudioPermissionLauncher = com.example.ui.components.permissionWithDisclosure(recordAudioPermissionLauncher, android.Manifest.permission.RECORD_AUDIO)
 
     fun submitFahimPrompt(
         textToSend: String,
@@ -338,7 +340,7 @@ fun AiScreen(
                             android.Manifest.permission.CAMERA
                         ) == PackageManager.PERMISSION_GRANTED
                         if (hasCam) cameraCaptureLauncher.launch(null)
-                        else cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                        else askCameraPermissionLauncher()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = FahimBlue)
                 ) {
@@ -1500,7 +1502,7 @@ fun AiScreen(
                                     Toast.makeText(context, "الإملاء الصوتي غير متاح حاليًا", Toast.LENGTH_SHORT).show()
                                 }
                             } else {
-                                recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                                askRecordAudioPermissionLauncher()
                             }
                         },
                         modifier = Modifier

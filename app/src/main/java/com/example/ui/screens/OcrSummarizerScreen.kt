@@ -157,6 +157,7 @@ fun OcrSummarizerScreen(
             ).show()
         }
     }
+    val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
     fun triggerCameraCapture() {
         val hasPermission = ContextCompat.checkSelfPermission(
@@ -166,7 +167,7 @@ fun OcrSummarizerScreen(
         if (hasPermission) {
             cameraLauncher.launch(null)
         } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            askCameraPermissionLauncher()
         }
     }
 

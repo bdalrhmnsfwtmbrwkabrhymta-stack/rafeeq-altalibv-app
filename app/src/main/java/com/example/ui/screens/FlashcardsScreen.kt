@@ -143,6 +143,7 @@ fun FlashcardsScreen(
                         ).show()
                     }
                 }
+                val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
                 val launchGalleryPicker = com.example.studytools.files.rememberSingleImagePickerWithFallback { uri ->
                     if (uri != null) {
@@ -198,7 +199,7 @@ fun FlashcardsScreen(
                                         if (hasCamPermission) {
                                             launchCameraWithPermissionCheck()
                                         } else {
-                                            cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                                            askCameraPermissionLauncher()
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth(),

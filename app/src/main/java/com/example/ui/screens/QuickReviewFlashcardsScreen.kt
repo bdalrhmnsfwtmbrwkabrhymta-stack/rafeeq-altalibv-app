@@ -181,6 +181,7 @@ fun QuickReviewFlashcardsScreen(
             Toast.makeText(context, if (isEnglish) "Camera permission denied" else "تم رفض إذن الكاميرا", Toast.LENGTH_SHORT).show()
         }
     }
+    val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
     // Document / File Picker Launcher
     val filePickerLauncher = rememberLauncherForActivityResult(
@@ -326,7 +327,7 @@ fun QuickReviewFlashcardsScreen(
                                 context,
                                 android.Manifest.permission.CAMERA
                             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            if (hasCamPermission) launchCamera() else cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                            if (hasCamPermission) launchCamera() else askCameraPermissionLauncher()
                         },
                         onOpenGallery = {
                             launchMultipleImagesPicker()
@@ -496,7 +497,7 @@ fun QuickReviewFlashcardsScreen(
                                 context,
                                 android.Manifest.permission.CAMERA
                             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                            if (hasCam) launchCamera() else cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                            if (hasCam) launchCamera() else askCameraPermissionLauncher()
                         },
                         onSelectGallery = {
                             showSourceSelectionSheet = false

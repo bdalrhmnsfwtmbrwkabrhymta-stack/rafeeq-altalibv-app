@@ -916,6 +916,7 @@ fun ScannerWorkflowScreen(
             cameraPreviewLauncher.launch(null)
         }
     }
+    val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
     val launchGalleryPicker = com.example.studytools.files.rememberSingleImagePickerWithFallback { uri ->
         if (uri != null) {
@@ -1124,7 +1125,7 @@ fun ScannerWorkflowScreen(
                                     if (hasCamPermission) {
                                         launchCamera()
                                     } else {
-                                        cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+                                        askCameraPermissionLauncher()
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
