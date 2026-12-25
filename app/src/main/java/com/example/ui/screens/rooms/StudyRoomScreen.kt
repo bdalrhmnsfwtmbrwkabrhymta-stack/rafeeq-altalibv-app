@@ -116,6 +116,8 @@ fun StudyRoomScreen(
     val focusLeft = current?.focusSecondsLeft ?: 0
     val micLocked = current?.micLocked == true || focusLeft > 0
 
+    val hasBackdropImage = rememberRooftopHasImage()
+
     Box(modifier = Modifier.fillMaxSize()) {
         RooftopSceneBackground()
 
@@ -132,8 +134,10 @@ fun StudyRoomScreen(
                 drawCharacterFigure(
                     character = if (isMe) myCharacter else StudyCharacter.fromJson(member.character),
                     centerX = cx,
-                    baseY = size.height * 0.70f,
-                    scale = size.width * 0.00115f,
+                    // الصورة الأصلية فيها الطربيزة في النص، فالشخصية بتقعد فوقها
+                    // (نص الكادر). لو رجعنا للرسم بالكود، القاعدة بتبقى أوطى شوية.
+                    baseY = size.height * if (hasBackdropImage) 0.615f else 0.70f,
+                    scale = size.width * if (hasBackdropImage) 0.00155f else 0.00115f,
                     micOn = if (isMe) myMicOn else member.mic
                 )
             }
