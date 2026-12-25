@@ -552,6 +552,8 @@ object AppFocusManager {
      * 5. Check if Device Admin Receiver is active (prevents uninstalling the app during strict timer)
      */
     fun isDeviceAdminActive(context: Context): Boolean {
+        // نسخة المتجر مالهاش Device Admin خالص (سياسة جوجل).
+        if (com.example.BuildConfig.STORE_BUILD) return false
         return try {
             val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
             val adminComponent = StrictFocusDeviceAdminReceiver.getComponentName(context)
@@ -631,6 +633,11 @@ object AppFocusManager {
      */
     fun openBatteryOptimizationSettings(context: Context) {
         markSettingsPermissionSetupGrace(context)
+        if (com.example.BuildConfig.STORE_BUILD) {
+            // جوجل بتقصّر الطلب المباشر على حالات محددة: بنفتح صفحة التطبيق والمستخدم يظبطها بنفسه.
+            NotificationReliabilityManager.openAppSettings(context)
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
                 val intent = Intent(
@@ -658,6 +665,15 @@ object AppFocusManager {
      */
     fun openDeviceAdminSettings(context: Context) {
         markSettingsPermissionSetupGrace(context)
+        if (com.example.BuildConfig.STORE_BUILD) {
+            // نسخة المتجر ممنوعة من Device Admin: بنوري المستخدم إن الخاصية دي في نسخة التحميل المباشر بس.
+            android.widget.Toast.makeText(
+                context,
+                "منع إلغاء التثبيت متاح في نسخة التحميل المباشر بس",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            return
+        }
         try {
             val adminComponent = StrictFocusDeviceAdminReceiver.getComponentName(context)
             val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
