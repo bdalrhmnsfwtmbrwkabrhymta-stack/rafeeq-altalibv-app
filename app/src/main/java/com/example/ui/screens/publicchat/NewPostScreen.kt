@@ -1,6 +1,9 @@
 package com.example.ui.screens.publicchat
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -21,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -44,10 +49,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.example.domain.publicchat.FeedRepository
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * شاشة المنشور الجديد — نفس فكرة شاشة «إنشاء منشور» في فيسبوك:
@@ -70,6 +78,8 @@ fun NewPostScreen(
     var imageMime by remember { mutableStateOf("image/jpeg") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+    val maxChars = 5000
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -83,6 +93,48 @@ fun NewPostScreen(
                 imageMime = mime
                 imageBytes = bytes
             }.onFailure { error = it.localizedMessage ?: "تعذر تحميل الصورة." }
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val file = pendingCameraFile
+        if (success && file != null && file.exists()) {
+            imageUri = Uri.fromFile(file)
+            error = null
+            scope.launch {
+                runCatching {
+                    imageMime = "image/jpeg"
+                    imageBytes = file.readBytes()
+                }.onFailure { error = it.localizedMessage ?: "تعذر تحميل الصورة." }
+            }
+        }
+    }
+
+    val cameraPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val file = File(context.cacheDir, "afkar_post_${System.currentTimeMillis()}.jpg")
+            pendingCameraFile = file
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            cameraLauncher.launch(uri)
+        } else {
+            Toast.makeText(context, "يلزم إذن الكاميرا لتصوير صفحة", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun startCamera() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            val file = File(context.cacheDir, "afkar_post_${System.currentTimeMillis()}.jpg")
+            pendingCameraFile = file
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            cameraLauncher.launch(uri)
+        } else {
+            cameraPermLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -210,9 +262,61 @@ fun NewPostScreen(
             }
         }
 
+        // زرين الصور والكاميرا جنب بعض (زي المرجع)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFF1F1F1),
+                modifier = Modifier
+                    .clickable { picker.launch("image/*") }
+                    .testTag("btn_newpost_gallery_top")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = Color(0xFF2E7D32),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("صور", fontFamily = ReadexProFontFamily, fontSize = 14.sp, color = Color(0xFF333333))
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFF1F1F1),
+                modifier = Modifier
+                    .clickable { startCamera() }
+                    .testTag("btn_newpost_camera_top")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoCamera,
+                        contentDescription = null,
+                        tint = Color(0xFF1565C0),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("كاميرا", fontFamily = ReadexProFontFamily, fontSize = 14.sp, color = Color(0xFF333333))
+                }
+            }
+        }
+
         TextField(
             value = text,
-            onValueChange = { text = it },
+            onValueChange = { if (it.length <= maxChars) text = it },
             placeholder = {
                 Text(
                     if (authorName.isNotBlank()) "بتفكر في إيه يا $authorName؟" else "بتفكر في إيه؟",
@@ -289,27 +393,83 @@ fun NewPostScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEDEDED)))
+        // عدّاد الحروف تحت شمال + زرين «صور» و«كاميرا» تحت يمين
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { picker.launch("image/*") }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.Image,
-                contentDescription = null,
-                tint = Color(0xFF2E7D32),
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
             Text(
-                "إضافة صورة",
+                text = "${text.length}/$maxChars",
                 fontFamily = ReadexProFontFamily,
-                fontSize = 15.sp,
-                color = Color(0xFF333333)
+                fontSize = 13.sp,
+                color = Color(0xFF6B6B6B),
+                modifier = Modifier.testTag("txt_newpost_counter")
             )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clickable { picker.launch("image/*") }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .testTag("btn_newpost_gallery"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Image,
+                    contentDescription = null,
+                    tint = Color(0xFF2E7D32),
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("صور", fontFamily = ReadexProFontFamily, fontSize = 15.sp, color = Color(0xFF333333))
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Row(
+                modifier = Modifier
+                    .clickable { startCamera() }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .testTag("btn_newpost_camera"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PhotoCamera,
+                    contentDescription = null,
+                    tint = Color(0xFF1565C0),
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("كاميرا", fontFamily = ReadexProFontFamily, fontSize = 15.sp, color = Color(0xFF333333))
+            }
+        }
+
+        // بانر المراجعة فوق الكيبورد
+        Surface(
+            color = Color(0xFFFBF3E4),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Shield,
+                    contentDescription = null,
+                    tint = Color(0xFF8D6E63),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "المنشور يظهر للكل بعد مراجعة سريعة من الإدارة.",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 13.sp,
+                    color = Color(0xFF6D4C41),
+                    modifier = Modifier.testTag("txt_newpost_review_banner")
+                )
+            }
         }
     }
 }
