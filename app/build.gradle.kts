@@ -47,6 +47,8 @@ android {
       ?: System.getenv("MUTAALIM_BATCH_BACKEND")
       ?: "firestore").replace("\\", "\\\\").replace("\"", "\\\"")
     buildConfigField("String", "BATCH_BACKEND", "\"$batchBackend\"")
+    // نسخة المتجر (Google Play): بتختلف في الأذونات والإعلانات والمناهج.
+    buildConfigField("boolean", "STORE_BUILD", "false")
 
     ndk {
       // إثبات الجسر فقط: محاكي الـCI على x86_64، ومكتبة زاجِل بتتبني للاتنين.
@@ -77,6 +79,13 @@ android {
       // كان R8 بيشيل حاجات الكود بيعتمد عليها بالـreflection (كراش مركز الألعاب).
       isMinifyEnabled = false
       isShrinkResources = false
+      signingConfig = signingConfigs.getByName("release")
+    }
+    // نسخة المتجر: نفس نسخة الإصدار، بس بمكوّنات وأذونات مسموحة على Google Play.
+    create("store") {
+      initWith(getByName("release"))
+      buildConfigField("boolean", "STORE_BUILD", "true")
+      matchingFallbacks += listOf("release")
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
@@ -215,7 +224,6 @@ dependencies {
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   implementation(libs.retrofit)
-  implementation(libs.play.services.ads)
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.ui)
   implementation(libs.zxing.core)
@@ -238,4 +246,26 @@ dependencies {
   // debugImplementation(libs.androidx.compose.ui.tooling)
   "ksp"(libs.androidx.room.compiler)
   "ksp"(libs.moshi.kotlin.codegen)
+}
+
+// محتوى المناهج مستخرج من كتب الوزارة (حقوق نشر) وتسجيلات «الصلاة على النبي»
+// بدون ترخيص — الاتنين بيتشالوا من مخرجات نسخة المتجر بس. نسخة التوزيع المباشر
+// (`release`) مابتتلمسش خالص.
+tasks.matching { it.name == "mergeStoreAssets" }.configureEach {
+  doLast {
+    outputs.files.files.forEach { dir ->
+      File(dir, "curriculum").takeIf { it.exists() }?.deleteRecursively()
+    }
+  }
+}
+tasks.matching { it.name == "mergeStoreResources" }.configureEach {
+  doLast {
+    outputs.files.files.forEach { dir ->
+      val raw = File(dir, "raw")
+      raw.listFiles()?.forEach { f ->
+        val n = f.name.lowercase()
+        if (n.contains("salli") || n.contains("salawat")) f.delete()
+      }
+    }
+  }
 }
