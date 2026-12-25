@@ -210,6 +210,7 @@ fun StudyScannerToolScreen(
             Toast.makeText(context, "يرجى السماح بصلاحية الكاميرا أو اختيار صورة من المعرض", Toast.LENGTH_LONG).show()
         }
     }
+    val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
     val currentPage = pages.getOrNull(selectedPageIndex)
     val previewBitmap = remember(currentPage) {
@@ -292,7 +293,7 @@ fun StudyScannerToolScreen(
                                 Manifest.permission.CAMERA
                             ) == PackageManager.PERMISSION_GRANTED
                             if (granted) launchCameraCapture()
-                            else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                            else askCameraPermissionLauncher()
                         },
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
