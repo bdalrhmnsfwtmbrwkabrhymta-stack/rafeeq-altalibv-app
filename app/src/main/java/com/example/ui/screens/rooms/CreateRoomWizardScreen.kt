@@ -288,10 +288,8 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
         Spacer(modifier = Modifier.height(14.dp))
         Row(
             // عرض ثابت للكرت + تمرير أفقي: ٦ كروت مش بيتصغّروا عشان يدخلوا.
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             options.forEach { count ->
                 val selected = seats == count
@@ -313,7 +311,7 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
                 }
                 Column(
                     modifier = Modifier
-                        .width(54.dp)
+                        .weight(1f)
                         .background(fill, RoundedCornerShape(16.dp))
                         .border(
                             width = if (selected) 2.dp else 1.dp,
@@ -344,7 +342,7 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "$seats كراسي",
+            seatsLabel(seats),
             fontFamily = ReadexProFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 26.sp,
@@ -353,6 +351,14 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
             modifier = Modifier.fillMaxWidth()
         )
     }
+}
+
+/** عربي سليم: «كرسي واحد» / «كرسيين» / «X كراسي» — مش «١ كراسي». */
+private fun seatsLabel(seats: Int): String = when (seats) {
+    0 -> "مفيش كراسي"
+    1 -> "كرسي واحد"
+    2 -> "كرسيين"
+    else -> "$seats كراسي"
 }
 
 @Composable
