@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,7 +102,15 @@ fun CreateRoomWizardScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF7F7FA))) {
+    // الزرار السفلي كان بيتقطع تحت شريط النظام. الحشو ده بيخلي الشاشة (والزرار
+    // اللي في آخرها) فوق شريط التنقل، وفوق الكيبورد لما يفتح.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF7F7FA))
+            .navigationBarsPadding()
+            .imePadding()
+    ) {
         RoomHeader(
             title = "اعمل قعدة",
             subtitle = if (step < 3) "خطوة ${step + 1} من ٤" else null,
@@ -214,6 +224,14 @@ private fun StepRoomDetails(
             placeholder = {
                 Text("مثال: قعدة مراجعة المحاضرة التانية", fontFamily = ReadexProFontFamily, fontSize = 13.sp)
             },
+            supportingText = {
+                Text(
+                    "مثال: قعدة مراجعة المحاضرة التانية",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFF8A8A8A)
+                )
+            },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().testTag("input_room_name")
@@ -224,6 +242,14 @@ private fun StepRoomDetails(
             onValueChange = onSubject,
             label = { Text("المادة", fontFamily = ReadexProFontFamily) },
             placeholder = { Text("مثال: أحياء", fontFamily = ReadexProFontFamily, fontSize = 13.sp) },
+            supportingText = {
+                Text(
+                    "مثال: أحياء",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = Color(0xFF8A8A8A)
+                )
+            },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().testTag("input_room_subject")
