@@ -37,6 +37,7 @@ fun AccountScreen(
     val displayPhone = userSettings.phoneNumber.ifBlank { userSettings.whatsappNumber }
     val displayEmail = userSettings.userGmail.ifBlank { firebaseUser?.email.orEmpty() }
     var nameDraft by remember(userSettings.userName) { mutableStateOf(userSettings.userName) }
+    var showDeleteAccount by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = BackgroundLight
@@ -278,6 +279,20 @@ fun AccountScreen(
             }
 
             item {
+                AccountSectionTitle("الخصوصية والحساب")
+            }
+
+            item {
+                AccountOptionCard(
+                    title = "حذف الحساب 🗑️",
+                    subtitle = "حذف حسابك وبياناتك نهائيًا (شرط Google Play)",
+                    icon = Icons.Default.DeleteForever,
+                    color = Color(0xFFB91C1C),
+                    onClick = { showDeleteAccount = true }
+                )
+            }
+
+            item {
                 AccountSectionTitle("عن التطبيق")
             }
 
@@ -290,6 +305,14 @@ fun AccountScreen(
                     onClick = { onNavigate("settings") }
                 )
             }
+        }
+
+        if (showDeleteAccount) {
+            DeleteAccountDialog(
+                uid = firebaseUser?.uid.orEmpty(),
+                onDismiss = { showDeleteAccount = false },
+                onSignedOut = { showDeleteAccount = false; viewModel.signOutFirebase() }
+            )
         }
     }
 }
