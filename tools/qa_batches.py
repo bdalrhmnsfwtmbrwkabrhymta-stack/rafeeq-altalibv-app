@@ -438,8 +438,38 @@ def logout():
     return False
 
 
+SETUP_SHEET_LOCATION = ("تحديد الموقع", "تثبيت الموقع تلقائيًا")
+SETUP_SHEET_ALARM = ("نظام إنذار ذكي وتثبيت الإشعارات", "منح الأذونات الآن")
+
+
+def dismiss_setup_sheets(max_tries=4):
+    """يقفل شيتات الإعداد اللي بتفتح بعد الدخول وبتغطي الشاشة كلها.
+
+    «تحديد الموقع» زرار إغلاقه أيقونة ✕ من غير نص، فمفيش طريقة نلاقيه بالكلام؛
+    بنستخدم إحداثياته النسبية. «نظام إنذار ذكي» زراره «تخطي الآن والمتابعة».
+    من غير ده قسم «دفعات» مابيفتحش والـQA كان بيقف بدري ويرجع أخضر.
+    """
+    import re as _re
+    rc, out, _ = sh("adb shell wm size")
+    m = _re.search(r"(\d+)x(\d+)", out or "")
+    w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+    for _ in range(max_tries):
+        nodes = dump_ui()
+        if find(nodes, *SETUP_SHEET_LOCATION):
+            sh("adb shell input tap %d %d" % (int(w * 0.115), int(h * 0.167)))
+            time.sleep(1.2)
+            continue
+        if find(nodes, *SETUP_SHEET_ALARM):
+            if not tap_text("تخطي الآن والمتابعة", "تخطي", wait=1.5, optional=True):
+                back()
+            time.sleep(1.2)
+            continue
+        return
+
+
 def dismiss_overlays():
     """بيقفل أي شاشة/مودال بيفتح لوحده بعد الدخول (أذكار، تنبيهات، شيتات)."""
+    dismiss_setup_sheets()
     for _ in range(4):
         nodes = dump_ui()
         hit = find(nodes, "إغلاق", "تم", "لاحقًا", "لاحقا", "ليس الآن", "تخطي")
@@ -557,7 +587,7 @@ def main():
             ok_hub = open_batches()
             shot("hub_A")
             if not ok_hub:
-                note("وقفت: مش قادر أوصل قسم «دفعات» — باقي البنود مش هتتحسب")
+                note("QA_INCOMPLETE: مش قادر أوصل قسم «دفعات» — باقي البنود مش هتتحسب")
                 record(1, "الوصول لقسم دفعات", False, "نص الشاشة: %s" % screen_texts()[:200])
                 return 3
             code, txt = create_batch(batch_name)
@@ -809,14 +839,25 @@ def main():
         for n, title, status, ev in sorted(RESULTS, key=lambda r: r[0]):
             lines.append("| %s | %s | %s | %s |" % (n, title, status, ev.replace("|", "/")[:120]))
         fails = [r for r in RESULTS if r[2] == "FAIL"]
+        # العدد ده مش «تجميل»: لو رحلة الاختبار وقفت في نصها، البنود اللي بعدها
+        # مش بتتسجل خالص، والجوب كان بيرجع أخضر وهو مغطي جزء بس. الحد الأدنى
+        # أقل من ١٩ (عدد البنود) عشان البنود الاختيارية مسموح إنها تتخطى.
+        EXPECTED_MIN_ITEMS = 15
+        incomplete = len(RESULTS) < EXPECTED_MIN_ITEMS
         lines.append("")
         lines.append("PASS: %d / %d — FAIL: %d" % (len(RESULTS) - len(fails), len(RESULTS), len(fails)))
+        if incomplete:
+            lines.append("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري"
+                         % (len(RESULTS), EXPECTED_MIN_ITEMS))
         with open(os.path.join(OUT, "batches_report.txt"), "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
             f.write("\n".join(REPORT))
         note("التقرير: %s/batches_report.txt" % OUT)
         for line in lines:
             note(line)
+        if incomplete:
+            note("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري" % (len(RESULTS), EXPECTED_MIN_ITEMS))
+            return 1
         return 0 if not fails else 1
 
 

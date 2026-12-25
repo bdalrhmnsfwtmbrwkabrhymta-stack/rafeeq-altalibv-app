@@ -358,6 +358,11 @@ def main():
             settle(3.5)
             ensure_app()
             snap("07_mushaf_default", "المصحف — الثيم الافتراضي")
+            # صفحة بعد الفاتحة — عشان نتأكد إن الصفحات التالية مليانة مش فاضية
+            qb.sh("adb shell input swipe 900 960 200 960 250")
+            settle(1.8)
+            ensure_app()
+            snap("10_mushaf_page2", "المصحف — الصفحة اللي بعد الفاتحة")
             for name, note in (
                 ("08_mushaf_theme2", "المصحف — بعد أول تبديل للثيم"),
                 ("09_mushaf_theme3", "المصحف — بعد تاني تبديل للثيم"),
@@ -373,12 +378,14 @@ def main():
         qb.back()
         settle()
 
+    if len(shots) < 14:
+        qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات نسخة المتجر\n\n")
         for name, note in shots:
             f.write("%s — %s\n" % (name, note))
         f.write("\nالحساب: %s\n" % email)
-        if len(shots) < 8:
+        if len(shots) < 14:
             f.write("\nناقص: %d لقطة بس\n" % len(shots))
     qb.note("خلصت: %d لقطة" % len(shots))
     return 0
