@@ -22,7 +22,8 @@ data class StudyRoomMember(
     val name: String,
     val character: String,
     val mic: Boolean,
-    val hand: Boolean
+    val hand: Boolean,
+    val joinedAt: Long = 0L
 )
 
 data class StudyRoomPage(
@@ -147,7 +148,8 @@ class RoomRepository(private val context: Context) {
                         name = it.optString("name"),
                         character = it.optString("character"),
                         mic = it.optBoolean("mic"),
-                        hand = it.optBoolean("hand")
+                        hand = it.optBoolean("hand"),
+                        joinedAt = it.optLong("joined_at")
                     )
                 }
             },
