@@ -4339,6 +4339,65 @@ def rate_check(key, limit=RATE_COUNT, window=RATE_WINDOW):
         return True, 0
 
 
+# ---------------- media library (adhan etc): admin upload + public read ----------------
+MEDIA_DIR = os.environ.get("RAFIQ_MEDIA") or os.path.join(BASE_DIR, "media")
+MEDIA_MAX_BYTES = 50 * 1024 * 1024
+MEDIA_CACHE = "public, max-age=86400"
+MEDIA_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
+               ".ogg": "audio/ogg", ".opus": "audio/opus", ".json": "application/json; charset=utf-8",
+               ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+               ".txt": "text/plain; charset=utf-8"}
+MEDIA_SAFE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,180}$")
+MEDIA_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_MEDIA_ETAG = {}
+
+
+def media_relative(raw):
+    """Safe relative path inside MEDIA_DIR, or None. Rejects .., absolute paths and odd chars."""
+    text = str(raw or "").strip().replace("\\", "/")
+    if not text or text.startswith("/") or "\x00" in text:
+        return None
+    if not MEDIA_SAFE_RE.match(text):
+        return None
+    parts = [part for part in text.split("/") if part]
+    if not parts or any(part in (".", "..") for part in parts):
+        return None
+    relative = "/".join(parts)
+    root = os.path.realpath(MEDIA_DIR)
+    absolute = os.path.realpath(os.path.join(root, relative))
+    if absolute != root and not absolute.startswith(root + os.sep):
+        return None
+    return relative
+
+
+def media_content_type(path):
+    return MEDIA_TYPES.get(os.path.splitext(path)[1].lower(), "application/octet-stream")
+
+
+def media_etag(path):
+    """sha256 of the file, cached by (path, mtime, size) so Range requests do not re-hash."""
+    try:
+        info = os.stat(path)
+    except OSError:
+        return ""
+    key = (path, info.st_mtime_ns, info.st_size)
+    cached = _MEDIA_ETAG.get(path)
+    if cached and cached[0] == key:
+        return cached[1]
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as handle:
+            for chunk in iter(lambda: handle.read(256 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    value = digest.hexdigest()
+    if len(_MEDIA_ETAG) > 512:
+        _MEDIA_ETAG.clear()
+    _MEDIA_ETAG[path] = (key, value)
+    return value
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "RafiqStorage/1.1"
@@ -4620,6 +4679,10 @@ class Handler(BaseHTTPRequestHandler):
                     "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
                 }
             human_json(self, payload)
+            return
+        # media library: public read, no token (the app downloads from here)
+        if path.startswith("/media/"):
+            self.handle_media_get(path, query, head_only=False)
             return
         # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
         if path in ("/link/lookup", "/schedule", "/study") and self._internal_ok():
@@ -4966,6 +5029,187 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             LOG.info("التنزيل اتقطع: %s", relative)
 
+    # ---------- media library ----------
+    def do_HEAD(self):
+        path, query = self._split()
+        if path.startswith("/media/"):
+            self.handle_media_get(path, query, head_only=True)
+            return
+        self.send_response(501)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def handle_media_get(self, path, query, head_only=False):
+        """GET/HEAD /media/... - public read, refuses anything outside media/."""
+        if path == "/media/adhan/catalog.json":
+            relative = "adhan/catalog.json"
+        elif path.startswith("/media/adhan/") and path.endswith("/orig"):
+            room = path[len("/media/adhan/"):-len("/orig")].strip("/")
+            if not MEDIA_ID_RE.match(room):
+                self._reject(404, "not found")
+                return
+            relative = "adhan/%s/orig" % room
+        elif path.startswith("/media/adhan/") and path.endswith(".mp3"):
+            name = path[len("/media/adhan/"):-len(".mp3")].strip("/")
+            if not MEDIA_ID_RE.match(name):
+                self._reject(404, "not found")
+                return
+            relative = "adhan/%s.mp3" % name
+        else:
+            self._reject(404, "not found")
+            return
+        safe = media_relative(relative)
+        if not safe:
+            self._reject(404, "not found")
+            return
+        absolute = os.path.join(MEDIA_DIR, safe)
+        if not os.path.isfile(absolute):
+            self._reject(404, "not found")
+            return
+        self._media_send(absolute, head_only=head_only)
+
+    def _media_send(self, absolute, head_only=False):
+        try:
+            size = os.path.getsize(absolute)
+        except OSError:
+            self._reject(404, "not found")
+            return
+        etag = media_etag(absolute)
+        tag = '"%s"' % etag if etag else ""
+        if tag:
+            incoming = str(self.headers.get("If-None-Match") or "").strip()
+            if incoming and incoming in (tag, etag, "W/" + tag):
+                self.send_response(304)
+                self.send_header("ETag", tag)
+                self.send_header("Cache-Control", MEDIA_CACHE)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+        start, end, status = 0, max(0, size - 1), 200
+        header = str(self.headers.get("Range") or "").strip()
+        if header.lower().startswith("bytes=") and size > 0:
+            spec = header[6:].split(",")[0].strip()
+            bad = False
+            if "-" in spec:
+                left, right = [part.strip() for part in spec.split("-", 1)]
+                if left == "" and right.isdigit():
+                    wanted = int(right)
+                    if wanted <= 0:
+                        bad = True
+                    else:
+                        start = max(0, size - wanted)
+                        end = size - 1
+                elif left.isdigit() and right == "":
+                    start = int(left)
+                    end = size - 1
+                elif left.isdigit() and right.isdigit():
+                    start = int(left)
+                    end = min(int(right), size - 1)
+                else:
+                    bad = True
+            else:
+                bad = True
+            if not bad and (start > end or start >= size):
+                bad = True
+            if bad:
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % size)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            status = 206
+        length = end - start + 1 if size > 0 else 0
+        self.send_response(status)
+        self.send_header("Content-Type", media_content_type(absolute))
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", MEDIA_CACHE)
+        if tag:
+            self.send_header("ETag", tag)
+        if status == 206:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+        self.end_headers()
+        if head_only or length <= 0:
+            return
+        try:
+            with open(absolute, "rb") as handle:
+                handle.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = handle.read(min(CHUNK, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            LOG.info("media download cut: %s", os.path.basename(absolute))
+
+    def handle_admin_media_upload(self, query):
+        """POST /admin/media/upload?path=adhan/fajr.mp3 - raw body, 50 MB cap."""
+        raw = str((query or {}).get("path", [""])[0] or "").strip()
+        if not raw:
+            raw = str(self.headers.get("X-Media-Path") or "").strip()
+        relative = media_relative(raw)
+        if not relative:
+            self._reject(400, "bad path")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "") or 0)
+        except (TypeError, ValueError):
+            length = 0
+        if length <= 0:
+            self._reject(411, "Content-Length required")
+            return
+        if length > MEDIA_MAX_BYTES:
+            self._reject(413, "file larger than 50 MB")
+            return
+        absolute = os.path.join(MEDIA_DIR, relative)
+        folder = os.path.dirname(absolute)
+        try:
+            os.makedirs(folder or MEDIA_DIR, exist_ok=True)
+        except OSError as error:
+            self._reject(500, "cannot create folder: %s" % error)
+            return
+        temp = absolute + ".part"
+        digest = hashlib.sha256()
+        written = 0
+        try:
+            with open(temp, "wb") as handle:
+                remaining = length
+                while remaining > 0:
+                    chunk = self.rfile.read(min(CHUNK, remaining))
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+                    digest.update(chunk)
+                    written += len(chunk)
+                    remaining -= len(chunk)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except OSError as error:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+            self._reject(500, "write failed: %s" % error)
+            return
+        self._body_read = True
+        if written != length:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+            self._reject(400, "short upload (%d of %d bytes)" % (written, length))
+            return
+        try:
+            os.replace(temp, absolute)
+        except OSError as error:
+            self._reject(500, "cannot move file into place: %s" % error)
+            return
+        LOG.info("media upload %s (%d bytes) from %s", relative, written, self.address_string())
+        human_json(self, {"ok": True, "path": relative, "bytes": written,
+                          "sha256": digest.hexdigest()})
+
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
@@ -5046,6 +5290,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/admin/login":
             self.handle_admin_login()
+            return
+        if path == "/admin/media/upload":
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_media_upload(query)
             return
         if path == "/admin/setup":
             if not self._admin_gate(path):
