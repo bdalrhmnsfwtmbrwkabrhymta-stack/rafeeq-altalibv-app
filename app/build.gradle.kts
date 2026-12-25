@@ -255,6 +255,9 @@ tasks.matching { it.name == "mergeStoreAssets" }.configureEach {
   doLast {
     outputs.files.files.forEach { dir ->
       File(dir, "curriculum").takeIf { it.exists() }?.deleteRecursively()
+      // ٩٤٢ ملف نطق إنجليزي مولّدين بـGoogle translate_tts (استخدام غير رسمي للخدمة).
+      // نسخة المتجر بتنطق بصوت الجهاز بدلهم (EnglishBundledVoice.play بيرجع false).
+      File(dir, "english").takeIf { it.exists() }?.deleteRecursively()
     }
   }
 }
@@ -264,7 +267,11 @@ tasks.matching { it.name == "mergeStoreResources" }.configureEach {
       val raw = File(dir, "raw")
       raw.listFiles()?.forEach { f ->
         val n = f.name.lowercase()
-        if (n.contains("salli") || n.contains("salawat")) f.delete()
+        // تسجيلات بدون ترخيص أو بمصدر مجهول (جرد المحتوى، البند ١٤-ب).
+        val unlicensed = n.contains("salli") || n.contains("salawat") ||
+          n.contains("athkar_sabah") || n.contains("azkar_sabah") || n.contains("azkar_massa") ||
+          n.startsWith("juz_")
+        if (unlicensed) f.delete()
       }
     }
   }
