@@ -4,6 +4,7 @@
 qa_feed_admin.py — تحقق حقيقي على المحاكي لشاشتين جديدتين:
   • «أفكار متعلم» (الفيد: منشور جديد، لايك، تعليق) على سيرفر اللابتوب.
   • «بوابة الإدارة» (الشاشة تفضل مفتوحة وتطلع رسالة واضحة، ومفيش كراش).
+  • «قاعة التحديات» (الرئيسية → الهَب → ويزارد ٤ خطوات → شاشة القعدة).
 
 بيتعمل حساب اختبار حقيقي عبر Firebase REST، وبيتسجل بيه من شاشة التطبيق،
 فالتوكن اللي بيبعته التطبيق للسيرفر حقيقي — يعني البوست واللايك والتعليق
@@ -190,6 +191,92 @@ def test_admin(phone, wrong_password):
     qb.shot("13_admin_message")
 
 
+# --------------------------------------------------------------- قاعة التحديات
+
+def swipe_up(times=1):
+    w, h = qb.screen_size()
+    for _ in range(times):
+        qb.swipe(w // 2, int(h * 0.72), w // 2, int(h * 0.30), 260)
+        time.sleep(1.0)
+
+
+def scroll_to(*labels, tries=6):
+    """الرئيسية طويلة، فالكارت ممكن يكون تحت الشاشة."""
+    for _ in range(tries):
+        if contains_any(texts(), *labels):
+            return True
+        swipe_up()
+    return contains_any(texts(), *labels)
+
+
+def test_rooms():
+    """المسار الحقيقي: كارت الرئيسية → الهَب → ويزارد (اسم+مادة، كراسي، شخصية) → القعدة.
+
+    خطوة إنشاء القعدة بتحتاج سيرفر اللابتوب شغّال؛ لو السيرفر واقع الهارنس بيسجّل
+    FAIL بسبب واضح مش كراش."""
+    open_route("home")
+    time.sleep(2.0)
+
+    card = scroll_to("قاعة التحديات")
+    qb.shot("20_home_rooms_card")
+    record("rooms_card", "كارت «قاعة التحديات» ظاهر في الرئيسية", card, texts()[:200])
+    if not card:
+        return
+
+    qb.tap_when("قاعة التحديات", timeout=15, wait=3.0)
+    hub = qb.wait_for("مذاكرة جماعية على السطوح", timeout=30)
+    qb.shot("21_rooms_hub")
+    record("rooms_hub", "القاعة فتحت (الهَب)", bool(hub), texts()[:220])
+    if not hub:
+        return
+    record("rooms_hub_entries", "الهَب فيه «اعمل قعدة» و«ادخل بكود»",
+           contains_any(texts(), "اعمل قعدة") and contains_any(texts(), "ادخل بكود"),
+           texts()[:220])
+
+    qb.tap_when("اعمل قعدة", timeout=15, wait=2.5)
+    wizard = qb.wait_for("سمّي القعدة واكتب المادة", timeout=25)
+    qb.shot("22_wizard_step1")
+    record("rooms_wizard", "ويزارد «اعمل قعدة» فتح", bool(wizard), texts()[:200])
+    if not wizard:
+        return
+
+    fields = editable_fields()
+    record("rooms_wizard_fields", "خطوة القعدة فيها خانة الاسم وخانة المادة",
+           len(fields) >= 2, "عدد الخانات=%d" % len(fields))
+    if len(fields) >= 2:
+        fill_field(fields[0], "قعدة اختبار")
+        fill_field(fields[1], "أحياء")
+    hide_keyboard()
+    qb.shot("23_wizard_filled")
+
+    qb.tap_when("التالي", timeout=15, wait=2.0)
+    seats = qb.wait_for("كام واحد في القعدة؟", timeout=20)
+    qb.shot("24_wizard_seats")
+    record("rooms_seats_step", "خطوة عدد الكراسي ظاهرة", bool(seats), texts()[:200])
+    if seats:
+        qb.tap_when("3", timeout=10, wait=1.5, exact=True, optional=True)
+        qb.shot("25_wizard_seat_picked")
+        qb.tap_when("التالي", timeout=15, wait=2.0)
+
+    character = qb.wait_for("اختار شخصيتك", timeout=20)
+    qb.shot("26_wizard_character")
+    record("rooms_character_step", "خطوة الشخصية ظاهرة", bool(character), texts()[:200])
+    if not character:
+        return
+
+    qb.tap_when("احفظ شخصيتي", timeout=15, wait=12)
+    qb.shot("27_wizard_after_save")
+    code = qb.wait_for("القعدة جاهزة", timeout=20)
+    record("rooms_created", "السيرفر عمل القعدة وطلع الكود", bool(code), texts()[:240])
+    if not code:
+        return
+
+    qb.tap_when("ادخل القعدة", timeout=15, wait=6)
+    room = qb.wait_for("ارفع إيدك", "عندي سؤال", timeout=30)
+    qb.shot("28_room_screen")
+    record("rooms_room_screen", "شاشة القعدة فتحت بشريط الأدوات", bool(room), texts()[:240])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="qa-feed-admin")
@@ -259,12 +346,18 @@ def main():
             record("admin_exception", "بوابة الأدمن", False, "استثناء: %s" % exc)
             qb.shot("admin_exception")
 
+        try:
+            test_rooms()
+        except Exception as exc:  # noqa: BLE001
+            record("rooms_exception", "قاعة التحديات", False, "استثناء: %s" % exc)
+            qb.shot("rooms_exception")
+
         crashes = crash_lines()
         record("no_crash", "مفيش FATAL EXCEPTION في اللوج", not crashes,
                (crashes[0][:160] if crashes else ""))
     finally:
         with open(os.path.join(args.out, "feed_admin_report.txt"), "w", encoding="utf-8") as f:
-            f.write("تقرير أفكار متعلم + بوابة الأدمن على المحاكي\n")
+            f.write("تقرير أفكار متعلم + بوابة الأدمن + قاعة التحديات على المحاكي\n")
             f.write("الحساب: %s\n" % email)
             f.write("المنشور: %s | التعليق: %s\n\n" % (post_text, comment_text))
             for name, title, verdict, evidence in RESULTS:
