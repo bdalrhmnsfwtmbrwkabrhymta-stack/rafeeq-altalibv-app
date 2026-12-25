@@ -35,7 +35,7 @@ class MushafFlowPaginatorTest {
         val screens = MushafFlowPaginator.paginate(
             surahs = surahs,
             printedPages = pages,
-            allSurahInfo = repo.allSurahInfoList,
+            allSurahInfo = repo.allSurahList,
             juzList = repo.allJuzList,
             maxLines = maxLines,
             linesFor = linesForCharsPerLine(charsPerLine)
