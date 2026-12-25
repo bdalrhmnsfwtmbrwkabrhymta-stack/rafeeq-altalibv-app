@@ -136,8 +136,8 @@ fun StudyRoomScreen(
                     centerX = cx,
                     // الصورة الأصلية فيها الطربيزة في النص، فالشخصية بتقعد فوقها
                     // (نص الكادر). لو رجعنا للرسم بالكود، القاعدة بتبقى أوطى شوية.
-                    baseY = size.height * if (hasBackdropImage) 0.615f else 0.70f,
-                    scale = size.width * if (hasBackdropImage) 0.00155f else 0.00115f,
+                    baseY = size.height * if (hasBackdropImage) 0.745f else 0.70f,
+                    scale = size.width * if (hasBackdropImage) 0.00130f else 0.00115f,
                     micOn = if (isMe) myMicOn else member.mic
                 )
             }
