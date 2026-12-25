@@ -34,7 +34,9 @@ data class FeedComment(
     val uid: String,
     val authorName: String,
     val text: String,
-    val createdAt: Long
+    val createdAt: Long,
+    /** تعليق محلي لسه السيرفر ما أكّدوش — بيظهر لصاحبه فورًا. */
+    val pending: Boolean = false
 )
 
 class FeedRepository(private val context: Context) {
