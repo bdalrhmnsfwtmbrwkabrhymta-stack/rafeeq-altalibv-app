@@ -74,6 +74,10 @@ LOGIN_MARKERS = ("تسجيل الدخول", "اسم المستخدم أو الب
 HOME_MARKERS = ("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", "أفكار متعلم")
 
 
+def has_any(nodes, *labels):
+    return qb.find(nodes, *labels) is not None
+
+
 def login_state():
     """login / app / unknown.
 
@@ -214,6 +218,47 @@ def main():
         if qb.tap_text("أدوات المذاكرة", "التلخيص والمراجعة", wait=2.5, optional=True):
             settle(2.0)
             snap("06_tools", "أدوات المذاكرة")
+
+    # ===== رحلة الأذونات والأذان =====
+    # ١) إذن الإشعارات (لو ظهر دايالوج النظام)
+    nodes = dump_retry(tries=3)
+    if has_any(nodes, "السماح", "Allow", "أذن"):
+        snap("10_notifications_prompt", "طلب إذن الإشعارات")
+        if qb.tap_text("السماح", "Allow", wait=2.5, optional=True):
+            time.sleep(1.5)
+            snap("11_notifications_granted", "بعد الموافقة على الإشعارات")
+
+    # ٢) شاشة الإسلاميات/المواقيت + بانر الأذونات
+    if qb.tap_text("الإسلاميات", "المواقيت", "الصلاة", wait=3.0, optional=True):
+        settle(2.5)
+        ensure_app()
+        snap("12_prayer_screen", "شاشة المواقيت")
+        nodes = dump_retry(tries=3)
+        if has_any(nodes, "اسمح بالمنبهات الدقيقة", "Allow exact alarms"):
+            snap("13_exact_alarm_banner", "بانر إذن المنبهات الدقيقة")
+            if qb.tap_text("اسمح بالمنبهات الدقيقة", "Allow exact alarms", wait=3.0, optional=True):
+                time.sleep(2.5)
+                snap("14_exact_alarm_settings", "إعدادات المنبهات الدقيقة")
+                qb.back()
+                time.sleep(2.0)
+        else:
+            snap("13_exact_alarm_banner_missing", "البانر مش ظاهر")
+
+        # ٣) كتالوج أصوات الأذان — بننزل لتحت لحد ما يبان
+        for i in range(6):
+            nodes = dump_retry(tries=2)
+            if has_any(nodes, "مكتبة أصوات الأذان", "مكتبة أصوات"):
+                break
+            qb.sh("adb shell input swipe 540 1500 540 700 300")
+            time.sleep(1.2)
+        snap("15_adhan_catalog", "كتالوج أصوات الأذان")
+
+        # ٤) شاشة الأذان الكاملة (معاينة الفجر)
+        if qb.tap_text("الفجر", wait=3.5, optional=True):
+            time.sleep(3.0)
+            snap("16_adhan_fullscreen", "شاشة الأذان")
+            qb.back()
+            time.sleep(2.0)
 
     # ٧) المصحف بالثيمات التلاتة — من نفس الشاشة بزرار تبديل الثيم
     if qb.tap_text("القرآن", "القرآن الكريم", "المصحف", wait=2.5, optional=True):
