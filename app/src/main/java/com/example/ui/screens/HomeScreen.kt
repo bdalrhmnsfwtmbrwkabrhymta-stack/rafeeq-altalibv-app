@@ -647,6 +647,50 @@ fun HomeScreen(
                 HomeStudySections(onNavigate)
 
                 // ----------------------------------------------------------
+                // قاعة التحديات — مدخل القعدة الجماعية على السطوح
+                // ----------------------------------------------------------
+                Surface(
+                    onClick = { onNavigate("challenge_rooms") },
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xFF2A1B4D),
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.dp, Color(0xFFD9A441).copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_challenge_rooms_card")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "قاعة التحديات",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "مذاكرة جماعية — ذاكر مع صحابك بالصوت على سطوح واحد",
+                                color = Color(0xFFD9D3EC),
+                                fontSize = 12.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "اعمل قعدة",
+                            color = Color(0xFF1B1B1B),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .background(Color(0xFFD9A441), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+
+                // ----------------------------------------------------------
                 // 5C. EDUCATIONAL GAMES HUB ENTRY CARD («مركز الألعاب التعليمية»)
                 // ----------------------------------------------------------
                 Surface(
