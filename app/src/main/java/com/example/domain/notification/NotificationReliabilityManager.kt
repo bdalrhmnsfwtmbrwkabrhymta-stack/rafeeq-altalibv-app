@@ -316,7 +316,10 @@ object NotificationReliabilityManager {
     fun openBatteryOptimizationSettings(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                val intent = Intent(
+                    if (com.example.BuildConfig.STORE_BUILD) Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                    else Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                ).apply {
                     data = Uri.parse("package:${context.packageName}")
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
@@ -463,7 +466,10 @@ object NotificationReliabilityManager {
     fun requestIgnoreBatteryOptimizations(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                val intent = Intent(
+                    if (com.example.BuildConfig.STORE_BUILD) Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                    else Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                ).apply {
                     data = Uri.parse("package:${context.packageName}")
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
