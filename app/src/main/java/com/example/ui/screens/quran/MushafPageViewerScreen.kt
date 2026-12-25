@@ -160,7 +160,7 @@ fun MushafPageViewerScreen(
             .testTag("mushaf_viewer_root")
     ) {
         // منطقة النص داخل الإطار: ١٠dp هامش + ١٨.٧dp حشو داخلي على كل جنب.
-        val textAreaWidthDp = (maxWidth - 2 * 28.7.dp).coerceAtLeast(80.dp)
+        val textAreaWidthDp = (maxWidth - 28.7.dp * 2).coerceAtLeast(80.dp)
         val textAreaHeightDp = (maxHeight - 190.dp).coerceAtLeast(120.dp)
         val charsPerLine = (textAreaWidthDp.value / (fontSp * 0.46f)).toInt().coerceAtLeast(8)
         val maxLines = (textAreaHeightDp.value / (fontSp * MushafFlowPaginator.LINE_HEIGHT_MULTIPLIER))
