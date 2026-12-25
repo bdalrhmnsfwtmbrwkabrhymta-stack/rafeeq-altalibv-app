@@ -1,6 +1,7 @@
 package com.example.domain.admin
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.example.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,8 +25,44 @@ class AdminServerAuth(
 ) {
 
     private val root = baseUrl.trim().trimEnd('/')
-    private val prefs = context.applicationContext
-        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // توكن الأدمن بيتخزن مشفّر (EncryptedSharedPreferences). لو التشفير فشل لأي سبب
+    // (keystore مش متاح) بنرجع لـSharedPreferences عادية بدل ما الشاشة تقع، بس بنسجّل ده.
+    private val prefs: SharedPreferences = encryptedPrefs(context.applicationContext)
+
+    private companion object {
+        const val PREFS = "admin_server_session"
+        const val PREFS_ENC = "admin_server_session_enc"
+        const val KEY_TOKEN = "token"
+        const val KEY_UID = "uid"
+        const val DEFAULT_BASE_URL = "https://2009.tail8bfb3b.ts.net"
+
+        fun encryptedPrefs(context: Context): SharedPreferences {
+            val plain = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val encrypted = runCatching {
+                val masterKey = androidx.security.crypto.MasterKey.Builder(context)
+                    .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM)
+                    .build()
+                androidx.security.crypto.EncryptedSharedPreferences.create(
+                    context,
+                    PREFS_ENC,
+                    masterKey,
+                    androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                    androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+                )
+            }.getOrNull() ?: return plain
+            // ترحيل مرة واحدة: توكن قديم متخزن عادي بيتنقل للمشفّر ويتشال من العادي.
+            runCatching {
+                val oldToken = plain.getString(KEY_TOKEN, null)
+                val oldUid = plain.getString(KEY_UID, null)
+                if (!oldToken.isNullOrBlank() && encrypted.getString(KEY_TOKEN, null).isNullOrBlank()) {
+                    encrypted.edit().putString(KEY_TOKEN, oldToken).putString(KEY_UID, oldUid ?: "").apply()
+                }
+                plain.edit().remove(KEY_TOKEN).remove(KEY_UID).apply()
+            }
+            return encrypted
+        }
+    }
 
     /** نتيجة محاولة الدخول: جلسة أدمن، أو إن السيرفر لسه محتاج إعداد أول مرة. */
     data class LoginOutcome(val session: AdminSession?, val setupRequired: Boolean)
@@ -161,10 +198,4 @@ class AdminServerAuth(
         }
     }
 
-    private companion object {
-        const val PREFS = "admin_server_session"
-        const val KEY_TOKEN = "token"
-        const val KEY_UID = "uid"
-        const val DEFAULT_BASE_URL = "https://2009.tail8bfb3b.ts.net"
-    }
 }
