@@ -422,9 +422,9 @@ private fun PostCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Filled.Favorite,
+                        imageVector = if (post.likes > 0) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = null,
-                        tint = if (post.likes > 0) Color(0xFFE53935) else Color(0xFFE0E0E0),
+                        tint = Color(0xFFE53935),
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -549,13 +549,14 @@ private fun PostCard(
 }
 
 private fun relativeTime(createdAtMillis: Long): String {
-    if (createdAtMillis <= 0L) return "الآن"
-    val diff = System.currentTimeMillis() - createdAtMillis
+    // زي المرجع: «من دقيقة» / «من ٩ ساعة» — مش «الآن».
+    if (createdAtMillis <= 0L) return "من دقيقة"
+    val diff = (System.currentTimeMillis() - createdAtMillis).coerceAtLeast(0L)
     val minutes = diff / 60_000
     return when {
-        minutes < 1 -> "الآن"
-        minutes < 60 -> "$minutes دقيقة"
-        minutes < 60 * 24 -> "${minutes / 60} ساعة"
-        else -> "${minutes / (60 * 24)} يوم"
+        minutes < 1 -> "من دقيقة"
+        minutes < 60 -> "من $minutes دقيقة"
+        minutes < 60 * 24 -> "من ${minutes / 60} ساعة"
+        else -> "من ${minutes / (60 * 24)} يوم"
     }
 }
