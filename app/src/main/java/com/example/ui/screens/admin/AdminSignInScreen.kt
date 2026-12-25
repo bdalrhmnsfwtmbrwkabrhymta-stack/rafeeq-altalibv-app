@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
@@ -193,12 +192,10 @@ fun AdminSignInScreen(
     val serverAuth = remember { AdminServerAuth(context) }
 
     var phone by rememberSaveable { mutableStateOf("") }
-    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirmPassword by rememberSaveable { mutableStateOf("") }
     var setupCode by rememberSaveable { mutableStateOf("") }
     var setupRequired by rememberSaveable { mutableStateOf(false) }
-    var useEmailLogin by rememberSaveable { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -288,25 +285,7 @@ fun AdminSignInScreen(
     }
 
     fun submitLogin() {
-        if (useEmailLogin) {
-            if (isSubmitting) return
-            scope.launch {
-                isSubmitting = true
-                errorMessage = null
-                statusMessage = null
-                try {
-                    authManager.signInAdmin(email = email, password = password).onSuccess { session ->
-                        password = ""
-                        statusMessage = "تم — جاري فتح لوحة الإدارة."
-                        onAdminVerified(session)
-                    }.onFailure { err -> errorMessage = messageFor(err) }
-                } catch (t: Throwable) {
-                    errorMessage = messageFor(t)
-                } finally {
-                    isSubmitting = false
-                }
-            }
-        } else if (setupRequired) {
+        if (setupRequired) {
             submitSetup()
         } else {
             submitServerLogin()
@@ -485,9 +464,8 @@ fun AdminSignInScreen(
                         }
 
                         // Phone Input — مقنّع زي الباسورد
-                        if (!useEmailLogin) {
-                            OutlinedTextField(
-                                value = phone,
+                        OutlinedTextField(
+                            value = phone,
                                 onValueChange = {
                                     phone = it
                                     errorMessage = null
@@ -522,45 +500,6 @@ fun AdminSignInScreen(
                                     .fillMaxWidth()
                                     .testTag("input_admin_phone")
                             )
-                        } else {
-                        OutlinedTextField(
-                            value = email,
-                            onValueChange = {
-                                email = it
-                                errorMessage = null
-                            },
-                            label = { Text("البريد الإلكتروني الإداري", color = AdminTextMuted) },
-                            placeholder = { Text("admin@domain.com", color = AdminTextMuted.copy(alpha = 0.5f)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Email,
-                                    contentDescription = null,
-                                    tint = AdminAccentIndigo
-                                )
-                            },
-                            singleLine = true,
-                            enabled = !isSubmitting,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Email,
-                                imeAction = ImeAction.Next
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = AdminTextPrimary,
-                                unfocusedTextColor = AdminTextPrimary,
-                                focusedBorderColor = AdminAccentIndigo,
-                                unfocusedBorderColor = AdminBorderSubtle,
-                                focusedContainerColor = AdminBgDarkTop.copy(alpha = 0.55f),
-                                unfocusedContainerColor = AdminBgDarkTop.copy(alpha = 0.4f),
-                                cursorColor = AdminAccentIndigo
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("input_admin_email")
-                        )
-
-                        }
-
                         // Password Input
                         OutlinedTextField(
                             value = password,
@@ -736,24 +675,6 @@ fun AdminSignInScreen(
                                     .fillMaxWidth()
                                     .testTag("admin_signin_status")
                             )
-                        }
-                        if (!setupRequired) {
-                            TextButton(
-                                onClick = {
-                                    useEmailLogin = !useEmailLogin
-                                    errorMessage = null
-                                    password = ""
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .testTag("btn_admin_toggle_method")
-                            ) {
-                                Text(
-                                    text = if (useEmailLogin) "الدخول برقم الموبايل" else "الدخول بالبريد الإلكتروني",
-                                    style = typography.labelMedium,
-                                    color = AdminTextMuted
-                                )
-                            }
                         }
                     }
                 }
