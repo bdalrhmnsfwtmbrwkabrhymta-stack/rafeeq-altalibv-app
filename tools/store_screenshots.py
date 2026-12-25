@@ -34,13 +34,13 @@ def ensure_app():
 
     قبل كده كانت اللقطات بتطلع للانشر: dismiss_overlays بيدوس BACK كفاية إن
     التطبيق يخرج، وكل النقرات بعدها كانت optional فبتفشل بصمت والجوب يعدّي أخضر.
+    ملاحظة: ممنوع ننده dismiss_overlays هنا — هو نفسه اللي بيطلّع التطبيق بره.
     """
     if foreground_is_app():
         return
-    qb.app_start()
-    for _ in range(3):
-        qb.dismiss_overlays()
-        time.sleep(1.5)
+    for _ in range(2):
+        qb.app_start()
+        time.sleep(2.5)
         if foreground_is_app():
             return
     raise SystemExit("التطبيق مش في المقدمة — وقفت بدل ما أصوّر شاشة تانية")
@@ -82,8 +82,7 @@ def main():
     qb.sh("adb shell pm clear %s" % qb.PKG)
     time.sleep(2.5)
     qb.login(email, pw)
-    qb.dismiss_overlays()
-    settle(3.0)
+    settle(2.5)
     ensure_app()
 
     shots = []
