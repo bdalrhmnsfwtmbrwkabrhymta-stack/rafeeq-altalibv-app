@@ -268,10 +268,12 @@ def test_rooms():
     qb.shot("24_wizard_seats")
     record("rooms_seats_step", "خطوة عدد الكراسي ظاهرة", bool(seats), texts()[:200])
     if seats:
-        # «5» موجود في صف الكراسي بس (أرقام ١..٤ بتتكرر في مؤشر الخطوات فوق)،
-        # فالدوس على «3» كان بيروح على دايرة «شخصيتك» مش على الكرسي.
-        qb.tap_when("5", timeout=10, wait=1.5, exact=True, optional=True)
+        # «أنت» (= كرسي واحد) نص مش متكرر في الشاشة، فمفيش لبس مع أرقام مؤشر
+        # الخطوات فوق زي ما حصل لما دوسنا على «3».
+        qb.tap_when("أنت", timeout=10, wait=1.5, exact=True, optional=True)
         qb.shot("25_wizard_seat_picked")
+        record("rooms_seat_selected", "اختيار كرسي واحد اشتغل والعدّاد اتحدّث",
+               contains_any(texts(), "1 كراسي"), texts()[:200])
         for _ in range(3):
             qb.tap_when("التالي", timeout=15, wait=2.5)
             if qb.wait_for("اختار شخصيتك", timeout=8):
@@ -282,6 +284,13 @@ def test_rooms():
     record("rooms_character_step", "خطوة الشخصية ظاهرة", bool(character), texts()[:200])
     if not character:
         return
+
+    # تصنيفات الشخصية كلها: أنا / البشرة / الشعر / اللبس / الساعة / النظارة
+    for idx, tab in enumerate(["البشرة", "الشعر", "اللبس", "الساعة", "النظارة"]):
+        qb.tap_when(tab, timeout=12, wait=1.5, exact=True, optional=True)
+        qb.shot("26_character_tab_%d_%s" % (idx + 1, tab))
+    record("rooms_character_tabs", "تصنيفات الشخصية بتتفتح",
+           contains_any(texts(), "اختار شخصيتك"), texts()[:200])
 
     qb.tap_when("احفظ شخصيتي", timeout=15, wait=12)
     qb.shot("27_wizard_after_save")
