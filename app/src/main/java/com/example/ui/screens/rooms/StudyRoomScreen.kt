@@ -150,6 +150,8 @@ fun StudyRoomScreen(
                     val character = if (isMe) myCharacter else StudyCharacter.fromJson(member.character)
                     val pose = when {
                         member.hand -> POSE_HAND
+                        // اللي فاتح «أدوات القعدة» بيبقى مشغول بأدواته → وضعية الشاي
+                        isMe && panel != "NONE" -> POSE_TEA
                         member.joinedAt > 0L && now - member.joinedAt < 3_000L -> POSE_WAVE
                         else -> POSE_SIT
                     }
