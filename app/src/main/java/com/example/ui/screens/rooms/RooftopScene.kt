@@ -36,6 +36,32 @@ private const val BACKDROP_ASSET = "qaada_rooftop.png"
 /** صورة الشخصية الكرتون اللي المستخدم هيبعتها (PNG بخلفية شفافة). */
 private const val CHARACTER_ASSET = "qaada_character.png"
 
+/**
+ * وضعيات الشخصية الأربعة. الملفات في الـassets باسم:
+ *   qaada_<char>_sit.png / _hand.png / _tea.png / _wave.png  (٩٠٠×١٦٥٠، نفس خط القدمين)
+ * الترتيب في البحث: الوضعية المطلوبة → _sit → الصورة القديمة qaada_character.png → الرسم بالكود.
+ */
+const val POSE_SIT = "sit"
+const val POSE_HAND = "hand"
+const val POSE_TEA = "tea"
+const val POSE_WAVE = "wave"
+
+@Composable
+fun rememberPoseBitmap(charKey: String, pose: String): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = LocalContext.current
+    return remember(charKey, pose) {
+        listOf(
+            "qaada_${charKey}_${pose}.png",
+            "qaada_${charKey}_$POSE_SIT.png",
+            CHARACTER_ASSET
+        ).firstNotNullOfOrNull { name ->
+            runCatching {
+                context.assets.open(name).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+}
+
 /** بترجّع صورة الشخصية لو موجودة في الـassets، وإلا null (فنرجع للرسم بالكود). */
 @Composable
 fun rememberRoomCharacterBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
