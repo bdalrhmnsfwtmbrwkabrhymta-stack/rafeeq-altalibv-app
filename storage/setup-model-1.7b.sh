@@ -28,7 +28,7 @@ TAG=b13665
 LLAMA_TAR=llama-$TAG-bin-ubuntu-x64.tar.gz
 LLAMA_URL=https://github.com/ggml-org/llama.cpp/releases/download/$TAG/$LLAMA_TAR
 PORT=9931
-MIN_MB=1400
+MIN_MB=1100
 CTX=1024
 THREADS=2
 SELF=$APP/setup-model-1.7b.sh
@@ -109,10 +109,26 @@ if [ "$(readlink -f "$0")" != "$(readlink -f "$SELF")" ]; then
 fi
 
 # 1) memory
+# The voice assistant (whisper + python) can hold ~700 MB. It is not part of the
+# server, so it is never killed blindly: if memory is short we stop it once, say so
+# loudly, and re-measure. If it is still short after that, we skip this run and let
+# cron try again in 5 minutes. MIN_MB is 1100 because the Q4_K_M weights are mmap'ed
+# and only the working set has to fit.
 AVAIL=$(free -m 2>/dev/null | awk '/^Mem:/ {print $7}')
 case "${AVAIL:-}" in ''|*[!0-9]*) AVAIL=0 ;; esac
 say "memory available: ${AVAIL} MB (need ${MIN_MB} to start the 1.7B)"
 memline
+if [ "$AVAIL" -lt "$MIN_MB" ] && pgrep -f 'voice-assistant\.py' >/dev/null 2>&1; then
+  say "memory is short and the voice assistant is running - stopping it for the swap"
+  pkill -f 'voice-assistant\.py' 2>/dev/null
+  sleep 3
+  AVAIL=$(free -m 2>/dev/null | awk '/^Mem:/ {print $7}')
+  case "${AVAIL:-}" in ''|*[!0-9]*) AVAIL=0 ;; esac
+  say "memory available after stopping the voice assistant: ${AVAIL} MB"
+  VOICE_STOPPED=1
+else
+  VOICE_STOPPED=0
+fi
 
 mkdir -p "$MODELS" 2>/dev/null || fail "cannot create $MODELS"
 
@@ -239,6 +255,9 @@ say "reply: $(printf '%s' "${REPLY:-}" | head -c 220)"
 say "seconds: $TOOK"
 if [ -n "${TOK:-}" ] && [ "$TOOK" -gt 0 ]; then
   say "tokens: $TOK completion / $TOOK s = $(awk -v t="$TOK" -v s="$TOOK" 'BEGIN{printf "%.2f", t/s}') tok/s"
+fi
+if [ "${VOICE_STOPPED:-0}" = "1" ]; then
+  say "NOTE: the voice assistant was stopped for the swap - start it again when you want it"
 fi
 case "${REPLY:-}" in
   *choices*) ok ;;
