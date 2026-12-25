@@ -199,7 +199,9 @@ fun StudyRoomScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "$memberCount من ٥",
+                    // عدد الكراسي الحقيقي من السيرفر؛ لو السيرفر مابعتش عدد، بنعرض
+                    // عدد الموجودين بس بدل ما نخترع «من ٥».
+                    if ((current?.seats ?: 0) > 0) "$memberCount من ${current?.seats}" else "$memberCount",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 12.sp,
                     color = PanelText
