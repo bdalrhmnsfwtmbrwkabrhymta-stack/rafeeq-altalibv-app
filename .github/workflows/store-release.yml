@@ -1,0 +1,100 @@
+name: Store bundle (AAB)
+
+# يبني حزمة Android App Bundle لنسخة المتجر (flavor: store) ويوقّعها بمفتاح الرفع.
+# المفتاح مش في المستودع: بيتقرأ من GitHub Secrets:
+#   UPLOAD_KEYSTORE_BASE64  — ملف الـkeystore بصيغة base64
+#   UPLOAD_STORE_PASSWORD   — كلمة سر الـkeystore
+#   UPLOAD_KEY_ALIAS        — اسم المفتاح داخل الـkeystore
+#   UPLOAD_KEY_PASSWORD     — كلمة سر المفتاح
+#
+# التشغيل: يدوي فقط (workflow_dispatch) عشان مايتبنيش بالغلط على كل دفعة.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'versionCode (رقم أكبر من آخر نسخة اترفعت على Play)'
+        required: true
+      version_name:
+        description: 'versionName (مثال: 4.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name }}
+      # نسخة المتجر بتشتغل على Firestore فقط: سيرفر المالك (Tailscale) مش متاح لمستخدمي Play.
+      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
+      MUTAALIM_BATCH_BACKEND: 'firestore'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "::error::UPLOAD_KEYSTORE_BASE64 is not set. Add the upload keystore to repository secrets first."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+          keytool -list -keystore "$RUNNER_TEMP/upload-keystore.jks" \
+            -storepass "${{ secrets.UPLOAD_STORE_PASSWORD }}" 2>/dev/null | grep -E "SHA1|SHA-1" || true
+
+      - name: Build the signed store bundle
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:bundleStore --stacktrace --no-daemon 2>&1 | tee /tmp/bundle.log
+
+      - name: Verify the bundle
+        run: |
+          set -euo pipefail
+          AAB="$(ls app/build/outputs/bundle/store/*.aab | head -1)"
+          echo "Bundle: $AAB ($(stat -c %s "$AAB") bytes)"
+          sha256sum "$AAB"
+          # الحزمة لازم تكون موقّعة: jarsigner بيتأكد من وجود التوقيع.
+          jarsigner -verify "$AAB" >/dev/null && echo "signature: present"
+          # نتأكد إن الإذن الحسّاس مش موجود في نسخة المتجر.
+          for bad in USE_EXACT_ALARM SYSTEM_ALERT_WINDOW PACKAGE_USAGE_STATS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; do
+            if unzip -p "$AAB" base/manifest/AndroidManifest.xml | strings | grep -q "$bad"; then
+              echo "::error::Store bundle still declares $bad"
+              exit 1
+            fi
+          done
+          echo "::notice::Store bundle is clean of the restricted permissions."
+          # المناهج مستخرجة من كتب الوزارة: ممنوع تدخل نسخة المتجر (بند ١١).
+          if unzip -l "$AAB" | grep -q "assets/curriculum/"; then
+            echo "::error::Store bundle still contains curriculum assets"
+            exit 1
+          fi
+          echo "::notice::Store bundle has no curriculum assets."
+
+      - name: Upload the bundle as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutaalim-store-aab-${{ github.event.inputs.version_code }}
+          path: app/build/outputs/bundle/store/*.aab
+          if-no-files-found: error
