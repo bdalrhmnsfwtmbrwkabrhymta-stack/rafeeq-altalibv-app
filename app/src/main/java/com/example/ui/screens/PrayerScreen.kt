@@ -75,6 +75,7 @@ import com.example.ui.screens.islamic.TasbeehBeadsAuraIcon
 import com.example.ui.screens.islamic.TasbeehSubScreen
 import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.DisplayArabicFontFamily
+import com.example.ui.theme.ReadexProFontFamily
 import java.util.Locale
 
 data class AzkarItem(val text: String, val targetCount: Int)
