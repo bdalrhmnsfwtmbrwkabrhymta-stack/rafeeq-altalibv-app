@@ -242,7 +242,13 @@ fun NewPostScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Text("👤", fontSize = 20.sp)
+                    Text(
+                        text = authorName.trim().firstOrNull()?.toString() ?: "؟",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = Color(0xFF7A5C2E)
+                    )
                 }
             }
             Spacer(modifier = Modifier.width(10.dp))
@@ -450,13 +456,6 @@ fun NewPostScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "${text.length}/$maxChars",
-                fontFamily = ReadexProFontFamily,
-                fontSize = 13.sp,
-                color = Color(0xFF6B6B6B),
-                modifier = Modifier.testTag("txt_newpost_counter")
-            )
             Spacer(modifier = Modifier.weight(1f))
             Row(
                 modifier = Modifier
@@ -487,6 +486,14 @@ fun NewPostScreen(
                     modifier = Modifier.size(22.dp)
                 )
             }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "${text.length}/$maxChars",
+                fontFamily = ReadexProFontFamily,
+                fontSize = 13.sp,
+                color = Color(0xFF6B6B6B),
+                modifier = Modifier.testTag("txt_newpost_counter")
+            )
         }
 
     }
