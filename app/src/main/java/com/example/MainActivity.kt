@@ -48,7 +48,6 @@ import com.example.ui.screens.*
 import com.example.ui.theme.RafiqTheme
 
 import androidx.fragment.app.FragmentActivity
-import com.example.domain.ads.AdMobManager
 import com.example.domain.security.EmulatorDetector
 import com.example.ui.security.AppLockScreen
 
@@ -269,16 +268,6 @@ class MainActivity : FragmentActivity() {
                     } catch (t: Throwable) {
                         android.util.Log.w("MainActivity", "PomodoroService.restorePersistedSessionIfNeeded skipped: ${t.message}")
                     }
-                }
-
-                try {
-                    AdMobManager.initialize(this@MainActivity) {
-                        try {
-                            AdMobManager.showAdOnFirstLaunchOnly(this@MainActivity) {}
-                        } catch (_: Throwable) {}
-                    }
-                } catch (t: Throwable) {
-                    android.util.Log.e("MainActivity", "AdMobManager.initialize failed", t)
                 }
 
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
