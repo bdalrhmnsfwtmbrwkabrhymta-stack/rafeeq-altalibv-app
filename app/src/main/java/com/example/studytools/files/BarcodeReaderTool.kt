@@ -290,6 +290,7 @@ internal fun BarcodeReaderToolScreen(
             isCameraPaused = false
         }
     }
+    val askCameraPermissionLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermissionLauncher, android.Manifest.permission.CAMERA)
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -321,7 +322,7 @@ internal fun BarcodeReaderToolScreen(
     LaunchedEffect(deviceHasCamera, hasCameraPermission) {
         if (deviceHasCamera && !hasCameraPermission && !permissionRequestedAtLeastOnce) {
             permissionRequestedAtLeastOnce = true
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            askCameraPermissionLauncher()
         }
     }
 
@@ -462,7 +463,7 @@ internal fun BarcodeReaderToolScreen(
                 Button(
                     onClick = {
                         if (!hasCameraPermission) {
-                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                            askCameraPermissionLauncher()
                         } else {
                             isCameraPaused = false
                             cameraErrorText = null
@@ -601,7 +602,7 @@ internal fun BarcodeReaderToolScreen(
                                 if (permissionRequestedAtLeastOnce) {
                                     openAppPermissionSettings(context)
                                 } else {
-                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    askCameraPermissionLauncher()
                                 }
                             },
                             shape = RoundedCornerShape(14.dp),
