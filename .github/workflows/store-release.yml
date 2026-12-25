@@ -204,6 +204,9 @@ jobs:
 
   screenshots:
     # لقطات شاشة نظيفة للمتجر من نسخة store نفسها (1080×1920).
+    # بتستنى الـbundle يخلص عشان مفيش تلات بناءات Gradle بيتخانقوا على نفس الـrunner
+    # (البناء كان بيفشل من غير أي خطأ Kotlin لما بيشتغل مع الاتنين التانيين).
+    needs: bundle
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -234,7 +237,19 @@ jobs:
           STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: gradle :app:assembleStore --no-daemon -q
+        run: gradle :app:assembleStore --no-daemon > /tmp/store-apk.log 2>&1 || (tail -80 /tmp/store-apk.log; exit 1)
+      - name: Report build errors to the summary
+        if: failure()
+        run: |
+          set +e
+          { echo "### Screenshots job: store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/store-apk.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/store-apk.log
+            echo '--- tail'
+            tail -20 /tmp/store-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
       - name: Set up the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
