@@ -77,7 +77,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          gradle :app:bundleStore --stacktrace --no-daemon 2>&1 | tee /tmp/bundle.log
+          gradle :app:bundleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
 
       - name: Report Kotlin errors to the summary
         if: failure()
@@ -160,7 +160,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          gradle :app:assembleStore --stacktrace --no-daemon 2>&1 | tee /tmp/store-apk.log
+          gradle :app:assembleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/store-apk.log
           ls -la app/build/outputs/apk/store/ || true
       - name: Report Kotlin errors to the summary
         if: failure()
@@ -237,7 +237,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: gradle :app:assembleStore --no-daemon > /tmp/store-apk.log 2>&1 || (tail -80 /tmp/store-apk.log; exit 1)
+        run: gradle :app:assembleStore --no-daemon --no-configuration-cache > /tmp/store-apk.log 2>&1 || (tail -80 /tmp/store-apk.log; exit 1)
       - name: Report build errors to the summary
         if: failure()
         run: |
