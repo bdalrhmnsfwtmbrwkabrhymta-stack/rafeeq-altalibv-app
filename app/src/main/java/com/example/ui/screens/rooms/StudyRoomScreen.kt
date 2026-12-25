@@ -1,5 +1,7 @@
 package com.example.ui.screens.rooms
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,38 +129,57 @@ fun StudyRoomScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         RooftopSceneBackground()
 
-        // الشخصيات: لو صورة الشخصية الكرتون موجودة، بنحطها كصورة على الكرسي ورا
-        // الطربيزة (Fit، وقاعدتها عند حرف الطربيزة). لو مش موجودة، الرسم بالكود fallback.
+        // الشخصيات: لكل شخصية ٤ وضعيات (sit/hand/tea/wave) في الـassets، والوضعية
+        // بتتغيّر مع الحالة: رفع إيد → hand، دخل جديد (أقل من ٣ ثواني) → wave،
+        // غير كده → sit. التبديل بـCrossfade ٢٠٠ms عشان ميبقاش فيه نطة.
+        // لو مفيش ولا صورة موجودة، بنرجع للرسم بالكود (fallback).
         val characterImage = rememberRoomCharacterBitmap()
+        val memberList = current?.members.orEmpty().ifEmpty {
+            listOf(StudyRoomMember(myUid, "", myCharacter.toJson(), true, false))
+        }
         if (characterImage != null) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val members = current?.members.orEmpty().ifEmpty {
-                    listOf(StudyRoomMember(myUid, "", myCharacter.toJson(), true, false))
-                }
-                val n = members.size.coerceAtLeast(1)
-                // الصورة فيها الولد قاعد على كرسي كامل (مسند + أرجل). الطربيزة في
-                // الخلفية قدامه، فبنعرض من رُكَبِه لفوق: بنقصّ الجزء السفلي من الصورة
-                // (٢٨٪) بقصّ عند خط سطح الطربيزة — من غير أي تعديل على ملف الصورة نفسه.
+                val n = memberList.size.coerceAtLeast(1)
                 val tableLine = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
                 val visibleH = maxHeight * 0.315f
                 val fullH = visibleH / 0.715f
                 val fullW = fullH * (900f / 1650f)
-                members.forEachIndexed { index, _ ->
+                val now = System.currentTimeMillis()
+                memberList.forEachIndexed { index, member ->
+                    val isMe = member.uid == myUid
+                    val character = if (isMe) myCharacter else StudyCharacter.fromJson(member.character)
+                    val pose = when {
+                        member.hand -> POSE_HAND
+                        member.joinedAt > 0L && now - member.joinedAt < 3_000L -> POSE_WAVE
+                        else -> POSE_SIT
+                    }
                     val cx = maxWidth * ((index + 1f) / (n + 1f))
                     Box(
                         modifier = Modifier
                             .offset(x = cx - fullW / 2f, y = tableLine - visibleH)
                             .size(fullW, visibleH)
                             .clipToBounds()
+                            .testTag("character_slot_$index")
                     ) {
-                        Image(
-                            bitmap = characterImage,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .size(fullW, fullH)
-                        )
+                        Crossfade(
+                            targetState = pose,
+                            animationSpec = tween(durationMillis = 200),
+                            label = "character_pose"
+                        ) { activePose ->
+                            val bitmap = rememberPoseBitmap(character.assetKey, activePose)
+                            if (bitmap != null) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    Image(
+                                        bitmap = bitmap,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .size(fullW, fullH)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
