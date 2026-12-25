@@ -189,9 +189,16 @@ jobs:
             set +e
             adb wait-for-device
             adb install -r app/build/outputs/apk/store/app-store.apk || true
-            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1 || true
+            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1
+            QA_RC=$?
             tail -40 qa-batches.log | sed "s/^/::notice::QA /"
             cat qa-batches/batches_report.txt 2>/dev/null | head -60 | sed "s/^/::notice::QAR /"
+            # QA أخضر وهو مغطي جزء = نجاح كاذب. لو السكربت خرج بكود غير صفر
+            # (وقفة مبكرة أو بند فاشل) الجوب يفشل ويطبع QA_INCOMPLETE.
+            if [ "$QA_RC" -ne 0 ]; then
+              echo "::error::QA_INCOMPLETE — qa_batches خرج بكود $QA_RC، مش كل البنود اتنفذت أو فيه بند فاشل"
+              exit "$QA_RC"
+            fi
       - name: Upload the store QA evidence
         if: always()
         uses: actions/upload-artifact@v4
