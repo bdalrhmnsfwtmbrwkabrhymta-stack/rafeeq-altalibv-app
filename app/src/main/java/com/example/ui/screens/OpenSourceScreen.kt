@@ -380,7 +380,7 @@ private val OPEN_SOURCE_RESOURCES = listOf(
         title = "نص القرآن الكريم",
         category = "إسلاميات وحساب المواقيت",
         version = "1.1 (فبراير 2021)",
-        description = "نص المصحف بخط عثماني مع التشكيل من مشروع تنزيل، منشور تحت رخصة Creative Commons Attribution 3.0: يسمح بالنسخ والتوزيع الحرفي والاستخدام في أي تطبيق (تجاريًا أو غير تجاري) بشرط ذكر المصدر والرابط وإدراج إشعار حقوق النشر، ومنع تغيير النص. النص في التطبيق لم يُغيَّر.",
+        description = "نص المصحف العثماني كما هو من مشروع تنزيل (نسخة 1.1، فبراير 2021)، ملف uthmani الرسمي بدون أي تعديل. sha256 لملف النص: a0d9cd3755df1570c14a3a2c226b401ede4e4d12df44655f5873c0e1924bdd38. منشور تحت رخصة Creative Commons Attribution 3.0: يسمح بالنسخ والتوزيع الحرفي والاستخدام في أي تطبيق (تجاريًا أو غير تجاري) بشرط ذكر المصدر والرابط وإدراج إشعار حقوق النشر، ومنع تغيير النص. النص في التطبيق لم يُغيَّر.",
         url = "https://tanzil.net/docs/text_license",
         license = "CC BY 3.0 (Tanzil Quran Text)",
         licenseFile = "",
@@ -425,6 +425,56 @@ private val OPEN_SOURCE_RESOURCES = listOf(
         license = "محتوى كتب وزارة التربية والتعليم — مستبعد من نسخة المتجر",
         licenseFile = "",
         copyright = "وزارة التربية والتعليم المصرية"
+    ),
+    OpenSourceResource(
+        title = "نصوص أذكار الصباح والمساء والأدعية والأذكار المأثورة",
+        category = "إسلاميات وحساب المواقيت",
+        version = "—",
+        description = "نصوص الأذكار والأدعية المذكورة في التطبيق نصوص شرعية مأثورة من القرآن والسنة، وملكيتها العامة لا تتطلب ترخيصًا. المطلوب فقط دقة النقل، وقد راجعنا النصوص وحدّدنا المواضع الناقصة.",
+        url = "https://sunnah.com/",
+        license = "نصوص مأثورة (ملك عام) — لا تخضع لترخيص",
+        licenseFile = "",
+        copyright = "نصوص مأثورة — لا حقوق نشر"
+    ),
+    OpenSourceResource(
+        title = "أسماء الله الحسنى (٩٩ اسمًا) وشرحها",
+        category = "إسلاميات وحساب المواقيت",
+        version = "—",
+        description = "قائمة الأسماء التسعة والتسعين مع شرح مختصر وآية لكل اسم. القائمة والنصوص الشرعية ملك عام، والآيات من نص القرآن المذكور أعلاه.",
+        url = "https://quran.com/",
+        license = "محتوى ديني عام (ملك عام)",
+        licenseFile = "",
+        copyright = "محتوى ديني عام — لا حقوق نشر"
+    ),
+    OpenSourceResource(
+        title = "مواقيت الصلاة والقبلة (AlAdhan API)",
+        category = "إسلاميات وحساب المواقيت",
+        version = "—",
+        description = "المواقيت بتتحسب محليًا بمكتبة Adhan، وأحيانًا بتُطلب من واجهة api.aladhan.com (ضمن Islamic Network). الشروط: الخدمة مجانية بدون مفتاح، مع الإسناد واحترام حدود الطلبات. الإسناد مذكور هنا وفي شاشة التراخيص.",
+        url = "https://aladhan.com/prayer-times-api",
+        license = "شروط Islamic Network — استخدام مجاني مع الإسناد",
+        licenseFile = "",
+        copyright = "Islamic Network — https://aladhan.com"
+    ),
+    OpenSourceResource(
+        title = "أصوات نطق الإنجليزية (٩٤٢ ملفًا)",
+        category = "محتوى ومكتبات مدمجة",
+        version = "—",
+        description = "ملفات النطق في assets/english مولّدة بسكربت tools/gen_english_audio.py عبر نقطة translate.google.com/translate_tts، وده استخدام غير رسمي لخدمة جوجل خارج شروطها. مطلوب استبدالها قبل النشر: صوت الجهاز (Android TTS)، أو أصوات من ويكيميديا (CC BY-SA)، أو مزوّد TTS بترخيص.",
+        url = "https://github.com/",
+        license = "مولّدة عبر Google Translate TTS — غير مسموح",
+        licenseFile = "",
+        copyright = "Google Translate TTS — غير مرخّص للتضمين"
+    ),
+    OpenSourceResource(
+        title = "خلفيات المساجد (bg_mosque_*)",
+        category = "محتوى ومكتبات مدمجة",
+        version = "—",
+        description = "ست صور خلفية للمساجد. صورتان تحملان ختم برنامج Picasa، وواحدة تحمل بيانات Google 2016، وده يرجّح إنها صور من الويب أُعيد حفظها. لازم استبدالها بصور مولّدة أو مرخّصة قبل النشر.",
+        url = "",
+        license = "مصدر غير موثّق — مراجعة مطلوبة",
+        licenseFile = "",
+        copyright = "غير معروف"
     ),
     OpenSourceResource(
         title = "الصور والرسومات والأصوات المدمجة",
