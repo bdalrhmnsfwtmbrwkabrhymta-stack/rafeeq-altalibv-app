@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import com.example.ui.components.ReportDialog
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -164,6 +165,7 @@ fun DofaatiCloudCohortChatPanel(
         com.hawas.study.dofaati.data.DofaatiBatchesCloudRepository(context.applicationContext)
     }
     var uploadAdminOnly by remember(cohortId) { mutableStateOf(false) }
+    var reportTarget by remember { mutableStateOf<CloudCohortMessage?>(null) }
     LaunchedEffect(cohortId, activeUid) {
         if (cohortId.isBlank() || activeUid.isNullOrBlank()) {
             uploadAdminOnly = false
@@ -1286,6 +1288,7 @@ private fun SignedInCloudCohortChatContent(
                             audioElapsedSec = if (isThisAudioActive) voicePlaybackPositionSec else 0,
                             isDownloadingFile = isDownloadingAttachmentId == msg.id,
                             onPlayAudio = { playVoice(msg) },
+                            onReport = { reportTarget = msg },
                             showReactionPicker = reactionMenuForId == msg.id,
                             onToggleReactionPicker = {
                                 reactionMenuForId = if (reactionMenuForId == msg.id) null else msg.id
@@ -1907,6 +1910,22 @@ private fun SignedInCloudCohortChatContent(
             }
         )
     }
+
+    reportTarget?.let { target ->
+        ReportDialog(
+            chatId = target.cohortId.ifBlank { cohortId },
+            chatName = "دفعة",
+            messageCollection = "chats",
+            messageId = target.id,
+            messageText = target.text.ifBlank { "رسالة" }.take(1000),
+            reportedUid = target.senderUid,
+            reportedName = target.senderName,
+            reporterUid = activeUid.orEmpty(),
+            reporterName = "طالب",
+            onDismiss = { reportTarget = null }
+        )
+    }
+
 }
 
 @Composable
@@ -1966,7 +1985,8 @@ private fun CloudChatMessageBubble(
     onDelete: () -> Unit,
     onOpenLink: (String) -> Unit,
     canDelete: Boolean = false,
-    onOpenFile: () -> Unit = {}
+    onOpenFile: () -> Unit = {},
+    onReport: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val timeText = remember(message.createdAt) {
@@ -2308,6 +2328,11 @@ private fun CloudChatMessageBubble(
                     }
                     IconButton(onClick = onReply, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = "رد", tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
+                    if (onReport != null) {
+                        IconButton(onClick = onReport, modifier = Modifier.size(32.dp).testTag("btn_report_message")) {
+                            Icon(Icons.Default.Flag, contentDescription = "إبلاغ", tint = Color(0xFFFDE68A), modifier = Modifier.size(18.dp))
+                        }
                     }
                     if (canDelete) {
                         IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
