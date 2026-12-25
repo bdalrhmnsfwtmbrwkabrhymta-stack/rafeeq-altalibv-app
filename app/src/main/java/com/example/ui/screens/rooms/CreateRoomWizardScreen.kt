@@ -331,7 +331,7 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        if (count == 1) "أنت" else if (count == 0) "٠" else "$count",
+                        if (count == 1) "أنت" else "$count",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
