@@ -1049,6 +1049,17 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------
+    // 5b. Blocks (user blocks another user)
+    // كل مستخدم بيكتب ويقرا مستنداته في blocks بس — مفيش قراءة لحظر حد تاني.
+    // ---------------------------------------------------------
+    match /blocks/{blockerUid} {
+      allow read, write: if isOwner(blockerUid) && isValidId(blockerUid);
+      match /users/{blockedUid} {
+        allow read, write: if isOwner(blockerUid) && isValidId(blockedUid);
+      }
+    }
+
+    // ---------------------------------------------------------
     // 6. Moderation Reports (Duplicate-Proof, Admin Moderation)
     // ---------------------------------------------------------
     match /reports/{reportId} {
