@@ -165,6 +165,9 @@ dependencies {
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
+  // تشفير بيانات الأدمن على الجهاز (EncryptedSharedPreferences) — توكن الأدمن
+  // مايتخزنش في SharedPreferences عادية عشان نسخة احتياطية للجهاز ماتاخدش وصول أدمن.
+  implementation("androidx.security:security-crypto:1.0.0")
   implementation(libs.androidx.camera.camera2)
   implementation(libs.androidx.camera.core)
   implementation(libs.androidx.camera.lifecycle)
