@@ -77,14 +77,16 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(azkarChannel)
 
             // Main Salawat Channel
-            val salawatMainUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.salli_ala_muhammad)
+            // نسخة المتجر: تسجيل الصلاة على النبي اتشال (بدون ترخيص) — القناة بتفضل نص بدون صوت مخصص.
+            val salawatMainUri = if (com.example.BuildConfig.STORE_BUILD) null
+                else Uri.parse("android.resource://" + context.packageName + "/" + R.raw.salli_ala_muhammad)
             val salawatMainChannel = NotificationChannel(
                 CHANNEL_SALAWAT_MAIN_ID,
                 "الصلاة على النبي ﷺ 📿",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "تنبيهات الصلاة على النبي ﷺ"
-                setSound(salawatMainUri, audioAttributes)
+                setSound(salawatMainUri, if (salawatMainUri == null) null else audioAttributes)
                 enableVibration(true)
                 enableLights(true)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
@@ -152,14 +154,15 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(aliMullaChannel)
 
             // 5. قناة التذكير بالصلاة على النبي ﷺ
-            val salawatUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.salli_ala_muhammad)
+            val salawatUri = if (com.example.BuildConfig.STORE_BUILD) null
+                else Uri.parse("android.resource://" + context.packageName + "/" + R.raw.salli_ala_muhammad)
             val salawatChannel = NotificationChannel(
                 CHANNEL_SALAWAT_ID,
                 "تذكير الصلاة على النبي ﷺ 📿",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "التذكير الدوري بالصلاة على النبي ﷺ"
-                setSound(salawatUri, audioAttributes)
+                setSound(salawatUri, if (salawatUri == null) null else audioAttributes)
                 enableVibration(true)
                 enableLights(true)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
