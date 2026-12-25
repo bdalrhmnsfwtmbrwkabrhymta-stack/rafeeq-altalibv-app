@@ -294,6 +294,60 @@ def test_rooms():
     record("rooms_room_screen", "شاشة القعدة فتحت بشريط الأدوات", bool(room), texts()[:240])
 
 
+def test_rooms_join(server, token, stamp):
+    """قعدة بعنوان عربي حقيقي: بنعملها على السيرفر بالتوكن بتاع حساب الاختبار،
+    وبعدين ندخلها من التطبيق بالكود (الكود أرقام، فـ`adb input text` بيكتبه عادي).
+    كده صورة شاشة القعدة تطلع بمحتوى عربي من غير ما الهارنس يكتب عربي."""
+    title = "قعدة مراجعة الأحياء"
+    subject = "أحياء"
+    code, body = qb.http_json(
+        server.rstrip("/") + "/rooms",
+        {"title": title, "subject": subject, "seats": 3, "name": "طالب اختبار", "character": "{}"},
+        token=token,
+        method="POST",
+    )
+    room = (body or {}).get("room") or {}
+    room_code = str(room.get("code") or "")
+    qb.note("room via api: %s code=%s" % (code, room_code))
+    if code != 200 or not room_code:
+        record("rooms_join_api", "عمل قعدة بعنوان عربي على السيرفر", False,
+               "HTTP %s %s" % (code, str(body)[:200]))
+        return
+
+    record("rooms_join_api", "عمل قعدة بعنوان عربي على السيرفر", True, "code=%s" % room_code)
+
+    open_route("home")
+    time.sleep(2.0)
+    if not scroll_to("قاعة التحديات"):
+        record("rooms_join_open", "الكارت ظاهر للدخول بالكود", False, texts()[:200])
+        return
+    qb.tap_when("قاعة التحديات", timeout=15, wait=3.0)
+    if not qb.wait_for("مذاكرة جماعية على السطوح", timeout=30):
+        record("rooms_join_open", "الهَب فتح للدخول بالكود", False, texts()[:200])
+        return
+
+    qb.tap_when("ادخل بكود", timeout=15, wait=2.5)
+    if not qb.wait_for("كود القعدة", timeout=20):
+        qb.shot("29_join_dialog_failed")
+        record("rooms_join_dialog", "نافذة «ادخل بكود» ظاهرة", False, texts()[:200])
+        return
+    qb.shot("29_join_dialog")
+
+    fields = editable_fields()
+    if not fields:
+        record("rooms_join_field", "خانة الكود", False, "مفيش خانة")
+        return
+    fill_field(fields[0], room_code)
+    hide_keyboard()
+    qb.shot("30_join_typed")
+    qb.tap_when("دخول", timeout=20, wait=10, exact=True, optional=True)
+    qb.tap_when("دخول", timeout=20, wait=12, optional=True)
+    qb.shot("31_room_joined")
+    joined = qb.wait_for("ارفع إيدك", "عندي سؤال", timeout=30)
+    record("rooms_join_entered", "دخل القعدة بالكود وشاشة القعدة فتحت", bool(joined), texts()[:260])
+    qb.shot("32_room_screen_arabic")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="qa-feed-admin")
@@ -302,6 +356,7 @@ def main():
     ap.add_argument("--database",
                     default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
     ap.add_argument("--phone", default="01070743399")
+    ap.add_argument("--server", default="https://2009.tail8bfb3b.ts.net")
     ap.add_argument("--keep-account", action="store_true")
     args = ap.parse_args()
 
@@ -376,6 +431,12 @@ def main():
         except Exception as exc:  # noqa: BLE001
             record("rooms_exception", "قاعة التحديات", False, "استثناء: %s" % exc)
             qb.shot("rooms_exception")
+
+        try:
+            test_rooms_join(args.server, token, stamp)
+        except Exception as exc:  # noqa: BLE001
+            record("rooms_join_exception", "الدخول بالكود", False, "استثناء: %s" % exc)
+            qb.shot("rooms_join_exception")
 
         crashes = crash_lines()
         record("no_crash", "مفيش FATAL EXCEPTION في اللوج", not crashes,
