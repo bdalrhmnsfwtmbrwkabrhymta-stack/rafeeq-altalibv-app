@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -312,7 +313,7 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
                 }
                 Column(
                     modifier = Modifier
-                        .width(58.dp)
+                        .width(54.dp)
                         .background(fill, RoundedCornerShape(16.dp))
                         .border(
                             width = if (selected) 2.dp else 1.dp,
@@ -376,6 +377,7 @@ private fun StepCharacter(
                 modifier = Modifier
                     .weight(1f)
                     .height(230.dp)
+                    .clip(RoundedCornerShape(18.dp))
                     .background(Color(0xFF0B1020), RoundedCornerShape(18.dp))
                     .testTag("character_preview")
             )
@@ -449,7 +451,11 @@ private fun StepCharacter(
                         ) {
                             CharacterPreview(
                                 character = character.copy(gender = value),
-                                modifier = Modifier.height(70.dp).fillMaxWidth()
+                                modifier = Modifier
+                                    .height(70.dp)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp)
+                                    .clip(RoundedCornerShape(10.dp))
                             )
                             Text(label, fontFamily = ReadexProFontFamily, fontSize = 13.sp, color = Color(0xFF333333))
                         }
