@@ -37,16 +37,23 @@ fun DeleteAccountDialog(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var done by remember { mutableStateOf(false) }
+    var resultNote by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(if (done) "اتطلب حذف الحساب" else "حذف الحساب") },
+        title = { Text(if (done) "تم حذف الحساب" else "حذف الحساب") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (done) {
-                    Text("اتطلب حذف حسابك واتمسحت بياناتك من الجهاز، وخرجت من الحساب. الحذف الكامل بيتم على السيرفر خلال ٣٠ يوم.")
+                    Text(resultNote.ifBlank { "اتمسحت بياناتك من الجهاز، وخرجت من الحساب." })
                 } else {
-                    Text("هيتشال حسابك وبياناتك: الدفعات، منشوراتك، ملفاتك وتسجيلاتك. الحذف نهائي ومش ممكن الرجوع فيه.")
+                    Text(
+                        "بيانات حسابك (الاسم، الإيميل، رقم الموبايل، وبيانات دراستك) وملفاتك وتسجيلاتك على الجهاز " +
+                            "بيتمسحوا فورًا لما تأكد، وحسابك بيتقفل.\n" +
+                            "محتواك التاني (رسايل الدفعات، منشوراتك في أفكار متعلم) بيتشال من السيرفر بطلب على " +
+                            "bdalrhmnsfwtmbrwkabrhymta@gmail.com خلال ٣٠ يوم كحد أقصى.\n" +
+                            "الحذف نهائي ومش ممكن الرجوع فيه."
+                    )
                     Text("اكتب كلمة «حذف» للتأكيد:")
                     OutlinedTextField(
                         value = typed,
@@ -71,8 +78,9 @@ fun DeleteAccountDialog(
                     onClick = {
                         busy = true
                         scope.launch {
-                            val res = AccountDeletionRepository.requestDeletion(uid)
-                            res.onSuccess {
+                            val res = AccountDeletionRepository.deleteNow(uid)
+                            res.onSuccess { note ->
+                                resultNote = note
                                 AccountDeletionRepository.deleteLocalData(context)
                                 AccountDeletionRepository.signOut()
                                 done = true
