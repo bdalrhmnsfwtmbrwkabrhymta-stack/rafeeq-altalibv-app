@@ -125,6 +125,7 @@ fun NewPostScreen(
             Toast.makeText(context, "يلزم إذن الكاميرا لتصوير صفحة", Toast.LENGTH_SHORT).show()
         }
     }
+    val askCameraPermLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermLauncher, android.Manifest.permission.CAMERA)
 
     fun startCamera() {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -135,7 +136,7 @@ fun NewPostScreen(
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             cameraLauncher.launch(uri)
         } else {
-            cameraPermLauncher.launch(Manifest.permission.CAMERA)
+            askCameraPermLauncher()
         }
     }
 
