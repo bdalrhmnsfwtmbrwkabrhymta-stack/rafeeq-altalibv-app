@@ -59,6 +59,7 @@ fun ChallengeRoomsHubScreen(
     repository: RoomRepository,
     userName: String,
     character: StudyCharacter,
+    onBack: () -> Unit,
     onOpenWizard: () -> Unit,
     onRoomJoined: (StudyRoom) -> Unit
 ) {
@@ -72,9 +73,14 @@ fun ChallengeRoomsHubScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF7F7FA))
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
     ) {
+        RoomHeader(title = "قاعة التحديات", subtitle = "مذاكرة جماعية على السطوح", onBack = onBack)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
         // البانر
         Box(
             modifier = Modifier
@@ -169,12 +175,13 @@ fun ChallengeRoomsHubScreen(
             onClick = { showJoinDialog = true; joinError = null }
         )
         Spacer(modifier = Modifier.height(10.dp))
-        HubRowCard(
-            title = "اعمل تحدي",
-            subtitle = "قعدة جديدة على السطوح",
-            icon = Icons.Default.Groups,
-            onClick = { onOpenWizard() }
-        )
+            HubRowCard(
+                title = "اعمل تحدي",
+                subtitle = "قعدة جديدة على السطوح",
+                icon = Icons.Default.Groups,
+                onClick = { onOpenWizard() }
+            )
+        }
     }
 
     if (showJoinDialog) {
