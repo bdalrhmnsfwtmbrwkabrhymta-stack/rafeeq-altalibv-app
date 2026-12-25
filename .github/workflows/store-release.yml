@@ -27,6 +27,11 @@ on:
 permissions:
   contents: write
 
+# دفعة جديدة بتلغي البناء القديم: مش محتاجين أربع حزم شغالة في نفس الوقت.
+concurrency:
+  group: store-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   bundle:
     runs-on: ubuntu-latest
