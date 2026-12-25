@@ -9,6 +9,12 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
  */
 class CurriculumRepository(private val context: Context) {
 
+    /**
+     * نسخة المتجر من غير منهج الوزارة: الحارس هنا مش بس في الحزمة، عشان لو
+     * ملف منهج اتسرّب للحزمة بالغلط ميتقريش أصلاً.
+     */
+    private val storeBuild: Boolean = com.example.BuildConfig.STORE_BUILD
+
     private val moshi: Moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
     private val mapAdapter = moshi.adapter(CurriculumMap::class.java)
     private val scopeAdapter = moshi.adapter(UnitScope::class.java)
@@ -20,7 +26,7 @@ class CurriculumRepository(private val context: Context) {
         cachedMap ?: loadMap().also { cachedMap = it }
     }
 
-    private fun loadMap(): CurriculumMap = runCatching {
+    private fun loadMap(): CurriculumMap = if (storeBuild) CurriculumMap() else runCatching {
         context.assets.open("curriculum/map.json").bufferedReader().use { it.readText() }
             .let { mapAdapter.fromJson(it) }
     }.getOrNull() ?: CurriculumMap()
@@ -71,6 +77,7 @@ class CurriculumRepository(private val context: Context) {
         }.firstOrNull { it.unitId == unitId }
 
     fun scope(unitId: String): UnitScope {
+        if (storeBuild) return UnitScope(unitId = unitId, title = "")
         scopeCache[unitId]?.let { return it }
         val loaded = runCatching {
             context.assets.open("curriculum/units/$unitId.json").bufferedReader().use { it.readText() }
