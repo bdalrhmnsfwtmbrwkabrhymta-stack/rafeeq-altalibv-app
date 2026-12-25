@@ -89,68 +89,33 @@ def login_state():
 
 
 def login_robust(email, pw):
-    """تسجيل دخول مضمون.
+    """دخول بالإحداثيات، من غير أي اعتماد على uiautomator dump.
 
-    qb.login بيعتمد على uiautomator dump، والـdump بيرجع فاضي أحيانًا فبيفشل
-    من غير ما يكتب حاجة. هنا بنعيد المحاولة، ولو الشجرة لسه مش متاحة بنستخدم
-    إحداثيات الشاشة النسبية لشاشة الدخول.
+    الـdump على شاشة الدخول بيرجع من غير النصوص العربية، فكل المحاولات اللي
+    كانت بتدوّر على «تسجيل الدخول» فشلت والتطبيق فضل على شاشة الدخول.
+    شاشة الدخول شكلها ثابت، فبندوس على أماكنها النسبية.
     """
     w, h = screen_wh()
-    for _ in range(4):
-        state = login_state()
-        if state == "app":
-            return True
-        if state == "unknown":
-            time.sleep(3.0)
-            continue
+    qb.app_start()
+    time.sleep(5.0)
 
-        nodes = dump_retry()
-        email_field = next((n for n in nodes if "EditText" in n.get("cls", "") and not n.get("pwd")), None)
-        pwd_field = next((n for n in nodes if n.get("pwd")), None)
-
-        if email_field is not None and pwd_field is not None:
-            qb.sh("adb shell input tap %d %d" % (email_field["cx"], email_field["cy"]))
-            time.sleep(0.7)
-            qb.sh("adb shell input text '%s'" % email)
-            time.sleep(0.5)
-            qb.sh("adb shell input tap %d %d" % (pwd_field["cx"], pwd_field["cy"]))
-            time.sleep(0.7)
-            qb.sh("adb shell input text '%s'" % pw.replace(" ", "%s"))
-            time.sleep(0.5)
-        else:
-            # شاشة الدخول معروفة الشكل: الإيميل فوق، الباسورد تحت، الزرار تحتهم.
-            tap_xy(w, h, 0.5, 0.380)
-            qb.sh("adb shell input text '%s'" % email)
-            time.sleep(0.6)
-            tap_xy(w, h, 0.5, 0.478)
-            qb.sh("adb shell input text '%s'" % pw.replace(" ", "%s"))
-            time.sleep(0.6)
-
-        qb.hide_keyboard()
-        time.sleep(1.0)
-
-        nodes = dump_retry()
-        button = None
-        for n in nodes:
-            if "تسجيل الدخول" in (n.get("text") or ""):
-                button = n
-                break
-        if button is not None:
-            qb.sh("adb shell input tap %d %d" % (button["cx"], button["cy"]))
-        else:
-            tap_xy(w, h, 0.5, 0.649)
-        time.sleep(6.0)
-        qb.complete_profile_if_asked()
-
-    if login_state() != "app":
-        try:
-            qb.sh("adb exec-out screencap -p > %s/debug_login.png" % OUT)
-            rc, xml, _ = qb.sh("adb shell uiautomator dump /sdcard/dbg.xml >/dev/null 2>&1; adb shell cat /sdcard/dbg.xml")
-            with open(os.path.join(OUT, "debug_login.xml"), "w", encoding="utf-8") as f:
-                f.write(xml or "")
-        except Exception:
-            pass
-        return False
+    # الإيميل
+    tap_xy(w, h, 0.5, 0.380)
+    qb.sh("adb shell input text '%s'" % email)
+    time.sleep(0.8)
+    # الباسورد
+    tap_xy(w, h, 0.5, 0.478)
+    qb.sh("adb shell input text '%s'" % pw.replace(" ", "%s"))
+    time.sleep(0.8)
+    # اقفل الكيبورد (BACK) — ESC مش بيقفله
+    qb.hide_keyboard()
+    time.sleep(1.2)
+    # زرار الدخول
+    tap_xy(w, h, 0.5, 0.649)
+    time.sleep(9.0)
+    # حساب جديد: التطبيق بيطلب استكمال بيانات (موبايل + مرحلة)
+    qb.complete_profile_if_asked()
+    time.sleep(2.0)
     return True
 
 
