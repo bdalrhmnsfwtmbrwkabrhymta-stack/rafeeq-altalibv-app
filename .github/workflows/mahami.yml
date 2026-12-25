@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '954'
+      MUTAALIM_VERSION_CODE: '955'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       # نسخة السيرفر: الفلاج مفتوح، الدفعات وأفكار متعلم وتقدم التعلم على سيرفر اللابتوب.
@@ -99,9 +99,11 @@ jobs:
           sha256sum "$src"
           echo "::notice::APK size=$(stat -c %s "$src") bytes sha256=$(sha256sum "$src" | cut -d' ' -f1)"
           cp "$src" "$RUNNER_TEMP/$APK_NAME"
+          NOTES='قاعة التحديات (القعدة):\n- مشهد السطوح اللي اخترته كخلفية للقعدة.\n- الشخصية الكرتونية بوضعياتها الأربع (قاعد / رفع إيد / شاي / ترحيب) مع ترحيب لأي حد داخل جديد.\n- شريط الرياكشن ظاهر دايمًا مع زرار قفل.\n- بانل أدوات القعدة بيتفتح من «المزيد».\n- كروت الكراسي وعدّاد الكراسي الحقيقي من السيرفر.\n\nأفكار متعلم:\n- سهم الرجوع، أيقونة الكرة الأرضية، أفاتار بأول حرف من الاسم.\n- شريط الكتابة مودال كامل الشاشة، شيب «كل طلاب ذاكري»، أزرار بيضاء بحد رمادي رفيع.\n- بلاسهولدر سطرين، بانر المراجعة فوق سطر العدّاد، سطر العدّاد أيقونات بس.\n\nServer build: batches, public chat and learning progress on the user laptop server. Not a production or Play Store release.'
+          printf '%b\n' "$NOTES" > /tmp/notes.txt
           gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$APK_NAME" --repo "$GITHUB_REPOSITORY" \
-            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (server backend) | دفعاتي + أفكار متعلم + تقدم التعلم' \
-            --notes 'Server build: batches, public chat and learning progress on the user laptop server. Not a production or Play Store release.'
+            --draft --target "$GITHUB_SHA" --title 'متعلم 3.8 (server backend) | القعدة + أفكار متعلم' \
+            --notes-file /tmp/notes.txt
       - name: Publish the release (not a draft)
         if: contains(github.event.head_commit.message, '[publish]') || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true')
         env:
@@ -126,7 +128,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '906'
+      MUTAALIM_VERSION_CODE: '955'
       # تشغيل يدوي بـbatchBackend=server يبني نسخة المحاكي على السيرفر بدل فايربيز.
       MUTAALIM_BATCH_BACKEND: ${{ github.event.inputs.batchBackend || 'firestore' }}
     steps:
