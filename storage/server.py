@@ -425,6 +425,39 @@ GOOGLE_CERTS_URL = (
 RSA_OID = bytes.fromhex("2a864886f70d010101")
 SHA256_DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
 _CERTS = {"data": {}, "expires": 0.0}
+CERTS_CACHE_FILE = os.environ.get("RAFIQ_CERTS_CACHE") or os.path.join(DATA_DIR, "google-certs.json")
+
+
+def certs_cache_read():
+    """آخر مفاتيح اتخزنت على الديسك: (data, fetched_at) أو ({}, 0)."""
+    try:
+        with open(CERTS_CACHE_FILE, "r", encoding="utf-8") as handle:
+            saved = json.load(handle)
+    except (OSError, ValueError):
+        return {}, 0.0
+    if not isinstance(saved, dict):
+        return {}, 0.0
+    data = saved.get("data")
+    if not isinstance(data, dict) or not data:
+        return {}, 0.0
+    try:
+        fetched = float(saved.get("fetched_at") or 0)
+    except (TypeError, ValueError):
+        fetched = 0.0
+    return data, fetched
+
+
+def certs_cache_write(data):
+    """بيحفظ المفاتيح ٦٠٠ عشان النت لو قطع أو الخدمة قامت من جديد تفضل بتوثّق."""
+    temp = CERTS_CACHE_FILE + ".part"
+    try:
+        os.makedirs(os.path.dirname(CERTS_CACHE_FILE) or ".", exist_ok=True)
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump({"fetched_at": time.time(), "data": data}, handle, ensure_ascii=False)
+        os.chmod(temp, 0o600)
+        os.replace(temp, CERTS_CACHE_FILE)
+    except OSError as error:
+        LOG.warning("مش قادر أحفظ مفاتيح جوجل على الديسك: %s", error)
 
 
 def firebase_certs():
@@ -432,6 +465,15 @@ def firebase_certs():
     now = time.time()
     if _CERTS["data"] and now < _CERTS["expires"]:
         return _CERTS["data"]
+    # النت قطع أو جوجل مش بترد؟ بنستخدم آخر نسخة محفوظة على الديسك بدل ما نرفض كل توكن.
+    if not _CERTS["data"]:
+        saved, fetched = certs_cache_read()
+        if saved:
+            _CERTS["data"] = saved
+            _CERTS["expires"] = now + 300
+            LOG.warning("مفاتيح جوجل من الكاش المحلي (آخر تحديث %s) — الشبكة مش متاحة",
+                        time.strftime("%Y-%m-%d %H:%M", time.localtime(fetched)) if fetched else "مجهول")
+            return saved
     url = os.environ.get("RAFIQ_FIREBASE_CERTS_URL") or GOOGLE_CERTS_URL
     max_age = 3600
     if url.startswith("file://"):
@@ -450,6 +492,8 @@ def firebase_certs():
         raise ValueError("رد مفاتيح جوجل مش JSON object")
     _CERTS["data"] = data
     _CERTS["expires"] = now + max(60, min(max_age, 21600))
+    if not url.startswith("file://"):
+        certs_cache_write(data)
     return data
 
 
@@ -532,7 +576,12 @@ def verify_firebase_token(token):
     try:
         certs = firebase_certs()
     except Exception as error:  # noqa: BLE001
-        return None, "مش قادر أجيب مفاتيح جوجل: %s" % error
+        saved, _fetched = certs_cache_read()
+        if saved:
+            certs = saved
+            LOG.warning("توثيق بمفاتيح محفوظة بعد فشل جلبها: %s", error)
+        else:
+            return None, "مش قادر أجيب مفاتيح جوجل: %s" % error
     pem = certs.get(kid) if isinstance(certs, dict) else None
     if not pem:  # يمكن مفتاح جديد اتضاف — نجدد مرة واحدة
         _CERTS["expires"] = 0.0
@@ -4640,7 +4689,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
                     "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog",
-                    "/admin/storage-inventory", "/admin/alerts", "/admin/bot-queue"):
+                    "/admin/storage-inventory", "/admin/alerts", "/admin/bot-queue",
+                    "/admin/media/list"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
@@ -4657,6 +4707,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/admin/bot-queue":
                 self.handle_admin_bot_queue()
+                return
+            if path == "/admin/media/list":
+                self.handle_admin_media_list(query)
                 return
             if path == "/admin/storage-inventory":
                 self.handle_admin_storage_inventory()
@@ -5229,6 +5282,48 @@ class Handler(BaseHTTPRequestHandler):
         if not servable:
             payload["note"] = "stored, but no public route serves this path"
         human_json(self, payload)
+
+    def handle_admin_media_list(self, query):
+        """GET /admin/media/list - كل ملفات المكتبة بأحجامها وبصمتها.
+
+        قراية بس. بيقف عند ٥٠٠٠ ملف عشان ما يعلّقش، وما بيتبعش أي symlink.
+        """
+        try:
+            limit = int((query or {}).get("limit", ["5000"])[0] or 5000)
+        except (TypeError, ValueError):
+            limit = 5000
+        limit = max(1, min(limit, 5000))
+        root = os.path.realpath(MEDIA_DIR)
+        items = []
+        total = 0
+        truncated = False
+        if os.path.isdir(root):
+            for folder, dirs, files in os.walk(root, followlinks=False):
+                dirs[:] = sorted(name for name in dirs
+                                 if not os.path.islink(os.path.join(folder, name)))
+                for name in sorted(files):
+                    absolute = os.path.join(folder, name)
+                    if os.path.islink(absolute) or not os.path.isfile(absolute):
+                        continue
+                    relative = os.path.relpath(absolute, root).replace(os.sep, "/")
+                    if not media_relative(relative):
+                        continue
+                    if len(items) >= limit:
+                        truncated = True
+                        break
+                    try:
+                        size = os.path.getsize(absolute)
+                    except OSError:
+                        continue
+                    total += size
+                    items.append({"path": relative, "bytes": size,
+                                  "sha256": media_etag(absolute),
+                                  "servable": media_public_servable(relative)})
+                if truncated:
+                    break
+        items.sort(key=lambda item: item["path"])
+        human_json(self, {"ok": True, "dir": root, "count": len(items),
+                          "total_bytes": total, "truncated": truncated, "files": items})
 
     def handle_admin_media_delete(self, query):
         """POST /admin/media/delete?path=adhan/x.mp3 (or {"path": "..."}) - removes one file.
