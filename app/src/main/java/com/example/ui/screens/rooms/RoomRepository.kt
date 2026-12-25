@@ -60,12 +60,20 @@ class RoomRepository(private val context: Context) {
 
     private suspend fun client(): ServerStorageClient? = storageClientFor(context.applicationContext)
 
-    suspend fun createRoom(title: String, name: String, character: String): Result<StudyRoom> =
+    suspend fun createRoom(
+        title: String,
+        name: String,
+        character: String,
+        subject: String = "",
+        seats: Int = 0
+    ): Result<StudyRoom> =
         withContext(Dispatchers.IO) {
             val storage = client()
                 ?: return@withContext Result.failure(IllegalStateException("سيرفر متعلم مش متظبط في الإعدادات"))
             val body = JSONObject()
                 .put("title", title.trim())
+                .put("subject", subject.trim())
+                .put("seats", seats)
                 .put("name", name.trim())
                 .put("character", character)
             storage.postJson("/rooms", body, bearerOnly = true)
