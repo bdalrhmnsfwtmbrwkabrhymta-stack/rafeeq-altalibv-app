@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Weekend
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -259,6 +263,10 @@ private fun StepRoomDetails(
 
 @Composable
 private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
+    // زي المرجع بالحرف: كروت في صف واحد، كل كرت أيقونة كرسي فوق والرقم/«أنت» تحتها،
+    // الكرت المختار إطاره بنفسجي غامق وخلفيته أغمق، وكرت «٠» رمادي مقفول في آخر الصف
+    // (أقصى الشمال في ترتيب RTL)، وتحتها نص كبير «X كراسي».
+    val options = listOf(1, 2, 3, 4, 0)
     Column {
         Text(
             "كام واحد في القعدة؟",
@@ -278,53 +286,62 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf(1, 2, 3, 4, 5).forEach { count ->
+            options.forEach { count ->
                 val selected = seats == count
+                val locked = count == 0
+                val border = when {
+                    locked -> Color(0xFFE0E0E0)
+                    selected -> PurpleDark
+                    else -> Color(0xFFC9BEE6)
+                }
+                val fill = when {
+                    locked -> Color(0xFFF2F2F2)
+                    selected -> Color(0xFFE1D8F6)
+                    else -> Color(0xFFEFEAF9)
+                }
+                val ink = when {
+                    locked -> Color(0xFF9E9E9E)
+                    selected -> PurpleDark
+                    else -> Color(0xFF5E35B1)
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .background(
-                            if (selected) PurpleDark else Color.White,
-                            RoundedCornerShape(14.dp)
+                        .background(fill, RoundedCornerShape(16.dp))
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = border,
+                            shape = RoundedCornerShape(16.dp)
                         )
-                        .clickable { onSeats(count) }
-                        .padding(vertical = 14.dp)
+                        .clickable(enabled = !locked) { onSeats(count) }
+                        .padding(vertical = 12.dp)
                         .testTag("seat_$count"),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Icon(
+                        imageVector = Icons.Filled.Weekend,
+                        contentDescription = null,
+                        tint = ink,
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        if (count == 1) "أنت" else "$count",
+                        if (count == 1) "أنت" else if (count == 0) "٠" else "$count",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = if (selected) Color.White else Color(0xFF333333)
+                        fontSize = 15.sp,
+                        color = ink
                     )
                 }
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(Color(0xFFEDEDED), RoundedCornerShape(14.dp))
-                    .padding(vertical = 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("٠", fontFamily = ReadexProFontFamily, fontSize = 16.sp, color = Color(0xFFBDBDBD))
-            }
-            Spacer(modifier = Modifier.weight(4f))
-        }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            if (seats > 0) "$seats كراسي" else "اختار عدد الكراسي",
+            "$seats كراسي",
             fontFamily = ReadexProFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = Color(0xFF111111),
+            fontSize = 26.sp,
+            color = PurpleMain,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
