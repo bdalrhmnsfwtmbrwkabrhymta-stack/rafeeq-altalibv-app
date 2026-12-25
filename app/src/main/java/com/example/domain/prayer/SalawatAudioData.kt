@@ -35,7 +35,7 @@ object SalawatAudioData {
     private var activeTts: TextToSpeech? = null
 
     // أصوات مدمجة ثابتة مع التطبيق بدون إنترنت (أصوات تطبيقات متجر جوجل بلاي الشهيرة)
-    val builtInVoices: List<SalawatVoiceItem> = listOf(
+    private val allBuiltInVoices: List<SalawatVoiceItem> = listOf(
         SalawatVoiceItem(
             id = 1,
             title = "صَلِّ عَلَى مُحَمَّد ﷺ (النداء الكلاسيكي)",
@@ -97,6 +97,13 @@ object SalawatAudioData {
             sizeText = "مدمج (بدون نت)"
         )
     )
+
+    /**
+     * نسخة المتجر: تسجيلات «الصلاة على النبي» مش مربوطة بترخيص، فمش بتتبني في الـAAB
+     * ومش بتتعرض للمستخدم خالص. نسخة التوزيع المباشر زي ما هي.
+     */
+    val builtInVoices: List<SalawatVoiceItem> =
+        if (com.example.BuildConfig.STORE_BUILD) emptyList() else allBuiltInVoices
 
     // أصوات إضافية من تطبيقات المتجر يمكن تنزيلها سحابيًا لتوفير المساحة
     val onlineDownloadableVoices: List<SalawatVoiceItem> = listOf(
