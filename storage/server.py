@@ -195,6 +195,8 @@ MAX_ATTACHMENTS = 10                     # أقصى عدد مرفقات في ر�
 MAX_EMOJI = 64
 REACT_COUNT = 200                        # رياكشنات في الدقيقة لكل عضو
 ADMIN_LOGIN_COUNT = 10                 # محاولات دخول الأدمن في الساعة لكل IP
+# عمر توكن الأدمن: قصير عمدًا. أي تسريب (أو نسخة احتياطية للجهاز) بيبقى بلا قيمة بعد ساعات.
+ADMIN_SESSION_TTL = 8 * 3600
 PREVIEW_LEN = 120
 CODE_RE = re.compile(r"^\d{8}$")            # كود الدفعة: ٨ أرقام (نفس التطبيق)
 ID_RE = re.compile(r"^[A-Za-z0-9_.:@\-]{1,%d}$" % MAX_ID_LEN)
@@ -763,10 +765,15 @@ def file_scope_mode():
     return str(current_config().get("file_scope") or "cohort").lower()
 
 
-def session_token(uid, cohorts, ttl):
-    """جلسة موقّعة: s1.<base64(uid|exp|cohorts)>.<hmac> — مربوطة بالـuid وبالدفعات المتحققة."""
+def session_token(uid, cohorts, ttl, epoch=""):
+    """جلسة موقّعة: s1.<base64(uid|exp|cohorts[|epoch])>.<hmac> — مربوطة بالـuid
+    وبالدفعات المتحققة. جلسة الأدمن بتحمل كمان epoch مشتق من بصمة الباسورد، فأي
+    تغيير للباسورد بيبطّل كل التوكنات القديمة فورًا."""
     expires = int(time.time()) + int(ttl)
-    payload = "|".join(["v1", uid, str(expires), ",".join(sorted(cohorts))])
+    fields = ["v1", uid, str(expires), ",".join(sorted(cohorts))]
+    if epoch:
+        fields.append(str(epoch))
+    payload = "|".join(fields)
     signature = hmac.new(session_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return "s1." + _b64url_encode(payload.encode("utf-8")) + "." + signature
 
@@ -783,7 +790,7 @@ def verify_session(token):
     except Exception:  # noqa: BLE001
         return None, "جلسة تالفة"
     bits = payload.split("|")
-    if len(bits) != 4 or bits[0] != "v1":
+    if len(bits) not in (4, 5) or bits[0] != "v1":
         return None, "جلسة تالفة"
     expected = hmac.new(session_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, parts[2]):
@@ -798,7 +805,17 @@ def verify_session(token):
     if not uid or len(uid) > 128:
         return None, "جلسة تالفة"
     cohorts = [item for item in bits[3].split(",") if item]
-    return {"uid": uid, "exp": expires, "cohorts": cohorts}, None
+    epoch = bits[4] if len(bits) == 5 else ""
+    return {"uid": uid, "exp": expires, "cohorts": cohorts, "epoch": epoch}, None
+
+
+def admin_token_epoch():
+    """بصمة قصيرة مشتقة من هاش باسورد الأدمن. بتتحط في توكن الأدمن، وبتتغير
+    أوتوماتيك لما الباسورد يتغير — فالتوكنات القديمة بتبقى مرفوضة."""
+    raw = str(current_config().get("admin_secret_hash") or "").strip()
+    if not raw:
+        return ""
+    return hashlib.sha256(("admin-epoch|" + raw).encode("utf-8")).hexdigest()[:16]
 
 
 def file_sig(path, uid, expires):
@@ -4336,6 +4353,13 @@ class Handler(BaseHTTPRequestHandler):
                 if error:
                     self._reject(401, "جلسة مرفوضة: " + error)
                     return False
+                # جلسة أدمن لازم تكون مربوطة ببصمة الباسورد الحالية: تغيير
+                # الباسورد بيبطّل كل التوكنات القديمة فورًا (مش محتاجين تدوير السر).
+                if info["uid"] in self._admin_uids():
+                    if not info.get("epoch") or info["epoch"] != admin_token_epoch():
+                        LOG.info("admin session مرفوضة: epoch قديم uid=%s", info["uid"][:8])
+                        self._reject(401, "جلسة الأدمن انتهت — سجّل دخول تاني")
+                        return False
                 self.uid = info["uid"]
                 self.session = info
                 self.auth_kind = "session"
@@ -8003,8 +8027,8 @@ class Handler(BaseHTTPRequestHandler):
         if not uid:
             self._reject(500, "admin_uid مش متظبط في config.json")
             return
-        ttl = 30 * 24 * 3600
-        token = session_token(uid, [], ttl)
+        ttl = ADMIN_SESSION_TTL
+        token = session_token(uid, [], ttl, admin_token_epoch())
         LOG.info("admin /admin/login from %s -> 200", self.address_string())
         human_json(self, {"ok": True, "token": token, "uid": uid, "expires_in": ttl})
 
