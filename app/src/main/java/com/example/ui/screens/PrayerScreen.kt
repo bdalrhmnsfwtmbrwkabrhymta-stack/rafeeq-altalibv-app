@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -394,6 +395,15 @@ fun PrayerScreen(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        // أذونات الأذان: لو المنبهات الدقيقة أو الظهور فوق الشاشة مقفولين،
+                        // المستخدم لازم يشوف ده ويقدر يفتح الإعدادات من هنا (مش من ملف تعليمات).
+                        item {
+                            PrayerAlarmPermissionBanner(
+                                isEnglish = isEnglish,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
                         // Deep Obsidian-to-Navy Hero Banner with high-contrast white text matching Image 3 & app theme
                         item {
                             val heroBrush = Brush.linearGradient(
@@ -1818,6 +1828,12 @@ fun AzanAndMuezzinTabContent(
             embedded = true
         )
 
+        // مكتبة أصوات الأذان من السيرفر (١٨ صوت) مع التنزيل أوف لاين
+        com.example.ui.prayer.AdhanCatalogSection(
+            azanAudioPlayer = azanAudioPlayer,
+            isEnglish = isEnglish
+        )
+
         // Optional Cloud HQ Audio Pack Sync + Photorealistic Fullscreen Adhan Previews (Mockups 1-4)
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -2140,6 +2156,115 @@ fun CityAndLocationTabContent(
                             label = { Text(method.titleArabic, fontSize = 11.sp) }
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+
+/**
+ * بطاقة تظهر في شاشة المواقيت لما إذن المنبهات الدقيقة أو الظهور فوق الشاشة يكون مقفول.
+ * من غيرها الأذان ممكن يتأخر أو ميجيش خالص، والمستخدم مش هيعرف السبب.
+ */
+@Composable
+fun PrayerAlarmPermissionBanner(
+    isEnglish: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    val exactAlarmsOk = remember(refresh) {
+        com.example.domain.notification.NotificationReliabilityManager.canScheduleExactAlarms(context)
+    }
+    val fullScreenOk = remember(refresh) {
+        com.example.domain.notification.NotificationReliabilityManager.canUseFullScreenIntent(context)
+    }
+
+    // لما يرجع من الإعدادات نعيد الفحص
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) refresh++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (exactAlarmsOk && fullScreenOk) return
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFFFFF4E5),
+        border = BorderStroke(1.dp, Color(0xFFF0B357))
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.NotificationsActive,
+                    contentDescription = null,
+                    tint = Color(0xFFB45309),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (isEnglish) "Adhan may not appear on time" else "الأذان ممكن ميجيش في وقته",
+                    fontFamily = DisplayArabicFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = Color(0xFF7C2D12)
+                )
+            }
+            Text(
+                text = if (isEnglish) {
+                    "Android needs two permissions for the adhan to appear over the lock screen."
+                } else {
+                    "أندرويد محتاج إذنين عشان الأذان يظهر فوق شاشة القفل: المنبهات الدقيقة، والظهور فوق الشاشة."
+                },
+                fontFamily = ReadexProFontFamily,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = Color(0xFF7C2D12)
+            )
+            if (!exactAlarmsOk) {
+                Button(
+                    onClick = {
+                        com.example.domain.notification.NotificationReliabilityManager.openExactAlarmSettings(context)
+                        refresh++
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB45309)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("prayer_exact_alarm_settings_button")
+                ) {
+                    Text(
+                        text = if (isEnglish) "Allow exact alarms" else "اسمح بالمنبهات الدقيقة",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp
+                    )
+                }
+            }
+            if (!fullScreenOk) {
+                Button(
+                    onClick = {
+                        com.example.domain.notification.NotificationReliabilityManager.openFullScreenIntentSettings(context)
+                        refresh++
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB45309)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("prayer_full_screen_intent_settings_button")
+                ) {
+                    Text(
+                        text = if (isEnglish) "Allow full-screen alerts" else "اسمح بالظهور فوق الشاشة",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp
+                    )
                 }
             }
         }
