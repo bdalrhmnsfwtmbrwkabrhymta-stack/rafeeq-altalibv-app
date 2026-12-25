@@ -1355,6 +1355,61 @@ def tick():
             LOG.warning("خطأ في شات %s: %s", chat_id, error)
 
 
+CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
+CHAT_DB = os.environ.get("RAFIQ_CHAT_DB") or os.path.join(BASE_DIR, "data", "chat.db")
+_CHAT = {"conn": None}
+_QUEUE_LOCK = threading.Lock()
+
+
+def server_config():
+    """config.json بتاع السيرفر - بنقرا منه وضع الـwebhook بس."""
+    try:
+        with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def webhook_mode():
+    return bool(server_config().get("telegram_webhook_on"))
+
+
+def chat_db():
+    """قراية/كتابة طابور التحديثات اللي السيرفر بيملاه (نفس data/chat.db)."""
+    if _CHAT["conn"] is None:
+        conn = sqlite3.connect(CHAT_DB, timeout=15, isolation_level=None, check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000")
+        _CHAT["conn"] = conn
+    return _CHAT["conn"]
+
+
+def queue_loop():
+    """وضع الـwebhook: مفيش getUpdates خالص - بنقرا من الطابور المحلي."""
+    LOG.info("webhook mode: reading updates from the local queue")
+    while True:
+        try:
+            with _QUEUE_LOCK:
+                rows = chat_db().execute(
+                    "SELECT id, body FROM bot_updates WHERE consumed_at IS NULL"
+                    " ORDER BY id ASC LIMIT 25").fetchall()
+            if not rows:
+                time.sleep(1)
+                continue
+            for row in rows:
+                try:
+                    handle_update(json.loads(row["body"]))
+                except Exception as error:  # noqa: BLE001
+                    LOG.warning("تحديث من الطابور فشل: %s", error)
+                with _QUEUE_LOCK:
+                    chat_db().execute("UPDATE bot_updates SET consumed_at = ? WHERE id = ?",
+                                      (int(time.time() * 1000), row["id"]))
+        except Exception as error:  # noqa: BLE001
+            LOG.warning("قراءة الطابور فشلت: %s", error)
+            time.sleep(3)
+
+
 def poll_loop():
     offset = int(kv_get("update_offset", "0") or 0)
     while True:
@@ -1392,7 +1447,11 @@ def main():
         return 1
     db()
     # لو فيه webhook متسجل على نفس التوكن، getUpdates بيرجع 409 للأبد — بنشيله
-    tg("deleteWebhook", drop_pending_updates=False)
+    # في وضع الـwebhook بنسيبه زي ما هو، والتحديثات بتيجي من الطابور المحلي
+    if webhook_mode():
+        LOG.info("webhook mode is on - keeping the webhook, updates come from the local queue")
+    else:
+        tg("deleteWebhook", drop_pending_updates=False)
     me = tg("getMe") or {}
     if not me.get("id"):
         print("تليجرام رفض التوكن — اتأكد منه في %s." % TOKEN_FILE, flush=True)
@@ -1400,7 +1459,10 @@ def main():
     LOG.info("بدء البوت @%s (id=%s)", me.get("username"), me.get("id"))
     print("بوت متعلم شغال على @%s" % me.get("username"), flush=True)
     threading.Thread(target=tick_loop, daemon=True).start()
-    poll_loop()
+    if webhook_mode():
+        queue_loop()
+    else:
+        poll_loop()
     return 0
 
 

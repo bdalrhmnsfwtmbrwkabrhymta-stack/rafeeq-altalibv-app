@@ -299,6 +299,8 @@ def human_json(handler, payload, status=200, headers=None):
 # ---------------- الإعدادات ----------------
 DEFAULT_CONFIG = {
     "auth_mode": "shared",              # shared | firebase | both
+    "telegram_webhook_secret": "",       # سر مسار /bot/<secret> (فاضي = المسار مقفول)
+    "telegram_webhook_on": False,           # البوت بيقرا من الطابور المحلي بدل getUpdates
     "firebase_project_id": "gen-lang-client-0819404609",
     "firebase_project_number": "538453565193",
     "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
@@ -3790,6 +3792,16 @@ SCHEMA = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_notify_state_status ON notify_state(status, notified_final)",
     """
+    CREATE TABLE IF NOT EXISTS bot_updates (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        update_id   INTEGER,
+        body        TEXT NOT NULL,
+        received_at INTEGER NOT NULL DEFAULT 0,
+        consumed_at INTEGER
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_bot_updates_pending ON bot_updates(consumed_at, id)",
+    """
     CREATE TABLE IF NOT EXISTS notify_log (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
         ts         INTEGER NOT NULL,
@@ -4552,7 +4564,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
                     "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog",
-                    "/admin/storage-inventory", "/admin/alerts"):
+                    "/admin/storage-inventory", "/admin/alerts", "/admin/bot-queue"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
@@ -4566,6 +4578,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/admin/alerts":
                 self.handle_admin_alerts(query)
+                return
+            if path == "/admin/bot-queue":
+                self.handle_admin_bot_queue()
                 return
             if path == "/admin/storage-inventory":
                 self.handle_admin_storage_inventory()
@@ -5019,6 +5034,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(401, "توكن غلط أو ناقص")
                 return
             self.handle_videos_put(query)
+            return
+        if path.startswith("/bot/"):
+            self.handle_bot_webhook(path)
             return
         if path == "/admin/set-secret":
             # مش ورا X-Admin-Token: بيتحمى بكود الإعداد لمرة واحدة
@@ -8675,6 +8693,73 @@ class Handler(BaseHTTPRequestHandler):
                           "failed": failed, "alerts": alerts[-20:],
                           "state_present": bool(state)})
         LOG.info("admin /admin/alerts since=%s -> 200 (%d)", since, len(alerts))
+
+    def handle_admin_bot_queue(self):
+        """GET /admin/bot-queue — حالة طابور تحديثات البوت (قراية بس)."""
+        with _DB_LOCK:
+            conn = db()
+            pending = conn.execute(
+                "SELECT COUNT(*) AS n FROM bot_updates WHERE consumed_at IS NULL").fetchone()["n"]
+            total = conn.execute("SELECT COUNT(*) AS n FROM bot_updates").fetchone()["n"]
+            oldest = conn.execute(
+                "SELECT MIN(received_at) AS t FROM bot_updates WHERE consumed_at IS NULL").fetchone()["t"]
+            last = conn.execute(
+                "SELECT MAX(consumed_at) AS t FROM bot_updates").fetchone()["t"]
+        config = current_config()
+        human_json(self, {"ok": True, "pending": pending, "total": total,
+                          "oldest_pending_at": oldest, "last_consumed_at": last,
+                          "webhook_on": bool(config.get("telegram_webhook_on")),
+                          "secret_set": bool(str(config.get("telegram_webhook_secret") or ""))})
+
+    def handle_bot_webhook(self, path):
+        """POST /bot/<secret> — تليجرام بيبعت التحديث هنا، وبيتحفظ في طابور محلي.
+
+        مفيش أي تنفيذ هنا: بنخزّن الـupdate الخام والبوت بيقراه من الداتابيز.
+        الحماية: السر في المسار + هيدر X-Telegram-Bot-Api-Secret-Token.
+        """
+        config = current_config()
+        expected = str(config.get("telegram_webhook_secret") or "").strip()
+        if not expected:
+            self._reject(404, "مفيش webhook متظبط")
+            return
+        supplied = path[len("/bot/"):].strip("/")
+        if not supplied or not hmac.compare_digest(supplied, expected):
+            LOG.warning("bot webhook: سر المسار غلط من %s", self.address_string())
+            self._reject(403, "forbidden")
+            return
+        header = str(self.headers.get("X-Telegram-Bot-Api-Secret-Token") or "").strip()
+        if header and not hmac.compare_digest(header, expected):
+            LOG.warning("bot webhook: الهيدر غلط من %s", self.address_string())
+            self._reject(403, "forbidden")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        if not isinstance(data, dict) or not data:
+            self._reject(400, "جسم مش صالح")
+            return
+        update_id = int_or_none(data.get("update_id"))
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            if update_id is not None and conn.execute(
+                    "SELECT 1 FROM bot_updates WHERE update_id = ?", (update_id,)).fetchone():
+                human_json(self, {"ok": True, "duplicate": True})
+                return
+            conn.execute(
+                "INSERT INTO bot_updates (update_id, body, received_at) VALUES (?,?,?)",
+                (update_id, json.dumps(data, ensure_ascii=False), stamp))
+            # سقف صحة: نمسح المقروء الأقدم من يوم، ولو الطابور اتخنّ نقلّم الأقدم
+            conn.execute("DELETE FROM bot_updates WHERE consumed_at IS NOT NULL"
+                         " AND consumed_at < ?", (stamp - 86400000,))
+            pending = conn.execute(
+                "SELECT COUNT(*) AS n FROM bot_updates WHERE consumed_at IS NULL").fetchone()["n"]
+            if pending > 1000:
+                conn.execute("DELETE FROM bot_updates WHERE id IN ("
+                             " SELECT id FROM bot_updates WHERE consumed_at IS NULL"
+                             " ORDER BY id ASC LIMIT ?)", (pending - 1000,))
+        human_json(self, {"ok": True})
 
     def handle_admin_sysinfo(self):
         """GET /admin/sysinfo — موديل الجهاز والرام والمعالج.
