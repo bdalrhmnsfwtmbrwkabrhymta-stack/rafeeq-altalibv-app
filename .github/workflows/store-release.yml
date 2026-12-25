@@ -74,6 +74,19 @@ jobs:
           set -o pipefail
           gradle :app:bundleStore --stacktrace --no-daemon 2>&1 | tee /tmp/bundle.log
 
+      - name: Report Kotlin errors to the summary
+        if: failure()
+        run: |
+          set +e
+          {
+            echo "### Store bundle build failed"
+            echo '```'
+            grep -E "^e: |^w: .*deprecat|FAILURE:|What went wrong" /tmp/bundle.log | head -40
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: " /tmp/bundle.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done
+          exit 0
+
       - name: Verify the bundle
         run: |
           set -euo pipefail
