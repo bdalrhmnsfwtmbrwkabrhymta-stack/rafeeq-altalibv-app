@@ -201,3 +201,66 @@ jobs:
             qa-batches
             qa-batches.log
           if-no-files-found: warn
+
+  screenshots:
+    # لقطات شاشة نظيفة للمتجر من نسخة store نفسها (1080×1920).
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '956' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.8' }}
+      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
+      MUTAALIM_BATCH_BACKEND: 'firestore'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Build the store APK
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: gradle :app:assembleStore --no-daemon -q
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Take the store screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 5X
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app/build/outputs/apk/store/app-store.apk
+            timeout 1200 python3 tools/store_screenshots.py --out store-shots > store-shots.log 2>&1
+            tail -30 store-shots.log | sed "s/^/::notice::SHOT /"
+            ls -la store-shots || true
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: |
+            store-shots
+            store-shots.log
+          if-no-files-found: warn
