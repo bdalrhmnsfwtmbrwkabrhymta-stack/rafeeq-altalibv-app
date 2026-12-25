@@ -288,6 +288,7 @@ fun FahimSmartWhiteboardScreen(
             Toast.makeText(context, "يرجى السماح بصلاحية الميكروفون للتحدث مع فهيم", Toast.LENGTH_SHORT).show()
         }
     }
+    val askAudioPermissionLauncher = com.example.ui.components.permissionWithDisclosure(audioPermissionLauncher, android.Manifest.permission.RECORD_AUDIO)
 
     fun requestVoiceWithDialect(dialect: FahimDialect) {
         if (dialect != selectedDialect) {
@@ -300,7 +301,7 @@ fun FahimSmartWhiteboardScreen(
         if (hasAudio) {
             launchVoiceInput(dialect)
         } else {
-            audioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            askAudioPermissionLauncher()
         }
     }
 
