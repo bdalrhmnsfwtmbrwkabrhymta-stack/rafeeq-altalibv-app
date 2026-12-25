@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -253,12 +254,31 @@ fun NewPostScreen(
                     fontSize = 15.sp,
                     color = Color(0xFF111111)
                 )
-                Text(
-                    "هيتنشر في أفكار متعلم",
-                    fontFamily = ReadexProFontFamily,
-                    fontSize = 12.sp,
-                    color = Color(0xFF6B6B6B)
-                )
+                // شيب رمادي زي المرجع: أيقونة كرة أرضية + «كل طلاب ذاكري»
+                Surface(
+                    color = Color(0xFFF0F0F0),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.padding(top = 3.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Public,
+                            contentDescription = null,
+                            tint = Color(0xFF5A5A5A),
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "كل طلاب ذاكري",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 11.sp,
+                            color = Color(0xFF5A5A5A)
+                        )
+                    }
+                }
             }
         }
 
@@ -270,8 +290,9 @@ fun NewPostScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF1F1F1),
+                shape = RoundedCornerShape(24.dp),
+                color = Color.White,
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDDDDDD)),
                 modifier = Modifier
                     .clickable { picker.launch("image/*") }
                     .testTag("btn_newpost_gallery_top")
@@ -292,8 +313,9 @@ fun NewPostScreen(
             }
             Spacer(modifier = Modifier.width(10.dp))
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFF1F1F1),
+                shape = RoundedCornerShape(24.dp),
+                color = Color.White,
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDDDDDD)),
                 modifier = Modifier
                     .clickable { startCamera() }
                     .testTag("btn_newpost_camera_top")
@@ -319,7 +341,7 @@ fun NewPostScreen(
             onValueChange = { if (it.length <= maxChars) text = it },
             placeholder = {
                 Text(
-                    if (authorName.isNotBlank()) "بتفكر في إيه يا $authorName؟" else "بتفكر في إيه؟",
+                    "بتفكر في إيه؟ اسأل سؤال أو شارك حاجة فادتك في المذاكرة...",
                     fontFamily = ReadexProFontFamily,
                     fontSize = 16.sp,
                     color = Color(0xFF9E9E9E)
@@ -393,56 +415,6 @@ fun NewPostScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // عدّاد الحروف تحت شمال + زرين «صور» و«كاميرا» تحت يمين
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "${text.length}/$maxChars",
-                fontFamily = ReadexProFontFamily,
-                fontSize = 13.sp,
-                color = Color(0xFF6B6B6B),
-                modifier = Modifier.testTag("txt_newpost_counter")
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Row(
-                modifier = Modifier
-                    .clickable { picker.launch("image/*") }
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .testTag("btn_newpost_gallery"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Image,
-                    contentDescription = null,
-                    tint = Color(0xFF2E7D32),
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("صور", fontFamily = ReadexProFontFamily, fontSize = 15.sp, color = Color(0xFF333333))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Row(
-                modifier = Modifier
-                    .clickable { startCamera() }
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .testTag("btn_newpost_camera"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PhotoCamera,
-                    contentDescription = null,
-                    tint = Color(0xFF1565C0),
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("كاميرا", fontFamily = ReadexProFontFamily, fontSize = 15.sp, color = Color(0xFF333333))
-            }
-        }
-
         // بانر المراجعة فوق الكيبورد
         Surface(
             color = Color(0xFFFBF3E4),
@@ -471,5 +443,51 @@ fun NewPostScreen(
                 )
             }
         }
+        // عدّاد الحروف تحت شمال + زرين «صور» و«كاميرا» تحت يمين
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${text.length}/$maxChars",
+                fontFamily = ReadexProFontFamily,
+                fontSize = 13.sp,
+                color = Color(0xFF6B6B6B),
+                modifier = Modifier.testTag("txt_newpost_counter")
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clickable { picker.launch("image/*") }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .testTag("btn_newpost_gallery"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Image,
+                    contentDescription = "صور",
+                    tint = Color(0xFF2E7D32),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Row(
+                modifier = Modifier
+                    .clickable { startCamera() }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .testTag("btn_newpost_camera"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PhotoCamera,
+                    contentDescription = "كاميرا",
+                    tint = Color(0xFF1565C0),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+
     }
 }
