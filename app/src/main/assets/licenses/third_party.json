@@ -608,6 +608,17 @@
       "description": "صور الشخصيات (qaada_*)، خلفيات المساجد، صور الكروت، وأصوات الأزكار — كلها منتجة للمشروع أو مولّدة، ماعدا التسجيلات الصوتية المذكورة أعلاه.",
       "category": "محتوى ومكتبات مدمجة",
       "copyright": "عبد الرحمن صفوت"
+    },
+    {
+      "id": "amiri-quran-font",
+      "title": "خط Amiri Quran (نص المصحف)",
+      "version": "Amiri Quran (Google Fonts)",
+      "license": "OFL-1.1",
+      "licenseFile": "OFL-1.1.txt",
+      "url": "https://github.com/aliftype/amiri",
+      "description": "خط المصحف المستخدم في رسم النص القرآني (res/font/amiri_quran.ttf)، مضمّن كما هو بدون تعديل.",
+      "copyright": "Copyright © The Amiri Quran Project Authors",
+      "category": "محتوى ومكتبات مدمجة"
     }
   ]
 }
