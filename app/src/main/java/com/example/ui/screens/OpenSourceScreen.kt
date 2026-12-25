@@ -1,218 +1,613 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * شاشة التراخيص مفتوحة المصدر.
+ *
+ * المحتوى مكتوب هنا كبيانات، ومطابق لملف `assets/licenses/third_party.json`
+ * وملف `NOTICE.md` في المستودع. نصوص التراخيص الكاملة تُقرأ من `assets/licenses/`.
+ */
 data class OpenSourceResource(
     val title: String,
     val category: String,
+    val version: String,
     val description: String,
     val url: String,
-    val license: String
+    val license: String,
+    val licenseFile: String,
+    val copyright: String
 )
+
+private val OPEN_SOURCE_RESOURCES = listOf(
+    OpenSourceResource(
+        title = "AndroidX Core (core-ktx)",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.18.0",
+        description = "أساسيات متوافقة مع إصدارات أندرويد المختلفة.",
+        url = "https://developer.android.com/jetpack/androidx/releases/core",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "AndroidX Activity Compose",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.10.1",
+        description = "ربط واجهات Compose بدورة حياة الشاشة.",
+        url = "https://developer.android.com/jetpack/androidx/releases/activity",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "Jetpack Compose + Material 3 + أيقونات Material",
+        category = "أساسيات أندرويد والواجهة",
+        version = "BOM 2024.09.00",
+        description = "كل واجهات التطبيق مبنية بـCompose ومكتبة Material 3 وأيقونات Material.",
+        url = "https://developer.android.com/jetpack/compose",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "AndroidX Lifecycle",
+        category = "أساسيات أندرويد والواجهة",
+        version = "2.8.7",
+        description = "إدارة حالة الشاشات ودورة حياتها.",
+        url = "https://developer.android.com/jetpack/androidx/releases/lifecycle",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "Navigation Compose",
+        category = "أساسيات أندرويد والواجهة",
+        version = "2.8.9",
+        description = "التنقل بين شاشات التطبيق.",
+        url = "https://developer.android.com/jetpack/androidx/releases/navigation",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "Room (runtime + compiler)",
+        category = "أساسيات أندرويد والواجهة",
+        version = "2.7.0",
+        description = "قاعدة بيانات محلية للبيانات المخزّنة على الجهاز.",
+        url = "https://developer.android.com/jetpack/androidx/releases/room",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "DataStore Preferences",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.1.7",
+        description = "حفظ إعدادات المستخدم على الجهاز.",
+        url = "https://developer.android.com/jetpack/androidx/releases/datastore",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "CameraX (camera2, core, lifecycle, view)",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.5.0",
+        description = "الكاميرا لمسح الأوراق والباركود.",
+        url = "https://developer.android.com/jetpack/androidx/releases/camera",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "AndroidX Security Crypto",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.0.0",
+        description = "تشفير بيانات الدخول المحفوظة على الجهاز.",
+        url = "https://developer.android.com/jetpack/androidx/releases/security",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "AndroidX Biometric",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.1.0",
+        description = "فتح التطبيق بالبصمة أو قفل الشاشة.",
+        url = "https://developer.android.com/jetpack/androidx/releases/biometric",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "WorkManager",
+        category = "أساسيات أندرويد والواجهة",
+        version = "2.9.1",
+        description = "مهام الخلفية المجدولة.",
+        url = "https://developer.android.com/jetpack/androidx/releases/work",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "Media3 ExoPlayer + Media3 UI",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.5.1",
+        description = "تشغيل الصوت والفيديو داخل التطبيق.",
+        url = "https://developer.android.com/jetpack/androidx/releases/media3",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "AndroidX Credentials + Google ID",
+        category = "أساسيات أندرويد والواجهة",
+        version = "1.5.0 / 1.1.1",
+        description = "تسجيل الدخول بحساب جوجل.",
+        url = "https://developer.android.com/jetpack/androidx/releases/credentials",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © The Android Open Source Project"
+    ),
+    OpenSourceResource(
+        title = "Kotlin Standard Library",
+        category = "أساسيات أندرويد والواجهة",
+        version = "2.2.10",
+        description = "لغة كتابة التطبيق ومكتبتها القياسية.",
+        url = "https://kotlinlang.org/",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © JetBrains s.r.o. and Kotlin contributors"
+    ),
+    OpenSourceResource(
+        title = "Firebase Android SDK (Auth, Firestore, Messaging, AI, App Check)",
+        category = "جوجل وفايربيز",
+        version = "BoM 34.15.0",
+        description = "تسجيل الدخول، قاعدة البيانات السحابية، الإشعارات، وخدمات الذكاء الاصطناعي.",
+        url = "https://firebase.google.com/docs/android/setup",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Google LLC"
+    ),
+    OpenSourceResource(
+        title = "Google ID (Credential Manager)",
+        category = "جوجل وفايربيز",
+        version = "1.1.1",
+        description = "زر تسجيل الدخول بحساب جوجل.",
+        url = "https://developers.google.com/identity",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Google LLC"
+    ),
+    OpenSourceResource(
+        title = "Google ML Kit — Text Recognition (on-device)",
+        category = "جوجل وفايربيز",
+        version = "19.0.1",
+        description = "قراءة النصوص من الصور على الجهاز نفسه. مكوّن من جوجل ومش مفتوح المصدر، ويخضع لشروط جوجل.",
+        url = "https://developers.google.com/ml-kit/terms",
+        license = "Google APIs Terms",
+        licenseFile = "",
+        copyright = "Copyright © Google LLC"
+    ),
+    OpenSourceResource(
+        title = "Google Mobile Ads (AdMob) SDK",
+        category = "جوجل وفايربيز",
+        version = "23.6.0",
+        description = "مكتبة إعلانات جوجل. موجودة في كود التوزيع المباشر ومقفولة، وتُزال بالكامل من نسخة المتجر.",
+        url = "https://developers.google.com/admob/android/quick-start",
+        license = "Google APIs Terms",
+        licenseFile = "",
+        copyright = "Copyright © Google LLC"
+    ),
+    OpenSourceResource(
+        title = "OkHttp + Logging Interceptor",
+        category = "شبكة وبيانات",
+        version = "4.10.0",
+        description = "عميل HTTP للتطبيق.",
+        url = "https://square.github.io/okhttp/",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Square, Inc."
+    ),
+    OpenSourceResource(
+        title = "Retrofit + Moshi Converter",
+        category = "شبكة وبيانات",
+        version = "2.12.0",
+        description = "نداءات الشبكة.",
+        url = "https://square.github.io/retrofit/",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Square, Inc."
+    ),
+    OpenSourceResource(
+        title = "Moshi",
+        category = "شبكة وبيانات",
+        version = "1.15.2",
+        description = "تحويل JSON لكائنات.",
+        url = "https://github.com/square/moshi",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Square, Inc."
+    ),
+    OpenSourceResource(
+        title = "Kotlin Coroutines",
+        category = "شبكة وبيانات",
+        version = "1.10.2",
+        description = "العمليات غير المتزامنة.",
+        url = "https://github.com/Kotlin/kotlinx.coroutines",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © JetBrains s.r.o."
+    ),
+    OpenSourceResource(
+        title = "Coil (compose)",
+        category = "صور ووسائط وباركود",
+        version = "2.7.0",
+        description = "تحميل وعرض الصور.",
+        url = "https://coil-kt.github.io/coil/",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Coil Contributors"
+    ),
+    OpenSourceResource(
+        title = "ZXing Core",
+        category = "صور ووسائط وباركود",
+        version = "3.5.3",
+        description = "توليد وقراءة الباركود وQR.",
+        url = "https://github.com/zxing/zxing",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © ZXing Authors"
+    ),
+    OpenSourceResource(
+        title = "PdfBox-Android",
+        category = "مستندات و OCR",
+        version = "2.0.27.0",
+        description = "قراءة وتعديل ملفات PDF داخل التطبيق.",
+        url = "https://github.com/TomRoush/PdfBox-Android",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Tom Roush and Apache PDFBox contributors"
+    ),
+    OpenSourceResource(
+        title = "Tesseract4Android",
+        category = "مستندات و OCR",
+        version = "4.9.0",
+        description = "تشغيل OCR على الجهاز (Tesseract).",
+        url = "https://github.com/adaptech-cz/Tesseract4Android",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Adaptech s.r.o."
+    ),
+    OpenSourceResource(
+        title = "Tesseract OCR engine + traineddata",
+        category = "مستندات و OCR",
+        version = "4.x",
+        description = "محرك OCR وملفات اللغة العربية والإنجليزية.",
+        url = "https://github.com/tesseract-ocr/tesseract",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Tesseract OCR contributors"
+    ),
+    OpenSourceResource(
+        title = "WebRTC SDK for Android",
+        category = "صوت ومكالمات",
+        version = "125.6422.07",
+        description = "المكالمات الصوتية بين الطلبة داخل الدفعة.",
+        url = "https://github.com/webrtc-sdk/webrtc",
+        license = "BSD-3-Clause",
+        licenseFile = "BSD-3-Clause.txt",
+        copyright = "Copyright © WebRTC project authors"
+    ),
+    OpenSourceResource(
+        title = "Batoulapps Adhan",
+        category = "إسلاميات وحساب المواقيت",
+        version = "1.2.1",
+        description = "حساب مواقيت الصلاة واتجاه القبلة.",
+        url = "https://github.com/batoulapps/adhan-kotlin",
+        license = "MIT",
+        licenseFile = "MIT.txt",
+        copyright = "Copyright © Batoul Apps"
+    ),
+    OpenSourceResource(
+        title = "math.js",
+        category = "محتوى ومكتبات مدمجة",
+        version = "14.x",
+        description = "محرك الرياضيات في الحاسبة وأدوات الحل.",
+        url = "https://mathjs.org/",
+        license = "Apache-2.0",
+        licenseFile = "Apache-2.0.txt",
+        copyright = "Copyright © Math.js contributors"
+    ),
+    OpenSourceResource(
+        title = "Nerdamer (core + Algebra + Calculus + Solve)",
+        category = "محتوى ومكتبات مدمجة",
+        version = "1.1.x",
+        description = "حل المعادلات والتفاضل والتكامل.",
+        url = "https://github.com/jiggzson/nerdamer",
+        license = "MIT",
+        licenseFile = "MIT.txt",
+        copyright = "Copyright © Martin Donk"
+    ),
+    OpenSourceResource(
+        title = "خط Alexandria",
+        category = "محتوى ومكتبات مدمجة",
+        version = "—",
+        description = "خط التطبيق الأساسي (عربي ولاتيني).",
+        url = "https://fonts.google.com/specimen/Alexandria",
+        license = "OFL-1.1",
+        licenseFile = "OFL-1.1.txt",
+        copyright = "Copyright © The Alexandria Project Authors"
+    ),
+    OpenSourceResource(
+        title = "Compact Dictionaries (بيانات JSON)",
+        category = "محتوى ومكتبات مدمجة",
+        version = "—",
+        description = "قواميس إنجليزي-عربي مدمجة تعمل بدون إنترنت.",
+        url = "https://github.com/tdulcet/compact-dictionaries",
+        license = "MIT",
+        licenseFile = "MIT.txt",
+        copyright = "Copyright © tdulcet and dictionary contributors"
+    ),
+    OpenSourceResource(
+        title = "نص القرآن الكريم",
+        category = "إسلاميات وحساب المواقيت",
+        version = "1.1 (فبراير 2021)",
+        description = "نص المصحف بخط عثماني مع التشكيل من مشروع تنزيل، منشور تحت رخصة Creative Commons Attribution 3.0: يسمح بالنسخ والتوزيع الحرفي والاستخدام في أي تطبيق (تجاريًا أو غير تجاري) بشرط ذكر المصدر والرابط وإدراج إشعار حقوق النشر، ومنع تغيير النص. النص في التطبيق لم يُغيَّر.",
+        url = "https://tanzil.net/docs/text_license",
+        license = "CC BY 3.0 (Tanzil Quran Text)",
+        licenseFile = "",
+        copyright = "Tanzil Quran Text — Copyright (C) 2007-2021 Tanzil Project — License: Creative Commons Attribution 3.0 — https://tanzil.net"
+    ),
+    OpenSourceResource(
+        title = "تلاوات القرآن (AlQuran Cloud و EveryAyah)",
+        category = "إسلاميات وحساب المواقيت",
+        version = "—",
+        description = "التلاوات تُبث من cdn.islamic.network و everyayah.com (مشاري العفاسي، محمد صديق المنشاوي). شروط AlQuran Cloud (نسخة ١٣ نوفمبر ٢٠٢٦) بتسمح بالبث والدمج والتحميل للتلاوات للاستخدام الشخصي والتعليمي، وبتحمّل مسؤولية ذكر أسماء القراء، وبتنبّه إن القراء ممكن يطلبوا إزالة تلاواتهم لو التطبيق بقى منتجًا تجاريًا. متعلم مجاني وبدون إعلانات ومحتواه تعليمي، فده يقع داخل نطاق الشروط.",
+        url = "https://alquran.cloud/terms-and-conditions",
+        license = "شروط AlQuran Cloud: بث التلاوات للاستخدام الشخصي والتعليمي",
+        licenseFile = "",
+        copyright = "التلاوات: مشاري راشد العفاسي، محمد صديق المنشاوي"
+    ),
+    OpenSourceResource(
+        title = "تسجيل الأذان",
+        category = "إسلاميات وحساب المواقيت",
+        version = "—",
+        description = "تسجيل أذان المغرب بصوت الشيخ Hudrawi، منشور بترخيص Creative Commons Attribution 3.0 — يسمح بالاستخدام التجاري مع ذكر المصدر. (هذا هو المصدر المعتمد في نسخة المتجر بدل الملفات القديمة غير المرخّصة.)",
+        url = "https://archive.org/details/17thAug2010MaghribAzan",
+        license = "CC BY 3.0",
+        licenseFile = "",
+        copyright = "Recording by Sheikh Hadrawi — CC BY 3.0 via Internet Archive"
+    ),
+    OpenSourceResource(
+        title = "الصلاة على النبي (تسجيلات صوتية)",
+        category = "إسلاميات وحساب المواقيت",
+        version = "—",
+        description = "التسجيلات الأربعة الحالية مأخوذة من نسخ مرفوعة على archive.org وأحدها مُعاد تحريره من mp3cut.net، وكلها بدون ترخيص. تُستبعد من نسخة المتجر، والميزة تفضل في نسخة التوزيع المباشر أو لو صوّرها المستخدم بنفسه.",
+        url = "https://archive.org/",
+        license = "غير مرخّصة — تُزال من نسخة المتجر",
+        licenseFile = "",
+        copyright = "—"
+    ),
+    OpenSourceResource(
+        title = "محتوى المناهج الدراسية",
+        category = "محتوى ومكتبات مدمجة",
+        version = "—",
+        description = "وحدات المنهج (assets/curriculum) مستخرجة من كتب الوزارة المصرية. الكتب محمية بحقوق نشر، فالقرار: تُستبعد من نسخة المتجر نهائيًا وتفضل في نسخة التوزيع المباشر بس.",
+        url = "https://moe.gov.eg/",
+        license = "محتوى كتب وزارة التربية والتعليم — مستبعد من نسخة المتجر",
+        licenseFile = "",
+        copyright = "وزارة التربية والتعليم المصرية"
+    ),
+    OpenSourceResource(
+        title = "الصور والرسومات والأصوات المدمجة",
+        category = "محتوى ومكتبات مدمجة",
+        version = "—",
+        description = "صور الشخصيات (qaada_*)، خلفيات المساجد، صور الكروت، وأصوات الأزكار — كلها منتجة للمشروع أو مولّدة، ماعدا التسجيلات الصوتية المذكورة أعلاه.",
+        url = "",
+        license = "إنتاج داخلي / مولَّد بالذكاء الاصطناعي",
+        licenseFile = "",
+        copyright = "عبد الرحمن صفوت"
+    ),
+)
+
+private fun readLicenseText(context: Context, fileName: String): String {
+    if (fileName.isBlank()) return "نص الترخيص الكامل غير مرفق مع هذا المكوّن."
+    return runCatching {
+        context.assets.open("licenses/" + fileName).bufferedReader().use { it.readText() }
+    }.getOrElse { "تعذّر قراءة نص الترخيص من الحزمة." }
+}
 
 @Composable
 fun OpenSourceScreen() {
     val context = LocalContext.current
-
-    val resourcesList = listOf(
-        OpenSourceResource(
-            title = "AnkiDroid (Anki-Android)",
-            category = "بطاقات المراجعة والتكرار المتباعد",
-            description = "محرك بطاقات أنكي للتكرار المتباعد (SM-2 Algorithm). مرخص تحت GPL-3.0.",
-            url = "https://github.com/ankidroid/Anki-Android",
-            license = "GPL-3.0"
-        ),
-        OpenSourceResource(
-            title = "Batoulapps Adhan-Kotlin",
-            category = "مواقيت الصلاة واتجاه القبلة",
-            description = "مكتبة دقيقة لحساب أوقات الصلاة واتجاه القبلة الجغرافي رياضيًا على مستوى العالم.",
-            url = "https://github.com/batoulapps/adhan-kotlin",
-            license = "MIT"
-        ),
-        OpenSourceResource(
-            title = "AndroidPdfViewer",
-            category = "عرض المستندات وكتب PDF",
-            description = "مكتبة خفيفة وسريعة لعرض ومعاينة ملفات PDF والتكبير والتصفيح.",
-            url = "https://github.com/barteksc/AndroidPdfViewer",
-            license = "Apache-2.0"
-        ),
-        OpenSourceResource(
-            title = "ML Kit Vision OCR (Text Recognition)",
-            category = "الذكاء الاصطناعي والمسح الضوئي",
-            description = "تقنية جوجل للتعرف على النصوص واستخراج الكلام من صور الكتب والدفاتر.",
-            url = "https://developers.google.com/ml-kit/vision/text-recognition/v2/android",
-            license = "Google Developer License"
-        ),
-        OpenSourceResource(
-            title = "Compact Dictionaries (JSON Datasets)",
-            category = "قواميس إنجليزي / عربي مدمجة",
-            description = "مجموعات بيانات قواميس مدمجة وخفيفة لتقديم ترجمات سريعة بدون إنترنت.",
-            url = "https://github.com/tdulcet/compact-dictionaries",
-            license = "MIT / Open"
-        ),
-        OpenSourceResource(
-            title = "Android TextToSpeech API",
-            category = "المحرك الصوتي والنطق",
-            description = "واجهة نطق النصوص بالنظام الأصلي لتحويل الكلمات لقراءة صوتية بجودة عالية.",
-            url = "https://developer.android.com/reference/android/speech/tts/TextToSpeech",
-            license = "Android Open Source"
-        ),
-        OpenSourceResource(
-            title = "Android RingtoneManager API",
-            category = "نغمات التنبيه والمؤقت",
-            description = "إدارة نغمات النظام للوصول لنغمات المنبه والمنبهات الصوتية مع المعاينة.",
-            url = "https://developer.android.com/reference/android/media/RingtoneManager",
-            license = "Android Open Source"
-        )
-    )
-
-    fun openUrlInBrowser(url: String) {
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
+    var shown by remember { mutableStateOf<OpenSourceResource?>(null) }
+    val grouped = OPEN_SOURCE_RESOURCES.groupBy { it.category }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.Code,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "المصادر المفتوحة والتوثيق 🌐",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text(
-                text = "دليل المكتبات والخوارزميات والتوثيق المفتوح المصدر المستخدم في متعلم",
-                fontSize = 12.sp,
+                text = "التراخيص مفتوحة المصدر",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "متعلم مبني على مكتبات ومحتوى من مشروعات مفتوحة المصدر. اضغط على أي مكوّن لقراءة ترخيصه كاملًا.",
+                fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
         ) {
-            items(resourcesList) { res ->
-                Card(
+            grouped.forEach { (category, items) ->
+                item(key = "header_" + category) {
+                    Text(
+                        text = category,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 14.dp, bottom = 8.dp)
+                    )
+                }
+                items(items, key = { it.title + it.version }) { res ->
+                    OpenSourceCard(res) { shown = res }
+                }
+            }
+        }
+    }
+
+    val current = shown
+    if (current != null) {
+        val licenseBody = remember(current.title) { readLicenseText(context, current.licenseFile) }
+        AlertDialog(
+            onDismissRequest = { shown = null },
+            confirmButton = {
+                TextButton(onClick = { shown = null }) { Text("تمام") }
+            },
+            title = {
+                Column {
+                    Text(current.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(current.license, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                }
+            },
+            text = {
+                Text(
+                    text = licenseBody,
+                    fontSize = 11.sp,
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState())
+                )
+            }
+        )
+    }
+}
+
+@Composable
+private fun OpenSourceCard(res: OpenSourceResource, onClick: () -> Unit) {
+    val context = LocalContext.current
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = res.title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Verified,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = res.license,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
+            if (res.version.isNotBlank() && res.version != "—") {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "الإصدار " + res.version,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = res.description,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (res.copyright.isNotBlank() && res.copyright != "—") {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = res.copyright,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            if (res.url.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { openUrlInBrowser(res.url) },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(2.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = res.title,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.Verified,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(12.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = res.license,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
+                        .clickable {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(res.url)))
                             }
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = res.category,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Text(
-                            text = res.description,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = res.url,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            Icon(
-                                Icons.Default.OpenInNew,
-                                contentDescription = "فتح الرابط",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = res.url,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Start
+                    )
+                    Icon(
+                        Icons.Default.OpenInNew,
+                        contentDescription = "فتح الرابط",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
