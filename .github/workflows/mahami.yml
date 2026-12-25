@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: '952'
+      MUTAALIM_VERSION_CODE: '953'
       MUTAALIM_VERSION_NAME: '3.8'
       MUTAALIM_SERVER_STORAGE_ENABLED: "true"
       # نسخة السيرفر: الفلاج مفتوح، الدفعات وأفكار متعلم وتقدم التعلم على سيرفر اللابتوب.
@@ -217,6 +217,11 @@ jobs:
             # ---- أفكار متعلم + بوابة الأدمن: تجربة حقيقية على الإيموليتور ----
             adb install -r app/build/outputs/apk/release/app-release.apk || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            echo "--- server reachability from the runner ---"
+            curl -sS -m 20 -o /dev/null -w "health=%{http_code} time=%{time_total}s\n" https://2009.tail8bfb3b.ts.net/health 2>&1 | sed "s/^/::notice::SRV /" || true
+            curl -sS -m 20 -o /dev/null -w "admin_login=%{http_code}\n" -X POST -H 'Content-Type: application/json' -d '{"phone":"01070743399","password":"wrongpass"}' https://2009.tail8bfb3b.ts.net/admin/login 2>&1 | sed "s/^/::notice::SRV /" || true
+            echo "--- ipv6 route check inside the emulator ---"
+            adb shell 'ping -c 1 -W 3 2009.tail8bfb3b.ts.net' 2>&1 | head -4 | sed "s/^/::notice::PING /" || true
             mkdir -p qa-feed-admin || true
             timeout 1500 python3 tools/qa_feed_admin.py --out qa-feed-admin > qa-feed-admin.log 2>&1 || true
             cp qa-feed-admin.log qa-feed-admin/ 2>/dev/null || true
