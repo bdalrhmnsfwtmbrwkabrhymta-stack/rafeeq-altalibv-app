@@ -76,6 +76,9 @@ import kotlinx.coroutines.launch
  * مفيش أي بيانات افتراضية: كل حاجة من `GET /posts`، والبوست الجديد بيتحفظ
  * بحالة PENDING لحد ما الإدارة توافق عليه.
  */
+/** زرار الحظر مخفي لحد ما قواعد blocks تتنشر (شوف firestore.rules). */
+private const val BLOCK_UI_ENABLED = false
+
 @Composable
 fun AfkarMutallimScreen(
     viewModel: MainViewModel,
@@ -496,10 +499,15 @@ private fun PostCard(
                             text = { Text("إبلاغ عن المنشور", fontFamily = ReadexProFontFamily) },
                             onClick = { menuOpen = false; onReport() }
                         )
-                        DropdownMenuItem(
-                            text = { Text("حظر صاحب المنشور", fontFamily = ReadexProFontFamily) },
-                            onClick = { menuOpen = false; onBlock() }
-                        )
+                        // زرار الحظر مستخبي لحد ما قواعد `blocks` تتنشر على Firebase.
+                        // القواعد المنشورة مش متأكدين إنها مطابقة للفرع، ومش عايزين زرار
+                        // بيفشل بصمت. الإبلاغ شغال لأن `reports` وقواعده منشورين.
+                        if (BLOCK_UI_ENABLED) {
+                            DropdownMenuItem(
+                                text = { Text("حظر صاحب المنشور", fontFamily = ReadexProFontFamily) },
+                                onClick = { menuOpen = false; onBlock() }
+                            )
+                        }
                     }
                 }
                 Avatar(photoUrl = null, size = 44, name = post.authorName)
