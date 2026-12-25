@@ -4348,6 +4348,8 @@ MEDIA_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
                ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
                ".txt": "text/plain; charset=utf-8"}
 MEDIA_SAFE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,180}$")
+# Public ids never start with "_" or ".": a stray _tmp/_probe file that gets uploaded
+# can never be served through the public routes below.
 MEDIA_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _MEDIA_ETAG = {}
 
@@ -4368,6 +4370,19 @@ def media_relative(raw):
     if absolute != root and not absolute.startswith(root + os.sep):
         return None
     return relative
+
+
+def media_public_servable(relative):
+    """True when /media/... can actually serve this path (same rules as handle_media_get)."""
+    if relative == "adhan/catalog.json":
+        return True
+    if relative.startswith("adhan/"):
+        tail = relative[len("adhan/"):]
+        if tail.endswith(".mp3") and MEDIA_ID_RE.match(tail[:-len(".mp3")]):
+            return True
+        if tail.endswith("/orig") and MEDIA_ID_RE.match(tail[:-len("/orig")]):
+            return True
+    return False
 
 
 def media_content_type(path):
@@ -5206,9 +5221,57 @@ class Handler(BaseHTTPRequestHandler):
         except OSError as error:
             self._reject(500, "cannot move file into place: %s" % error)
             return
-        LOG.info("media upload %s (%d bytes) from %s", relative, written, self.address_string())
-        human_json(self, {"ok": True, "path": relative, "bytes": written,
-                          "sha256": digest.hexdigest()})
+        servable = media_public_servable(relative)
+        LOG.info("media upload %s (%d bytes, servable=%s) from %s",
+                 relative, written, servable, self.address_string())
+        payload = {"ok": True, "path": relative, "bytes": written,
+                   "sha256": digest.hexdigest(), "servable": servable}
+        if not servable:
+            payload["note"] = "stored, but no public route serves this path"
+        human_json(self, payload)
+
+    def handle_admin_media_delete(self, query):
+        """POST /admin/media/delete?path=adhan/x.mp3 (or {"path": "..."}) - removes one file.
+
+        Same path rules as the upload. Idempotent: a missing file answers ok with
+        existed=false, so a cleanup script can run twice. Never deletes a directory:
+        empty folders above the file are pruned, nothing else is touched.
+        """
+        raw = str((query or {}).get("path", [""])[0] or "").strip()
+        if not raw:
+            data, error = self._read_json()
+            if error:
+                self._reject(400, error)
+                return
+            raw = str((data or {}).get("path") or "").strip()
+        relative = media_relative(raw)
+        if not relative:
+            self._reject(400, "bad path")
+            return
+        absolute = os.path.join(MEDIA_DIR, relative)
+        if os.path.isdir(absolute):
+            self._reject(400, "path is a directory")
+            return
+        existed = os.path.isfile(absolute)
+        if existed:
+            try:
+                os.remove(absolute)
+            except OSError as error:
+                self._reject(500, "delete failed: %s" % error)
+                return
+        folder = os.path.dirname(absolute)
+        root = os.path.realpath(MEDIA_DIR)
+        while True:
+            real = os.path.realpath(folder)
+            if real == root or not real.startswith(root + os.sep):
+                break
+            try:
+                os.rmdir(folder)
+            except OSError:
+                break
+            folder = os.path.dirname(folder)
+        LOG.info("media delete %s existed=%s from %s", relative, existed, self.address_string())
+        human_json(self, {"ok": True, "path": relative, "existed": existed})
 
     # ---------- POST ----------
     def do_POST(self):
@@ -5290,6 +5353,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/admin/login":
             self.handle_admin_login()
+            return
+        if path == "/admin/media/delete":
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_media_delete(query)
             return
         if path == "/admin/media/upload":
             if not self._admin_gate(path):
