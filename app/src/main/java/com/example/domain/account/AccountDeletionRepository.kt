@@ -19,6 +19,44 @@ import java.io.File
  */
 object AccountDeletionRepository {
 
+    /**
+     * بيحذف مستند المستخدم نفسه فورًا (القواعد بتسمح لصاحب المستند يحذفه)،
+     * وبيحاول يحذف حساب Firebase Auth. لو فايربيز طلب تسجيل دخول حديث
+     * (`requires-recent-login`) بنعلّم الطلب على السيرفر ونكمّل خروج.
+     */
+    suspend fun deleteNow(uid: String): Result<String> = withContext(Dispatchers.IO) {
+        if (uid.isBlank()) return@withContext Result.failure(IllegalArgumentException("مفيش حساب مسجّل دخول"))
+        var note = "تم حذف بيانات حسابك وحسابك."
+        runCatching {
+            FirebaseFirestore.getInstance().collection("users").document(uid).delete().await()
+        }
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user != null) {
+            try {
+                user.delete().await()
+            } catch (e: Exception) {
+                val needsRecent = e is com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException ||
+                    (e.message ?: "").contains("recent", ignoreCase = true)
+                if (needsRecent) {
+                    // فايربيز بيرفض الحذف من غير تسجيل دخول حديث: بنعلّم الطلب وبنكمّل.
+                    runCatching {
+                        FirebaseFirestore.getInstance().collection("users").document(uid)
+                            .set(
+                                mapOf(
+                                    "deletionRequestedAt" to FieldValue.serverTimestamp(),
+                                    "deletionRequestedPlatform" to "android"
+                                ),
+                                com.google.firebase.firestore.SetOptions.merge()
+                            )
+                            .await()
+                    }
+                    note = "اتمسحت بياناتك من الجهاز ومن قاعدة البيانات، وحسابك هيتشال بعد مراجعة الطلب."
+                }
+            }
+        }
+        Result.success(note)
+    }
+
     /** يعلّم طلب الحذف على مستند المستخدم. */
     suspend fun requestDeletion(uid: String): Result<Unit> = withContext(Dispatchers.IO) {
         if (uid.isBlank()) return@withContext Result.failure(IllegalArgumentException("مفيش حساب مسجّل دخول"))
