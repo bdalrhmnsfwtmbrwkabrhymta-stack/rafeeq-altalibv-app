@@ -89,31 +89,41 @@ def login_state():
 
 
 def login_robust(email, pw):
-    """دخول بالإحداثيات، من غير أي اعتماد على uiautomator dump.
+    """دخول مضمون.
 
-    الـdump على شاشة الدخول بيرجع من غير النصوص العربية، فكل المحاولات اللي
-    كانت بتدوّر على «تسجيل الدخول» فشلت والتطبيق فضل على شاشة الدخول.
-    شاشة الدخول شكلها ثابت، فبندوس على أماكنها النسبية.
+    اللي كان بيحصل: الضغطة على خانة الباسورد كانت بتقع في خانة الإيميل،
+    فالإيميل والباسورد الاتنين بيتكتبوا في نفس الخانة والتطبيق يرفض الدخول
+    («كلمة المرور يجب أن تكون 6 أحرف على الأقل»). الحل: بعد كتابة الإيميل
+    ننقل التركيز بـTAB بدل ما نحسب إحداثيات تاني.
     """
     w, h = screen_wh()
     qb.app_start()
-    time.sleep(5.0)
+    time.sleep(6.0)
 
     # الإيميل
-    tap_xy(w, h, 0.5, 0.380)
+    tap_xy(w, h, 0.5, 0.410)
     qb.sh("adb shell input text '%s'" % email)
     time.sleep(0.8)
-    # الباسورد
-    tap_xy(w, h, 0.5, 0.478)
+    # ننقل للباسورد بـTAB
+    qb.sh("adb shell input keyevent 61")
+    time.sleep(0.8)
     qb.sh("adb shell input text '%s'" % pw.replace(" ", "%s"))
     time.sleep(0.8)
-    # اقفل الكيبورد (BACK) — ESC مش بيقفله
     qb.hide_keyboard()
     time.sleep(1.2)
-    # زرار الدخول
-    tap_xy(w, h, 0.5, 0.649)
+
+    # زرار الدخول: من الـdump لو متاح، وإلا إحداثيات
+    nodes = dump_retry()
+    button = None
+    for n in nodes:
+        if "تسجيل الدخول" in (n.get("text") or ""):
+            button = n
+            break
+    if button is not None:
+        qb.sh("adb shell input tap %d %d" % (button["cx"], button["cy"]))
+    else:
+        tap_xy(w, h, 0.5, 0.731)
     time.sleep(9.0)
-    # حساب جديد: التطبيق بيطلب استكمال بيانات (موبايل + مرحلة)
     qb.complete_profile_if_asked()
     time.sleep(2.0)
     return True
