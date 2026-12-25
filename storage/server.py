@@ -1176,6 +1176,7 @@ SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "voice-tune": "setup-voice-tune.sh",
                  "voice-off": "setup-voice-off.sh",
                  "llama": "setup-llama.sh",
+                 "speedtest-off": "setup-speedtest-off.sh",
                  "maint": "setup-maint.sh",
                  "phone": "setup-phone.sh"}
 _SETUP_LOCK = threading.Lock()
