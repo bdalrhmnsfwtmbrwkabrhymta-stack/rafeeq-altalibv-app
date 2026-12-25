@@ -228,9 +228,23 @@ def main():
     qb.note("بروفايل: %s %s" % (sc, str(sb)[:120]))
 
     try:
+        # الجهاز ممكن يكون فيه حساب قديم من هارنس تاني (شاشة استكمال البيانات بتمنع أي حاجة).
+        # بنمسح بيانات التطبيق عشان نبدأ من حالة نضيفة بحساب الاختبار اللي لسه متعمل.
+        qb.sh("adb shell pm clear %s" % qb.PKG)
+        time.sleep(2.5)
         qb.login(email, password)
         qb.dismiss_overlays()
+
+        # لو ظهرت شاشة استكمال البيانات برضه: نخرج للحساب التاني وندخل تاني مرة واحدة
+        if "استكمال بيانات الحساب" in texts():
+            qb.note("شاشة استكمال البيانات ظهرت بعد الدخول — بنجرّب «تسجيل الدخول بحساب آخر»")
+            qb.tap_when("تسجيل الدخول بحساب آخر", "تسجيل الدخول", timeout=15, wait=4, optional=True)
+            qb.login(email, password)
+            qb.dismiss_overlays()
+
         qb.shot("00_home_after_login")
+        record("home_reached", "التطبيق وصل الرئيسية بعد الدخول",
+               "استكمال بيانات الحساب" not in texts(), texts()[:160])
 
         try:
             test_feed(post_text, comment_text)
