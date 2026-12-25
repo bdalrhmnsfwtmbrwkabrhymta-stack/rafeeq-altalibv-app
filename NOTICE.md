@@ -1,0 +1,170 @@
+# NOTICE — إشعارات الطرف الثالث في تطبيق متعلم
+
+تطبيق **متعلم** (Mutaalim) — `com.aistudio.rafiqaltalib.app.tlzqbp`
+
+هذا الملف يسرد كل مكتبة ومكوّن ومحتوى من طرف ثالث داخل التطبيق، وترخيص كل واحد منها.
+نفس البيانات موجودة داخل التطبيق في شاشة **«التراخيص مفتوحة المصدر»** (من `assets/licenses/third_party.json`)،
+ونصوص التراخيص الكاملة في `licenses/` داخل المستودع و`app/src/main/assets/licenses/` داخل الحزمة.
+
+## نطاق هذا الإشعار
+
+- القائمة مبنية على الاعتماديات المعلنة فعليًا في `app/build.gradle.kts` و`gradle/libs.versions.toml`، مضافًا إليها المحتوى المرفق في `assets/` و`res/`.
+- مكتبات أندرويد (AndroidX) وFirebase تُنشر تحت Apache-2.0، وهي الغالبية العظمى من الاعتماديات غير المباشرة أيضًا.
+- مكتبات الاختبار فقط (JUnit، Robolectric، Roborazzi، AndroidX Test) لا تُشحن داخل التطبيق ولا تظهر للمستخدم.
+- **نسخة المتجر** تختلف عن نسخة التوزيع المباشر في أربع نقاط: مكتبة إعلانات AdMob تُزال، خدمة Device Admin تُزال، وتسجيلات «الصلاة على النبي» غير المرخّصة تُستبعد، ووحدات المناهج المستخرجة من كتب الوزارة تُستبعد. النسختان تستخدمان نفس ملف NOTICE مع بيان الفرق.
+
+## ١) المكتبات والمكوّنات البرمجية
+
+### أساسيات أندرويد والواجهة
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| AndroidX Core (core-ktx) | 1.18.0 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/core |
+| AndroidX Activity Compose | 1.10.1 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/activity |
+| Jetpack Compose + Material 3 + أيقونات Material | BOM 2024.09.00 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/compose |
+| AndroidX Lifecycle | 2.8.7 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/lifecycle |
+| Navigation Compose | 2.8.9 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/navigation |
+| Room (runtime + compiler) | 2.7.0 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/room |
+| DataStore Preferences | 1.1.7 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/datastore |
+| CameraX (camera2, core, lifecycle, view) | 1.5.0 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/camera |
+| AndroidX Security Crypto | 1.0.0 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/security |
+| AndroidX Biometric | 1.1.0 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/biometric |
+| WorkManager | 2.9.1 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/work |
+| Media3 ExoPlayer + Media3 UI | 1.5.1 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/media3 |
+| AndroidX Credentials + Google ID | 1.5.0 / 1.1.1 | Apache-2.0 | Copyright © The Android Open Source Project | https://developer.android.com/jetpack/androidx/releases/credentials |
+| Kotlin Standard Library | 2.2.10 | Apache-2.0 | Copyright © JetBrains s.r.o. and Kotlin contributors | https://kotlinlang.org/ |
+
+### جوجل وفايربيز
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| Firebase Android SDK (Auth, Firestore, Messaging, AI, App Check) | BoM 34.15.0 | Apache-2.0 | Copyright © Google LLC | https://firebase.google.com/docs/android/setup |
+| Google ID (Credential Manager) | 1.1.1 | Apache-2.0 | Copyright © Google LLC | https://developers.google.com/identity |
+| Google ML Kit — Text Recognition (on-device) | 19.0.1 | Google APIs Terms | Copyright © Google LLC | https://developers.google.com/ml-kit/terms |
+| Google Mobile Ads (AdMob) SDK | 23.6.0 | Google APIs Terms | Copyright © Google LLC | https://developers.google.com/admob/android/quick-start |
+
+### شبكة وبيانات
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| OkHttp + Logging Interceptor | 4.10.0 | Apache-2.0 | Copyright © Square, Inc. | https://square.github.io/okhttp/ |
+| Retrofit + Moshi Converter | 2.12.0 | Apache-2.0 | Copyright © Square, Inc. | https://square.github.io/retrofit/ |
+| Moshi | 1.15.2 | Apache-2.0 | Copyright © Square, Inc. | https://github.com/square/moshi |
+| Kotlin Coroutines | 1.10.2 | Apache-2.0 | Copyright © JetBrains s.r.o. | https://github.com/Kotlin/kotlinx.coroutines |
+
+### صور ووسائط وباركود
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| Coil (compose) | 2.7.0 | Apache-2.0 | Copyright © Coil Contributors | https://coil-kt.github.io/coil/ |
+| ZXing Core | 3.5.3 | Apache-2.0 | Copyright © ZXing Authors | https://github.com/zxing/zxing |
+
+### مستندات و OCR
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| PdfBox-Android | 2.0.27.0 | Apache-2.0 | Copyright © Tom Roush and Apache PDFBox contributors | https://github.com/TomRoush/PdfBox-Android |
+| Tesseract4Android | 4.9.0 | Apache-2.0 | Copyright © Adaptech s.r.o. | https://github.com/adaptech-cz/Tesseract4Android |
+| Tesseract OCR engine + traineddata | 4.x | Apache-2.0 | Copyright © Tesseract OCR contributors | https://github.com/tesseract-ocr/tesseract |
+
+### صوت ومكالمات
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| WebRTC SDK for Android | 125.6422.07 | BSD-3-Clause | Copyright © WebRTC project authors | https://github.com/webrtc-sdk/webrtc |
+
+### إسلاميات وحساب المواقيت
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| Batoulapps Adhan | 1.2.1 | MIT | Copyright © Batoul Apps | https://github.com/batoulapps/adhan-kotlin |
+
+### محتوى ومكتبات مدمجة
+
+| المكوّن | الإصدار | الترخيص | حقوق النشر | الرابط |
+|---|---|---|---|---|
+| math.js | 14.x | Apache-2.0 | Copyright © Math.js contributors | https://mathjs.org/ |
+| Nerdamer (core + Algebra + Calculus + Solve) | 1.1.x | MIT | Copyright © Martin Donk | https://github.com/jiggzson/nerdamer |
+| خط Alexandria | — | OFL-1.1 | Copyright © The Alexandria Project Authors | https://fonts.google.com/specimen/Alexandria |
+| Compact Dictionaries (بيانات JSON) | — | MIT | Copyright © tdulcet and dictionary contributors | https://github.com/tdulcet/compact-dictionaries |
+
+## ٢) المحتوى الديني والمحتوى المرفق
+
+### نص القرآن الكريم
+
+- **الترخيص/الحالة:** CC BY 3.0 (Tanzil Quran Text)
+- **المصدر:** https://tanzil.net/docs/text_license
+- **حقوق النشر:** Tanzil Quran Text — Copyright (C) 2007-2021 Tanzil Project — License: Creative Commons Attribution 3.0 — https://tanzil.net
+- نص المصحف بخط عثماني مع التشكيل من مشروع تنزيل، منشور تحت رخصة Creative Commons Attribution 3.0: يسمح بالنسخ والتوزيع الحرفي والاستخدام في أي تطبيق (تجاريًا أو غير تجاري) بشرط ذكر المصدر والرابط وإدراج إشعار حقوق النشر، ومنع تغيير النص. النص في التطبيق لم يُغيَّر.
+
+### تلاوات القرآن (AlQuran Cloud و EveryAyah)
+
+- **الترخيص/الحالة:** شروط AlQuran Cloud: بث التلاوات للاستخدام الشخصي والتعليمي
+- **المصدر:** https://alquran.cloud/terms-and-conditions
+- **حقوق النشر:** التلاوات: مشاري راشد العفاسي، محمد صديق المنشاوي
+- التلاوات تُبث من cdn.islamic.network و everyayah.com (مشاري العفاسي، محمد صديق المنشاوي). شروط AlQuran Cloud (نسخة ١٣ نوفمبر ٢٠٢٦) بتسمح بالبث والدمج والتحميل للتلاوات للاستخدام الشخصي والتعليمي، وبتحمّل مسؤولية ذكر أسماء القراء، وبتنبّه إن القراء ممكن يطلبوا إزالة تلاواتهم لو التطبيق بقى منتجًا تجاريًا. متعلم مجاني وبدون إعلانات ومحتواه تعليمي، فده يقع داخل نطاق الشروط.
+
+### تسجيل الأذان
+
+- **الترخيص/الحالة:** CC BY 3.0
+- **المصدر:** https://archive.org/details/17thAug2010MaghribAzan
+- **حقوق النشر:** Recording by Sheikh Hadrawi — CC BY 3.0 via Internet Archive
+- تسجيل أذان المغرب بصوت الشيخ Hudrawi، منشور بترخيص Creative Commons Attribution 3.0 — يسمح بالاستخدام التجاري مع ذكر المصدر. (هذا هو المصدر المعتمد في نسخة المتجر بدل الملفات القديمة غير المرخّصة.)
+
+### الصلاة على النبي (تسجيلات صوتية)
+
+- **الترخيص/الحالة:** غير مرخّصة — تُزال من نسخة المتجر
+- **المصدر:** https://archive.org/
+- **حقوق النشر:** —
+- التسجيلات الأربعة الحالية مأخوذة من نسخ مرفوعة على archive.org وأحدها مُعاد تحريره من mp3cut.net، وكلها بدون ترخيص. تُستبعد من نسخة المتجر، والميزة تفضل في نسخة التوزيع المباشر أو لو صوّرها المستخدم بنفسه.
+
+### محتوى المناهج الدراسية
+
+- **الترخيص/الحالة:** محتوى كتب وزارة التربية والتعليم — مستبعد من نسخة المتجر
+- **المصدر:** https://moe.gov.eg/
+- **حقوق النشر:** وزارة التربية والتعليم المصرية
+- وحدات المنهج (assets/curriculum) مستخرجة من كتب الوزارة المصرية. الكتب محمية بحقوق نشر، فالقرار: تُستبعد من نسخة المتجر نهائيًا وتفضل في نسخة التوزيع المباشر بس.
+
+### الصور والرسومات والأصوات المدمجة
+
+- **الترخيص/الحالة:** إنتاج داخلي / مولَّد بالذكاء الاصطناعي
+- **المصدر:** —
+- **حقوق النشر:** عبد الرحمن صفوت
+- صور الشخصيات (qaada_*)، خلفيات المساجد، صور الكروت، وأصوات الأزكار — كلها منتجة للمشروع أو مولّدة، ماعدا التسجيلات الصوتية المذكورة أعلاه.
+
+## ٣) نصوص التراخيص الكاملة
+
+| الترخيص | الملف |
+|---|---|
+| Apache License 2.0 | [`licenses/Apache-2.0.txt`](licenses/Apache-2.0.txt) |
+| MIT License | [`licenses/MIT.txt`](licenses/MIT.txt) |
+| BSD 3-Clause | [`licenses/BSD-3-Clause.txt`](licenses/BSD-3-Clause.txt) |
+| SIL Open Font License 1.1 | [`licenses/OFL-1.1.txt`](licenses/OFL-1.1.txt) |
+
+## ٤) إشعارات مطلوبة نصًا
+
+**Apache License 2.0** — المكوّنات المرخّصة بهذا الترخيص تُستخدم وفق شروط الترخيص، ونصّه الكامل في `licenses/Apache-2.0.txt`. لا يوجد في التطبيق أي تعديل على ملفات تلك المكتبات، ولا إعادة توزيع لأسماء علاماتها التجارية.
+
+**SIL Open Font License 1.1** — خط Alexandria مضمّن كملفات خط دون تعديل، ويجوز تضمينه ودمجه في تطبيق طالما لم يُبع الخط منفردًا. نص الترخيص في `licenses/OFL-1.1.txt`.
+
+**Creative Commons BY 3.0** — تسجيل الأذان المستخدم في نسخة المتجر منشور تحت CC BY 3.0، والإسناد مذكور أعلاه وفي شاشة التراخيص داخل التطبيق.
+
+**Tanzil Quran Text (CC BY 3.0)** — النص القرآني في التطبيق من مشروع تنزيل، منشور تحت رخصة المشاع الإبداعي Attribution 3.0.
+شروط الرخصة كما نشرها المشروع: النسخ والتوزيع الحرفي مسموح، والاستخدام في أي موقع أو تطبيق مسموح (تجاريًا أو غير تجاري) بشرط ذكر المصدر
+ورابط tanzil.net، وإدراج إشعار حقوق النشر في كل نسخة وفي أي ملف مشتق، و**تغيير النص ممنوع**.
+إشعار حقوق النشر الكامل:
+
+```
+Tanzil Quran Text
+Copyright (C) 2007-2021 Tanzil Project
+License: Creative Commons Attribution 3.0
+
+This copy of the Quran text is carefully produced, highly verified and
+continuously monitored by a group of specialists in Tanzil Project.
+```
+
+المصدر: https://tanzil.net — نسخة النص 1.1 (فبراير 2021).
+
+## ٥) تحديث هذا الملف
+
+أي إضافة مكتبة أو محتوى جديد لازم يقابلها سطر هنا وفي `third_party.json`. الشاشة داخل التطبيق تقرأ نفس الملف، فالتحديث في مكان واحد يكفي.
