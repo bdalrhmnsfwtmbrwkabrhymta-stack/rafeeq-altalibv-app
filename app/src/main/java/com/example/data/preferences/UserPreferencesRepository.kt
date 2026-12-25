@@ -94,6 +94,8 @@ data class UserSettings(
     val quranBookmarkAyah: Int = 1,
     val quranBookmarkSurahName: String = "الفاتحة",
     val quranFontSizeSp: Int = 22,
+    // ثيم المصحف: AUTO (يتبع وضع التطبيق) / CLASSIC / MODERN / NIGHT
+    val quranMushafTheme: String = "AUTO",
     val quranPagesReadToday: Int = 0,
     
     // Pomodoro sounds
@@ -211,6 +213,7 @@ class UserPreferencesRepository(private val context: Context) {
         val KEY_QURAN_AYAH = intPreferencesKey("quran_bookmark_ayah")
         val KEY_QURAN_SURAH_NAME = stringPreferencesKey("quran_bookmark_surah_name")
         val KEY_QURAN_FONT_SIZE = intPreferencesKey("quran_font_size_sp")
+        val KEY_QURAN_MUSHAF_THEME = stringPreferencesKey("quran_mushaf_theme")
         val KEY_QURAN_PAGES_READ = intPreferencesKey("quran_pages_read_today")
         
         val KEY_POMODORO_START_SOUND = stringPreferencesKey("pomodoro_start_sound_uri")
@@ -352,6 +355,7 @@ class UserPreferencesRepository(private val context: Context) {
                 quranBookmarkAyah = prefs[KEY_QURAN_AYAH] ?: 1,
                 quranBookmarkSurahName = prefs[KEY_QURAN_SURAH_NAME] ?: "الفاتحة",
                 quranFontSizeSp = prefs[KEY_QURAN_FONT_SIZE] ?: 22,
+                quranMushafTheme = prefs[KEY_QURAN_MUSHAF_THEME] ?: "AUTO",
                 quranPagesReadToday = prefs[KEY_QURAN_PAGES_READ] ?: 0,
                 
                 pomodoroStartSoundUri = prefs[KEY_POMODORO_START_SOUND] ?: "",
@@ -763,7 +767,13 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setQuranFontSize(sizeSp: Int) {
-        context.dataStore.edit { it[KEY_QURAN_FONT_SIZE] = sizeSp }
+        context.dataStore.edit { it[KEY_QURAN_FONT_SIZE] = sizeSp.coerceIn(18, 30) }
+    }
+
+    suspend fun setQuranMushafTheme(theme: String) {
+        val allowed = setOf("AUTO", "CLASSIC", "MODERN", "NIGHT")
+        val value = theme.uppercase().takeIf { it in allowed } ?: "AUTO"
+        context.dataStore.edit { it[KEY_QURAN_MUSHAF_THEME] = value }
     }
 
     suspend fun updateQuranPagesRead(count: Int) {
