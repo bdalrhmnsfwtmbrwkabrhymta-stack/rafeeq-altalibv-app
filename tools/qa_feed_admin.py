@@ -52,6 +52,14 @@ def open_route(route):
     qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s"
           % (qb.PKG, route))
     time.sleep(6.0)
+    # أول تشغيل بيسأل «تحديد الموقع» لميعاد الصلاة، والنافذة دي بتمنع أي تنقل.
+    # بنقفلها (رجوع) قبل أي مسار — من غير ما نمنح أي صلاحية.
+    for _ in range(3):
+        if contains_any(texts(), "تحديد الموقع"):
+            qb.back()
+            time.sleep(1.5)
+        else:
+            break
 
 
 def force_ipv4():
