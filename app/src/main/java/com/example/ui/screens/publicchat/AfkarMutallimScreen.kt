@@ -306,7 +306,9 @@ fun AfkarMutallimScreen(
                         if (opening) {
                             scope.launch {
                                 repository.comments(post.id).onSuccess { list ->
-                                    comments = comments + (post.id to list)
+                                    // التعليقات اللي لسه مستنية تأكيد السيرفر تفضل ظاهرة لصاحبها.
+                                    val waiting = comments[post.id].orEmpty().filter { it.pending }
+                                    comments = comments + (post.id to (list + waiting))
                                 }
                             }
                         }
@@ -323,14 +325,32 @@ fun AfkarMutallimScreen(
                     onSendComment = {
                         val text = commentDraft.trim()
                         if (text.isEmpty()) return@PostCard
+                        // إدخال متفائل: التعليق بيظهر لصاحبه فورًا بالـid المؤقت،
+                        // وبيتبدّل بردّ السيرفر لما يرجع، وبيتشال لو السيرفر رفض نهائي.
+                        val tempId = -System.currentTimeMillis()
+                        val optimistic = FeedComment(
+                            id = tempId,
+                            uid = "",
+                            authorName = currentName,
+                            text = text,
+                            createdAt = System.currentTimeMillis(),
+                            pending = true
+                        )
+                        comments = comments + (post.id to (comments[post.id].orEmpty() + optimistic))
+                        posts = posts.map {
+                            if (it.id == post.id) it.copy(comments = it.comments + 1) else it
+                        }
+                        commentDraft = ""
                         scope.launch {
                             repository.addComment(post.id, text, currentName).onSuccess { added ->
-                                comments = comments + (post.id to (comments[post.id].orEmpty() + added))
-                                posts = posts.map {
-                                    if (it.id == post.id) it.copy(comments = it.comments + 1) else it
-                                }
-                                commentDraft = ""
+                                val current = comments[post.id].orEmpty()
+                                comments = comments + (post.id to current.map { if (it.id == tempId) added else it })
                             }.onFailure {
+                                comments = comments + (post.id to comments[post.id].orEmpty().filterNot { it.id == tempId })
+                                posts = posts.map {
+                                    if (it.id == post.id) it.copy(comments = maxOf(0, it.comments - 1)) else it
+                                }
+                                if (commentDraft.isBlank()) commentDraft = text
                                 Toast.makeText(context, it.localizedMessage ?: "تعذر إرسال التعليق", Toast.LENGTH_SHORT).show()
                             }
                         }
@@ -548,6 +568,15 @@ private fun PostCard(
                                     fontSize = 13.sp,
                                     color = Color(0xFF222222)
                                 )
+                                if (comment.pending) {
+                                    Text(
+                                        "تعليقك مستني المراجعة",
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF8D6E63),
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
                             }
                         }
                     }
