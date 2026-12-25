@@ -97,8 +97,28 @@ if health; then
 fi
 
 note "health failed twice - restarting"
+
+# a model started moments ago is still loading (10-20s). Killing it here is what
+# produced the "Received second interrupt" deaths: the installer and a cron tick
+# killed each other's fresh process. Anything younger than 90s is left alone.
+YOUNG=""
+YOUNG_AGE=""
 for pid in \$(pgrep -f "\$BIN" 2>/dev/null); do
-  note "killing stale pid \$pid"
+  age=\$(ps -o etimes= -p "\$pid" 2>/dev/null | tr -d ' ')
+  if [ -n "\${age:-}" ] && [ "\$age" -lt 90 ]; then
+    YOUNG=\$pid
+    YOUNG_AGE=\$age
+  fi
+done
+if [ -n "\$YOUNG" ]; then
+  note "pid \$YOUNG is only \${YOUNG_AGE}s old - still loading, leaving it alone"
+  exit 0
+fi
+
+for pid in \$(pgrep -f "\$BIN" 2>/dev/null); do
+  ppid_of=\$(ps -o ppid= -p "\$pid" 2>/dev/null | tr -d ' ')
+  pcmd=\$(ps -o args= -p "\${ppid_of:-0}" 2>/dev/null | cut -c1-100)
+  note "killing stale pid \$pid (age=\$(ps -o etimes= -p \$pid 2>/dev/null | tr -d ' ')s ppid=\${ppid_of:-?} parent=\${pcmd:-unknown})"
   kill "\$pid" 2>/dev/null
   for _ in 1 2 3 4 5; do kill -0 "\$pid" 2>/dev/null || break; sleep 1; done
   kill -9 "\$pid" 2>/dev/null
@@ -128,7 +148,11 @@ note "pid \$PID \$(awk '/VmPeak|VmRSS|VmSize/{printf "%s=%s ", \$1, \$2}' "/proc
 
 wait "\$PID"
 RC=\$?
-note "llama-server pid \$PID exited rc=\$RC"
+if [ "\$RC" -gt 128 ]; then
+  note "llama-server pid \$PID was killed by signal \$((RC - 128)) (2=SIGINT 9=SIGKILL 15=SIGTERM)"
+else
+  note "llama-server pid \$PID exited on its own rc=\$RC"
+fi
 exit \$RC
 WRAPPER
 chmod 700 "$WRAP" 2>/dev/null || fail "cannot write $WRAP"

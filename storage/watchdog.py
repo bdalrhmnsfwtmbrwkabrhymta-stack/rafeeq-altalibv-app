@@ -2,9 +2,10 @@
 # -*- coding: utf-8 -*-
 """Rafiq server watchdog - runs from cron every minute.
 
-Checks the storage server, the local model, the bot service, disk, memory and the
-newest backup. Only a fixed whitelist of safe actions can run; nothing from the
-outside picks a command. When something is wrong it asks the local model for a
+Checks the storage server, the local model, the bot service, disk, memory, the
+newest backup, tailscale and the media folder. Only a fixed whitelist of safe
+actions can run; nothing from the outside picks a command. The local model is
+watched, never started here: llm/run-llama.sh from cron is its single supervisor. When something is wrong it asks the local model for a
 two-line summary (Egyptian Arabic) and stores it with the alert - if the model is
 down the alert is kept with summary=null.
 
@@ -289,29 +290,6 @@ def action_restart_storage():
     return False, last
 
 
-def action_start_llm():
-    binaries = sorted(glob.glob(os.path.join(APP, "llm", "**", "llama-server"), recursive=True))
-    if not binaries:
-        return False, "llama-server binary not found"
-    binary = binaries[0]
-    models = sorted(glob.glob(os.path.join(APP, "llm", "models", "*.gguf")))
-    if not models:
-        return False, "no model file in llm/models"
-    model = models[0]
-    env = dict(os.environ)
-    env["LD_LIBRARY_PATH"] = os.path.dirname(binary)
-    log_path = os.path.join(APP, "llm", "llm.log")
-    with open(log_path, "ab") as out:
-        subprocess.Popen([binary, "-m", model, "--host", "127.0.0.1", "--port", "9931",
-                          "-c", "2048", "-t", "2", "--no-webui"],
-                         stdout=out, stderr=subprocess.STDOUT, env=env,
-                         start_new_session=True, cwd=APP)
-    time.sleep(5)
-    ok, detail = http_ok(LLM_HEALTH)
-    return ok, "started %s with %s (%s)" % (os.path.basename(binary),
-                                            os.path.basename(model), detail)
-
-
 def action_restart_bot():
     pids = bot_pids()
     if not pids:
@@ -357,7 +335,6 @@ def action_clean_tmp():
 
 ACTIONS = {
     "storage_down": ("restart-storage", action_restart_storage),
-    "llm_down": ("start-llm", action_start_llm),
     "bot_down": ("restart-bot", action_restart_bot),
     "disk_low": ("clean-logs", action_clean_logs),
     "disk_low_tmp": ("clean-tmp", action_clean_tmp),
@@ -456,9 +433,12 @@ def main():
         if not ok:
             add_alert(state, "storage_down", detail)
     if not llm_ok and failed_twice("llm"):
-        ok, detail = run_action(state, "llm_down", "llm_down")
-        if not ok:
-            add_alert(state, "llm_down", detail)
+        # One supervisor only. llm/run-llama.sh from cron owns the model: it has the
+        # memory cap, the same -c 1024 and a 2-minute cadence, which is faster than
+        # this loop anyway. A second llama-server started from here used -c 2048 with
+        # no cap, and the two used to kill each other. So: record it and let cron fix it.
+        add_alert(state, "llm_down",
+                  "health on %s failed; the cron wrapper owns the restart" % LLM_HEALTH)
     if checks["bot"]["ok"] is False and failed_twice("bot"):
         ok, detail = run_action(state, "bot_down", "bot_down")
         if not ok:
