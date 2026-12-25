@@ -268,7 +268,9 @@ def test_rooms():
     qb.shot("24_wizard_seats")
     record("rooms_seats_step", "خطوة عدد الكراسي ظاهرة", bool(seats), texts()[:200])
     if seats:
-        qb.tap_when("3", timeout=10, wait=1.5, exact=True, optional=True)
+        # «5» موجود في صف الكراسي بس (أرقام ١..٤ بتتكرر في مؤشر الخطوات فوق)،
+        # فالدوس على «3» كان بيروح على دايرة «شخصيتك» مش على الكرسي.
+        qb.tap_when("5", timeout=10, wait=1.5, exact=True, optional=True)
         qb.shot("25_wizard_seat_picked")
         for _ in range(3):
             qb.tap_when("التالي", timeout=15, wait=2.5)
@@ -338,10 +340,12 @@ def test_rooms_join(server, token, stamp):
         record("rooms_join_field", "خانة الكود", False, "مفيش خانة")
         return
     fill_field(fields[0], room_code)
-    hide_keyboard()
+    # مفيش hide_keyboard هنا: keyevent 111 (ESC) بيقفل الـdialog نفسه، فالكود كان
+    # بيتكتب والنافذة تتقفل قبل الدوس على «دخول». زراير النافذة فوق الكيبورد أصلًا.
     qb.shot("30_join_typed")
-    qb.tap_when("دخول", timeout=20, wait=10, exact=True, optional=True)
-    qb.tap_when("دخول", timeout=20, wait=12, optional=True)
+    qb.tap_when("دخول", timeout=20, wait=12, exact=True, optional=True)
+    if qb.wait_for("كود القعدة", timeout=6):
+        qb.tap_when("دخول", timeout=20, wait=12, exact=True, optional=True)
     qb.shot("31_room_joined")
     joined = qb.wait_for("ارفع إيدك", "عندي سؤال", timeout=30)
     record("rooms_join_entered", "دخل القعدة بالكود وشاشة القعدة فتحت", bool(joined), texts()[:260])
