@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -266,7 +267,9 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
     // زي المرجع بالحرف: كروت في صف واحد، كل كرت أيقونة كرسي فوق والرقم/«أنت» تحتها،
     // الكرت المختار إطاره بنفسجي غامق وخلفيته أغمق، وكرت «٠» رمادي مقفول في آخر الصف
     // (أقصى الشمال في ترتيب RTL)، وتحتها نص كبير «X كراسي».
-    val options = listOf(1, 2, 3, 4, 0)
+    // ٦ كروت: «أنت» / ٢ / ٣ / ٤ / ٥ + «٠» مقفول — المرجعين عند المستخدم
+    // كانوا متضاربين (واحد فيهم ٥ والتاني فيه ٠)، فاتفقنا على الاتنين مع بعض.
+    val options = listOf(1, 2, 3, 4, 5, 0)
     Column {
         Text(
             "كام واحد في القعدة؟",
@@ -283,7 +286,10 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
         )
         Spacer(modifier = Modifier.height(14.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            // عرض ثابت للكرت + تمرير أفقي: ٦ كروت مش بيتصغّروا عشان يدخلوا.
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             options.forEach { count ->
@@ -306,7 +312,7 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
                 }
                 Column(
                     modifier = Modifier
-                        .weight(1f)
+                        .width(58.dp)
                         .background(fill, RoundedCornerShape(16.dp))
                         .border(
                             width = if (selected) 2.dp else 1.dp,
