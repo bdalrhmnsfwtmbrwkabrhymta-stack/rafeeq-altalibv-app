@@ -174,6 +174,7 @@ fun BookTrainerScreen(
             Toast.makeText(context, "يلزم إذن الكاميرا لتصوير صفحات الكتاب", Toast.LENGTH_SHORT).show()
         }
     }
+    val askCameraPermLauncher = com.example.ui.components.permissionWithDisclosure(cameraPermLauncher, android.Manifest.permission.CAMERA)
 
     fun startBookTraining() {
         if (isTrainingInProgress) return
@@ -710,7 +711,7 @@ fun BookTrainerScreen(
                                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)
                                 cameraCaptureLauncher.launch(uri)
                             } else {
-                                cameraPermLauncher.launch(Manifest.permission.CAMERA)
+                                askCameraPermLauncher()
                             }
                         }
                     )
