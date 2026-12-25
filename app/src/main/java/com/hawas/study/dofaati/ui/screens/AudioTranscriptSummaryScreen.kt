@@ -1401,6 +1401,7 @@ fun LectureBranchScreen(
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         computeReadiness()
     }
+    val askMicPermission = com.example.ui.components.permissionWithDisclosure(micPermission, android.Manifest.permission.RECORD_AUDIO)
 
     LaunchedEffect(Unit) { computeReadiness() }
 
@@ -1410,7 +1411,7 @@ fun LectureBranchScreen(
             micOk = micGranted(),
             engineOk = FirebaseApp.getApps(context).isNotEmpty(),
             spaceOk = runCatching { context.filesDir.canWrite() }.getOrDefault(false),
-            onMic = { micPermission.launch(android.Manifest.permission.RECORD_AUDIO) },
+            onMic = { askMicPermission() },
             onClose = { showEnv = false }
         )
     }
@@ -1682,7 +1683,7 @@ fun LectureBranchScreen(
                             modifier = Modifier
                                 .clickable {
                                     if (!micGranted()) {
-                                        micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+                                        askMicPermission()
                                     } else {
                                         computeReadiness()
                                     }
@@ -2614,7 +2615,7 @@ fun LectureRecordSetupScreen(
             onStart(place, chosenLanguage)
         } else {
             pendingStart = true
-            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            askMicPermission()
         }
     }
 
@@ -3005,7 +3006,7 @@ fun LectureRecordScreen(
             context, android.Manifest.permission.RECORD_AUDIO
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            askMicPermission()
             return
         }
         val out = File(context.cacheDir, "lecture_rec.m4a")

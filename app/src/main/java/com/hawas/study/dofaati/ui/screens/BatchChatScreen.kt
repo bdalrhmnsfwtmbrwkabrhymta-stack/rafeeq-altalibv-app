@@ -179,6 +179,7 @@ fun BatchChatScreen(
             viewModel.showMessage("صلاحية الميكروفون مطلوبة للمكالمة الصوتية")
         }
     }
+    val askCallAudioPermissionLauncher = com.example.ui.components.permissionWithDisclosure(callAudioPermissionLauncher, android.Manifest.permission.RECORD_AUDIO)
 
     fun startCallWithPermission(target: CloudMember) {
         val b = batch ?: return
@@ -187,7 +188,7 @@ fun BatchChatScreen(
             callViewModel.startCall(room = b.id, peerUid = target.uid, peerName = target.displayName)
         } else {
             pendingCallTarget = target
-            callAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            askCallAudioPermissionLauncher()
         }
     }
 
@@ -197,7 +198,7 @@ fun BatchChatScreen(
             callViewModel.acceptIncomingCall()
         } else {
             pendingAcceptIncoming = true
-            callAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            askCallAudioPermissionLauncher()
         }
     }
 
@@ -228,6 +229,7 @@ fun BatchChatScreen(
     ) { granted ->
         viewModel.toggleVoiceRecording(hasMicPermission = granted)
     }
+    val askMicPermissionLauncher = com.example.ui.components.permissionWithDisclosure(micPermissionLauncher, android.Manifest.permission.RECORD_AUDIO)
 
     Box(modifier = Modifier.fillMaxSize()) {
     Column(
@@ -463,7 +465,7 @@ fun BatchChatScreen(
                         if (hasPerm) {
                             viewModel.toggleVoiceRecording(hasMicPermission = true)
                         } else {
-                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            askMicPermissionLauncher()
                         }
                     },
                     colors = IconButtonDefaults.filledIconButtonColors(

@@ -456,9 +456,10 @@ private fun CodeScanDialog(onDismiss: () -> Unit, onCode: (String) -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted -> hasPermission = granted }
+    val askPermissionLauncher = com.example.ui.components.permissionWithDisclosure(permissionLauncher, android.Manifest.permission.CAMERA)
 
     LaunchedEffect(Unit) {
-        if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
+        if (!hasPermission) askPermissionLauncher()
     }
 
     Dialog(onDismissRequest = onDismiss) {

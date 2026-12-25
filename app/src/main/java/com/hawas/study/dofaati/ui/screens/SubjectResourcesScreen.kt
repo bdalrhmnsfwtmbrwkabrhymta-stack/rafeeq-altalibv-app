@@ -144,6 +144,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
     ) { granted ->
         viewModel.toggleLessonVoiceRecording(granted, subject.id)
     }
+    val askMicPermissionLauncher = com.example.ui.components.permissionWithDisclosure(micPermissionLauncher, android.Manifest.permission.RECORD_AUDIO)
 
     val onToggleLessonRecord: () -> Unit = {
         val granted = ContextCompat.checkSelfPermission(
@@ -153,7 +154,7 @@ fun SubjectResourcesScreen(viewModel: DofaatiViewModel) {
         if (granted) {
             viewModel.toggleLessonVoiceRecording(true, subject.id)
         } else {
-            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            askMicPermissionLauncher()
         }
     }
 
