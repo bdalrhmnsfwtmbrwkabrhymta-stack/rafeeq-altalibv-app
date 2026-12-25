@@ -70,9 +70,22 @@ def tap_xy(w, h, fx, fy):
     time.sleep(0.9)
 
 
-def on_login_screen():
-    nodes = dump_retry(tries=3)
-    return qb.find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد", "كلمة المرور") is not None
+LOGIN_MARKERS = ("تسجيل الدخول", "اسم المستخدم أو البريد", "كلمة المرور")
+HOME_MARKERS = ("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", "أفكار متعلم")
+
+
+def login_state():
+    """login / app / unknown.
+
+    مهم: لو الـdump رجع فاضي، الحالة unknown مش "دخلنا". قبل كده كان بيرجع
+    False معناها "مش على شاشة الدخول" فالسكربت كان بيصوّر شاشة الدخول ويقول تمام.
+    """
+    nodes = dump_retry()
+    if not nodes:
+        return "unknown"
+    if qb.find(nodes, *LOGIN_MARKERS) is not None:
+        return "login"
+    return "app"
 
 
 def login_robust(email, pw):
@@ -83,9 +96,13 @@ def login_robust(email, pw):
     إحداثيات الشاشة النسبية لشاشة الدخول.
     """
     w, h = screen_wh()
-    for _ in range(3):
-        if not on_login_screen():
+    for _ in range(4):
+        state = login_state()
+        if state == "app":
             return True
+        if state == "unknown":
+            time.sleep(3.0)
+            continue
 
         nodes = dump_retry()
         email_field = next((n for n in nodes if "EditText" in n.get("cls", "") and not n.get("pwd")), None)
@@ -125,7 +142,7 @@ def login_robust(email, pw):
         time.sleep(6.0)
         qb.complete_profile_if_asked()
 
-    if on_login_screen():
+    if login_state() != "app":
         try:
             qb.sh("adb exec-out screencap -p > %s/debug_login.png" % OUT)
             rc, xml, _ = qb.sh("adb shell uiautomator dump /sdcard/dbg.xml >/dev/null 2>&1; adb shell cat /sdcard/dbg.xml")
@@ -170,8 +187,8 @@ def main():
     qb.seed_user_profile(api_key, token, uid, "أحمد محمود", "01012345678",
                          args.project, args.database)
 
-    qb.sh("adb shell pm clear %s" % qb.PKG)
-    time.sleep(2.5)
+    # ملاحظة: مفيش pm clear. qa_batches بيدخل بنجاح من غير مسح، والمسح كان
+    # بيسيب التطبيق على شاشة دخول فاضية في كل رن.
     if not login_robust(email, pw):
         raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
     settle(2.5)
