@@ -125,3 +125,79 @@ jobs:
           name: mutaalim-store-aab-${{ github.event.inputs.version_code || '956' }}
           path: app/build/outputs/bundle/store/*.aab
           if-no-files-found: error
+
+  qa:
+    # اختبار نسخة المتجر على المحاكي بفايرستور بس: مفيش سيرفر لابتوب في المتجر.
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '956' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.8' }}
+      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
+      MUTAALIM_BATCH_BACKEND: 'firestore'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Build the store APK (firestore only, no laptop server)
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore --stacktrace --no-daemon 2>&1 | tee /tmp/store-apk.log
+          ls -la app/build/outputs/apk/store/ || true
+      - name: Report Kotlin errors to the summary
+        if: failure()
+        run: |
+          set +e
+          { echo "### Store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/store-apk.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/store-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Batches matrix on the store build
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app/build/outputs/apk/store/app-store.apk || true
+            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1 || true
+            tail -40 qa-batches.log | sed "s/^/::notice::QA /"
+            cat qa-batches/batches_report.txt 2>/dev/null | head -60 | sed "s/^/::notice::QAR /"
+      - name: Upload the store QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-qa-evidence
+          path: |
+            qa-batches
+            qa-batches.log
+          if-no-files-found: warn
