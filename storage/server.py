@@ -1117,6 +1117,7 @@ class SetupBusy(RuntimeError):
 
 SETUP_SCRIPTS = {"model": "setup-model.sh",
                  "model-small": "setup-model-small.sh",
+                 "model-1.7b": "setup-model-1.7b.sh",
                  "bot": "setup-bot.sh",
                  "watchdog": "setup-watchdog.sh",
                  "voice-probe": "voice-probe.sh",
