@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -135,21 +136,28 @@ fun StudyRoomScreen(
                     listOf(StudyRoomMember(myUid, "", myCharacter.toJson(), true, false))
                 }
                 val n = members.size.coerceAtLeast(1)
-                val imgH = maxHeight * 0.33f
-                val imgW = imgH * 0.62f
-                val bottom = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
+                // الصورة فيها الولد قاعد على كرسي كامل (مسند + أرجل). الطربيزة في
+                // الخلفية قدامه، فبنعرض من رُكَبِه لفوق: بنقصّ الجزء السفلي من الصورة
+                // (٢٨٪) بقصّ عند خط سطح الطربيزة — من غير أي تعديل على ملف الصورة نفسه.
+                val tableLine = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
+                val visibleH = maxHeight * 0.315f
+                val fullH = visibleH / 0.715f
+                val fullW = fullH * (900f / 1650f)
                 members.forEachIndexed { index, _ ->
                     val cx = maxWidth * ((index + 1f) / (n + 1f))
                     Box(
                         modifier = Modifier
-                            .offset(x = cx - imgW / 2f, y = bottom - imgH)
-                            .size(imgW, imgH)
+                            .offset(x = cx - fullW / 2f, y = tableLine - visibleH)
+                            .size(fullW, visibleH)
+                            .clipToBounds()
                     ) {
                         Image(
                             bitmap = characterImage,
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .size(fullW, fullH)
                         )
                     }
                 }
