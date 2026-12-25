@@ -92,6 +92,24 @@ def login_state():
     return "app"
 
 
+def dismiss_blocking_modals(max_tries=3):
+    """يقفل أي مودال واقف في نص الشاشة.
+
+    التطبيق بيفتح مودال «تحديد الموقع» أول ما تدخل، وده كان بيخلي كل لقطة
+    تطلع هي المودال نفسه. بنقفل بزر X (إحداثيات ثابتة) وبعدين BACK.
+    """
+    w, h = screen_wh()
+    for _ in range(max_tries):
+        nodes = dump_retry(tries=2)
+        if not has_any(nodes, "تحديد الموقع", "تثبيت الموقع تلقائيًا", "اختر مدينتك"):
+            return
+        tap_xy(w, h, 0.11, 0.169)   # زر X في المودال
+        time.sleep(1.2)
+        if has_any(dump_retry(tries=2), "تحديد الموقع"):
+            qb.back()
+            time.sleep(1.2)
+
+
 def login_robust(email, pw):
     """دخول مضمون.
 
@@ -172,11 +190,13 @@ def main():
         raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
     settle(2.5)
     ensure_app()
+    dismiss_blocking_modals()
 
     shots = []
 
     def snap(name, note):
         ensure_app()
+        dismiss_blocking_modals()
         path = os.path.join(OUT, name + ".png")
         qb.sh("adb exec-out screencap -p > %s" % path)
         shots.append((name, note))
