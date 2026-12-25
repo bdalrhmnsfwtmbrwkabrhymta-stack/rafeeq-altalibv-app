@@ -1,15 +1,15 @@
 #!/bin/bash
-# setup-maint v21: rooms subject/seats + admin session epoch test
+# setup-maint v22: wire admin_uids (admin powers + session epoch), then verify
 set -u
 BASE="$HOME/rafiq-server"
 PORT=8088
 code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health")
-echo "MAINT21_START health_$PORT=$code"
+echo "MAINT22_START health_$PORT=$code"
 if [ "$code" != "200" ]; then
   PORT=$( (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | grep -oE ':(80[0-9]{2}|9[0-9]{3}) ' | head -1 | tr -d ': ')
   echo "fallback_port=${PORT:-none}"
 fi
-[ -n "${PORT:-}" ] || { echo "MAINT21_FAIL no listening port"; exit 1; }
+[ -n "${PORT:-}" ] || { echo "MAINT22_FAIL no listening port"; exit 1; }
 
 python3 - "$BASE" "$PORT" <<'PY'
 import base64, hashlib, hmac, json, os, shutil, sqlite3, sys, time
@@ -58,7 +58,7 @@ def req(method, path, body=None, tok=None):
 
 def check(name, ok, detail=""):
     results.append(ok)
-    print(("PASS " if ok else "FAIL ") + name + (" | " + detail[:130] if detail else ""))
+    print(("PASS " if ok else "FAIL ") + name + (" | " + detail[:120] if detail else ""))
 
 
 def epoch_of(raw):
@@ -70,91 +70,86 @@ def write_cfg(data):
     with open(tmp, "w", encoding="utf-8") as handle:
         json.dump(data, handle, ensure_ascii=False, indent=2)
     os.replace(tmp, cfg_path)
-    time.sleep(1.3)
+    time.sleep(1.4)
 
 
-# ---------- 1) rooms: subject + seats ----------
-utok = token(uid)
-status, body = req("POST", "/rooms", {"title": "غرفة اختبار", "subject": "رياضيات",
-                                     "name": "اختبار", "character": "tester", "seats": 4}, utok)
-room = {}
-try:
-    room = json.loads(body).get("room", {})
-except Exception:  # noqa: BLE001
-    pass
-check("rooms.create", status == 200, "http=%s code=%s" % (status, room.get("code")))
-check("rooms.subject", room.get("subject") == "رياضيات", repr(room.get("subject")))
-check("rooms.seats", room.get("seats") == 4, repr(room.get("seats")))
-room_code = str(room.get("code") or "")
-
-status2, body2 = req("POST", "/rooms", {"title": "سيء", "name": "اختبار", "seats": 9}, utok)
-check("rooms.seats_rejected", status2 == 400, "http=%s %s" % (status2, body2[:80]))
-
-try:
-    conn = sqlite3.connect(os.path.join(base, "data", "chat.db"))
-    if room_code:
-        row = conn.execute("SELECT id FROM study_rooms WHERE code = ?", (room_code,)).fetchone()
-        if row:
-            rid = row[0]
-            for table in ("study_room_members", "study_room_pages", "study_room_events"):
-                conn.execute("DELETE FROM %s WHERE room_id = ?" % table, (rid,))
-            conn.execute("DELETE FROM study_rooms WHERE id = ?", (rid,))
-            conn.commit()
-    left = {t: conn.execute("SELECT COUNT(*) FROM %s" % t).fetchone()[0]
-            for t in ("study_rooms", "study_room_members", "study_room_pages", "study_room_events")}
-    conn.close()
-    check("rooms.cleanup", all(v == 0 for v in left.values()), str(left))
-except Exception as exc:  # noqa: BLE001
-    check("rooms.cleanup", False, str(exc)[:110])
-
-# ---------- 2) admin session epoch ----------
 raw_hash = str(cfg.get("admin_secret_hash") or "").strip()
-admin_uids = cfg.get("admin_uids") or []
-wired = uid in admin_uids if isinstance(admin_uids, list) else False
-print("CFG admin_uid_set=%s admin_uids_n=%s wired=%s" %
-      (bool(uid), len(admin_uids) if isinstance(admin_uids, list) else "?", wired))
+raw_phone = str(cfg.get("admin_phone") or "").strip()
+keys_before = set(cfg.keys())
+existing_uids = cfg.get("admin_uids") if isinstance(cfg.get("admin_uids"), list) else []
+print("CFG uid=%s uids_before=%d keys=%d" % (uid[:8], len(existing_uids), len(keys_before)))
+
+stamp = time.strftime("%Y%m%d-%H%M%S")
+backup = "%s.maint-v22-backup-%s" % (cfg_path, stamp)
+shutil.copy2(cfg_path, backup)
+print("BACKUP %s" % os.path.basename(backup))
 
 atok = token(uid, 900, epoch_of(raw_hash))
-status3, body3 = req("GET", "/whoami", None, atok)
-check("epoch.session_valid_before", status3 == 200, "http=%s" % status3)
+test_video_id = "maint-v22-%d" % int(time.time())
+video_body = {"module": "maint-test", "title": "اختبار صلاحية", "video_id": test_video_id,
+              "url": "https://example.invalid/maint-test"}
 
-backup = cfg_path + ".epoch-backup"
-shutil.copy2(cfg_path, backup)
+status, body = req("POST", "/videos", video_body, atok)
+check("admin.before_is_403", status == 403, "http=%s %s" % (status, body[:70]))
+
+# ---- add admin_uids (keep existing entries, no duplicates) ----
+new_uids = sorted({*[str(x) for x in existing_uids if isinstance(x, str) and x], uid})
+updated = dict(cfg)
+updated["admin_uids"] = new_uids
+write_cfg(updated)
+
 try:
-    # force admin_uids to include the admin uid so the epoch check applies
-    forced = dict(cfg)
-    forced["admin_uids"] = sorted({*(admin_uids if isinstance(admin_uids, list) else []), uid})
-    write_cfg(forced)
-    status4, _ = req("GET", "/whoami", None, atok)
-    check("epoch.valid_with_admin_uids", status4 == 200, "http=%s" % status4)
+    disk = json.load(open(cfg_path, encoding="utf-8"))
+    check("config.valid_json", isinstance(disk, dict), "")
+    check("config.core_untouched",
+          str(disk.get("admin_uid") or "").strip() == uid
+          and str(disk.get("admin_secret_hash") or "").strip() == raw_hash
+          and str(disk.get("admin_phone") or "").strip() == raw_phone, "")
+    check("config.no_keys_lost", set(disk.keys()) >= keys_before, "")
+    check("config.uid_wired", uid in (disk.get("admin_uids") or []), str(disk.get("admin_uids")))
+except Exception as exc:  # noqa: BLE001
+    check("config.reload", False, str(exc)[:100])
 
-    broken = dict(forced)
-    broken["admin_secret_hash"] = hashlib.sha256(b"epoch-test-temporary").hexdigest()
-    write_cfg(broken)
-    status5, body5 = req("GET", "/whoami", None, atok)
-    check("epoch.rejected_after_hash_change", status5 == 401 and "انتهت" in body5,
-          "http=%s %s" % (status5, body5[:90]))
+status2, body2 = req("POST", "/videos", video_body, atok)
+check("admin.after_is_200", status2 == 200, "http=%s %s" % (status2, body2[:90]))
+status3, body3 = req("GET", "/videos", None, atok)
+check("videos.list_200", status3 == 200, "http=%s" % status3)
 
-    write_cfg(forced)
-    status6, _ = req("GET", "/whoami", None, atok)
-    check("epoch.valid_after_hash_restore", status6 == 200, "http=%s" % status6)
-finally:
-    shutil.copy2(backup, cfg_path)
-    os.remove(backup)
-    time.sleep(1.3)
+# ---- epoch test, now that admin_uids is wired (no forcing) ----
+status4, _ = req("GET", "/whoami", None, atok)
+check("epoch.valid_before", status4 == 200, "http=%s" % status4)
 
-restored = json.load(open(cfg_path, encoding="utf-8"))
-same = (str(restored.get("admin_secret_hash") or "").strip() == raw_hash
-        and (restored.get("admin_uids") or []) == admin_uids)
-check("epoch.config_restored", same, "")
-status7, _ = req("GET", "/whoami", None, atok)
-check("epoch.session_valid_after_restore", status7 == 200, "http=%s" % status7)
+broken = dict(json.load(open(cfg_path, encoding="utf-8")))
+broken["admin_secret_hash"] = hashlib.sha256(b"epoch-test-temporary").hexdigest()
+write_cfg(broken)
+status5, body5 = req("GET", "/whoami", None, atok)
+check("epoch.rejected_after_hash_change", status5 == 401 and "انتهت" in body5,
+      "http=%s %s" % (status5, body5[:90]))
 
-status8, body8 = req("POST", "/admin/login", {"phone": str(cfg.get("admin_phone") or ""),
-                                              "password": "wrong-password-xyz"})
-check("login.wrong_password_401", status8 == 401, "http=%s %s" % (status8, body8[:70]))
+restore = dict(json.load(open(cfg_path, encoding="utf-8")))
+restore["admin_secret_hash"] = raw_hash
+write_cfg(restore)
+final_cfg = json.load(open(cfg_path, encoding="utf-8"))
+check("config.hash_restored", str(final_cfg.get("admin_secret_hash") or "").strip() == raw_hash, "")
+check("config.uids_kept", final_cfg.get("admin_uids") == new_uids, str(final_cfg.get("admin_uids")))
+status6, _ = req("GET", "/whoami", None, atok)
+check("epoch.valid_after_restore", status6 == 200, "http=%s" % status6)
 
-print("MAINT21_SUMMARY pass=%d fail=%d" % (len([r for r in results if r]),
+status7, body7 = req("POST", "/admin/login", {"phone": raw_phone, "password": "wrong-password-xyz"})
+check("login.wrong_password_401", status7 == 401, "http=%s %s" % (status7, body7[:60]))
+
+# ---- cleanup test video ----
+try:
+    conn = sqlite3.connect(os.path.join(base, "data", "chat.db"))
+    conn.execute("DELETE FROM videos WHERE video_id = ?", (test_video_id,))
+    conn.commit()
+    left = conn.execute("SELECT COUNT(*) FROM videos WHERE module = 'maint-test'").fetchone()[0]
+    conn.close()
+    check("cleanup.video_removed", left == 0, "rows=%s" % left)
+except Exception as exc:  # noqa: BLE001
+    check("cleanup.video_removed", False, str(exc)[:100])
+
+print("MAINT22_SUMMARY pass=%d fail=%d" % (len([r for r in results if r]),
                                           len([r for r in results if not r])))
 PY
-echo "MAINT21_DONE"
+echo "MAINT22_DONE"
