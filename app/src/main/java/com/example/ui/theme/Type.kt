@@ -28,7 +28,14 @@ val AlexandriaFontFamily = FontFamily(
 val AppFontFamily = AlexandriaFontFamily
 val ReadexProFontFamily = AlexandriaFontFamily
 val HeaderBrandAmiriFontFamily = AlexandriaFontFamily
-val AmiriQuranFontFamily = AlexandriaFontFamily
+// خط المصحف الحقيقي (Amiri Quran، رخصة OFL 1.1) — مش Alexandria.
+// النص القرآني لازم يترسم بخط مصحف عشان الحركات والوقفات تطلع زي المطبوع.
+val AmiriQuranFontFamily = FontFamily(
+    Font(R.font.amiri_quran, FontWeight.Normal),
+    Font(R.font.amiri_quran, FontWeight.Medium),
+    Font(R.font.amiri_quran, FontWeight.SemiBold),
+    Font(R.font.amiri_quran, FontWeight.Bold)
+)
 val CairoFontFamily = AlexandriaFontFamily
 val DisplayArabicFontFamily = AlexandriaFontFamily
 val BrandTitleFontFamily = AlexandriaFontFamily
