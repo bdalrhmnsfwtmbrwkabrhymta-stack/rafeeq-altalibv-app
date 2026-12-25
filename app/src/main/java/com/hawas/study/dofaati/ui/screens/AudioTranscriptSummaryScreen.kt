@@ -2606,6 +2606,7 @@ fun LectureRecordSetupScreen(
             micBlocked = true
         }
     }
+    val askMicPermission = com.example.ui.components.permissionWithDisclosure(micPermission, android.Manifest.permission.RECORD_AUDIO)
 
     fun begin() {
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(
@@ -3000,6 +3001,7 @@ fun LectureRecordScreen(
             micBlocked = true
         }
     }
+    val askMicPermission = com.example.ui.components.permissionWithDisclosure(micPermission, android.Manifest.permission.RECORD_AUDIO)
 
     fun startRecording() {
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(
