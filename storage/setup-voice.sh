@@ -19,6 +19,8 @@ WHISPER_URL=https://github.com/ggml-org/whisper.cpp/releases/download/$WHISPER_T
 MODEL_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
 MODEL_MIN=60000000
 TINY_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin
+SMALL_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
+SMALL_SIZE=190085487
 SHERPA_TAG=v1.13.8
 SHERPA_URL=https://github.com/k2-fsa/sherpa-onnx/releases/download/$SHERPA_TAG/sherpa-onnx-$SHERPA_TAG-linux-x64-shared.tar.bz2
 VOICE_TAR=https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ar_JO-kareem-medium-int8.tar.bz2
@@ -126,17 +128,33 @@ fi
 chmod +x "$WHISPER_BIN" 2>/dev/null || true
 say "whisper: $WHISPER_BIN"
 
-MODEL=$V/whisper/ggml-tiny.bin
+# الموديل الأساسي بقى small-q5_1: الـtiny بيدي ٦٤٪ كلمات غلط في العربي،
+# والـsmall بينزّل الرقم لـ٣٢٪. الـtiny بيفضل على الديسك كخط رجوع لو الملف الكبير ناقص.
+MODEL=$V/whisper/ggml-small-q5_1.bin
 MSIZE=$(stat -c %s "$MODEL" 2>/dev/null || echo 0)
-if [ "${MSIZE:-0}" -lt "$MODEL_MIN" ]; then
-  say "downloading ggml-tiny.bin (~75 MB)"
-  curl -fsSL --retry 3 --connect-timeout 20 -o "$MODEL.part" "$TINY_URL" || fail "whisper model download"
+if [ "${MSIZE:-0}" != "$SMALL_SIZE" ]; then
+  say "downloading ggml-small-q5_1.bin (~190 MB) - one time only"
+  rm -f "$MODEL.part"
+  curl -fL --retry 3 --connect-timeout 20 -o "$MODEL.part" "$SMALL_URL" || { rm -f "$MODEL.part"; fail "whisper small download"; }
+  GOT=$(stat -c %s "$MODEL.part" 2>/dev/null || echo 0)
+  if [ "$GOT" != "$SMALL_SIZE" ]; then
+    rm -f "$MODEL.part"
+    fail "whisper small size $GOT != $SMALL_SIZE"
+  fi
   mv -f "$MODEL.part" "$MODEL"
+else
+  say "whisper small already present ($MSIZE bytes)"
 fi
-MSIZE=$(stat -c %s "$MODEL" 2>/dev/null || echo 0)
-[ "${MSIZE:-0}" -ge "$MODEL_MIN" ] || fail "whisper model too small ($MSIZE)"
-say "whisper model: $MSIZE bytes (tiny)"
-rm -f "$V/whisper/ggml-small.bin" "$V/whisper/ggml-small.bin.part" 2>/dev/null
+say "whisper model: $(stat -c %s "$MODEL" 2>/dev/null) bytes (small-q5_1)"
+TINY=$V/whisper/ggml-tiny.bin
+if [ ! -f "$TINY" ]; then
+  say "downloading ggml-tiny.bin (~75 MB) as fallback"
+  if curl -fsSL --retry 2 --connect-timeout 20 -o "$TINY.part" "$TINY_URL"; then
+    mv -f "$TINY.part" "$TINY"
+  else
+    say "WARN tiny fallback download failed - small is the only model"
+  fi
+fi
 
 # ---------------------------------------------------------------- 3) sherpa-onnx (TTS)
 TTS_BIN=$(find "$V/sherpa" -maxdepth 4 -type f -name 'sherpa-onnx-offline-tts' 2>/dev/null | head -1)
@@ -246,7 +264,8 @@ cfg = {
     "tts_data_dir": tdir + "/espeak-ng-data",
     "capture_gain": int(gain),
     "llm_url": "http://127.0.0.1:9931/v1/chat/completions",
-    "llm_model": "qwen2.5-0.5b-instruct",
+    "llm_model": "qwen3-1.7b",
+    "whisper_fallbacks": [os.path.join(os.path.dirname(wmodel), "ggml-tiny.bin")],
     "threads": max(1, min(4, int(cores or 4))),
     "lang": "ar",
     "stt_prompt": "أسئلة قصيرة بالعامية المصرية: يا متعلم، الساعة كام؟ الجو عامل ايه؟ افتح ملف المحاضرة. عايز ألخص الدرس.",
@@ -257,6 +276,17 @@ cfg = {
     "min_utterance_seconds": 0.45,
     "speech_rms": int(speech),
     "reply_limit": 60,
+    "tools_enabled": True,
+    "stream_reply": True,
+    "tts_min_clause_chars": 14,
+    "face_enabled": True,
+    "timer_max_minutes": 240,
+    "allowed_apps": {
+        "firefox": "firefox", "chrome": "google-chrome", "chromium": "chromium",
+        "code": "code", "vscode": "code", "files": "nautilus",
+        "calculator": "gnome-calculator", "terminal": "gnome-terminal",
+        "vlc": "vlc", "settings": "gnome-control-center",
+    },
     "bridge_port": 8099,
     "page_token": token,
     "gemini_key": gkey,
@@ -313,6 +343,16 @@ say "llm in $(( (T1-T0)/1000000 )) ms: ${LLM:-<empty>}"
 
 say "test 4: speaker"
 aplay -q -D "$PLAY_DEV" "$V/beep.wav" >/dev/null 2>&1 && say "speaker beep played" || say "speaker FAILED"
+
+say "test 5: صفحة الوش"
+sleep 3
+FACE_CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8099/voice/face" 2>/dev/null || echo 000)
+STATE_CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:8099/voice/state" 2>/dev/null || echo 000)
+say "face http=$FACE_CODE | state http=$STATE_CODE"
+[ "$FACE_CODE" = "200" ] || say "WARN صفحة الوش مش بترد - الجسر لسه بيقوم؟"
+
+say "test 6: قياس كل مرحلة (BENCH)"
+( cd "$APP" && timeout 600 python3 "$APP/voice-assistant.py" --bench ) 2>&1 | tail -30
 
 # ---------------------------------------------------------------- 6) autostart
 cat > "$V/run-voice.sh" <<'RUN'

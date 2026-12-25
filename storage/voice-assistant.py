@@ -55,7 +55,19 @@ DEFAULTS = {
     "rec_device": "hw:0,0",
     "play_device": "plughw:0,0",
     "whisper_bin": os.path.join(VOICE, "whisper", "whisper-cli"),
-    "whisper_model": os.path.join(VOICE, "whisper", "ggml-tiny.bin"),
+    "whisper_model": os.path.join(VOICE, "whisper", "ggml-small-q5_1.bin"),
+    "whisper_fallbacks": [os.path.join(VOICE, "whisper", "ggml-base.bin"),
+                          os.path.join(VOICE, "whisper", "ggml-tiny.bin")],
+    "tools_enabled": True,
+    "stream_reply": True,
+    "tts_min_clause_chars": 14,
+    "timer_max_minutes": 240,
+    "allowed_apps": {
+        "firefox": "firefox", "chrome": "google-chrome", "chromium": "chromium",
+        "code": "code", "vscode": "code", "files": "nautilus",
+        "calculator": "gnome-calculator", "terminal": "gnome-terminal",
+        "vlc": "vlc", "settings": "gnome-control-center",
+    },
     "tts_bin": os.path.join(VOICE, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "bin",
                             "sherpa-onnx-offline-tts"),
     "tts_lib": os.path.join(VOICE, "sherpa", "sherpa-onnx-v1.13.8-linux-x64-shared", "lib"),
@@ -130,6 +142,476 @@ def clean_for_speech(text):
     text = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
+
+
+# ---------------------------------------------------------------- حالة مشتركة (لصفحة الوش)
+STATE = {
+    "state": "idle",        # idle | listening | thinking | speaking
+    "stage": "",            # stt | llm | tts
+    "level": 0.0,           # 0..1 مستوى الصوت الحالي
+    "question": "",
+    "reply": "",
+    "metrics": {},
+    "turns": [],
+    "since": time.time(),
+}
+STATE_LOCK = threading.Lock()
+
+
+def set_state(state=None, **kw):
+    with STATE_LOCK:
+        if state is not None:
+            STATE["state"] = state
+            STATE["since"] = time.time()
+        STATE.update(kw)
+
+
+def note_metric(**kw):
+    with STATE_LOCK:
+        STATE["metrics"].update(kw)
+
+
+# ---------------------------------------------------------------- تقطيع الكلام
+def split_ready(buf, min_chars):
+    """أجزاء جاهزة من بافر الستريم: تنتهي بعلامة وقف وطولها كفاية.
+
+    النقطة بين رقمين (3.8) مش نهاية جملة.
+    """
+    ready = []
+    while True:
+        cut = -1
+        size = len(buf)
+        for index, char in enumerate(buf):
+            if char in "!?؟":
+                cut = index + 1
+            elif char in ".،,":
+                nxt = buf[index + 1] if index + 1 < size else ""
+                prev = buf[index - 1] if index > 0 else ""
+                if nxt and nxt.isspace():
+                    cut = index + 1
+                elif not nxt and not prev.isdigit():
+                    cut = index + 1
+            if cut != -1 and cut >= min_chars:
+                break
+        if cut == -1:
+            break
+        ready.append(buf[:cut].strip())
+        buf = buf[cut:].lstrip()
+    return ready, buf
+
+
+# ---------------------------------------------------------------- أدوات الجهاز
+TOOL_SPECS = [
+    ("system_status", "{}", "حالة الجهاز: الرام والديسك والحرارة والبطارية"),
+    ("open_app", '{"name":"firefox"}', "يفتح تطبيق من القائمة المسموحة"),
+    ("timer", '{"minutes":10,"label":"تنبيه"}', "مؤقت بالدقايق"),
+    ("volume", '{"level":60}', "يظبط صوت السبيكر من ٠ لـ١٠٠"),
+    ("stop", "{}", "يوقف المؤقت"),
+    ("time", "{}", "الساعة والتاريخ"),
+]
+
+TOOL_PROMPT = (
+    "\n\nلو الطلب محتاج فعل على الجهاز، اطلع سطر واحد بس فيه JSON بالشكل ده "
+    "وممنوع أي كلام تاني معاه:\n"
+    '{"tool":"الاسم","args":{...}}\n'
+    "الأدوات:\n"
+    + "\n".join("- %s %s : %s" % item for item in TOOL_SPECS)
+    + "\nأمثلة:\n"
+    'مستخدم: عندك كام رام؟ -> {"tool":"system_status","args":{}}\n'
+    'مستخدم: افتح المتصفح -> {"tool":"open_app","args":{"name":"firefox"}}\n'
+    'مستخدم: نبهني بعد عشر دقايق -> {"tool":"timer","args":{"minutes":10,"label":"تنبيه"}}\n'
+    "لو مش محتاج أداة، رد كلام عادي من غير JSON خالص."
+)
+
+TIMER = {"cancel": None, "label": "", "ends": 0.0}
+TIMER_LOCK = threading.Lock()
+
+
+def _mem_gb():
+    total = avail = 0.0
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as handle:
+            for line in handle:
+                key, _, value = line.partition(":")
+                if key == "MemTotal":
+                    total = int(value.split()[0]) / 1024.0 / 1024.0
+                elif key == "MemAvailable":
+                    avail = int(value.split()[0]) / 1024.0 / 1024.0
+    except (OSError, ValueError, IndexError):
+        pass
+    return total, avail
+
+
+def _disk_gb():
+    try:
+        stat = os.statvfs("/")
+        return stat.f_bavail * stat.f_frsize / 1e9, stat.f_blocks * stat.f_frsize / 1e9
+    except OSError:
+        return 0.0, 0.0
+
+
+def _battery():
+    try:
+        for name in sorted(os.listdir("/sys/class/power_supply")):
+            if not name.startswith("BAT"):
+                continue
+            with open("/sys/class/power_supply/%s/capacity" % name, "r",
+                      encoding="utf-8") as handle:
+                return "%s%%" % handle.read().strip()
+    except OSError:
+        pass
+    return None
+
+
+def _temp():
+    try:
+        for name in sorted(os.listdir("/sys/class/thermal")):
+            if not name.startswith("thermal_zone"):
+                continue
+            try:
+                with open("/sys/class/thermal/%s/temp" % name, "r", encoding="utf-8") as handle:
+                    value = int(handle.read().strip())
+            except (OSError, ValueError):
+                continue
+            if value > 1000:
+                return "%d درجة" % (value // 1000)
+    except OSError:
+        pass
+    return None
+
+
+def tool_system_status(cfg, args):
+    total, avail = _mem_gb()
+    free, size = _disk_gb()
+    parts = ["الرام %.1f جيجا فاضية من %.0f" % (avail, total),
+             "الديسك %.0f جيجا فاضية من %.0f" % (free, size)]
+    temp = _temp()
+    if temp:
+        parts.append("الحرارة %s" % temp)
+    battery = _battery()
+    if battery:
+        parts.append("البطارية %s" % battery)
+    return "، ".join(parts) + "."
+
+
+def tool_open_app(cfg, args):
+    apps = cfg.get("allowed_apps") or {}
+    wanted = str(args.get("name") or "").strip().lower()
+    command = apps.get(wanted)
+    if not command:
+        for key in sorted(apps):
+            if key in wanted or wanted in key:
+                command, wanted = apps[key], key
+                break
+    if not command:
+        return "مش لاقي التطبيق ده. اللي عندي: %s." % "، ".join(sorted(apps))
+    try:
+        subprocess.Popen([command], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError as error:
+        log("فتح %s فشل: %s" % (command, error))
+        return "مش قادر أفتح %s." % wanted
+    return "فتحت %s." % wanted
+
+
+def tool_timer(cfg, args):
+    try:
+        minutes = float(args.get("minutes") or 0)
+    except (TypeError, ValueError):
+        minutes = 0
+    limit = float(cfg.get("timer_max_minutes") or 240)
+    if minutes <= 0 or minutes > limit:
+        return "قولي الوقت بالدقايق، من دقيقة لـ%d ساعة." % int(limit // 60)
+    label = str(args.get("label") or "المؤقت").strip()[:60]
+    tool_stop(cfg, {})
+    event = threading.Event()
+    with TIMER_LOCK:
+        TIMER.update(cancel=event, label=label, ends=time.time() + minutes * 60)
+
+    def fire():
+        if event.wait(minutes * 60):
+            return
+        beep(cfg, freq=990, ms=260)
+        speak("خلص الوقت. %s" % label, cfg)
+
+    threading.Thread(target=fire, daemon=True).start()
+    shown = int(minutes) if minutes >= 1 else round(minutes, 1)
+    return "تمام، %s بعد %s دقيقة." % (label, shown)
+
+
+def tool_volume(cfg, args):
+    try:
+        level = int(args.get("level"))
+    except (TypeError, ValueError):
+        return "قولي الصوت كام من مية."
+    level = max(0, min(100, level))
+    try:
+        subprocess.call(["amixer", "-q", "sset", "Master", "%d%%" % level],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return "مفيش أداة صوت متاحة."
+    return "الصوت بقى %d." % level
+
+
+def tool_stop(cfg, args):
+    with TIMER_LOCK:
+        event = TIMER.get("cancel")
+        label = TIMER.get("label")
+        TIMER.update(cancel=None, label="", ends=0.0)
+    if event:
+        event.set()
+        return "قفلت مؤقت %s." % label
+    return "مفيش حاجة شغالة."
+
+
+def tool_time(cfg, args):
+    now = time.localtime()
+    hour = now.tm_hour % 12 or 12
+    if now.tm_hour < 12:
+        part = "الصبح"
+    elif now.tm_hour < 17:
+        part = "بعد الضهر"
+    else:
+        part = "بالليل"
+    days = ["الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت", "الحد"]
+    return "الساعة %d و%d دقيقة %s، يوم %s." % (hour, now.tm_min, part, days[now.tm_wday])
+
+
+TOOL_FUNCS = {
+    "system_status": tool_system_status,
+    "open_app": tool_open_app,
+    "timer": tool_timer,
+    "volume": tool_volume,
+    "stop": tool_stop,
+    "time": tool_time,
+}
+
+
+def speech_clauses(text, min_chars=None):
+    """كل أجزاء الكلام في نص كامل — بما فيها آخر جزء مش منتهي بعلامة."""
+    ready, rest = split_ready(text or "", int(min_chars or 8))
+    if rest.strip():
+        ready.append(rest.strip())
+    return ready or [text or ""]
+
+
+def parse_tool(text):
+    """يطلع {tool, args} من رد الموديل، أو None."""
+    if not text:
+        return None
+    match = re.search(r'\{[^{}]*"tool"[^{}]*\}', text, re.S)
+    if not match:
+        return None
+    try:
+        obj = json.loads(match.group(0))
+    except ValueError:
+        return None
+    if isinstance(obj, dict) and obj.get("tool"):
+        return obj
+    return None
+
+
+def run_tool(cfg, name, args):
+    func = TOOL_FUNCS.get(str(name or "").strip())
+    if not func:
+        return "الأمر ده مش موجود عندي."
+    try:
+        return func(cfg, args or {})
+    except Exception as error:  # noqa: BLE001 - أداة ما تقعش البايبلاين
+        log("أداة %s فشلت: %r" % (name, error))
+        return "حصلت مشكلة وأنا بنفذ الأمر."
+
+
+# ---------------------------------------------------------------- الصوت مع مستوى
+def play_wav_with_level(path, cfg):
+    """يشغّل wav وبيحرّك الفم على مستوى الصوت الحقيقي."""
+    levels = []
+    try:
+        with wave.open(path, "rb") as handle:
+            rate = handle.getframerate() or RATE
+            width = handle.getsampwidth() or 2
+            frames = handle.readframes(handle.getnframes())
+        if width == 2:
+            step = max(2, int(rate * 0.03) * width)
+            for start in range(0, len(frames), step):
+                chunk = frames[start:start + step]
+                samples = array.array("h")
+                samples.frombytes(chunk[:len(chunk) // 2 * 2])
+                if not samples:
+                    break
+                total = 0
+                for value in samples:
+                    total += value * value
+                levels.append(min(1.0, math.sqrt(total / len(samples)) / 9000.0))
+    except (OSError, wave.Error, ValueError):
+        levels = []
+    try:
+        proc = subprocess.Popen(["aplay", "-q", "-D", cfg["play_device"], path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as error:
+        log("aplay فشل: %s" % error)
+        return False
+    index = 0
+    while proc.poll() is None:
+        if levels and index < len(levels):
+            set_state(level=levels[index])
+            index += 1
+        elif levels:
+            set_state(level=0.0)
+        time.sleep(0.03)
+    set_state(level=0.0)
+    return proc.returncode == 0
+
+
+# ---------------------------------------------------------------- الرد بالستريم
+def system_prompt(cfg):
+    prompt = SYSTEM_PROMPT
+    if cfg.get("tools_enabled", True):
+        prompt = prompt + TOOL_PROMPT
+    # Qwen3 بيفكر قبل ما يرد افتراضيًا، والتفكير بيضيع ثواني ومساحة ctx
+    return prompt + "\n/no_think"
+
+
+def ask_llm_stream(question, cfg, history=None):
+    """أجزاء الرد من الموديل (SSE). بيرفع لو الاتصال فشل."""
+    messages = [{"role": "system", "content": system_prompt(cfg)}]
+    for item in (history or [])[-4:]:
+        messages.append(item)
+    messages.append({"role": "user", "content": question})
+    payload = json.dumps({
+        "model": cfg["llm_model"],
+        "messages": messages,
+        "temperature": 0.6,
+        "max_tokens": 120,
+        "stream": True,
+        "cache_prompt": True,
+    }).encode("utf-8")
+    request = urllib.request.Request(cfg["llm_url"], data=payload,
+                                     headers={"Content-Type": "application/json"})
+    response = urllib.request.urlopen(request, timeout=120)
+    try:
+        for raw in response:
+            line = raw.decode("utf-8", "ignore").strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            try:
+                obj = json.loads(data)
+            except ValueError:
+                continue
+            for choice in obj.get("choices") or []:
+                piece = (choice.get("delta") or {}).get("content") or ""
+                if piece:
+                    yield piece
+    finally:
+        response.close()
+
+
+def respond(question, cfg, history=None, speak_it=True):
+    """يرد على السؤال: ستريم + نطق أول جملة بدري. بيرجّع (نص، مقاييس)."""
+    started = time.time()
+    set_state("thinking", stage="llm", question=question, reply="")
+    metrics = {"stt_ms": STATE["metrics"].get("stt_ms", 0)}
+    queue_clauses = []
+    first_audio = [0.0]
+    first_token = [0.0]
+    spoken = [0.0]
+    queue = None
+    worker = None
+
+    if speak_it:
+        import queue as _queue  # noqa: F401 - عشان ما نلمسش اسم queue بره
+        queue = _queue.Queue()
+
+        def speaker():
+            while True:
+                clause = queue.get()
+                if clause is None:
+                    break
+                path = tts_to_file(clause, cfg)
+                if not path:
+                    continue
+                if not first_audio[0]:
+                    first_audio[0] = (time.time() - started) * 1000.0
+                    set_state("speaking", stage="tts")
+                begin = time.time()
+                play_wav_with_level(path, cfg)
+                spoken[0] += time.time() - begin
+
+        worker = threading.Thread(target=speaker, daemon=True)
+        worker.start()
+
+    buffer = ""
+    said = []
+    stream_failed = False
+    if cfg.get("stream_reply", True):
+        try:
+            for piece in ask_llm_stream(question, cfg, history):
+                if not first_token[0]:
+                    first_token[0] = (time.time() - started) * 1000.0
+                    set_state(stage="tts")
+                buffer += piece
+                head = buffer.lstrip()
+                if '"tool"' in buffer or head.startswith("{"):
+                    continue
+                ready, buffer = split_ready(buffer, int(cfg.get("tts_min_clause_chars") or 14))
+                for clause in ready:
+                    said.append(clause)
+                    if queue is not None:
+                        queue.put(clause)
+        except Exception as error:  # noqa: BLE001
+            stream_failed = True
+            log("الستريم فشل (%r) — هرجع للطلب العادي" % (error,))
+    if stream_failed or not cfg.get("stream_reply", True):
+        reply = ask_llm(question, cfg, history)
+        buffer = reply or ""
+        said = []
+
+    tool = parse_tool(buffer)
+    if tool:
+        log("أداة: %s %s" % (tool.get("tool"), tool.get("args")))
+        answer = run_tool(cfg, tool.get("tool"), tool.get("args"))
+        said = []
+        if queue is not None:
+            for clause in speech_clauses(answer, 1):
+                queue.put(clause)
+        reply_text = answer
+    else:
+        reply_text = clean_for_speech(" ".join(said + [buffer]))
+        if queue is not None and not said:
+            for clause in speech_clauses(reply_text, 1):
+                queue.put(clause)
+
+    if queue is not None:
+        queue.put(None)
+        worker.join()
+
+    if not speak_it:
+        # في القياس بنحوّل أول جملة لصوت من غير ما نشغّلها، عشان رقم «أول صوت» يبقى حقيقي
+        head = (speech_clauses(reply_text, 1) or [reply_text])[0]
+        if head:
+            tts_to_file(head, cfg)
+            first_audio[0] = (time.time() - started) * 1000.0
+
+    metrics.update({
+        "llm_ttft_ms": int(first_token[0] or (time.time() - started) * 1000.0),
+        "tts_first_ms": int(first_audio[0]),
+        "speech_s": round(spoken[0], 2),
+        "total_ms": int((time.time() - started) * 1000.0),
+        "tool": (tool or {}).get("tool") if tool else None,
+    })
+    if speak_it:
+        set_state("idle", stage="", reply=reply_text)
+    with STATE_LOCK:
+        STATE["metrics"].update(metrics)
+        STATE["turns"] = (STATE["turns"] + [{"q": question, "a": reply_text,
+                                             "m": metrics}])[-5:]
+    if history is not None:
+        history.append({"role": "user", "content": question})
+        history.append({"role": "assistant", "content": reply_text})
+    return reply_text, metrics
 
 
 def drop_capture_gain(cfg):
@@ -372,12 +854,21 @@ def record_utterance(rec, cfg, max_seconds=None):
 
 
 # ---------------------------------------------------------------- الكلام
+def pick_whisper_model(cfg):
+    """أول موديل موجود من القايمة — عشان ما نقعش لو ملف ناقص."""
+    for candidate in [cfg.get("whisper_model")] + list(cfg.get("whisper_fallbacks") or []):
+        if candidate and os.path.exists(candidate):
+            return candidate
+    return cfg.get("whisper_model")
+
+
 def transcribe(path, cfg):
     if cfg.get("online", True) and cfg.get("gemini_key"):
         online = transcribe_online(path, cfg)
         if online:
             return online
-    cmd = [cfg["whisper_bin"], "-m", cfg["whisper_model"], "-f", path,
+    model = pick_whisper_model(cfg)
+    cmd = [cfg["whisper_bin"], "-m", model, "-f", path,
            "-l", cfg["lang"], "-t", str(cfg["threads"]), "-nt", "-np", "-bs", "1"]
     if cfg.get("stt_prompt"):
         cmd += ["--prompt", cfg["stt_prompt"]]
@@ -397,7 +888,9 @@ def transcribe(path, cfg):
             continue
         lines.append(line)
     text = " ".join(lines).strip()
-    log("النص (%.1f ث): %s" % (time.time() - started, text or "<فاضي>"))
+    took = time.time() - started
+    log("النص (%.1f ث): %s" % (took, text or "<فاضي>"))
+    note_metric(stt_ms=int(took * 1000), stt_model=os.path.basename(model))
     return text
 
 
@@ -489,6 +982,11 @@ def speak(text, cfg):
     path = tts_to_file(text, cfg)
     if not path:
         return False
+    if cfg.get("face_enabled", True):
+        set_state("speaking", stage="tts")
+        ok = play_wav_with_level(path, cfg)
+        set_state("idle", stage="")
+        return ok
     return play_wav(path, cfg)
 
 
@@ -812,6 +1310,113 @@ def pcm_to_wav(pcm_path, wav_path, rate=16000, channels=1, width=2):
     return len(data)
 
 
+FACE_HTML = r"""<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مساعد — الوش</title>
+<style>
+  :root { color-scheme: dark; --cyan:#38bdf8; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; background:#070d17; color:#e2e8f0;
+    font-family:system-ui,"Segoe UI",Tahoma,sans-serif; overflow:hidden; }
+  #wrap { height:100%; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:2.5vh; padding:2vh 3vw; }
+  #pipe { display:flex; gap:14px; direction:ltr; }
+  .chip { display:flex; flex-direction:column; align-items:center; gap:2px;
+    border:2px solid #1f3b57; border-radius:14px; padding:6px 18px; min-width:96px;
+    background:#0b1726; color:#5b7791; font-size:13px; transition:.25s; }
+  .chip b { font-size:15px; letter-spacing:.5px; }
+  .chip small { font-size:11px; opacity:.85; }
+  .chip.on { border-color:var(--cyan); color:#e0f2fe; background:#0e2233;
+    box-shadow:0 0 20px rgba(56,189,248,.35); }
+  #face { position:relative; width:min(68vw,50vh); aspect-ratio:1.42/1; }
+  .eye { position:absolute; top:17%; width:25%; height:31%; background:var(--cyan);
+    border-radius:40% 40% 42% 42%; transition:transform .22s ease, height .22s ease,
+    border-radius .22s ease, opacity .3s ease; }
+  #eyeL { left:12%; } #eyeR { right:12%; }
+  #mouth { position:absolute; left:50%; bottom:15%; transform:translateX(-50%);
+    width:20%; height:9%; background:var(--cyan);
+    border-radius:10px 10px 999px 999px;
+    transition:height .07s linear, width .12s linear, border-radius .18s ease; }
+  #face.idle .eye { animation:blink 6.5s infinite; }
+  @keyframes blink { 0%,93%,100% { transform:scaleY(1); } 96% { transform:scaleY(.1); } }
+  #face.listen .eye { transform:scaleY(1.09); }
+  #face.listen #mouth { width:15%; height:6%; border-radius:999px; }
+  #face.think .eye { transform:scaleY(.82) translateY(-3%); }
+  #face.think #mouth { width:12%; height:4.5%; border-radius:999px; }
+  #face.talk #mouth { border-radius:999px; }
+  #face.off .eye { height:5%; border-radius:999px; opacity:.4; animation:none; }
+  #cap { text-align:center; max-width:84vw; min-height:3.6em; }
+  #q { font-size:clamp(12px,1.6vw,16px); color:#5b7791; }
+  #a { font-size:clamp(16px,2.4vw,25px); color:#e2e8f0; line-height:1.55; margin-top:.35em; }
+  #foot { position:fixed; bottom:8px; left:0; right:0; text-align:center;
+    font-size:11px; color:#2c4055; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="pipe">
+    <div class="chip" id="c-stt"><b>STT</b><small>بيسمع</small></div>
+    <div class="chip" id="c-llm"><b>LLM</b><small>بيفكر</small></div>
+    <div class="chip" id="c-tts"><b>TTS</b><small>بيتكلم</small></div>
+  </div>
+  <div id="face" class="idle">
+    <div class="eye" id="eyeL"></div>
+    <div class="eye" id="eyeR"></div>
+    <div id="mouth"></div>
+  </div>
+  <div id="cap"><div id="q"></div><div id="a"></div></div>
+</div>
+<div id="foot">مساعد محلي — الصوت مايطلعش من الجهاز · قول «يا متعلم»</div>
+<script>
+const face = document.getElementById("face");
+const mouth = document.getElementById("mouth");
+const qEl = document.getElementById("q"), aEl = document.getElementById("a");
+const chips = { stt: document.getElementById("c-stt"), llm: document.getElementById("c-llm"),
+                tts: document.getElementById("c-tts") };
+let lastQ = "", lastA = "", seen = 0;
+
+function paint(s) {
+  const st = s.state || "idle";
+  face.className = st === "thinking" ? "think" : st === "listening" ? "listen" :
+                   st === "speaking" ? "talk" : "idle";
+  const lvl = Math.max(0, Math.min(1, s.level || 0));
+  if (st === "speaking") {
+    mouth.style.height = (6 + lvl * 17) + "%";
+    mouth.style.width = (24 + lvl * 3) + "%";
+  } else {
+    mouth.style.height = "";
+    mouth.style.width = "";
+  }
+  const stage = s.stage || "";
+  chips.stt.classList.toggle("on", stage === "stt" || st === "listening");
+  chips.llm.classList.toggle("on", stage === "llm" || st === "thinking");
+  chips.tts.classList.toggle("on", stage === "tts" || st === "speaking");
+  if (s.wake_words && s.wake_words.length && !seen) {
+    seen = 1;
+    document.getElementById("foot").textContent =
+      "قول «" + s.wake_words.join("» أو «") + "» — الصوت مايطلعش من الجهاز";
+  }
+  if (s.question && s.question !== lastQ) { lastQ = s.question; qEl.textContent = "«" + s.question + "»"; }
+  if (s.reply && s.reply !== lastA) { lastA = s.reply; aEl.textContent = s.reply; }
+}
+
+async function tick() {
+  try {
+    const res = await fetch("/voice/state", { cache: "no-store" });
+    paint(await res.json());
+  } catch (e) { /* الجسر مقفول لحظيًا */ }
+  setTimeout(tick, 120);
+}
+tick();
+</script>
+</body>
+</html>
+"""
+
+
 class BridgeHandler(http.server.BaseHTTPRequestHandler):
     """جسر صغير لبورد ESP32: ياخد صوت ويرجّع صوت."""
 
@@ -906,6 +1511,24 @@ class BridgeHandler(http.server.BaseHTTPRequestHandler):
                 return
             self._send_wav(path)
             return
+        if parsed.path == "/voice/state":
+            with STATE_LOCK:
+                payload = dict(STATE)
+            payload["level"] = round(float(payload.get("level") or 0.0), 3)
+            payload["wake_words"] = self.cfg.get("wake_words")
+            payload["stt_model"] = os.path.basename(pick_whisper_model(self.cfg) or "")
+            payload["llm_model"] = self.cfg.get("llm_model")
+            self._json(200, payload)
+            return
+        if parsed.path in ("/voice/face", "/face"):
+            body = FACE_HTML.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         self._json(404, {"ok": False, "error": "unknown path"})
 
     def do_POST(self):  # noqa: N802
@@ -998,11 +1621,13 @@ def start_bridge(cfg, history):
 
 # ---------------------------------------------------------------- الحلقة
 def listen_and_answer(cfg, history, allow_without_wake):
+    set_state("listening", stage="mic")
     rec = Recorder(cfg)
     path = record_utterance(rec, cfg)
     if not path:
         return None, False
     asked_at = time.time()
+    set_state("thinking", stage="stt")
     text = transcribe(path, cfg)
     if not text:
         return None, False
@@ -1019,13 +1644,10 @@ def listen_and_answer(cfg, history, allow_without_wake):
         if not question:
             speak("أيوه، قول.", cfg)
             return None, True
-    reply = ask_gemini(question, cfg, history) or ask_llm(question, cfg, history)
+    reply, _metrics = respond(question, cfg, history)
     if not reply:
         speak("معلش، مخي مش راد دلوقتي.", cfg)
         return None, False
-    speak(reply, cfg)
-    history.append({"role": "user", "content": question})
-    history.append({"role": "assistant", "content": reply})
     return reply, True
 
 
@@ -1046,9 +1668,112 @@ def single_instance():
     return True
 
 
+def run_bench(cfg):
+    """قياس كل مرحلة على الجهاز ده. بيطبع سطر BENCH_JSON للنسخ."""
+    import shutil
+    result = {
+        "cpu_cores": os.cpu_count(),
+        "mem_total_gb": round(_mem_gb()[0], 2),
+        "mem_avail_gb": round(_mem_gb()[1], 2),
+        "display": os.environ.get("DISPLAY") or "",
+        "whisper_bin": os.path.exists(cfg.get("whisper_bin") or ""),
+        "whisper_models": [os.path.basename(m) for m in
+                           [cfg.get("whisper_model")] + list(cfg.get("whisper_fallbacks") or [])
+                           if m and os.path.exists(m)],
+        "tools": sorted(shutil.which(t) or "" for t in ("arecord", "aplay", "amixer", "xdg-open")),
+    }
+    sample_text = "النهاردة الجو حلو في القاهرة، والدرس بدأ الساعة تسعة."
+    log("=== bench: صوت ===")
+    tts_rows = []
+    begin = time.time()
+    path = tts_to_file(sample_text, cfg)
+    tts_total = time.time() - begin
+    if path:
+        try:
+            with wave.open(path, "rb") as handle:
+                seconds = handle.getnframes() / float(handle.getframerate() or 1)
+        except (OSError, wave.Error):
+            seconds = 0.0
+        tts_rows.append({"engine": cfg.get("tts_engine") or "piper",
+                         "synth_ms": int(tts_total * 1000),
+                         "audio_s": round(seconds, 2),
+                         "rtf": round(tts_total / seconds, 2) if seconds else None})
+    result["tts"] = tts_rows
+    log("=== bench: تحويل الكلام لنص ===")
+    stt_rows = []
+    if path:
+        for model in [cfg.get("whisper_model")] + list(cfg.get("whisper_fallbacks") or []):
+            if not model or not os.path.exists(model):
+                continue
+            trial = dict(cfg)
+            trial["whisper_model"] = model
+            trial["whisper_fallbacks"] = []
+            trial["online"] = False
+            started = time.time()
+            heard = transcribe(path, trial)
+            took = time.time() - started
+            stt_rows.append({"model": os.path.basename(model), "ms": int(took * 1000),
+                             "audio_s": round(seconds, 2),
+                             "rtf": round(took / seconds, 2) if seconds else None,
+                             "text": heard[:120]})
+    result["stt"] = stt_rows
+    log("=== bench: الموديل ===")
+    llm_rows = []
+    for question in ("عندك كام رام؟", "احكي لي جملة قصيرة عن القاهرة", "الساعة كام؟"):
+        started = time.time()
+        first = 0.0
+        pieces = []
+        try:
+            for piece in ask_llm_stream(question, cfg):
+                if not first:
+                    first = (time.time() - started) * 1000.0
+                pieces.append(piece)
+        except Exception as error:  # noqa: BLE001
+            llm_rows.append({"q": question, "error": repr(error)})
+            continue
+        total = (time.time() - started) * 1000.0
+        text = "".join(pieces)
+        llm_rows.append({"q": question, "ttft_ms": int(first), "total_ms": int(total),
+                         "chars": len(text), "chars_per_s": round(len(text) / (total / 1000.0), 1),
+                         "reply": clean_for_speech(text)[:120]})
+    result["llm"] = llm_rows
+    log("=== bench: دور كامل (من آخر الكلام لأول صوت) ===")
+    if path:
+        started = time.time()
+        set_state("thinking", stage="stt")
+        text = transcribe(path, cfg)
+        stt_ms = int((time.time() - started) * 1000.0)
+        started = time.time()
+        reply, metrics = respond(text, cfg, [], speak_it=False)
+        result["end_to_end"] = {
+            "heard": text,
+            "reply": reply[:120],
+            "stt_ms": stt_ms,
+            "llm_ttft_ms": metrics.get("llm_ttft_ms"),
+            "tts_first_ms": metrics.get("tts_first_ms"),
+            "first_audio_ms": stt_ms + int(metrics.get("tts_first_ms") or 0),
+            "total_ms": int((time.time() - started) * 1000.0) + stt_ms,
+        }
+    set_state("idle", stage="")
+    print("BENCH_JSON " + json.dumps(result, ensure_ascii=False), flush=True)
+    return result
+
+
 def main(argv):
     cfg = load_config()
     mode = argv[1] if len(argv) > 1 else ""
+    if mode == "--bench":
+        run_bench(cfg)
+        return 0
+    if mode == "--face":
+        port = int(cfg.get("bridge_port") or 8099)
+        url = "http://127.0.0.1:%d/voice/face" % port
+        try:
+            subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        except OSError:
+            log("افتح الرابط ده في المتصفح: %s" % url)
+        return 0
     if mode == "--say":
         speak(" ".join(argv[2:]) or "أنا شغال.", cfg)
         return 0
