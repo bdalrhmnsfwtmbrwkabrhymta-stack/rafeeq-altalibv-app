@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -79,6 +83,7 @@ fun StudyRoomScreen(
     val scope = rememberCoroutineScope()
     var room by remember { mutableStateOf<StudyRoom?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showReactions by remember { mutableStateOf(true) }
     var panel by remember { mutableStateOf("NONE") }   // NONE | TOOLS | PAGE
     var focusChoice by remember { mutableStateOf(25) }
     var myMicOn by remember { mutableStateOf(true) }
@@ -121,8 +126,35 @@ fun StudyRoomScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         RooftopSceneBackground()
 
-        // الشخصيات قاعدين على السطح
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        // الشخصيات: لو صورة الشخصية الكرتون موجودة، بنحطها كصورة على الكرسي ورا
+        // الطربيزة (Fit، وقاعدتها عند حرف الطربيزة). لو مش موجودة، الرسم بالكود fallback.
+        val characterImage = rememberRoomCharacterBitmap()
+        if (characterImage != null) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val members = current?.members.orEmpty().ifEmpty {
+                    listOf(StudyRoomMember(myUid, "", myCharacter.toJson(), true, false))
+                }
+                val n = members.size.coerceAtLeast(1)
+                val imgH = maxHeight * 0.33f
+                val imgW = imgH * 0.62f
+                val bottom = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
+                members.forEachIndexed { index, _ ->
+                    val cx = maxWidth * ((index + 1f) / (n + 1f))
+                    Box(
+                        modifier = Modifier
+                            .offset(x = cx - imgW / 2f, y = bottom - imgH)
+                            .size(imgW, imgH)
+                    ) {
+                        Image(
+                            bitmap = characterImage,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+        } else Canvas(modifier = Modifier.fillMaxSize()) {
             val members = current?.members.orEmpty().ifEmpty {
                 listOf(StudyRoomMember(myUid, "", myCharacter.toJson(), true, false))
             }
@@ -259,8 +291,9 @@ fun StudyRoomScreen(
                 }
             }
 
-            // شريط الرياكشن ظاهر دايمًا فوق الشريط السفلي (زي المرجع) — مش بيستنى دوسة.
-            run {
+            // شريط الرياكشن ظاهر افتراضيًا فوق الشريط السفلي (زي المرجع)؛
+            // X بيقفله للمستخدم اللي مش عايزه.
+            if (showReactions) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -270,6 +303,16 @@ fun StudyRoomScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .background(Color(0xFF2A3450), CircleShape)
+                            .clickable { showReactions = false }
+                            .testTag("btn_reactions_close"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("✕", fontSize = 14.sp, color = PanelText)
+                    }
                     ReactionEmojis.forEach { emoji ->
                         Box(
                             modifier = Modifier
