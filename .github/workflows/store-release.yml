@@ -81,7 +81,11 @@ jobs:
           {
             echo "### Store bundle build failed"
             echo '```'
-            grep -E "^e: |^w: .*deprecat|FAILURE:|What went wrong" /tmp/bundle.log | head -40
+            grep -E "^e: file" /tmp/bundle.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>22{exit}' /tmp/bundle.log
+            echo '--- tail'
+            tail -12 /tmp/bundle.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           grep -E "^e: " /tmp/bundle.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done
