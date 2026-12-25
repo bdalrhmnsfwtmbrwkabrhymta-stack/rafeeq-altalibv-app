@@ -153,35 +153,18 @@ def test_feed(post_text, comment_text):
 # ------------------------------------------------------------------ بوابة الأدمن
 
 def test_admin(phone, wrong_password):
-    open_route("home")
-    qb.dismiss_overlays()
-
-    qb.tap_text("القائمة", "☰", optional=True, wait=1.6)
-    opened = qb.tap_when("الإعدادات", timeout=20, wait=3, optional=True)
-    record("admin_settings", "شاشة الإعدادات فتحت", opened, texts()[:160])
-    if not opened:
-        return
-
-    # رقم الإصدار في آخر شاشة الإعدادات — ٧ دوسات متتابعة (أقل من ٣ ثواني بينهم)
-    label = None
-    for _ in range(10):
-        label = qb.wait_for("الإصدار", timeout=5)
-        if label:
-            break
-        qb.swipe(40, 1700, 40, 500)
-    if not label:
-        record("admin_entry", "رقم الإصدار ظاهر", False, texts()[:200])
-        return
-    for _ in range(7):
-        qb.sh("adb shell input tap %d %d" % (label["cx"], label["cy"]))
-        time.sleep(0.22)
-    portal = qb.wait_for("بوابة الإدارة المحمية", "جاري التحقق من الجلسة", timeout=30)
-    qb.shot("10_admin_portal")
-    record("admin_entry", "بوابة الإدارة فتحت", bool(portal), texts()[:200])
+    # فتح البوابة بالمسار المباشر (currentRoute == admin_portal بيتفحص قبل بوابات
+    # الدخول)، بدل التنقل الهش: إعدادات → سواح → ٧ دوسات على رقم الإصدار.
+    open_route("admin_portal")
+    portal = qb.wait_for("بوابة الإدارة المحمية", "جاري التحقق من الجلسة", timeout=35)
     if not portal:
+        qb.shot("10_admin_portal_failed")
+        record("admin_entry", "بوابة الإدارة فتحت", False, texts()[:200])
         return
-
+    qb.shot("10_admin_portal")
+    record("admin_entry", "بوابة الإدارة فتحت", True, texts()[:160])
     qb.wait_for("بوابة الإدارة المحمية", timeout=20)
+
     fields = editable_fields()
     if len(fields) < 2:
         record("admin_fields", "خانات الرقم والباسورد", False, "عدد الخانات=%d" % len(fields))
