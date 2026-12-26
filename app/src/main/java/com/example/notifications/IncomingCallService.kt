@@ -47,6 +47,8 @@ class IncomingCallService : Service() {
     private var loop: Job? = null
     private val prefs by lazy { UserPreferencesRepository(this) }
     private var ringingCallId: String? = null
+    /** عدد الردود الفاضية المتتالية — peek مش pop، فمش بنلغي من أول واحد. */
+    private var missingPolls = 0
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
 
@@ -111,15 +113,23 @@ class IncomingCallService : Service() {
             val incoming = pollResult.getOrNull()
             when {
                 incoming == null -> {
-                    // المكالمة اختفت من السيرفر (رفض/قطع/انتهاء): لازم نسكت الرنة ونشيل الإشعار
+                    // /call/incoming بيرجّع peek مش pop: الرد الفاضي ممكن يكون لحظة
+                    // اتاخدت فيها المكالمة من مسار تاني (شاشة المكالمة نفسها) وهي
+                    // لسه شغالة. عشان كده مش بنلغي الرنة من أول رد فاضي — بنستنى
+                    // ٣ ردود متتالية (حوالي ٢ ثانية) وبعدها نعتبرها خلصت.
                     if (ringingCallId != null) {
-                        ringingCallId = null
-                        cancelIncoming()
+                        missingPolls++
+                        if (missingPolls >= 3) {
+                            ringingCallId = null
+                            missingPolls = 0
+                            cancelIncoming()
+                        }
                     }
                 }
                 incoming.callId.isNotBlank() &&
                     incoming.callerUid != uid &&
                     incoming.status == "ringing" -> {
+                    missingPolls = 0
                     if (ringingCallId != incoming.callId) {
                         ringingCallId = incoming.callId
                         val callerName = incoming.callerName.takeIf { it.isNotBlank() }
@@ -128,6 +138,7 @@ class IncomingCallService : Service() {
                     }
                 }
                 ringingCallId != null && incoming.callId == ringingCallId -> {
+                    missingPolls = 0
                     ringingCallId = null
                     cancelIncoming()
                 }
