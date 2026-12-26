@@ -299,7 +299,16 @@ def main():
 
     # ===== ٨) قسم الإسلاميات → مواقيت الصلاة + بانر إذن المنبهات =====
     # الرئيسية بتفتح قسم «الإسلاميات» (شبكة كروت)، ومنه بندخل المواقيت والأذان.
-    if qb.tap_text("صلاة الفجر", "المواقيت", wait=3.0, optional=True):
+    # كارت «صلاة الفجر» ممكن يكون تحت الشاشة، فبنسكرول قبل ما نحكم إن مفيش مدخل.
+    opened_hub = qb.tap_text("صلاة الفجر", "المواقيت", wait=3.0, optional=True)
+    if not opened_hub:
+        for _ in range(3):
+            qb.sh("adb shell input swipe 540 1500 540 800 300")
+            time.sleep(1.0)
+            if qb.tap_text("صلاة الفجر", "المواقيت", wait=3.0, optional=True):
+                opened_hub = True
+                break
+    if opened_hub:
         settle(3.0)
         ensure_app()
         snap("12_islamic_hub", "قسم الإسلاميات")
