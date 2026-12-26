@@ -12,6 +12,7 @@ import com.example.domain.server.ServerBatchRequest
 import com.example.domain.server.ServerBatchSummary
 import com.example.domain.server.ServerStorageClient
 import com.example.domain.server.isBatchForbidden
+import com.example.domain.server.isServerUnreachable
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
