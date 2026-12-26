@@ -711,7 +711,7 @@ def join_by_code(code):
         note("مالقيتش زر «ادخل الدفعة»")
     time.sleep(2.5)
     # سبب الفشل الحقيقي من التطبيق نفسه (الشاشة بتقول «مش قادر أوصل للسيرفر» دايمًا)
-    rc, log, _ = sh("adb logcat -d | grep -a 'batchSearchFailed' | tail -3")
+    rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision' | tail -6")
     if log and log.strip():
         note("سجل البحث بالكود: %s" % log.strip()[:400])
     return screen_texts()

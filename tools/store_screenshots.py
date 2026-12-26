@@ -151,16 +151,26 @@ def dismiss_blocking_modals(max_tries=4):
         dismiss_sheet(name)
 
 
-def dismiss_alarm_permission_screen():
-    """شاشة «نظام إنذار ذكي وتثبيت الإشعارات» بتظهر بعد الدخول وبتغطي التطبيق.
-    لازم تتقفل قبل أي فحص للرئيسية، وإلا الدخول يتحسب فاشل وهو نجح."""
-    for _ in range(4):
+SETUP_ADVANCE = ("تحديد الموقع الآن", "منح", "تخطي", "لاحقًا", "متابعة",
+                 "التالي", "تم", "Allow", "السماح", "أثناء الاستخدام")
+
+
+def walk_setup(max_steps=10):
+    """بعد الدخول التطبيق بيعرض خطوات إعداد لمرة واحدة: «تحديد الموقع» وبعدها
+    «نظام إنذار ذكي وتثبيت الإشعارات». كانت بتخلي فحص الرئيسية يفشل والدخول
+    يتحسب فاشل وهو ناجح (رن 51955396107). بنمشي الخطوات دي ونكمّل."""
+    for _ in range(max_steps):
         nodes = dump_retry(tries=2)
-        if not qb.find(nodes, "نظام إنذار ذكي", "إذن جدولة التنبيهات", "تثبيت الإشعارات"):
+        on_home = qb.find(nodes, "الرئيسية", "مركز الألعاب", "أفكار متعلم", "دفعاتك")
+        on_setup = qb.find(nodes, "تحديد الموقع", "نظام إنذار ذكي", "إذن جدولة التنبيهات",
+                           "تثبيت الإشعارات", "Allow", "أثناء الاستخدام", "السماح")
+        if on_home and not on_setup:
             return True
-        if qb.tap_text("منح", "سماح", "تخطي", "لاحقًا", "تم", optional=True, wait=2):
+        if on_setup:
+            if not qb.tap_text(*SETUP_ADVANCE, optional=True, wait=2.5):
+                qb.back()
+                time.sleep(1.2)
             continue
-        qb.back()
         time.sleep(1.2)
     return False
 
@@ -200,7 +210,7 @@ def login_robust(email, pw):
         else:
             login_explicit(email, pw)
         time.sleep(2.0)
-        dismiss_alarm_permission_screen()
+        walk_setup()
         nodes = dump_retry(tries=4)
         if qb.find(nodes, "الرئيسية", "مركز الألعاب", "دفعاتك", "دفعات", "أفكار متعلم"):
             return True
