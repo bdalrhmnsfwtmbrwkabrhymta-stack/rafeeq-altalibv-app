@@ -104,10 +104,15 @@ class AzanAudioPlayer(private val context: Context) {
         smoothFadeIn: Boolean = true
     ) {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
+        // الأفضلية للصوت اللي المستخدم نزّله من الكتالوج المرخّص — نفس اللي
+        // شافه في الشاشة — وبعدين الملفات القديمة، وأخيرًا الملف المدمج.
+        val catalogFile = com.example.domain.prayer.AdhanPlaybackResolver.catalogFile(appContext, muezzinId)
+            ?: com.example.domain.prayer.AdhanPlaybackResolver.catalogFile(appContext, muezzinName)
         val downloadedFile1 = com.example.domain.prayer.AdhanAudioDownloaderManager.getDownloadedVoiceFile(appContext, muezzinId)
         val downloadedFile2 = com.example.domain.prayer.AdhanAudioDownloaderManager.getDownloadedVoiceFile(appContext, muezzinName)
 
         val fileToPlay = when {
+            catalogFile != null -> catalogFile
             downloadedFile1.exists() && downloadedFile1.length() > 1024 -> downloadedFile1
             downloadedFile2.exists() && downloadedFile2.length() > 1024 -> downloadedFile2
             else -> null
