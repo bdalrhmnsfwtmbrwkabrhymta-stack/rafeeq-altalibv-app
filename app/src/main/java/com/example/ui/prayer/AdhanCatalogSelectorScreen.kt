@@ -1,0 +1,325 @@
+package com.example.ui.prayer
+
+import android.media.MediaPlayer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.domain.prayer.AdhanCatalogDownloadManager
+import com.example.domain.prayer.AdhanCatalogItem
+import com.example.domain.prayer.AdhanCatalogRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * شاشة اختيار صوت الأذان — بتقرا الكتالوج المرخّص من الشبكة.
+ *
+ * بتعرض لكل صوت: الاسم، المكان، المدة، الجودة الحقيقية (من معدل البت)،
+ * الرخصة والمصدر، وحالة الأوفلاين مع تقدّم التنزيل وإلغائه.
+ */
+@Composable
+fun AdhanCatalogSelectorScreen(
+    selectedVoiceId: String,
+    onSelectVoice: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
+    embedded: Boolean = false
+) {
+    val context = LocalContext.current
+    val downloadManager = remember { AdhanCatalogDownloadManager(context) }
+    val progress by downloadManager.progress.collectAsState()
+
+    var items by remember { mutableStateOf<List<AdhanCatalogItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableStateOf(0) }
+    var previewId by remember { mutableStateOf<String?>(null) }
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+
+    LaunchedEffect(refreshKey) {
+        loading = true
+        val loaded = withContext(Dispatchers.IO) { AdhanCatalogRepository.load(context, refreshKey > 0) }
+        items = loaded
+        failed = loaded.isEmpty()
+        loading = false
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            player?.release()
+            player = null
+        }
+    }
+
+    fun stopPreview() {
+        player?.runCatching { stop(); release() }
+        player = null
+        previewId = null
+    }
+
+    fun togglePreview(item: AdhanCatalogItem) {
+        if (previewId == item.id) {
+            stopPreview()
+            return
+        }
+        stopPreview()
+        val localFile = downloadManager.fileFor(item.id)
+        val source = if (localFile.exists()) localFile.absolutePath else item.primaryUrl
+        runCatching {
+            val mp = MediaPlayer()
+            mp.setDataSource(source)
+            mp.setOnPreparedListener { it.start() }
+            mp.setOnCompletionListener { stopPreview() }
+            mp.setOnErrorListener { _, _, _ -> stopPreview(); true }
+            mp.prepareAsync()
+            player = mp
+            previewId = item.id
+        }.onFailure { stopPreview() }
+    }
+
+    Surface(
+        modifier = Modifier
+            .then(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+            .background(Color(0xFFF8FAFC)),
+        color = Color(0xFFF8FAFC)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    IconButton(onClick = { stopPreview(); onBack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("أصوات الأذان", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "كل صوت مرخّص للاستخدام، والمصدر والرخصة مكتوبين تحت كل واحد",
+                        fontSize = 12.sp,
+                        color = Color(0xFF64748B)
+                    )
+                }
+                if (!loading) {
+                    Text("${items.size} صوت", fontSize = 12.sp, color = Color(0xFF64748B))
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            when {
+                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+
+                failed -> Column(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("مش قادر أجيب قائمة الأصوات دلوقتي", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Text("اتأكد من الاتصال وجرّب تاني", fontSize = 12.sp, color = Color(0xFF64748B))
+                    Spacer(Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF0D47A1),
+                        onClick = { refreshKey++ }
+                    ) {
+                        Text(
+                            "إعادة المحاولة",
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                        )
+                    }
+                }
+
+                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(items, key = { it.id }) { item ->
+                        val downloaded = downloadManager.isDownloaded(item.id)
+                        val pct = progress[item.id]
+                        val selected = item.id == selectedVoiceId
+
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) Color(0xFFE8F0FE) else Color.White,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(item.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                        Text(
+                                            "${item.place} · ${item.durationLabel} · ${item.qualityLabel}",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFF64748B)
+                                        )
+                                    }
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Filled.CheckCircle,
+                                            contentDescription = "مختار",
+                                            tint = Color(0xFF0D47A1)
+                                        )
+                                    }
+                                }
+
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "الرخصة: ${item.license} · المصدر: ${item.source} — ${item.author}",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                                Text(
+                                    "الحجم: ${item.sizeLabel} · ${item.channels} قناة · ${item.sampleRateHz / 1000} كيلوهرتز",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF94A3B8)
+                                )
+
+                                Spacer(Modifier.height(8.dp))
+
+                                if (pct != null) {
+                                    LinearProgressIndicator(
+                                        progress = { pct / 100f },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("بينزّل… $pct٪", fontSize = 11.sp, color = Color(0xFF64748B))
+                                        Text(
+                                            "إلغاء",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFFB91C1C),
+                                            modifier = Modifier.padding(6.dp)
+                                        )
+                                        IconButton(onClick = { downloadManager.cancel(item.id) }) {
+                                            Icon(
+                                                Icons.Filled.Stop,
+                                                contentDescription = "إلغاء التنزيل",
+                                                tint = Color(0xFFB91C1C)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (downloaded) {
+                                            Text(
+                                                "محفوظ على الجهاز · يشتغل بدون نت",
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF15803D),
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            IconButton(onClick = { downloadManager.delete(item.id) }) {
+                                                Icon(
+                                                    Icons.Filled.Delete,
+                                                    contentDescription = "حذف",
+                                                    tint = Color(0xFF64748B)
+                                                )
+                                            }
+                                        } else {
+                                            Text(
+                                                "مش محفوظ · ${item.sizeLabel}",
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF64748B),
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            IconButton(onClick = { downloadManager.download(item) }) {
+                                                Icon(
+                                                    Icons.Filled.Download,
+                                                    contentDescription = "تنزيل",
+                                                    tint = Color(0xFF0D47A1)
+                                                )
+                                            }
+                                        }
+
+                                        IconButton(onClick = { togglePreview(item) }) {
+                                            Icon(
+                                                if (previewId == item.id) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                                                contentDescription = "تجربة",
+                                                tint = Color(0xFF0D47A1)
+                                            )
+                                        }
+
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (selected) Color(0xFF0D47A1) else Color(0xFFE2E8F0),
+                                            onClick = { if (!selected) { stopPreview(); onSelectVoice(item.id) } }
+                                        ) {
+                                            Text(
+                                                if (selected) "مختار" else "اختيار",
+                                                fontSize = 12.sp,
+                                                color = if (selected) Color.White else Color(0xFF0F172A),
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        Text(
+                            "كل التسجيلات مرخّصة (CC0 / CC BY / CC BY-SA / Public Domain). " +
+                                "الأسماء والروابط الكاملة في كتالوج المكتبة، وممكن تفتح الرخصة من مصدرها.",
+                            fontSize = 11.sp,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.padding(vertical = 14.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
