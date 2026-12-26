@@ -339,18 +339,47 @@ class DofaatiBatchesCloudRepository(
             }
 
             // ٣) فهرس البحث ومستند الكود للبحث والانضمام بالكود.
-            runCatching {
-                fs.collection("batch_index").document(batchId).set(
-                    mapOf(
-                        "cohortId" to batchId,
-                        "title" to cleanTitle,
-                        "educationalStage" to cleanStage,
-                        "gradeYear" to cleanGrade,
-                        "creatorUid" to uid,
-                        "creatorName" to cleanName,
-                        "studentsCount" to 1
-                    )
-                ).await()
+            //
+            // **مهم:** الكتابة دي كانت جوه runCatching من غير أي معالجة. لو القواعد
+            // رفضتها، الدفعة كانت بتتعمل في cohorts وتفضل **مختفية** من «دفعاتي»
+            // للأبد — المستخدم يشوف «دفعاتك ٠» بعد ما عمل دفعة بنجاح. ده اللي كان
+            // بيخلّي بنود الدفعات كلها تفشل في الاختبار.
+            // دلوقتي: retry، ولو فشلت فعلًا بنلغي الدفعة ونرمي خطأ واضح بدل دفعة شبح.
+            var indexCreated = false
+            var lastIndexErr: Exception? = null
+            for (attempt in 1..3) {
+                val res = runCatching {
+                    fs.collection("batch_index").document(batchId).set(
+                        mapOf(
+                            "cohortId" to batchId,
+                            "title" to cleanTitle,
+                            "educationalStage" to cleanStage,
+                            "gradeYear" to cleanGrade,
+                            "creatorUid" to uid,
+                            "creatorName" to cleanName,
+                            "studentsCount" to 1
+                        )
+                    ).await()
+                }
+                if (res.isSuccess) {
+                    indexCreated = true
+                    break
+                }
+                lastIndexErr = res.exceptionOrNull() as? Exception
+                android.util.Log.e(
+                    "Dofaati",
+                    "BATCH_INDEX_FAILED batch=$batchId attempt=$attempt err=${lastIndexErr?.message} " +
+                        "titleLen=${cleanTitle.length} creatorNameLen=${cleanName.length}"
+                )
+                if (attempt < 3) delay(300L * attempt)
+            }
+            if (!indexCreated) {
+                runCatching { fs.collection("cohorts").document(batchId).delete().await() }
+                throw IllegalStateException(
+                    "اتعملت الدفعة بس فهرس البحث مارضيش يتكتب، فاتلغت عشان ماتبقاش " +
+                        "دفعة مش ظاهرة في «دفعاتي». " +
+                        CloudErrorMessages.fromRaw(lastIndexErr?.message, true)
+                )
             }
 
             runCatching {
