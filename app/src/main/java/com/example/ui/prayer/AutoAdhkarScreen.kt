@@ -580,35 +580,8 @@ private fun OrnamentalAdhkarBoardCard(
                         style = Stroke(width = 3.5.dp.toPx())
                     )
 
-                    // Deep Royal Blue Ornamental Corner Panels (Top-Left, Top-Right, Bottom-Left, Bottom-Right)
-                    val cornerW = w * 0.23f
-                    val cornerH = h * 0.24f
-                    val inset = 10.dp.toPx()
-
-                    fun drawCornerMedallion(topLeftX: Float, topLeftY: Float, mirrorX: Float, mirrorY: Float) {
-                        val cPath = Path().apply {
-                            moveTo(topLeftX, topLeftY)
-                            lineTo(topLeftX + cornerW * mirrorX, topLeftY)
-                            quadraticTo(
-                                topLeftX + cornerW * 0.65f * mirrorX,
-                                topLeftY + cornerH * 0.65f * mirrorY,
-                                topLeftX,
-                                topLeftY + cornerH * mirrorY
-                            )
-                            close()
-                        }
-                        drawPath(path = cPath, color = AdhkarRoyalBlue)
-                        drawPath(
-                            path = cPath,
-                            color = AdhkarGold,
-                            style = Stroke(width = 1.8.dp.toPx())
-                        )
-                    }
-
-                    drawCornerMedallion(inset, archTipH + inset * 0.4f, 1f, 1f)
-                    drawCornerMedallion(w - inset, archTipH + inset * 0.4f, -1f, 1f)
-                    drawCornerMedallion(inset, h - archTipH - inset * 0.4f, 1f, -1f)
-                    drawCornerMedallion(w - inset, h - archTipH - inset * 0.4f, -1f, -1f)
+                    // زخرفة الزوايا (مثلثات زرقاء) اتشالت: كانت بتدخل على نص
+                    // الذكر لأن مساحة الحشو أصغر من حجمها. الإطار الذهبي بس.
                 }
 
                 Column(
