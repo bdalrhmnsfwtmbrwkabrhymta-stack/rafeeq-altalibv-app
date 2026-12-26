@@ -808,9 +808,12 @@ def main():
                 sh("adb install -r -g %s" % apk, timeout=240)
                 login(email_b, pw)
                 open_batches()
+                # القائمة بتتحمّل من السيرفر بعد فتح الشاشة، فبنستنى اسم الدفعة
+                # بدل ما نقرأ الشاشة في اللحظة اللي لسه فيها «لسه مش في أي دفعة».
+                found = wait_for(batch_name, timeout=25)
                 txt = screen_texts()
                 shot("after_reinstall")
-                record(13, "استرجاع بعد إعادة تثبيت", batch_name in txt, txt[:160])
+                record(13, "استرجاع بعد إعادة تثبيت", found is not None, txt[:160])
             else:
                 record(13, "استرجاع بعد إعادة تثبيت", False, "مفيش APK على المسار %s" % apk)
 
