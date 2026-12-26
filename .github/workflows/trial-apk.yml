@@ -1,0 +1,83 @@
+name: trial-apk
+
+# نسخة تجريبية للمستخدم من الشجرة المدموجة: APK موقّع بنفس مفتاح
+# التوزيع القديم (debug.keystore اللي في الريبو) عشان يتثبّت فوق النسخة
+# اللي على تليفونه من غير ما يمسح بياناته، ومرفوع كـRelease بجانب مستقل.
+# مش نسخة متجر: دي نسخة release كاملة (فيها الصوت والويدجتس والأذانات).
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/trial-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trial-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # نفس توقيع نسخة التوزيع بالظبط (build-apk.yml): المفتاح اللي في الريبو.
+      KEYSTORE_PATH: ./debug.keystore
+      STORE_PASSWORD: android
+      KEY_ALIAS: androiddebugkey
+      KEY_PASSWORD: android
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: play-store
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Build the release APK
+        run: |
+          set +e
+          gradle :app:assembleRelease --stacktrace --no-daemon > /tmp/apk.log 2>&1
+          st=$?
+          echo "gradle exit=$st"
+          if [ "$st" -ne 0 ]; then
+            grep -E "^e: |error:|What went wrong|Execution failed" /tmp/apk.log | head -30
+            exit "$st"
+          fi
+          ls -la app/build/outputs/apk/release/
+
+      - name: Check the signature and the version
+        run: |
+          set -euo pipefail
+          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          echo "APK=$APK"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "build-tools=$BT"
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|application-label:" || true
+          echo "--- signer ---"
+          "$BT/apksigner" verify --print-certs "$APK" | head -8
+          cp "$APK" "rafeeq-trial-${GITHUB_SHA::8}.apk"
+          sha256sum "rafeeq-trial-${GITHUB_SHA::8}.apk"
+          echo "APK_SHA=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+
+      - name: Publish it as a GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="trial-${GITHUB_SHA::8}"
+          gh release create "$TAG" "rafeeq-trial-${GITHUB_SHA::8}.apk" \
+            --prerelease \
+            --title "نسخة تجريبية — ${GITHUB_SHA::8}" \
+            --notes "نسخة تجريبية من الشجرة المدموجة (play-store) مبنية من ${GITHUB_SHA}." \
+            || gh release upload "$TAG" "rafeeq-trial-${GITHUB_SHA::8}.apk" --clobber
+          echo "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/rafeeq-trial-${GITHUB_SHA::8}.apk"
