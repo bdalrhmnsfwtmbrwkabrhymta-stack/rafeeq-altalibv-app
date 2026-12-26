@@ -123,6 +123,13 @@ fun formatArabicDigits(number: Int): String {
     return builder.toString()
 }
 
+/** صيغة عدد الآيات بالعربي الصحيح: ١ «آية» · ٣–١٠ «آيات» · ١١ وأكثر «آية» (تمييز العدد). */
+fun ayahCountLabel(count: Int): String = when {
+    count == 1 -> "آية"
+    count in 3..10 -> "آيات"
+    else -> "آية"
+}
+
 fun findRawAudioForJuz(context: Context, juzNumber: Int): Int? {
     // مفيش نسخ صوتية مدمجة للأجزاء: ملفات juz_28/29/30 كانت بلا ترخيص واتشالت.
     // المشغّل بيرجع للبث من المصدر بدل ما يشغّل ملف محلي.
@@ -926,7 +933,7 @@ private fun QuranSurahsHubContent(
 
                         QuranProgressRing(
                             progress = progressFraction,
-                            percentText = "$progressPercent%",
+                            percentText = "${formatArabicDigits(progressPercent)}%",
                             subLabel = if (isEnglish) "Daily" else "ورد اليوم",
                             ringSize = 78.dp,
                             strokeWidth = 6.dp
@@ -1090,7 +1097,7 @@ private fun QuranSurahsHubContent(
                         val meta = if (isEnglish) {
                             "${surah.numberOfAyahs} Ayahs • ${surah.revelationType} • Page ${surah.page}"
                         } else {
-                            "${formatArabicDigits(surah.numberOfAyahs)} آيات • ${surah.revelationType} • صفحة ${formatArabicDigits(surah.page)}"
+                            "${formatArabicDigits(surah.numberOfAyahs)} ${ayahCountLabel(surah.numberOfAyahs)} • ${surah.revelationType} • صفحة ${formatArabicDigits(surah.page)}"
                         }
                         AutoSizeText(
                             text = meta,
