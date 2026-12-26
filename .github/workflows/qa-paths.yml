@@ -1,0 +1,80 @@
+name: qa-paths
+
+# يمشي على مسارات المستخدم الحقيقية على المحاكي، **على نفس الـAPK اللي
+# اتنزّل من الـrelease** — مش على نسخة مبنية هنا. الهدف: نعرف بالظبط
+# اللي شغال واللي لأ في النسخة اللي في إيده.
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/qa-paths.yml'
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'رابط الـAPK (افتراضي: آخر نسخة تجريبية)'
+        required: false
+        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-6dc9758e/rafeeq-trial-6dc9758e.apk'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-paths
+  cancel-in-progress: false
+
+jobs:
+  paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download the APK that the user has
+        env:
+          APK_URL: ${{ github.event.inputs.apk_url || 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-6dc9758e/rafeeq-trial-6dc9758e.apk' }}
+        run: |
+          set -euo pipefail
+          curl -sSL -o app-trial.apk "$APK_URL"
+          ls -la app-trial.apk
+          sha256sum app-trial.apk
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/aapt2" dump badging app-trial.apk | grep -E "^package:" || true
+
+      - name: Run the user paths on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app-trial.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
+            timeout 2400 python3 -u tools/qa_paths.py --out qa-paths --repo . > qa-paths.log 2>&1 && rc=0 || rc=$?
+            echo "===== PATHS LOG (tail 200) ====="
+            tail -200 qa-paths.log || true
+            echo "===== PATHS REPORT ====="
+            cat qa-paths/paths_report.txt 2>/dev/null || echo "NO REPORT FILE"
+            echo "===== END PATHS (rc=$rc) ====="
+            ls -la qa-paths || true
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-paths-evidence
+          path: |
+            qa-paths
+            qa-paths.log
+          if-no-files-found: warn
