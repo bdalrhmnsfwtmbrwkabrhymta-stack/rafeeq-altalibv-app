@@ -485,6 +485,10 @@ class DofaatiBatchesCloudRepository(
         serverClient()?.let { server ->
             // البحث بالكود بيرجّع الدفعة من غير ما ينضم (§19) — نفس معنى «فتح بالكود» هنا.
             val found = server.search(code, limit = 1).getOrElse { err ->
+                // السبب الحقيقي بيتخفي ورا رسالة عامة في الشاشة («مش قادر أوصل
+                // للسيرفر»)، فأي فشل في البحث بالكود بيتكتب هنا عشان يتقرأ من
+                // لوجكيت وقت الاختبار بدل التخمين.
+                android.util.Log.w("DofaatiCloud", "batchSearchFailed code=$code err=${err.javaClass.simpleName}: ${err.message}")
                 return@withContext Result.failure(err)
             }
             val batch = found.firstOrNull()
