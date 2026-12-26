@@ -323,6 +323,10 @@ jobs:
             set +e
             adb wait-for-device
             adb install -r app/build/outputs/apk/store/app-store.apk || true
+            # إذن الإشعارات: الحوار بيغطي التطبيق أول تشغيل، واللقطات كانت
+            # بتقف عليه («Allow متعلم to send you notifications?»). بنمنحه
+            # من adb قبل ما نفتح التطبيق خالص.
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             # نفس الفكرة: السطر مايفشلش أبدًا فمهما حصل اللوج بيطبع.
             timeout 1200 python3 tools/store_screenshots.py --out store-shots > store-shots.log 2>&1 && rc=0 || rc=$?
             echo "===== SHOTS LOG (tail 160) ====="
