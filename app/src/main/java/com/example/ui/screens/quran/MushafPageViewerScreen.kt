@@ -51,13 +51,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -162,11 +167,34 @@ fun MushafPageViewerScreen(
         // منطقة النص داخل الإطار: ١٠dp هامش + ١٨.٧dp حشو داخلي على كل جنب.
         val textAreaWidthDp = (maxWidth - 28.7.dp * 2).coerceAtLeast(80.dp)
         val textAreaHeightDp = (maxHeight - 190.dp).coerceAtLeast(120.dp)
-        val charsPerLine = (textAreaWidthDp.value / (fontSp * 0.46f)).toInt().coerceAtLeast(8)
-        val maxLines = (textAreaHeightDp.value / (fontSp * MushafFlowPaginator.LINE_HEIGHT_MULTIPLIER))
-            .toInt().coerceAtLeast(1)
 
-        val screens = remember(surahs, pages, fontSp, charsPerLine, maxLines) {
+        // القياس بقى من الخط نفسه مش من تقدير «حرف × ٠٫٤٦». التقدير كان بيقول إن
+        // السطر بياخد ١٦ حرف، والحقيقة على الشاشة ~٤٠ حرف، فالآية القصيرة كانت
+        // بتتحسب ٢-٣ سطور وهي سطر واحد، والصفحة كانت بتطلع نصها فاضي.
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val ayahStyle = remember(fontSp) {
+            TextStyle(
+                fontFamily = AmiriQuranFontFamily,
+                fontSize = fontSp.sp,
+                lineHeight = (fontSp * MushafFlowPaginator.LINE_HEIGHT_MULTIPLIER).sp
+            )
+        }
+        val textAreaWidthPx = with(density) { textAreaWidthDp.roundToPx() }
+        val lineHeightPx = remember(ayahStyle, textAreaWidthPx) {
+            measurer.measure(
+                text = AnnotatedString("ب"),
+                style = ayahStyle,
+                constraints = Constraints(maxWidth = textAreaWidthPx)
+            ).size.height.coerceAtLeast(1)
+        }
+        val maxLines = (with(density) { textAreaHeightDp.roundToPx() } / lineHeightPx)
+            .coerceAtLeast(1)
+
+        val screens = remember(surahs, pages, fontSp, maxLines, textAreaWidthPx) {
+            // القياس غالي نسبيًا، فبيتحسب مرة لكل آية ويتخزن — والترقيم بيتعاد
+            // بس لما الخط أو عرض المنطقة يتغيّر.
+            val measuredLines = HashMap<String, Int>(8192)
             MushafFlowPaginator.paginate(
                 surahs = surahs,
                 printedPages = pages,
@@ -174,8 +202,14 @@ fun MushafPageViewerScreen(
                 juzList = allJuzList,
                 maxLines = maxLines,
                 linesFor = { ayah ->
-                    val base = (ayah.text.length + charsPerLine - 1) / charsPerLine
-                    base + if (ayah.showBismillahHeader) 1 else 0
+                    val lines = measuredLines.getOrPut(ayah.key) {
+                        measurer.measure(
+                            text = AnnotatedString(ayah.text),
+                            style = ayahStyle,
+                            constraints = Constraints(maxWidth = textAreaWidthPx)
+                        ).lineCount.coerceAtLeast(1)
+                    }
+                    lines + if (ayah.showBismillahHeader) 1 else 0
                 }
             )
         }
