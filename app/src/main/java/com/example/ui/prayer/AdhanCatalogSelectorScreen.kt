@@ -77,10 +77,24 @@ fun AdhanCatalogSelectorScreen(
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
 
     LaunchedEffect(refreshKey) {
-        loading = true
-        val loaded = withContext(Dispatchers.IO) { AdhanCatalogRepository.load(context, refreshKey > 0) }
-        items = loaded
-        failed = loaded.isEmpty()
+        val openedAt = System.currentTimeMillis()
+        // ١) اللي على الجهاز فورًا — الشاشة تفتح على قائمة حقيقية مش على لودر.
+        val fast = withContext(Dispatchers.IO) { AdhanCatalogRepository.loadFast(context) }
+        android.util.Log.i("AdhanCatalog", "screen open: ${fast.size} voices in ${System.currentTimeMillis() - openedAt}ms")
+        if (fast.isNotEmpty()) {
+            items = fast
+            loading = false
+        } else {
+            loading = true
+        }
+        // ٢) تحديث الشبكة في الخلفية، والقائمة بتتحدث لما يوصل.
+        val fresh = withContext(Dispatchers.IO) { AdhanCatalogRepository.refresh(context) }
+        if (!fresh.isNullOrEmpty()) {
+            items = fresh
+            failed = false
+        } else if (items.isEmpty()) {
+            failed = true
+        }
         loading = false
     }
 
@@ -143,15 +157,28 @@ fun AdhanCatalogSelectorScreen(
                         color = Color(0xFF64748B)
                     )
                 }
-                if (!loading) {
+                if (items.isNotEmpty()) {
                     Text("${items.size} صوت", fontSize = 12.sp, color = Color(0xFF64748B))
+                }
+                // مؤشر صغير وقت تحديث الشبكة — الشاشة بتفضل معروضة، مفيش سبينر بيغطيها.
+                if (loading && items.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(12.dp),
+                            strokeWidth = 1.5.dp,
+                            color = Color(0xFF0D47A1)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("بيتحدّث…", fontSize = 11.sp, color = Color(0xFF64748B))
+                    }
                 }
             }
 
             Spacer(Modifier.height(10.dp))
 
             when {
-                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                // اللودر الكامل بس لما مفيش أي حاجة نعرضها (أول تشغيل بلا كاش ولا asset).
+                loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
 
