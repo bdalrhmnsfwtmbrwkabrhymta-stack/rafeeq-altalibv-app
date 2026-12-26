@@ -452,8 +452,24 @@ def dismiss_adhan_alarm():
     return True
 
 
+def dismiss_os_dialogs():
+    """حوارات النظام (إذن الموقع/الإشعارات) بتظهر فوق التطبيق أول تشغيل،
+    وuiautomator بيشوفها بدل شاشة التطبيق — فالدخول كان بيقف على
+    «Allow متعلم to access this device\u2019s location?». بندوس السماح."""
+    for _ in range(3):
+        nodes = dump_ui()
+        if not find(nodes, "to access this device", "access this device",
+                    "Don\u2019t allow", "Don't allow", "أثناء استخدام التطبيق",
+                    "While using the app"):
+            return
+        if not tap_text("أثناء استخدام التطبيق", "While using the app", "السماح",
+                        "Allow", wait=1.5, optional=True):
+            return
+
+
 def login(email, password):
     app_start()
+    dismiss_os_dialogs()
     dismiss_adhan_alarm()
     wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
     dismiss_adhan_alarm()
@@ -546,6 +562,7 @@ def dismiss_setup_sheets(max_tries=4):
 
 def dismiss_overlays():
     """بيقفل أي شاشة/مودال بيفتح لوحده بعد الدخول (أذكار، تنبيهات، شيتات)."""
+    dismiss_os_dialogs()
     dismiss_setup_sheets()
     for _ in range(4):
         nodes = dump_ui()
@@ -836,6 +853,12 @@ def main():
 
         # ٣-٤: انضمام بالكود الصح + طلب
         with item(3, "انضمام بالكود"):
+            # لازم نكون بالحساب التاني (الطالب) قبل الانضمام. قبل كده كنا
+            # لسه داخلين بحساب المشرف، فالتطبيق يقول ALREADY_IN_BATCH
+            # (isMemberOnce role=CREATOR) والبند يعدّي من غير ما طالب ينضم أصلًا.
+            logout()
+            login(email_b, pw)
+            open_batches()
             txt = join_by_code(code)
             shot("join_ok")
             record(3, "انضمام بالكود", batch_name in txt or "طلبك" in txt, txt[:160])
@@ -1021,7 +1044,10 @@ def main():
             tap_text("صلاة الفجر", "صلاة الظهر", "صلاة العصر", "صلاة المغرب",
                      "صلاة العشاء", "المواقيت", optional=True, wait=3)
             time.sleep(1.5)
-            # كارت «الأذان» على بوابة الإسلاميات نفسها (زي ما سكريبت اللقطات بيعمل).
+            # «الأذان» على البوابة بيطابق «تشخيص الأذان» — كارت تاني خالص.
+            # المسار الصح: «مواقيت الصلاة» وبعدها زر «الأذان» جوه الشاشة.
+            tap_text("مواقيت الصلاة", optional=True, wait=3)
+            time.sleep(1.5)
             opened = tap_text("الأذان", optional=True, wait=3)
             # الشاشة الجديدة عنوانها «أصوات الأذان» وبتعرض الرخصة والمصدر تحت كل صوت.
             for _ in range(8):
@@ -1122,7 +1148,9 @@ def main():
             # والبند يفشل بـ«منيو=False» من غير ما نجرّب القائمة.
             deleted = tap_text("حذف الدفعة", "حذف", wait=3, optional=True)
             if not deleted:
-                for opener in ("⋮", "المزيد", "إعدادات", "إدارة الدفعة", "خيارات"):
+                # زرار القائمة على شاشة الدفعة أيقونة نصّها «•••» (testTag=batch_page_menu)،
+                # مش «⋮» — عشان كده البند كان بيفشل والقائمة أصلًا مش بتتفتح.
+                for opener in ("•••", "...", "⋮", "المزيد", "إعدادات", "خيارات"):
                     if tap_text(opener, wait=2, optional=True):
                         deleted = tap_text("حذف الدفعة", "حذف", wait=3, optional=True)
                         if deleted:
