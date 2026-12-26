@@ -467,6 +467,17 @@ def main():
         f.write("\nالحساب: %s\n" % email)
         if len(shots) < 14:
             f.write("\nناقص: %d لقطة بس\n" % len(shots))
+    # كراش/لوجكات: لو التطبيق خرج من المقدمة أو وقع، السبب لازم يبقى في اللوج
+    # مش مجرد «التطبيق مش في المقدمة».
+    try:
+        _, crash, _ = qb.sh("adb logcat -d -b crash 2>/dev/null | tail -60")
+        if crash and crash.strip():
+            qb.note("CRASHBUFFER:\n" + crash.strip()[:3000])
+        _, tail, _ = qb.sh("adb logcat -d 2>/dev/null | grep -aE 'FATAL|AndroidRuntime|com.aistudio' | tail -40")
+        if tail and tail.strip():
+            qb.note("LOGCAT:\n" + tail.strip()[:3000])
+    except Exception as e:  # noqa: BLE001
+        qb.note("تعذّر قراءة اللوج: %s" % e)
     qb.note("خلصت: %d لقطة" % len(shots))
     # لقطات إلزامية: لو واحدة ناقصة، الـjob كله يفشل بصوت عالي بدل ما يعدّي
     # ببيانات ناقصة ويخلّي حد يفتكر إن الحاجة اتأكدت.
