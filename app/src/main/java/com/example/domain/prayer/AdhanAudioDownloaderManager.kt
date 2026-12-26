@@ -22,32 +22,14 @@ object AdhanAudioDownloaderManager {
     private const val TAG = "AdhanAudioDownloader"
     private const val ADHAN_VOICES_DIR = "adhan_voices"
 
-    val ONLINE_MUEZZIN_LIST = listOf(
-        OnlineMuezzinItem(
-            id = "egypt_mbc_hq",
-            titleArabic = "الأذان المصري الأصيل (MBC وإذاعة القرآن)",
-            titleEnglish = "Authentic Egyptian Adhan (MBC & Quran Radio)",
-            location = "القاهرة 🇪🇬",
-            audioUrl = "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Muhammad_Refaat_-_Cairo_(%D9%85%D8%AD%D9%85%D8%AF_%D8%B1%D9%81%D8%B9%D8%AA_-_%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9).mp3",
-            quality = "320 kbps HD"
-        ),
-        OnlineMuezzinItem(
-            id = "makkah_hq",
-            titleArabic = "أذان الحرم المكي الشريف",
-            titleEnglish = "Makkah Al-Haram - Sheikh Ali Mulla",
-            location = "مكة المكرمة 🕋",
-            audioUrl = "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_1_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3",
-            quality = "320 kbps HD"
-        ),
-        OnlineMuezzinItem(
-            id = "madinah_hq",
-            titleArabic = "الأذان الخاشع فائق النقاء",
-            titleEnglish = "Serene Pure Adhan - Madinah & Alafasy",
-            location = "المدينة المنورة 🕌",
-            audioUrl = "https://archive.org/download/Azan_Madina_HQ/Azan_Madina_HQ.mp3",
-            quality = "320 kbps HD"
-        )
-    )
+    /**
+     * اتشالت بالكامل: كانت بتشاور على ملفات في ريبو GitHub تالت (Kiwifu/adhan-mp3)
+     * مصدرها وترخيصها غير موثّقين، ومكتوب عليها «320 kbps HD» وهي مش كده.
+     *
+     * بديلها: مكتبة أصوات الأذان (١٨ صوت) من GitHub releases بتاعتنا، وكل صوت
+     * فيه رخصته ومؤلفه وحجمه الحقيقي من الكتالوج.
+     */
+    val ONLINE_MUEZZIN_LIST: List<OnlineMuezzinItem> = emptyList()
 
     fun getVoiceDir(context: Context): File {
         val dir = File(context.filesDir, ADHAN_VOICES_DIR)

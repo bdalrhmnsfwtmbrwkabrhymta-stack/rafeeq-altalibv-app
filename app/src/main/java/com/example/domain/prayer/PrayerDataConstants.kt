@@ -17,7 +17,7 @@ data class MuezzinVoice(
     val nameEnglish: String,
     val subtitleArabic: String = "يعمل بدون إنترنت",
     val bitrateLabel: String = "96\nkbps",
-    val rawResName: String = "adhan_egypt_mbc_hq",
+    val rawResName: String = "adhan_makkah_2011",
     val isDefaultPrimary: Boolean = false,
     val isOnlineAvailable: Boolean = true,
     val audioUrl: String = "",
@@ -26,41 +26,25 @@ data class MuezzinVoice(
 
 object PrayerDataConstants {
 
+    /**
+     * صوت أوف لاين واحد بس — أذان مكة المكرمة ٢٠١١ من مكتبتنا المرخّصة:
+     * CC0 1.0 · forrecordings · Internet Archive · 192 kbps.
+     *
+     * قبل كده كان فيه تلات «مؤذنين» والملفات التلاتة كانت **نفس التسجيل بالبايت**
+     * (نفس sha256) ومكتوب عليهم 320 kbps وهم أصلاً 96 kbps. اتشالوا كلهم، وباقي
+     * الأصوات الـ١٧ بتتنزّل من مكتبة الأذان (GitHub releases) بترخيصها الحقيقي.
+     */
     val MUEZZIN_VOICES = listOf(
         MuezzinVoice(
-            id = "egypt_mbc_hq",
-            nameArabic = "الأذان المصري الأصيل (MBC وإذاعة القرآن)",
-            nameEnglish = "Authentic Egyptian Adhan (MBC & Quran Radio)",
-            subtitleArabic = "الصوت الافتراضي الأساسي • يعمل بدون إنترنت",
-            bitrateLabel = "96\nkbps",
-            rawResName = "adhan_egypt_mbc_hq",
+            id = "makkah_2011",
+            nameArabic = "أذان مكة المكرمة (٢٠١١)",
+            nameEnglish = "Makkah Adhan (2011)",
+            subtitleArabic = "أذان المغرب بالحرم المكي · CC0 1.0 · يعمل بدون إنترنت",
+            bitrateLabel = "192\nkbps",
+            rawResName = "adhan_makkah_2011",
             isDefaultPrimary = true,
-            isOnlineAvailable = true,
-            audioUrl = "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Muhammad_Refaat_-_Cairo_(%D9%85%D8%AD%D9%85%D8%AF_%D8%B1%D9%81%D8%B9%D8%AA_-_%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9).mp3",
-            previewUrl = ""
-        ),
-        MuezzinVoice(
-            id = "makkah_hq",
-            nameArabic = "أذان الحرم المكي الشريف",
-            nameEnglish = "Makkah Al-Haram Adhan (Sheikh Ali Mulla)",
-            subtitleArabic = "بصوت الشيخ علي أحمد ملا • يعمل بدون إنترنت",
-            bitrateLabel = "96\nkbps",
-            rawResName = "adhan_makkah_hq",
-            isDefaultPrimary = false,
-            isOnlineAvailable = true,
-            audioUrl = "https://raw.githubusercontent.com/Kiwifu/adhan-mp3/main/Ali_Ibn_Ahmad_Mala_1_-_Al_Haram_Al_Maki_(%D8%B9%D9%84%D9%8A_%D8%A8%D9%86_%D8%A3%D8%AD%D9%85%D8%AF_%D9%85%D9%84%D8%A7_-_%D8%A7%D9%84%D8%AD%D8%B1%D9%85_%D8%A7%D9%84%D9%85%D9%83%D9%8A).mp3",
-            previewUrl = ""
-        ),
-        MuezzinVoice(
-            id = "madinah_hq",
-            nameArabic = "الأذان الخاشع فائق النقاء",
-            nameEnglish = "Serene Pure Adhan (Al-Madinah & Alafasy)",
-            subtitleArabic = "أذان المسجد النبوي والشيخ العفاسي • يعمل بدون إنترنت",
-            bitrateLabel = "96\nkbps",
-            rawResName = "adhan_madinah_hq",
-            isDefaultPrimary = false,
-            isOnlineAvailable = true,
-            audioUrl = "https://archive.org/download/Azan_Madina_HQ/Azan_Madina_HQ.mp3",
+            isOnlineAvailable = false,
+            audioUrl = "",
             previewUrl = ""
         )
     )

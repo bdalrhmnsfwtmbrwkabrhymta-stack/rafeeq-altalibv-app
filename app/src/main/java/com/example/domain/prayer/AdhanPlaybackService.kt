@@ -107,7 +107,7 @@ class AdhanPlaybackService : Service() {
         val prayerName = intent?.getStringExtra(EXTRA_PRAYER_NAME) ?: "الصلاة"
         val cityName = intent?.getStringExtra(EXTRA_CITY_NAME) ?: "القاهرة"
         val muezzinVoice = intent?.getStringExtra(EXTRA_MUEZZIN) ?: "الأذان المصري الأصيل (MBC وإذاعة القرآن)"
-        val rawResId = intent?.getIntExtra(EXTRA_RAW_RES_ID, R.raw.adhan_egypt_mbc_hq) ?: R.raw.adhan_egypt_mbc_hq
+        val rawResId = intent?.getIntExtra(EXTRA_RAW_RES_ID, R.raw.adhan_makkah_2011) ?: R.raw.adhan_makkah_2011
         val shouldPlayAudio = intent?.getBooleanExtra(EXTRA_SHOULD_PLAY_AUDIO, true) ?: true
         val scheduledTimeMs = intent?.getLongExtra(EXTRA_SCHEDULED_TIME_MS, 0L) ?: 0L
 
