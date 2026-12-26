@@ -118,6 +118,10 @@ class AzanAudioPlayer(private val context: Context) {
             else -> null
         }
 
+        // نفس السطر اللي في AdhanPlaybackService: الاختبار بيقرا منه الصوت
+        // اللي اشتغل فعلًا (منزّل ولا مدمج).
+        android.util.Log.i("DofaatiCloud", "adhanSource=" + (fileToPlay?.name ?: "bundled:adhan_makkah_2011") +
+            " voice=$muezzinId preview=true")
         if (fileToPlay != null) {
             playLocalFile(
                 file = fileToPlay,
