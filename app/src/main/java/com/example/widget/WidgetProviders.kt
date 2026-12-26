@@ -30,8 +30,11 @@ internal fun openAppIntent(context: Context, route: String): PendingIntent {
     )
 }
 
-private fun isEnglish(context: Context): Boolean =
-    Locale.getDefault().language.equals("en", ignoreCase = true)
+/**
+ * التطبيق عربي أولًا، والويدجت بيتبع لغة التطبيق نفسها (العربي) مهما كانت لغة الجهاز،
+ * عشان مايطلعش نص إنجليزي جوه تطبيق عربي على جهاز لغته إنجليزي.
+ */
+private fun isEnglish(context: Context): Boolean = false
 
 private fun clockLabel(millis: Long): String {
     if (millis <= 0L) return ""

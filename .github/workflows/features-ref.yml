@@ -30,9 +30,16 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Compile the store Kotlin sources
+        # مفيش --no-daemon مع إعادة المحاولة: Maven Central بيرجع 429 أحيانًا،
+        # وإعادة المحاولة أرخص من إننا نضيّع دورة كاملة على خطأ شبكة.
         run: |
-          set -o pipefail
-          gradle :app:compileStoreKotlin --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/compile.log
+          for attempt in 1 2 3; do
+            gradle :app:compileStoreKotlin --stacktrace --no-daemon --no-configuration-cache > /tmp/compile.log 2>&1 && break
+            echo "::notice::compile attempt $attempt failed, retrying"
+            sleep 40
+          done
+          tail -40 /tmp/compile.log
+          grep -q "BUILD SUCCESSFUL" /tmp/compile.log
       - name: Report Kotlin errors
         if: failure()
         run: |
@@ -79,9 +86,14 @@ jobs:
           KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
-          set -o pipefail
-          gradle :app:assembleStore -PciSmoke=true -PwithX86_64=true --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/apk.log
+          for attempt in 1 2 3; do
+            gradle :app:assembleStore -PciSmoke=true -PwithX86_64=true --stacktrace --no-daemon --no-configuration-cache > /tmp/apk.log 2>&1 && break
+            echo "::notice::apk attempt $attempt failed, retrying"
+            sleep 40
+          done
+          tail -40 /tmp/apk.log
           ls -la app/build/outputs/apk/store/ || true
+          grep -q "BUILD SUCCESSFUL" /tmp/apk.log
       - name: Report build errors
         if: failure()
         run: |
