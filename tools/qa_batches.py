@@ -818,6 +818,36 @@ def main():
                 record(13, "استرجاع بعد إعادة تثبيت", False, "مفيش APK على المسار %s" % apk)
 
         # ١٥: حذف دفعة فيها رسايل وطلبات وعضويات
+        # ٢١: كريدت التراخيص في مكتبة الأصوات — التزام CC BY مش تحسين.
+        # كل صوت لازم يبان جنبه المؤلف والترخيص، والكريدت الكامل يوصل من الشاشة.
+        with item(21, "كريدت تراخيص مكتبة الأصوات"):
+            for _ in range(3):
+                back()
+            dismiss_overlays()
+            tap_text("صلاة الفجر", "صلاة", "المواقيت", optional=True, wait=3)
+            opened = tap_text("الأذان", optional=True, wait=3)
+            for _ in range(8):
+                if find(dump_ui(), "مكتبة أصوات الأذان"):
+                    break
+                sh("adb shell input swipe 540 1500 540 700 300")
+                time.sleep(1.2)
+            shot("adhan_credit_list")
+            listed = screen_texts()
+            has_credit_button = "الترخيص والمصدر" in listed
+            has_license_token = ("CC BY" in listed) or ("CC0" in listed) or ("Public Domain" in listed)
+            dialog_ok = False
+            if tap_text("الترخيص والمصدر", optional=True, wait=2.5):
+                time.sleep(1.5)
+                shot("adhan_credit_dialog")
+                dlg = screen_texts()
+                dialog_ok = ("المؤلف" in dlg) and ("الترخيص" in dlg) and ("المصدر" in dlg) \
+                    and ("http" in dlg)
+                back()
+            record(21, "كريدت تراخيص مكتبة الأصوات",
+                   bool(opened) and has_credit_button and has_license_token and dialog_ok,
+                   "زر الكريدت=%s / ترخيص ظاهر=%s / شيت الكريدت=%s"
+                   % (has_credit_button, has_license_token, dialog_ok))
+
         # ٢٠: التاريخ الهجري — لازم يتحسب من تاريخ الجهاز، مش صيغة ثابتة.
         # كان فيه «حساب» بياخد الشهر الميلادي + ١ والسنة ١٤٤٨ ثابتة، ف٢٦ ديسمبر ٢٠٢٦
         # طلع «٩ صفر ١٤٤٨» بدل رجب. البند ده بيمسك أي رجوع للسلوك القديم.
