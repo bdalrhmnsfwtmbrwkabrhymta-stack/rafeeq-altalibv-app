@@ -1,0 +1,561 @@
+[
+ {
+  "id": "adhan-eg-aswan",
+  "title": "أذان أسوان",
+  "place": "أسوان، مصر",
+  "source_title": "261021_192311_EG_Muezzin_in_Aswan",
+  "duration_s": 237.3,
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/kevp888/sounds/885000/",
+  "author": "kevp888",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-eg-aswan.mp3",
+   "bytes": 5695782,
+   "sha256": "ee472bbfdee82c1579282cdcf18ea7a64fc1d9e9329be48cc7127c1e093b1d14",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 182
+  },
+  "orig": null,
+  "source_sha256": "419784ef3e32eae46340ac60ef0cca47c34d48fa6e10989ac13b71a228c23089",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-eg-aswan.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-eg-aswan.mp3"
+ },
+ {
+  "id": "adhan-eg-hurghada",
+  "title": "أذان الغردقة",
+  "place": "الغردقة، مصر",
+  "source_title": "261024_180800_EG_Muezzin_in_Hurghada",
+  "duration_s": 178.2,
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/kevp888/sounds/887196/",
+  "author": "kevp888",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-eg-hurghada.mp3",
+   "bytes": 4278901,
+   "sha256": "d5812af5d58a95c2a3017dc12c88fa243b4a5822d3a8510d97d670a84e824506",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 181
+  },
+  "orig": null,
+  "source_sha256": "af2964b39fb2814d4305822c3e9b0f1783418cae15ef04c9e5e8ede8917f5437",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-eg-hurghada.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-eg-hurghada.mp3"
+ },
+ {
+  "id": "adhan-eg-karnak",
+  "title": "أذان الكرنك",
+  "place": "الأقصر، مصر",
+  "source_title": "261017_124550_EG_Muezzins_at_Karnak",
+  "duration_s": 173.9,
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/kevp888/sounds/880692/",
+  "author": "kevp888",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-eg-karnak.mp3",
+   "bytes": 4174829,
+   "sha256": "2b039aadc4210a64b48004a3003824a5b2e9ca577a7dc2c13c76855a0b9598dd",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 179
+  },
+  "orig": null,
+  "source_sha256": "84f2e5d0176c2cc5c8796e3ce00262acde8b60872a079a957e5b873e76f8dc86",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-eg-karnak.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-eg-karnak.mp3"
+ },
+ {
+  "id": "adhan-eg-ferry",
+  "title": "أذان الجمعة من المعدية",
+  "place": "مصر",
+  "source_title": "The Friday Call to Prayer while getting off the Ferry",
+  "duration_s": 243.4,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/AhmadAiuby/sounds/660234/",
+  "author": "AhmadAiuby",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-eg-ferry.mp3",
+   "bytes": 5842486,
+   "sha256": "431b6c345a615a0f1801b1b3d081ad4ad210e424fb18301a7a93e694c82b9969",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 186
+  },
+  "orig": null,
+  "source_sha256": "f2e74ed5ac6ffa42e58523d2ef0d55a219efc8ae4bb71cfaadeca42ee349498d",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-eg-ferry.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-eg-ferry.mp3"
+ },
+ {
+  "id": "adhan-eg-qusseir",
+  "title": "أذان القصير",
+  "place": "القصير، البحر الأحمر، مصر",
+  "source_title": "Adhan in Qusser by the sea",
+  "duration_s": 126.7,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/AhmadAiuby/sounds/555065/",
+  "author": "AhmadAiuby",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-eg-qusseir.mp3",
+   "bytes": 3043831,
+   "sha256": "b881dd7103cfe8fff4f6e86c810d2d3061ff4adc61f93697f675eeaa921da0c7",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 44100,
+   "channels": 1,
+   "bitrate_kbps": 178
+  },
+  "orig": null,
+  "source_sha256": "bdf5b99ad8981cd16b9973ea52febb01ac75d50d828f684114eaf3ea42048f3c",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-eg-qusseir.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-eg-qusseir.mp3"
+ },
+ {
+  "id": "adhan-eg-azhar",
+  "title": "أذان حديقة الأزهر",
+  "place": "القاهرة، مصر",
+  "source_title": "Adhan in Al-Azhar Park - Cairo",
+  "duration_s": 64.2,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/AhmadAiuby/sounds/683120/",
+  "author": "AhmadAiuby",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-eg-azhar.mp3",
+   "bytes": 1541686,
+   "sha256": "9502ac3974b9a8d1f0164e82641c67098db0b641095edfaa568d258253f4e208",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 213
+  },
+  "orig": null,
+  "source_sha256": "b1a5eed15ed3dd70de2073be6a0dcbb8aaf787e56a97e8b446473c6f16aa5633",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-eg-azhar.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-eg-azhar.mp3"
+ },
+ {
+  "id": "adhan-houston-icr",
+  "title": "أذان الجمعة - مسجد ICR",
+  "place": "هيوستن، الولايات المتحدة",
+  "source_title": "ICR Friday Prayer 1st Adhan (FLAC)",
+  "duration_s": 219.7,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Internet Archive",
+  "source_url": "https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed",
+  "author": "Asim Javed",
+  "quality_tier": "A",
+  "mp3_192": {
+   "file": "adhan-houston-icr.mp3",
+   "bytes": 5275733,
+   "sha256": "d3940b45a3a75a6d6b3ccbd723ff88319ce6a89e255ad3095b5c4c520ec6b209",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "flac",
+   "sample_rate_hz": 44100,
+   "channels": 2,
+   "bitrate_kbps": 980
+  },
+  "orig": null,
+  "source_sha256": "6a9fa7ac1d27d3938b7193fdb76086ecb337bfc73affa9877128672299fb2213",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-houston-icr.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-houston-icr.mp3"
+ },
+ {
+  "id": "adhan-casablanca",
+  "title": "أذان مسجد الحسن الثاني",
+  "place": "الدار البيضاء، المغرب",
+  "source_title": "Llamada a oración Mezquita Hassan II (WAV 44.1k)",
+  "duration_s": 175.7,
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "Wikimedia Commons",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Llamada_a_oraci%C3%B3n_Mezquita_Hassan_II.wav",
+  "author": "Fraguando",
+  "quality_tier": "A",
+  "mp3_192": {
+   "file": "adhan-casablanca.mp3",
+   "bytes": 4218088,
+   "sha256": "3e4a300876ac35b079fca9afd22e3bfd918b8939b9541604d97f9e65a2357ff4",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "pcm_s16le",
+   "sample_rate_hz": 44100,
+   "channels": 2,
+   "bitrate_kbps": 1411
+  },
+  "orig": null,
+  "source_sha256": "2604c1eb9caf4d18c29241592a1ea81412f7db2d4b1190028513b294ff1b00ad",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-casablanca.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-casablanca.mp3"
+ },
+ {
+  "id": "adhan-makkah-2011",
+  "title": "أذان المغرب - الحرم المكي",
+  "place": "مكة المكرمة",
+  "source_title": "2nd Feb 2011 Makkah Maghrib Azan by Sheikh Naif",
+  "duration_s": 209.0,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Internet Archive",
+  "source_url": "https://archive.org/details/2ndFeb2011MakkahMaghribAzanBySheikhNaif",
+  "author": "forrecordings",
+  "quality_tier": "C",
+  "mp3_192": {
+   "file": "adhan-makkah-2011.mp3",
+   "bytes": 5017747,
+   "sha256": "135639324e946dd21ad19f85c0b40ea9c021743811ad7b94e1e9acd5d65e09dc",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "aac",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 93
+  },
+  "orig": null,
+  "source_sha256": "f8fd0be7a2ce3475a80f7edb0d6db1042922824f6b9434b2eaaaa41b602390d1",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-makkah-2011.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-makkah-2011.mp3"
+ },
+ {
+  "id": "adhan-madinah",
+  "title": "أذان المسجد النبوي",
+  "place": "المدينة المنورة",
+  "source_title": "Call to prayer from the Prophet mosque",
+  "duration_s": 186.6,
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "Wikimedia Commons",
+  "source_url": "https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg",
+  "author": "ejaz215",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-madinah.mp3",
+   "bytes": 4479521,
+   "sha256": "953d9f76cfaabb8fd066b698818ceddec853bc4e3eef14566b982b18c19079b5",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "vorbis",
+   "sample_rate_hz": 44100,
+   "channels": 2,
+   "bitrate_kbps": 128
+  },
+  "orig": null,
+  "source_sha256": "4d0fabe0e0ef52186646a256220f74a972ba698ac269165fed5d52de3202d656",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-madinah.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-madinah.mp3"
+ },
+ {
+  "id": "adhan-aaqib",
+  "title": "أذان - عاقب عزيز",
+  "place": "—",
+  "source_title": "The Adhan - Muslim Call to Prayer - Aaqib Azeez",
+  "duration_s": 86.5,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Wikimedia Commons",
+  "source_url": "https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3",
+  "author": "Atcovi",
+  "quality_tier": "C",
+  "mp3_192": {
+   "file": "adhan-aaqib.mp3",
+   "bytes": 2077719,
+   "sha256": "8732235197e40171b1223ab12de1b7af443e3638a2ddb92fbde3ef02c4e6fa59",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 44100,
+   "channels": 2,
+   "bitrate_kbps": 134
+  },
+  "orig": null,
+  "source_sha256": "0faa59e2028bbb2f60a670b53ec89ffcf628f3c195b43fb41d9bdbc99000c1b3",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-aaqib.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-aaqib.mp3"
+ },
+ {
+  "id": "adhan-istanbul-cc0",
+  "title": "أذان إسطنبول",
+  "place": "إسطنبول، تركيا",
+  "source_title": "Adhan in Istanbul",
+  "duration_s": 50.1,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Wikimedia Commons",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Adhan_in_Istanbul.webm",
+  "author": "Viceskeeni2",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-istanbul-cc0.mp3",
+   "bytes": 1203311,
+   "sha256": "871f111af83f52caff220d2057f38391ca86895a058cc087f38f4a4f16504ec8",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "opus",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 125,
+   "note": "opus 48kHz stereo (الفيديو 4K؛ ده معدل الصوت وحده)"
+  },
+  "orig": null,
+  "source_sha256": "ba0d10961d2ea2ebcb5f255383ae7dc60d980e8cfe9dab425b1ac7c85eb3e99a",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-istanbul-cc0.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-istanbul-cc0.mp3"
+ },
+ {
+  "id": "adhan-hamtramck",
+  "title": "أذان الظهر (تسجيل ميداني عالي الدقة)",
+  "place": "هامترامك، الولايات المتحدة",
+  "source_title": "Islamic Call to Prayer (Dhuhr, 96kHz/24bit)",
+  "duration_s": 163.4,
+  "license": "CC BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/RJStefanski/sounds/255231/",
+  "author": "RJStefanski",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-hamtramck.mp3",
+   "bytes": 3922800,
+   "sha256": "2ff369254e71f8ce3a2d9f34c15e4913e27ba1f97cfb1900a779c7b3ed2b53f7",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 184
+  },
+  "orig": null,
+  "source_sha256": "b9f2d18d554713be021cc4630493d6d85171f7fef4e5094e4e89a0e124e52eac",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-hamtramck.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-hamtramck.mp3"
+ },
+ {
+  "id": "adhan-marrakesh",
+  "title": "أذان المغرب - مراكش",
+  "place": "مراكش، المغرب",
+  "source_title": "Evening Call To Prayer Marrakesh 5.1",
+  "duration_s": 216.3,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/blaukreuz/sounds/520233/",
+  "author": "blaukreuz",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-marrakesh.mp3",
+   "bytes": 5192977,
+   "sha256": "0d1c6f580fcc052b037276d6930aad1ee875dd01ecf3b516215eb1463b84ea89",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 175
+  },
+  "orig": null,
+  "source_sha256": "ebaba9e84e4468a50cb1c6cc4568824243294f4cea3e9d08b99421df0f60da16",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-marrakesh.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-marrakesh.mp3"
+ },
+ {
+  "id": "adhan-ternate",
+  "title": "أذان المغرب - ترناتي",
+  "place": "ترناتي، إندونيسيا",
+  "source_title": "Sunset Adhan - Ternate",
+  "duration_s": 352.2,
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/RTB45/sounds/255761/",
+  "author": "RTB45",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-ternate.mp3",
+   "bytes": 8454313,
+   "sha256": "2138908e60f39e9d95d7a5dce23aaf5028d5df0cf1584ac9500657e6714f7358",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 44100,
+   "channels": 2,
+   "bitrate_kbps": 179
+  },
+  "orig": null,
+  "source_sha256": "3e115d0403897908f8640fb254786782d1abc73e77ad576cd266aa6abce443a3",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-ternate.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-ternate.mp3"
+ },
+ {
+  "id": "adhan-maldives",
+  "title": "أذان الفجر - المالديف",
+  "place": "بودوفولودهو، المالديف",
+  "source_title": "Morning call to prayer on Bodufolhudhoo",
+  "duration_s": 284.6,
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/jrosin/sounds/861625/",
+  "author": "jrosin",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-maldives.mp3",
+   "bytes": 6831795,
+   "sha256": "f6a60cbe35a6cd9c748efcbac7f3367380bd705a21396039892e88b8b19bbe2e",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 183
+  },
+  "orig": null,
+  "source_sha256": "6ece71f54285132f5858d6ad5cfddf1c3816d7982ef4b820054bd69b5f5290d7",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-maldives.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-maldives.mp3"
+ },
+ {
+  "id": "adhan-kuala-lumpur",
+  "title": "أذان الفجر - كوالالمبور",
+  "place": "ماليزيا",
+  "source_title": "Early morning adhan Balakong Kuala Lumpur",
+  "duration_s": 273.8,
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "Freesound",
+  "source_url": "https://freesound.org/people/aridtrax/sounds/863861/",
+  "author": "aridtrax",
+  "quality_tier": "B",
+  "mp3_192": {
+   "file": "adhan-kuala-lumpur.mp3",
+   "bytes": 6572870,
+   "sha256": "0ba50940259d010aa417f82f7179cd17ee31e1f8bbb0b3e3dfcf44afb9e2b63e",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 48000,
+   "channels": 2,
+   "bitrate_kbps": 180
+  },
+  "orig": null,
+  "source_sha256": "737dd13d6051dc313c7848a297fc9d061621b6af88f94b11bc3a683cb5619a8d",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-kuala-lumpur.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-kuala-lumpur.mp3"
+ },
+ {
+  "id": "adhan-doha-fajr",
+  "title": "أذان الفجر - الدوحة",
+  "place": "الدوحة، قطر",
+  "source_title": "Adhan Doha Qatar 01 Fajr",
+  "duration_s": 217.2,
+  "license": "Public Domain Mark 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "source": "Internet Archive",
+  "source_url": "https://archive.org/details/adhan.recordings.from.doha.qatar",
+  "author": "recorded by uploader 2013-2014",
+  "quality_tier": "C",
+  "mp3_192": {
+   "file": "adhan-doha-fajr.mp3",
+   "bytes": 5213758,
+   "sha256": "020afe4f45d25cf74d65a1cc734c11781a33a6141ac770066fbc1c1aaff1ba0e",
+   "bitrate_kbps": 192,
+   "sample_rate_hz": 44100,
+   "channels": 2
+  },
+  "source_audio": {
+   "codec": "mp3",
+   "sample_rate_hz": 44100,
+   "channels": 1,
+   "bitrate_kbps": 103
+  },
+  "orig": null,
+  "source_sha256": "a64afe612048e2e068d9475cf481f34acc1fe3c7f34de700bebe6779fa3d1bc0",
+  "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1/adhan-doha-fajr.mp3",
+  "url_fallback": "https://2009.tail8bfb3b.ts.net/media/adhan/adhan-doha-fajr.mp3"
+ }
+]
