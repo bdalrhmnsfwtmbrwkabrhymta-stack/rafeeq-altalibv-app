@@ -706,6 +706,25 @@ def clear_field():
     time.sleep(0.3)
 
 
+
+def viewModelOwnerHint():
+    """هل التطبيق شايف إن الحساب الحالي مالك الدفعة؟ (من نص الشاشة)"""
+    txt = screen_texts()
+    if "مغادرة الدفعة" in txt:
+        return "لأ (القائمة فيها مغادرة)"
+    if "حذف الدفعة" in txt:
+        return "أيوه (القائمة فيها حذف)"
+    return "مش معروف (القائمة مقفولة)"
+
+def members_count(text):
+    """عدد الطلبة من نص الشاشة («2 طالب في الدفعة» / «1 طالب · 0 مواد»)."""
+    import re as _re
+    # الأرقام في الواجهة ممكن تكون هندية (٢) أو لاتينية (2).
+    norm = "".join(chr(ord(c) - 0x0660 + 48) if "\u0660" <= c <= "\u0669" else c for c in (text or ""))
+    m = _re.search(r"(\d+)\s*طالب", norm)
+    return int(m.group(1)) if m else None
+
+
 def join_by_code(code):
     """الانضمام بكود الدفعة على الشاشة الحقيقية.
 
@@ -923,16 +942,21 @@ def main():
             # الشاشة بتعرض «موافقة» و«رفض» كأزرار نص (JoinRequestsAdminScreen)،
             # وأيقونة «قبول» مش موجودة في الشكل الحالي.
             before = sum(1 for n in dump_ui() if n.get("desc") == "قبول")
+            # عدّ الطلبة قبل/بعد: القبول بيزوّد العدد ويشيل صف الطلب.
+            before_members = members_count(screen_texts())
             tapped6 = tap_text("موافقة", "قبول", wait=3.5, optional=True)
             if not tapped6:
                 note("مالقيتش زر «موافقة» في شاشة الطلبات")
             shot("approved")
             txt = screen_texts()
             after = sum(1 for n in dump_ui() if n.get("desc") == "قبول")
+            after_members = members_count(txt)
             ok6 = ("تم قبول" in txt) or ("تمت الموافقة" in txt) or (after < before) \
+                or (before_members is not None and after_members is not None and after_members > before_members) \
                 or ("مفيش طلبات" in txt) or ("لا يوجد طلبات" in txt)
             record(6, "قبول الطلب", ok6,
-                   "أيقونات القبول قبل=%d بعد=%d · %s" % (before, after, txt[:120]))
+                   "أعضاء قبل=%s بعد=%s · أيقونات قبول قبل=%d بعد=%d · %s"
+                   % (before_members, after_members, before, after, txt[:110]))
 
         # ٧: الطالب يدخل من غير كود
         with item(7, "الطالب يدخل من غير كود"):
@@ -956,11 +980,40 @@ def main():
             for n in nodes:
                 if n["cls"].endswith("EditText"):
                     field = n
+            # تشخيص كامل: لو مفيش حقل أو مفيش زرار إرسال، السجل يقول كده بالظبط
+            # بدل «الشات فاضي» من غير سبب.
+            note("شات: EditText=%s · عناصر=%d" % (
+                ("x=%d y=%d" % (field["cx"], field["cy"])) if field else "مفيش", len(nodes)))
+            senders = [(n["text"] or n["desc"]) for n in nodes
+                       if (n["text"] or n["desc"]) and (n["cy"] > 1700)]
+            note("شات: عناصر أسفل الشاشة=%s" % " | ".join(senders[:12]))
             if field:
                 sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
                 time.sleep(0.7)
                 type_text("رسالة اختبار %s" % stamp)
-                tap_text("إرسال", "➤", optional=True, wait=3)
+                time.sleep(0.8)
+                typed = screen_texts()
+                note("شات: النص اتكتب في الحقل=%s" % (("رسالة اختبار %s" % stamp) in typed))
+                # الإرسال ممكن يكون أيقونة بـcontentDescription مختلف أو محتاج
+                # زرار الإرسال في الكيبورد. بنجرّب الاتنين قبل ما نحكم بالفشل.
+                hit = tap_text("إرسال", "إرسال الرسالة", "send", "Send", "➤",
+                               optional=True, wait=2.5)
+                note("شات: زرار الإرسال بالنص/الوصف=%s" % hit)
+                if not hit:
+                    # مفيش زرار بالاسم: بنجرّب زرار الإرسال في الكيبورد، وبعدين
+                    # أي عنصر قابل للضغط في آخر الشاشة على اليمين.
+                    sh("adb shell input keyevent 66")
+                    time.sleep(2.0)
+                    after_ime = screen_texts()
+                    note("شات: بعد Enter=%s" % (("رسالة اختبار %s" % stamp) in after_ime))
+                    if ("رسالة اختبار %s" % stamp) not in after_ime:
+                        cand = [n for n in dump_ui()
+                                if n["cx"] > 800 and n["cy"] > 1900 and (n["text"] or n["desc"])]
+                        if cand:
+                            n0 = cand[-1]
+                            note("شات: بضغط «%s» عند (%d,%d)" % (n0["text"] or n0["desc"], n0["cx"], n0["cy"]))
+                            sh("adb shell input tap %d %d" % (n0["cx"], n0["cy"]))
+                            time.sleep(2.5)
             txt = screen_texts()
             shot("student_message")
             record(8, "رسالة من الطالب", ("رسالة اختبار %s" % stamp) in txt, txt[:160])
@@ -1044,11 +1097,18 @@ def main():
 
         # ١٠: مرفق/صوت
         with item(10, "مرفق/صوت في الشات"):
+            # البند كان بياخد PASS بمجرد ما يلاقي عنصر اسمه «مرفق» — والدليل
+            # اللي طلع كان شاشة مكالمة صوتية. المطلوب دليل إن المرفق وصل الشات:
+            # عنصر صورة/ملف في القائمة أو نص بيقول «مرفق».
             before = screen_texts()
             tapped = tap_text("مرفق", "＋", "+", "صوت", "ميكروفون", optional=True, wait=3)
             txt = screen_texts()
             shot("attach_menu")
-            record(10, "مرفق/صوت في الشات", tapped, "الشاشة: %s" % txt[:160])
+            on_chat = ("شات الدفعة" in txt) and ("الطلبات" in txt)
+            has_attach_ui = any(w in txt for w in ("صورة", "ملف", "تسجيل", "مرفق", "كاميرا"))
+            record(10, "مرفق/صوت في الشات", bool(tapped) and on_chat and has_attach_ui,
+                   "ضغط=%s · شاشة الشات=%s · واجهة مرفق=%s · %s"
+                   % (tapped, on_chat, has_attach_ui, txt[:110]))
 
         # ١١: إشعار
         with item(11, "إشعار واصل"):
@@ -1134,22 +1194,30 @@ def main():
                 rc, out, _ = sh("adb logcat -d | grep -a 'adhanSource=' | tail -1")
                 return (out or "").strip()
 
+            # فوق خالص: أزرار الكارت بتتحرك مع الاسكرول، فلو الشاشة متزحلقة
+            # من البند اللي قبله مفيش «تجربة» ظاهر أصلًا.
+            for _ in range(4):
+                sh("adb shell input swipe 540 700 540 1700 300")
+                time.sleep(0.8)
             sh("adb logcat -c")
-            tap_text("تجربة", optional=True, wait=4)
+            got_preview = tap_text("تجربة", "معاينة", optional=True, wait=4)
+            note("أذان: زر التجربة=%s" % got_preview)
             time.sleep(1.5)
             before = last_source()
             ok_before = "bundled:adhan_makkah_2011" in before
 
             # نزّل أول صوت في القائمة وبعدها جرّب تاني
             downloaded = tap_text("تنزيل", optional=True, wait=3)
+            note("أذان: زر التنزيل=%s" % downloaded)
             got_file = ""
             if downloaded:
-                for _ in range(20):
-                    if find(dump_ui(), "حذف", "مختار"):
+                for _ in range(25):
+                    if find(dump_ui(), "حذف", "مختار", "محفوظ"):
                         break
                     time.sleep(3)
                 sh("adb logcat -c")
-                tap_text("تجربة", optional=True, wait=4)
+                got_preview2 = tap_text("تجربة", "معاينة", optional=True, wait=4)
+                note("أذان: تجربة بعد التنزيل=%s" % got_preview2)
                 time.sleep(1.5)
                 got_file = last_source()
             ok_after = ("adhanSource=adhan-" in got_file) and (".mp3" in got_file)
@@ -1198,9 +1266,12 @@ def main():
                    "المعروض: %s · الصيغة القديمة كانت هتطلع: %s" % (displayed or "مفيش", old_string))
 
         with item(15, "حذف دفعة + مفيش بقايا"):
+            # لازم يكون بحساب المالك. البند ده كان بيتنفذ بعد تبديل الحساب في
+            # مكان تاني، فالقائمة تعرض «مغادرة الدفعة» بدل «حذف الدفعة».
             logout()
             login(email_a, pw)
             open_batches()
+            note("حذف: الحساب الحالي مالك=%s" % viewModelOwnerHint())
             tap_text(batch_name, wait=3, optional=True)
             # «حذف الدفعة» مش ظاهر على شاشة الدفعة نفسها دايمًا — ممكن يكون
             # جوه قائمة (⋮) أو «إعدادات». قبل كده كنا بندوّر عليه مرة واحدة
