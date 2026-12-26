@@ -23,7 +23,6 @@ import com.example.domain.prayer.AdhkarAutoTriggerManager
 import com.example.domain.prayer.AdhkarWindow
 import com.example.domain.prayer.PrayerAlarmScheduler
 import com.example.domain.prayer.PrayerDataConstants
-import com.example.ui.prayer.AdhanAudioSelectorScreen
 import com.example.ui.prayer.AutoAdhkarScreen
 import com.example.ui.prayer.PrayerAlertsSettingsScreen
 import com.example.ui.prayer.PrayerTimeVisualTheme
@@ -53,13 +52,12 @@ class AdhanUpgradeTest {
         assertTrue(defaults.isAutoUpdateHighQualityAudio)
         assertEquals("الأذان المصري الأصيل (MBC وإذاعة القرآن)", defaults.muezzinVoice)
 
-        // Exactly 3 core studio voices offline & downloadable packs
-        assertEquals(3, PrayerDataConstants.MUEZZIN_VOICES.size)
-        assertEquals(3, AdhanAudioDownloaderManager.ONLINE_MUEZZIN_LIST.size)
-        assertEquals(
-            listOf("egypt_mbc_hq", "makkah_hq", "madinah_hq"),
-            PrayerDataConstants.MUEZZIN_VOICES.map { it.id }
-        )
+        // صوت أوف لاين واحد بس مرخّص (CC0 · مكة ٢٠١١)، والباقي بيتنزّل من
+        // كتالوج المكتبة المرخّص. القائمة القديمة (٣ أصوات بروابط مش مرخّصة)
+        // اتشالت — شوف store/ADHAN-INTEGRATION.
+        assertEquals(1, PrayerDataConstants.MUEZZIN_VOICES.size)
+        assertEquals("makkah_2011", PrayerDataConstants.MUEZZIN_VOICES.first().id)
+        assertTrue(AdhanAudioDownloaderManager.ONLINE_MUEZZIN_LIST.isEmpty())
 
         // Sunrise strictly skipped unless manually enabled
         assertFalse(PrayerAlarmScheduler.shouldSchedulePrayer("sunrise", emptySet(), false))
@@ -149,41 +147,6 @@ class AdhanUpgradeTest {
         composeTestRule.onNodeWithTag("sunrise_alert_switch").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("sunrise_alert_switch").assertIsOn()
-    }
-
-    @Test
-    fun adhanAudioSelectorRendersOnlyThreeStudioCardsAndAutoUpdateToggle() {
-        val player = AzanAudioPlayer(ApplicationProvider.getApplicationContext())
-        composeTestRule.setContent {
-            RafiqTheme {
-                var selectedVoice by remember {
-                    mutableStateOf("الأذان المصري الأصيل (MBC وإذاعة القرآن)")
-                }
-                var autoUpdate by remember { mutableStateOf(true) }
-                var previewId by remember { mutableStateOf<String?>(null) }
-
-                AdhanAudioSelectorScreen(
-                    selectedVoiceName = selectedVoice,
-                    isAutoUpdateHighQualityAudio = autoUpdate,
-                    playingVoiceId = previewId,
-                    azanAudioPlayer = player,
-                    onSelectVoice = { selectedVoice = it },
-                    onPreviewVoiceChange = { previewId = it },
-                    onToggleAutoUpdate = { autoUpdate = it }
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("adhan_audio_selector_title").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("adhan_voice_card_egypt_mbc_hq").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("adhan_voice_card_makkah_hq").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("adhan_voice_card_madinah_hq").performScrollTo().assertIsDisplayed()
-
-        composeTestRule.onNodeWithTag("auto_update_hq_switch").performScrollTo().assertIsOn()
-        composeTestRule.onNodeWithTag("auto_update_hq_switch").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("auto_update_hq_switch").assertIsOff()
     }
 
     @Test
