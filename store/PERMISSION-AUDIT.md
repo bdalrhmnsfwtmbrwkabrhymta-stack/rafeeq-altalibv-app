@@ -65,21 +65,27 @@
 - **دايالوج إفصاح واحد مشترك**: `app/src/main/java/com/example/ui/components/PermissionDisclosure.kt`.
   بيشرح الإذن مرة واحدة لكل جهاز، وبعد الموافقة بينادي الـlauncher الأصلي — يعني مفيش تغيير في
   منطق النتيجة، بس شرح قبل الطلب زي ما سياسة جوجل بتطلب.
-- **اتركّب على ٢٥ مدخل** في ١٧ ملف (كاميرا + ميكروفون). استبدال ميكانيكي:
-  `launcher.launch(Manifest.permission.X)` ← `askX()`.
+- **اتركّب على ٢٧ مدخل** في ١٨ ملف (كاميرا + ميكروفون). استبدال ميكانيكي:
+  `launcher.launch(Manifest.permission.X)` ← `askX()`. المدخل الوحيد اللي لسه بيدوّر
+  الإذن بنفسه هو `DofaatiCloudCohortChatPanel` لأنه أصلاً عنده دايالوج إفصاح خاص بيه.
 - أهم مدخل اتصلّح: `DofaatiJoinBatchScreen` — كان بيطلب الكاميرا **أول ما الديالوج يفتح** من غير أي
   كلمة للمستخدم.
 
 ## ٤) اللي لسه
 
-1. `EnglishSpeechRecognizer` — مدخلين للميكروفون لسه من غير إفصاح (تمارين النطق الإنجليزي).
-2. `KILL_BACKGROUND_PROCESSES` — توصية الخريطة نفسها: يتشال من المانيفست والكود. من أندرويد ١٤
+1. `KILL_BACKGROUND_PROCESSES` — توصية الخريطة نفسها: يتشال من المانيفست والكود. من أندرويد ١٤
    مابيقتلش عمليات فعليًا، وبيدّي إحساس زائف بالتحكم. **مش اتعمل** لأن الكود بيعتمد عليه في
    `AppFocusManager` ومحتاج تعديل مشترك.
-3. `USE_FINGERPRINT` و`READ_GSERVICES` و`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` — تتضاف لجدول
+2. `USE_FINGERPRINT` و`READ_GSERVICES` و`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` — تتضاف لجدول
    `PERMISSIONS-MAP.md` (توثيق بس، مفيش كود).
 
-## ٥) ملاحظة على الحساب
+## ٥) ملاحظة من جهاز الـQA
+
+على إيمولاتور الـQA ظهر في شاشة App info: «Permissions: No permissions granted» — يعني التطبيق
+فتح واشتغل من غير أي إذن وقت تشغيل. ده مطمّن (مش بيكسر)، بس معناه إن شاشات المواقيت والأذان
+هتفضل تطلب الموقع والمنبهات أول ما المستخدم يدخلها.
+
+## ٦) ملاحظة على الحساب
 
 `PERMISSIONS-MAP.md` بيقول إن حساب المتصفح `bdalrhmnsfwtta@gmail.com` وإن إيميل التطبيق
 `bdalrhmnsfwtmbrwkabrhymta@gmail.com`، ولازم المستخدم يحدد مين هيملك حساب المطوّر. لسه مفتوح.
