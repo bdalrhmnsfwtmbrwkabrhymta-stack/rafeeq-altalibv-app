@@ -285,8 +285,11 @@ fun AutoAdhkarScreen(
     val safeIndex = currentIndex.coerceIn(0, items.lastIndex)
     val currentItem = items[safeIndex]
 
-    val targetRes = if (isMorning) R.raw.azkar_sabah else R.raw.azkar_massa
-    val isCurrentPlaying = isAzkarSequenceActive || playingResId == targetRes || playingResId == R.raw.athkar_sabah
+    // azkar_sabah/azkar_massa كانوا نسخ مكرّرة من تسجيل **قرآن** (الجزء ٢٨)، فالصوت
+    // اللي كان بيشتغل تحت اسم «أذكار الصباح» كان قرآن. الملف الحقيقي للأذكار هو
+    // athkar_sabah (أذكار الصباح والمساء — مشاري العفاسي، islamweb).
+    val targetRes = R.raw.athkar_sabah
+    val isCurrentPlaying = isAzkarSequenceActive || playingResId == targetRes
     val isPlaying = isCurrentPlaying && !isAudioPaused
     val isPaused = isCurrentPlaying && isAudioPaused
 
