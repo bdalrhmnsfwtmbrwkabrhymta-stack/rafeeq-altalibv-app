@@ -815,6 +815,39 @@ def main():
                 record(13, "استرجاع بعد إعادة تثبيت", False, "مفيش APK على المسار %s" % apk)
 
         # ١٥: حذف دفعة فيها رسايل وطلبات وعضويات
+        # ٢٠: التاريخ الهجري — لازم يتحسب من تاريخ الجهاز، مش صيغة ثابتة.
+        # كان فيه «حساب» بياخد الشهر الميلادي + ١ والسنة ١٤٤٨ ثابتة، ف٢٦ ديسمبر ٢٠٢٦
+        # طلع «٩ صفر ١٤٤٨» بدل رجب. البند ده بيمسك أي رجوع للسلوك القديم.
+        with item(20, "التاريخ الهجري محسوب من تاريخ الجهاز"):
+            for _ in range(3):
+                back()
+            dismiss_overlays()
+            tap_text("الإسلاميات", "المواقيت", optional=True, wait=3)
+            tap_text("مواقيت الصلاة", optional=True, wait=3)
+            time.sleep(2.5)
+            shot("hijri")
+            shown = screen_texts()
+            months = ["محرم", "صفر", "ربيع الأول", "ربيع الثاني", "جمادى الأولى",
+                      "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"]
+            rc, dev, _ = sh("adb shell date +%m-%d")
+            try:
+                gmonth, gday = [int(x) for x in (dev or "").strip().split("-")]
+            except ValueError:
+                gmonth, gday = 1, 1
+            old_day = ((gday + 12) % 30) + 1
+            old_month = months[(gmonth + 1) % 12]
+            old_string = "%d %s 1448" % (old_day, old_month)
+            hit = re.search(r"([٠-٩0-9]+)\s+(%s)\s+([٠-٩0-9]{3,4})" % "|".join(months), shown)
+            displayed = hit.group(0) if hit else ""
+            # نحوّل الأرقام العربية للاتينية عشان المقارنة
+            def _latin(x):
+                return x.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+            same_as_old = _latin(displayed).replace("هـ", "").strip().startswith(
+                "%d %s" % (old_day, old_month))
+            record(20, "التاريخ الهجري محسوب من تاريخ الجهاز",
+                   bool(displayed) and not same_as_old,
+                   "المعروض: %s · الصيغة القديمة كانت هتطلع: %s" % (displayed or "مفيش", old_string))
+
         with item(15, "حذف دفعة + مفيش بقايا"):
             logout()
             login(email_a, pw)
