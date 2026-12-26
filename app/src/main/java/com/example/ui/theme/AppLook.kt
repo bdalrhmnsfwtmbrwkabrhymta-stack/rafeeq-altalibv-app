@@ -19,11 +19,13 @@ enum class AppFontChoice(
     CAIRO("CAIRO", "القاهرة", "Cairo"),
     NASKH("NASKH", "نسخ", "Naskh"),
     KUFI("KUFI", "كوفي", "Kufi"),
-    DEVICE("DEVICE", "خط جهازك", "Device font");
+    DEVICE("DEVICE", "خط جهازك", "Device font"),
+    // خط التطبيق الأصلي اللي المستخدم اختاره بنفسه — الاختيار الافتراضي.
+    ALEXANDRIA("ALEXANDRIA", "الإسكندرية (خط التطبيق)", "Alexandria (app font)");
 
     companion object {
         fun fromId(id: String?): AppFontChoice =
-            entries.firstOrNull { it.id.equals(id?.trim(), ignoreCase = true) } ?: CAIRO
+            entries.firstOrNull { it.id.equals(id?.trim(), ignoreCase = true) } ?: ALEXANDRIA
     }
 }
 
@@ -57,6 +59,7 @@ val KufiRawFontFamily = FontFamily(
 )
 
 fun fontFamilyFor(choice: AppFontChoice): FontFamily = when (choice) {
+    AppFontChoice.ALEXANDRIA -> AlexandriaRawFontFamily
     AppFontChoice.CAIRO -> CairoRawFontFamily
     AppFontChoice.NASKH -> NaskhRawFontFamily
     AppFontChoice.KUFI -> KufiRawFontFamily
@@ -68,14 +71,20 @@ fun fontFamilyFor(choice: AppFontChoice): FontFamily = when (choice) {
  * الخط الحالي للتطبيق. بيتقرأ من [LocalAppFontFamily] جوه الكومبوزيبل،
  * فأي تغيير في الإعداد بيوصل لكل النصوص فورًا من غير إعادة تشغيل.
  */
-val LocalAppFontFamily = compositionLocalOf { CairoRawFontFamily }
+val LocalAppFontFamily = compositionLocalOf { AlexandriaRawFontFamily }
 
 /**
  * الخط الحالي كحالة Compose — أي نص بيقرا الخط (حتى لو مكتوب بالاسم القديم
  * AppFontFamily) بيتحدث تلقائيًا لما المستخدم يغير الخط.
  */
 object AppLookFonts {
-    val family = androidx.compose.runtime.mutableStateOf<FontFamily>(CairoRawFontFamily)
+    private val state = androidx.compose.runtime.mutableStateOf<FontFamily>(AlexandriaRawFontFamily)
+
+    var family: FontFamily
+        get() = state.value
+        set(value) {
+            state.value = value
+        }
 }
 
 /** «حركة أقل» — لما تبقى مفعّلة الأنيميشنز والانتقالات بتتقفل في التطبيق. */

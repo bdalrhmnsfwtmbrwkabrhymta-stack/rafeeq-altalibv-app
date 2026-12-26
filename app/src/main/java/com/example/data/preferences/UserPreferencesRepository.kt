@@ -129,7 +129,7 @@ data class UserSettings(
     val voiceLanguage: String = "ar-EG",
 
     // «الشكل والخط» (شاشة المرجع): الخط، حجمه، وحركة أقل.
-    val appFontChoice: String = "CAIRO",
+    val appFontChoice: String = "ALEXANDRIA",
     val appFontScale: Float = 1f,
     val reduceMotion: Boolean = false,
 
@@ -394,7 +394,7 @@ class UserPreferencesRepository(private val context: Context) {
                 bestGlobalStreak = prefs[KEY_BEST_GLOBAL_STREAK] ?: 0,
                 lastActiveDayString = prefs[KEY_LAST_ACTIVE_DAY] ?: "",
                 isSoundEffectsEnabled = prefs[KEY_IS_SOUND_EFFECTS] ?: true,
-                appFontChoice = prefs[KEY_APP_FONT_CHOICE] ?: "CAIRO",
+                appFontChoice = prefs[KEY_APP_FONT_CHOICE] ?: "ALEXANDRIA",
                 appFontScale = prefs[KEY_APP_FONT_SCALE] ?: 1f,
                 reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
                 explanationVoiceName = prefs[KEY_EXPLANATION_VOICE] ?: "",

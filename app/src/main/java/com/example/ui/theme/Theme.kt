@@ -491,8 +491,8 @@ fun RafiqTheme(
 
     // بيثبّت الخط الحالي في الحالة العامة بعد الرسم، فأي نص بيقراه بيتحدث من غير إعادة تشغيل.
     androidx.compose.runtime.SideEffect {
-        if (AppLookFonts.family.value !== fontFamily) {
-            AppLookFonts.family.value = fontFamily
+        if (AppLookFonts.family !== fontFamily) {
+            AppLookFonts.family = fontFamily
         }
     }
 

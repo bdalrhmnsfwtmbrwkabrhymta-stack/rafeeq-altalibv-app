@@ -526,7 +526,8 @@ private fun pinWidget(context: Context, providerClass: Class<*>, isEnglish: Bool
 
 private fun openWidgetPicker(context: Context, manager: AppWidgetManager) {
     runCatching {
-        val newId = manager.allocateAppWidgetId()
+        // AppWidgetHost هو اللي بيملك تخصيص الـid، مش AppWidgetManager.
+        val newId = android.appwidget.AppWidgetHost(context, 1026).allocateAppWidgetId()
         val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, newId)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
