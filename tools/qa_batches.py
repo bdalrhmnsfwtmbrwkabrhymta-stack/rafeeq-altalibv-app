@@ -631,7 +631,9 @@ def main():
                                    args.project, args.database)
         note("بروفايل %s: %s %s" % (tag, sc, json.dumps(sb, ensure_ascii=False)[:140]))
 
-    batch_name = "دفعة اختبار %s" % stamp
+    # اسم لاتيني: `adb shell input text` مش بيكتب عربي، فالخانة كانت بتفضل فاضية
+    # والتطبيق يرفض الإنشاء — وده اللي كان بيوقّع البند الأول وكل اللي بعده.
+    batch_name = "QA-Batch-%s" % stamp
     code = ""
     cohort_id = ""
 
