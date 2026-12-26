@@ -1,0 +1,7 @@
+SIGNUP=True RESET=True LOGIN=True email=qa.sup.152322@example.com
+SEEDED=True PROFILE_DONE=False
+SOUND_SCREEN={'text': 'الصوت', 'desc': '', 'cls': 'android.widget.TextView', 'pwd': False, 'cx': 477, 'cy': 146} PICKED_SERVER=True TAPPED_TRY=True
+12-26 15:25:06.580  7607  7607 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46
+12-26 15:25:10.100  7607  7607 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46
+12-26 15:25:15.621  7607  7679 I ServerSpeech: tts ok bytes=209850 voice=achird
+12-26 15:25:15.622  7607  7680 I ServerSpeech: tts ok bytes=209850 voice=achird

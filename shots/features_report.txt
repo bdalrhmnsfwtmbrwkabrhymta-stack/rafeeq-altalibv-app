@@ -1,0 +1,29 @@
+PASS | settings entry (الشكل والخط/الصوت/الويدجتس) | features-shots/01_settings_entry.png
+PASS | look screen opens | features-shots/02_look_light.png
+PASS | default font is Alexandria | features-shots/02b_look_default_font.png | نفس اللقطة السابقة
+PASS | font switch to نسخ | features-shots/03_look_font_naskh.png
+PASS | font switch to كوفي | features-shots/04_look_font_kufi.png
+PASS | dark mode applies instantly | features-shots/05_look_dark.png
+PASS | dark background is really dark | brightness=0.22370940563725492
+PASS | less motion toggled | features-shots/06_look_reduce_motion.png
+PASS | sound screen opens | features-shots/07_sound.png
+PASS | sound try button | features-shots/08_sound_try.png | نفس اللقطة السابقة
+PASS | tts server attempt logged | 12-26 15:22:31.250  5307  5307 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46 || 12-26 15:22:31.252  5307  5400 I ServerSpeech: tts skipped: no session token || 12-26 15:22:34.739  5307  5307 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46 || 12-26 15:22:34.739  5307  5400 I ServerSpeech: tts skipped: no session token
+PASS | widgets picker opens | features-shots/09_widgets_picker.png
+PASS | pin dialog shown | features-shots/10_widget_pin_dialog.png
+PASS | widget on home screen | features-shots/11_widget_home.png
+PASS | pin accepted | زر الإضافة في دايالوج النظام
+PASS | widget tap opens app | features-shots/12_widget_click.png
+PASS | widget tap opens app | app_in_foreground=True
+PASS | widget start focus button | features-shots/13_widget_start_focus.png
+PASS | widget start focus opens timer | جلسة دراسة | foreground=True
+PASS | no app crash during the walk | 
+TTS generated before=0 after=1
+--- app tts log ---
+--------- beginning of kernel
+--------- beginning of main
+--------- beginning of system
+12-26 15:22:31.250  5307  5307 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46
+12-26 15:22:31.252  5307  5400 I ServerSpeech: tts skipped: no session token
+12-26 15:22:34.739  5307  5307 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46
+12-26 15:22:34.739  5307  5400 I ServerSpeech: tts skipped: no session token

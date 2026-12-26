@@ -1,0 +1,37 @@
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_batches.py:1038: SyntaxWarning: 'return' in a 'finally' block
+  return 1
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_batches.py:1039: SyntaxWarning: 'return' in a 'finally' block
+  return 0 if not fails else 1
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/features_shots.py:77: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  pixels = list(small.getdata())
+PASS settings entry (الشكل والخط/الصوت/الويدجتس) | features-shots/01_settings_entry.png
+PASS look screen opens | features-shots/02_look_light.png
+PASS default font is Alexandria | features-shots/02b_look_default_font.png | نفس اللقطة السابقة
+PASS font switch to نسخ | features-shots/03_look_font_naskh.png
+PASS font switch to كوفي | features-shots/04_look_font_kufi.png
+PASS dark mode applies instantly | features-shots/05_look_dark.png
+PASS dark background is really dark | brightness=0.22370940563725492
+PASS less motion toggled | features-shots/06_look_reduce_motion.png
+PASS sound screen opens | features-shots/07_sound.png
+PASS sound try button | features-shots/08_sound_try.png | نفس اللقطة السابقة
+PASS tts server attempt logged | 12-26 15:22:31.250  5307  5307 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46 || 12-26 15:22:31.252  5307  5400 I ServerSpeech: tts skipped: no session token || 12-26 15:22:34.739  5307  5307 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46 || 12-26 15:22:34.739  5307  5400 I ServerSpeech: tts skipped: no session token
+PASS widgets picker opens | features-shots/09_widgets_picker.png
+PASS pin dialog shown | features-shots/10_widget_pin_dialog.png
+PASS widget on home screen | features-shots/11_widget_home.png
+PASS pin accepted | زر الإضافة في دايالوج النظام
+PASS widget tap opens app | features-shots/12_widget_click.png
+PASS widget tap opens app | app_in_foreground=True
+PASS widget start focus button | features-shots/13_widget_start_focus.png
+PASS widget start focus opens timer | جلسة دراسة | foreground=True
+PASS no app crash during the walk
+
+==== 20 passed, 0 failed ====
+seed profile: 200 {'name': 'projects/gen-lang-client-0819404609/databases/ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d/
+SIGNUP=True RESET=True LOGIN=True email=qa.sup.152322@example.com
+PROFILE_DONE=False
+sound screen: {'text': 'الصوت', 'desc': '', 'cls': 'android.widget.TextView', 'pwd': False, 'cx': 477, 'cy': 146}
+picked server voice=True tapped try=True
+12-26 15:25:06.580  7607  7607 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46
+12-26 15:25:10.100  7607  7607 I ServerSpeech: speak voiceOption=server serverEnabled=true chars=46
+12-26 15:25:15.621  7607  7679 I ServerSpeech: tts ok bytes=209850 voice=achird
+12-26 15:25:15.622  7607  7680 I ServerSpeech: tts ok bytes=209850 voice=achird
