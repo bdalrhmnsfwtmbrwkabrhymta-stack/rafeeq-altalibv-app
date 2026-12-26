@@ -628,24 +628,41 @@ def clear_field():
 
 
 def join_by_code(code):
-    tap_when("ادخل بكود", timeout=30)
+    """الانضمام بكود الدفعة على الشاشة الحقيقية.
+
+    الشاشة عنوانها «ادخل دفعتك» وفيها ٨ خانات كود وزر «الصق الكود» وزر
+    «ادخل الدفعة» (معطّل لحد ما الكود يتكتب). مفيش زر اسمه «ادخل بكود» —
+    الكود القديم كان بيستناه ٣٠ ثانية ويضيع الوقت وبعدها يدوس على أزرار
+    مش موجودة، فالبند ٣ وكل اللي بعده بيفشلوا من غير سبب حقيقي.
+    """
+    tap_when("ادخل دفعتك", "كود الدفعة", "ادخل بكود", timeout=20, wait=2)
     nodes = dump_ui()
-    field = None
-    for n in nodes:
-        if n["cls"].endswith("EditText") or "كود" in n["text"]:
-            field = n
-            break
-    if field:
+
+    # خانة الكود: BasicTextField شفافة فوق الصناديق الثمانية، وممكن تظهر
+    # في الشجرة كـEditText بعرض صغير. بنجرب الأوسع الأول، وبعدين أي EditText،
+    # وبعدين نضغط على «٨ أرقام» (النص اللي جوه الخانة).
+    cands = [n for n in nodes if n["cls"].endswith("EditText")]
+    field = cands[0] if cands else None
+    if field is None:
+        field = find(nodes, "٨ أرقام", "8 أرقام", "كود الدفعة")
+    if field is not None:
         sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-        time.sleep(0.8)
-        # الخانة فيها placeholder «000000» كان بيتحسب نص حقيقي، فالكود كان بيتكتب
-        # وراه ويطلع «055033000000» والتطبيق يقول مفيش دفعة بالكود ده.
-        clear_field()
-        type_text(code)
-        clear_placeholder_leftovers(code)
-        sh("adb shell input keyevent 111")
-        time.sleep(0.5)
-    tap_text("انضمام", "دخول", "ابحث", "تأكيد", wait=4)
+        time.sleep(1.0)
+    else:
+        note("مالقيتش خانة الكود — بجرب من غير ضغط")
+
+    clear_field()
+    type_text(code)
+    sh("adb shell input keyevent 111")
+    time.sleep(0.6)
+
+    shown = screen_texts()
+    if code not in shown.replace(" ", ""):
+        note("الكود مش ظاهر في الخانات بعد الكتابة — نص الشاشة: %s" % shown[:200])
+
+    if not tap_text("ادخل الدفعة", "انضمام", "دخول", "تأكيد", wait=4):
+        note("مالقيتش زر «ادخل الدفعة»")
+    time.sleep(2.0)
     return screen_texts()
 
 
