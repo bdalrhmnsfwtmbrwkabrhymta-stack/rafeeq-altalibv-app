@@ -51,7 +51,6 @@
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <!-- Play-Policy-compliant queries to list launchable apps for Pomodoro App Blocker -->
     <queries>
