@@ -235,6 +235,26 @@ jobs:
             qa-batches.log
           if-no-files-found: warn
 
+      # فرع qa-evidence: تحميل الـartifact محتاج توكن أو خدمة خارجية (nightly.link
+      # بيرجّع 500)، فبنحط الإثباتات في فرع لوحده أقدر أقراها منه كـraw URL.
+      - name: Publish the QA evidence to the qa-evidence branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "qa-evidence"
+          git config --global user.email "qa-evidence@users.noreply.github.com"
+          rm -rf /tmp/qa-ev && mkdir -p /tmp/qa-ev/qa-batches
+          cp -r qa-batches/. /tmp/qa-ev/qa-batches/ 2>/dev/null || true
+          cp qa-batches.log /tmp/qa-ev/ 2>/dev/null || true
+          cd /tmp/qa-ev
+          git init -q
+          git checkout -q -b qa-evidence
+          git add -A
+          git commit -q -m "qa evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" qa-evidence && echo "pushed qa-evidence"
+
   screenshots:
     # لقطات شاشة نظيفة للمتجر من نسخة store نفسها (1080×1920).
     # بتستنى الـbundle يخلص عشان مفيش تلات بناءات Gradle بيتخانقوا على نفس الـrunner
@@ -324,3 +344,21 @@ jobs:
             store-shots
             store-shots.log
           if-no-files-found: warn
+
+      - name: Publish the shots to the store-shots branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "store-shots"
+          git config --global user.email "store-shots@users.noreply.github.com"
+          rm -rf /tmp/shots-ev && mkdir -p /tmp/shots-ev/store-shots
+          cp -r store-shots/. /tmp/shots-ev/store-shots/ 2>/dev/null || true
+          cp store-shots.log /tmp/shots-ev/ 2>/dev/null || true
+          cd /tmp/shots-ev
+          git init -q
+          git checkout -q -b store-shots
+          git add -A
+          git commit -q -m "store screenshots ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-shots && echo "pushed store-shots"
