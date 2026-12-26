@@ -222,7 +222,9 @@ fun AppSoundScreen(
                                 Text(if (isEnglish) "Open" else "افتح")
                             }
                         }
-                    } else {
+                    }
+                    // الأصوات العربية المتاحة (لو موجودة) + «صوت النظام الافتراضي» دايمًا.
+                    if (arabicVoices.isNotEmpty()) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -241,22 +243,43 @@ fun AppSoundScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = if (isEnglish) {
-                                "Tap a voice to hear it immediately"
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        VoiceCard(
+                            modifier = Modifier.weight(1f),
+                            title = if (isEnglish) "System default" else "صوت النظام الافتراضي",
+                            hint = if (isEnglish) {
+                                "Works on any device"
                             } else {
-                                "دوس على الصوت تسمعه على طول"
+                                "شغال على أي جهاز"
                             },
+                            // الاختيار الافتراضي لما مفيش صوت عربي متاح.
+                            selected = selectedVoiceName.isBlank(),
+                            onClick = {
+                                viewModel.setExplanationVoiceName("")
+                                speak(VOICE_SAMPLE_TEXT, "", userSettings.readingSpeed)
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = if (isEnglish) {
+                            "Tap a voice to hear it immediately"
+                        } else {
+                            "دوس على الصوت تسمعه على طول"
+                        },
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!engineReady) {
+                        Text(
+                            text = if (isEnglish) "Starting the speech engine…" else "بجهّز محرك النطق…",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (!engineReady) {
-                            Text(
-                                text = if (isEnglish) "Starting the speech engine…" else "بجهّز محرك النطق…",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
             }
