@@ -407,7 +407,10 @@ def main():
             ensure_app()
 
         # ===== ٩) شاشة الأذان: الكتالوج + معاينة الشاشة الكاملة =====
-        opened_adhan = qb.tap_text("الأذان", wait=3.0, optional=True)
+        # exact=True مقصود: على شاشة الإسلاميات في بانر عنوانه «الأذان ممكن ميجيش
+        # في وقته»، والبحث بالاحتواء كان بيلاقي نص البانر الأول ويدوس عليه —
+        # فالشاشة ما كانتش بتتفتح واللقطة تطلع مطابقة لشاشة الإسلاميات.
+        opened_adhan = qb.tap_text("الأذان", wait=3.0, optional=True, exact=True)
         if opened_adhan:
             settle(3.0)
             ensure_app()
@@ -446,7 +449,15 @@ def main():
                 else:
                     qb.note("زر «الترخيص والمصدر» مش ظاهر تحت الصوت")
             else:
+                # دليل مكتوب بدل تخمين: نص الشاشة اللي فتحت فعلًا + لوج الكتالوج.
                 qb.note("كتالوج أصوات الأذان مش ظاهر")
+                try:
+                    with open(os.path.join(OUT, "16_adhan_debug.txt"), "w", encoding="utf-8") as f:
+                        f.write("SCREEN TEXTS:\n" + "\n".join(qb.screen_texts()) + "\n\n")
+                        _, catlog, _ = qb.sh("adb logcat -d 2>/dev/null | grep -aE 'AdhanCatalog|AdhanCatalogRepository|FATAL|AndroidRuntime' | tail -60")
+                        f.write("LOGCAT (AdhanCatalog/FATAL):\n" + (catlog or "(فاضي)") + "\n")
+                except Exception as exc:  # noqa: BLE001
+                    qb.note("تعذّر كتابة دليل الأذان: %s" % exc)
             for _ in range(8):
                 if has_any(dump_retry(tries=2), "معاينة شاشات الأذان"):
                     break

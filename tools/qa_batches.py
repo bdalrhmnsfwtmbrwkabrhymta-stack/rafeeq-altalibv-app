@@ -516,6 +516,9 @@ def login(email, password):
             hide_keyboard_soft()
             tap_text("تسجيل الدخول", wait=3)
         complete_profile_if_asked()
+        # شيت «تحديد الموقع» نافذة حوار منفصلة: uiautomator بيقرأ الحوار بس
+        # ومابيشوفش الشاشة اللي تحته، فالبند الأول كان يفشل و«الرئيسية» مش ظاهرة.
+        dismiss_setup_sheets()
         wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
         return True
     # ممكن يكون داخل بالفعل
@@ -797,6 +800,7 @@ def main():
         with item(1, "إنشاء دفعة (المشرف)"):
             logged_in = login(email_a, pw)
             shot("login_A")
+            dismiss_setup_sheets()
             on_home = bool(find(dump_ui(), "الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك"))
             if not logged_in or not on_home:
                 record(1, "تسجيل الدخول", False,
