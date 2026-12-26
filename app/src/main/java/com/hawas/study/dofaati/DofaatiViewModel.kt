@@ -1056,21 +1056,24 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 subjectNames = subjectNames,
                 imageBase64 = imageBase64
             )
-            val newId = res.getOrNull()
+            val createdRef = res.getOrNull()
             withContext(Dispatchers.Main) {
-                if (newId == null) {
+                if (createdRef == null) {
                     val err = res.exceptionOrNull()?.message ?: "مش قادر أعمل الدفعة دلوقتي. جرّب تاني."
                     _statusBannerMessage.value = err
                     onResult(false, err, null)
                 } else {
+                    // الكود اللي بيتعرض للمستخدم لازم يكون كود السيرفر نفسه.
+                    // قبل كده كنا بنعرض كود مولّد محليًا، والطالب يدوّر بيه
+                    // على السيرفر فميلاقيش حاجة (رن 51951670992).
                     createBatch(
                         batchName = cleanName,
                         logoColorHex = logoColorHex,
                         subjectNames = subjectNames,
                         uploadPermission = uploadPermission,
                         requireApproval = requireApproval,
-                        batchIdOverride = newId,
-                        codeOverride = code,
+                        batchIdOverride = createdRef.batchId,
+                        codeOverride = createdRef.code.ifBlank { code },
                         onCreated = { created -> onResult(true, null, created) }
                     )
                 }
