@@ -179,12 +179,19 @@ def main():
     else:
         record("widgets picker opens", False, "الشاشة مش ظاهرة")
 
-    # ضيف «أدواتي اليومية» على الهوم سكرين فعلًا
+    # ضيف ويدجت «النهارده» (الشكل اللي المستخدم اختاره) — هو الكارت التاني في القايمة
     pinned = False
-    for _ in range(3):
-        if qb.tap_text("ضيف للرئيسية", wait=2.0, optional=True):
-            time.sleep(2.5)
-            break
+    nodes = qb.dump_ui()
+    buttons = sorted(
+        [n for n in nodes if "ضيف للرئيسية" in (n.get("text") or "")],
+        key=lambda n: n["cy"],
+    )
+    if len(buttons) >= 2:
+        qb.sh("adb shell input tap %d %d" % (buttons[1]["cx"], buttons[1]["cy"]))
+        time.sleep(2.5)
+    elif buttons:
+        qb.sh("adb shell input tap %d %d" % (buttons[0]["cx"], buttons[0]["cy"]))
+        time.sleep(2.5)
     save("pin dialog shown", "10_widget_pin_dialog")
     for label in ("Add automatically", "إضافة تلقائيًا", "Add", "إضافة"):
         if qb.tap_text(label, wait=2.5, optional=True):

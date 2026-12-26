@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
 import com.example.widget.DailyToolsWidgetProvider
 import com.example.widget.QuickViewWidgetProvider
+import com.example.widget.TodayWidgetProvider
 import com.example.widget.TodayTasksWidgetProvider
 import com.example.widget.ToolsWidgetProvider
 import com.example.widget.WIDGET_TOOLS
@@ -258,7 +259,7 @@ fun AppWidgetsScreen(
                         }
                     },
                     onAdd = {
-                        pinWidget(context, QuickViewWidgetProvider::class.java, isEnglish)
+                        pinWidget(context, TodayWidgetProvider::class.java, isEnglish)
                     }
                 )
             }

@@ -173,6 +173,7 @@ object WidgetData {
             ToolsWidgetProvider::class.java,
             DailyToolsWidgetProvider::class.java,
             QuickViewWidgetProvider::class.java,
+            TodayWidgetProvider::class.java,
             TodayTasksWidgetProvider::class.java
         ).forEach { providerClass ->
             val component = ComponentName(context.applicationContext, providerClass)

@@ -193,9 +193,9 @@ fun AppLookFontScreen(
                         ) {
                             Text(
                                 text = if (isEnglish) {
-                                    "Sample: smart studying saves your time"
+                                    "Sample: smart studying saves your time 🌙"
                                 } else {
-                                    "نموذج: المذاكرة الذكية بتوفر وقتك"
+                                    "نموذج: المذاكرة الذكية بتوفر وقتك 🌙"
                                 },
                                 fontFamily = fontFamilyFor(selectedFont),
                                 fontSize = (15f * sliderValue).sp,
@@ -418,22 +418,6 @@ private fun FontChoiceRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .background(accent, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = choice.labelAr,
@@ -448,6 +432,23 @@ private fun FontChoiceRow(
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        // علامة الاختيار في آخر الصف (يسار في RTL) زي المرجع
+        if (selected) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .background(accent, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }

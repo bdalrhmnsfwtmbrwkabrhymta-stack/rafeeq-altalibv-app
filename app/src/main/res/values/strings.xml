@@ -9,4 +9,5 @@
     <string name="widget_daily_tools_name">أدواتي اليومية — متعلم</string>
     <string name="widget_quick_view_name">عرض سريع — متعلم</string>
     <string name="widget_today_tasks_name">مهام النهارده — متعلم</string>
+    <string name="widget_today_name">النهارده — متعلم</string>
 </resources>
