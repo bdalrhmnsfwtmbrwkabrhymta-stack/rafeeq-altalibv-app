@@ -2703,10 +2703,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             authAccountFlowState.value = AuthAccountFlowState.Authenticated(profile)
             true
         } else {
-            // First-time sign-in with no Firestore profile yet -> show one-time profile completion screen
-            // pre-filled with Google Name, Email, and Photo so the user adds Phone, Stage, and Grade.
-            authAccountFlowState.value = AuthAccountFlowState.CompleteGoogleProfile(profile)
-            false
+            // قراءة السحابة فشلت أو رجعت فاضي. لو الحساب ده له بيانات محفوظة
+            // محليًا (نفس الإيميل + اسم + موبايل) يبقى مستخدم قديم، والشاشة دي
+            // مش المفروض تظهر له تاني — كانت بتظهر لما قراءة Firestore تتأخر
+            // (مهلة ٥ ثواني على محاكي بطيء) فمستخدم عنده بيانات يتسأل يعمّلها
+            // من الأول. شوف qa-batches/26_profile_completion.png.
+            val local = userSettings.value
+            val sameAccount = local.userGmail.isNotBlank() &&
+                !profile.email.isNullOrBlank() &&
+                local.userGmail.equals(profile.email, ignoreCase = true)
+            if (sameAccount && local.userName.isNotBlank() && local.phoneNumber.isNotBlank()) {
+                authAccountFlowState.value = AuthAccountFlowState.Authenticated(profile)
+                true
+            } else {
+                // First-time sign-in with no Firestore profile yet -> show one-time profile completion screen
+                // pre-filled with Google Name, Email, and Photo so the user adds Phone, Stage, and Grade.
+                authAccountFlowState.value = AuthAccountFlowState.CompleteGoogleProfile(profile)
+                false
+            }
         }
     }
 
