@@ -481,9 +481,9 @@ private fun isVoiceSelected(selectedVoiceName: String, voice: MuezzinVoice): Boo
 
 private fun resolveRawResIdForVoice(voice: MuezzinVoice): Int {
     return when (voice.id) {
-        "makkah_hq" -> R.raw.adhan_makkah_hq
-        "madinah_hq" -> R.raw.adhan_madinah_hq
-        else -> R.raw.adhan_egypt_mbc_hq
+        "makkah_hq" -> R.raw.adhan_makkah_2011
+        "madinah_hq" -> R.raw.adhan_makkah_2011
+        else -> R.raw.adhan_makkah_2011
     }
 }
 
