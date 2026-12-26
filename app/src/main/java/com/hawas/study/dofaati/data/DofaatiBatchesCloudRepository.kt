@@ -1920,7 +1920,7 @@ private fun ServerBatchMyRequest.toCloudJoinRequest(batchId: String): CloudJoinR
  * بره الـconstructor عن قصد: أي inline lambda (زي runCatching) جوّه تفويض الـconstructor
  * بتحاول تلمس `this` قبل ما الكاين يتعمل، والكومبايلر بيرفضها.
  */
-private suspend fun batchServerClientOrNull(appContext: Context): ServerBatchClient? {
+internal suspend fun batchServerClientOrNull(appContext: Context): ServerBatchClient? {
     if (!BatchBackend.isServer) return null
     return runCatching {
         val settings = UserPreferencesRepository(appContext).userSettingsFlow.first()
@@ -1943,4 +1943,36 @@ private suspend fun batchServerClientOrNull(appContext: Context): ServerBatchCli
             )
         }
     }.getOrNull()
+}
+
+/**
+ * حالة العضوية من السيرفر لما الدفعة مش موجودة في Firestore.
+ *
+ * نسخة المتجر بتبني الدفعات على السيرفر (BatchBackend.SERVER)، و`cohortJoinState`
+ * بتقرا Firestore بس — فالطالب والمشرف كانوا بيشوفوا في الشات:
+ * «الدفعة دي مش موجودة على السيرفر» وهي موجودة فعلًا. ده اللي كان بيوقف
+ * الشات والرسائل والتفاعلات كلها.
+ *
+ * 404 = الدفعة مش موجودة · 403 = موجودة وانت مش عضو · غير كده = نسأل تاني بعدين (null).
+ */
+suspend fun serverCohortJoinState(appContext: Context, batchId: String): String? {
+    if (batchId.isBlank()) return null
+    val client = batchServerClientOrNull(appContext) ?: return null
+    val res = client.getBatch(batchId)
+    val err = res.exceptionOrNull()
+    if (err != null) {
+        val code = (err as? com.example.domain.server.ServerStorageException)?.code ?: 0
+        return when (code) {
+            404 -> "NO_ROOM"
+            403 -> "NOT_MEMBER"
+            else -> null
+        }
+    }
+    val detail = res.getOrNull() ?: return null
+    return when {
+        detail.me.banned -> "REJECTED"
+        detail.me.role.isNotBlank() && detail.me.canSend -> "MEMBER"
+        detail.me.role.isNotBlank() -> "APPROVED"
+        else -> "NOT_MEMBER"
+    }
 }
