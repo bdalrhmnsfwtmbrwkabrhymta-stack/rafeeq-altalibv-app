@@ -151,25 +151,62 @@ def dismiss_blocking_modals(max_tries=4):
         dismiss_sheet(name)
 
 
-def login_robust(email, pw):
-    """دخول حقيقي — بيتأكد إن الرئيسية ظهرت فعلًا، وبيحاول مرتين.
+def dismiss_alarm_permission_screen():
+    """شاشة «نظام إنذار ذكي وتثبيت الإشعارات» بتظهر بعد الدخول وبتغطي التطبيق.
+    لازم تتقفل قبل أي فحص للرئيسية، وإلا الدخول يتحسب فاشل وهو نجح."""
+    for _ in range(4):
+        nodes = dump_retry(tries=2)
+        if not qb.find(nodes, "نظام إنذار ذكي", "إذن جدولة التنبيهات", "تثبيت الإشعارات"):
+            return True
+        if qb.tap_text("منح", "سماح", "تخطي", "لاحقًا", "تم", optional=True, wait=2):
+            continue
+        qb.back()
+        time.sleep(1.2)
+    return False
 
-    قبل كده الدالة دي كانت بتدوس على إحداثيات ثابتة (0.410 / 0.731) محسوبة
-    على 1080×2400، والمحرك هنا Nexus 5X 1080×1920، فالكلام كان بيتكتب في
-    الخانة الغلط وترجع True من غير أي تحقق — واللقطة 01_home كانت شاشة
-    الدخول نفسها بالكيبورد مفتوح.
-    """
+
+def login_explicit(email, pw):
+    """دخول صريح: خانة الإيميل من ليبلها، وخانة الباسورد من خاصية password.
+    قبل كده الإيميل والباسورد الاتنين اتكتبوا في خانة واحدة («Shots!132943shot...»)."""
+    nodes = dump_retry(tries=3)
+    email_node = qb.find(nodes, "اسم المستخدم أو البريد")
+    pwd_node = next((n for n in nodes if n.get("pwd")), None)
+    if email_node is None or pwd_node is None:
+        qb.note("خانات الدخول مش ظاهرة (email=%s pwd=%s)" % (email_node is not None, pwd_node is not None))
+        return False
+    qb.sh("adb shell input tap %d %d" % (email_node["cx"], email_node["cy"]))
+    time.sleep(0.9)
+    qb.clear_field()
+    qb.type_text(email)
+    time.sleep(0.6)
+    qb.sh("adb shell input tap %d %d" % (pwd_node["cx"], pwd_node["cy"]))
+    time.sleep(0.9)
+    qb.clear_field()
+    qb.type_text(pw)
+    time.sleep(0.6)
+    qb.hide_keyboard_soft()
+    time.sleep(0.6)
+    qb.tap_text("تسجيل الدخول", wait=3)
+    return True
+
+
+def login_robust(email, pw):
+    """دخول حقيقي — بيتأكد إن الرئيسية ظهرت فعلًا، وبيحاول مرتين."""
     for attempt in (1, 2):
-        # حوار صلاحيات النظام (إشعارات/موقع) بياخد المقدمة وبيغطي التطبيق.
         if qb.tap_text("Allow", "السماح", "أثناء الاستخدام", optional=True, wait=1.5):
             time.sleep(1.0)
-        qb.login(email, pw)
+        if attempt == 1:
+            qb.login(email, pw)
+        else:
+            login_explicit(email, pw)
+        time.sleep(2.0)
+        dismiss_alarm_permission_screen()
         nodes = dump_retry(tries=4)
-        if qb.find(nodes, "الرئيسية", "مركز الألعاب", "دفعاتك", "دفعات"):
+        if qb.find(nodes, "الرئيسية", "مركز الألعاب", "دفعاتك", "دفعات", "أفكار متعلم"):
             return True
         qb.note("محاولة دخول %d مكمّلتش — نص الشاشة: %s"
                 % (attempt, " | ".join(n["text"] for n in nodes if n["text"])[:400]))
-        qb.hide_keyboard()
+        qb.hide_keyboard_soft()
         time.sleep(1.5)
     raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
 
