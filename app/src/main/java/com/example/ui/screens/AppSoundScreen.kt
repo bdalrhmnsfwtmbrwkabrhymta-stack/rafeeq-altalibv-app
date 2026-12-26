@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private const val VOICE_SAMPLE_TEXT = "المذاكرة الذكية بتوفر وقتك، خطوة كل يوم بتفرق."

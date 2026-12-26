@@ -284,6 +284,34 @@ open class FahimAudioEngine(private val context: Context) {
      * 3. أثناء تشغيل كل جملة تُجهَّز الجملة التالية في الخلفية، فإعادة المحاولة تختبئ خلف الصوت الجاري.
      * 4. إذا فشلت جملة في منتصف الإجابة بعد كل المحاولات، تُسجَّل جملتها وسببها وتُتخطى وحدها، ويستمر باقي الإجابة بنفس الصوت.
      */
+
+    /** بيشغّل ملف WAV من السيرفر ويستنى لحد ما يخلص (نفس أسلوب صوت الجهاز). */
+    private suspend fun playWavAndAwait(file: java.io.File, speed: Float): Boolean =
+        kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+            var player: android.media.MediaPlayer? = null
+            try {
+                player = android.media.MediaPlayer().apply {
+                    setDataSource(file.absolutePath)
+                    prepare()
+                    runCatching { playbackParams = playbackParams.setSpeed(speed.coerceIn(0.5f, 2f)) }
+                    setOnCompletionListener {
+                        if (continuation.isActive) continuation.resumeWith(Result.success(true))
+                    }
+                    setOnErrorListener { _, _, _ ->
+                        if (continuation.isActive) continuation.resumeWith(Result.success(false))
+                        true
+                    }
+                    start()
+                }
+            } catch (t: Throwable) {
+                if (continuation.isActive) continuation.resumeWith(Result.success(false))
+            }
+            continuation.invokeOnCancellation {
+                runCatching { player?.stop() }
+                runCatching { player?.release() }
+            }
+        }
+
     private suspend fun speakLiteralTextInternal(
         literalText: String,
         language: AppVoiceLanguage,
@@ -322,6 +350,19 @@ open class FahimAudioEngine(private val context: Context) {
                     "(chunks=${sentenceChunks.size}, language=${language.code}, " +
                     "reason=${neuralTtsClient.lastFailureReason ?: "unknown"})"
             )
+            // ٢) صوت السيرفر (achird) قبل صوت الجهاز — نفس صوت إنستنكت، ولو مش متاح بنكمّل
+            //    بصوت الجهاز من غير أي رسالة خطأ للمستخدم.
+            var serverChunksPlayed = 0
+            for (chunk in sentenceChunks) {
+                val file = runCatching { ServerSpeech.synthesize(context, chunk) }.getOrNull() ?: break
+                if (playWavAndAwait(file, speed)) serverChunksPlayed++ else break
+            }
+            if (serverChunksPlayed > 0) {
+                _activeEngineLabel.value = "صوت السيرفر"
+                Log.i(VOICE_TAG, "played $serverChunksPlayed chunk(s) from the server voice")
+                return@coroutineScope
+            }
+
             _activeEngineLabel.value = "صوت الجهاز المحلي (${language.labelAr})"
             var notifiedMissingDeviceVoice = false
             for ((chunkIdx, chunk) in sentenceChunks.withIndex()) {
