@@ -586,7 +586,7 @@ def main():
         if code != 200:
             note("فشل إنشاء حساب الاختبار — وقفت")
             return 2
-        acc[tag] = {"email": mail, "uid": body["localId"], "token": body["idToken"]}
+        acc[tag] = {"email": mail, "password": pw, "uid": body["localId"], "token": body["idToken"]}
 
     for tag, nm, ph in (("A", "مشرف اختبار", "01000000001"), ("B", "طالب اختبار", "01000000002")):
         sc, sb = seed_user_profile(api_key, acc[tag]["token"], acc[tag]["uid"], nm, ph,
@@ -822,7 +822,8 @@ def main():
             for _ in range(3):
                 back()
             dismiss_overlays()
-            tap_text("الإسلاميات", "المواقيت", optional=True, wait=3)
+            # الشاشة بتتفتح من كارت الصلاة في الرئيسية، وبعده بوابة «الإسلاميات»
+            tap_text("صلاة الفجر", "صلاة", "المواقيت", optional=True, wait=3)
             tap_text("مواقيت الصلاة", optional=True, wait=3)
             time.sleep(2.5)
             shot("hijri")
@@ -880,14 +881,26 @@ def main():
                 info = acc.get(tag)
                 if not info:
                     continue
-                fs_delete_doc(api_key, info["token"], args.project, args.database, "users/" + info["uid"])
-                code_del, body_del = delete_account(api_key, info["token"])
+                # التوكن بيسقط بعد ساعة (CREDENTIAL_TOO_OLD_LOGIN_AGAIN)، فبنجدد الدخول
+                # قبل الحذف عشان الحسابات ما تتراكمش على المشروع.
+                fresh = info["token"]
+                code_in, body_in = sign_in(api_key, info["email"], info["password"])
+                if code_in == 200 and body_in.get("idToken"):
+                    fresh = body_in["idToken"]
+                    info["token"] = fresh
+                fs_delete_doc(api_key, fresh, args.project, args.database, "users/" + info["uid"])
+                code_del, body_del = delete_account(api_key, fresh)
                 note("تنضيف حساب %s: delete=%s %s" % (tag, code_del, body_del))
             note("التنضيف: الحسابين ومستنداتهم اتمسحوا")
 
         table = ["#", "البند", "النتيجة", "الدليل"]
         lines = ["| %s |" % " | ".join(table), "|---|---|---|---|"]
-        for n, title, status, ev in sorted(RESULTS, key=lambda r: r[0]):
+        def _item_key(r):
+            raw = str(r[0])
+            head = re.match(r"\d+", raw)
+            return (int(head.group(0)) if head else 10 ** 6, raw)
+
+        for n, title, status, ev in sorted(RESULTS, key=_item_key):
             lines.append("| %s | %s | %s | %s |" % (n, title, status, ev.replace("|", "/")[:120]))
         fails = [r for r in RESULTS if r[2] == "FAIL"]
         # العدد ده مش «تجميل»: لو رحلة الاختبار وقفت في نصها، البنود اللي بعدها
