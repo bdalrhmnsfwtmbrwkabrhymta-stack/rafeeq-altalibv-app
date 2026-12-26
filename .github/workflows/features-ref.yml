@@ -115,7 +115,7 @@ jobs:
       - name: TTS counter before the walk
         run: |
           set +e
-          curl -s -m 20 "$SERVER_HEALTH_URL" -o /tmp/health_before.json
+          timeout 30 curl -s -m 20 "$SERVER_HEALTH_URL" -o /tmp/health_before.json
           BEFORE=$(python3 -c "import json;print(json.load(open('/tmp/health_before.json'))['tts']['cache']['generated'])" 2>/dev/null)
           echo "TTS_GENERATED_BEFORE=$BEFORE" | tee -a "$GITHUB_ENV"
           echo "::notice::TTS_GENERATED_BEFORE=$BEFORE"
@@ -137,16 +137,14 @@ jobs:
       - name: TTS counter after the walk
         run: |
           set +e
-          curl -s -m 20 "$SERVER_HEALTH_URL" -o /tmp/health_after.json
+          timeout 30 curl -s -m 20 "$SERVER_HEALTH_URL" -o /tmp/health_after.json
           AFTER=$(python3 -c "import json;print(json.load(open('/tmp/health_after.json'))['tts']['cache']['generated'])" 2>/dev/null)
           echo "TTS_GENERATED_AFTER=$AFTER" | tee -a "$GITHUB_ENV"
           echo "::notice::TTS_GENERATED_AFTER=$AFTER before=$TTS_GENERATED_BEFORE"
-          adb logcat -d -s ServerSpeech:I > features-shots/tts_logcat.txt 2>/dev/null || true
-          tail -20 features-shots/tts_logcat.txt || true
           {
             echo "TTS generated before=$TTS_GENERATED_BEFORE after=$AFTER"
             echo "--- app tts log ---"
-            tail -20 features-shots/tts_logcat.txt 2>/dev/null
+            tail -20 features-shots/tts_walker_log.txt 2>/dev/null
           } >> features-shots/features_report.txt
           if [ "$TTS_GENERATED_BEFORE" = "$AFTER" ]; then
             echo "::error::TTS_SERVER_NOT_USED generated did not move ($TTS_GENERATED_BEFORE -> $AFTER)"

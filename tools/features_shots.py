@@ -204,7 +204,13 @@ def main():
         # السيرفر بيولّد الصوت في ثواني — بنستنى عشان الطلب يخلص واللوج يتكتب
         time.sleep(9.0)
         save("sound try button", "08_sound_try")
-        qb.sh("adb logcat -d -s ServerSpeech:I | tail -20 > %s/tts_walker_log.txt" % OUT)
+        qb.sh("timeout 25 adb logcat -d -s ServerSpeech:I > %s/tts_walker_log.txt 2>&1" % OUT)
+        try:
+            with open(os.path.join(OUT, "tts_walker_log.txt"), encoding="utf-8", errors="replace") as fh:
+                lines = [l.strip() for l in fh if "ServerSpeech" in l][-10:]
+            record("tts server attempt logged", bool(lines), " || ".join(lines)[:400])
+        except Exception as exc:  # noqa: BLE001
+            record("tts server attempt logged", False, str(exc))
     else:
         record("sound try button", False, "مش لاقي زر جرّب")
 
