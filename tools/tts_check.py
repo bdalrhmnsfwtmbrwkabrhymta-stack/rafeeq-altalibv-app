@@ -61,11 +61,22 @@ def main():
         print("login failed: %s" % exc)
     print("SIGNUP=%s RESET=%s LOGIN=%s email=%s" % (signup_ok, wiped, logged_in, email))
 
-    # نفتح شاشة الصوت ونشغّل صوت السيرفر
+    # بعد الدخول فيه شيتات إعداد بتغطي الشاشة — بنقفلها
+    try:
+        qb.dismiss_setup_sheets()
+    except Exception as exc:  # noqa: BLE001
+        print("dismiss sheets: %s" % exc)
+
+    # بنفضّي اللوج عشان اللي نقراه يبقى من المحاولة دي بس
+    qb.sh("adb logcat -c")
+
     qb.sh("adb shell am start -n %s/%s -e NAVIGATE_TO app_sound" % (qb.PKG, ACTIVITY))
-    time.sleep(3.0)
-    qb.tap_text("صوت السيرفر", wait=1.5, optional=True)
-    qb.tap_text("جرّب", wait=2.0, optional=True)
+    time.sleep(3.5)
+    on_sound = qb.wait_for("الصوت", "صوت الشرح", timeout=20)
+    print("sound screen: %s" % on_sound)
+    picked = qb.tap_text("صوت السيرفر", wait=1.5, optional=True)
+    tried = qb.tap_text("جرّب", wait=2.0, optional=True)
+    print("picked server voice=%s tapped try=%s" % (picked, tried))
     time.sleep(9.0)
 
     qb.sh("timeout 25 adb logcat -d -s ServerSpeech:I > %s/tts_signed_log.txt 2>&1" % args.out)
@@ -82,6 +93,7 @@ def main():
 
     with open(os.path.join(args.out, "tts_check.txt"), "w", encoding="utf-8") as fh:
         fh.write("SIGNUP=%s RESET=%s LOGIN=%s email=%s\n" % (signup_ok, wiped, logged_in, email))
+        fh.write("SOUND_SCREEN=%s PICKED_SERVER=%s TAPPED_TRY=%s\n" % (on_sound, picked, tried))
         fh.write("\n".join(lines) + "\n")
 
     print("\n".join(lines))
