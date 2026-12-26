@@ -209,14 +209,16 @@ fun MushafPageViewerScreen(
                 ).lineCount.coerceAtLeast(1)
                 val weights = texts.map { it.length.coerceAtLeast(1) }
                 val weightSum = weights.sum().coerceAtLeast(1)
+                // توزيع تراكمي: آية قصيرة تاخد ٠ سطر لما تشارك سطرها مع اللي بعدها.
+                // (التوزيع اللي كان بيجبر كل آية على سطر كان بيضخّم مجموع السطور.)
+                var cumulative = 0.0
                 var assigned = 0
                 texts.forEachIndexed { i, _ ->
-                    val lines = if (i == texts.lastIndex) {
-                        (totalLines - assigned).coerceAtLeast(1)
-                    } else {
-                        ((totalLines * weights[i]) / weightSum).coerceAtLeast(1)
-                    }
-                    assigned += lines
+                    cumulative += totalLines.toDouble() * weights[i] / weightSum
+                    val throughHere = if (i == texts.lastIndex) totalLines
+                    else Math.round(cumulative).toInt()
+                    val lines = (throughHere - assigned).coerceAtLeast(0)
+                    assigned = throughHere
                     linesByAyah["${surah.info.number}:${ordered[i].numberInSurah}"] = lines
                 }
             }
