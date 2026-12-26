@@ -53,6 +53,16 @@ def wait_text(*labels, timeout=25):
     return None
 
 
+
+def scroll_to(*labels, tries=5, timeout=8):
+    """بينزل في الشاشة لحد ما النص يظهر (الشاشات طويلة و«حركة أقل» تحت)."""
+    for attempt in range(tries):
+        if wait_text(*labels, timeout=timeout):
+            return True
+        qb.sh("adb shell input swipe 540 1500 540 800 260")
+        time.sleep(1.0)
+    return bool(wait_text(*labels, timeout=3))
+
 def save(name, shot_name):
     path = os.path.join(OUT, shot_name + ".png")
     qb.sh("adb shell screencap -p /sdcard/%s.png" % shot_name)
@@ -97,8 +107,9 @@ def main():
     # ===== ١) مدخل الشاشات في الإعدادات =====
     open_route("settings", wait=3.0)
     dismiss_setup()
-    if wait_text("الشكل والخط", "الصوت", "ويدجتس الشاشة الرئيسية", timeout=25):
-        qb.sh("adb shell input swipe 540 1600 540 900 300")
+    if scroll_to("ويدجتس الشاشة الرئيسية", "الشكل والخط"):
+        # نزود سحب صغير عشان الكارت يبان كامل في اللقطة
+        qb.sh("adb shell input swipe 540 1400 540 1100 260")
         time.sleep(1.0)
         save("settings entry (الشكل والخط/الصوت/الويدجتس)", "01_settings_entry")
     else:
@@ -136,15 +147,10 @@ def main():
         record("dark mode applies instantly", False, "مش لاقي زرار غامق")
 
     # حركة أقل
-    if qb.tap_text("حركة أقل", wait=1.5, optional=True):
-        qb.sh("adb shell input swipe 540 1800 540 900 300")
-        time.sleep(0.8)
-        for _ in range(2):
-            if qb.tap_text("مقفول", wait=1.2, optional=True):
-                break
-            qb.sh("adb shell input swipe 540 1800 540 800 300")
-            time.sleep(0.8)
-        time.sleep(1.5)
+    if scroll_to("حركة أقل", "مقفول"):
+        # المفتاح جنب كلمة «مقفول» — بندوس على الكلمة نفسها
+        if qb.tap_text("مقفول", wait=1.5, optional=True):
+            time.sleep(1.5)
         save("less motion toggled", "06_look_reduce_motion")
     else:
         record("less motion toggled", False, "مش لاقي حركة أقل")
@@ -180,8 +186,8 @@ def main():
             time.sleep(2.5)
             break
     save("pin dialog shown", "10_widget_pin_dialog")
-    for label in ("إضافة", "Add", "إضافة تلقائيًا", "Add automatically", "إضافة للشاشة"):
-        if qb.tap_text(label, wait=2.0, optional=True):
+    for label in ("Add automatically", "إضافة تلقائيًا", "Add", "إضافة"):
+        if qb.tap_text(label, wait=2.5, optional=True):
             pinned = True
             break
     time.sleep(2.0)
@@ -191,8 +197,11 @@ def main():
     record("pin accepted", pinned, "زر الإضافة في دايالوج النظام")
 
     # دوس على الويدجت — لازم التطبيق يفتح
-    qb.sh("adb shell input tap 540 900")
-    time.sleep(3.0)
+    for y in (520, 700, 900):
+        qb.sh("adb shell input tap 540 %d" % y)
+        time.sleep(2.5)
+        if qb.app_in_foreground():
+            break
     opened = qb.app_in_foreground()
     save("widget tap opens app", "12_widget_click")
     record("widget tap opens app", opened, "app_in_foreground=%s" % opened)
