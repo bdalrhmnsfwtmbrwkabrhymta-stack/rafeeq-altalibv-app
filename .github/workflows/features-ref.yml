@@ -140,19 +140,32 @@ jobs:
             features-shots
             features-shots.log
           if-no-files-found: warn
+      - name: Show the walker log
+        if: always()
+        run: |
+          set +e
+          echo "----- features-shots.log -----"
+          tail -80 features-shots.log || true
+          echo "----- files -----"
+          ls -la features-shots || true
+
       - name: Publish the screenshots to a branch
         if: always()
         run: |
           set +e
-          mkdir -p /tmp/shots
-          cp -r features-shots/* /tmp/shots/ 2>/dev/null
-          ls -la /tmp/shots | head -20
+          ls -la features-shots || true
+          if [ -z "$(ls -A features-shots 2>/dev/null)" ]; then
+            echo "::warning::مفيش لقطات — مفيش حاجة تتنشر"
+            exit 0
+          fi
+          rm -rf /tmp/pub && mkdir -p /tmp/pub/shots
+          cp features-shots/*.png /tmp/pub/shots/ 2>/dev/null
+          cp features-shots/features_report.txt /tmp/pub/shots/ 2>/dev/null
+          cp features-shots.log /tmp/pub/shots/ 2>/dev/null
+          cd /tmp/pub
+          git init -q
           git config user.name "features-ref-bot"
           git config user.email "actions@users.noreply.github.com"
-          git checkout --orphan shots-tmp
-          git rm -rf . >/dev/null 2>&1
-          mkdir -p shots
-          cp -r /tmp/shots/* shots/ 2>/dev/null
-          git add -f shots
-          git commit -m "features-ref screenshots run ${{ github.run_number }}" || echo "nothing to commit"
-          git push -f origin shots-tmp:features-ref-shots
+          git add -A
+          git commit -q -m "features-ref screenshots run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:features-ref-shots

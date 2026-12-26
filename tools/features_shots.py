@@ -82,10 +82,10 @@ def dismiss_setup():
 
 
 def main():
+    global OUT
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=OUT)
     args = parser.parse_args()
-    global OUT
     OUT = args.out
     os.makedirs(OUT, exist_ok=True)
 
