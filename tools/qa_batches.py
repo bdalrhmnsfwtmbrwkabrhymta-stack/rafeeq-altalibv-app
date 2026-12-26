@@ -64,7 +64,9 @@ def shot(name):
 
 
 def dump_ui():
-    for attempt in range(4):
+    """شجرة الـUI. uiautomator بيرجع شجرة ناقصة أحيانًا (شاشة كاملة من غير أي
+    عنصر قابل للكتابة) — فبنعتبر أي نتيجة أقل من ٣ عناصر فاشلة وبنعيد."""
+    for attempt in range(6):
         if attempt % 2 == 0:
             sh("adb shell uiautomator dump /sdcard/qa_ui.xml")
             rc, xml, _ = sh("adb shell cat /sdcard/qa_ui.xml")
@@ -94,8 +96,9 @@ def dump_ui():
                     "cx": (x1 + x2) // 2,
                     "cy": (y1 + y2) // 2,
                 })
-            return nodes
-        time.sleep(0.8)
+            if len(nodes) >= 3 or attempt >= 3:
+                return nodes
+        time.sleep(1.2)
     return []
 
 
@@ -147,6 +150,17 @@ def tap_when(*labels, timeout=30, wait=1.5, optional=False, exact=False):
     sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
     time.sleep(wait)
     return True
+
+
+def clear_placeholder_leftovers(code):
+    """لو الخانة لسه فيها أصفار الـplaceholder، بنمسح من الآخر لحد ما النص يبقى الكود."""
+    for _ in range(8):
+        txt = "".join(n["text"] for n in dump_ui() if n["cls"].endswith("EditText"))
+        digits = "".join(ch for ch in txt if ch.isdigit())
+        if digits == code or len(digits) <= len(code):
+            return
+        sh("adb shell input keyevent 67")
+        time.sleep(0.2)
 
 
 def type_text(s):
@@ -371,6 +385,7 @@ def complete_profile_if_asked():
         nodes = dump_ui()
         if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
             note("شاشة استكمال البيانات ظهرت — بنكملها")
+            shot("profile_completion")
             filled = fill_profile_fields()
             note("الخانات: %s" % filled)
             if not any(ok for _, ok in filled):
@@ -573,6 +588,14 @@ def create_batch(name):
     return (m.group(1) if m else ""), txt
 
 
+def clear_field():
+    """يفضّي الخانة اللي عليها الفوكس: تحديد الكل + مسح، وبعدها backspace كذا مرة."""
+    sh("adb shell input keyevent 123")           # MOVE_END
+    for _ in range(12):
+        sh("adb shell input keyevent 67")        # DEL
+    time.sleep(0.3)
+
+
 def join_by_code(code):
     tap_when("ادخل بكود", timeout=30)
     nodes = dump_ui()
@@ -584,7 +607,11 @@ def join_by_code(code):
     if field:
         sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
         time.sleep(0.8)
+        # الخانة فيها placeholder «000000» كان بيتحسب نص حقيقي، فالكود كان بيتكتب
+        # وراه ويطلع «055033000000» والتطبيق يقول مفيش دفعة بالكود ده.
+        clear_field()
         type_text(code)
+        clear_placeholder_leftovers(code)
         sh("adb shell input keyevent 111")
         time.sleep(0.5)
     tap_text("انضمام", "دخول", "ابحث", "تأكيد", wait=4)

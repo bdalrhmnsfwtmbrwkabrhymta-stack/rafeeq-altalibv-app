@@ -301,13 +301,21 @@ def main():
     # الرئيسية بتفتح قسم «الإسلاميات» (شبكة كروت)، ومنه بندخل المواقيت والأذان.
     # كارت «صلاة الفجر» ممكن يكون تحت الشاشة، فبنسكرول قبل ما نحكم إن مفيش مدخل.
     opened_hub = qb.tap_text("صلاة الفجر", "المواقيت", wait=3.0, optional=True)
-    if not opened_hub:
-        for _ in range(3):
-            qb.sh("adb shell input swipe 540 1500 540 800 300")
-            time.sleep(1.0)
+    # المسار ده كان بيشتغل مرة ويفشل مرة: ساعات الشاشة الرئيسية لسه بتحمّل،
+    # وساعات كارت الصلاة تحت. بنعيد من الرئيسية ٣ مرات قبل ما نحكم إنه فشل.
+    for attempt in range(3):
+        if opened_hub:
+            break
+        qb.note("محاولة %d للوصول للإسلاميات" % (attempt + 1))
+        qb.tap_text("الرئيسية", wait=2.0, optional=True)
+        settle(1.5)
+        ensure_app()
+        for _ in range(4):
             if qb.tap_text("صلاة الفجر", "المواقيت", wait=3.0, optional=True):
                 opened_hub = True
                 break
+            qb.sh("adb shell input swipe 540 1500 540 800 300")
+            time.sleep(1.0)
     if opened_hub:
         settle(3.0)
         ensure_app()
@@ -449,6 +457,14 @@ def main():
         if len(shots) < 14:
             f.write("\nناقص: %d لقطة بس\n" % len(shots))
     qb.note("خلصت: %d لقطة" % len(shots))
+    # لقطات إلزامية: لو واحدة ناقصة، الـjob كله يفشل بصوت عالي بدل ما يعدّي
+    # ببيانات ناقصة ويخلّي حد يفتكر إن الحاجة اتأكدت.
+    required = ["12_islamic_hub", "13_prayer_times", "15_adhan_screen", "16_adhan_catalog"]
+    have = {name for name, _ in shots}
+    missing_required = [r for r in required if r not in have]
+    if missing_required:
+        qb.note("MISSING_REQUIRED_SHOTS: %s" % ", ".join(missing_required))
+        return 1
     return 0
 
 
