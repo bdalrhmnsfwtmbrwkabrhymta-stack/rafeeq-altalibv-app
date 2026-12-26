@@ -195,112 +195,11 @@ fun AccountScreen(
                 )
             }
 
-            item {
-                AccountOptionCard(
-                    title = "مواقيت الصلاة وتحديد الموقع 🧭",
-                    subtitle = "المدينة: ${userSettings.cityLocation} - طريقة الحساب",
-                    icon = Icons.Default.LocationOn,
-                    color = Color(0xFF0284C7),
-                    onClick = { onNavigate("prayer") }
-                )
-            }
-
-            item {
-                AccountOptionCard(
-                    title = "ربط تليجرام",
-                    subtitle = "اربط حسابك ببوت تليجرام لاستلام الواجبات والتذكيرات",
-                    icon = Icons.Default.Send,
-                    color = Color(0xFF0088CC),
-                    onClick = { onNavigate("telegram_link") }
-                )
-            }
-
-            item {
-                AccountSectionTitle("المظهر والأمان")
-            }
-
-            item {
-                AccountSwitchRow(
-                    title = "الوضع الداكن",
-                    subtitle = if (userSettings.isDarkMode == true) "مفعّل" else "غير مفعّل",
-                    checked = userSettings.isDarkMode == true,
-                    onCheckedChange = { viewModel.setDarkMode(it) }
-                )
-            }
-
-            item {
-                AccountDisabledRow(
-                    title = "لغة التطبيق",
-                    value = "العربية"
-                )
-            }
-
-            item {
-                AccountOptionCard(
-                    title = "ألوان وثيمات التطبيق 🎨",
-                    subtitle = "تخصيص ألوان الواجهة والوضع الداكن / الفاتح",
-                    icon = Icons.Default.Palette,
-                    color = NavPurple,
-                    onClick = { onNavigate("app_theme") }
-                )
-            }
-
-            item {
-                AccountOptionCard(
-                    title = "قفل التطبيق برمز PIN أو البصمة 🔒",
-                    subtitle = "حماية ملاحظاتك وجداولك ودرجاتك برمز سري",
-                    icon = Icons.Default.Lock,
-                    color = ToolsOrangePrimary,
-                    onClick = { onNavigate("settings") }
-                )
-            }
-
-            item {
-                AccountOptionCard(
-                    title = "فحص موثوقية التنبيهات والإشعارات 🔔",
-                    subtitle = "التأكد من دقة مواعيد المنبه حتى بعد إغلاق التطبيق",
-                    icon = Icons.Default.NotificationsActive,
-                    color = EmeraldPrimary,
-                    onClick = { onNavigate("notification_reliability_check") }
-                )
-            }
-
-            item {
-                AccountSectionTitle("الخصوصية والحساب")
-            }
-
-            item {
-                AccountOptionCard(
-                    title = "حذف الحساب 🗑️",
-                    subtitle = "حذف حسابك وبياناتك نهائيًا (شرط Google Play)",
-                    icon = Icons.Default.DeleteForever,
-                    color = Color(0xFFB91C1C),
-                    onClick = { showDeleteAccount = true }
-                )
-            }
-
-            item {
-                AccountSectionTitle("عن التطبيق")
-            }
-
-            item {
-                AccountOptionCard(
-                    title = "عن متعلم والمطور ℹ️",
-                    subtitle = "تطوير: عبد الرحمن صفوت عطا • الإصدار 3.0",
-                    icon = Icons.Default.Info,
-                    color = TextSecondary,
-                    onClick = { onNavigate("settings") }
-                )
-            }
+            // باقي البنود (الصلاة، تليجرام، المظهر، القفل، الموثوقية، حذف الحساب،
+            // عن التطبيق) انتقلت لشاشة الإعدادات بالترتيب المعتمد. الشاشة دي
+            // بقت صفحة الملف الشخصي بس.
         }
 
-        if (showDeleteAccount) {
-            DeleteAccountDialog(
-                uid = firebaseUser?.uid.orEmpty(),
-                onDismiss = { showDeleteAccount = false },
-                onSignedOut = { showDeleteAccount = false; viewModel.signOutFirebase() }
-            )
-        }
     }
 }
 

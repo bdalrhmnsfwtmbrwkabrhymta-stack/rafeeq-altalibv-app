@@ -60,6 +60,16 @@ fun SettingsScreen(
     var lastScheduledTime by remember { mutableStateOf(NotificationReliabilityManager.getLastScheduledAlarmTime(context)) }
     var lastReceivedTime by remember { mutableStateOf(NotificationReliabilityManager.getLastNotificationReceivedTime(context)) }
     var showUniversalDialog by remember { mutableStateOf(false) }
+    var showPermissionsSheet by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+    var showDeleteAccount by remember { mutableStateOf(false) }
+    var versionTapCount by remember { mutableIntStateOf(0) }
+    var lastVersionTapMs by remember { mutableLongStateOf(0L) }
+    val grantedCount = listOf(
+        notificationPermissionGranted, exactAlarmGranted, overlayGranted,
+        batteryOptimizationIgnored, dndGranted
+    ).count { it }
 
     fun refreshDiagnostics() {
         notificationPermissionGranted = NotificationReliabilityManager.isNotificationPermissionGranted(context)
@@ -127,122 +137,218 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Grouped sections, reference layout: small grey heading above each group.
-            item { SettingsSectionHeading(if (isEnglish) "Study & reminders" else "المذاكرة والتنبيهات") }
+            // ست مجموعات بالترتيب المعتمد (الموك أب): الحساب · المظهر والشكل ·
+            // الصوت والنطق · الإشعارات والأذان · الخصوصية والأمان · عن التطبيق.
+            // كل بند بيوصل لحاجة موجودة فعلًا: شاشة، أو تبديل، أو شيت جوه الشاشة.
             item {
-                NotificationProtectionTabSection(
-                    context = context,
-                    isEnglish = isEnglish,
-                    exactAlarmGranted = exactAlarmGranted,
-                    fullScreenIntentGranted = fullScreenIntentGranted,
-                    overlayGranted = overlayGranted,
-                    notificationPermissionGranted = notificationPermissionGranted,
-                    batteryOptimizationIgnored = batteryOptimizationIgnored,
-                    dndGranted = dndGranted,
-                    lastScheduledTime = lastScheduledTime,
-                    lastReceivedTime = lastReceivedTime,
-                    onOpenUniversalDialog = { showUniversalDialog = true },
-                    onRefresh = { refreshDiagnostics() },
-                    onRequestNotification = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            NotificationReliabilityManager.openNotificationSettings(context)
-                        }
-                    },
-                    onNavigate = onNavigate
-                )
-            }
-            item {
-                PrayerAndAzkarTabSection(
-                    viewModel = viewModel,
-                    userSettings = userSettings,
-                    isEnglish = isEnglish
-                )
-            }
-
-            item { SettingsSectionHeading(if (isEnglish) "Look & sound" else "الشكل والصوت") }
-            item {
-                ThemeAndColorsTabSection(
-                    viewModel = viewModel,
-                    userSettings = userSettings,
-                    isEnglish = isEnglish,
-                    onNavigateToTheme = { onNavigate("app_theme") }
-                )
-            }
-            item {
-                LookSoundWidgetsCard(
-                    isEnglish = isEnglish,
-                    onOpenLook = { onNavigate("app_look") },
-                    onOpenSound = { onNavigate("app_sound") },
-                    onOpenWidgets = { onNavigate("app_widgets") }
-                )
-            }
-
-            item { SettingsSectionHeading(if (isEnglish) "Account & app" else "الحساب والتطبيق") }
-            item {
-                UserProfileTabSection(
-                    viewModel = viewModel,
-                    userSettings = userSettings,
-                    isEnglish = isEnglish,
-                    onNavigateToLogin = { onNavigate("login") },
-                    onNavigateToOnboarding = { onNavigate("onboarding") }
-                )
+                SettingsGroup(if (isEnglish) "Account" else "الحساب") {
+                    SettingsIconRow(R.drawable.ic_settings_anchor, "الملف الشخصي",
+                        "الاسم · الموبايل · البريد", onClick = { onNavigate("account") })
+                    SettingsIconRow(R.drawable.ic_settings_pencil, "بيانات الطالب والمرحلة",
+                        "الاسم · العمر · السنة الدراسية", onClick = { onNavigate("onboarding") })
+                    SettingsIconRow(R.drawable.ic_settings_door, "إدارة وتسجيل الحساب",
+                        "تسجيل الدخول والخروج", onClick = { onNavigate("login") })
+                }
             }
 
             item {
-                var versionTapCount by remember { mutableIntStateOf(0) }
-                var lastVersionTapMs by remember { mutableLongStateOf(0L) }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 18.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "</>",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = com.example.ui.theme.VibrantEmerald
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (isEnglish) {
-                                    "Developed by Abd El-Rahman Safwat"
-                                } else {
-                                    "تم التطوير بواسطة عبد الرحمن صفوت"
-                                },
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (isEnglish) "Mutallim • v1.0" else "متعلم • الإصدار 1.0",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.clickable(
-                            indication = null,
-                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                        ) {
+                SettingsGroup(if (isEnglish) "Look & feel" else "المظهر والشكل") {
+                    SettingsIconRow(R.drawable.ic_settings_moon, "الوضع",
+                        if (userSettings.isDarkMode == true) "داكن" else "فاتح · تلقائي",
+                        onClick = { onNavigate("app_look") })
+                    SettingsIconRow(R.drawable.ic_settings_text, "خط التطبيق وحجمه",
+                        userSettings.appFontChoice, onClick = { onNavigate("app_look") })
+                    SettingsToggleIconRow(R.drawable.ic_settings_motion, "حركة أقل",
+                        "تقليل الأنيميشن والانتقالات",
+                        checked = userSettings.reduceMotion,
+                        onCheckedChange = { viewModel.setReduceMotion(it) })
+                    SettingsIconRow(R.drawable.ic_settings_palette, "ألوان التطبيق",
+                        "ألوان الواجهة", onClick = { onNavigate("app_theme") })
+                    SettingsIconRow(R.drawable.ic_settings_globe, "لغة التطبيق",
+                        if (isEnglish) "English" else "العربية",
+                        onClick = { showLanguageDialog = true })
+                }
+            }
+
+            item {
+                SettingsGroup(if (isEnglish) "Sound & speech" else "الصوت والنطق") {
+                    SettingsIconRow(R.drawable.ic_settings_speaker, "صوت الشرح",
+                        if (userSettings.explanationVoiceName == "server") "صوت السيرفر" else userSettings.explanationVoiceName,
+                        onClick = { onNavigate("app_sound") })
+                    SettingsIconRow(R.drawable.ic_settings_speed, "سرعة القراءة",
+                        "%.1f×".format(userSettings.readingSpeed),
+                        onClick = { onNavigate("app_sound") })
+                    SettingsIconRow(R.drawable.ic_settings_bubble, "لغة نطق فهيم",
+                        userSettings.fahimDialect, onClick = { onNavigate("app_sound") })
+                    SettingsToggleIconRow(R.drawable.ic_settings_bell, "نغمة إنجاز المهمة",
+                        if (userSettings.completionToneEnabled) "شغالة" else "مقفلة",
+                        checked = userSettings.completionToneEnabled,
+                        onCheckedChange = { viewModel.setCompletionToneEnabled(it) })
+                    SettingsToggleIconRow(R.drawable.ic_settings_megaphone, "صوت التشجيع",
+                        if (userSettings.encouragementVoiceEnabled) "شغال" else "مقفول",
+                        checked = userSettings.encouragementVoiceEnabled,
+                        onCheckedChange = { viewModel.setEncouragementVoiceEnabled(it) })
+                    SettingsToggleIconRow(R.drawable.ic_settings_music, "المؤثرات الصوتية",
+                        "أصوات الأزرار والمهام",
+                        checked = userSettings.isSoundEffectsEnabled,
+                        onCheckedChange = { viewModel.setSoundEffectsEnabled(it) })
+                }
+            }
+
+            item {
+                SettingsGroup(if (isEnglish) "Notifications & adhan" else "الإشعارات والأذان") {
+                    SettingsIconRow(R.drawable.ic_settings_clock, "مواقيت الصلاة والموقع",
+                        userSettings.cityLocation, onClick = { onNavigate("prayer") })
+                    SettingsIconRow(R.drawable.ic_settings_beads, "خيارات الأذكار والتنبيهات",
+                        "تذكير الأذكار اليومية", onClick = { onNavigate("azkar") })
+                    SettingsIconRow(R.drawable.ic_settings_shieldcheck, "موثوقية التنبيهات",
+                        "فحص دقة مواعيد المنبه", onClick = { onNavigate("notification_reliability_check") })
+                    SettingsIconRow(R.drawable.ic_settings_shieldlock, "صلاحيات النظام",
+                        "$grantedCount من ٥ أذونات مفعّلة", onClick = { showPermissionsSheet = true })
+                }
+            }
+
+            item {
+                SettingsGroup(if (isEnglish) "Privacy & security" else "الخصوصية والأمان") {
+                    SettingsIconRow(R.drawable.ic_settings_plane, "ربط تليجرام",
+                        if (userSettings.isTelegramLinked) "مربوط" else "استلام الواجبات والتذكيرات",
+                        onClick = { onNavigate("telegram_link") })
+                    SettingsIconRow(R.drawable.ic_settings_trash, "حذف الحساب",
+                        "حذف البيانات نهائيًا", onClick = { showDeleteAccount = true })
+                }
+            }
+
+            item {
+                SettingsGroup(if (isEnglish) "About" else "عن التطبيق") {
+                    SettingsIconRow(R.drawable.ic_settings_info, "عن متعلم والمطور",
+                        "تطوير: عبد الرحمن صفوت عطا", onClick = { showAboutDialog = true })
+                    SettingsIconRow(R.drawable.ic_settings_tag, "الإصدار",
+                        "٣.٩ · اضغط ٧ مرات للأدوات",
+                        onClick = {
                             val now = System.currentTimeMillis()
-                            if (now - lastVersionTapMs > 3000L) {
-                                versionTapCount = 1
-                            } else {
-                                versionTapCount += 1
-                            }
+                            if (now - lastVersionTapMs > 3000L) versionTapCount = 1 else versionTapCount += 1
                             lastVersionTapMs = now
                             if (versionTapCount >= 7) {
                                 versionTapCount = 0
                                 onNavigate("admin_portal")
                             }
+                        })
+                }
+            }
+
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("</>", fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                color = com.example.ui.theme.VibrantEmerald)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isEnglish) "Developed by Abd El-Rahman Safwat"
+                                       else "تم التطوير بواسطة عبد الرحمن صفوت",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
                         }
-                    )
                     }
                 }
             }
+        }
+
+        if (showPermissionsSheet) {
+            AlertDialog(
+                onDismissRequest = { showPermissionsSheet = false },
+                title = { Text("صلاحيات النظام", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PermissionStatusRow("إشعارات التطبيق", notificationPermissionGranted) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                NotificationReliabilityManager.openNotificationSettings(context)
+                            }
+                        }
+                        PermissionStatusRow("المنبه الدقيق", exactAlarmGranted) {
+                            NotificationReliabilityManager.openExactAlarmSettings(context)
+                        }
+                        PermissionStatusRow("الظهور فوق التطبيقات", overlayGranted) {
+                            NotificationReliabilityManager.openOverlaySettings(context)
+                        }
+                        PermissionStatusRow("تجاهل تحسين البطارية", batteryOptimizationIgnored) {
+                            NotificationReliabilityManager.openBatteryOptimizationSettings(context)
+                        }
+                        PermissionStatusRow("عدم الإزعاج (DND)", dndGranted) {
+                            NotificationReliabilityManager.openNotificationPolicySettings(context)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showPermissionsSheet = false; refreshDiagnostics() }) {
+                        Text("تم", fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
+        }
+
+        if (showLanguageDialog) {
+            AlertDialog(
+                onDismissRequest = { showLanguageDialog = false },
+                title = { Text("لغة التطبيق", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column {
+                        listOf("ar" to "العربية 🇪🇬", "en" to "English 🇬🇧").forEach { (code, label) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        viewModel.setAppLanguage(code)
+                                        showLanguageDialog = false
+                                    }
+                                    .padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = userSettings.appLanguage == code, onClick = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(label)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showLanguageDialog = false }) { Text("إغلاق") }
+                }
+            )
+        }
+
+        if (showAboutDialog) {
+            AlertDialog(
+                onDismissRequest = { showAboutDialog = false },
+                title = { Text("عن متعلم والمطور", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("تطوير: عبد الرحمن صفوت عطا", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "متعلم — رفيق الطالب: مذاكرة، دفعات، أدوات دراسية، وأذان.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAboutDialog = false }) { Text("تمام") }
+                }
+            )
+        }
+
+        if (showDeleteAccount) {
+            DeleteAccountDialog(
+                uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty(),
+                onDismiss = { showDeleteAccount = false },
+                onSignedOut = { showDeleteAccount = false; onNavigate("login") }
+            )
         }
 
         if (showUniversalDialog) {
@@ -1188,4 +1294,97 @@ private fun SettingsSectionHeading(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
         modifier = Modifier.padding(start = 6.dp, top = 6.dp, bottom = 2.dp)
     )
+}
+
+/** بطاقة مجموعة في الإعدادات: عنوان صغير رمادي فوق صفوف بيضا. */
+@Composable
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+/** صف بأيقونة 3D (WebP في drawable-xxhdpi) + عنوان + سطر توضيحي + سهم. */
+@Composable
+private fun SettingsIconRow(
+    @androidx.annotation.DrawableRes icon: Int,
+    title: String,
+    subtitle: String,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(34.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle.isNotBlank()) {
+                Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** نفس الصف بس بمفتاح تبديل على الشمال. */
+@Composable
+private fun SettingsToggleIconRow(
+    @androidx.annotation.DrawableRes icon: Int,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(34.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle.isNotBlank()) {
+                Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
 }
