@@ -2020,7 +2020,7 @@ private fun CloudChatMessageBubble(
     val context = LocalContext.current
     val timeText = remember(message.createdAt) {
         val date = message.createdAt?.toDate()
-        if (date != null) SimpleDateFormat("hh:mm a", Locale("ar")).format(date) else "الآن"
+        if (date != null) SimpleDateFormat("h:mm a", Locale("ar")).format(date) else "الآن"
     }
     val decodedBitmap = remember(message.attachmentPreviewBase64, message.attachmentType) {
         if (message.attachmentType == "AUDIO" || message.attachmentType == "FILE") {
