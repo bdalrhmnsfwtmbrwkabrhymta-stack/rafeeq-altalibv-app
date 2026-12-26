@@ -77,9 +77,8 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(azkarChannel)
 
             // Main Salawat Channel
-            // نسخة المتجر: تسجيل الصلاة على النبي اتشال (بدون ترخيص) — القناة بتفضل نص بدون صوت مخصص.
-            val salawatMainUri = if (com.example.BuildConfig.STORE_BUILD) null
-                else Uri.parse("android.resource://" + context.packageName + "/" + R.raw.salli_ala_muhammad)
+            // تسجيل الصلاة على النبي اتشال (بدون ترخيص) — القناة نص بدون صوت مخصص.
+            val salawatMainUri: Uri? = null
             val salawatMainChannel = NotificationChannel(
                 CHANNEL_SALAWAT_MAIN_ID,
                 "الصلاة على النبي ﷺ 📿",
@@ -154,8 +153,7 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(aliMullaChannel)
 
             // 5. قناة التذكير بالصلاة على النبي ﷺ
-            val salawatUri = if (com.example.BuildConfig.STORE_BUILD) null
-                else Uri.parse("android.resource://" + context.packageName + "/" + R.raw.salli_ala_muhammad)
+            val salawatUri: Uri? = null
             val salawatChannel = NotificationChannel(
                 CHANNEL_SALAWAT_ID,
                 "تذكير الصلاة على النبي ﷺ 📿",
@@ -205,7 +203,7 @@ class AzanNotificationHelper(private val context: Context) {
     fun showSalawatNotification(
         title: String,
         message: String,
-        rawAudioResId: Int = R.raw.salli_ala_muhammad,
+        rawAudioResId: Int = 0,
         contentIntent: PendingIntent? = null
     ) {
         createAllNotificationChannels()
@@ -253,7 +251,6 @@ class AzanNotificationHelper(private val context: Context) {
 
         val channelId = when (rawAudioResId) {
             R.raw.adhan_makkah_2011 -> CHANNEL_MAKKAH_ID
-            R.raw.salli_ala_muhammad, R.raw.salawat_reminder -> CHANNEL_SALAWAT_ID
             else -> CHANNEL_CAIRO_ID
         }
 
