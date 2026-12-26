@@ -526,16 +526,38 @@ def login(email, password):
 
 
 def logout():
-    for _ in range(2):
+    """خروج حقيقي. كان بيدوّر «تسجيل الخروج» في القائمة بس، والخروج بقى في
+    «شخصي → إدارة وتسجيل الحساب»، فالحساب ما كانش بيتغيّر والبند 15 بيتنفذ
+    بحساب الطالب (ownerCheck: role=STUDENT creator=cyT4… uid=Yj7J…)."""
+    for _ in range(3):
         nodes = dump_ui()
         if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
             return True
+        tap_text("شخصي", "حسابي", optional=True, wait=2.2)
+        if tap_text("إدارة وتسجيل الحساب", "تسجيل الخروج", optional=True, wait=2.5):
+            tap_text("تأكيد", "خروج", "موافق", "نعم", optional=True, wait=2.5)
+            time.sleep(1.8)
+            continue
         tap_text("القائمة", "☰", optional=True, wait=1.5)
-        if tap_text("تسجيل الخروج", wait=2.5, optional=True):
-            tap_text("تأكيد", "خروج", "موافق", wait=2.5, optional=True)
+        if tap_text("تسجيل الخروج", optional=True, wait=2.5):
+            tap_text("تأكيد", "خروج", "موافق", "نعم", optional=True, wait=2.5)
             time.sleep(1.5)
             continue
         back()
+    return False
+
+
+def ensure_account(display_name, email, pw, tries=3):
+    """يتأكد إن الحساب اللي داخل فعلًا هو المطلوب (بالاسم على شاشة «شخصي»).
+    الاسم بيتحدد في seed_user_profile: «مشرف اختبار» / «طالب اختبار»."""
+    for _ in range(tries):
+        tap_text("شخصي", "حسابي", optional=True, wait=2.2)
+        if display_name in screen_texts():
+            return True
+        note("الحساب الحالي مش «%s» — بخروج ودخول تاني" % display_name)
+        logout()
+        login(email, pw)
+        time.sleep(2)
     return False
 
 
@@ -1288,8 +1310,8 @@ def main():
         with item(15, "حذف دفعة + مفيش بقايا"):
             # لازم يكون بحساب المالك. البند ده كان بيتنفذ بعد تبديل الحساب في
             # مكان تاني، فالقائمة تعرض «مغادرة الدفعة» بدل «حذف الدفعة».
-            logout()
-            login(email_a, pw)
+            ok_acc = ensure_account("مشرف اختبار", email_a, pw)
+            note("حذف: تأكيد حساب المشرف=%s" % ok_acc)
             open_batches()
             note("حذف: الحساب الحالي مالك=%s" % viewModelOwnerHint())
             rc_o, own_log, _ = sh("adb logcat -d | grep -a 'ownerCheck' | tail -3")

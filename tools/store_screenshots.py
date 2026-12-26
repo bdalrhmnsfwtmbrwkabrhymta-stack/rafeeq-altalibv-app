@@ -514,6 +514,36 @@ def main():
         qb.back()
         settle()
 
+    # ===== ١٢أ) الويدجتس + المايك =====
+    # الويدجت: منقدرش نسحبه على شاشة الهوم بالـuiautomator بثبات، بس نقدر
+    # نثبت إن الـprovider مسجّل عند النظام وإنه بيعمل update — وده اللي بينفيه
+    # غياب الملف خالص. الإضافة الفعلية على الهوم محتاجة جهاز حقيقي.
+    try:
+        _, wid, _ = qb.sh("adb shell dumpsys appwidget | grep -a -i -B2 -A6 '%s' | head -60" % qb.PKG)
+        with open(os.path.join(OUT, "widgets_probe.txt"), "w", encoding="utf-8") as f:
+            f.write((wid or "(مفيش أي سطر للباكدج في dumpsys appwidget)").strip())
+        qb.note("ويدجتس: %d سطر من dumpsys appwidget" % len((wid or "").splitlines()))
+    except Exception as exc:  # noqa: BLE001
+        qb.note("ويدجتس: تعذّر الفحص: %s" % exc)
+
+    # المايك: بنفتح شاشة المحاضرات ونجرب نبدأ تسجيل ونوقفه. الإيميوليتر بياخد
+    # صوت صامت من الهوست، فالمطلوب بس إن دورة التسجيل تشتغل من غير كراش
+    # ويتعمل ملف — مش جودة الصوت.
+    try:
+        qb.sh("adb shell pm grant %s android.permission.RECORD_AUDIO" % qb.PKG)
+        qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO lectures_section" % qb.PKG)
+        settle(2.5)
+        ensure_app()
+        started = qb.tap_text("ابدأ التسجيل", "تسجيل", "سجل", optional=True, wait=3)
+        time.sleep(3.0)
+        snap("19_recording", "تسجيل صوتي — أثناء التسجيل", clear_overlays=False)
+        stopped = qb.tap_text("إيقاف", "إيقاف التسجيل", "تم", optional=True, wait=3)
+        time.sleep(2.0)
+        snap("20_recording_saved", "تسجيل صوتي — بعد الإيقاف", clear_overlays=False)
+        qb.note("مايك: بدأ=%s · وقف=%s" % (started, stopped))
+    except Exception as exc:  # noqa: BLE001
+        qb.note("مايك: تعذّر: %s" % exc)
+
     # ===== ١٢) كل وجهة في التطبيق (لف كامل) =====
     # الرئيسية بتقرا extra اسمه NAVIGATE_TO وبتفتح على الوجهة دي مباشرة،
     # فبنلف على كل الوجهات المسجّلة ونصوّرها. أي وجهة تطلع فاضية أو مطابقة
