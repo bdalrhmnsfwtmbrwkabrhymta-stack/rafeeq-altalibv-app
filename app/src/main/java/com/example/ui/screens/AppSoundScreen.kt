@@ -84,6 +84,7 @@ fun AppSoundScreen(
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val speakerScope = androidx.compose.runtime.rememberCoroutineScope()
     val userSettings by viewModel.userSettings.collectAsState()
     val isEnglish = userSettings.appLanguage == "en"
 
@@ -115,13 +116,10 @@ fun AppSoundScreen(
         }
     }
 
+    // صوت السيرفر الأول، ولو مش متاح صوت الجهاز — من غير أي رسالة خطأ.
     fun speak(text: String, voiceName: String, rate: Float) {
-        val engine = tts ?: return
-        runCatching {
-            val voice = engine.voices?.firstOrNull { it.name == voiceName }
-            if (voice != null) engine.voice = voice
-            engine.setSpeechRate(rate.coerceIn(SPEED_MIN, SPEED_MAX))
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mutallim_voice_${System.currentTimeMillis()}")
+        speakerScope.launch {
+            com.example.domain.ai.AppSpeaker.speak(context, text, voiceName, rate)
         }
     }
 
@@ -223,6 +221,28 @@ fun AppSoundScreen(
                             }
                         }
                     }
+                    // صوت السيرفر هو الأساسي، وجنبه صوت النظام الافتراضي وأصوات الجهاز.
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        VoiceCard(
+                            modifier = Modifier.weight(1f),
+                            title = if (isEnglish) "Server voice" else "صوت السيرفر",
+                            hint = if (isEnglish) "Achird · best quality" else "achird · أعلى جودة",
+                            selected = selectedVoiceName == com.example.domain.ai.ServerSpeech.SERVER_VOICE_ID,
+                            onClick = {
+                                viewModel.setExplanationVoiceName(com.example.domain.ai.ServerSpeech.SERVER_VOICE_ID)
+                                speak(
+                                    VOICE_SAMPLE_TEXT,
+                                    com.example.domain.ai.ServerSpeech.SERVER_VOICE_ID,
+                                    userSettings.readingSpeed
+                                )
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     // الأصوات العربية المتاحة (لو موجودة) + «صوت النظام الافتراضي» دايمًا.
                     if (arabicVoices.isNotEmpty()) {
                         Row(

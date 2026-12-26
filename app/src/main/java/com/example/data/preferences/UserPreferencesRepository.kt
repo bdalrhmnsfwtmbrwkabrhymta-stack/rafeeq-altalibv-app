@@ -134,7 +134,7 @@ data class UserSettings(
     val reduceMotion: Boolean = false,
 
     // «الصوت» (شاشة المرجع): صوت الشرح، سرعة القراءة، نغمة الإنجاز، صوت التشجيع والدور.
-    val explanationVoiceName: String = "",
+    val explanationVoiceName: String = "server",
     val readingSpeed: Float = 1f,
     val completionToneEnabled: Boolean = true,
     val encouragementVoiceEnabled: Boolean = true,
@@ -397,7 +397,7 @@ class UserPreferencesRepository(private val context: Context) {
                 appFontChoice = prefs[KEY_APP_FONT_CHOICE] ?: "ALEXANDRIA",
                 appFontScale = prefs[KEY_APP_FONT_SCALE] ?: 1f,
                 reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
-                explanationVoiceName = prefs[KEY_EXPLANATION_VOICE] ?: "",
+                explanationVoiceName = prefs[KEY_EXPLANATION_VOICE] ?: "server",
                 readingSpeed = prefs[KEY_READING_SPEED] ?: 1f,
                 completionToneEnabled = prefs[KEY_COMPLETION_TONE] ?: true,
                 encouragementVoiceEnabled = prefs[KEY_ENCOURAGEMENT_VOICE] ?: true,
