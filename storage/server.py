@@ -5100,13 +5100,22 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info("%s - %s", self.address_string(), fmt % args)
 
     def log_request(self, code="-", size="-"):
-        """سطر الوصول: مسارات /tts من غير الـquery — نص المستخدم ما يتكتبش في اللوج."""
-        path = urllib.parse.urlsplit(getattr(self, "path", "")).path
-        if path.startswith("/tts"):
-            self.log_message('"%s %s" %s %s', getattr(self, "command", ""), path,
-                             str(code), str(size))
-            return
-        super().log_request(code, size)
+        """سطر الوصول: المسار من غير الـquery — قيم البارامترات ما تتكتبش في اللوج.
+
+        الـquery بيروح للسيرفر فيه نص المستخدم (بحث باسم طالب، سؤال، نص صوت)،
+        واللوج بيتحفظ على القرص. بنسجّل أسماء البارامترات بس عشان التشخيص.
+        """
+        parts = urllib.parse.urlsplit(getattr(self, "path", ""))
+        names = ""
+        if parts.query:
+            try:
+                keys = sorted(urllib.parse.parse_qs(parts.query, keep_blank_values=True).keys())
+            except ValueError:
+                keys = []
+            if keys:
+                names = " [params: %s]" % ",".join(keys)
+        self.log_message('"%s %s%s" %s %s', getattr(self, "command", ""), parts.path,
+                         names, str(code), str(size))
 
     def _split(self):
         self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
