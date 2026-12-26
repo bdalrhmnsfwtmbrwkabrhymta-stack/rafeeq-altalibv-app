@@ -276,7 +276,7 @@ object PrayerTimeCalculator {
         val targetTimeZone = getTargetTimeZone(latitude, longitude, dstMode, date)
         val calendar = Calendar.getInstance(targetTimeZone).apply { time = date }
         val locale = if (isEnglish) Locale.ENGLISH else Locale("ar")
-        val timeFormat = SimpleDateFormat("hh:mm a", locale).apply {
+        val timeFormat = SimpleDateFormat("h:mm a", locale).apply {
             timeZone = targetTimeZone
         }
 
@@ -445,7 +445,7 @@ object PrayerTimeCalculator {
         )
 
         val locale = if (isArabic) Locale("ar") else Locale.ENGLISH
-        val formatter = SimpleDateFormat("hh:mm a", locale).apply {
+        val formatter = SimpleDateFormat("h:mm a", locale).apply {
             timeZone = targetTz
         }
 
