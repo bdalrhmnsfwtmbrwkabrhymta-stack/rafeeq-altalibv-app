@@ -31,7 +31,11 @@ data class AdhanCatalogEntry(
     val bytes: Long,
     val bitrateKbps: Int,
     val sampleRateHz: Int,
-    val channels: Int
+    val channels: Int,
+    /** رابط الملف على GitHub Releases (من الكتالوج)، وممكن يكون فاضي في نسخة قديمة. */
+    val url: String = "",
+    /** رابط السيرفر القديم كبديل. */
+    val urlFallback: String = ""
 ) {
     val durationLabel: String
         get() {
@@ -50,7 +54,14 @@ object AdhanCatalogRepository {
 
     private const val TAG = "AdhanCatalog"
     const val BASE_URL = "https://2009.tail8bfb3b.ts.net/media/adhan"
-    const val CATALOG_URL = "$BASE_URL/catalog.json"
+
+    // الكتالوج بقى على GitHub (raw) عشان المكتبة متبقاش مربوطة بسيرفر جهاز واحد.
+    // السيرفر القديم فاضل كبديل لو GitHub وقع أو اتظبط.
+    const val CATALOG_URL_GITHUB =
+        "https://raw.githubusercontent.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/main/docs/media/adhan/catalog.json"
+    const val CATALOG_URL_FALLBACK = "$BASE_URL/catalog.json"
+    val CATALOG_URLS = listOf(CATALOG_URL_GITHUB, CATALOG_URL_FALLBACK)
+    const val CATALOG_URL = CATALOG_URL_GITHUB
 
     private const val CACHE_DIR = "adhan_catalog"
     private const val CACHED_CATALOG = "catalog.json"
@@ -66,7 +77,18 @@ object AdhanCatalogRepository {
             }
             val cachedFile = File(cacheDir(context), CACHED_CATALOG)
             try {
-                val body = httpGet(CATALOG_URL)
+                var body = ""
+                var lastError: Exception? = null
+                for (url in CATALOG_URLS) {
+                    val attempt = runCatching { httpGet(url) }
+                    if (attempt.isSuccess) {
+                        body = attempt.getOrThrow()
+                        break
+                    }
+                    lastError = attempt.exceptionOrNull() as? Exception
+                    Log.w(TAG, "catalog fetch failed from $url: ${lastError?.message}")
+                }
+                if (body.isBlank()) error(lastError?.message ?: "catalog unreachable")
                 val entries = parse(body)
                 if (entries.isEmpty()) error("empty catalog")
                 runCatching { cachedFile.writeText(body) }
@@ -101,7 +123,8 @@ object AdhanCatalogRepository {
             val partial = File(target.parentFile, entry.fileName + ".part")
             try {
                 val existing = if (partial.exists()) partial.length() else 0L
-                val connection = (URL("$BASE_URL/${entry.fileName}").openConnection() as HttpURLConnection).apply {
+                val audioUrl = entry.url.ifBlank { "$BASE_URL/${entry.fileName}" }
+                val connection = (URL(audioUrl).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 20_000
                     readTimeout = 60_000
                     if (existing > 0L) setRequestProperty("Range", "bytes=$existing-")
@@ -168,7 +191,9 @@ object AdhanCatalogRepository {
                     bytes = mp3.optLong("bytes", 0L),
                     bitrateKbps = mp3.optInt("bitrate_kbps", 0),
                     sampleRateHz = mp3.optInt("sample_rate_hz", 0),
-                    channels = mp3.optInt("channels", 0)
+                    channels = mp3.optInt("channels", 0),
+                    url = item.optString("url"),
+                    urlFallback = item.optString("url_fallback")
                 )
             )
         }
