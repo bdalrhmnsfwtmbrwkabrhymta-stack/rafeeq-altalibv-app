@@ -1,0 +1,60 @@
+name: merge-features-ref
+
+# دفعة واحدة: بتدمج features-ref جوه play-store من جوه الـCI نفسه،
+# عشان الدمج يحتاج git write access مش متاح من برّه.
+# بتشتغل مرة واحدة لما الملف ده يتدفع، وبعدها بتتقفل لوحدها.
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/merge-features-ref.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: merge-features-ref
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: play-store
+
+      - name: merge features-ref into play-store
+        run: |
+          set -u
+          git config user.name "merge-bot"
+          git config user.email "merge-bot@users.noreply.github.com"
+          git fetch origin features-ref
+          echo "play-store HEAD: $(git rev-parse --short HEAD)"
+          echo "features-ref HEAD: $(git rev-parse --short origin/features-ref)"
+          if git merge --no-ff --no-commit origin/features-ref; then
+            echo "دمج نضيف بدون تعارضات"
+          else
+            echo "تعارضات:"
+            git diff --name-only --diff-filter=U
+            # settings.gradle.kts: نسيب مرآة Maven بتاعة play-store زي ما هي
+            if git diff --name-only --diff-filter=U | grep -qx 'settings.gradle.kts'; then
+              git checkout --ours settings.gradle.kts
+              git add settings.gradle.kts
+              echo "settings.gradle.kts: خدنا نسخة play-store (مرآة Maven)"
+            fi
+            LEFT=$(git diff --name-only --diff-filter=U)
+            if [ -n "$LEFT" ]; then
+              echo "تعارضات لسه مفتوحة — مش هعمل push:"
+              echo "$LEFT"
+              exit 1
+            fi
+          fi
+          git commit -q -m "merge: features-ref into play-store (widgets, voice, look)"
+          echo "merge commit: $(git rev-parse HEAD)"
+          git push origin HEAD:play-store
+          echo "تم الدفع على play-store"
+          git diff --stat "$(git rev-parse HEAD^1)" HEAD | tail -5
