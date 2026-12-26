@@ -152,43 +152,19 @@ def dismiss_blocking_modals(max_tries=4):
 
 
 def login_robust(email, pw):
-    """دخول مضمون.
+    """دخول حقيقي — بيتأكد إن الرئيسية ظهرت فعلًا.
 
-    اللي كان بيحصل: الضغطة على خانة الباسورد كانت بتقع في خانة الإيميل،
-    فالإيميل والباسورد الاتنين بيتكتبوا في نفس الخانة والتطبيق يرفض الدخول
-    («كلمة المرور يجب أن تكون 6 أحرف على الأقل»). الحل: بعد كتابة الإيميل
-    ننقل التركيز بـTAB بدل ما نحسب إحداثيات تاني.
+    قبل كده الدالة دي كانت بتدوس على إحداثيات ثابتة (0.410 / 0.731) محسوبة
+    على 1080×2400، والمحرك هنا Nexus 5X 1080×1920، فالكلام كان بيتكتب في
+    الخانة الغلط وترجع True من غير أي تحقق — واللقطة 01_home كانت شاشة
+    الدخول نفسها بالكيبورد مفتوح. دلوقتي بنستخدم qb.login اللي بيلاقي
+    الخانات من شجرة الـUI وبيتحقق من العنوان.
     """
-    w, h = screen_wh()
-    qb.app_start()
-    time.sleep(6.0)
-
-    # الإيميل
-    tap_xy(w, h, 0.5, 0.410)
-    qb.sh("adb shell input text '%s'" % email)
-    time.sleep(0.8)
-    # ننقل للباسورد بـTAB
-    qb.sh("adb shell input keyevent 61")
-    time.sleep(0.8)
-    qb.sh("adb shell input text '%s'" % pw.replace(" ", "%s"))
-    time.sleep(0.8)
-    qb.hide_keyboard()
-    time.sleep(1.2)
-
-    # زرار الدخول: من الـdump لو متاح، وإلا إحداثيات
-    nodes = dump_retry()
-    button = None
-    for n in nodes:
-        if "تسجيل الدخول" in (n.get("text") or ""):
-            button = n
-            break
-    if button is not None:
-        qb.sh("adb shell input tap %d %d" % (button["cx"], button["cy"]))
-    else:
-        tap_xy(w, h, 0.5, 0.731)
-    time.sleep(9.0)
-    qb.complete_profile_if_asked()
-    time.sleep(2.0)
+    qb.login(email, pw)
+    nodes = dump_retry(tries=4)
+    if not qb.find(nodes, "الرئيسية", "مركز الألعاب", "دفعاتك", "دفعات"):
+        qb.note("الدخول مكمّلش — الشاشة الحالية مش الرئيسية")
+        raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
     return True
 
 
