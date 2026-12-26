@@ -83,7 +83,7 @@ fun AdhanCatalogSection(
                 text = if (isEnglish) {
                     "Each voice below is streamed from the app's library. Download the one you want to keep it offline."
                 } else {
-                    "الأصوات دي من مكتبة التطبيق على السيرفر. نزّل اللي يعجبك مرة واحدة ويفضل معاك بدون إنترنت."
+                    "أصوات من مكتبة متعلم. نزّل اللي يعجبك مرة واحدة ويفضل معاك بدون إنترنت."
                 },
                 fontFamily = ReadexProFontFamily,
                 fontSize = 11.5.sp,
