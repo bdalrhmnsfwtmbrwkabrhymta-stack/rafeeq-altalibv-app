@@ -58,6 +58,10 @@ def note(msg):
     REPORT.append(line)
 
 
+LAST_SHOT_HASH = [""]
+DUPLICATE_SHOTS = []
+
+
 def shot(name):
     SHOT_N[0] += 1
     path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
@@ -65,6 +69,14 @@ def shot(name):
     if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
         with open(path, "wb") as f:
             f.write(data)
+        # صورة مطابقة للسابقة بالبايت معناها إن الشاشة ما اتغيّرتش — يعني الخطوة
+        # اللي المفروض تفتح شاشة جديدة مفتحتهاش. بنسجّلها عشان البند يبقى FAIL.
+        import hashlib
+        h = hashlib.sha256(data).hexdigest()
+        if h == LAST_SHOT_HASH[0]:
+            DUPLICATE_SHOTS.append(path)
+            note("SHOT DUPLICATE (نفس الصورة السابقة) %s" % path)
+        LAST_SHOT_HASH[0] = h
         note("SHOT %s" % path)
         return path
     note("SHOT FAILED %s %s" % (name, err[:120]))
@@ -783,8 +795,14 @@ def main():
     try:
         # ١-٢: إنشاء دفعة + الكود
         with item(1, "إنشاء دفعة (المشرف)"):
-            login(email_a, pw)
+            logged_in = login(email_a, pw)
             shot("login_A")
+            on_home = bool(find(dump_ui(), "الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك"))
+            if not logged_in or not on_home:
+                record(1, "تسجيل الدخول", False,
+                       "login=%s · على الشاشة: %s" % (logged_in, screen_texts()[:160]))
+                note("QA_INCOMPLETE: الدخول مكمّلش — وقفت")
+                return 3
             ok_hub = open_batches()
             shot("hub_A")
             if not ok_hub:
@@ -835,8 +853,10 @@ def main():
             rc, log, _ = sh("adb logcat -d -s DofaatiCloud | grep -a 'imageBase64Len' | tail -1")
             m = re.search(r"imageBase64Len=(\d+)", log or "")
             img_len = int(m.group(1)) if m else -1
+            # لازم الصورة تكون اتبعتت فعلًا: imageBase64Len=-1 معناه مفيش صورة
+            # خالص، وده كان بياخد PASS غلط.
             record("1b", "إنشاء دفعة بصورة (تحت حد ٧٠٠ ألف)",
-                   ("تم إنشاء" in txt) and (img_len == -1 or img_len <= 650000),
+                   img_len > 0 and img_len <= 650000 and "تم إنشاء" in txt,
                    "imageBase64Len=%s / %s" % (img_len, log.strip()[:120]))
 
         # ١٤: كود غلط لازم يرجع خطأ حقيقي (مش «طلبك وصل»)
