@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.screens.formatArabicDigits
+import com.example.ui.screens.ayahCountLabel
 import com.example.ui.theme.AmiriQuranFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import kotlin.math.PI
@@ -229,7 +230,7 @@ fun MushafSurahHeaderBanner(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "${formatArabicDigits(surahNumber)} • ${formatArabicDigits(ayahCount)} آية • $revelationType",
+                text = "${formatArabicDigits(surahNumber)} • ${formatArabicDigits(ayahCount)} ${ayahCountLabel(ayahCount)} • $revelationType",
                 fontFamily = ReadexProFontFamily,
                 fontSize = 8.7.sp,
                 color = palette.bannerText.copy(alpha = 0.82f)

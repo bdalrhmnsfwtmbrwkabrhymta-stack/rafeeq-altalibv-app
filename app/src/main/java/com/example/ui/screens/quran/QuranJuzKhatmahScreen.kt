@@ -127,7 +127,7 @@ fun QuranJuzTabContent(
 
                     QuranProgressRing(
                         progress = progressFraction,
-                        percentText = "$progressPercent%",
+                        percentText = "${formatArabicDigits(progressPercent)}%",
                         ringSize = 86.dp,
                         strokeWidth = 7.dp
                     )
@@ -300,7 +300,7 @@ fun QuranKhatmahTabContent(
                         Spacer(modifier = Modifier.width(12.dp))
                         QuranProgressRing(
                             progress = progressFraction,
-                            percentText = "$progressPercent%",
+                            percentText = "${formatArabicDigits(progressPercent)}%",
                             ringSize = 84.dp,
                             strokeWidth = 7.dp
                         )

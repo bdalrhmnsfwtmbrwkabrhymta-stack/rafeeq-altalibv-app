@@ -48,6 +48,7 @@ import com.example.ui.components.RecitationAttributionDialog
 import com.example.ui.screens.AVAILABLE_RECITERS
 import com.example.ui.screens.findRawAudioForJuz
 import com.example.ui.screens.formatArabicDigits
+import com.example.ui.screens.ayahCountLabel
 import com.example.ui.theme.ReadexProFontFamily
 
 @Composable
@@ -220,7 +221,8 @@ fun QuranAudioTabContent(
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 12.5.sp,
                                             color = if (selected) QuranPalette.RoyalBlue else Color.White,
-                                            maxLines = 1
+                                            maxLines = 2,
+                                            softWrap = true
                                         )
                                     }
                                 }
@@ -330,7 +332,7 @@ fun QuranAudioTabContent(
                     listOf(
                         Triple("JUZ", "الأجزاء (٣٠)", Icons.Default.Headphones),
                         Triple("SURAHS", "السور (١١٤)", Icons.Default.CloudDownload),
-                        Triple("OFFLINE", "بدون إنترنت (${downloadedSurahs.size + importedAudios.size + 3})", Icons.Default.OfflineBolt)
+                        Triple("OFFLINE", "بدون إنترنت (${downloadedSurahs.size + importedAudios.size})", Icons.Default.OfflineBolt)
                     ).forEach { (key, label, icon) ->
                         val active = audioSubFilter == key
                         Surface(
@@ -563,7 +565,7 @@ fun QuranAudioTabContent(
                                     color = QuranPalette.NavyInk
                                 )
                                 Text(
-                                    text = "${formatArabicDigits(surah.numberOfAyahs)} آية • ${if (isDownloaded) "محملة أوفلاين" else currentReciter.nameAr}",
+                                    text = "${formatArabicDigits(surah.numberOfAyahs)} ${ayahCountLabel(surah.numberOfAyahs)} • ${if (isDownloaded) "محملة أوفلاين" else currentReciter.nameAr}",
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 12.sp,
                                     color = if (isDownloaded) QuranPalette.RoyalBlue else QuranPalette.SlateMuted

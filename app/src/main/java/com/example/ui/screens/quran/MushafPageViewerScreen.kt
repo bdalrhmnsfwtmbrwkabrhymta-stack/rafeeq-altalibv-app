@@ -78,6 +78,7 @@ import com.example.data.quran.SurahInfo
 import com.example.ui.components.AutoSizeText
 import com.example.ui.components.MushafAttributionDialog
 import com.example.ui.screens.formatArabicDigits
+import com.example.ui.screens.ayahCountLabel
 import com.example.ui.theme.AmiriQuranFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
@@ -592,7 +593,7 @@ fun MushafPageViewerScreen(
                         shadowElevation = 3.dp
                     ) {
                         Text(
-                            text = "$zoomPercent%",
+                            text = "${formatArabicDigits(zoomPercent)}%",
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
@@ -892,7 +893,7 @@ private fun MushafFlowScreenCanvas(
                         color = palette.pageLabel
                     )
                     Text(
-                        text = "${first.revelationType} • ${formatArabicDigits(first.surahAyahCount)} آية",
+                        text = "${first.revelationType} • ${formatArabicDigits(first.surahAyahCount)} ${ayahCountLabel(first.surahAyahCount)}",
                         fontFamily = ReadexProFontFamily,
                         fontSize = 8.7.sp,
                         color = palette.inkSecondary
@@ -1059,7 +1060,7 @@ private fun MushafQuickIndexBottomSheet(
                                                 color = QuranPalette.NavyInk
                                             )
                                             Text(
-                                                text = "${formatArabicDigits(surah.numberOfAyahs)} آيات • ${surah.revelationType}",
+                                                text = "${formatArabicDigits(surah.numberOfAyahs)} ${ayahCountLabel(surah.numberOfAyahs)} • ${surah.revelationType}",
                                                 fontFamily = ReadexProFontFamily,
                                                 fontSize = 11.5.sp,
                                                 color = QuranPalette.SlateMuted
