@@ -1,6 +1,7 @@
 package com.example.ui.prayer
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -83,7 +84,7 @@ fun AdhanCatalogSection(
                 text = if (isEnglish) {
                     "Each voice below is streamed from the app's library. Download the one you want to keep it offline."
                 } else {
-                    "أصوات من مكتبة متعلم. نزّل اللي يعجبك مرة واحدة ويفضل معاك بدون إنترنت."
+                    "أصوات من مكتبة متعلم. كل صوت معروض بمؤلفه ورخصته ورابط مصدره — اضغط «الترخيص والمصدر» تحت أي صوت. نزّل اللي يعجبك مرة واحدة ويفضل معاك بدون إنترنت."
                 },
                 fontFamily = ReadexProFontFamily,
                 fontSize = 11.5.sp,
@@ -210,6 +211,51 @@ private fun AdhanVoiceRow(
                         fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.outline
                     )
+                    // كريدت كامل قبل التنزيل: المؤلف والترخيص ورابط الترخيص والمصدر،
+                    // وإن الملف اتغيّر (إعادة ترميز) — ده التزام تراخيص CC BY مش مجاملة.
+                    var showCredit by remember { mutableStateOf(false) }
+                    Text(
+                        text = if (isEnglish) "License & source" else "الترخيص والمصدر",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .testTag("adhan_voice_credit_${entry.id}")
+                            .clickable { showCredit = true }
+                    )
+                    if (showCredit) {
+                        AlertDialog(
+                            onDismissRequest = { showCredit = false },
+                            title = { Text(entry.title, fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(if (isEnglish) "Author: ${entry.author}" else "المؤلف: ${entry.author}")
+                                    Text(if (isEnglish) "License: ${entry.license}" else "الترخيص: ${entry.license}")
+                                    Text("${entry.licenseUrl}", fontSize = 10.sp)
+                                    Text(if (isEnglish) "Source: ${entry.source}" else "المصدر: ${entry.source}", fontSize = 11.sp)
+                                    Text("${entry.sourceUrl}", fontSize = 10.sp)
+                                    val reencoded = entry.sourceCodec.isNotBlank() &&
+                                        !entry.sourceCodec.equals("mp3", ignoreCase = true)
+                                    Text(
+                                        text = if (reencoded) {
+                                            if (isEnglish) "Re-encoded to MP3 (${entry.bitrateKbps} kbps)"
+                                            else "أُعيد ترميزه إلى MP3 (${entry.bitrateKbps} kbps) من ${entry.sourceCodec.uppercase()}"
+                                        } else {
+                                            if (isEnglish) "Original MP3, ${entry.bitrateKbps} kbps"
+                                            else "ملف MP3 أصلي، ${entry.bitrateKbps} kbps"
+                                        },
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showCredit = false }) {
+                                    Text(if (isEnglish) "Close" else "إغلاق")
+                                }
+                            }
+                        )
+                    }
                 }
 
                 if (isDownloading) {
