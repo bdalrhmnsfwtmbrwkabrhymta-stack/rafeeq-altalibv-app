@@ -32,8 +32,13 @@ jobs:
       # كانت build 338 → versionCode 548) وإلا أندرويد يرفض التثبيت فوقها
       # بـINSTALL_FAILED_VERSION_DOWNGRADE. أول run طلع 211 لأن رقم الـrun
       # بيبدأ من 1 لكل workflow جديد.
-      MUTAALIM_VERSION_CODE: "990"
-      MUTAALIM_VERSION_NAME: "3.9.3"
+      MUTAALIM_VERSION_CODE: "991"
+      MUTAALIM_VERSION_NAME: "3.9.4"
+      # نفس إعدادات نسخة المتجر بالظبط: STORE_BUILD من الـflavor + مسار الدفعات
+      # على السيرفر. قبل كده كان بيبني release flavor والـbackend الافتراضي
+      # firestore، فأي اختبار على النسخة التجريبية مكانش بيثبت مسار المتجر.
+      MUTAALIM_SERVER_STORAGE_ENABLED: "false"
+      MUTAALIM_BATCH_BACKEND: "server"
 
     steps:
       - uses: actions/checkout@v4
@@ -49,22 +54,22 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Build the release APK
+      - name: Build the store APK (store config, distribution key)
         run: |
           set +e
-          gradle :app:assembleRelease --stacktrace --no-daemon > /tmp/apk.log 2>&1
+          gradle :app:assembleStore --stacktrace --no-daemon > /tmp/apk.log 2>&1
           st=$?
           echo "gradle exit=$st"
           if [ "$st" -ne 0 ]; then
             grep -E "^e: |error:|What went wrong|Execution failed" /tmp/apk.log | head -30
             exit "$st"
           fi
-          ls -la app/build/outputs/apk/release/
+          ls -la app/build/outputs/apk/store/
 
       - name: Check the signature and the version
         run: |
           set -euo pipefail
-          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          APK="$(ls app/build/outputs/apk/store/*.apk | head -1)"
           echo "APK=$APK"
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           echo "build-tools=$BT"
