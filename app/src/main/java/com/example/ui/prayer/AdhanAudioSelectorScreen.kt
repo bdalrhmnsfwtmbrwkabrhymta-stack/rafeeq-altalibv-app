@@ -82,10 +82,8 @@ private val StudioGoldBright = Color(0xFFF59E0B)
 private val SoftWhiteBg = Color(0xFFF8FAFC)
 
 /**
- * Studio-Grade Adhan Voice Selector displaying ONLY the 3 core offline 320 kbps HD voices:
- * 1. الأذان المصري الأصيل (MBC وإذاعة القرآن)
- * 2. أذان الحرم المكي الشريف
- * 3. الأذان الخاشع فائق النقاء
+ * اختيار صوت الأذان: صوت واحد مدمج أوف لاين (أذان مكة المكرمة ٢٠١١، ١٩٢ kbps)،
+ * ومكتبة ١٨ صوت بتنزيل اختياري — كل صوت بمؤلفه ورخصته ومصدره.
  */
 @Composable
 fun AdhanAudioSelectorScreen(
@@ -148,7 +146,7 @@ fun AdhanAudioSelectorScreen(
                     }
 
                     Text(
-                        text = "أصوات الأذان فائقة الجودة HD",
+                        text = "أصوات الأذان · 192 kbps",
                         fontFamily = DisplayArabicFontFamily,
                         fontSize = if (embedded) 22.sp else 26.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -228,7 +226,7 @@ fun AdhanAudioSelectorScreen(
                                 }
                                 Toast.makeText(
                                     context,
-                                    "تم تفعيل تحديث الأصوات فائقة الجودة 320 kbps تلقائيًا",
+                                    "تم تفعيل تحديث أصوات الأذان تلقائيًا",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -242,7 +240,7 @@ fun AdhanAudioSelectorScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "تحميل وتحديث أعلى جودة صوت تلقائيًا",
+                            text = "تحميل أصوات الأذان وتحديثها تلقائيًا",
                             fontFamily = DisplayArabicFontFamily,
                             fontSize = 15.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -264,7 +262,7 @@ fun AdhanAudioSelectorScreen(
                                     }
                                     Toast.makeText(
                                         context,
-                                        "تم تفعيل تحديث الأصوات فائقة الجودة 320 kbps تلقائيًا",
+                                        "تم تفعيل تحديث أصوات الأذان تلقائيًا",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -398,7 +396,7 @@ private fun StudioAdhanVoiceCard(
             }
         }
 
-        // Overlapping Circular 320 kbps HD Badge matching mockup
+        // بادج معدّل البت الحقيقي للملف المدمج (١٩٢ kbps) — مش ادّعاء جودة
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier

@@ -232,7 +232,7 @@ fun DailyPrayerTimesSection(
 
         // 4. Sunnah & Night Prayers (قيام الليل والثلث الأخير، منتصف الليل)
         Text(
-            text = if (isEnglish) "✨ Sunnah & Night Times (Adhan SunnahTimes)" else "✨ أوقات السنن والليل (حسابات SunnahTimes)",
+            text = if (isEnglish) "✨ Sunnah & Night Times" else "✨ أوقات السنن والليل",
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
