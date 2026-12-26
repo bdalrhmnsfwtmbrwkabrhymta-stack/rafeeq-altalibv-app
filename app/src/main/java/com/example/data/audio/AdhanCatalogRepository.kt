@@ -35,7 +35,9 @@ data class AdhanCatalogEntry(
     /** رابط الملف على GitHub Releases (من الكتالوج)، وممكن يكون فاضي في نسخة قديمة. */
     val url: String = "",
     /** رابط السيرفر القديم كبديل. */
-    val urlFallback: String = ""
+    val urlFallback: String = "",
+    /** كوديك الملف الأصلي (wav/flac/ogg…) — لو مش mp3 يبقى الملف اتغيّر ولازم يتقال. */
+    val sourceCodec: String = ""
 ) {
     val durationLabel: String
         get() {
@@ -196,7 +198,8 @@ object AdhanCatalogRepository {
                     sampleRateHz = mp3.optInt("sample_rate_hz", 0),
                     channels = mp3.optInt("channels", 0),
                     url = item.optString("url"),
-                    urlFallback = item.optString("url_fallback")
+                    urlFallback = item.optString("url_fallback"),
+                    sourceCodec = item.optJSONObject("source_audio")?.optString("codec").orEmpty()
                 )
             )
         }
