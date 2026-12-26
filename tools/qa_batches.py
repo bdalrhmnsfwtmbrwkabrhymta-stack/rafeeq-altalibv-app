@@ -438,9 +438,25 @@ def complete_profile_if_asked():
     return False
 
 
+def dismiss_adhan_alarm():
+    """شاشة الأذان نشاط ملء الشاشة بيظهر وقت الصلاة وبيغطي التطبيق كله —
+    ظهرت في رن ٥١٩٤٧٩٦٨٤٦٩ الساعة ١٢:٤٣ (أذان العصر) وخلّت البند الأول يفشل
+    كله. بنقفلها ونكمّل بدل ما الرحلة تتوقف."""
+    nodes = dump_ui()
+    if not find(nodes, "حان الآن موعد", "إيقاف الأذان", "الأذان المصري"):
+        return False
+    note("شاشة الأذان ظاهرة — بنقفلها ونكمّل")
+    if not tap_text("إيقاف الأذان", "إغلاق", "تم", "رجوع", optional=True, wait=2.5):
+        back()
+        time.sleep(1.0)
+    return True
+
+
 def login(email, password):
     app_start()
+    dismiss_adhan_alarm()
     wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
+    dismiss_adhan_alarm()
     nodes = dump_ui()
     if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
         f = next((n for n in nodes if "EditText" in n["cls"] and not n.get("pwd")), None)
@@ -558,6 +574,7 @@ def app_in_foreground():
 
 def open_batches():
     """يفتح قسم «دفعات» من الشريط السفلي. الاسم الظاهر على الشريط هو «دفعات» مش «دفعاتي»."""
+    dismiss_adhan_alarm()
     dismiss_overlays()
     if not tap_when("دفعات", exact=True, timeout=20, optional=True):
         tap_when("دفعاتي", timeout=8, optional=True)
