@@ -572,6 +572,18 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
+    /**
+     * دوري في الدفعة من السيرفر نفسه (`me.role`).
+     *
+     * مقارنة `creatorUid` بمعرّف المستخدم المحلي بتفشل لما الحساب متسجّل
+     * بطريقة مختلفة، وساعتها صاحب الدفعة كان يشوف «مغادرة الدفعة» بدل
+     * «حذف الدفعة». السيرفر عنده الإجابة الصح، فبنسأله.
+     */
+    suspend fun serverRoleIn(batchId: String): String? = withContext(Dispatchers.IO) {
+        if (batchId.isBlank()) return@withContext null
+        runCatching { serverClient()?.getBatch(batchId)?.getOrNull()?.me?.role }.getOrNull()
+    }
+
     /** تحذير جزئي لآخر استرجاع — الشاشة بتعرضه للمستخدم عند الحاجة. */
     @Volatile
     var lastRestoreWarning: String? = null
