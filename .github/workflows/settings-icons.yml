@@ -1,7 +1,9 @@
 name: settings-icons
 
-# يحوّل أيقونات الإعدادات (PNG 512) لـWebP 256 بجودة 85 ويحطها في
-# drawable-xxhdpi، ويدفعها مرة واحدة. الملف المضغوط بيتشال في نفس الكوميت.
+# مهمة واحدة: تجهيز أصول بناء الإعدادات على الفرع.
+#  ١) تحويل أيقونات الإعدادات (PNG 512) لـWebP 256 بجودة 85 في drawable-xxhdpi.
+#  ٢) حذف الأصول الصوتية غير المرخّصة من res/raw.
+# الملف المضغوط بيتشال في نفس الكوميت.
 on:
   push:
     branches: [play-store]
@@ -17,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  icons:
+  assets:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,12 +27,14 @@ jobs:
         with:
           ref: play-store
 
-      - name: Convert and commit
+      - name: Convert icons, drop unlicensed audio, commit
         run: |
           set -euo pipefail
           which convert || sudo apt-get install -y imagemagick
           mkdir -p app/src/main/res/drawable-xxhdpi /tmp/ic
-          unzip -o -j tools/icons/settings_icons_3d.zip -d /tmp/ic > /dev/null
+          ZIP="$(ls tools/icons/*.zip | head -1)"
+          echo "zip=$ZIP"
+          unzip -o -j "$ZIP" -d /tmp/ic > /dev/null
           count=0
           for f in /tmp/ic/*.png; do
             n="$(basename "$f" .png)"
@@ -40,10 +44,16 @@ jobs:
           echo "converted=$count"
           ls -la app/src/main/res/drawable-xxhdpi | tail -25
           du -sh app/src/main/res/drawable-xxhdpi
+          # أصول صوتية بلا ترخيص: تتشال من res/raw نهائيًا
+          for f in athkar_sabah salli_ala_muhammad salawat_reminder salawat_voice_3 \
+                   salawat_voice_4 salawat_voice_5 salawat_voice_6 juz_28 juz_29 juz_30; do
+            git rm -q --ignore-unmatch "app/src/main/res/raw/${f}.mp3" || true
+          done
+          ls app/src/main/res/raw
           rm -rf tools/icons
-          git config user.name "settings-icons"
-          git config user.email "settings-icons@users.noreply.github.com"
+          git config user.name "settings-assets"
+          git config user.email "settings-assets@users.noreply.github.com"
           git add -A
-          git commit -m "settings: 3D icons as webp 256px (85%)"
+          git commit -m "settings: 3D icons as webp + drop unlicensed audio assets"
           git push origin HEAD:play-store
           git log --oneline -1
