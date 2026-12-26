@@ -619,9 +619,16 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             val byUid = !uid.isNullOrBlank() && !creator.isNullOrBlank() && creator == uid
             // السيرفر أدق من مقارنة المعرّفات المحلية: me.role = CREATOR/SUPERVISOR
             // معناها صاحب الدفعة، حتى لو معرّف الحساب اتغيّر شكله.
-            val byRole = runCatching { cloud.serverRoleIn(batchId) }.getOrNull()
-                ?.let { it == "CREATOR" || it == "SUPERVISOR" } ?: false
-            _isBatchOwner.value = byUid || byRole
+            val role = runCatching { cloud.serverRoleIn(batchId) }.getOrNull()
+            val byRole = role == "CREATOR" || role == "SUPERVISOR"
+            // سطر واحد للتشخيص: أي QA بيقرا منه سبب «مالك/مش مالك» بدل التخمين.
+            android.util.Log.i("DofaatiCloud", "ownerCheck byUid=$byUid byRole=$byRole role=$role creator=$creator uid=$uid")
+            when {
+                byUid || byRole -> _isBatchOwner.value = true
+                // إجابة مؤكدة إنه مش المالك بس هي اللي بتصفّر العلم — إجابة
+                // فاضية (شبكة/توكن) مايمسحش ملكية اتحققت قبل كده.
+                !creator.isNullOrBlank() || !role.isNullOrBlank() -> _isBatchOwner.value = false
+            }
         }
     }
 
