@@ -4949,17 +4949,17 @@ def tts_generate_gemini(voice_name, text, target):
 
 
 def tts_generate_edge(voice_id, rate, text, target):
-    """توليد MP3 بـedge-tts (subprocess عشان السيرفر يفضل stdlib). بيرجّع (ok, خطأ, محرك)."""
+    """توليد MP3 بـedge-tts (subprocess عشان السيرفر يفضل stdlib). بيرجّع (ok, خطأ, محرك).
+
+    النص بيتبعت كـargv (--text) مش في ملف: مفيش أي نص مستخدم بيتكتب على القرص.
+    """
     os.makedirs(TTS_TMP_DIR, exist_ok=True)
     stem = os.path.join(TTS_TMP_DIR, "tts-%d-%s" % (int(time.time() * 1000), secrets.token_hex(4)))
-    text_path = stem + ".txt"
     media_path = stem + ".mp3"
     try:
-        with open(text_path, "w", encoding="utf-8") as handle:
-            handle.write(text)
         # --rate=-10% بصيغة "قيمة في نفس الوسيط": argparse بيعتبر -10% لوحده اختيار مش قيمة
         command = [tts_python(), "-m", "edge_tts", "--voice", voice_id, "--rate=" + rate,
-                   "--file", text_path, "--write-media", media_path, "--no-progress"]
+                   "--text", text, "--write-media", media_path, "--no-progress"]
         try:
             result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                     stderr=subprocess.PIPE, timeout=TTS_TIMEOUT, env=tts_env())
@@ -4978,11 +4978,10 @@ def tts_generate_edge(voice_id, rate, text, target):
     except OSError as error:
         return False, "مشكلة في ملفات الكاش: %s" % error, "edge"
     finally:
-        for leftover in (text_path, media_path):
-            try:
-                os.remove(leftover)
-            except OSError:
-                pass
+        try:
+            os.remove(media_path)
+        except OSError:
+            pass
 
 
 def tts_generate_local(text, target):
@@ -5008,8 +5007,9 @@ def tts_generate_local(text, target):
 def tts_write_meta(key, voice_id, rate, text, engine):
     """ملف صغير جانب الصوت: إيه اللي اتولّد وإمتى — للتنضيف والفحص."""
     folder, _unused = tts_cache_paths(key, "mp3")
+    # من غير أي نص: المفتاح (sha256) + عدد الحروف كفاية للرجوع والتشخيص
     meta = {"key": key, "voice": voice_id, "rate": rate, "chars": len(text),
-            "engine": engine, "created_at": int(time.time()), "preview": text[:120]}
+            "engine": engine, "created_at": int(time.time())}
     try:
         os.makedirs(folder, exist_ok=True)
         with open(os.path.join(folder, key + ".json"), "w", encoding="utf-8") as handle:
@@ -5098,6 +5098,15 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- أدوات ----------
     def log_message(self, fmt, *args):  # اللوج بتاعنا بدل stderr
         LOG.info("%s - %s", self.address_string(), fmt % args)
+
+    def log_request(self, code="-", size="-"):
+        """سطر الوصول: مسارات /tts من غير الـquery — نص المستخدم ما يتكتبش في اللوج."""
+        path = urllib.parse.urlsplit(getattr(self, "path", "")).path
+        if path.startswith("/tts"):
+            self.log_message('"%s %s" %s %s', getattr(self, "command", ""), path,
+                             str(code), str(size))
+            return
+        super().log_request(code, size)
 
     def _split(self):
         self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
