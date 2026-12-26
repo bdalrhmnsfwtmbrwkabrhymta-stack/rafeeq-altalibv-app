@@ -308,6 +308,16 @@ def main():
             settle(3.5)
             ensure_app()
             snap("13_prayer_times", "مواقيت الصلاة")
+            # البانر بيظهر بس لما الإذن مقفول. الإيمولاتور بيدّي SCHEDULE_EXACT_ALARM
+            # افتراضيًا، فبنسحبه عشان نجرّب الحالة الحقيقية اللي المستخدم بيشوفها.
+            qb.sh("adb shell appops set %s SCHEDULE_EXACT_ALARM deny" % qb.PKG)
+            time.sleep(1.5)
+            qb.back()
+            settle(1.5)
+            ensure_app()
+            if qb.tap_text("مواقيت الصلاة", wait=3.0, optional=True):
+                settle(3.0)
+                ensure_app()
             nodes = dump_retry(tries=3)
             if has_any(nodes, "اسمح بالمنبهات الدقيقة", "المنبهات الدقيقة"):
                 snap("14_exact_alarm_banner", "بانر إذن المنبهات الدقيقة")
@@ -324,9 +334,17 @@ def main():
             ensure_app()
 
         # ===== ٩) شاشة الأذان: الكتالوج + معاينة الشاشة الكاملة =====
-        if qb.tap_text("الأذان", wait=3.0, optional=True):
+        opened_adhan = qb.tap_text("الأذان", wait=3.0, optional=True)
+        if opened_adhan:
             settle(3.0)
             ensure_app()
+            # ممكن الضغطة تقع على نص الكارت من غير ما تفتح — بنتأكد من عنوان الشاشة
+            if not has_any(dump_retry(tries=2), "أذان كامل بصوت المؤذن", "اختيار المؤذن", "المؤذن"):
+                w2, h2 = screen_wh()
+                tap_xy(w2, h2, 0.25, 0.42)   # كارت «الأذان» في بوابة الإسلاميات
+                settle(3.0)
+                ensure_app()
+        if opened_adhan:
             snap("15_adhan_screen", "شاشة الأذان")
             found_catalog = False
             for _ in range(10):
@@ -365,10 +383,21 @@ def main():
             ensure_app()
             snap("07_mushaf_default", "المصحف — الثيم الافتراضي")
             # صفحة بعد الفاتحة — عشان نتأكد إن الصفحات التالية مليانة مش فاضية
-            qb.sh("adb shell input swipe 900 960 200 960 250")
-            settle(1.8)
-            ensure_app()
-            snap("10_mushaf_page2", "المصحف — الصفحة اللي بعد الفاتحة")
+            before = os.path.join(OUT, "07_mushaf_default.png")
+            moved = False
+            for (x1, x2) in ((900, 200), (200, 900)):
+                qb.sh("adb shell input swipe %d 960 %d 960 300" % (x1, x2))
+                settle(1.8)
+                ensure_app()
+                qb.sh("adb exec-out screencap -p > %s" % os.path.join(OUT, "_probe.png"))
+                try:
+                    if open(before, "rb").read() != open(os.path.join(OUT, "_probe.png"), "rb").read():
+                        moved = True
+                        break
+                except OSError:
+                    moved = True
+                    break
+            snap("10_mushaf_page2", "المصحف — الصفحة اللي بعد الفاتحة" if moved else "المصحف — القلب ماشتغلش")
             for name, note in (
                 ("08_mushaf_theme2", "المصحف — بعد أول تبديل للثيم"),
                 ("09_mushaf_theme3", "المصحف — بعد تاني تبديل للثيم"),
