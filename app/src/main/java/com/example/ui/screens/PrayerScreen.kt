@@ -1817,22 +1817,13 @@ fun AzanAndMuezzinTabContent(
             showTopBar = false
         )
 
-        // Studio-Grade 3-Voice HD Adhan Selector (Mockup 6)
-        com.example.ui.prayer.AdhanAudioSelectorScreen(
-            selectedVoiceName = userSettings.muezzinVoice,
-            isAutoUpdateHighQualityAudio = userSettings.isAutoUpdateHighQualityAudio,
-            playingVoiceId = previewVoiceId,
-            azanAudioPlayer = azanAudioPlayer,
-            onSelectVoice = { voiceName -> viewModel.updateMuezzinVoice(voiceName) },
-            onPreviewVoiceChange = onPreviewVoiceChange,
-            onToggleAutoUpdate = { enabled -> viewModel.updateAutoUpdateHighQualityAudio(enabled) },
+        // مكتبة الأذان المرخّصة: ١٨ صوت، كل واحد برخصته ومصدره، بتنزيل أوف لاين.
+        // بتحل محل المحدد القديم (٣ أصوات) ومكتبة السيرفر القديمة — كان في
+        // اتنين بيعرضوا نفس الحاجة، وواحد منهم كان بيعرض أسماء وجودة مش حقيقية.
+        com.example.ui.prayer.AdhanCatalogSelectorScreen(
+            selectedVoiceId = com.example.domain.prayer.AdhanVoiceMigration.resolve(userSettings.muezzinVoice),
+            onSelectVoice = { id -> viewModel.updateMuezzinVoice(id) },
             embedded = true
-        )
-
-        // مكتبة أصوات الأذان من السيرفر (١٨ صوت) مع التنزيل أوف لاين
-        com.example.ui.prayer.AdhanCatalogSection(
-            azanAudioPlayer = azanAudioPlayer,
-            isEnglish = isEnglish
         )
 
         // Optional Cloud HQ Audio Pack Sync + Photorealistic Fullscreen Adhan Previews (Mockups 1-4)
