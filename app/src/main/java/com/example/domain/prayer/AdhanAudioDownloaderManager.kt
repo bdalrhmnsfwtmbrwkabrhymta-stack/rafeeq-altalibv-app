@@ -26,7 +26,7 @@ object AdhanAudioDownloaderManager {
      * اتشالت بالكامل: كانت بتشاور على ملفات في ريبو GitHub شخصي تالت
      * مصدرها وترخيصها غير موثّقين، ومكتوب عليها جودة عالية غير حقيقية.
      *
-     * بديلها: مكتبة أصوات الأذان (١٨ صوت) من GitHub releases بتاعتنا، وكل صوت
+     * بديلها: مكتبة أصوات الأذان (١٣ صوت) من GitHub releases بتاعتنا، وكل صوت
      * فيه رخصته ومؤلفه وحجمه الحقيقي من الكتالوج.
      */
     val ONLINE_MUEZZIN_LIST: List<OnlineMuezzinItem> = emptyList()

@@ -126,7 +126,7 @@ object AdhanCatalogRepository {
             val cachedItems = parse(f.readText()).orEmpty()
             if (cachedItems.isNotEmpty()) return@runCatching cachedItems
         }
-        // أول تشغيل: الكتالوج مدمج في التطبيق، فالشاشة بتفتح على الـ18 صوت
+        // أول تشغيل: الكتالوج مدمج في التطبيق، فالشاشة بتفتح على الـ13 صوت
         // فورًا من غير ما تستنى الشبكة. التحديث بيجي بعدين في الخلفية.
         val bundled = context.assets.open(ASSET_CATALOG).bufferedReader().use { it.readText() }
         parse(bundled).orEmpty()
