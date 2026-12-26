@@ -11,7 +11,9 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <FrameLayout
@@ -103,12 +105,10 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- مساحة مرنة: بتخلي صف الأدوات يفضل في آخر الكارت مهما اتكبّر -->
+    <!-- مسافة صغيرة ثابتة: العنوان فوق والخط الفاصل وصف الأدوات في آخر الكارت -->
     <TextView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:minHeight="8dp" />
+        android:layout_height="10dp" />
 
     <TextView
         android:layout_width="match_parent"

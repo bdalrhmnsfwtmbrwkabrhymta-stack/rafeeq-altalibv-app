@@ -63,13 +63,27 @@ def scroll_to(*labels, tries=5, timeout=8):
         time.sleep(1.0)
     return bool(wait_text(*labels, timeout=3))
 
+LAST_SHOT = {"path": None}
+
+
+def shot_hash(path):
+    import hashlib
+    if not path or not os.path.exists(path):
+        return None
+    with open(path, "rb") as fh:
+        return hashlib.md5(fh.read()).hexdigest()
+
+
 def save(name, shot_name):
     path = os.path.join(OUT, shot_name + ".png")
+    before = shot_hash(LAST_SHOT["path"])
     qb.sh("adb shell screencap -p /sdcard/%s.png" % shot_name)
     qb.sh("adb pull /sdcard/%s.png %s" % (shot_name, path))
     qb.sh("adb shell rm -f /sdcard/%s.png" % shot_name)
     size = os.path.getsize(path) if os.path.exists(path) else 0
-    record(name, size > 10_000, path)
+    changed = shot_hash(path) != before
+    LAST_SHOT["path"] = path
+    record(name, size > 10_000, path + ("" if changed else " | نفس اللقطة السابقة"))
     return path
 
 
@@ -152,7 +166,15 @@ def main():
     # الوضع الغامق
     if qb.tap_text("غامق", wait=2.5, optional=True):
         time.sleep(2.0)
-        save("dark mode applies instantly", "05_look_dark")
+        before = shot_hash(LAST_SHOT["path"])
+        path = save("dark mode applies instantly", "05_look_dark")
+        if shot_hash(path) == before:
+            # الكلمة نفسها مش جوه المنطقة اللي بتتدوس — بندوس جوه الكارت فوقها
+            node = qb.find(qb.dump_ui(), "غامق")
+            if node:
+                qb.sh("adb shell input tap %d %d" % (node["cx"], max(node["cy"] - 120, 80)))
+                time.sleep(2.5)
+                save("dark mode applies instantly (tap inside the tile)", "05_look_dark")
     else:
         record("dark mode applies instantly", False, "مش لاقي زرار غامق")
 
