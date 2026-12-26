@@ -48,7 +48,7 @@ class AzanNotificationHelper(private val context: Context) {
                 .build()
 
             // Main Azan Channel
-            val mainAzanUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_egypt_mbc_hq)
+            val mainAzanUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_makkah_2011)
             val mainAzanChannel = NotificationChannel(
                 CHANNEL_AZAN_ID,
                 "الأذان ومواقيت الصلاة 🕌",
@@ -94,7 +94,7 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(salawatMainChannel)
 
             // 1. قناة أذان مكة المكرمة
-            val makkahUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_makkah_hq)
+            val makkahUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_makkah_2011)
             val makkahChannel = NotificationChannel(
                 CHANNEL_MAKKAH_ID,
                 "أذان الحرم المكي الشريف 🕋",
@@ -109,7 +109,7 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(makkahChannel)
 
             // 2. قناة الأذان المصري الأصيل
-            val cairoUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_egypt_mbc_hq)
+            val cairoUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_makkah_2011)
             val cairoChannel = NotificationChannel(
                 CHANNEL_CAIRO_ID,
                 "الأذان المصري الأصيل (MBC وإذاعة القرآن) 🇪🇬",
@@ -124,7 +124,7 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(cairoChannel)
 
             // 3. قناة الأذان الخاشع / المسجد النبوي
-            val moroccoUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_madinah_hq)
+            val moroccoUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_makkah_2011)
             val moroccoChannel = NotificationChannel(
                 CHANNEL_MOROCCO_ID,
                 "الأذان الخاشع فائق النقاء 🕌",
@@ -139,7 +139,7 @@ class AzanNotificationHelper(private val context: Context) {
             notificationManager.createNotificationChannel(moroccoChannel)
 
             // 4. قناة إضافية للأذان الخاشع
-            val aliMullaUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_madinah_hq)
+            val aliMullaUri = Uri.parse("android.resource://" + context.packageName + "/" + R.raw.adhan_makkah_2011)
             val aliMullaChannel = NotificationChannel(
                 CHANNEL_ALI_MULLA_ID,
                 "أذان المسجد النبوي الشريف 🕌",
@@ -247,13 +247,12 @@ class AzanNotificationHelper(private val context: Context) {
     fun showAzanNotification(
         title: String,
         message: String,
-        rawAudioResId: Int = R.raw.adhan_egypt_mbc_hq
+        rawAudioResId: Int = R.raw.adhan_makkah_2011
     ) {
         createAllNotificationChannels()
 
         val channelId = when (rawAudioResId) {
-            R.raw.adhan_makkah_hq -> CHANNEL_MAKKAH_ID
-            R.raw.adhan_madinah_hq -> CHANNEL_MOROCCO_ID
+            R.raw.adhan_makkah_2011 -> CHANNEL_MAKKAH_ID
             R.raw.salli_ala_muhammad, R.raw.salawat_reminder -> CHANNEL_SALAWAT_ID
             else -> CHANNEL_CAIRO_ID
         }
@@ -285,14 +284,13 @@ class AzanNotificationHelper(private val context: Context) {
         prayerName: String,
         cityName: String,
         muezzinVoice: String,
-        rawAudioResId: Int = R.raw.adhan_egypt_mbc_hq,
+        rawAudioResId: Int = R.raw.adhan_makkah_2011,
         scheduledTimeMs: Long = 0L
     ) {
         createAllNotificationChannels()
 
         val channelId = when (rawAudioResId) {
-            R.raw.adhan_makkah_hq -> CHANNEL_MAKKAH_ID
-            R.raw.adhan_madinah_hq -> CHANNEL_MOROCCO_ID
+            R.raw.adhan_makkah_2011 -> CHANNEL_MAKKAH_ID
             else -> CHANNEL_CAIRO_ID
         }
         val soundUri = Uri.parse("android.resource://" + context.packageName + "/" + rawAudioResId)
