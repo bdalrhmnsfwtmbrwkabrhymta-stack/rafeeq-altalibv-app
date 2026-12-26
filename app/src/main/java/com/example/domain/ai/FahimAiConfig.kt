@@ -7,16 +7,6 @@ import com.example.BuildConfig
  * تتكامل مع Secrets Panel / BuildConfig ولوحة المطور السرية (PIN: 2026).
  */
 object FahimAiConfig {
-    // 1. خانة مفتاح TokenRouter (DeepSeek V4 Flash — https://api.tokenrouter.com/v1):
-    const val TOKENROUTER_BASE_URL: String = "https://api.tokenrouter.com/v1/chat/completions"
-    const val TOKENROUTER_PRIMARY_MODEL: String = "deepseek-v4-flash"
-    val TOKENROUTER_FALLBACK_MODELS: List<String> = listOf(
-        "deepseek-v4-flash",
-        "deepseek/deepseek-v4-flash",
-        "deepseek/deepseek-chat",
-        "deepseek-chat"
-    )
-
     // 2. خانة مفتاح Google AI Studio (Gemini API Key) للشرح والسبورة والخرائط الذهنية والجداول:
     const val AI_STUDIO_GEMINI_API_KEY: String = ""
     const val GEMINI_MODEL_NAME: String = FirebaseAiLogicClient.PRIMARY_MODEL
@@ -33,21 +23,6 @@ object FahimAiConfig {
     const val DEEPSEEK_API_KEY: String = ""
     const val DEEPSEEK_BASE_URL: String = "https://api.deepseek.com/v1/chat/completions"
     const val DEEPSEEK_MODEL: String = "deepseek-chat"
-
-    fun resolveTokenRouterApiKey(): String {
-        val buildConfigKey = runCatching {
-            val field = BuildConfig::class.java.getField("TOKENROUTER_API_KEY")
-            field.get(null) as? String
-        }.getOrNull()?.trim().orEmpty()
-
-        val cleaned = FahimConfig.cleanApiKey(buildConfigKey)
-        if (cleaned.isNotBlank() && cleaned != "MY_TOKENROUTER_API_KEY") {
-            return cleaned
-        }
-        return ""
-    }
-
-    fun isTokenRouterConfigured(): Boolean = resolveTokenRouterApiKey().isNotBlank()
 
     fun resolveEffectiveDeepSeekKey(): String {
         val buildConfigKey = runCatching {
