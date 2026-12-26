@@ -80,7 +80,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          gradle :app:assembleStore -PciSmoke=true --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/apk.log
+          gradle :app:assembleStore -PciSmoke=true -PwithX86_64=true --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/apk.log
           ls -la app/build/outputs/apk/store/ || true
       - name: Report build errors
         if: failure()
