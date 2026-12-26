@@ -46,6 +46,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.prayer.DailyPrayerTimesSection
 import com.example.ui.screens.ayahCountLabel
 import com.example.ui.screens.formatArabicDigits
+import com.example.ui.screens.streakLabel
 import com.example.ui.screens.AzkarItem
 import com.example.ui.screens.SalawatAndAzkarTabContent
 import com.example.ui.theme.DisplayArabicFontFamily
@@ -814,7 +815,7 @@ fun PrayerTrackerLogSubScreen(onBack: () -> Unit) {
                             color = Color.White.copy(alpha = 0.88f)
                         )
                         Text(
-                            text = "$currentStreak يوم متواصل",
+                            text = streakLabel(currentStreak),
                             fontFamily = DisplayArabicFontFamily,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
