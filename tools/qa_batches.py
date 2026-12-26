@@ -338,9 +338,27 @@ def app_start():
     time.sleep(4)
 
 
+def keyboard_shown():
+    """الكيبورد ظاهر فعلًا؟ بنسأل النظام بدل ما نخمّن — BACK والكيبورد مقفول
+    بيقفل الشاشة نفسها (وصلنا مرة لصفحة App info بتاعة النظام)."""
+    rc, out, _ = sh("adb shell dumpsys input_method | grep -E 'mInputShown|isInputViewShown'")
+    out = out or ""
+    return "mInputShown=true" in out or "isInputViewShown=true" in out
+
+
+def hide_keyboard_soft():
+    """ESC الأول (آمن: مش بيقفل الشاشة)، وBACK بس لو الكيبورد لسه ظاهر."""
+    sh("adb shell input keyevent 111")
+    time.sleep(0.6)
+    if keyboard_shown():
+        sh("adb shell input keyevent 4")
+        time.sleep(0.8)
+
+
 def hide_keyboard():
-    """يقفل الكيبورد بـBACK. ESC (111) مش بيقفله على شاشة استكمال البيانات،
-    والكيبورد المفتوح بيغطي زرار «تأكيد والمتابعة» فالضغط عليه كان بيضيع."""
+    """يقفل الكيبورد. ESC (111) مش بيقفله على شاشة استكمال البيانات،
+    والكيبورد المفتوح بيغطي زرار «تأكيد والمتابعة» فالضغط عليه كان بيضيع.
+    BACK هنا مقصود لأنه بيتنده بعد كتابة في خانة — يعني الكيبورد مفتوح."""
     sh("adb shell input keyevent 4")
     time.sleep(0.8)
 
@@ -444,13 +462,14 @@ def login(email, password):
             sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
             time.sleep(0.9)
             type_text(password)
-        # ESC (111) مش بيقفل الكيبورد على أندرويد ١٤ — والكيبورد المفتوح
-        # بيغطي زرار «تسجيل الدخول» على الشاشات القصيرة (1080×1920)، فالضغطة
-        # كانت بتقع على الكيبورد والدخول مايكملش. BACK بيقفله.
-        hide_keyboard()
+        # ESC (111) لوحده مش بيقفل الكيبورد على أندرويد ١٤، والكيبورد المفتوح
+        # بيغطي زرار «تسجيل الدخول» على الشاشات القصيرة (1080×1920). بنجرب
+        # ESC الأول وبعدين BACK بس لو الكيبورد لسه ظاهر فعلًا — BACK من غير
+        # كيبورد بيقفل شاشة الدخول نفسها (وصلنا لصفحة App info بتاعة النظام).
+        hide_keyboard_soft()
         tap_text("تسجيل الدخول", wait=3)
         if find(dump_ui(), "تسجيل الدخول") and not find(dump_ui(), "الرئيسية", "مركز الألعاب"):
-            hide_keyboard()
+            hide_keyboard_soft()
             tap_text("تسجيل الدخول", wait=3)
         complete_profile_if_asked()
         wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
