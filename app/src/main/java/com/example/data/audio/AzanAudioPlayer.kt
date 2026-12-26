@@ -59,42 +59,42 @@ class AzanAudioPlayer(private val context: Context) {
 
     fun playMakkahAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_makkah_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playCairoAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_egypt_mbc_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playMoroccoAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_madinah_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playAbdulbasitAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_egypt_mbc_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playMinshawiAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_madinah_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playHussaryAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_madinah_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playAliMullaAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_makkah_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playMadinahAzan() {
         AppAudioManager.stopAllNonAdhanAudio(appContext)
-        playRawSoundWithFadeIn(R.raw.adhan_madinah_hq, useAlarmAttributes = false)
+        playRawSoundWithFadeIn(R.raw.adhan_makkah_2011, useAlarmAttributes = false)
     }
 
     fun playMuezzin(
@@ -210,17 +210,12 @@ class AzanAudioPlayer(private val context: Context) {
         }
     }
 
-    fun getRawResForMuezzin(muezzinId: String, muezzinName: String = ""): Int {
-        val combined = "$muezzinId $muezzinName".lowercase()
-        return when {
-            combined.contains("makkah") || combined.contains("مكة") || combined.contains("الحرم المكي") || combined.contains("ملا") -> R.raw.adhan_makkah_hq
-            combined.contains("madinah") || combined.contains("المدين") || combined.contains("النبوي") ||
-                combined.contains("mishary") || combined.contains("مشاري") || combined.contains("العفاسي") ||
-                combined.contains("الخاشع") || combined.contains("minshawi") || combined.contains("hussary") ||
-                combined.contains("morocco") -> R.raw.adhan_madinah_hq
-            else -> R.raw.adhan_egypt_mbc_hq
-        }
-    }
+    /**
+     * الصوت الأوف لاين الوحيد المضمّن (أذان مكة ٢٠١١، CC0 1.0).
+     * باقي الأصوات بتتنزّل من مكتبة الأذان، فمفيش تفريع على اسم المؤذن هنا.
+     */
+    fun getRawResForMuezzin(muezzinId: String, muezzinName: String = ""): Int =
+        R.raw.adhan_makkah_2011
 
     fun playRawSoundWithFadeIn(
         rawResId: Int,
