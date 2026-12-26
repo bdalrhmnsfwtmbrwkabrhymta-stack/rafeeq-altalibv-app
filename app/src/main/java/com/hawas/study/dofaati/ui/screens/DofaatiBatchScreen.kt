@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +86,13 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
     var showAddSubjectDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showAdminMenu by remember { mutableStateOf(false) }
+
+    // الملكية كانت بتتحسب في شاشة «دفعاتي» بس، فاللي بيفتح شاشة الدفعة مباشرة
+    // (أو بعد إعادة تشغيل) كان بيشوف «مغادرة الدفعة» بدل «حذف الدفعة» حتى وهو
+    // صاحبها. بنسأل السيرفر عن creatorUid كل ما الشاشة تفتح.
+    LaunchedEffect(batch?.id) {
+        batch?.id?.let { viewModel.refreshBatchOwnership(it) }
+    }
 
     if (batch == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
