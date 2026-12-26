@@ -1230,6 +1230,21 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     setBanner(CloudErrorMessages.NOT_SIGNED_IN)
                     JoinByCodeResult.NOT_SIGNED_IN
                 }
+                // ٤٠١/٤٠٣/٤٠٤ ليها معنى مختلف للمستخدم عن «مش قادر أوصل
+                // للسيرفر» — قبل كده كلهم كانوا بيطلعوا نفس الرسالة العامة
+                // فمستحيل تعرف إن المشكلة في الجلسة مش في الشبكة.
+                (err as? com.example.domain.server.ServerStorageException)?.code == 401 -> {
+                    setBanner(CloudErrorMessages.SESSION_EXPIRED)
+                    JoinByCodeResult.NOT_SIGNED_IN
+                }
+                (err as? com.example.domain.server.ServerStorageException)?.code == 403 -> {
+                    setBanner("مش مسموح بالانضمام للدفعة دي بحسابك.")
+                    JoinByCodeResult.SERVER_ERROR
+                }
+                (err as? com.example.domain.server.ServerStorageException)?.code == 404 -> {
+                    setBanner("مفيش دفعة بالكود ده. راجع الـ 8 أرقام مع اللي باعتهالك.")
+                    JoinByCodeResult.CODE_NOT_FOUND
+                }
                 else -> {
                     setBanner(err?.message ?: CloudErrorMessages.OFFLINE)
                     JoinByCodeResult.SERVER_ERROR
