@@ -119,8 +119,10 @@ fun AppSoundScreen(
 
     // صوت السيرفر الأول، ولو مش متاح صوت الجهاز — من غير أي رسالة خطأ.
     fun speak(text: String, voiceName: String, rate: Float) {
+        // اسم فاضي = المستخدم اختار «صوت النظام الافتراضي» → صوت الجهاز بس، من غير السيرفر.
+        val option = voiceName.ifBlank { com.example.domain.ai.AppSpeaker.DEVICE_ONLY }
         speakerScope.launch {
-            com.example.domain.ai.AppSpeaker.speak(context, text, voiceName, rate)
+            com.example.domain.ai.AppSpeaker.speak(context, text, option, rate)
         }
     }
 

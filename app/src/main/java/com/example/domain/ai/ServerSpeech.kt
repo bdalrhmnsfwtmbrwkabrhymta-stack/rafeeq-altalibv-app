@@ -136,6 +136,13 @@ object ServerSpeech {
  * بيكمّل بصوت الجهاز من غير ما المستخدم يشوف أي رسالة خطأ.
  */
 object AppSpeaker {
+    /** اختيار المستخدم «صوت النظام الافتراضي» — يعني من غير السيرفر خالص. */
+    const val DEVICE_ONLY = "device"
+
+    /** بيتحكم فيه اختيار المستخدم في شاشة «الصوت»؛ افتراضيًا السيرفر شغال. */
+    @Volatile
+    var serverEnabled: Boolean = true
+
     private var player: MediaPlayer? = null
     private var deviceTts: TextToSpeech? = null
     private var deviceReady = false
@@ -184,7 +191,8 @@ object AppSpeaker {
     ) {
         if (text.isBlank()) return
         stop()
-        val useServer = voiceOption == ServerSpeech.SERVER_VOICE_ID || voiceOption.isBlank()
+        val useServer = serverEnabled && voiceOption != DEVICE_ONLY &&
+            (voiceOption == ServerSpeech.SERVER_VOICE_ID || voiceOption.isBlank())
         if (useServer) {
             val chunks = ServerSpeech.splitText(text)
             var playedAny = false
@@ -220,7 +228,9 @@ object AppSpeaker {
             val wanted = engine.voices?.firstOrNull { it.name == voiceOption }
             if (wanted != null) engine.voice = wanted
             engine.setSpeechRate(rate.coerceIn(0.5f, 2f))
-            engine.setLanguage(Locale("ar"))
+            // النص الإنجليزي يتقرا بصوت إنجليزي، والعربي بصوت عربي.
+            val hasArabic = text.any { it in '\u0600'..'\u06FF' }
+            engine.setLanguage(if (hasArabic) Locale("ar") else Locale.US)
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mutallim_${System.currentTimeMillis()}")
         }
     }

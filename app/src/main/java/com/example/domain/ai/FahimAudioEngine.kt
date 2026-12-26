@@ -242,6 +242,14 @@ open class FahimAudioEngine(private val context: Context) {
         }
     }
 
+    /** false لما المستخدم يختار «صوت النظام الافتراضي» في شاشة الصوت. */
+    @Volatile
+    private var serverVoiceEnabled: Boolean = true
+
+    fun setServerVoiceEnabled(enabled: Boolean) {
+        serverVoiceEnabled = enabled
+    }
+
     fun speakSingleText(
         text: String,
         dialect: FahimDialect = FahimDialect.EGYPTIAN,
@@ -353,9 +361,11 @@ open class FahimAudioEngine(private val context: Context) {
             // ٢) صوت السيرفر (achird) قبل صوت الجهاز — نفس صوت إنستنكت، ولو مش متاح بنكمّل
             //    بصوت الجهاز من غير أي رسالة خطأ للمستخدم.
             var serverChunksPlayed = 0
-            for (chunk in sentenceChunks) {
-                val file = runCatching { ServerSpeech.synthesize(context, chunk) }.getOrNull() ?: break
-                if (playWavAndAwait(file, speed)) serverChunksPlayed++ else break
+            if (serverVoiceEnabled) {
+                for (chunk in sentenceChunks) {
+                    val file = runCatching { ServerSpeech.synthesize(context, chunk) }.getOrNull() ?: break
+                    if (playWavAndAwait(file, speed)) serverChunksPlayed++ else break
+                }
             }
             if (serverChunksPlayed > 0) {
                 _activeEngineLabel.value = "صوت السيرفر"

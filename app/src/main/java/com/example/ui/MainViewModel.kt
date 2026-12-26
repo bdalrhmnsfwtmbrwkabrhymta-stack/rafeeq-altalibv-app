@@ -320,6 +320,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val customDailyLessons = MutableStateFlow<List<DailySyllabusLesson>>(emptyList())
 
     init {
+        // اختيار الصوت في شاشة «الصوت» بيتحكم في كل مسارات النطق:
+        // «صوت السيرفر» (الافتراضي) = جرّب السيرفر الأول، و«صوت النظام الافتراضي» = صوت الجهاز بس.
+        viewModelScope.launch {
+            userSettings.collect { settings ->
+                val serverOn = settings.explanationVoiceName.isBlank() ||
+                    settings.explanationVoiceName == com.example.domain.ai.ServerSpeech.SERVER_VOICE_ID
+                com.example.domain.ai.AppSpeaker.serverEnabled = serverOn
+                fahimVoiceEngine.setServerVoiceEnabled(serverOn)
+            }
+        }
         // لقطة الويدجتس: أي تغيير في المهام بيتكتب في مكان يقراه الويدجت فورًا.
         viewModelScope.launch {
             tasks.collect { list ->

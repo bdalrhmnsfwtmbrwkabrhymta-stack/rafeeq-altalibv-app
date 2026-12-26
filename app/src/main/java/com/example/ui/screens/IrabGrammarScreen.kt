@@ -3,7 +3,6 @@ package com.example.ui.screens
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -77,21 +76,8 @@ fun IrabGrammarScreen(
     var tutorialStep by remember { mutableIntStateOf(1) }
     var savedHistoryList by remember { mutableStateOf<List<IrabSentenceAnalysis>>(emptyList()) }
 
-    // Text To Speech
-    var ttsInstance by remember { mutableStateOf<TextToSpeech?>(null) }
-    DisposableEffect(Unit) {
-        val tts = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                // Initialize Arabic TTS if available
-                ttsInstance?.language = Locale("ar")
-            }
-        }
-        ttsInstance = tts
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
-    }
+    // قراءة الإعراب بصوت عالٍ: صوت السيرفر الأول وبعده صوت الجهاز (AppSpeaker).
+    val irabSpeakScope = rememberCoroutineScope()
 
     // Voice recognition launcher
     val speechLauncher = rememberLauncherForActivityResult(
@@ -537,7 +523,10 @@ fun IrabGrammarScreen(
                         IrabResultDetailsCard(
                             result = result,
                             onPlayTts = { text ->
-                                ttsInstance?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "irab_tts")
+                                com.example.domain.ai.AppSpeaker.stop()
+                                irabSpeakScope.launch {
+                                    com.example.domain.ai.AppSpeaker.speak(context, text, "", 1f)
+                                }
                             },
                             onCopyAll = {
                                 val fullText = buildString {
