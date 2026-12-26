@@ -107,7 +107,10 @@ object MushafFlowPaginator {
         }
 
         flat.forEach { ayah ->
-            val needed = linesFor(ayah).coerceAtLeast(1)
+            // ٠ مسموح: الآية القصيرة ممكن تشارك سطرها مع اللي بعدها (زي المطبوع).
+            // لما كنا بنجبر كل آية على سطر كامل على الأقل، صفحة الفاتحة كانت
+            // بتتقفل بعد ٦ آيات والبقية فراغ.
+            val needed = linesFor(ayah).coerceAtLeast(0)
             val startsNewSurah = ayah.isSurahStart && ayah.surahNumber != 1
 
             // السورة الجديدة **مش** بتفتح صفحة جديدة: بتكمّل في نفس الصفحة لو فيه
