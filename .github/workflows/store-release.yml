@@ -210,13 +210,15 @@ jobs:
             adb install -r app/build/outputs/apk/store/app-store.apk || true
             # أذون الموقع: التطبيق بيطلبها أول تشغيل وحوارها بيغطي شاشة الدخول،
             # فالسكريبت كان بيقف على «Allow ... to access this device's location?».
-            for p in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION; do
-              adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $p || true
-            done
+            # سطر لكل إذن: android-emulator-runner بينفّذ سكريبت الـemulator سطر
+            # سطر بـ`sh -c`، فحلقة for متعددة السطور بتفشل بـ«Syntax error: end of
+            # file unexpected (expecting done)» والـjob كله بيقع قبل ما يشغّل أي حاجة.
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
             # الشكل `cmd && X=0 || X=$?` مقصود: السطر ده مايفشلش أبدًا، فالخطوات
             # اللي بعده بتنفّذ مهما حصل — قبل كده كان الـjob بيقف عند python
             # والتقرير مبيطبعش خالص.
-            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1 && QA_RC=0 || QA_RC=$?
+            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 -u tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1 && QA_RC=0 || QA_RC=$?
             # طباعة عادية مش ::notice:: — الـnotice بيروح لصفحة الـannotations
             # ومبيوصلش نص اللوج اللي بنقراه.
             echo "===== QA LOG (tail 200) ====="
@@ -330,15 +332,17 @@ jobs:
             adb install -r app/build/outputs/apk/store/app-store.apk || true
             # أذون الموقع: التطبيق بيطلبها أول تشغيل وحوارها بيغطي شاشة الدخول،
             # فالسكريبت كان بيقف على «Allow ... to access this device's location?».
-            for p in android.permission.ACCESS_FINE_LOCATION android.permission.ACCESS_COARSE_LOCATION; do
-              adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp $p || true
-            done
+            # سطر لكل إذن: android-emulator-runner بينفّذ سكريبت الـemulator سطر
+            # سطر بـ`sh -c`، فحلقة for متعددة السطور بتفشل بـ«Syntax error: end of
+            # file unexpected (expecting done)» والـjob كله بيقع قبل ما يشغّل أي حاجة.
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
             # إذن الإشعارات: الحوار بيغطي التطبيق أول تشغيل، واللقطات كانت
             # بتقف عليه («Allow متعلم to send you notifications?»). بنمنحه
             # من adb قبل ما نفتح التطبيق خالص.
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             # نفس الفكرة: السطر مايفشلش أبدًا فمهما حصل اللوج بيطبع.
-            timeout 1200 python3 tools/store_screenshots.py --out store-shots > store-shots.log 2>&1 && rc=0 || rc=$?
+            timeout 1200 python3 -u tools/store_screenshots.py --out store-shots > store-shots.log 2>&1 && rc=0 || rc=$?
             echo "===== SHOTS LOG (tail 160) ====="
             tail -160 store-shots.log || true
             echo "===== END SHOTS (rc=$rc) ====="
