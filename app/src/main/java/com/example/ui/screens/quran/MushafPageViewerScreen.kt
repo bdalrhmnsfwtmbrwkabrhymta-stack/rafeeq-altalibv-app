@@ -228,6 +228,7 @@ fun MushafPageViewerScreen(
                 allSurahInfo = allSurahInfoList,
                 juzList = allJuzList,
                 maxLines = maxLines,
+                allowOverflowAyah = true,
                 linesFor = { ayah ->
                     (linesByAyah[ayah.key] ?: 1) + if (ayah.showBismillahHeader) 1 else 0
                 }
