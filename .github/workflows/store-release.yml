@@ -218,20 +218,9 @@ jobs:
             # الشكل `cmd && X=0 || X=$?` مقصود: السطر ده مايفشلش أبدًا، فالخطوات
             # اللي بعده بتنفّذ مهما حصل — قبل كده كان الـjob بيقف عند python
             # والتقرير مبيطبعش خالص.
-            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 -u tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1 && QA_RC=0 || QA_RC=$?
-            # طباعة عادية مش ::notice:: — الـnotice بيروح لصفحة الـannotations
-            # ومبيوصلش نص اللوج اللي بنقراه.
-            echo "===== QA LOG (tail 200) ====="
-            tail -200 qa-batches.log || true
-            echo "===== QA REPORT ====="
-            cat qa-batches/batches_report.txt 2>/dev/null || echo "NO REPORT FILE"
-            echo "===== END QA (rc=$QA_RC) ====="
-            # QA أخضر وهو مغطي جزء = نجاح كاذب. لو السكربت خرج بكود غير صفر
-            # (وقفة مبكرة أو بند فاشل) الجوب يفشل ويطبع QA_INCOMPLETE.
-            if [ "$QA_RC" -ne 0 ]; then
-              echo "::error::QA_INCOMPLETE — qa_batches خرج بكود $QA_RC، مش كل البنود اتنفذت أو فيه بند فاشل"
-              exit "$QA_RC"
-            fi
+            # سطر واحد بقصد: كل سطر بيتنفّذ في `sh -c` لوحده، فـQA_RC كان بيضيع
+            # والسطر اللي بعده كان بيفشل بـ«[ -ne 0 ]» من غير رقم.
+            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 -u tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1; QA_RC=$?; echo "===== QA LOG (tail 200) ====="; tail -200 qa-batches.log; echo "===== QA REPORT ====="; cat qa-batches/batches_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== END QA (rc=$QA_RC) ====="; if [ "$QA_RC" -ne 0 ]; then echo "::error::QA_INCOMPLETE — qa_batches خرج بكود $QA_RC، مش كل البنود اتنفذت أو فيه بند فاشل"; exit "$QA_RC"; fi
       - name: Upload the store QA evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -342,17 +331,10 @@ jobs:
             # من adb قبل ما نفتح التطبيق خالص.
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
             # نفس الفكرة: السطر مايفشلش أبدًا فمهما حصل اللوج بيطبع.
-            timeout 1200 python3 -u tools/store_screenshots.py --out store-shots > store-shots.log 2>&1 && rc=0 || rc=$?
-            echo "===== SHOTS LOG (tail 160) ====="
-            tail -160 store-shots.log || true
-            echo "===== END SHOTS (rc=$rc) ====="
-            ls -la store-shots || true
-            # اللقطات الإلزامية: لو سكريبت اللقطات رجّع غير صفر، الـjob يفشل —
-            # مش نعدّي ببيانات ناقصة ونقول إن حاجة اتأكدت.
-            if [ $rc -ne 0 ]; then
-              echo "::error::store screenshots failed (rc=$rc) — required shots missing"
-              exit $rc
-            fi
+            # كل حاجة في سطر واحد: android-emulator-runner بينفّذ كل سطر في
+            # `sh -c` لوحده، فمتغير بيتحسب في سطر بيضيع في اللي بعده. ده اللي
+            # خلّى الـjob يفشل بـ«[ -ne 0 ]» وrc فاضي رغم إن الـ17 لقطة اتاخدت.
+            timeout 1200 python3 -u tools/store_screenshots.py --out store-shots > store-shots.log 2>&1; rc=$?; echo "===== SHOTS LOG (tail 160) ====="; tail -160 store-shots.log; echo "===== END SHOTS (rc=$rc) ====="; ls -la store-shots; if [ "$rc" -ne 0 ]; then echo "::error::store screenshots failed (rc=$rc) — required shots missing"; exit "$rc"; fi
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
