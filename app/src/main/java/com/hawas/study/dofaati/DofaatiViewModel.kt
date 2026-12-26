@@ -1400,7 +1400,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         val replyMsg = _replyingToMessage.value
         val replyPreview = replyMsg?.text
         val replyToId = replyMsg?.id
-        val now = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date())
+        val now = SimpleDateFormat("h:mm a", Locale("ar")).format(Date())
         val msg = DofaatiChatMessage(
             id = "msg_${System.currentTimeMillis()}",
             batchId = batch.id,
@@ -1446,7 +1446,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 val (file, durationSec, peaks) = result
                 val batch = currentActiveBatch() ?: return
                 val sender = _currentUserName.value.ifBlank { "أنت" }
-                val now = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date())
+                val now = SimpleDateFormat("h:mm a", Locale("ar")).format(Date())
                 val msg = DofaatiChatMessage(
                     id = "voice_${System.currentTimeMillis()}",
                     batchId = batch.id,
@@ -1485,7 +1485,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             if (result != null) {
                 val (file, durationSec, peaks) = result
                 val cleanTitle = titleInput.trim().ifBlank {
-                    val timeLabel = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date())
+                    val timeLabel = SimpleDateFormat("h:mm a", Locale("ar")).format(Date())
                     "تسجيل صوتي ($timeLabel)"
                 }
                 val lesson = DofaatiAudioLesson(
