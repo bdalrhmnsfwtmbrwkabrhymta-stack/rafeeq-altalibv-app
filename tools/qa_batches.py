@@ -711,7 +711,7 @@ def join_by_code(code):
         note("مالقيتش زر «ادخل الدفعة»")
     time.sleep(2.5)
     # سبب الفشل الحقيقي من التطبيق نفسه (الشاشة بتقول «مش قادر أوصل للسيرفر» دايمًا)
-    rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision' | tail -6")
+    rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision|isMemberOnce' | tail -8")
     if log and log.strip():
         note("سجل البحث بالكود: %s" % log.strip()[:400])
     return screen_texts()
@@ -1023,23 +1023,20 @@ def main():
             time.sleep(1.5)
             # كارت «الأذان» على بوابة الإسلاميات نفسها (زي ما سكريبت اللقطات بيعمل).
             opened = tap_text("الأذان", optional=True, wait=3)
+            # الشاشة الجديدة عنوانها «أصوات الأذان» وبتعرض الرخصة والمصدر تحت كل صوت.
             for _ in range(8):
-                if find(dump_ui(), "مكتبة أصوات الأذان"):
+                if find(dump_ui(), "أصوات الأذان", "مكتبة أصوات الأذان"):
                     break
                 sh("adb shell input swipe 540 1500 540 700 300")
                 time.sleep(1.2)
             shot("adhan_credit_list")
             listed = screen_texts()
-            has_credit_button = "الترخيص والمصدر" in listed
+            # الشكل الجديد: الرخصة والمصدر مكتوبين تحت كل صوت مباشرة
+            # («الرخصة: CC0 1.0 · المصدر: ... — المؤلف») — مفيش زر بيفتح شيت.
+            has_credit_button = "الرخصة:" in listed
             has_license_token = ("CC BY" in listed) or ("CC0" in listed) or ("Public Domain" in listed)
-            dialog_ok = False
-            if tap_text("الترخيص والمصدر", optional=True, wait=2.5):
-                time.sleep(1.5)
-                shot("adhan_credit_dialog")
-                dlg = screen_texts()
-                dialog_ok = ("المؤلف" in dlg) and ("الترخيص" in dlg) and ("المصدر" in dlg) \
-                    and ("http" in dlg)
-                back()
+            dialog_ok = ("المصدر:" in listed) and ("صوت" in listed)
+            shot("adhan_credit_list")
             record(21, "كريدت تراخيص مكتبة الأصوات",
                    bool(opened) and has_credit_button and has_license_token and dialog_ok,
                    "زر الكريدت=%s / ترخيص ظاهر=%s / شيت الكريدت=%s"

@@ -421,7 +421,7 @@ def main():
             snap("15_adhan_screen", "شاشة الأذان")
             found_catalog = False
             for _ in range(10):
-                if has_any(dump_retry(tries=2), "مكتبة أصوات الأذان"):
+                if has_any(dump_retry(tries=2), "أصوات الأذان", "مكتبة أصوات الأذان"):
                     found_catalog = True
                     break
                 qb.sh("adb shell input swipe 540 1500 540 700 300")
