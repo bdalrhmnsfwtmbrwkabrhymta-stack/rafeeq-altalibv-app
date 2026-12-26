@@ -27,6 +27,14 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 PKG = "com.aistudio.rafiqaltalib.app.tlzqbp"
+# مسار الدفعات في البناء اللي بنختبره: firestore أو server.
+QA_BACKEND = (os.environ.get("QA_BATCH_BACKEND") or "firestore").strip().lower()
+SERVER_BASE = (os.environ.get("QA_SERVER_BASE_URL") or "https://2009.tail8bfb3b.ts.net").rstrip("/")
+
+
+def srv_get(path, token):
+    """GET على سيرفر الدفعات بتوكن الحساب — للتحقق من البيانات على المسار الجديد."""
+    return http_json(SERVER_BASE + path, token=token)
 OUT = "qa-batches"
 REPORT = []
 SHOT_N = [0]
@@ -680,10 +688,15 @@ def main():
             record(1, "إنشاء دفعة (المشرف)", "تم إنشاء" in txt or code != "", "code=%s" % code)
             # هل الفهرس اتكتب؟ لو لأ، الدفعة موجودة في cohorts ومختفية من «دفعاتي»
             # وكل البنود اللي بعدها هتفشل من غير ما نعرف السبب.
-            idx_code, idx_body = fs_run_query(api_key, acc["A"]["token"], args.project,
-                                              args.database, "", "batch_index", 50)
-            idx_hits = json.dumps(idx_body, ensure_ascii=False).count(batch_name)
-            note("فهرس الدفعات: كود=%s · تطابقات=%s" % (idx_code, idx_hits))
+            if QA_BACKEND == "server":
+                idx_code, idx_body = srv_get("/batch", acc["A"]["token"])
+                idx_hits = json.dumps(idx_body, ensure_ascii=False).count(batch_name)
+                note("سيرفر الدفعات: كود=%s · تطابقات=%s" % (idx_code, idx_hits))
+            else:
+                idx_code, idx_body = fs_run_query(api_key, acc["A"]["token"], args.project,
+                                                  args.database, "", "batch_index", 50)
+                idx_hits = json.dumps(idx_body, ensure_ascii=False).count(batch_name)
+                note("فهرس الدفعات: كود=%s · تطابقات=%s" % (idx_code, idx_hits))
             record(2, "كود الدفعة ظاهر", bool(code) and idx_hits > 0,
                    "code=%s / batch_index=%s" % (code, idx_hits))
 
@@ -981,8 +994,11 @@ def main():
             shot("deleted")
             gone = batch_name not in txt
             # تحقق REST: مفيش مستندات يتيمة تحت الدفعة
-            code2, body = fs_run_query(api_key, acc["A"]["token"], args.project, args.database,
-                                       "", "cohorts", 20)
+            if QA_BACKEND == "server":
+                code2, body = srv_get("/batch", acc["A"]["token"])
+            else:
+                code2, body = fs_run_query(api_key, acc["A"]["token"], args.project, args.database,
+                                           "", "cohorts", 20)
             leftovers = json.dumps(body, ensure_ascii=False).count(batch_name)
             record(15, "حذف دفعة + مفيش بقايا", deleted and gone and leftovers == 0,
                    "منيو=%s / اختفت=%s / بقايا=%s" % (deleted, gone, leftovers))
