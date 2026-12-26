@@ -125,7 +125,7 @@ fun formatArabicDigits(number: Int): String {
 
 fun findRawAudioForJuz(context: Context, juzNumber: Int): Int? {
     return when (juzNumber) {
-        1 -> R.raw.juz_01
+        28 -> R.raw.juz_28
         29 -> R.raw.juz_29
         30 -> R.raw.juz_30
         else -> null
