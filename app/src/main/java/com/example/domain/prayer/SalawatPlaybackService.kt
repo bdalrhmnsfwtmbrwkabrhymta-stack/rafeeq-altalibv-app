@@ -79,7 +79,7 @@ class SalawatPlaybackService : Service() {
                 AzanNotificationHelper(applicationContext).showSalawatNotification(
                     title = "صلِّ على النبي ﷺ 📿",
                     message = "${voiceItem.fullText} ✨",
-                    rawAudioResId = if (voiceItem.rawResId != 0) voiceItem.rawResId else R.raw.salli_ala_muhammad
+                    rawAudioResId = voiceItem.rawResId
                 )
             }
             false
@@ -160,8 +160,13 @@ class SalawatPlaybackService : Service() {
                 }
             }
 
-            // Built-in raw voice prepared asynchronously so the main thread never lags
-            val rawResId = if (voiceItem.rawResId != 0) voiceItem.rawResId else R.raw.salli_ala_muhammad
+            // صوت مدمج؟ مفيش أصوات مدمجة بعد إزالة التسجيلات غير المرخّصة،
+            // فلو مفيش ملف متحمّل بنكمّل بالنص وإشعار بدون صوت.
+            val rawResId = voiceItem.rawResId
+            if (rawResId == 0) {
+                finishService()
+                return
+            }
             SalawatAudioData.stopPlayer(mediaPlayer)
             val afd = resources.openRawResourceFd(rawResId)
             mediaPlayer = MediaPlayer().apply {
@@ -317,7 +322,7 @@ class SalawatPlaybackService : Service() {
                     AzanNotificationHelper(context.applicationContext).showSalawatNotification(
                         title = "صلِّ على النبي ﷺ 📿",
                         message = "${voiceItem.fullText} ✨",
-                        rawAudioResId = if (voiceItem.rawResId != 0) voiceItem.rawResId else R.raw.salli_ala_muhammad
+                        rawAudioResId = voiceItem.rawResId
                     )
                 }
             }

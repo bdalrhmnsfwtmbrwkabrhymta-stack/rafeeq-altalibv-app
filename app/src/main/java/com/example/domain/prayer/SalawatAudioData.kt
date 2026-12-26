@@ -35,75 +35,16 @@ object SalawatAudioData {
     private var activeTts: TextToSpeech? = null
 
     // أصوات مدمجة ثابتة مع التطبيق بدون إنترنت (أصوات تطبيقات متجر جوجل بلاي الشهيرة)
-    private val allBuiltInVoices: List<SalawatVoiceItem> = listOf(
-        SalawatVoiceItem(
-            id = 1,
-            title = "صَلِّ عَلَى مُحَمَّد ﷺ (النداء الكلاسيكي)",
-            sheikhName = "صوت نداء المتجر الكلاسيكي",
-            subtitle = "النداء الشهير في تطبيقات التذكير: «صَلِّ عَلَى مُحَمَّد ﷺ»",
-            fullText = "صَلِّ عَلَى مُحَمَّد",
-            rawResId = R.raw.salli_ala_muhammad,
-            isBuiltIn = true,
-            sizeText = "مدمج (بدون نت)"
-        ),
-        SalawatVoiceItem(
-            id = 2,
-            title = "صَلِّ عَلَى النَّبِي ﷺ (الصوت العذب المشهور)",
-            sheikhName = "صوت نداء متجر بلاي الشهير",
-            subtitle = "نغمة التذكير النبوية الأكثر انتشارًا في المتجر: «صَلِّ عَلَى النَّبِي ﷺ»",
-            fullText = "صَلِّ عَلَى النَّبِي",
-            rawResId = R.raw.salawat_reminder,
-            isBuiltIn = true,
-            sizeText = "مدمج (بدون نت)"
-        ),
-        SalawatVoiceItem(
-            id = 3,
-            title = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّد (صوت نقي واضح)",
-            sheikhName = "نغمة تذكير نبوية",
-            subtitle = "نداء التذكير العذب: «اللَّهُمَّ صَلِّ عَلَى مُحَمَّد»",
-            fullText = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّد",
-            rawResId = R.raw.salawat_voice_3,
-            isBuiltIn = true,
-            sizeText = "مدمج (بدون نت)"
-        ),
-        SalawatVoiceItem(
-            id = 4,
-            title = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّد (صوت هادئ وخاشع)",
-            sheikhName = "صوت هادئ ومؤثر",
-            subtitle = "تذكير وقور وخشوع: «اللَّهُمَّ صَلِّ عَلَى مُحَمَّد»",
-            fullText = "اللَّهُمَّ صَلِّ عَلَى مُحَمَّد",
-            rawResId = R.raw.salawat_voice_4,
-            isBuiltIn = true,
-            sizeText = "مدمج (بدون نت)"
-        ),
-        SalawatVoiceItem(
-            id = 5,
-            title = "صَلُّوا عَلَى رَسُولِ اللَّه ﷺ",
-            sheikhName = "نداء التذكير النبوي",
-            subtitle = "نداء تنبيه مبارك: «صَلُّوا عَلَى رَسُولِ اللَّه ﷺ»",
-            fullText = "صَلُّوا عَلَى رَسُولِ اللَّه",
-            rawResId = R.raw.salawat_voice_5,
-            isBuiltIn = true,
-            sizeText = "مدمج (بدون نت)"
-        ),
-        SalawatVoiceItem(
-            id = 6,
-            title = "صَلَّى اللَّهُ عَلَى مُحَمَّد ﷺ",
-            sheikhName = "صيغة مباركة خفيفة",
-            subtitle = "صيغة خفيفة وسريعة: «صَلَّى اللَّهُ عَلَى مُحَمَّد ﷺ»",
-            fullText = "صَلَّى اللَّهُ عَلَى مُحَمَّد",
-            rawResId = R.raw.salawat_voice_6,
-            isBuiltIn = true,
-            sizeText = "مدمج (بدون نت)"
-        )
-    )
+    // مفيش أصوات مدمجة: التسجيلات القديمة (salli_ala_muhammad و salawat_voice_3..6
+    // و salawat_reminder) كانت بلا ترخيص، فاتشالت من res/raw ومن الكود.
+    // التذكير بيفضل نص، والأصوات الإضافية بتتنزّل من مصدرها لو موجود.
+    private val allBuiltInVoices: List<SalawatVoiceItem> = emptyList()
 
     /**
      * نسخة المتجر: تسجيلات «الصلاة على النبي» مش مربوطة بترخيص، فمش بتتبني في الـAAB
      * ومش بتتعرض للمستخدم خالص. نسخة التوزيع المباشر زي ما هي.
      */
-    val builtInVoices: List<SalawatVoiceItem> =
-        if (com.example.BuildConfig.STORE_BUILD) emptyList() else allBuiltInVoices
+    val builtInVoices: List<SalawatVoiceItem> = allBuiltInVoices
 
     // أصوات إضافية من تطبيقات المتجر يمكن تنزيلها سحابيًا لتوفير المساحة
     val onlineDownloadableVoices: List<SalawatVoiceItem> = listOf(
@@ -156,7 +97,7 @@ object SalawatAudioData {
     val allSalawatVoices: List<SalawatVoiceItem> = builtInVoices + onlineDownloadableVoices
 
     fun getVoiceById(id: Int): SalawatVoiceItem {
-        return allSalawatVoices.firstOrNull { it.id == id } ?: builtInVoices.first()
+        return allSalawatVoices.firstOrNull { it.id == id } ?: allSalawatVoices.first()
     }
 
     /**
@@ -353,7 +294,11 @@ object SalawatAudioData {
 
         return try {
             if (voice.isBuiltIn) {
-                val rawId = if (voice.rawResId != 0) voice.rawResId else R.raw.salli_ala_muhammad
+                val rawId = voice.rawResId
+                if (rawId == 0) {
+                    onCompletion?.invoke()
+                    return null
+                }
                 val mp = MediaPlayer.create(appContext, rawId)
                 if (mp != null) {
                     mp.isLooping = false
@@ -439,18 +384,8 @@ object SalawatAudioData {
                     }
                     mp
                 } else {
-                    val mp = MediaPlayer.create(appContext, R.raw.salli_ala_muhammad)
-                    mp?.setOnCompletionListener { player ->
-                        stopPlayer(player)
-                        onCompletion?.invoke()
-                    }
-                    mp?.setOnErrorListener { player, _, _ ->
-                        stopPlayer(player)
-                        onCompletion?.invoke()
-                        true
-                    }
-                    mp?.start()
-                    mp
+                    onCompletion?.invoke()
+                    null
                 }
             }
         } catch (e: Exception) {
