@@ -224,6 +224,11 @@ fun rememberEnglishSpeech(
         }
     }
 
+    // إفصاح قبل طلب الميكروفون (سياسة جوجل) — نفس الدايالوج المشترك.
+    val askMicPermission = com.example.ui.components.permissionWithDisclosure(
+        permissionLauncher, android.Manifest.permission.RECORD_AUDIO
+    )
+
     fun startListening(biasPhrases: List<String> = emptyList()) {
         biasState.value = biasPhrases
         if (listeningState.value) return
@@ -236,7 +241,7 @@ fun rememberEnglishSpeech(
         permissionState.value = granted
         if (!granted) {
             pendingAutoStart.value = true
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            askMicPermission()
             return
         }
         beginListening()
@@ -261,7 +266,7 @@ fun rememberEnglishSpeech(
             hypothesesState = hypothesesState,
             startAction = { bias -> startListening(bias) },
             stopAction = { stopListening() },
-            permissionAction = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }
+            permissionAction = { askMicPermission() }
         )
     }
 }
