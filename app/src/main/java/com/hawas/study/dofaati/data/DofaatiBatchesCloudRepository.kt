@@ -564,9 +564,29 @@ class DofaatiBatchesCloudRepository(
         localIds: List<String> = emptyList(),
         leftCohortIds: Set<String> = emptySet()
     ): Result<List<CloudBatch>> = withContext(Dispatchers.IO) {
-        serverClient()?.let { server ->
+        // وضع السيرفر: مفيش رجوع صامت لفاير بيز. لو السيرفر مش متظبط أو مش متاح،
+        // لازم المستخدم يشوف ده بالنص — مش يشوف «دفعاتك ٠» ويفتكر إن دفعاته اتمسحت.
+        if (BatchBackend.isServer) {
+            val server = serverClient()
+            if (server == null) {
+                lastRestoreWarning =
+                    "السيرفر مش متظبط على الجهاز ده، فالدفعات مش هتظهر. " +
+                        "افتح الإعدادات وحط عنوان السيرفر، أو جرّب تاني لما يكون شغال."
+                return@withContext Result.failure(
+                    IllegalStateException(lastRestoreWarning)
+                )
+            }
             lastRestoreWarning = null
-            return@withContext server.listBatches().map { list ->
+            val result = server.listBatches()
+            result.exceptionOrNull()?.let { err ->
+                lastRestoreWarning = if (err.isServerUnreachable()) {
+                    "مفيش اتصال بالسيرفر دلوقتي، فالدفعات مش ظاهرة. " +
+                        "دفعاتك محفوظة على السيرفر ومش متمسوحة — جرّب تاني بعد شوية."
+                } else {
+                    "السيرفر رد بخطأ: " + (err.message ?: "سبب غير معروف")
+                }
+            }
+            return@withContext result.map { list ->
                 list.filterNot { it.id in leftCohortIds }.map { it.toCloudBatch() }
             }
         }
