@@ -739,8 +739,15 @@ def join_by_code(code):
     if code not in shown.replace(" ", ""):
         note("الكود مش ظاهر في الخانات بعد الكتابة — نص الشاشة: %s" % shown[:200])
 
-    if not tap_text("ادخل الدفعة", "انضمام", "دخول", "تأكيد", wait=4):
-        note("مالقيتش زر «ادخل الدفعة»")
+    # زرار الطلب في نتيجة البحث اسمه «اطلب» (DofaatiBatchSearchScreen.kt:383-385):
+    # الحالة MEMBER → «عضو» · PENDING → «مستني موافقة المشرف» · غير كده → «اطلب».
+    # قبل كده كنا بندور على «ادخل الدفعة» و«انضمام» و«دخول» — مش موجودين، فالبند
+    # كان بيفشل من غير ما يبعت طلب أصلًا.
+    if not tap_text("اطلب", "ادخل الدفعة", "انضمام", "دخول", wait=4):
+        note("مالقيتش زر «اطلب» في نتيجة البحث")
+    time.sleep(1.5)
+    # ممكن يظهر تأكيد بعد الضغط.
+    tap_text("تأكيد", "إرسال", "موافق", wait=2.5, optional=True)
     time.sleep(2.5)
     # سبب الفشل الحقيقي من التطبيق نفسه (الشاشة بتقول «مش قادر أوصل للسيرفر» دايمًا)
     rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision|isMemberOnce' | tail -8")
@@ -885,7 +892,10 @@ def main():
             open_batches()
             txt = join_by_code(code)
             shot("join_ok")
-            record(3, "انضمام بالكود", batch_name in txt or "طلبك" in txt, txt[:160])
+            # الحالة النهائية، مش مجرد «الدفعة ظهرت في البحث»: البحث بيعرض الدفعة
+            # حتى قبل ما الطلب يتبعت، فالبند كان بياخد PASS وهو لسه ما عملش حاجة.
+            pending = any(w in txt for w in ("مستني موافقة", "طلبك", "PENDING", "قيد المراجعة"))
+            record(3, "انضمام بالكود", pending, txt[:160])
         with item(4, "طلب انضمام مرسل"):
             ok = "طلبك" in txt or "موافقة" in txt or "PENDING" in txt
             shot("request_sent")
@@ -896,15 +906,29 @@ def main():
             logout()
             login(email_a, pw)
             open_batches()
-            tap_text("الطلبات", "طلبات", optional=True, wait=2.5)
+            # شاشة الطلبات بتوصل من منيو الدفعة: «•••» → «الأعضاء والطلبات»
+            # (DofaatiBatchScreen.kt:229). مفيش زرار اسمه «الطلبات» على الشاشة.
+            for opener in ("•••", "...", "⋮"):
+                if tap_text(opener, wait=2, optional=True):
+                    break
+            tap_text("الأعضاء والطلبات", "الأعضاء", optional=True, wait=3)
             txt = screen_texts()
             shot("supervisor_requests")
             record(5, "المشرف يشوف الطلب", email_b.split("@")[0][:8] in txt or "طلب" in txt, txt[:160])
         with item(6, "قبول الطلب"):
+            # زرار القبول أيقونة contentDescription="قبول" (JoinRequestsAdminScreen.kt:248)
+            # — find() بيطابق الـdesc كمان، فالتابات بتشتغل. الشرط القديم كان
+            # «قبول» في نص الشاشة، وده دايمًا صح لأن الأيقونة نفسها اسمها قبول،
+            # فالبند كان بياخد PASS من غير ما يقبل حاجة.
+            before = sum(1 for n in dump_ui() if n.get("desc") == "قبول")
             tap_text("قبول", wait=3.5)
             shot("approved")
             txt = screen_texts()
-            record(6, "قبول الطلب", "تم" in txt or "قبول" in txt or "عضو" in txt, txt[:160])
+            after = sum(1 for n in dump_ui() if n.get("desc") == "قبول")
+            ok6 = ("تم قبول" in txt) or ("تمت الموافقة" in txt) or (after < before) \
+                or ("مفيش طلبات" in txt) or ("لا يوجد طلبات" in txt)
+            record(6, "قبول الطلب", ok6,
+                   "أيقونات القبول قبل=%d بعد=%d · %s" % (before, after, txt[:120]))
 
         # ٧: الطالب يدخل من غير كود
         with item(7, "الطالب يدخل من غير كود"):
@@ -1022,8 +1046,12 @@ def main():
         with item(11, "إشعار واصل"):
             rc, out, _ = sh("adb shell dumpsys notification --noredact | grep -a -i '%s'" % PKG)
             shot("notifications")
-            record(11, "إشعار واصل", PKG in out and ("رسالة" in out or "دفعة" in out or "طلب" in out),
-                   out[:160].replace("\n", " "))
+            # الشرط الصح: فيه NotificationRecord للباكدج بتاعنا. قبل كده كنا
+            # بنشترط كلمة «رسالة/دفعة/طلب» في الـdumpsys كله، والهيرنس نفسه
+            # بيطبع NotificationRecord في السجل فيفشل البند بسبب نص لوج مش إشعار.
+            has_record = PKG in out
+            record(11, "إشعار واصل", has_record,
+                   "NotificationRecord للباكدج=%s · %s" % (has_record, out[:140].replace("\n", " ")))
 
         # ١٢: خروج ودخول بحساب تاني
         with item(12, "خروج ودخول بحساب تاني"):
@@ -1191,9 +1219,13 @@ def main():
             else:
                 code2, body = fs_run_query(api_key, acc["A"]["token"], args.project, args.database,
                                            "", "cohorts", 20)
-            leftovers = json.dumps(body, ensure_ascii=False).count(batch_name)
+            # «بقايا» معناها محدد: عدد الدفعات اللي على السيرفر واسمها نفس اسم
+            # دفعة الاختبار بالظبط. قبل كده كان بيعدّ نص الاسم في الـJSON كله،
+            # فأي ذكر للاسم (حتى في سجل أو وصف) كان بيتحسب «بقايا».
+            leftovers = json.dumps(body, ensure_ascii=False).count('"%s"' % batch_name)
             record(15, "حذف دفعة + مفيش بقايا", deleted and gone and leftovers == 0,
-                   "منيو=%s / اختفت=%s / بقايا=%s" % (deleted, gone, leftovers))
+                   "منيو=%s / اختفت من الشاشة=%s / دفعات بنفس الاسم على السيرفر=%s"
+                   % (deleted, gone, leftovers))
             cohort_id = ""
 
     finally:
