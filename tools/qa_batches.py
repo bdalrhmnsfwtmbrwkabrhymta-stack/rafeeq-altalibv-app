@@ -444,9 +444,14 @@ def login(email, password):
             sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
             time.sleep(0.9)
             type_text(password)
-        sh("adb shell input keyevent 111")  # ESC لإخفاء الكيبورد
-        time.sleep(0.5)
+        # ESC (111) مش بيقفل الكيبورد على أندرويد ١٤ — والكيبورد المفتوح
+        # بيغطي زرار «تسجيل الدخول» على الشاشات القصيرة (1080×1920)، فالضغطة
+        # كانت بتقع على الكيبورد والدخول مايكملش. BACK بيقفله.
+        hide_keyboard()
         tap_text("تسجيل الدخول", wait=3)
+        if find(dump_ui(), "تسجيل الدخول") and not find(dump_ui(), "الرئيسية", "مركز الألعاب"):
+            hide_keyboard()
+            tap_text("تسجيل الدخول", wait=3)
         complete_profile_if_asked()
         wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
         return True
@@ -668,7 +673,11 @@ def join_by_code(code):
 
     if not tap_text("ادخل الدفعة", "انضمام", "دخول", "تأكيد", wait=4):
         note("مالقيتش زر «ادخل الدفعة»")
-    time.sleep(2.0)
+    time.sleep(2.5)
+    # سبب الفشل الحقيقي من التطبيق نفسه (الشاشة بتقول «مش قادر أوصل للسيرفر» دايمًا)
+    rc, log, _ = sh("adb logcat -d -s DofaatiCloud | grep -a 'batchSearchFailed' | tail -3")
+    if log and log.strip():
+        note("سجل البحث بالكود: %s" % log.strip()[:400])
     return screen_texts()
 
 
