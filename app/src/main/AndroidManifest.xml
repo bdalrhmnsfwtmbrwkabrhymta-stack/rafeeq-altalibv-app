@@ -113,6 +113,59 @@
             android:theme="@style/Theme.RafiqAlTalib" />
 
 
+        <!-- ويدجتس الشاشة الرئيسية (Android App Widgets حقيقية) -->
+        <receiver
+            android:name=".widget.ToolsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_tools_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tools_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DailyToolsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_daily_tools_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_tools_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.QuickViewWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_view_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_view_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TodayTasksWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_today_tasks_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_tasks_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TaskToggleReceiver"
+            android:exported="false" />
+
         <!-- Receivers for Alarms and Boot -->
         <receiver
             android:name=".domain.prayer.PrayerAlarmReceiver"

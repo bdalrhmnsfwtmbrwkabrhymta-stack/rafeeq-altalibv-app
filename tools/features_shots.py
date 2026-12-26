@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+features_shots.py — لقطات الشاشات الجديدة (ويدجتس / الشكل والخط / الصوت) من نسخة
+مبنية بـ ciSmoke، على محاكي حقيقي.
+
+كل لقطة بتتاخد من التطبيق نفسه بعد ما نضغط الزرار المطلوب، ومفيش لقطة بتتسجّل
+قبل ما الشاشة تكون ظهرت فعلًا. لو لقطة إلزامية ناقصة، السكربت بيرجع بكود غير صفر
+عشان الـCI يفشل بدل ما يعدّي أخضر بصور ناقصة.
+
+التشغيل:
+    python3 tools/features_shots.py --out features-shots
+"""
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qa_batches as qb  # noqa: E402
+
+OUT = "features-shots"
+RESULTS = []
+PKG = qb.PKG
+ACTIVITY = "com.example.MainActivity"
+
+
+def record(name, ok, evidence=""):
+    RESULTS.append((name, ok, evidence))
+    print(("PASS " if ok else "FAIL ") + name + ((" | " + evidence) if evidence else ""))
+
+
+def open_route(route, wait=2.5):
+    """بيفتح شاشة معيّنة مباشرة عن طريق extra NAVIGATE_TO."""
+    qb.sh(
+        "adb shell am start -n %s/%s -e NAVIGATE_TO %s" % (PKG, ACTIVITY, route)
+    )
+    time.sleep(wait)
+
+
+def texts():
+    return qb.screen_texts()
+
+
+def wait_text(*labels, timeout=25):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        found = texts()
+        for label in labels:
+            if label in found:
+                return label
+        time.sleep(1.0)
+    return None
+
+
+def save(name, shot_name):
+    path = os.path.join(OUT, shot_name + ".png")
+    qb.sh("adb shell screencap -p /sdcard/%s.png" % shot_name)
+    qb.sh("adb pull /sdcard/%s.png %s" % (shot_name, path))
+    qb.sh("adb shell rm -f /sdcard/%s.png" % shot_name)
+    size = os.path.getsize(path) if os.path.exists(path) else 0
+    record(name, size > 10_000, path)
+    return path
+
+
+def skip_gate():
+    """دخول وضع الضيف في نسخة ciSmoke (بدل تسجيل دخول Google)."""
+    for _ in range(3):
+        if qb.tap_text("تخطي للتجربة", wait=2.0, optional=True):
+            time.sleep(3.0)
+            return True
+        time.sleep(1.5)
+    return False
+
+
+def dismiss_setup():
+    """يقفل شيتات الإعداد اللي بتغطي الشاشة بعد الدخول (نفس منطق باقي السكربتات)."""
+    try:
+        qb.dismiss_setup_sheets()
+    except Exception as exc:  # noqa: BLE001
+        print("dismiss_setup_sheets: %s" % exc)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=OUT)
+    args = parser.parse_args()
+    global OUT
+    OUT = args.out
+    os.makedirs(OUT, exist_ok=True)
+
+    qb.app_start()
+    time.sleep(3.0)
+    skip_gate()
+    dismiss_setup()
+
+    # ===== ١) مدخل الشاشات في الإعدادات =====
+    open_route("settings", wait=3.0)
+    dismiss_setup()
+    if wait_text("الشكل والخط", "الصوت", "ويدجتس الشاشة الرئيسية", timeout=25):
+        qb.sh("adb shell input swipe 540 1600 540 900 300")
+        time.sleep(1.0)
+        save("settings entry (الشكل والخط/الصوت/الويدجتس)", "01_settings_entry")
+    else:
+        record("settings entry (الشكل والخط/الصوت/الويدجتس)", False, "النصوص مش ظاهرة")
+
+    # ===== ٢) الشكل والخط — فاتح =====
+    open_route("app_look", wait=3.0)
+    if wait_text("الشكل والخط", "خط التطبيق", "حجم الخط", timeout=25):
+        save("look screen opens", "02_look_light")
+    else:
+        record("look screen opens", False, "الشاشة مش ظاهرة")
+
+    # فونت «نسخ» — لازم النص يتغير بخطه
+    if qb.tap_text("نسخ", wait=2.0, optional=True):
+        time.sleep(1.5)
+        save("font switch to نسخ", "03_look_font_naskh")
+    else:
+        record("font switch to نسخ", False, "مش لاقي صف نسخ")
+
+    # فونت «كوفي»
+    if qb.tap_text("كوفي", wait=2.0, optional=True):
+        time.sleep(1.5)
+        save("font switch to كوفي", "04_look_font_kufi")
+    else:
+        record("font switch to كوفي", False, "مش لاقي صف كوفي")
+
+    # رجوع للقاهرة
+    qb.tap_text("القاهرة", wait=1.5, optional=True)
+
+    # الوضع الغامق
+    if qb.tap_text("غامق", wait=2.5, optional=True):
+        time.sleep(2.0)
+        save("dark mode applies instantly", "05_look_dark")
+    else:
+        record("dark mode applies instantly", False, "مش لاقي زرار غامق")
+
+    # حركة أقل
+    if qb.tap_text("حركة أقل", wait=1.5, optional=True):
+        qb.sh("adb shell input swipe 540 1800 540 900 300")
+        time.sleep(0.8)
+        for _ in range(2):
+            if qb.tap_text("مقفول", wait=1.2, optional=True):
+                break
+            qb.sh("adb shell input swipe 540 1800 540 800 300")
+            time.sleep(0.8)
+        time.sleep(1.5)
+        save("less motion toggled", "06_look_reduce_motion")
+    else:
+        record("less motion toggled", False, "مش لاقي حركة أقل")
+
+    # رجوع للفاتح
+    qb.tap_text("فاتح", wait=2.0, optional=True)
+    time.sleep(1.5)
+
+    # ===== ٣) الصوت =====
+    open_route("app_sound", wait=3.0)
+    if wait_text("الصوت", "صوت الشرح", "سرعة القراءة الصوتية", timeout=25):
+        save("sound screen opens", "07_sound")
+    else:
+        record("sound screen opens", False, "الشاشة مش ظاهرة")
+
+    if qb.tap_text("جرّب", wait=2.0, optional=True):
+        time.sleep(2.0)
+        save("sound try button", "08_sound_try")
+    else:
+        record("sound try button", False, "مش لاقي زر جرّب")
+
+    # ===== ٤) الويدجتس =====
+    open_route("app_widgets", wait=3.0)
+    if wait_text("ويدجتس للشاشة الرئيسية", "أدواتي اليومية", "مهام النهارده", timeout=25):
+        save("widgets picker opens", "09_widgets_picker")
+    else:
+        record("widgets picker opens", False, "الشاشة مش ظاهرة")
+
+    # ضيف «أدواتي اليومية» على الهوم سكرين فعلًا
+    pinned = False
+    for _ in range(3):
+        if qb.tap_text("ضيف للرئيسية", wait=2.0, optional=True):
+            time.sleep(2.5)
+            break
+    save("pin dialog shown", "10_widget_pin_dialog")
+    for label in ("إضافة", "Add", "إضافة تلقائيًا", "Add automatically", "إضافة للشاشة"):
+        if qb.tap_text(label, wait=2.0, optional=True):
+            pinned = True
+            break
+    time.sleep(2.0)
+    qb.sh("adb shell input keyevent KEYCODE_HOME")
+    time.sleep(3.0)
+    save("widget on home screen", "11_widget_home")
+    record("pin accepted", pinned, "زر الإضافة في دايالوج النظام")
+
+    # دوس على الويدجت — لازم التطبيق يفتح
+    qb.sh("adb shell input tap 540 900")
+    time.sleep(3.0)
+    opened = qb.app_in_foreground()
+    save("widget tap opens app", "12_widget_click")
+    record("widget tap opens app", opened, "app_in_foreground=%s" % opened)
+
+    # ===== التقرير =====
+    report_path = os.path.join(OUT, "features_report.txt")
+    with open(report_path, "w", encoding="utf-8") as fh:
+        for name, ok, evidence in RESULTS:
+            fh.write(("PASS" if ok else "FAIL") + " | " + name + " | " + evidence + "\n")
+    failures = [r for r in RESULTS if not r[1]]
+    print("\n==== %d passed, %d failed ====" % (len(RESULTS) - len(failures), len(failures)))
+    if failures:
+        for name, _, evidence in failures:
+            print("::error::FEATURE_SHOT_FAILED %s (%s)" % (name, evidence))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

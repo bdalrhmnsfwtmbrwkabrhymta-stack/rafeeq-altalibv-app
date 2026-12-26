@@ -176,6 +176,14 @@ fun SettingsScreen(
                     userSettings = userSettings
                 )
             }
+            item {
+                LookSoundWidgetsCard(
+                    isEnglish = isEnglish,
+                    onOpenLook = { onNavigate("app_look") },
+                    onOpenSound = { onNavigate("app_sound") },
+                    onOpenWidgets = { onNavigate("app_widgets") }
+                )
+            }
 
             item { SettingsSectionHeading(if (isEnglish) "Account & app" else "الحساب والتطبيق") }
             item {

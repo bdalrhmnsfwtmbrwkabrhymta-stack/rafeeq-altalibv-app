@@ -320,6 +320,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val customDailyLessons = MutableStateFlow<List<DailySyllabusLesson>>(emptyList())
 
     init {
+        // لقطة الويدجتس: أي تغيير في المهام بيتكتب في مكان يقراه الويدجت فورًا.
+        viewModelScope.launch {
+            tasks.collect { list ->
+                try {
+                    val now = System.currentTimeMillis()
+                    val current = list
+                        .filter { !it.isCompleted && it.dueDateMillis > 0L }
+                        .minByOrNull { kotlin.math.abs(it.dueDateMillis - now) }
+                    com.example.widget.WidgetData.writeSnapshot(
+                        getApplication(),
+                        list.map {
+                            com.example.widget.WidgetTask(
+                                id = it.id,
+                                title = it.title,
+                                dueMillis = it.dueDateMillis,
+                                done = it.isCompleted
+                            )
+                        },
+                        current?.title,
+                        current?.dueDateMillis ?: 0L
+                    )
+                } catch (t: Throwable) {
+                    android.util.Log.w("MainViewModel", "widget snapshot failed: ${t.message}")
+                }
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 checkAndSeedCollections()
@@ -2140,6 +2166,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAppThemePreset(preset: String) {
         viewModelScope.launch { prefsRepo.updateThemePreset(preset) }
+    }
+
+    // ===== «الشكل والخط» =====
+    fun setAppFontChoice(id: String) {
+        viewModelScope.launch { prefsRepo.setAppFontChoice(id) }
+    }
+
+    fun setAppFontScale(scale: Float) {
+        viewModelScope.launch { prefsRepo.setAppFontScale(scale) }
+    }
+
+    fun setReduceMotion(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setReduceMotion(enabled) }
+    }
+
+    // ===== «الصوت» =====
+    fun setExplanationVoiceName(name: String) {
+        viewModelScope.launch { prefsRepo.setExplanationVoiceName(name) }
+    }
+
+    fun setReadingSpeed(speed: Float) {
+        viewModelScope.launch { prefsRepo.setReadingSpeed(speed) }
+    }
+
+    fun setCompletionToneEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setCompletionToneEnabled(enabled) }
+    }
+
+    fun setEncouragementVoiceEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setEncouragementVoiceEnabled(enabled) }
+    }
+
+    fun setEncouragementPersona(id: String) {
+        viewModelScope.launch { prefsRepo.setEncouragementPersona(id) }
+    }
+
+    fun setEncouragementRole(id: String) {
+        viewModelScope.launch { prefsRepo.setEncouragementRole(id) }
     }
 
     fun setCustomThemeColors(appColor: String, bgColor: String, cardColor: String, textColor: String) {

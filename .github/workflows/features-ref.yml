@@ -1,0 +1,146 @@
+name: features-ref (widgets + look + sound)
+
+# فرع مرجع الميزات: بناء نسخة store + مشي على المحاكي وتصوير الشاشات التلاتة،
+# ولقطة للويدجت على الهوم سكرين. اللقطات بتتنشر على فرع features-ref-shots
+# عشان الوكيل يقراها من غير ما يحتاج تنزيل artifacts.
+on:
+  push:
+    branches: [features-ref]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: features-ref-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    # كومبايل سريع بس: أي خطأ Kotlin بيظهر في دقايق قبل ما نصرف وقت على المحاكي.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Compile the store Kotlin sources
+        run: |
+          set -o pipefail
+          gradle :app:compileStoreKotlin --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/compile.log
+      - name: Report Kotlin errors
+        if: failure()
+        run: |
+          set +e
+          {
+            echo "### features-ref compile failed"
+            echo '```'
+            grep -E "^e: file" /tmp/compile.log | head -25
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/compile.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: " /tmp/compile.log | head -25 | while IFS= read -r l; do echo "::error::$l"; done
+          exit 0
+
+  shots:
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MUTAALIM_VERSION_CODE: '970'
+      MUTAALIM_VERSION_NAME: '4.0-features-ref'
+      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
+      MUTAALIM_BATCH_BACKEND: 'firestore'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Build the store APK with the CI guest gate
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore -PciSmoke=true --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/apk.log
+          ls -la app/build/outputs/apk/store/ || true
+      - name: Report build errors
+        if: failure()
+        run: |
+          set +e
+          { echo "### features-ref APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/apk.log | head -20
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/apk.log
+            echo '--- tail'; tail -15 /tmp/apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk the three screens and the widgets
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb shell settings put global window_animation_scale 0 || true
+            adb install -r app/build/outputs/apk/store/app-store.apk || true
+            timeout 1500 python3 tools/features_shots.py --out features-shots > features-shots.log 2>&1
+            RC=$?
+            tail -60 features-shots.log | sed "s/^/::notice::SHOT /"
+            ls -la features-shots || true
+            if [ "$RC" -ne 0 ]; then
+              echo "::error::FEATURE_SHOTS_INCOMPLETE — سكربت اللقطات رجع $RC"
+            fi
+            exit "$RC"
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: features-ref-shots
+          path: |
+            features-shots
+            features-shots.log
+          if-no-files-found: warn
+      - name: Publish the screenshots to a branch
+        if: always()
+        run: |
+          set +e
+          mkdir -p /tmp/shots
+          cp -r features-shots/* /tmp/shots/ 2>/dev/null
+          ls -la /tmp/shots | head -20
+          git config user.name "features-ref-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan shots-tmp
+          git rm -rf . >/dev/null 2>&1
+          mkdir -p shots
+          cp -r /tmp/shots/* shots/ 2>/dev/null
+          git add -f shots
+          git commit -m "features-ref screenshots run ${{ github.run_number }}" || echo "nothing to commit"
+          git push -f origin shots-tmp:features-ref-shots

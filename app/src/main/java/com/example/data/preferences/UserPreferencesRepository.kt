@@ -128,6 +128,19 @@ data class UserSettings(
     val fahimDialect: String = "EGYPTIAN",
     val voiceLanguage: String = "ar-EG",
 
+    // «الشكل والخط» (شاشة المرجع): الخط، حجمه، وحركة أقل.
+    val appFontChoice: String = "CAIRO",
+    val appFontScale: Float = 1f,
+    val reduceMotion: Boolean = false,
+
+    // «الصوت» (شاشة المرجع): صوت الشرح، سرعة القراءة، نغمة الإنجاز، صوت التشجيع والدور.
+    val explanationVoiceName: String = "",
+    val readingSpeed: Float = 1f,
+    val completionToneEnabled: Boolean = true,
+    val encouragementVoiceEnabled: Boolean = true,
+    val encouragementPersona: String = "MURSHID",
+    val encouragementRole: String = "STUDENT_MALE",
+
     // Astra-Style Smart Onboarding & Personalization
     val userRole: String = "STUDENT",
     val studyGoal: String = "",
@@ -208,6 +221,16 @@ class UserPreferencesRepository(private val context: Context) {
         val KEY_IS_LECTURE_NOTIF = booleanPreferencesKey("is_lecture_notification_enabled")
         val KEY_LECTURE_REMINDER_MINS = intPreferencesKey("lecture_reminder_minutes_before")
         
+        val KEY_APP_FONT_CHOICE = stringPreferencesKey("app_font_choice")
+        val KEY_APP_FONT_SCALE = floatPreferencesKey("app_font_scale")
+        val KEY_REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val KEY_EXPLANATION_VOICE = stringPreferencesKey("explanation_voice_name")
+        val KEY_READING_SPEED = floatPreferencesKey("reading_speed")
+        val KEY_COMPLETION_TONE = booleanPreferencesKey("completion_tone_enabled")
+        val KEY_ENCOURAGEMENT_VOICE = booleanPreferencesKey("encouragement_voice_enabled")
+        val KEY_ENCOURAGEMENT_PERSONA = stringPreferencesKey("encouragement_persona")
+        val KEY_ENCOURAGEMENT_ROLE = stringPreferencesKey("encouragement_role")
+
         val KEY_QURAN_PAGES_GOAL = intPreferencesKey("quran_daily_pages_goal")
         val KEY_QURAN_SURAH = intPreferencesKey("quran_bookmark_surah")
         val KEY_QURAN_AYAH = intPreferencesKey("quran_bookmark_ayah")
@@ -371,6 +394,15 @@ class UserPreferencesRepository(private val context: Context) {
                 bestGlobalStreak = prefs[KEY_BEST_GLOBAL_STREAK] ?: 0,
                 lastActiveDayString = prefs[KEY_LAST_ACTIVE_DAY] ?: "",
                 isSoundEffectsEnabled = prefs[KEY_IS_SOUND_EFFECTS] ?: true,
+                appFontChoice = prefs[KEY_APP_FONT_CHOICE] ?: "CAIRO",
+                appFontScale = prefs[KEY_APP_FONT_SCALE] ?: 1f,
+                reduceMotion = prefs[KEY_REDUCE_MOTION] ?: false,
+                explanationVoiceName = prefs[KEY_EXPLANATION_VOICE] ?: "",
+                readingSpeed = prefs[KEY_READING_SPEED] ?: 1f,
+                completionToneEnabled = prefs[KEY_COMPLETION_TONE] ?: true,
+                encouragementVoiceEnabled = prefs[KEY_ENCOURAGEMENT_VOICE] ?: true,
+                encouragementPersona = prefs[KEY_ENCOURAGEMENT_PERSONA] ?: "MURSHID",
+                encouragementRole = prefs[KEY_ENCOURAGEMENT_ROLE] ?: "STUDENT_MALE",
                 equippedTitle = prefs[KEY_EQUIPPED_TITLE] ?: "طالب مجتهد",
                 equippedFrame = prefs[KEY_EQUIPPED_FRAME] ?: "BRONZE_RING",
                 equippedAvatar = prefs[KEY_EQUIPPED_AVATAR] ?: "DEFAULT_STUDENT",
@@ -527,6 +559,44 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setSoundEffectsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_IS_SOUND_EFFECTS] = enabled }
+    }
+
+    // ===== «الشكل والخط» =====
+    suspend fun setAppFontChoice(id: String) {
+        context.dataStore.edit { it[KEY_APP_FONT_CHOICE] = id }
+    }
+
+    suspend fun setAppFontScale(scale: Float) {
+        context.dataStore.edit { it[KEY_APP_FONT_SCALE] = scale }
+    }
+
+    suspend fun setReduceMotion(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_REDUCE_MOTION] = enabled }
+    }
+
+    // ===== «الصوت» =====
+    suspend fun setExplanationVoiceName(name: String) {
+        context.dataStore.edit { it[KEY_EXPLANATION_VOICE] = name }
+    }
+
+    suspend fun setReadingSpeed(speed: Float) {
+        context.dataStore.edit { it[KEY_READING_SPEED] = speed }
+    }
+
+    suspend fun setCompletionToneEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_COMPLETION_TONE] = enabled }
+    }
+
+    suspend fun setEncouragementVoiceEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_ENCOURAGEMENT_VOICE] = enabled }
+    }
+
+    suspend fun setEncouragementPersona(id: String) {
+        context.dataStore.edit { it[KEY_ENCOURAGEMENT_PERSONA] = id }
+    }
+
+    suspend fun setEncouragementRole(id: String) {
+        context.dataStore.edit { it[KEY_ENCOURAGEMENT_ROLE] = id }
     }
 
     suspend fun updateSoundEffectsEnabled(enabled: Boolean) {

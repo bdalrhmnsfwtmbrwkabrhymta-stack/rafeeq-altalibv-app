@@ -478,15 +478,36 @@ fun RafiqTheme(
         androidx.compose.ui.unit.LayoutDirection.Rtl
     }
 
+    // «الشكل والخط»: الخط وحجمه و«حركة أقل» بيتطبقوا من هنا على التطبيق كله.
+    val fontFamily = fontFamilyFor(AppFontChoice.fromId(userSettings?.appFontChoice))
+    val appTypography = androidx.compose.runtime.remember(fontFamily) { appTypographyFor(fontFamily) }
+    val reduceMotion = userSettings?.reduceMotion ?: false
+    val fontScale = (userSettings?.appFontScale ?: 1f)
+        .coerceIn(APP_FONT_SCALE_MIN, APP_FONT_SCALE_MAX)
+    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+    val scaledDensity = androidx.compose.runtime.remember(baseDensity, fontScale) {
+        androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * fontScale)
+    }
+
+    // بيثبّت الخط الحالي في الحالة العامة بعد الرسم، فأي نص بيقراه بيتحدث من غير إعادة تشغيل.
+    androidx.compose.runtime.SideEffect {
+        if (AppLookFonts.family.value !== fontFamily) {
+            AppLookFonts.family.value = fontFamily
+        }
+    }
+
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = appTypography,
         shapes = AppShapes
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection
+            androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection,
+            LocalAppFontFamily provides fontFamily,
+            LocalReduceMotion provides reduceMotion,
+            androidx.compose.ui.platform.LocalDensity provides scaledDensity
         ) {
-            androidx.compose.material3.ProvideTextStyle(value = Typography.bodyMedium) {
+            androidx.compose.material3.ProvideTextStyle(value = appTypography.bodyMedium) {
                 content()
             }
         }

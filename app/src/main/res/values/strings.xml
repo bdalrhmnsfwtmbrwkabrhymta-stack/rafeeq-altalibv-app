@@ -5,4 +5,8 @@
     <string name="strict_accessibility_service_description">تقوم هذه الخدمة بقفل التطبيقات المشتتة فورًاً بشاشة حظر كاملة وحماية مؤقت المذاكرة من الإلغاء أو فرض الإيقاف أثناء جلسة المذاكرة فقط.</string>
     <string name="strict_device_admin_label">حماية الوضع الصارم — متعلم</string>
     <string name="strict_device_admin_description">يمنع إلغاء تثبيت تطبيق متعلم أثناء تشغيل مؤقت المذاكرة في الوضع الصارم لضمان الالتزام الكامل بوقت الدراسة.</string>
+    <string name="widget_tools_name">أدوات متعلم</string>
+    <string name="widget_daily_tools_name">أدواتي اليومية — متعلم</string>
+    <string name="widget_quick_view_name">عرض سريع — متعلم</string>
+    <string name="widget_today_tasks_name">مهام النهارده — متعلم</string>
 </resources>
