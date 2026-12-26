@@ -82,6 +82,9 @@ data class CloudJoinRequest(
     val isRejected: Boolean get() = status == "REJECTED"
 }
 
+/** نتيجة إنشاء دفعة: معرّفها على السيرفر + الكود اللي المستخدم هيشاركه. */
+data class CreatedBatch(val batchId: String, val code: String)
+
 /**
  * دفعاتي على Firebase: الدفعة نفسها (cohorts) + فهرس البحث (batch_index) +
  * كود الدفعة (cohort_codes) + الأعضاء والطلبات. القواعد هي اللي بتمنع:
@@ -197,7 +200,7 @@ class DofaatiBatchesCloudRepository(
         approvalRequired: Boolean = true,
         subjectNames: List<String> = emptyList(),
         imageBase64: String = ""
-    ): Result<String> = withContext(Dispatchers.IO) {
+    ): Result<CreatedBatch> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
         )
@@ -223,8 +226,13 @@ class DofaatiBatchesCloudRepository(
                 approvalRequired = approvalRequired,
                 clientOpId = newClientOpId()
             ).mapCatching { batchId ->
+                // السيرفر بيعمل الكود بنفسه؛ لازم نعرض كوده هو مش كود محلي.
+                // قبل كده الدالة كانت بترجّع الكود في مكان المعرّف، والواجهة
+                // كانت بتعرض كود مولّد محليًا — فالطالب بيدوّر بكود مش موجود
+                // على السيرفر (رن 51951670992: الشاشة=79815825 · السيرفر=60844774).
                 val detail = server.getBatch(batchId).getOrNull()
-                detail?.cohort?.code?.takeIf { it.isNotBlank() } ?: batchId
+                val serverCode = detail?.cohort?.code?.takeIf { it.isNotBlank() } ?: ""
+                CreatedBatch(batchId, serverCode)
             }
         }
         var path = "cohorts"
@@ -398,7 +406,7 @@ class DofaatiBatchesCloudRepository(
                 ).await()
             }
 
-            Result.success(batchId)
+            Result.success(CreatedBatch(batchId, cleanCode))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
