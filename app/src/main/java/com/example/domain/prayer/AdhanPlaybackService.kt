@@ -204,14 +204,18 @@ class AdhanPlaybackService : Service() {
             AppAudioManager.stopAllNonAdhanAudio(this)
             AppAudioManager.requestAudioFocus(this, isAdhan = true)
 
+            val catalogFile = AdhanPlaybackResolver.catalogFile(this, muezzinVoice)
             val downloadedFile1 = runCatching {
                 AdhanAudioDownloaderManager.getDownloadedVoiceFile(this, muezzinVoice)
             }.getOrNull()
-            val fileToPlay = if (downloadedFile1 != null && downloadedFile1.exists() && downloadedFile1.length() > 1024) {
-                downloadedFile1
-            } else {
-                null
+            val fileToPlay = when {
+                catalogFile != null -> catalogFile
+                downloadedFile1 != null && downloadedFile1.exists() && downloadedFile1.length() > 1024 -> downloadedFile1
+                else -> null
             }
+            // عشان الاختبار يعرف الصوت اللي اشتغل فعلًا: المنزّل ولا المدمج.
+            Log.i("DofaatiCloud", "adhanSource=" + (fileToPlay?.name ?: "bundled:adhan_makkah_2011") +
+                " voice=$muezzinVoice")
 
             mediaPlayer?.release()
             mediaPlayer = MediaPlayer().apply {
