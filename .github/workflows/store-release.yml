@@ -281,7 +281,10 @@ jobs:
       - name: Take the store screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          # ٣٤ مش ٣٠: بانر «اسمح بالمنبهات الدقيقة» بيرجع من أول لحظة على ٣١+
+          # (SCHEDULE_EXACT_ALARM) و٣٤+ (USE_FULL_SCREEN_INTENT). على ٣٠ الحالتين
+          # NOT_REQUIRED، فالبانر مستحيل يظهر — وده اللي خلّى اللقطة ناقصة كل مرة.
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: Nexus 5X
