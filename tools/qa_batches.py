@@ -515,20 +515,35 @@ def open_batches():
 
 
 def create_batch(name):
-    tap_when("اعمل دفعة", timeout=30)
+    """ينشئ دفعة ويرجّع (الكود، نص الشاشة).
+
+    كان بيضغط «اعمل دفعة» وبعدين يدوّر على خانة؛ لو الشيت مفتحش كان بيرجع نص
+    الصفحة اللي ورا الشيت ويقول «فشل» من غير أي دليل. دلوقتي بنصوّر الشاشة
+    ونطبع تشخيص لما الشيت ميفتحش، وبنستبعد «اعمل» من أزرار التأكيد لأنها
+    بتطابق كارت «اعمل دفعة» اللي ورا الشيت فتقفله بدل ما تأكّد.
+    """
+    opened = tap_when("اعمل دفعة", timeout=30)
+    if not opened:
+        note("كارت «اعمل دفعة» مش ظاهر — نص الشاشة: %s" % screen_texts()[:200])
     nodes = dump_ui()
     field = None
     for n in nodes:
         if n["cls"].endswith("EditText") or "اسم" in n["text"]:
             field = n
             break
-    if field:
+    if field is None:
+        shot("create_sheet_missing")
+        note("شيت إنشاء الدفعة مش مفتوح — عدد الخانات 0 · نص الشاشة: %s"
+             % screen_texts()[:240])
+    else:
         sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
         time.sleep(0.8)
         type_text(name)
         sh("adb shell input keyevent 111")
         time.sleep(0.5)
-    tap_when("إنشاء", "اعمل", "تأكيد", "حفظ", timeout=15, wait=3)
+    # مش بنستخدم «اعمل» لوحدها: بتطابق كارت «اعمل دفعة» اللي ورا الشيت.
+    tap_when("إنشاء الدفعة", "إنشاء دفعة", "إنشاء", "تأكيد", "حفظ",
+             timeout=15, wait=3, optional=True)
     wait_for("تم", "كود", "دفعة", timeout=25)
     txt = screen_texts()
     m = re.search(r"\b(\d{6,8})\b", txt)
@@ -821,10 +836,17 @@ def main():
         # ٢١: كريدت التراخيص في مكتبة الأصوات — التزام CC BY مش تحسين.
         # كل صوت لازم يبان جنبه المؤلف والترخيص، والكريدت الكامل يوصل من الشاشة.
         with item(21, "كريدت تراخيص مكتبة الأصوات"):
-            for _ in range(3):
-                back()
+            # المسار اللي اتأكد إنه شغال في store_screenshots.py:
+            # الرئيسية → كارت «صلاة الفجر» (بوابة الإسلاميات) → «مواقيت الصلاة»
+            # → «الأذان» → اسكرول لحد «مكتبة أصوات الأذان».
+            if not app_in_foreground():
+                app_start()
             dismiss_overlays()
-            tap_text("صلاة الفجر", "صلاة", "المواقيت", optional=True, wait=3)
+            # «الرئيسية» في الشريط السفلي أضمن من BACK: تلات BACK بيقفلوا التطبيق.
+            if not tap_text("الرئيسية", optional=True, wait=2.5):
+                app_start()
+            tap_text("صلاة الفجر", "المواقيت", optional=True, wait=3)
+            tap_text("مواقيت الصلاة", optional=True, wait=3)
             opened = tap_text("الأذان", optional=True, wait=3)
             for _ in range(8):
                 if find(dump_ui(), "مكتبة أصوات الأذان"):
@@ -852,11 +874,17 @@ def main():
         # كان فيه «حساب» بياخد الشهر الميلادي + ١ والسنة ١٤٤٨ ثابتة، ف٢٦ ديسمبر ٢٠٢٦
         # طلع «٩ صفر ١٤٤٨» بدل رجب. البند ده بيمسك أي رجوع للسلوك القديم.
         with item(20, "التاريخ الهجري محسوب من تاريخ الجهاز"):
-            for _ in range(3):
-                back()
+            # الضغط على BACK كذا مرة كان بيقفل التطبيق ويرجّع الإيمولاتور للهوم،
+            # فاللقطة كانت بتطلع للهوم والتاريخ يتحسب «مفيش». بنتأكد إن التطبيق
+            # في المقدمة الأول.
+            if not app_in_foreground():
+                app_start()
             dismiss_overlays()
+            # «الرئيسية» في الشريط السفلي أضمن من BACK: تلات BACK بيقفلوا التطبيق.
+            if not tap_text("الرئيسية", optional=True, wait=2.5):
+                app_start()
             # الشاشة بتتفتح من كارت الصلاة في الرئيسية، وبعده بوابة «الإسلاميات»
-            tap_text("صلاة الفجر", "صلاة", "المواقيت", optional=True, wait=3)
+            tap_text("صلاة الفجر", "المواقيت", optional=True, wait=3)
             tap_text("مواقيت الصلاة", optional=True, wait=3)
             time.sleep(2.5)
             shot("hijri")
