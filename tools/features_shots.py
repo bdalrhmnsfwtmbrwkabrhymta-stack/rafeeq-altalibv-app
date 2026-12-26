@@ -69,14 +69,27 @@ LAST_SHOT = {"path": None}
 
 def mean_brightness(path):
     """متوسط سطوع اللقطة (0=أسود، 1=أبيض) — للتأكد إن الوضع الغامق بقى غامق فعلًا."""
+    # ١) Pillow لو متاح
     try:
-        out = subprocess.run(
-            ["convert", path, "-colorspace", "gray", "-format", "%[fx:mean]", "info:"],
-            capture_output=True, text=True, timeout=40,
-        ).stdout.strip()
-        return float(out)
+        from PIL import Image  # noqa: PLC0415
+        with Image.open(path) as img:
+            small = img.convert("L").resize((32, 32))
+            pixels = list(small.getdata())
+            return sum(pixels) / (255.0 * len(pixels))
     except Exception:  # noqa: BLE001
-        return None
+        pass
+    # ٢) ImageMagick لو متاح
+    for cmd in (["convert"], ["magick"]):
+        try:
+            out = subprocess.run(
+                cmd + [path, "-colorspace", "gray", "-format", "%[fx:mean]", "info:"],
+                capture_output=True, text=True, timeout=40,
+            ).stdout.strip()
+            if out:
+                return float(out)
+        except Exception:  # noqa: BLE001
+            continue
+    return None
 
 
 def shot_hash(path):

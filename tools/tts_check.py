@@ -41,12 +41,19 @@ def main():
     except Exception as exc:  # noqa: BLE001
         print("sign_up failed: %s" % exc)
 
+    # لازم نخرج من وضع الضيف الأول عشان شاشة تسجيل الدخول تظهر
+    logged_out = False
+    try:
+        logged_out = qb.logout()
+    except Exception as exc:  # noqa: BLE001
+        print("logout failed: %s" % exc)
+
     logged_in = False
     try:
         logged_in = qb.login(email, password)
     except Exception as exc:  # noqa: BLE001
         print("login failed: %s" % exc)
-    print("SIGNUP=%s LOGIN=%s email=%s" % (signup_ok, logged_in, email))
+    print("SIGNUP=%s LOGOUT=%s LOGIN=%s email=%s" % (signup_ok, logged_out, logged_in, email))
 
     # نفتح شاشة الصوت ونشغّل صوت السيرفر
     qb.sh("adb shell am start -n %s/%s -e NAVIGATE_TO app_sound" % (qb.PKG, ACTIVITY))
@@ -68,7 +75,7 @@ def main():
             lines = [l.strip() for l in fh if "ServerSpeech" in l][-8:]
 
     with open(os.path.join(args.out, "tts_check.txt"), "w", encoding="utf-8") as fh:
-        fh.write("SIGNUP=%s LOGIN=%s email=%s\n" % (signup_ok, logged_in, email))
+        fh.write("SIGNUP=%s LOGOUT=%s LOGIN=%s email=%s\n" % (signup_ok, logged_out, logged_in, email))
         fh.write("\n".join(lines) + "\n")
 
     print("\n".join(lines))
