@@ -155,7 +155,16 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
             portraitContent = {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    // ١٦ + ارتفاع شريط التنقّل: زر «اعمل الدفعة» كان آخر عنصر
+                    // والقائمة بتخلص عند حرف الشاشة، فالزر كان نصّه تحت شريط
+                    // التنقّل — الضغط على نصّه بيروح للشريط (رجوع) والدفعة
+                    // مبتتعملش. شوف qa-batches/03_create_no_success.png.
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 16.dp,
+                        bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    ),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     cloudNotice?.let { noticeText ->
