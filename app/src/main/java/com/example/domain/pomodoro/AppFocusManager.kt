@@ -1,6 +1,5 @@
 package com.example.domain.pomodoro
 
-import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.NotificationChannel
@@ -1090,10 +1089,11 @@ object AppFocusManager {
             appCtx.startActivity(homeIntent)
         }
 
-        runCatching {
-            val am = appCtx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            am?.killBackgroundProcesses(decision.packageName)
-        }
+        // ملاحظة: كان هنا killBackgroundProcesses() — من أندرويد ١٤ النداء ده
+        // مابيقتلش عملية فعليًا (بيأثر على العمليات القديمة بس)، فكان بيدّي إحساس
+        // زائف بالتحكم. القفل الحقيقي هو شاشة القفل فوق التطبيق من خدمة إمكانية
+        // الوصول (تحت)، وده اللي بيمنع الاستخدام مش قتل العملية.
+        // الإذن KILL_BACKGROUND_PROCESSES اتشال من المانيفست معاه.
 
         // 3. Build full-screen PomodoroLockShieldActivity intent & PendingIntent
         val shieldIntent = Intent(appCtx, PomodoroLockShieldActivity::class.java).apply {
