@@ -28,6 +28,12 @@ jobs:
       STORE_PASSWORD: android
       KEY_ALIAS: androiddebugkey
       KEY_PASSWORD: android
+      # versionCode لازم يكون أعلى من النسخة اللي على تليفونه (آخر نسخة توزيع
+      # كانت build 338 → versionCode 548) وإلا أندرويد يرفض التثبيت فوقها
+      # بـINSTALL_FAILED_VERSION_DOWNGRADE. أول run طلع 211 لأن رقم الـrun
+      # بيبدأ من 1 لكل workflow جديد.
+      MUTAALIM_VERSION_CODE: "960"
+      MUTAALIM_VERSION_NAME: "3.9"
 
     steps:
       - uses: actions/checkout@v4
