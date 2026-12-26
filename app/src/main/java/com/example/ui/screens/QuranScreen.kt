@@ -124,12 +124,9 @@ fun formatArabicDigits(number: Int): String {
 }
 
 fun findRawAudioForJuz(context: Context, juzNumber: Int): Int? {
-    return when (juzNumber) {
-        28 -> R.raw.juz_28
-        29 -> R.raw.juz_29
-        30 -> R.raw.juz_30
-        else -> null
-    }
+    // مفيش نسخ صوتية مدمجة للأجزاء: ملفات juz_28/29/30 كانت بلا ترخيص واتشالت.
+    // المشغّل بيرجع للبث من المصدر بدل ما يشغّل ملف محلي.
+    return null
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
