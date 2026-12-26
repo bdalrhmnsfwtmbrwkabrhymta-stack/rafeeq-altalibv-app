@@ -539,8 +539,22 @@ def create_batch(name):
         sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
         time.sleep(0.8)
         type_text(name)
-        sh("adb shell input keyevent 111")
-        time.sleep(0.5)
+        # ESC (111) على كومبوز بيقفل الديالوج نفسه مش الكيبورد، فالشيت كان بيتقفل
+        # والضغطات اللي بعده تقع على الكارت اللي وراه. BACK بيقفل الكيبورد بس.
+        sh("adb shell input keyevent 4")
+        time.sleep(0.9)
+        if not any(n["cls"].endswith("EditText") for n in dump_ui()):
+            note("شيت الإنشاء اتقفل بعد الكتابة — بنعيد فتحه")
+            shot("create_sheet_closed")
+            tap_when("اعمل دفعة", timeout=10, optional=True)
+            nodes = dump_ui()
+            f2 = next((n for n in nodes if n["cls"].endswith("EditText")), None)
+            if f2:
+                sh("adb shell input tap %d %d" % (f2["cx"], f2["cy"]))
+                time.sleep(0.7)
+                type_text(name)
+                sh("adb shell input keyevent 4")
+                time.sleep(0.7)
     # مش بنستخدم «اعمل» لوحدها: بتطابق كارت «اعمل دفعة» اللي ورا الشيت.
     tap_when("إنشاء الدفعة", "إنشاء دفعة", "إنشاء", "تأكيد", "حفظ",
              timeout=15, wait=3, optional=True)
@@ -846,7 +860,8 @@ def main():
             if not tap_text("الرئيسية", optional=True, wait=2.5):
                 app_start()
             tap_text("صلاة الفجر", "المواقيت", optional=True, wait=3)
-            tap_text("مواقيت الصلاة", optional=True, wait=3)
+            time.sleep(1.5)
+            # كارت «الأذان» على بوابة الإسلاميات نفسها (زي ما سكريبت اللقطات بيعمل).
             opened = tap_text("الأذان", optional=True, wait=3)
             for _ in range(8):
                 if find(dump_ui(), "مكتبة أصوات الأذان"):
