@@ -44,7 +44,8 @@ import com.example.data.quran.SurahDetail
 import com.example.domain.prayer.DailyPrayerSchedule
 import com.example.ui.MainViewModel
 import com.example.ui.prayer.DailyPrayerTimesSection
-import com.example.ui.screens.AzanAndMuezzinTabContent
+import com.example.ui.screens.ayahCountLabel
+import com.example.ui.screens.formatArabicDigits
 import com.example.ui.screens.AzkarItem
 import com.example.ui.screens.SalawatAndAzkarTabContent
 import com.example.ui.theme.DisplayArabicFontFamily
@@ -325,12 +326,9 @@ fun AdhanSettingsSubScreen(
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
-    var previewVoiceId by remember { mutableStateOf<String?>(null) }
-
     DisposableEffect(Unit) {
         onDispose {
             azanAudioPlayer.stopAudio()
-            previewVoiceId = null
         }
     }
 
@@ -346,13 +344,15 @@ fun AdhanSettingsSubScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            AzanAndMuezzinTabContent(
-                userSettings = userSettings,
-                viewModel = viewModel,
-                azanAudioPlayer = azanAudioPlayer,
-                previewVoiceId = previewVoiceId,
-                onPreviewVoiceChange = { previewVoiceId = it },
-                isEnglish = userSettings.appLanguage == "en"
+            // مكتبة الأذان المرخّصة (١٨ صوت، كل واحد برخصته ومصدره) هي الواجهة
+            // الوحيدة لاختيار الصوت — كانت الشاشة دي بتفتح المحدد القديم اللي
+            // بيقرا من السيرفر، فكانت تطلع فاضية أو أصوات مش حقيقية، ومكتبة
+            // المواقيت كانت بتعرض حاجة تانية خالص.
+            com.example.ui.prayer.AdhanCatalogSelectorScreen(
+                selectedVoiceId = com.example.domain.prayer.AdhanVoiceMigration.resolve(userSettings.muezzinVoice),
+                onSelectVoice = { id -> viewModel.updateMuezzinVoice(id) },
+                onBack = null,
+                embedded = false
             )
         }
     }
@@ -724,7 +724,7 @@ fun QuranHifzSubScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("${info.number}. سورة ${info.nameAr}", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                    Text("${info.numberOfAyahs} آية", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("${formatArabicDigits(info.numberOfAyahs)} ${ayahCountLabel(info.numberOfAyahs)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
