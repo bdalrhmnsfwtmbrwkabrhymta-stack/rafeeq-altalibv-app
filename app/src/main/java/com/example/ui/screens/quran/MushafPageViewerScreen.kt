@@ -192,9 +192,34 @@ fun MushafPageViewerScreen(
             .coerceAtLeast(1)
 
         val screens = remember(surahs, pages, fontSp, maxLines, textAreaWidthPx) {
-            // القياس غالي نسبيًا، فبيتحسب مرة لكل آية ويتخزن — والترقيم بيتعاد
-            // بس لما الخط أو عرض المنطقة يتغيّر.
-            val measuredLines = HashMap<String, Int>(8192)
+            // الراسم بيحط آيات السورة في **نص واحد** متبربر، فالسطر بيتكسر بين
+            // الآيات. قياس كل آية لوحدها كان بيدّيها سطر كامل على الأقل، فمجموع
+            // السطور يطلع أكبر من الحقيقة والصفحة تتقفل بدري وتبقى فاضية.
+            // الحل: نقيس السورة كلها مرة واحدة (دقيق)، وبنوزّع سطورها على آياتها
+            // بنسبة عدد الحروف. ١١٤ قياس بس، مش ٦٢٣٦.
+            val linesByAyah = HashMap<String, Int>(8192)
+            surahs.forEach { surah ->
+                val ordered = surah.ayahs.sortedBy { it.numberInSurah }
+                val texts = ordered.map { it.text }
+                if (texts.isEmpty()) return@forEach
+                val totalLines = measurer.measure(
+                    text = AnnotatedString(texts.joinToString(" ")),
+                    style = ayahStyle,
+                    constraints = Constraints(maxWidth = textAreaWidthPx)
+                ).lineCount.coerceAtLeast(1)
+                val weights = texts.map { it.length.coerceAtLeast(1) }
+                val weightSum = weights.sum().coerceAtLeast(1)
+                var assigned = 0
+                texts.forEachIndexed { i, _ ->
+                    val lines = if (i == texts.lastIndex) {
+                        (totalLines - assigned).coerceAtLeast(1)
+                    } else {
+                        ((totalLines * weights[i]) / weightSum).coerceAtLeast(1)
+                    }
+                    assigned += lines
+                    linesByAyah["${surah.info.number}:${ordered[i].numberInSurah}"] = lines
+                }
+            }
             MushafFlowPaginator.paginate(
                 surahs = surahs,
                 printedPages = pages,
@@ -202,14 +227,7 @@ fun MushafPageViewerScreen(
                 juzList = allJuzList,
                 maxLines = maxLines,
                 linesFor = { ayah ->
-                    val lines = measuredLines.getOrPut(ayah.key) {
-                        measurer.measure(
-                            text = AnnotatedString(ayah.text),
-                            style = ayahStyle,
-                            constraints = Constraints(maxWidth = textAreaWidthPx)
-                        ).lineCount.coerceAtLeast(1)
-                    }
-                    lines + if (ayah.showBismillahHeader) 1 else 0
+                    (linesByAyah[ayah.key] ?: 1) + if (ayah.showBismillahHeader) 1 else 0
                 }
             )
         }
