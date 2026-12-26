@@ -967,7 +967,15 @@ private fun SignedInCloudCohortChatContent(
         isJoiningRoom = true
         streamError = null
         val grade = userSettings.studentGradeYear.ifBlank { "الصف الثالث الثانوي" }
-        when (cohortRepo.cohortJoinState(activeCohortId)) {
+        // Firestore مش فيه الدفعة في نسخة المتجر (backend=server)، فبناخد
+        // الحالة من السيرفر نفسه قبل ما نقول «الدفعة مش موجودة».
+        val firestoreState = cohortRepo.cohortJoinState(activeCohortId)
+        val joinState = if (firestoreState == "NO_ROOM") {
+            com.hawas.study.dofaati.data.serverCohortJoinState(context, activeCohortId) ?: firestoreState
+        } else {
+            firestoreState
+        }
+        when (joinState) {
             "MEMBER" -> {
                 isJoiningRoom = false
                 isConfirmedMember = true
