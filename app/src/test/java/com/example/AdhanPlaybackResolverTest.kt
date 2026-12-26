@@ -30,10 +30,10 @@ class AdhanPlaybackResolverTest {
 
     @Test
     fun usesTheDownloadedCatalogFileWhenItExists() {
-        val file = File(voiceDir(), "adhan-eg-azhar.mp3")
+        val file = File(voiceDir(), "adhan-makkah-2011.mp3")
         file.writeBytes(ByteArray(20_000))
 
-        val resolved = AdhanPlaybackResolver.catalogFile(context, "adhan-eg-azhar")
+        val resolved = AdhanPlaybackResolver.catalogFile(context, "adhan-makkah-2011")
 
         assertNotNull(resolved)
         assertEquals(file.absolutePath, resolved!!.absolutePath)
@@ -53,16 +53,16 @@ class AdhanPlaybackResolverTest {
 
     @Test
     fun legacySelectionsMapToCatalogIds() {
-        assertEquals("adhan-eg-azhar", AdhanVoiceMigration.resolve("egypt_mbc_hq"))
+        assertEquals("adhan-eg-aswan", AdhanVoiceMigration.resolve("egypt_mbc_hq"))
         assertEquals("adhan-makkah-2011", AdhanVoiceMigration.resolve("makkah_2011"))
         assertEquals("adhan-madinah", AdhanVoiceMigration.resolve("madinah_hq"))
-        assertEquals("adhan-eg-azhar", AdhanVoiceMigration.resolve(""))
+        assertEquals("adhan-makkah-2011", AdhanVoiceMigration.resolve(""))
         assertEquals("adhan-eg-aswan", AdhanVoiceMigration.resolve("adhan-eg-aswan"))
     }
 
     @Test
     fun aLegacyStoredValueStillFindsTheDownloadedFile() {
-        val file = File(voiceDir(), "adhan-eg-azhar.mp3")
+        val file = File(voiceDir(), "adhan-eg-aswan.mp3")
         file.writeBytes(ByteArray(20_000))
 
         val resolved = AdhanPlaybackResolver.catalogFile(context, "egypt_mbc_hq")
