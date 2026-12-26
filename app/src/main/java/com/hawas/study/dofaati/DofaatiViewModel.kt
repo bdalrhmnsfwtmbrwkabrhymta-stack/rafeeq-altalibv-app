@@ -616,7 +616,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val uid = cloud.currentUid
             val creator = runCatching { cloud.getBatchOnce(batchId)?.creatorUid }.getOrNull()
-            _isBatchOwner.value = !uid.isNullOrBlank() && !creator.isNullOrBlank() && creator == uid
+            val byUid = !uid.isNullOrBlank() && !creator.isNullOrBlank() && creator == uid
+            // السيرفر أدق من مقارنة المعرّفات المحلية: me.role = CREATOR/SUPERVISOR
+            // معناها صاحب الدفعة، حتى لو معرّف الحساب اتغيّر شكله.
+            val byRole = runCatching { cloud.serverRoleIn(batchId) }.getOrNull()
+                ?.let { it == "CREATOR" || it == "SUPERVISOR" } ?: false
+            _isBatchOwner.value = byUid || byRole
         }
     }
 
