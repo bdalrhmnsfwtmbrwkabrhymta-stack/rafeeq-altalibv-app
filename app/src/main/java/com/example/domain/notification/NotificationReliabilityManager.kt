@@ -277,6 +277,8 @@ object NotificationReliabilityManager {
      * so users are never blocked by Android 13-16 Restricted Settings on SYSTEM_ALERT_WINDOW.
      */
     fun openOverlaySettings(context: Context): Boolean {
+        // نسخة المتجر: SYSTEM_ALERT_WINDOW مش في المانيفست، فالصفحة دي مش هتفيد.
+        if (com.example.BuildConfig.STORE_BUILD) return openAppSettings(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
                 val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
