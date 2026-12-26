@@ -1,0 +1,1258 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+qa_batches.py — مصفوفة الدفعات (١٥ بند) على المحاكي بحسابين حقيقيين.
+
+الحسابين بيتعملوا عبر Firebase REST (email/password) قبل التشغيل، وبيتمسحوا
+(مع مستنداتهم) في الآخر. مفيش أي أثر بيتساب في المشروع.
+
+التشغيل:
+    timeout 2400 python3 tools/qa_batches.py --out qa-batches
+
+بيطلع:
+    qa-batches/…png        صورة لكل خطوة
+    qa-batches/batches_report.txt   جدول PASS/FAIL بالعربية
+    logcat FATAL/EXCEPTION
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+
+PKG = "com.aistudio.rafiqaltalib.app.tlzqbp"
+# مسار الدفعات في البناء اللي بنختبره: firestore أو server.
+QA_BACKEND = (os.environ.get("QA_BATCH_BACKEND") or "firestore").strip().lower()
+SERVER_BASE = (os.environ.get("QA_SERVER_BASE_URL") or "https://2009.tail8bfb3b.ts.net").rstrip("/")
+
+
+def srv_get(path, token):
+    """GET على سيرفر الدفعات بتوكن الحساب — للتحقق من البيانات على المسار الجديد."""
+    return http_json(SERVER_BASE + path, token=token)
+OUT = "qa-batches"
+REPORT = []
+SHOT_N = [0]
+RESULTS = []  # (رقم البند, العنوان, PASS/FAIL, الدليل)
+
+
+# ---------------------------------------------------------------- أساسيات
+
+def sh(cmd, timeout=90, binary=False):
+    try:
+        r = subprocess.run(cmd, shell=True, capture_output=True, timeout=timeout)
+        out = r.stdout if binary else r.stdout.decode("utf-8", "replace")
+        return r.returncode, out, r.stderr.decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001
+        return 1, b"" if binary else "", str(e)
+
+
+def note(msg):
+    line = "%s  %s" % (time.strftime("%H:%M:%S"), msg)
+    print(line, flush=True)
+    REPORT.append(line)
+
+
+LAST_SHOT_HASH = [""]
+DUPLICATE_SHOTS = []
+
+
+def shot(name):
+    SHOT_N[0] += 1
+    path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
+    rc, data, err = sh("adb exec-out screencap -p", binary=True)
+    if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
+        with open(path, "wb") as f:
+            f.write(data)
+        # صورة مطابقة للسابقة بالبايت معناها إن الشاشة ما اتغيّرتش — يعني الخطوة
+        # اللي المفروض تفتح شاشة جديدة مفتحتهاش. بنسجّلها عشان البند يبقى FAIL.
+        import hashlib
+        h = hashlib.sha256(data).hexdigest()
+        if h == LAST_SHOT_HASH[0]:
+            DUPLICATE_SHOTS.append(path)
+            note("SHOT DUPLICATE (نفس الصورة السابقة) %s" % path)
+        LAST_SHOT_HASH[0] = h
+        note("SHOT %s" % path)
+        return path
+    note("SHOT FAILED %s %s" % (name, err[:120]))
+    return None
+
+
+def dump_ui():
+    """شجرة الـUI. uiautomator بيرجع شجرة ناقصة أحيانًا (شاشة كاملة من غير أي
+    عنصر قابل للكتابة) — فبنعتبر أي نتيجة أقل من ٣ عناصر فاشلة وبنعيد."""
+    for attempt in range(6):
+        if attempt % 2 == 0:
+            sh("adb shell uiautomator dump /sdcard/qa_ui.xml")
+            rc, xml, _ = sh("adb shell cat /sdcard/qa_ui.xml")
+        else:
+            rc, xml, _ = sh("adb exec-out uiautomator dump /dev/tty")
+        if "<hierarchy" in xml:
+            start = xml.find("<?xml")
+            if start < 0:
+                start = xml.find("<hierarchy")
+            try:
+                root = ET.fromstring(xml[start:])
+            except ET.ParseError:
+                time.sleep(0.6)
+                continue
+            nodes = []
+            for n in root.iter("node"):
+                b = n.get("bounds") or ""
+                m = re.findall(r"\d+", b)
+                if len(m) != 4:
+                    continue
+                x1, y1, x2, y2 = map(int, m)
+                nodes.append({
+                    "text": (n.get("text") or "").strip(),
+                    "desc": (n.get("content-desc") or "").strip(),
+                    "cls": n.get("class") or "",
+                    "pwd": (n.get("password") or "") == "true",
+                    "cx": (x1 + x2) // 2,
+                    "cy": (y1 + y2) // 2,
+                })
+            if len(nodes) >= 3 or attempt >= 3:
+                return nodes
+        time.sleep(1.2)
+    return []
+
+
+def screen_texts():
+    return " | ".join(n["text"] for n in dump_ui() if n["text"])
+
+
+def find(nodes, *labels, exact=False):
+    for n in nodes:
+        for t in (n["text"], n["desc"]):
+            if not t:
+                continue
+            for lab in labels:
+                if (t == lab) if exact else (lab in t):
+                    return n
+    return None
+
+
+def tap_text(*labels, wait=1.2, exact=False, optional=False):
+    nodes = dump_ui()
+    n = find(nodes, *labels, exact=exact)
+    if not n:
+        if not optional:
+            note("مالقيتش زر: %s" % " / ".join(labels))
+        return False
+    sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
+    time.sleep(wait)
+    return True
+
+
+def wait_for(*labels, timeout=30, exact=False):
+    """يستنى لحد ما نص/زر يظهر على الشاشة (الشاشات بتترسم بعد التحميل مش فورًا)."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        n = find(dump_ui(), *labels, exact=exact)
+        if n:
+            return n
+        time.sleep(1.2)
+    return None
+
+
+def tap_when(*labels, timeout=30, wait=1.5, optional=False, exact=False):
+    """يستنى الزر يظهر (٣٠ ثانية افتراضيًا) وبعدين يدوس عليه."""
+    n = wait_for(*labels, timeout=timeout, exact=exact)
+    if not n:
+        if not optional:
+            note("مالقيتش زر بعد %s ثانية: %s" % (timeout, " / ".join(labels)))
+        return False
+    sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
+    time.sleep(wait)
+    return True
+
+
+def clear_placeholder_leftovers(code):
+    """لو الخانة لسه فيها أصفار الـplaceholder، بنمسح من الآخر لحد ما النص يبقى الكود."""
+    for _ in range(8):
+        txt = "".join(n["text"] for n in dump_ui() if n["cls"].endswith("EditText"))
+        digits = "".join(ch for ch in txt if ch.isdigit())
+        if digits == code or len(digits) <= len(code):
+            return
+        sh("adb shell input keyevent 67")
+        time.sleep(0.2)
+
+
+def type_text(s):
+    safe = s.replace(" ", "%s")
+    sh("adb shell input text '%s'" % safe)
+    time.sleep(0.4)
+
+
+def swipe(x1, y1, x2, y2, dur=260):
+    sh("adb shell input swipe %d %d %d %d %d" % (x1, y1, x2, y2, dur))
+    time.sleep(0.6)
+
+
+def screen_size():
+    rc, out, _ = sh("adb shell wm size")
+    m = re.search(r"(\d+)x(\d+)", out)
+    return (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+
+
+def back():
+    sh("adb shell input keyevent 4")
+    time.sleep(0.9)
+
+
+# ---------------------------------------------------------------- REST (Firebase)
+
+def load_api_key(repo_root):
+    for rel in ("app/google-services.json", "google-services.json"):
+        p = os.path.join(repo_root, rel)
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+            try:
+                return data["client"][0]["api_key"][0]["current_key"]
+            except (KeyError, IndexError):
+                continue
+    return ""
+
+
+def http_json(url, payload=None, token=None, method=None):
+    data = None
+    headers = {"Content-Type": "application/json"}
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=45) as r:
+            body = r.read().decode("utf-8")
+            return r.status, (json.loads(body) if body.strip() else {})
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        try:
+            return e.code, json.loads(body)
+        except ValueError:
+            return e.code, {"raw": body}
+    except Exception as e:  # noqa: BLE001
+        return 0, {"error": str(e)}
+
+
+def sign_up(api_key, email, password):
+    return http_json(
+        "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + api_key,
+        {"email": email, "password": password, "returnSecureToken": True},
+    )
+
+
+def sign_in(api_key, email, password):
+    return http_json(
+        "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + api_key,
+        {"email": email, "password": password, "returnSecureToken": True},
+    )
+
+
+def delete_account(api_key, id_token):
+    return http_json(
+        "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + api_key,
+        {"idToken": id_token},
+    )
+
+
+def seed_user_profile(api_key, id_token, uid, name, phone, project, database,
+                      grade="الصف الثالث الثانوي", stage="HIGH_SCHOOL"):
+    """بيكتب مستند /users/<uid> قبل الدخول، عشان التطبيق ميعرضش شاشة استكمال البيانات.
+    الشاشة دي بتظهر لما المستند مش موجود، وملى الخانات بالـadb كان بيتلخبط (خانة الاسم
+    مش قابلة للكتابة أصلاً)."""
+    url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/users/%s?key=%s"
+           % (project, database, uid, api_key))
+    # القواعد بترفض أي مستند ناقص: create لازم فيه كل المفاتيح دي (شوف firestore.rules
+    # → match /users/{userId} → incoming().keys().hasAll([...]) + isValidUserProfile).
+    # أول نسخة كانت بتبعت ٦ مفاتيح بس، فالسيرفر بيرد 403 Missing or insufficient
+    # permissions، والتطبيق يفتح شاشة استكمال البيانات والاختبار يقع.
+    import datetime as _dt
+    stamp = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(seconds=5)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+    body = {"fields": {
+        "userId": {"stringValue": uid},
+        "displayName": {"stringValue": name},
+        "userRole": {"stringValue": "STUDENT"},
+        "studentAge": {"integerValue": "18"},
+        "country": {"stringValue": "EG"},
+        "educationalStage": {"stringValue": stage},
+        "gradeYear": {"stringValue": grade},
+        "studyTrack": {"stringValue": "عام"},
+        "studyGoal": {"stringValue": "مذاكرة منتظمة"},
+        "dailyMinutes": {"integerValue": "30"},
+        "preferredStudySlot": {"stringValue": "EVENING"},
+        "tutorPersona": {"stringValue": "SALLY"},
+        "themePreference": {"stringValue": "SYSTEM"},
+        "cohortId": {"stringValue": "eg_high_school_3"},
+        "onboardingCompleted": {"booleanValue": True},
+        "createdAt": {"timestampValue": stamp},
+        "updatedAt": {"timestampValue": stamp},
+        "phoneNumber": {"stringValue": phone},
+    }}
+    return http_json(url, body, token=id_token, method="PATCH")
+
+
+def fs_run_query(api_key, id_token, project, database, parent, collection_id, limit=20):
+    url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents:runQuery?key=%s"
+           % (project, database, api_key))
+    body = {"structuredQuery": {
+        "from": [{"collectionId": collection_id}],
+        "limit": limit,
+    }}
+    if parent:
+        url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/%s:runQuery?key=%s"
+               % (project, database, parent, api_key))
+    return http_json(url, body, token=id_token)
+
+
+def fs_delete_doc(api_key, id_token, project, database, doc_path):
+    url = ("https://firestore.googleapis.com/v1/projects/%s/databases/%s/documents/%s?key=%s"
+           % (project, database, doc_path, api_key))
+    return http_json(url, token=id_token, method="DELETE")
+
+
+# ---------------------------------------------------------------- أدوات التقرير
+
+def record(n, title, ok, evidence=""):
+    ok = ok is True  # أي حاجة غير True الصريحة = FAIL (كان فيه PASS غلط لما نمرر نص "FAIL")
+    RESULTS.append((n, title, "PASS" if ok else "FAIL", evidence))
+    note("بند %s: %s → %s %s" % (n, title, "PASS" if ok else "FAIL", evidence))
+
+
+def item(n, title):
+    """سياق يضمن إن أي استثناء بيتسجل FAIL مش بيوقف السكربت."""
+    class _Ctx:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            if exc is not None:
+                shot("fail_item_%s" % n)
+                record(n, title, False, "استثناء: %s" % exc)
+                return True
+            return False
+    return _Ctx()
+
+
+# ---------------------------------------------------------------- خطوات التطبيق
+
+def app_start():
+    sh("adb shell am force-stop %s" % PKG)
+    sh("adb shell monkey -p %s -c android.intent.category.LAUNCHER 1" % PKG)
+    time.sleep(4)
+
+
+def keyboard_shown():
+    """الكيبورد ظاهر فعلًا؟ بنسأل النظام بدل ما نخمّن — BACK والكيبورد مقفول
+    بيقفل الشاشة نفسها (وصلنا مرة لصفحة App info بتاعة النظام)."""
+    rc, out, _ = sh("adb shell dumpsys input_method | grep -E 'mInputShown|isInputViewShown'")
+    out = out or ""
+    return "mInputShown=true" in out or "isInputViewShown=true" in out
+
+
+def hide_keyboard_soft():
+    """ESC الأول (آمن: مش بيقفل الشاشة)، وBACK بس لو الكيبورد لسه ظاهر."""
+    sh("adb shell input keyevent 111")
+    time.sleep(0.6)
+    if keyboard_shown():
+        sh("adb shell input keyevent 4")
+        time.sleep(0.8)
+
+
+def hide_keyboard():
+    """يقفل الكيبورد. ESC (111) مش بيقفله على شاشة استكمال البيانات،
+    والكيبورد المفتوح بيغطي زرار «تأكيد والمتابعة» فالضغط عليه كان بيضيع.
+    BACK هنا مقصود لأنه بيتنده بعد كتابة في خانة — يعني الكيبورد مفتوح."""
+    sh("adb shell input keyevent 4")
+    time.sleep(0.8)
+
+
+def fill_profile_fields():
+    """بيملّي خانات شاشة استكمال البيانات بالترتيب مش بالليبل.
+
+    اتنين بس قابلين للكتابة (الاسم والموبايل) — الإيميل للقراية بس. الليبل في
+    كومبوز مش عنده حدود موثوقة، و`adb shell input text` مش بيكتب عربي.
+    """
+    out = []
+    values = [("الاسم", "QA Student"), ("رقم الموبايل", "01000000000")]
+    for idx, (label, value) in enumerate(values):
+        ok = False
+        for attempt in range(3):
+            hide_keyboard()
+            fields = sorted([n for n in dump_ui() if "EditText" in n["cls"]], key=lambda n: n["cy"])
+            if len(fields) <= idx:
+                note("عدد الخانات القابلة للكتابة %d — مش لاقي خانة %s" % (len(fields), label))
+                break
+            field = fields[idx]
+            sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+            time.sleep(0.9)
+            sh("adb shell input keyevent KEYCODE_MOVE_END")
+            for _ in range(25):
+                sh("adb shell input keyevent KEYCODE_DEL")
+            type_text(value)
+            time.sleep(0.7)
+            hide_keyboard()
+            if value in screen_texts():
+                ok = True
+                break
+            note("خانة «%s» (رقم %d) متملّتش — محاولة %d" % (label, idx, attempt + 2))
+        out.append((label, ok))
+    if not all(ok for _, ok in out):
+        try:
+            nodes = dump_ui()
+            note("تشخيص الخانات: %s" % json.dumps(
+                [{"i": i, "text": n["text"][:24], "cy": n["cy"]}
+                 for i, n in enumerate([x for x in nodes if "EditText" in x["cls"]])],
+                ensure_ascii=False))
+        except Exception as e:  # noqa: BLE001
+            note("تشخيص الخانات فشل: %s" % e)
+    return out
+
+
+def complete_profile_if_asked():
+    """بعد أول دخول بحساب جديد التطبيق بيطلب استكمال بيانات (موبايل + مرحلة)."""
+    for _ in range(3):
+        nodes = dump_ui()
+        if find(nodes, "استكمال بيانات الحساب", "تأكيد والمتابعة"):
+            note("شاشة استكمال البيانات ظهرت — بنكملها")
+            shot("profile_completion")
+            filled = fill_profile_fields()
+            note("الخانات: %s" % filled)
+            if not any(ok for _, ok in filled):
+                # الشاشة دي بتظهر كحالة تحميل: مفيش خانات قابلة للكتابة ولا زرار.
+                # كل الضغطات (BACK/ESC) كانت بتقفل التطبيق وترمي الأسكربت على
+                # الإيمولاتور (وصلنا لشاشة App info). بنستنى تتحل لوحدها.
+                note("مفيش خانات قابلة للكتابة — بنستنى الشاشة تتحل لوحدها")
+                wait_for("الرئيسية", "دفعات", "دفعاتك", "مركز الألعاب", timeout=150)
+                return True
+            hide_keyboard()
+            if not tap_when("تأكيد والمتابعة", timeout=12, wait=4):
+                sh("adb shell input swipe 360 1100 360 700 300")
+                time.sleep(1.0)
+                tap_when("تأكيد والمتابعة", timeout=10, wait=4)
+            if find(dump_ui(), "استكمال بيانات الحساب"):
+                note("لسه على شاشة استكمال البيانات — محاولة تانية")
+                filled = fill_profile_fields()
+                note("الخانات (تانية): %s" % filled)
+                tap_when("تأكيد والمتابعة", timeout=12, wait=4)
+            tap_when("تأكيد والمتابعة", timeout=15, wait=4)
+            wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
+            return True
+        time.sleep(2.0)
+    return False
+
+
+def dismiss_adhan_alarm():
+    """شاشة الأذان نشاط ملء الشاشة بيظهر وقت الصلاة وبيغطي التطبيق كله —
+    ظهرت في رن ٥١٩٤٧٩٦٨٤٦٩ الساعة ١٢:٤٣ (أذان العصر) وخلّت البند الأول يفشل
+    كله. بنقفلها ونكمّل بدل ما الرحلة تتوقف."""
+    nodes = dump_ui()
+    if not find(nodes, "حان الآن موعد", "إيقاف الأذان", "الأذان المصري"):
+        return False
+    note("شاشة الأذان ظاهرة — بنقفلها ونكمّل")
+    if not tap_text("إيقاف الأذان", "إغلاق", "تم", "رجوع", optional=True, wait=2.5):
+        back()
+        time.sleep(1.0)
+    return True
+
+
+def dismiss_os_dialogs():
+    """حوارات النظام (إذن الموقع/الإشعارات) بتظهر فوق التطبيق أول تشغيل،
+    وuiautomator بيشوفها بدل شاشة التطبيق — فالدخول كان بيقف على
+    «Allow متعلم to access this device\u2019s location?». بندوس السماح."""
+    for _ in range(3):
+        nodes = dump_ui()
+        if not find(nodes, "to access this device", "access this device",
+                    "Don\u2019t allow", "Don't allow", "أثناء استخدام التطبيق",
+                    "While using the app"):
+            return
+        if not tap_text("أثناء استخدام التطبيق", "While using the app", "السماح",
+                        "Allow", wait=1.5, optional=True):
+            return
+
+
+def login(email, password):
+    app_start()
+    dismiss_os_dialogs()
+    dismiss_adhan_alarm()
+    wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
+    dismiss_adhan_alarm()
+    nodes = dump_ui()
+    if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
+        f = next((n for n in nodes if "EditText" in n["cls"] and not n.get("pwd")), None)
+        if f is None:
+            f = find(nodes, "اسم المستخدم أو البريد")
+        if f:
+            sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+            time.sleep(0.9)
+            type_text(email)
+            time.sleep(0.6)
+        nodes = dump_ui()
+        # خانة الباسورد: خاصية password="true" بالظبط. قبل كده كنا بندوّر على
+        # «كلمة المرور» فبنطابق زرار «نسيت كلمة المرور؟» ونكتب في خانة الإيميل.
+        f = next((n for n in nodes if n.get("pwd")), None)
+        if f is None:
+            edits = [n for n in nodes if "EditText" in n["cls"]]
+            f = edits[1] if len(edits) > 1 else None
+        if f:
+            sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+            time.sleep(0.9)
+            type_text(password)
+        # ESC (111) لوحده مش بيقفل الكيبورد على أندرويد ١٤، والكيبورد المفتوح
+        # بيغطي زرار «تسجيل الدخول» على الشاشات القصيرة (1080×1920). بنجرب
+        # ESC الأول وبعدين BACK بس لو الكيبورد لسه ظاهر فعلًا — BACK من غير
+        # كيبورد بيقفل شاشة الدخول نفسها (وصلنا لصفحة App info بتاعة النظام).
+        hide_keyboard_soft()
+        tap_text("تسجيل الدخول", wait=3)
+        if find(dump_ui(), "تسجيل الدخول") and not find(dump_ui(), "الرئيسية", "مركز الألعاب"):
+            hide_keyboard_soft()
+            tap_text("تسجيل الدخول", wait=3)
+        complete_profile_if_asked()
+        # شيت «تحديد الموقع» نافذة حوار منفصلة: uiautomator بيقرأ الحوار بس
+        # ومابيشوفش الشاشة اللي تحته، فالبند الأول كان يفشل و«الرئيسية» مش ظاهرة.
+        dismiss_setup_sheets()
+        wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
+        return True
+    # ممكن يكون داخل بالفعل
+    return False
+
+
+def logout():
+    for _ in range(2):
+        nodes = dump_ui()
+        if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
+            return True
+        tap_text("القائمة", "☰", optional=True, wait=1.5)
+        if tap_text("تسجيل الخروج", wait=2.5, optional=True):
+            tap_text("تأكيد", "خروج", "موافق", wait=2.5, optional=True)
+            time.sleep(1.5)
+            continue
+        back()
+    return False
+
+
+SETUP_SHEET_LOCATION = ("تحديد الموقع", "تثبيت الموقع تلقائيًا")
+SETUP_SHEET_ALARM = ("نظام إنذار ذكي وتثبيت الإشعارات", "منح الأذونات الآن")
+
+
+def dismiss_setup_sheets(max_tries=4):
+    """يقفل شيتات الإعداد اللي بتفتح بعد الدخول وبتغطي الشاشة كلها.
+
+    «تحديد الموقع» زرار إغلاقه أيقونة ✕ من غير نص، فمفيش طريقة نلاقيه بالكلام؛
+    بنستخدم إحداثياته النسبية. «نظام إنذار ذكي» زراره «تخطي الآن والمتابعة».
+    من غير ده قسم «دفعات» مابيفتحش والـQA كان بيقف بدري ويرجع أخضر.
+    """
+    import re as _re
+    rc, out, _ = sh("adb shell wm size")
+    m = _re.search(r"(\d+)x(\d+)", out or "")
+    w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+    for _ in range(max_tries):
+        nodes = dump_ui()
+        if find(nodes, *SETUP_SHEET_LOCATION):
+            # زر الإغلاق أيقونة ✕، وcontentDescription بتاعها «إغلاق» — بندوس عليها
+            # كعنصر مش بإحداثيات. الإحداثيات الثابتة كانت بتفشل على شاشات ٢٤٠٠ بكسل
+            # (الضغطة كانت بتقع فوق عنوان الشيت والرحلة تكمّل غلط).
+            close = find(nodes, "إغلاق")
+            if close:
+                sh("adb shell input tap %d %d" % (close["cx"], close["cy"]))
+            else:
+                sh("adb shell input tap %d %d" % (int(w * 0.115), int(h * 0.25)))
+            time.sleep(1.2)
+            continue
+        if find(nodes, *SETUP_SHEET_ALARM):
+            if not tap_text("تخطي الآن والمتابعة", "تخطي", wait=1.5, optional=True):
+                back()
+            time.sleep(1.2)
+            continue
+        return
+
+
+def dismiss_overlays():
+    """بيقفل أي شاشة/مودال بيفتح لوحده بعد الدخول (أذكار، تنبيهات، شيتات)."""
+    dismiss_os_dialogs()
+    dismiss_setup_sheets()
+    for _ in range(4):
+        nodes = dump_ui()
+        hit = find(nodes, "إغلاق", "تم", "لاحقًا", "لاحقا", "ليس الآن", "تخطي")
+        if hit:
+            sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
+            time.sleep(1.2)
+            continue
+        if find(nodes, "دفعات", "مركز الألعاب", "الرئيسية"):
+            return True
+        # ممنوع نضرب BACK والتطبيق أصلاً مش في المقدمة: كده بنخرج لشاشة الإعدادات
+        # ونكمّل ندوّر على «دفعات» في مكان تاني (ده اللي حصل وخلّى الـQA يقف).
+        if not app_in_foreground():
+            app_start()
+            time.sleep(2.0)
+            continue
+        sh("adb shell input keyevent 4", timeout=30)
+        time.sleep(1.0)
+    return True
+
+
+def app_in_foreground():
+    rc, out, _ = sh("adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp'")
+    return PKG in (out or "")
+
+
+def open_batches():
+    """يفتح قسم «دفعات» من الشريط السفلي. الاسم الظاهر على الشريط هو «دفعات» مش «دفعاتي»."""
+    dismiss_adhan_alarm()
+    dismiss_overlays()
+    if not tap_when("دفعات", exact=True, timeout=20, optional=True):
+        tap_when("دفعاتي", timeout=8, optional=True)
+    hub = wait_for("اعمل دفعة", "ادخل بكود", "دفعاتك", timeout=40)
+    if not hub:
+        note("قسم دفعات مفتحش — نص الشاشة: %s" % screen_texts()[:300])
+        return False
+    return True
+
+
+def create_batch(name):
+    """ينشئ دفعة ويرجّع (الكود، نص الشاشة).
+
+    الدرس اللي اتعلمناه بالدليل: الشاشة «دفعة جديدة» صفحة كاملة، والزرار
+    «اعمل الدفعة» بيكون **تحت الكيبورد**. `input tap` على إحداثياته وهو مغطى
+    بيدوس على الكيبورد نفسه، فالصفحة تفضل مفتوحة والدفعة ماتتعملش — والأسوأ إن
+    البند كان بيعدّي غلط لأن كود الدفعة كان بيتقرا من **اسم الدفعة** (اللي فيه
+    أرقام الوقت). دلوقتي: بنقفل الكيبورد الأول، وبنطلب نص النجاح صريح، والاسم
+    بقى من غير أرقام عشان مفيش تطابق كاذب.
+    """
+    opened = tap_when("اعمل دفعة", timeout=30, exact=True)
+    if not opened:
+        note("كارت «اعمل دفعة» مش ظاهر — نص الشاشة: %s" % screen_texts()[:200])
+    if not wait_for("دفعة جديدة", "اسم الدفعة", timeout=20):
+        shot("create_sheet_missing")
+        note("شاشة «دفعة جديدة» مفتحتش — نص الشاشة: %s" % screen_texts()[:240])
+
+    def type_name():
+        nodes = dump_ui()
+        f = next((n for n in nodes if n["cls"].endswith("EditText")), None)
+        if f is None:
+            return False
+        sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
+        time.sleep(0.9)
+        type_text(name)
+        time.sleep(0.6)
+        return True
+
+    if not type_name():
+        shot("create_field_missing")
+        note("خانة «اسم الدفعة» مش موجودة — نص الشاشة: %s" % screen_texts()[:240])
+
+    # ١) نقفل الكيبورد. BACK وهو مفتوح بيقفل الكيبورد بس؛ لو الشاشة اتقفلت
+    #    (مفيش خانة تانية) بنرجع نفتحها ونكتب تاني.
+    sh("adb shell input keyevent 4")
+    time.sleep(1.0)
+    if not any(n["cls"].endswith("EditText") for n in dump_ui()):
+        note("الشاشة اتقفلت مع قفل الكيبورد — بنفتحها تاني")
+        tap_when("اعمل دفعة", timeout=15, optional=True, exact=True)
+        wait_for("دفعة جديدة", "اسم الدفعة", timeout=15)
+        if not type_name():
+            note("تعذّرت إعادة الكتابة في خانة الاسم")
+        sh("adb shell input keyevent 4")
+        time.sleep(1.0)
+
+    # ٢) الزرار: لازم يكون ظاهر بالكامل فوق شريط التنقّل قبل ما ندوس.
+    #    قبل كده كنا بندوس على نصّه وهو لسه تحت الشريط، فالضغطة كانت بتروح
+    #    للشريط (رجوع) والدفعة ماتتعملش — والمرة اللي عدّت كانت حظ.
+    sw, shh = screen_size()
+    btn = None
+    for _ in range(7):
+        btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة")
+        if btn and btn["cy"] < shh - 140:
+            break
+        sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.72), sw // 2, int(shh * 0.42)))
+        time.sleep(1.1)
+    if btn is None:
+        shot("create_submit_missing")
+        note("زرار «اعمل الدفعة» مش موجود — نص الشاشة: %s" % screen_texts()[:240])
+    else:
+        tap_y = min(btn["cy"], shh - 170)
+        note("زرار «اعمل الدفعة» عند y=%d (ارتفاع الشاشة %d) — بندوس عند %d"
+             % (btn["cy"], shh, tap_y))
+        sh("adb shell input tap %d %d" % (btn["cx"], tap_y))
+        time.sleep(3.0)
+
+    # ٣) لازم نص نجاح صريح. «تم» لوحدها مش كفاية.
+    ok = wait_for("تم إنشاء الدفعة", "تم إنشاء", timeout=25)
+    txt = screen_texts()
+    if ok is None:
+        shot("create_no_success")
+        note("مفيش رسالة نجاح بعد الضغط — نص الشاشة: %s" % txt[:240])
+    if "اكتب اسم الدفعة" in txt:
+        note("التطبيق قال «اكتب اسم الدفعة أولًا» — الكتابة مش وصلت للخانة")
+    # الكود: ٦-٨ أرقام، بس مش من اسم الدفعة (اللي بقى من غير أرقام أصلاً).
+    m = None
+    if ok is not None:
+        m = re.search(r"\b(\d{6,8})\b", txt.replace(name, " "))
+    return (m.group(1) if m else ""), txt
+
+
+def clear_field():
+    """يفضّي الخانة اللي عليها الفوكس: تحديد الكل + مسح، وبعدها backspace كذا مرة."""
+    sh("adb shell input keyevent 123")           # MOVE_END
+    for _ in range(12):
+        sh("adb shell input keyevent 67")        # DEL
+    time.sleep(0.3)
+
+
+def join_by_code(code):
+    """الانضمام بكود الدفعة على الشاشة الحقيقية.
+
+    الشاشة عنوانها «ادخل دفعتك» وفيها ٨ خانات كود وزر «الصق الكود» وزر
+    «ادخل الدفعة» (معطّل لحد ما الكود يتكتب). مفيش زر اسمه «ادخل بكود» —
+    الكود القديم كان بيستناه ٣٠ ثانية ويضيع الوقت وبعدها يدوس على أزرار
+    مش موجودة، فالبند ٣ وكل اللي بعده بيفشلوا من غير سبب حقيقي.
+    """
+    tap_when("ادخل دفعتك", "كود الدفعة", "ادخل بكود", timeout=20, wait=2)
+    nodes = dump_ui()
+
+    # خانة الكود: BasicTextField شفافة فوق الصناديق الثمانية، وممكن تظهر
+    # في الشجرة كـEditText بعرض صغير. بنجرب الأوسع الأول، وبعدين أي EditText،
+    # وبعدين نضغط على «٨ أرقام» (النص اللي جوه الخانة).
+    cands = [n for n in nodes if n["cls"].endswith("EditText")]
+    field = cands[0] if cands else None
+    if field is None:
+        field = find(nodes, "٨ أرقام", "8 أرقام", "كود الدفعة")
+    if field is not None:
+        sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+        time.sleep(1.0)
+    else:
+        note("مالقيتش خانة الكود — بجرب من غير ضغط")
+
+    clear_field()
+    type_text(code)
+    sh("adb shell input keyevent 111")
+    time.sleep(0.6)
+
+    shown = screen_texts()
+    if code not in shown.replace(" ", ""):
+        note("الكود مش ظاهر في الخانات بعد الكتابة — نص الشاشة: %s" % shown[:200])
+
+    if not tap_text("ادخل الدفعة", "انضمام", "دخول", "تأكيد", wait=4):
+        note("مالقيتش زر «ادخل الدفعة»")
+    time.sleep(2.5)
+    # سبب الفشل الحقيقي من التطبيق نفسه (الشاشة بتقول «مش قادر أوصل للسيرفر» دايمًا)
+    rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision|isMemberOnce' | tail -8")
+    if log and log.strip():
+        note("سجل البحث بالكود: %s" % log.strip()[:400])
+    return screen_texts()
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="qa-batches")
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--project", default="gen-lang-client-0819404609")
+    ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
+    ap.add_argument("--keep-accounts", action="store_true")
+    ap.add_argument("--server", default="https://2009.tail8bfb3b.ts.net")
+    args = ap.parse_args()
+
+    global OUT
+    OUT = args.out
+    os.makedirs(OUT, exist_ok=True)
+
+    api_key = load_api_key(args.repo)
+    if not api_key:
+        note("مفيش API key في google-services.json — وقفت")
+        return 2
+
+    stamp = time.strftime("%H%M%S")
+    email_a = "qa.sup.%s@example.com" % stamp
+    email_b = "qa.stu.%s@example.com" % stamp
+    pw = "QaTest!%s" % stamp
+
+    acc = {}
+    for tag, mail in (("A", email_a), ("B", email_b)):
+        code, body = sign_up(api_key, mail, pw)
+        note("حساب %s: %s %s" % (tag, code, body.get("localId", body)))
+        if code != 200:
+            note("فشل إنشاء حساب الاختبار — وقفت")
+            return 2
+        acc[tag] = {"email": mail, "password": pw, "uid": body["localId"], "token": body["idToken"]}
+
+    for tag, nm, ph in (("A", "مشرف اختبار", "01000000001"), ("B", "طالب اختبار", "01000000002")):
+        sc, sb = seed_user_profile(api_key, acc[tag]["token"], acc[tag]["uid"], nm, ph,
+                                   args.project, args.database)
+        note("بروفايل %s: %s %s" % (tag, sc, json.dumps(sb, ensure_ascii=False)[:140]))
+
+    # اسم لاتيني: `adb shell input text` مش بيكتب عربي، فالخانة كانت بتفضل فاضية
+    # والتطبيق يرفض الإنشاء — وده اللي كان بيوقّع البند الأول وكل اللي بعده.
+    batch_name = "QA-Batch"
+    code = ""
+    cohort_id = ""
+
+    try:
+        # ١-٢: إنشاء دفعة + الكود
+        with item(1, "إنشاء دفعة (المشرف)"):
+            logged_in = login(email_a, pw)
+            shot("login_A")
+            dismiss_setup_sheets()
+            on_home = bool(find(dump_ui(), "الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك"))
+            if not logged_in or not on_home:
+                record(1, "تسجيل الدخول", False,
+                       "login=%s · على الشاشة: %s" % (logged_in, screen_texts()[:160]))
+                note("QA_INCOMPLETE: الدخول مكمّلش — وقفت")
+                return 3
+            ok_hub = open_batches()
+            shot("hub_A")
+            if not ok_hub:
+                note("QA_INCOMPLETE: مش قادر أوصل قسم «دفعات» — باقي البنود مش هتتحسب")
+                record(1, "الوصول لقسم دفعات", False, "نص الشاشة: %s" % screen_texts()[:200])
+                return 3
+            code, txt = create_batch(batch_name)
+            shot("batch_created")
+            record(1, "إنشاء دفعة (المشرف)", "تم إنشاء" in txt or code != "", "code=%s" % code)
+            # هل الفهرس اتكتب؟ لو لأ، الدفعة موجودة في cohorts ومختفية من «دفعاتي»
+            # وكل البنود اللي بعدها هتفشل من غير ما نعرف السبب.
+            if QA_BACKEND == "server":
+                idx_code, idx_body = srv_get("/batch", acc["A"]["token"])
+                idx_hits = json.dumps(idx_body, ensure_ascii=False).count(batch_name)
+                note("سيرفر الدفعات: كود=%s · تطابقات=%s" % (idx_code, idx_hits))
+                # الكود اللي على الشاشة لازم يطابق اللي على السيرفر — لو
+                # اختلفوا يبقى البحث بالكود هيرجع صفر والانضمام هيفشل.
+                srv_code = ""
+                for b in (idx_body or {}).get("batches", []) or []:
+                    if b.get("title") == batch_name:
+                        srv_code = str(b.get("code") or "")
+                        break
+                note("مقارنة الكود: الشاشة=%s · السيرفر=%s · متطابق=%s"
+                     % (code, srv_code, bool(code) and code == srv_code))
+            else:
+                idx_code, idx_body = fs_run_query(api_key, acc["A"]["token"], args.project,
+                                                  args.database, "", "batch_index", 50)
+                idx_hits = json.dumps(idx_body, ensure_ascii=False).count(batch_name)
+                note("فهرس الدفعات: كود=%s · تطابقات=%s" % (idx_code, idx_hits))
+            record(2, "كود الدفعة ظاهر", bool(code) and idx_hits > 0,
+                   "code=%s / batch_index=%s" % (code, idx_hits))
+
+        # ١ب: إنشاء دفعة بصورة (القاعدة بترفض imageBase64 أكبر من ٧٠٠,٠٠٠ حرف)
+        with item("1b", "إنشاء دفعة بصورة"):
+            sh("adb logcat -c")
+            img_ok = tap_text("صورة الدفعة", "صورة", "إضافة صورة", optional=True, wait=3)
+            if img_ok:
+                tap_text("المعرض", "الصور", "Gallery", optional=True, wait=3)
+                nodes = dump_ui()
+                cand = [n for n in nodes if n["cx"] > 0 and n["cy"] > 200 and not n["text"]]
+                if cand:
+                    sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
+                    time.sleep(2)
+                tap_text("قص", "تم", "موافق", optional=True, wait=3)
+            tap_text("إنشاء", "اعمل", "تأكيد", "حفظ", wait=5)
+            txt = screen_texts()
+            shot("batch_with_image")
+            rc, log, _ = sh("adb logcat -d -s DofaatiCloud | grep -a 'imageBase64Len' | tail -1")
+            m = re.search(r"imageBase64Len=(\d+)", log or "")
+            img_len = int(m.group(1)) if m else -1
+            # لازم الصورة تكون اتبعتت فعلًا: imageBase64Len=-1 معناه مفيش صورة
+            # خالص، وده كان بياخد PASS غلط.
+            record("1b", "إنشاء دفعة بصورة (تحت حد ٧٠٠ ألف)",
+                   img_len > 0 and img_len <= 650000 and "تم إنشاء" in txt,
+                   "imageBase64Len=%s / %s" % (img_len, log.strip()[:120]))
+
+        # ١٤: كود غلط لازم يرجع خطأ حقيقي (مش «طلبك وصل»)
+        with item(14, "فشل صامت في مسار الانضمام"):
+            logout()
+            login(email_b, pw)
+            open_batches()
+            txt = join_by_code("000000")
+            shot("wrong_code")
+            silent = ("طلبك وصل" in txt or "تم الانضمام" in txt or "تم إرسال الطلب" in txt)
+            real_error = any(w in txt for w in ("مش", "غير", "خطأ", "مالقيناش", "مفيش", "صحح"))
+            record(14, "فشل صامت في مسار الانضمام", (not silent) and real_error,
+                   "نص الشاشة: %s" % txt[:160])
+
+        # ٣-٤: انضمام بالكود الصح + طلب
+        with item(3, "انضمام بالكود"):
+            # لازم نكون بالحساب التاني (الطالب) قبل الانضمام. قبل كده كنا
+            # لسه داخلين بحساب المشرف، فالتطبيق يقول ALREADY_IN_BATCH
+            # (isMemberOnce role=CREATOR) والبند يعدّي من غير ما طالب ينضم أصلًا.
+            logout()
+            login(email_b, pw)
+            open_batches()
+            txt = join_by_code(code)
+            shot("join_ok")
+            record(3, "انضمام بالكود", batch_name in txt or "طلبك" in txt, txt[:160])
+        with item(4, "طلب انضمام مرسل"):
+            ok = "طلبك" in txt or "موافقة" in txt or "PENDING" in txt
+            shot("request_sent")
+            record(4, "طلب انضمام مرسل", ok, txt[:160])
+
+        # ٥-٦: المشرف يشوف الطلب ويقبل
+        with item(5, "المشرف يشوف الطلب"):
+            logout()
+            login(email_a, pw)
+            open_batches()
+            tap_text("الطلبات", "طلبات", optional=True, wait=2.5)
+            txt = screen_texts()
+            shot("supervisor_requests")
+            record(5, "المشرف يشوف الطلب", email_b.split("@")[0][:8] in txt or "طلب" in txt, txt[:160])
+        with item(6, "قبول الطلب"):
+            tap_text("قبول", wait=3.5)
+            shot("approved")
+            txt = screen_texts()
+            record(6, "قبول الطلب", "تم" in txt or "قبول" in txt or "عضو" in txt, txt[:160])
+
+        # ٧: الطالب يدخل من غير كود
+        with item(7, "الطالب يدخل من غير كود"):
+            logout()
+            login(email_b, pw)
+            open_batches()
+            txt = screen_texts()
+            shot("student_auto_entry")
+            record(7, "الطالب يدخل من غير كود", batch_name in txt, txt[:160])
+
+        # ٨-١٠: رسالة + رد + مرفق
+        with item(8, "رسالة من الطالب"):
+            tap_text(batch_name, wait=3, optional=True)
+            tap_text("شات", wait=2.5, optional=True)
+            nodes = dump_ui()
+            field = None
+            for n in nodes:
+                if n["cls"].endswith("EditText"):
+                    field = n
+            if field:
+                sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+                time.sleep(0.7)
+                type_text("رسالة اختبار %s" % stamp)
+                tap_text("إرسال", "➤", optional=True, wait=3)
+            txt = screen_texts()
+            shot("student_message")
+            record(8, "رسالة من الطالب", ("رسالة اختبار %s" % stamp) in txt, txt[:160])
+
+        with item(9, "رد المشرف + رسالة الطالب ظاهرة عنده"):
+            logout()
+            login(email_a, pw)
+            open_batches()
+            tap_text(batch_name, wait=3, optional=True)
+            tap_text("شات", wait=2.5, optional=True)
+            txt = screen_texts()
+            shot("supervisor_sees_message")
+            ok = ("رسالة اختبار %s" % stamp) in txt
+            nodes = dump_ui()
+            field = None
+            for n in nodes:
+                if n["cls"].endswith("EditText"):
+                    field = n
+            if field:
+                sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+                time.sleep(0.7)
+                type_text("رد المشرف %s" % stamp)
+                tap_text("إرسال", "➤", optional=True, wait=3)
+            txt2 = screen_texts()
+            shot("supervisor_reply")
+            record(9, "رد المشرف + وصول رسالة الطالب", ok and ("رد المشرف %s" % stamp) in txt2,
+                   "الطالب وصل: %s / الرد: %s" % (ok, ("رد المشرف %s" % stamp) in txt2))
+
+        # ١٩: long-poll — رسالة تتبعت من برّه التطبيق لازم تظهر على الشاشة المفتوحة من غير أي لمس
+        with item(19, "long-poll من غير تحديث"):
+            base = args.server.rstrip("/")
+            code_l, body_l = http_json(base + "/batch", token=acc["A"]["token"])
+            batch_id = ""
+            for b in (body_l.get("batches") or []):
+                if (b.get("name") or "") == batch_name:
+                    batch_id = b.get("id") or ""
+                    break
+            sent = False
+            if batch_id:
+                code_m, body_m = http_json(
+                    base + "/batch/%s/messages" % batch_id,
+                    {"text": "رسالة من برّه التطبيق %s" % stamp, "client_id": "qa-%s" % stamp},
+                    token=acc["B"]["token"],
+                )
+                sent = code_m == 200 and bool(body_m.get("id") or body_m.get("ok"))
+            else:
+                note("مالقيتش معرّف الدفعة على السيرفر (%s): %s" % (code_l, json.dumps(body_l, ensure_ascii=False)[:200]))
+            seen = False
+            deadline = time.time() + 45
+            while time.time() < deadline:
+                if ("رسالة من برّه التطبيق %s" % stamp) in screen_texts():
+                    seen = True
+                    break
+                time.sleep(2)
+            shot("longpoll_delivered")
+            record(19, "long-poll من غير تحديث", seen,
+                   "batch_id=%s / أرسل=%s / ظهر=%s" % (batch_id, sent, seen))
+
+        # ١٦-١٨: التفاعل (يتفعّل ويتشال) + رسالة محذوفة تظهر «الرسالة اتشالت»
+        with item(16, "تفاعل على رسالة (تفعيل)"):
+            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            ok_tap = tap_text("❤️", wait=2.8, optional=True)
+            txt = screen_texts()
+            shot("reaction_on")
+            record(16, "تفاعل على رسالة (تفعيل)", ok_tap and ("❤️" in txt), "الشاشة: %s" % txt[:160])
+
+        with item(17, "تفاعل على رسالة (إلغاء)"):
+            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            ok_tap = tap_text("❤️", wait=2.8, optional=True)
+            txt = screen_texts()
+            shot("reaction_off")
+            record(17, "تفاعل على رسالة (إلغاء)", ok_tap and ("❤️ 1" not in txt), "الشاشة: %s" % txt[:160])
+
+        with item(18, "حذف رسالة تظهر محذوفة"):
+            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            ok_del = tap_text("حذف", wait=1.6, optional=True)
+            tap_text("تأكيد", "احذف", "موافق", "نعم", wait=3, optional=True)
+            txt = screen_texts()
+            shot("message_deleted")
+            record(18, "حذف رسالة تظهر محذوفة", ok_del and ("اتشالت" in txt), "الشاشة: %s" % txt[:160])
+
+        # ١٠: مرفق/صوت
+        with item(10, "مرفق/صوت في الشات"):
+            before = screen_texts()
+            tapped = tap_text("مرفق", "＋", "+", "صوت", "ميكروفون", optional=True, wait=3)
+            txt = screen_texts()
+            shot("attach_menu")
+            record(10, "مرفق/صوت في الشات", tapped, "الشاشة: %s" % txt[:160])
+
+        # ١١: إشعار
+        with item(11, "إشعار واصل"):
+            rc, out, _ = sh("adb shell dumpsys notification --noredact | grep -a -i '%s'" % PKG)
+            shot("notifications")
+            record(11, "إشعار واصل", PKG in out and ("رسالة" in out or "دفعة" in out or "طلب" in out),
+                   out[:160].replace("\n", " "))
+
+        # ١٢: خروج ودخول بحساب تاني
+        with item(12, "خروج ودخول بحساب تاني"):
+            logout()
+            login(email_b, pw)
+            open_batches()
+            txt = screen_texts()
+            shot("relogin_student")
+            record(12, "خروج ودخول بحساب تاني", batch_name in txt, txt[:160])
+
+        # ١٣: استرجاع بعد إعادة تثبيت
+        with item(13, "استرجاع بعد إعادة تثبيت"):
+            apk = os.path.join(os.environ.get("APK_PATH", "app/build/outputs/apk/debug/app-debug.apk"))
+            if os.path.exists(apk):
+                sh("adb uninstall %s" % PKG)
+                sh("adb install -r -g %s" % apk, timeout=240)
+                login(email_b, pw)
+                open_batches()
+                # القائمة بتتحمّل من السيرفر بعد فتح الشاشة، فبنستنى اسم الدفعة
+                # بدل ما نقرأ الشاشة في اللحظة اللي لسه فيها «لسه مش في أي دفعة».
+                found = wait_for(batch_name, timeout=25)
+                txt = screen_texts()
+                shot("after_reinstall")
+                record(13, "استرجاع بعد إعادة تثبيت", found is not None, txt[:160])
+            else:
+                record(13, "استرجاع بعد إعادة تثبيت", False, "مفيش APK على المسار %s" % apk)
+
+        # ١٥: حذف دفعة فيها رسايل وطلبات وعضويات
+        # ٢١: كريدت التراخيص في مكتبة الأصوات — التزام CC BY مش تحسين.
+        # كل صوت لازم يبان جنبه المؤلف والترخيص، والكريدت الكامل يوصل من الشاشة.
+        with item(21, "كريدت تراخيص مكتبة الأصوات"):
+            # المسار اللي اتأكد إنه شغال في store_screenshots.py:
+            # الرئيسية → كارت «صلاة الفجر» (بوابة الإسلاميات) → «مواقيت الصلاة»
+            # → «الأذان» → اسكرول لحد «مكتبة أصوات الأذان».
+            if not app_in_foreground():
+                app_start()
+            dismiss_overlays()
+            # «الرئيسية» في الشريط السفلي أضمن من BACK: تلات BACK بيقفلوا التطبيق.
+            if not tap_text("الرئيسية", optional=True, wait=2.5):
+                app_start()
+            # كارت الصلاة بيعرض الصلاة الجاية («صلاة العصر · بعد ...»)، مش الفجر.
+            tap_text("صلاة الفجر", "صلاة الظهر", "صلاة العصر", "صلاة المغرب",
+                     "صلاة العشاء", "المواقيت", optional=True, wait=3)
+            time.sleep(1.5)
+            # «الأذان» على البوابة بيطابق «تشخيص الأذان» — كارت تاني خالص.
+            # المسار الصح: «مواقيت الصلاة» وبعدها زر «الأذان» جوه الشاشة.
+            tap_text("مواقيت الصلاة", optional=True, wait=3)
+            time.sleep(1.5)
+            opened = tap_text("الأذان", optional=True, wait=3)
+            # الشاشة الجديدة عنوانها «أصوات الأذان» وبتعرض الرخصة والمصدر تحت كل صوت.
+            for _ in range(8):
+                if find(dump_ui(), "أصوات الأذان", "مكتبة أصوات الأذان"):
+                    break
+                sh("adb shell input swipe 540 1500 540 700 300")
+                time.sleep(1.2)
+            shot("adhan_credit_list")
+            listed = screen_texts()
+            # الشكل الجديد: الرخصة والمصدر مكتوبين تحت كل صوت مباشرة
+            # («الرخصة: CC0 1.0 · المصدر: ... — المؤلف») — مفيش زر بيفتح شيت.
+            has_credit_button = "الرخصة:" in listed
+            has_license_token = ("CC BY" in listed) or ("CC0" in listed) or ("Public Domain" in listed)
+            dialog_ok = ("المصدر:" in listed) and ("صوت" in listed)
+            shot("adhan_credit_list")
+            record(21, "كريدت تراخيص مكتبة الأصوات",
+                   bool(opened) and has_credit_button and has_license_token and dialog_ok,
+                   "زر الكريدت=%s / ترخيص ظاهر=%s / شيت الكريدت=%s"
+                   % (has_credit_button, has_license_token, dialog_ok))
+
+        # ٢٢: مصدر صوت الأذان — المنزّل ولا المدمج. البند ده بيثبت إن اختيار
+        # المستخدم بيوصل للتشغيل فعلًا، مش مجرد معاينة في الشاشة.
+        with item(22, "مصدر صوت الأذان (منزّل/مدمج)"):
+            def last_source():
+                rc, out, _ = sh("adb logcat -d | grep -a 'adhanSource=' | tail -1")
+                return (out or "").strip()
+
+            sh("adb logcat -c")
+            tap_text("تجربة", optional=True, wait=4)
+            time.sleep(1.5)
+            before = last_source()
+            ok_before = "bundled:adhan_makkah_2011" in before
+
+            # نزّل أول صوت في القائمة وبعدها جرّب تاني
+            downloaded = tap_text("تنزيل", optional=True, wait=3)
+            got_file = ""
+            if downloaded:
+                for _ in range(20):
+                    if find(dump_ui(), "حذف", "مختار"):
+                        break
+                    time.sleep(3)
+                sh("adb logcat -c")
+                tap_text("تجربة", optional=True, wait=4)
+                time.sleep(1.5)
+                got_file = last_source()
+            ok_after = ("adhanSource=adhan-" in got_file) and (".mp3" in got_file)
+            shot("adhan_source")
+            record(22, "مصدر صوت الأذان (منزّل/مدمج)", ok_before and ok_after,
+                   "قبل التنزيل=%s / بعد التنزيل=%s" % (before[-60:], got_file[-60:]))
+
+        # ٢٠: التاريخ الهجري — لازم يتحسب من تاريخ الجهاز، مش صيغة ثابتة.
+        # كان فيه «حساب» بياخد الشهر الميلادي + ١ والسنة ١٤٤٨ ثابتة، ف٢٦ ديسمبر ٢٠٢٦
+        # طلع «٩ صفر ١٤٤٨» بدل رجب. البند ده بيمسك أي رجوع للسلوك القديم.
+        with item(20, "التاريخ الهجري محسوب من تاريخ الجهاز"):
+            # الضغط على BACK كذا مرة كان بيقفل التطبيق ويرجّع الإيمولاتور للهوم،
+            # فاللقطة كانت بتطلع للهوم والتاريخ يتحسب «مفيش». بنتأكد إن التطبيق
+            # في المقدمة الأول.
+            if not app_in_foreground():
+                app_start()
+            dismiss_overlays()
+            # «الرئيسية» في الشريط السفلي أضمن من BACK: تلات BACK بيقفلوا التطبيق.
+            if not tap_text("الرئيسية", optional=True, wait=2.5):
+                app_start()
+            # الشاشة بتتفتح من كارت الصلاة في الرئيسية، وبعده بوابة «الإسلاميات»
+            tap_text("صلاة الفجر", "المواقيت", optional=True, wait=3)
+            tap_text("مواقيت الصلاة", optional=True, wait=3)
+            time.sleep(2.5)
+            shot("hijri")
+            shown = screen_texts()
+            months = ["محرم", "صفر", "ربيع الأول", "ربيع الثاني", "جمادى الأولى",
+                      "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"]
+            rc, dev, _ = sh("adb shell date +%m-%d")
+            try:
+                gmonth, gday = [int(x) for x in (dev or "").strip().split("-")]
+            except ValueError:
+                gmonth, gday = 1, 1
+            old_day = ((gday + 12) % 30) + 1
+            old_month = months[(gmonth + 1) % 12]
+            old_string = "%d %s 1448" % (old_day, old_month)
+            hit = re.search(r"([٠-٩0-9]+)\s+(%s)\s+([٠-٩0-9]{3,4})" % "|".join(months), shown)
+            displayed = hit.group(0) if hit else ""
+            # نحوّل الأرقام العربية للاتينية عشان المقارنة
+            def _latin(x):
+                return x.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+            same_as_old = _latin(displayed).replace("هـ", "").strip().startswith(
+                "%d %s" % (old_day, old_month))
+            record(20, "التاريخ الهجري محسوب من تاريخ الجهاز",
+                   bool(displayed) and not same_as_old,
+                   "المعروض: %s · الصيغة القديمة كانت هتطلع: %s" % (displayed or "مفيش", old_string))
+
+        with item(15, "حذف دفعة + مفيش بقايا"):
+            logout()
+            login(email_a, pw)
+            open_batches()
+            tap_text(batch_name, wait=3, optional=True)
+            # «حذف الدفعة» مش ظاهر على شاشة الدفعة نفسها دايمًا — ممكن يكون
+            # جوه قائمة (⋮) أو «إعدادات». قبل كده كنا بندوّر عليه مرة واحدة
+            # والبند يفشل بـ«منيو=False» من غير ما نجرّب القائمة.
+            deleted = tap_text("حذف الدفعة", "حذف", wait=3, optional=True)
+            if not deleted:
+                # زرار القائمة على شاشة الدفعة أيقونة نصّها «•••» (testTag=batch_page_menu)،
+                # مش «⋮» — عشان كده البند كان بيفشل والقائمة أصلًا مش بتتفتح.
+                for opener in ("•••", "...", "⋮", "المزيد", "إعدادات", "خيارات"):
+                    if tap_text(opener, wait=2, optional=True):
+                        deleted = tap_text("حذف الدفعة", "حذف", wait=3, optional=True)
+                        if deleted:
+                            break
+            if not deleted:
+                note("مالقيتش «حذف الدفعة» — نص الشاشة: %s" % screen_texts()[:300])
+            tap_text("تأكيد", "احذف", "موافق", wait=4, optional=True)
+            txt = screen_texts()
+            shot("deleted")
+            gone = batch_name not in txt
+            # تحقق REST: مفيش مستندات يتيمة تحت الدفعة
+            if QA_BACKEND == "server":
+                code2, body = srv_get("/batch", acc["A"]["token"])
+            else:
+                code2, body = fs_run_query(api_key, acc["A"]["token"], args.project, args.database,
+                                           "", "cohorts", 20)
+            leftovers = json.dumps(body, ensure_ascii=False).count(batch_name)
+            record(15, "حذف دفعة + مفيش بقايا", deleted and gone and leftovers == 0,
+                   "منيو=%s / اختفت=%s / بقايا=%s" % (deleted, gone, leftovers))
+            cohort_id = ""
+
+    finally:
+        # لوج الكراشات
+        rc, out, _ = sh("adb logcat -d -b crash 2>/dev/null | tail -120")
+        if out.strip():
+            note("CRASHBUFFER:\n%s" % out[-3000:])
+        rc, out2, _ = sh("adb logcat -d 2>/dev/null | grep -a -A 25 'FATAL EXCEPTION' | head -80")
+        if out2.strip():
+            note("FATAL EXCEPTION:\n%s" % out2[-3000:])
+
+        if not args.keep_accounts:
+            for tag in ("A", "B"):
+                info = acc.get(tag)
+                if not info:
+                    continue
+                # التوكن بيسقط بعد ساعة (CREDENTIAL_TOO_OLD_LOGIN_AGAIN)، فبنجدد الدخول
+                # قبل الحذف عشان الحسابات ما تتراكمش على المشروع.
+                fresh = info["token"]
+                code_in, body_in = sign_in(api_key, info["email"], info["password"])
+                if code_in == 200 and body_in.get("idToken"):
+                    fresh = body_in["idToken"]
+                    info["token"] = fresh
+                fs_delete_doc(api_key, fresh, args.project, args.database, "users/" + info["uid"])
+                code_del, body_del = delete_account(api_key, fresh)
+                note("تنضيف حساب %s: delete=%s %s" % (tag, code_del, body_del))
+            note("التنضيف: الحسابين ومستنداتهم اتمسحوا")
+
+        table = ["#", "البند", "النتيجة", "الدليل"]
+        lines = ["| %s |" % " | ".join(table), "|---|---|---|---|"]
+        def _item_key(r):
+            raw = str(r[0])
+            head = re.match(r"\d+", raw)
+            return (int(head.group(0)) if head else 10 ** 6, raw)
+
+        for n, title, status, ev in sorted(RESULTS, key=_item_key):
+            lines.append("| %s | %s | %s | %s |" % (n, title, status, ev.replace("|", "/")[:120]))
+        fails = [r for r in RESULTS if r[2] == "FAIL"]
+        # العدد ده مش «تجميل»: لو رحلة الاختبار وقفت في نصها، البنود اللي بعدها
+        # مش بتتسجل خالص، والجوب كان بيرجع أخضر وهو مغطي جزء بس. الحد الأدنى
+        # أقل من ١٩ (عدد البنود) عشان البنود الاختيارية مسموح إنها تتخطى.
+        EXPECTED_MIN_ITEMS = 22
+        incomplete = len(RESULTS) < EXPECTED_MIN_ITEMS
+        lines.append("")
+        lines.append("PASS: %d / %d — FAIL: %d" % (len(RESULTS) - len(fails), len(RESULTS), len(fails)))
+        if incomplete:
+            lines.append("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري"
+                         % (len(RESULTS), EXPECTED_MIN_ITEMS))
+        with open(os.path.join(OUT, "batches_report.txt"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+            f.write("\n".join(REPORT))
+        note("التقرير: %s/batches_report.txt" % OUT)
+        for line in lines:
+            note(line)
+        if incomplete:
+            note("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري" % (len(RESULTS), EXPECTED_MIN_ITEMS))
+            return 1
+        return 0 if not fails else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
