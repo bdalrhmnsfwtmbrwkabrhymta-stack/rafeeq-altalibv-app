@@ -1,97 +1,138 @@
 #!/usr/bin/env bash
 # setup-edge-tts — يثبّت edge-tts (صوت عربي عصبي مجاني) عشان سيرفر متعلم يولّد الصوت بنفسه.
 #
-# ليه venv؟ عشان ما نلمسش بايثون النظام خالص (Ubuntu 24 بيمنع pip في النظام)،
-# والسيرفر بيلاقي الـvenv لوحده على $BASE/tts/venv/bin/python3.
+# ليه venv؟ عشان ما نلمسش بايثون النظام خالص (Ubuntu 24 بيمنع pip في النظام).
+# آمن يتشغّل أكتر من مرة: لو edge-tts شغال، مش بيعيد أي تنصيب.
+# ولو فيه venv ناقص من محاولة فاشلة (اتعمل من غير pip) بيمسحه ويكمّل بمسار تاني.
 #
-# آمن يتشغّل أكتر من مرة: لو edge-tts متسطّب بالفعل، مش بيعيد أي تنصيب.
 # الاستخدام على اللابتوب:
 #     bash storage/setup-edge-tts.sh
-# أو من مسار الأدمن (بعد ما يتعمل deploy لسيرفر فيه "edge-tts" في SETUP_SCRIPTS):
+# أو من مسار الأدمن (بعد deploy لسيرفر فيه "edge-tts" في SETUP_SCRIPTS):
 #     POST /admin/setup  {"name":"edge-tts","sha":"<commit>","confirm":"run"}
 #
 # مفيش أي مفتاح ولا حساب ولا فلوس — edge-tts بستخدم خدمة القراءة المجانية بتاعة Edge.
 set -u
 BASE="${RAFIQ_HOME:-$HOME/rafiq-server}"
 VENV="$BASE/tts/venv"
+VENV_PY="$VENV/bin/python3"
 CACHE="$BASE/tts/cache"
 TMP="$BASE/tts/tmp"
+LIBS="$BASE/tts/pylibs"       # تنصيب بديل (pip --target) لما الـvenv مش متاح
+PY_FILE="$BASE/tts/python"    # المفسّر اللي السيرفر بيستخدمه — بيتكتب هنا بعد التأكد
 TOKEN_FILE="$BASE/token"
 PORT="${PORT:-8088}"
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 
+# بيعرف يستورد edge_tts؟ (بياخد في الحسبان تنصيب pylibs لو موجود)
+has_tts() {
+  PYTHONPATH="$LIBS${PYTHONPATH:+:$PYTHONPATH}" "$1" -c "import edge_tts" >/dev/null 2>&1
+}
+
 say "== setup-edge-tts start =="
 say "BASE=$BASE"
 say "python3: $(python3 -V 2>&1)"
-
 mkdir -p "$CACHE" "$TMP" || { say "FAIL: مش قادر أعمل مجلدات الكاش في $BASE/tts"; exit 1; }
 say "-- مجلدات الكاش جاهزة"
 
-# ---------- 1) المفسّر اللي فيه edge-tts ----------
+# ---------- ١) المفسّر اللي فيه edge-tts ----------
 PY=""
-if [ -x "$VENV/bin/python3" ] && "$VENV/bin/python3" -c "import edge_tts" >/dev/null 2>&1; then
-  PY="$VENV/bin/python3"
+
+# venv شغال من مرة قبل كده؟
+if [ -x "$VENV_PY" ] && has_tts "$VENV_PY"; then
+  PY="$VENV_PY"
   say "-- edge-tts متسطّب بالفعل في الـvenv — مفيش تنصيب جديد"
-else
-  say "-- إنشاء venv في $VENV"
-  if [ ! -x "$VENV/bin/python3" ]; then
-    python3 -m venv "$VENV" 2>&1 | tail -3
-  fi
-  if [ -x "$VENV/bin/python3" ]; then
-    say "-- تنصيب edge-tts (حزمة صغيرة، مجانية)"
-    "$VENV/bin/python3" -m pip install --quiet --disable-pip-version-check edge-tts 2>&1 | tail -5
-    if "$VENV/bin/python3" -c "import edge_tts" >/dev/null 2>&1; then
-      PY="$VENV/bin/python3"
-    fi
+fi
+
+# venv موجود بس مفيهوش pip (python3-venv مش متسطّب) → بنمسحه عشان ما يخبّيش تنصيب شغال
+if [ -z "$PY" ] && [ -e "$VENV" ]; then
+  if [ -x "$VENV_PY" ] && "$VENV_PY" -m pip --version >/dev/null 2>&1; then
+    say "-- الـvenv موجود وفيه pip — هننصّب جواه"
+  else
+    say "-- الـvenv موجود بس مفيهوش pip (python3-venv ناقص) — بنمسحه: $VENV"
+    rm -rf "$VENV"
   fi
 fi
 
-# ---------- 2) لو الـvenv مش متاح (python3-venv ناقص) → تنصيب للمستخدم ----------
+# إنشاء venv جديد
+if [ -z "$PY" ] && [ ! -e "$VENV" ]; then
+  say "-- إنشاء venv في $VENV"
+  python3 -m venv "$VENV" 2>&1 | tail -3
+  if [ -x "$VENV_PY" ] && ! "$VENV_PY" -m pip --version >/dev/null 2>&1; then
+    say "-- الـvenv الجديد مفيهوش pip — بنمسحه عشان ما يخبّيش أي تنصيب تاني"
+    rm -rf "$VENV"
+  fi
+fi
+
+# تنصيب في الـvenv
+if [ -z "$PY" ] && [ -x "$VENV_PY" ]; then
+  say "-- تنصيب edge-tts في الـvenv (حزمة صغيرة، مجانية)"
+  "$VENV_PY" -m pip install --quiet --disable-pip-version-check edge-tts 2>&1 | tail -5
+  if has_tts "$VENV_PY"; then
+    PY="$VENV_PY"
+  else
+    say "-- التنصيب في الـvenv ما نجحش — بنمسحه وبنكمّل بمسار تاني"
+    rm -rf "$VENV"
+  fi
+fi
+
+# مسار تاني: تنصيب للمستخدم (ده اللي اشتغل على اللابتوب)
 if [ -z "$PY" ]; then
-  say "-- الـvenv مش متاح — بنجرّب تنصيب للمستخدم (--user)"
+  say "-- بننصّب للمستخدم (pip --user)"
   python3 -m pip install --user --quiet --disable-pip-version-check --break-system-packages edge-tts 2>&1 | tail -5
-  if ! python3 -c "import edge_tts" >/dev/null 2>&1; then
+  if ! has_tts "$(command -v python3)"; then
     python3 -m pip install --user --quiet --disable-pip-version-check edge-tts 2>&1 | tail -5
   fi
-  if python3 -c "import edge_tts" >/dev/null 2>&1; then
+  if has_tts "$(command -v python3)"; then
     PY="$(command -v python3)"
   fi
 fi
 
+# مسار أخير: تنصيب جوّه مجلد السيرفر (pip --target) — مستقل عن HOME وعن بايثون النظام
 if [ -z "$PY" ]; then
+  say "-- بننصّب في مجلد جوّه السيرفر (pip --target $LIBS)"
+  mkdir -p "$LIBS"
+  python3 -m pip install --target "$LIBS" --quiet --disable-pip-version-check --break-system-packages edge-tts 2>&1 | tail -5
+  if has_tts "$(command -v python3)"; then
+    PY="$(command -v python3)"
+  fi
+fi
+
+# ---------- ٢) تأكيد نهائي وتسجيل المفسّر ----------
+if [ -z "$PY" ] || ! has_tts "$PY"; then
   say "FAIL: edge-tts مش متسطّب"
-  say "     لو الرسالة بتقول python3-venv ناقص:  sudo apt install -y python3-venv"
-  say "     وبعدين شغّل السكربت تاني."
+  say "     لو الرسالة بتقول python3-venv ناقص:  sudo apt install -y python3-venv  وبعدين شغّل السكربت تاني."
   exit 1
 fi
-say "-- المفسّر: $PY"
-"$PY" -c "import edge_tts, sys; print('    edge-tts', getattr(edge_tts, '__version__', '?'), '| python', sys.version.split()[0])" 2>&1 | tail -2
+printf '%s\n' "$PY" > "$PY_FILE"
+say "-- المفسّر المسجّل في $PY_FILE: $PY"
+PYTHONPATH="$LIBS${PYTHONPATH:+:$PYTHONPATH}" "$PY" -c \
+  "import edge_tts, sys; print('    edge-tts', getattr(edge_tts, '__version__', '?'), '| python', sys.version.split()[0])" 2>&1 | tail -2
 
-# ---------- 3) توليد تجريبي حقيقي ----------
+# ---------- ٣) توليد تجريبي حقيقي ----------
 say "-- توليد تجريبي (جملة مصرية)"
 OUT="$TMP/setup-check.mp3"
 rm -f "$OUT"
-"$PY" -m edge_tts --voice ar-EG-SalmaNeural --rate=+0% \
+PYTHONPATH="$LIBS${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m edge_tts --voice ar-EG-SalmaNeural --rate=+0% \
   --text "أهلاً بيك يا عبد الرحمن، الصوت العربي شغال من السيرفر." \
   --write-media "$OUT" --no-progress 2>&1 | tail -3
 SIZE=$(stat -c%s "$OUT" 2>/dev/null || echo 0)
 say "    حجم الملف: $SIZE بايت"
 if [ "$SIZE" -lt 1024 ]; then
   say "FAIL: edge-tts رجع ملف فاضي — غالبًا النت على اللابتوب مقطوع أو مايكروسوفت بترفض مؤقتًا"
-  say "     جرّب: $PY -m edge_tts --voice ar-EG-SalmaNeural --text \"تجربة\" --write-media /tmp/t.mp3"
+  say "     جرّب: \"$PY\" -m edge_tts --voice ar-EG-SalmaNeural --text \"تجربة\" --write-media /tmp/t.mp3"
   rm -f "$OUT"
   exit 1
 fi
 rm -f "$OUT"
 
-# ---------- 4) اختبار الـendpoint نفسه (لو السيرفر شغال) ----------
+# ---------- ٤) اختبار الـendpoint نفسه (لو السيرفر شغال) ----------
 say "-- اختبار /tts من السيرفر (بورت $PORT)"
 if [ ! -f "$TOKEN_FILE" ]; then
   say "    تخطي: ملف التوكن $TOKEN_FILE مش موجود (السيرفر لسه ما اشتغلش)"
 else
   TK=$(cat "$TOKEN_FILE")
   URL="http://127.0.0.1:$PORT/tts"
-  # /tts/voices بيجبر السيرفر يفحص edge-tts من جديد (عشان التنصيب يبان فورًا)
+  # /tts/voices بيجبر السيرفر يفحص المفسّر وedge-tts من جديد (عشان التنصيب يبان من غير restart)
   curl -s -m 30 -o /dev/null -H "X-Token: $TK" "http://127.0.0.1:$PORT/tts/voices"
   TEXT=$(python3 -c "import urllib.parse; print(urllib.parse.quote('اختبار الصوت من السيرفر بعد التنصيب'))")
   RESULT=""
@@ -129,7 +170,7 @@ else
   fi
 fi
 
-# ---------- 5) ملخص ----------
+# ---------- ٥) ملخص ----------
 say "-- الكاش: $(find "$CACHE" -type f 2>/dev/null | wc -l) ملف، $(du -sh "$CACHE" 2>/dev/null | cut -f1)"
 say "-- الأصوات المتاحة: ar-EG-SalmaNeural (بنت) و ar-EG-ShakirNeural (ولد)"
 say "SETUP_EDGE_TTS_DONE"
