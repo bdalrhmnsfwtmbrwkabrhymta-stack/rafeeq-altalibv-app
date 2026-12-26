@@ -1267,6 +1267,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun joinCloudBatch(batch: CloudBatch, note: String): JoinByCodeResult {
         val studentName = _currentUserName.value.trim().ifBlank { "طالب" }
         val alreadyMember = runCatching { cloud.isMemberOnce(batch.batchId) }.getOrDefault(false)
+        // سبب القرار بيتكتب هنا عشان الاختبار يعرف ليه الطالب دخل على طول
+        // بدل ما يتبعت طلب موافقة، بدل التخمين من الشاشة.
+        android.util.Log.i("DofaatiCloud",
+            "joinDecision batch=${batch.batchId} approvalRequired=${batch.approvalRequired} already=$alreadyMember")
         if (alreadyMember) {
             mirrorCloudBatch(batch)
             withContext(Dispatchers.Main) {
