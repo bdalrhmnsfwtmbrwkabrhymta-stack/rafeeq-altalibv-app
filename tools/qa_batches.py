@@ -678,7 +678,14 @@ def main():
             code, txt = create_batch(batch_name)
             shot("batch_created")
             record(1, "إنشاء دفعة (المشرف)", "تم إنشاء" in txt or code != "", "code=%s" % code)
-            record(2, "كود الدفعة ظاهر", bool(code), "code=%s" % code)
+            # هل الفهرس اتكتب؟ لو لأ، الدفعة موجودة في cohorts ومختفية من «دفعاتي»
+            # وكل البنود اللي بعدها هتفشل من غير ما نعرف السبب.
+            idx_code, idx_body = fs_run_query(api_key, acc["A"]["token"], args.project,
+                                              args.database, "", "batch_index", 50)
+            idx_hits = json.dumps(idx_body, ensure_ascii=False).count(batch_name)
+            note("فهرس الدفعات: كود=%s · تطابقات=%s" % (idx_code, idx_hits))
+            record(2, "كود الدفعة ظاهر", bool(code) and idx_hits > 0,
+                   "code=%s / batch_index=%s" % (code, idx_hits))
 
         # ١ب: إنشاء دفعة بصورة (القاعدة بترفض imageBase64 أكبر من ٧٠٠,٠٠٠ حرف)
         with item("1b", "إنشاء دفعة بصورة"):
