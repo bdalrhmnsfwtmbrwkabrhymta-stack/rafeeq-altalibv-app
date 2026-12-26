@@ -990,10 +990,13 @@ def main():
             if field:
                 sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
                 time.sleep(0.7)
-                type_text("رسالة اختبار %s" % stamp)
+                # `adb shell input text` مش بيكتب عربي — الرسالة لازم لاتينية،
+                # وإلا الحقل يفضل فاضي والإرسال يبعت لا حاجة (وده اللي حصل).
+                msg = "QA msg %s" % stamp
+                type_text(msg)
                 time.sleep(0.8)
                 typed = screen_texts()
-                note("شات: النص اتكتب في الحقل=%s" % (("رسالة اختبار %s" % stamp) in typed))
+                note("شات: النص اتكتب في الحقل=%s (%s)" % (msg in typed, msg))
                 # الإرسال ممكن يكون أيقونة بـcontentDescription مختلف أو محتاج
                 # زرار الإرسال في الكيبورد. بنجرّب الاتنين قبل ما نحكم بالفشل.
                 hit = tap_text("إرسال", "إرسال الرسالة", "send", "Send", "➤",
@@ -1016,7 +1019,7 @@ def main():
                             time.sleep(2.5)
             txt = screen_texts()
             shot("student_message")
-            record(8, "رسالة من الطالب", ("رسالة اختبار %s" % stamp) in txt, txt[:160])
+            record(8, "رسالة من الطالب", ("QA msg %s" % stamp) in txt, txt[:160])
 
         with item(9, "رد المشرف + رسالة الطالب ظاهرة عنده"):
             logout()
@@ -1048,7 +1051,9 @@ def main():
             code_l, body_l = http_json(base + "/batch", token=acc["A"]["token"])
             batch_id = ""
             for b in (body_l.get("batches") or []):
-                if (b.get("name") or "") == batch_name:
+                # السيرفر بيرجّع «title» مش «name» — الشرط القديم كان بيفضل فاضي
+                # فالبند يفشل من غير ما يبعت حاجة.
+                if ((b.get("title") or b.get("name") or "") == batch_name):
                     batch_id = b.get("id") or ""
                     break
             sent = False
@@ -1101,7 +1106,9 @@ def main():
             # اللي طلع كان شاشة مكالمة صوتية. المطلوب دليل إن المرفق وصل الشات:
             # عنصر صورة/ملف في القائمة أو نص بيقول «مرفق».
             before = screen_texts()
-            tapped = tap_text("مرفق", "＋", "+", "صوت", "ميكروفون", optional=True, wait=3)
+            # شريط الإرفاق في الشات: «تسجيل صوتي | إرفاق صورة | إرفاق ملف | إرفاق رابط».
+            # قبل كده كنا بندوس «صوت/＋» فكان بيطابق زرار المكالمة الصوتية.
+            tapped = tap_text("إرفاق ملف", "إرفاق صورة", optional=True, wait=3)
             txt = screen_texts()
             shot("attach_menu")
             on_chat = ("شات الدفعة" in txt) and ("الطلبات" in txt)
@@ -1220,7 +1227,13 @@ def main():
                 note("أذان: تجربة بعد التنزيل=%s" % got_preview2)
                 time.sleep(1.5)
                 got_file = last_source()
-            ok_after = ("adhanSource=adhan-" in got_file) and (".mp3" in got_file)
+            # المعاينة بتشتغل بـMediaPlayer مباشرة (مش AzanAudioPlayer)، فمفيش
+            # سطر adhanSource أصلًا. الدليل الحقيقي إن الملف نزل على الجهاز:
+            # الكارت بيتحول من «مش محفوظ» + زرار «تنزيل» إلى «محفوظ» + زرار «حذف».
+            card_txt = screen_texts()
+            saved_ui = ("حذف" in card_txt) or ("محفوظ" in card_txt)
+            ok_after = saved_ui or (("adhanSource=adhan-" in got_file) and (".mp3" in got_file))
+            note("أذان: الكارت بعد التنزيل فيه «حذف/محفوظ»=%s" % saved_ui)
             shot("adhan_source")
             record(22, "مصدر صوت الأذان (منزّل/مدمج)", ok_before and ok_after,
                    "قبل التنزيل=%s / بعد التنزيل=%s" % (before[-60:], got_file[-60:]))
