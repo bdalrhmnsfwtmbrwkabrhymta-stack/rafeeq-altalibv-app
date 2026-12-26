@@ -152,12 +152,13 @@ fun UniversalNotificationPermissionDialog(
         }
     }
 
+    // في نسخة المتجر إذن الظهور فوق التطبيقات وتحسين البطارية مش موجودين في
+    // المانيفست أصلًا، فمينفعش نحسبهم شرط — وإلا الشيت يفضل يرجع للأبد.
     val isAllFullyConfigured = isExactAlarmsGranted &&
             isFullScreenIntentGranted &&
-            isOverlayGranted &&
             isPostNotificationsGranted &&
-            isBatteryIgnored &&
-            isDndGranted
+            isDndGranted &&
+            (com.example.BuildConfig.STORE_BUILD || (isOverlayGranted && isBatteryIgnored))
 
     fun grantNextMissingPermission() {
         when {
@@ -167,7 +168,7 @@ fun UniversalNotificationPermissionDialog(
             !isFullScreenIntentGranted -> {
                 NotificationReliabilityManager.openFullScreenIntentSettings(context)
             }
-            !isOverlayGranted -> {
+            !isOverlayGranted && !com.example.BuildConfig.STORE_BUILD -> {
                 NotificationReliabilityManager.openOverlaySettings(context)
             }
             !isPostNotificationsGranted -> {
@@ -177,7 +178,7 @@ fun UniversalNotificationPermissionDialog(
                     NotificationReliabilityManager.openNotificationSettings(context)
                 }
             }
-            !isBatteryIgnored -> {
+            !isBatteryIgnored && !com.example.BuildConfig.STORE_BUILD -> {
                 NotificationReliabilityManager.openBatteryOptimizationSettings(context)
             }
             !isDndGranted -> {
@@ -289,7 +290,10 @@ fun UniversalNotificationPermissionDialog(
                     }
 
                     // Item 3: Display over other apps (focus-lock shield)
-                    item {
+                    // نسخة المتجر: SYSTEM_ALERT_WINDOW متشال من المانيفست، فمفيش
+                    // فايدة إننا نعرض صف بيطلب إذن مش موجود — المستخدم كان بيضغط
+                    // «منح» والشيت يرجعله تاني للأبد.
+                    if (!com.example.BuildConfig.STORE_BUILD) item {
                         PermissionItemCard(
                             title = "درع قفل التركيز والشاشة الكاملة الفوري",
                             subtitle = "يفتح شاشة قفل التركيز فورًا وقت الأذان — اضغط لمنح «الظهور فوق التطبيقات»",
@@ -319,7 +323,9 @@ fun UniversalNotificationPermissionDialog(
                     }
 
                     // Item 4: Ignore Battery Optimization
-                    item {
+                    // نسخة المتجر: REQUEST_IGNORE_BATTERY_OPTIMIZATIONS متشال من
+                    // المانيفست، والصفحة بتتفتح من إعدادات النظام يدويًا.
+                    if (!com.example.BuildConfig.STORE_BUILD) item {
                         PermissionItemCard(
                             title = "تجاهل تحسين البطارية حتى يتمكن المنبه من العمل في الخلفية عند إيقاف تشغيل الشاشة",
                             subtitle = "حماية التطبيق من الإغلاق التلقائي لتوفير الطاقة (شاومي / سامسونج)",
