@@ -139,8 +139,9 @@ fun AdhanCatalogSelectorScreen(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
+                // جوه شاشة بتتمرر رأسيًا (embedded) الارتفاع بيبقى لانهائي،
+                // فـfillMaxSize هنا معناه «خد الطول كله» — بنستخدم عرض بس.
+                .then(if (embedded) Modifier.fillMaxWidth() else Modifier.fillMaxSize().safeDrawingPadding())
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,12 +179,15 @@ fun AdhanCatalogSelectorScreen(
 
             when {
                 // اللودر الكامل بس لما مفيش أي حاجة نعرضها (أول تشغيل بلا كاش ولا asset).
-                loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                loading && items.isEmpty() -> Box(
+                    if (embedded) Modifier.fillMaxWidth().height(160.dp) else Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator()
                 }
 
                 failed -> Column(
-                    Modifier.fillMaxSize(),
+                    if (embedded) Modifier.fillMaxWidth().height(200.dp) else Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -204,8 +208,8 @@ fun AdhanCatalogSelectorScreen(
                     }
                 }
 
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(items, key = { it.id }) { item ->
+                else -> {
+                    val voiceRow: @Composable (AdhanCatalogItem) -> Unit = { item ->
                         val downloaded = downloadManager.isDownloaded(item.id)
                         val pct = progress[item.id]
                         val selected = item.id == selectedVoiceId
@@ -336,7 +340,7 @@ fun AdhanCatalogSelectorScreen(
                         }
                     }
 
-                    item {
+                    val footer: @Composable () -> Unit = {
                         Text(
                             "كل التسجيلات مرخّصة (CC0 / CC BY / CC BY-SA / Public Domain). " +
                                 "الأسماء والروابط الكاملة في كتالوج المكتبة، وممكن تفتح الرخصة من مصدرها.",
@@ -344,6 +348,24 @@ fun AdhanCatalogSelectorScreen(
                             color = Color(0xFF94A3B8),
                             modifier = Modifier.padding(vertical = 14.dp)
                         )
+                    }
+                    if (embedded) {
+                        // LazyColumn جوه Column(Modifier.verticalScroll) بيتقاس بارتفاع
+                        // لانهائي ويرمي IllegalStateException — ده كان كراش فتح شاشة
+                        // الأذان في نسخة 960. جوه الشاشة الأم بنعرض عمود عادي
+                        // (١٨ صوت، مفيش داعي لقائمة lazy).
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items.forEach { voiceRow(it) }
+                            footer()
+                        }
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(items, key = { it.id }) { voiceRow(it) }
+                            item { footer() }
+                        }
                     }
                 }
             }
