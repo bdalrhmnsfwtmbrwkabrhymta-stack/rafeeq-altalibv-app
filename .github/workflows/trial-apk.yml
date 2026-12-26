@@ -32,8 +32,8 @@ jobs:
       # كانت build 338 → versionCode 548) وإلا أندرويد يرفض التثبيت فوقها
       # بـINSTALL_FAILED_VERSION_DOWNGRADE. أول run طلع 211 لأن رقم الـrun
       # بيبدأ من 1 لكل workflow جديد.
-      MUTAALIM_VERSION_CODE: "980"
-      MUTAALIM_VERSION_NAME: "3.9.2"
+      MUTAALIM_VERSION_CODE: "990"
+      MUTAALIM_VERSION_NAME: "3.9.3"
 
     steps:
       - uses: actions/checkout@v4
