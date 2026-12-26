@@ -140,6 +140,37 @@ def main():
             info(6.1, "إضافة ودجت على الهوم بالضغط المطوّل",
                  "مش آلي: محتاج تفاعل مع اللانشر (سحب وإفلات). اللي اتأكد: المزوّدين مسجلين في النظام.")
 
+        with Q.item(8, "فتح شاشة الأذان (مفيش كراش)"):
+            # الكراش اللي المستخدم بعته في 960: LazyColumn جوه Column(verticalScroll)
+            # بيرمي IllegalStateException لحظة الفتح. البند ده بيفتح الشاشة
+            # ويتأكد إن التطبيق لسه في المقدمة وإن مفيش FATAL، وبيقيس زمن الفتح
+            # من اللوج اللي الشاشة بتكتبه بنفسها.
+            Q.sh("adb logcat -c")
+            Q.tap_text("الرئيسية", optional=True, wait=2.5)
+            Q.tap_text("صلاة الفجر", "صلاة الظهر", "صلاة العصر", "صلاة المغرب",
+                       "صلاة العشاء", "المواقيت", optional=True, wait=3)
+            Q.tap_text("مواقيت الصلاة", optional=True, wait=3)
+            time.sleep(2)
+            found = False
+            for _ in range(10):
+                if Q.find(Q.dump_ui(), "أصوات الأذان", "صوت ·", "اختيار"):
+                    found = True
+                    break
+                Q.sh("adb shell input swipe 540 1500 540 700 300")
+                time.sleep(1.2)
+            Q.shot("paths_adhan")
+            alive = Q.app_in_foreground()
+            rc, crash, _ = Q.sh("adb logcat -d | grep -a 'FATAL EXCEPTION' -A6 | head -20")
+            rc, tlog, _ = Q.sh("adb logcat -d -s AdhanCatalog:* | tail -5")
+            import re as _re
+            m = _re.search(r"screen open: (\d+) voices in (\d+)ms", tlog or "")
+            voices = int(m.group(1)) if m else -1
+            ms = int(m.group(2)) if m else -1
+            Q.record(8, "فتح شاشة الأذان (مفيش كراش)",
+                     alive and found and not (crash or "").strip() and voices > 0,
+                     "شغال=%s · لقيت القائمة=%s · كراش=%s · أصوات=%s · فتح في=%sms"
+                     % (alive, found, bool((crash or "").strip()), voices, ms))
+
         with Q.item(7, "الشات: أدوات الرفع والتسجيل"):
             Q.shot("paths_chat_tools")
             txt = Q.screen_texts()
