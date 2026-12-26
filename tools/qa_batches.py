@@ -517,49 +517,49 @@ def open_batches():
 def create_batch(name):
     """ينشئ دفعة ويرجّع (الكود، نص الشاشة).
 
-    كان بيضغط «اعمل دفعة» وبعدين يدوّر على خانة؛ لو الشيت مفتحش كان بيرجع نص
-    الصفحة اللي ورا الشيت ويقول «فشل» من غير أي دليل. دلوقتي بنصوّر الشاشة
-    ونطبع تشخيص لما الشيت ميفتحش، وبنستبعد «اعمل» من أزرار التأكيد لأنها
-    بتطابق كارت «اعمل دفعة» اللي ورا الشيت فتقفله بدل ما تأكّد.
+    «اعمل دفعة» بيفتح **شاشة كاملة** اسمها «دفعة جديدة» فيها خانة «اسم الدفعة»
+    وزرار «اعمل الدفعة» — مش شيت. كل إخفاء للكيبورد بـESC أو BACK كان بيقفل
+    الشاشة نفسها (رجوع)، فالزرار مكنش بيتداس والدفعة مكنتش بتتعمل.
+    دلوقتي مفيش إخفاء للكيبورد خالص: بندوّر على الزرار ونسكرول لو مش ظاهر.
     """
     opened = tap_when("اعمل دفعة", timeout=30)
     if not opened:
         note("كارت «اعمل دفعة» مش ظاهر — نص الشاشة: %s" % screen_texts()[:200])
+    if not wait_for("دفعة جديدة", "اسم الدفعة", "اعمل الدفعة", timeout=20):
+        shot("create_sheet_missing")
+        note("شاشة «دفعة جديدة» مفتحتش — نص الشاشة: %s" % screen_texts()[:240])
     nodes = dump_ui()
     field = None
     for n in nodes:
-        if n["cls"].endswith("EditText") or "اسم" in n["text"]:
+        if n["cls"].endswith("EditText"):
             field = n
             break
     if field is None:
-        shot("create_sheet_missing")
-        note("شيت إنشاء الدفعة مش مفتوح — عدد الخانات 0 · نص الشاشة: %s"
-             % screen_texts()[:240])
+        shot("create_field_missing")
+        note("خانة «اسم الدفعة» مش موجودة — نص الشاشة: %s" % screen_texts()[:240])
     else:
         sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-        time.sleep(0.8)
-        type_text(name)
-        # ESC (111) على كومبوز بيقفل الديالوج نفسه مش الكيبورد، فالشيت كان بيتقفل
-        # والضغطات اللي بعده تقع على الكارت اللي وراه. BACK بيقفل الكيبورد بس.
-        sh("adb shell input keyevent 4")
         time.sleep(0.9)
-        if not any(n["cls"].endswith("EditText") for n in dump_ui()):
-            note("شيت الإنشاء اتقفل بعد الكتابة — بنعيد فتحه")
-            shot("create_sheet_closed")
-            tap_when("اعمل دفعة", timeout=10, optional=True)
-            nodes = dump_ui()
-            f2 = next((n for n in nodes if n["cls"].endswith("EditText")), None)
-            if f2:
-                sh("adb shell input tap %d %d" % (f2["cx"], f2["cy"]))
-                time.sleep(0.7)
-                type_text(name)
-                sh("adb shell input keyevent 4")
-                time.sleep(0.7)
-    # مش بنستخدم «اعمل» لوحدها: بتطابق كارت «اعمل دفعة» اللي ورا الشيت.
-    tap_when("إنشاء الدفعة", "إنشاء دفعة", "إنشاء", "تأكيد", "حفظ",
-             timeout=15, wait=3, optional=True)
+        type_text(name)
+        time.sleep(0.6)
+    # الزرار ممكن يكون تحت الكيبورد: بندوّر عليه، ولو مش موجود بنسكرول.
+    btn = None
+    for _ in range(3):
+        btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة", exact=False)
+        if btn:
+            break
+        sh("adb shell input swipe 540 1300 540 800 300")
+        time.sleep(1.0)
+    if btn:
+        sh("adb shell input tap %d %d" % (btn["cx"], btn["cy"]))
+        time.sleep(3.0)
+    else:
+        shot("create_submit_missing")
+        note("زرار «اعمل الدفعة» مش موجود — نص الشاشة: %s" % screen_texts()[:240])
     wait_for("تم", "كود", "دفعة", timeout=25)
     txt = screen_texts()
+    if "اكتب اسم الدفعة" in txt:
+        note("التطبيق قال «اكتب اسم الدفعة أولًا» — الكتابة العربية مش وصلت للخانة")
     m = re.search(r"\b(\d{6,8})\b", txt)
     return (m.group(1) if m else ""), txt
 
