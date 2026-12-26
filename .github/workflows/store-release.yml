@@ -79,6 +79,14 @@ jobs:
           set -o pipefail
           gradle :app:bundleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
 
+      - name: Unit tests for the store build
+        # اختبارات JVM بس للكلاس اللي بنثق فيه (التاريخ الهجري). باقي ملفات الاختبار
+        # في المشروع قديمة/محتاجة روبوlectric ومش جزء من ده.
+        run: |
+          set -o pipefail
+          gradle :app:testStoreUnitTest --tests "com.example.domain.prayer.HijriDateFormatterTest" \
+            --no-daemon --no-configuration-cache 2>&1 | tee /tmp/hijri-test.log
+
       - name: Report Kotlin errors to the summary
         if: failure()
         run: |
