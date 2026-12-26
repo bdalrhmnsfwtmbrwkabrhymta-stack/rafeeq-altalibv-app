@@ -133,7 +133,7 @@ jobs:
             adb wait-for-device
             adb shell settings put global window_animation_scale 0 || true
             adb install -r app/build/outputs/apk/store/app-store.apk || true
-            timeout 1500 python3 tools/features_shots.py --out features-shots > features-shots.log 2>&1; RC=$?; tail -60 features-shots.log | sed "s/^/::notice::SHOT /"; ls -la features-shots || true; [ "$RC" -eq 0 ] || echo "::error::FEATURE_SHOTS_INCOMPLETE rc=$RC"; exit "$RC"
+            timeout 1500 python3 tools/features_shots.py --out features-shots > features-shots.log 2>&1; RC=$?; tail -60 features-shots.log | sed "s/^/::notice::SHOT /"; ls -la features-shots || true; timeout 600 python3 tools/tts_check.py --out features-shots >> features-shots.log 2>&1; [ "$RC" -eq 0 ] || echo "::error::FEATURE_SHOTS_INCOMPLETE rc=$RC"; exit "$RC"
       - name: TTS counter after the walk
         run: |
           set +e
@@ -179,6 +179,7 @@ jobs:
           rm -rf /tmp/pub && mkdir -p /tmp/pub/shots
           cp features-shots/*.png /tmp/pub/shots/ 2>/dev/null
           cp features-shots/features_report.txt /tmp/pub/shots/ 2>/dev/null
+          cp features-shots/tts_check.txt /tmp/pub/shots/ 2>/dev/null
           cp features-shots.log /tmp/pub/shots/ 2>/dev/null
           cd /tmp/pub
           git init -q

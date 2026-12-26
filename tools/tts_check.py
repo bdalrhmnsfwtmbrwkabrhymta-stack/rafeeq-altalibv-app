@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+tts_check.py — فحص صوت السيرفر من داخل جلسة مسجّلة على المحاكي.
+
+بيعمل حساب تجريبي، بيسجّل دخول بيه في التطبيق، بيفتح شاشة «الصوت»، بيختار
+«صوت السيرفر»، بيدوس «جرّب»، وبعدها بيسحب لوج ServerSpeech + لقطة شاشة.
+الهدف: نعرف بالدليل إن التطبيق طلب `/tts` فعلًا (tts ok) ولا رجع لصوت الجهاز
+(tts http=… أو no session token).
+
+الاستخدام:
+    python3 tools/tts_check.py --out features-shots
+"""
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qa_batches as qb  # noqa: E402
+
+ACTIVITY = "com.example.MainActivity"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default="features-shots")
+    args = parser.parse_args()
+    os.makedirs(args.out, exist_ok=True)
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    api_key = qb.load_api_key(root)
+    stamp = time.strftime("%H%M%S")
+    email = "qa.sup.%s@example.com" % stamp
+    password = "Qa!%s" % stamp
+
+    signup_ok = False
+    try:
+        qb.sign_up(api_key, email, password)
+        signup_ok = True
+    except Exception as exc:  # noqa: BLE001
+        print("sign_up failed: %s" % exc)
+
+    logged_in = False
+    try:
+        logged_in = qb.login(email, password)
+    except Exception as exc:  # noqa: BLE001
+        print("login failed: %s" % exc)
+    print("SIGNUP=%s LOGIN=%s email=%s" % (signup_ok, logged_in, email))
+
+    # نفتح شاشة الصوت ونشغّل صوت السيرفر
+    qb.sh("adb shell am start -n %s/%s -e NAVIGATE_TO app_sound" % (qb.PKG, ACTIVITY))
+    time.sleep(3.0)
+    qb.tap_text("صوت السيرفر", wait=1.5, optional=True)
+    qb.tap_text("جرّب", wait=2.0, optional=True)
+    time.sleep(9.0)
+
+    qb.sh("timeout 25 adb logcat -d -s ServerSpeech:I > %s/tts_signed_log.txt 2>&1" % args.out)
+    qb.sh(
+        "adb shell screencap -p /sdcard/tts_signed.png && "
+        "adb pull /sdcard/tts_signed.png %s/14_tts_signed.png" % args.out
+    )
+
+    lines = []
+    log_path = os.path.join(args.out, "tts_signed_log.txt")
+    if os.path.exists(log_path):
+        with open(log_path, encoding="utf-8", errors="replace") as fh:
+            lines = [l.strip() for l in fh if "ServerSpeech" in l][-8:]
+
+    with open(os.path.join(args.out, "tts_check.txt"), "w", encoding="utf-8") as fh:
+        fh.write("SIGNUP=%s LOGIN=%s email=%s\n" % (signup_ok, logged_in, email))
+        fh.write("\n".join(lines) + "\n")
+
+    print("\n".join(lines))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
