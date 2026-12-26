@@ -547,52 +547,75 @@ def open_batches():
 def create_batch(name):
     """ينشئ دفعة ويرجّع (الكود، نص الشاشة).
 
-    «اعمل دفعة» بيفتح **شاشة كاملة** اسمها «دفعة جديدة» فيها خانة «اسم الدفعة»
-    وزرار «اعمل الدفعة» — مش شيت. كل إخفاء للكيبورد بـESC أو BACK كان بيقفل
-    الشاشة نفسها (رجوع)، فالزرار مكنش بيتداس والدفعة مكنتش بتتعمل.
-    دلوقتي مفيش إخفاء للكيبورد خالص: بندوّر على الزرار ونسكرول لو مش ظاهر.
+    الدرس اللي اتعلمناه بالدليل: الشاشة «دفعة جديدة» صفحة كاملة، والزرار
+    «اعمل الدفعة» بيكون **تحت الكيبورد**. `input tap` على إحداثياته وهو مغطى
+    بيدوس على الكيبورد نفسه، فالصفحة تفضل مفتوحة والدفعة ماتتعملش — والأسوأ إن
+    البند كان بيعدّي غلط لأن كود الدفعة كان بيتقرا من **اسم الدفعة** (اللي فيه
+    أرقام الوقت). دلوقتي: بنقفل الكيبورد الأول، وبنطلب نص النجاح صريح، والاسم
+    بقى من غير أرقام عشان مفيش تطابق كاذب.
     """
-    # exact: النص «اعمل دفعة لسكشنك وابعت الكود لزمايلك...» بيطابق «اعمل دفعة»
-    # بالبحث الجزئي، ومركزه في باراجراف مش زرار — فالضغطة كانت بتضيع.
     opened = tap_when("اعمل دفعة", timeout=30, exact=True)
     if not opened:
         note("كارت «اعمل دفعة» مش ظاهر — نص الشاشة: %s" % screen_texts()[:200])
-    if not wait_for("دفعة جديدة", "اسم الدفعة", "اعمل الدفعة", timeout=20):
+    if not wait_for("دفعة جديدة", "اسم الدفعة", timeout=20):
         shot("create_sheet_missing")
         note("شاشة «دفعة جديدة» مفتحتش — نص الشاشة: %s" % screen_texts()[:240])
-    nodes = dump_ui()
-    field = None
-    for n in nodes:
-        if n["cls"].endswith("EditText"):
-            field = n
-            break
-    if field is None:
-        shot("create_field_missing")
-        note("خانة «اسم الدفعة» مش موجودة — نص الشاشة: %s" % screen_texts()[:240])
-    else:
-        sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+
+    def type_name():
+        nodes = dump_ui()
+        f = next((n for n in nodes if n["cls"].endswith("EditText")), None)
+        if f is None:
+            return False
+        sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
         time.sleep(0.9)
         type_text(name)
         time.sleep(0.6)
-    # الزرار ممكن يكون تحت الكيبورد: بندوّر عليه، ولو مش موجود بنسكرول.
+        return True
+
+    if not type_name():
+        shot("create_field_missing")
+        note("خانة «اسم الدفعة» مش موجودة — نص الشاشة: %s" % screen_texts()[:240])
+
+    # ١) نقفل الكيبورد. BACK وهو مفتوح بيقفل الكيبورد بس؛ لو الشاشة اتقفلت
+    #    (مفيش خانة تانية) بنرجع نفتحها ونكتب تاني.
+    sh("adb shell input keyevent 4")
+    time.sleep(1.0)
+    if not any(n["cls"].endswith("EditText") for n in dump_ui()):
+        note("الشاشة اتقفلت مع قفل الكيبورد — بنفتحها تاني")
+        tap_when("اعمل دفعة", timeout=15, optional=True, exact=True)
+        wait_for("دفعة جديدة", "اسم الدفعة", timeout=15)
+        if not type_name():
+            note("تعذّرت إعادة الكتابة في خانة الاسم")
+        sh("adb shell input keyevent 4")
+        time.sleep(1.0)
+
+    # ٢) الزرار: بندوّر عليه في الشاشة الظاهرة، ونسكرول لو تحت.
     btn = None
-    for _ in range(3):
-        btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة", exact=False)
+    for _ in range(4):
+        btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة", "إنشاء")
         if btn:
             break
-        sh("adb shell input swipe 540 1300 540 800 300")
+        sh("adb shell input swipe 540 1400 540 900 300")
         time.sleep(1.0)
-    if btn:
-        sh("adb shell input tap %d %d" % (btn["cx"], btn["cy"]))
-        time.sleep(3.0)
-    else:
+    if btn is None:
         shot("create_submit_missing")
         note("زرار «اعمل الدفعة» مش موجود — نص الشاشة: %s" % screen_texts()[:240])
-    wait_for("تم", "كود", "دفعة", timeout=25)
+    else:
+        sh("adb shell input tap %d %d" % (btn["cx"], btn["cy"]))
+        time.sleep(3.0)
+
+    # ٣) لازم نص نجاح صريح. «تم» لوحدها مش كفاية.
+    ok = wait_for("تم إنشاء الدفعة", "تم إنشاء", timeout=25)
     txt = screen_texts()
+    if ok is None:
+        shot("create_no_success")
+        note("مفيش رسالة نجاح بعد الضغط — نص الشاشة: %s" % txt[:240])
     if "اكتب اسم الدفعة" in txt:
-        note("التطبيق قال «اكتب اسم الدفعة أولًا» — الكتابة العربية مش وصلت للخانة")
-    m = re.search(r"\b(\d{6,8})\b", txt)
+        note("التطبيق قال «اكتب اسم الدفعة أولًا» — الكتابة مش وصلت للخانة")
+    # الكود: ٦-٨ أرقام، بس مش من اسم الدفعة (اللي بقى من غير أرقام أصلاً).
+    m = None
+    if ok is not None:
+        m = re.search(r"\b(\d{6,8})\b", txt.replace(name, " "))
     return (m.group(1) if m else ""), txt
 
 
@@ -668,7 +691,7 @@ def main():
 
     # اسم لاتيني: `adb shell input text` مش بيكتب عربي، فالخانة كانت بتفضل فاضية
     # والتطبيق يرفض الإنشاء — وده اللي كان بيوقّع البند الأول وكل اللي بعده.
-    batch_name = "QA-Batch-%s" % stamp
+    batch_name = "QA-Batch"
     code = ""
     cohort_id = ""
 
