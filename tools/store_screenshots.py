@@ -114,7 +114,13 @@ def dismiss_sheet(name):
     """
     w, h = screen_wh()
     if name == "setup_location":
-        tap_xy(w, h, 0.115, 0.167)   # زر X
+        # زر X عندنا contentDescription = «إغلاق»، فبندوس عليه كعنصر مش بإحداثيات
+        # (الإحداثيات كانت بتشتغل على ١٩٢٠ بس وتفشل على ٢٤٠٠).
+        close = qb.find(dump_retry(tries=2), "إغلاق")
+        if close:
+            qb.sh("adb shell input tap %d %d" % (close["cx"], close["cy"]))
+        else:
+            tap_xy(w, h, 0.115, 0.167)
         time.sleep(1.2)
         if peek_sheet(dump_retry(tries=2)) == "setup_location":
             qb.back()

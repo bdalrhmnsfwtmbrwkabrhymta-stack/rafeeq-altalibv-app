@@ -456,7 +456,14 @@ def dismiss_setup_sheets(max_tries=4):
     for _ in range(max_tries):
         nodes = dump_ui()
         if find(nodes, *SETUP_SHEET_LOCATION):
-            sh("adb shell input tap %d %d" % (int(w * 0.115), int(h * 0.167)))
+            # زر الإغلاق أيقونة ✕، وcontentDescription بتاعها «إغلاق» — بندوس عليها
+            # كعنصر مش بإحداثيات. الإحداثيات الثابتة كانت بتفشل على شاشات ٢٤٠٠ بكسل
+            # (الضغطة كانت بتقع فوق عنوان الشيت والرحلة تكمّل غلط).
+            close = find(nodes, "إغلاق")
+            if close:
+                sh("adb shell input tap %d %d" % (close["cx"], close["cy"]))
+            else:
+                sh("adb shell input tap %d %d" % (int(w * 0.115), int(h * 0.25)))
             time.sleep(1.2)
             continue
         if find(nodes, *SETUP_SHEET_ALARM):
@@ -479,9 +486,20 @@ def dismiss_overlays():
             continue
         if find(nodes, "دفعات", "مركز الألعاب", "الرئيسية"):
             return True
+        # ممنوع نضرب BACK والتطبيق أصلاً مش في المقدمة: كده بنخرج لشاشة الإعدادات
+        # ونكمّل ندوّر على «دفعات» في مكان تاني (ده اللي حصل وخلّى الـQA يقف).
+        if not app_in_foreground():
+            app_start()
+            time.sleep(2.0)
+            continue
         sh("adb shell input keyevent 4", timeout=30)
         time.sleep(1.0)
     return True
+
+
+def app_in_foreground():
+    rc, out, _ = sh("adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp'")
+    return PKG in (out or "")
 
 
 def open_batches():
