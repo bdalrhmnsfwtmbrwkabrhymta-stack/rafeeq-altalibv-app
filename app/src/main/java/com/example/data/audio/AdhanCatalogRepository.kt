@@ -45,7 +45,10 @@ data class AdhanCatalogEntry(
             return "$minutes:${seconds.toString().padStart(2, '0')}"
         }
 
-    val sizeLabel: String get() = String.format("%.1f MB", bytes / (1024.0 * 1024.0))
+    // في السياق العربي (RTL) الرقم والوحدة بيتقلبوا فبيطلع «MB 0.7» بدل «7.0 MB».
+    // بنحط علامة LRM قبل الرقم عشان الوحدة تفضل على شماله زي ما المستخدم متوقع.
+    val sizeLabel: String
+        get() = String.format("\u200E%.1f MB", bytes / (1024.0 * 1024.0))
 
     val qualityLabel: String get() = "$bitrateKbps kbps • ${sampleRateHz / 1000} kHz"
 }
