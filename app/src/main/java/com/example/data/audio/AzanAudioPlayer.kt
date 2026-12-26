@@ -282,9 +282,8 @@ class AzanAudioPlayer(private val context: Context) {
     }
 
     fun playPrayForMuhammad() {
-        // نسخة المتجر: تسجيلات الصلاة على النبي اتشالت (بدون ترخيص) — النص بس.
-        if (com.example.BuildConfig.STORE_BUILD) return
-        playRawSound(R.raw.salli_ala_muhammad)
+        // تسجيلات «الصلاة على النبي» اتشالت من التطبيق: مفيش ترخيص بيغطيها.
+        // الشاشة بتعرض النص بس، ومفيش ملف صوتي بيتشغّل من هنا.
     }
 
     fun playSalawat() {
@@ -297,6 +296,9 @@ class AzanAudioPlayer(private val context: Context) {
      * 2. Ayat Al-Kursi (Surah Al-Baqarah 2:255) full recitation
      * 3. Full Morning Azkar audio recitation
      */
+    /** علامة تشغيل داخلية للأذكار — مش ملف صوتي، عشان مفيش أصول غير مرخّصة. */
+    private val AZKAR_PLAYBACK_MARKER = -101
+
     fun playMorningAzkar(onFinish: (() -> Unit)? = null) {
         // نسخة المتجر: صوت الأذكار اتشال — الشاشة بتستخدم صوت الجهاز (TTS).
         if (com.example.BuildConfig.STORE_BUILD) { onFinish?.invoke(); return }
@@ -305,7 +307,7 @@ class AzanAudioPlayer(private val context: Context) {
         stopAudio()
         ensureAudibleVolume()
         activeAzkarMode = "MORNING"
-        currentPlayingResId = R.raw.athkar_sabah
+        currentPlayingResId = AZKAR_PLAYBACK_MARKER
         currentAzkarStageLabel = "أصوات العصافير الصباحية وآية الكرسي 🐦📖"
         isPaused = false
         onStateChangedCallback?.invoke()
@@ -340,7 +342,7 @@ class AzanAudioPlayer(private val context: Context) {
                     onStateChangedCallback?.invoke()
                     playLocalFileForSequence(
                         file = kursiFile,
-                        activeResMarker = R.raw.athkar_sabah
+                        activeResMarker = AZKAR_PLAYBACK_MARKER
                     ) {
                         stopMorningBirdsOnly()
                         activeAzkarMode = null
@@ -385,7 +387,7 @@ class AzanAudioPlayer(private val context: Context) {
         stopAudio()
         ensureAudibleVolume()
         activeAzkarMode = "EVENING"
-        currentPlayingResId = R.raw.athkar_sabah
+        currentPlayingResId = AZKAR_PLAYBACK_MARKER
         currentAzkarStageLabel = "تلاوة آية الكرسي المباركة 📖"
         isPaused = false
         onStateChangedCallback?.invoke()
@@ -400,7 +402,7 @@ class AzanAudioPlayer(private val context: Context) {
                 if (kursiFile != null && kursiFile.exists()) {
                     playLocalFileForSequence(
                         file = kursiFile,
-                        activeResMarker = R.raw.athkar_sabah
+                        activeResMarker = AZKAR_PLAYBACK_MARKER
                     ) {
                         activeAzkarMode = null
                         currentPlayingResId = null
