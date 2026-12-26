@@ -125,12 +125,9 @@ object VoiceLanguagePreferencesStore {
 }
 
 /**
- * محرك الأصوات الحقيقية عبر Firebase AI Logic (`Firebase.ai.generativeModel`)
- * مع موديل الصوت `gemini-3.8-flash-lite-tts` بدون أي مفتاح API أو BuildConfig أو .env:
- * - يستقبل مخرج WAV كامل (24kHz mono 16-bit بـ RIFF header: base64 -> bytes -> ملف .wav) بدون أي تحويل كونتينر.
- * - يرسل النص حرفيًا كما هو مع style instruction اختياري للنبرة المصرية.
- * - يقسم النصوص الطويلة على حدود الجمل بحد أقصى لطول الطلب.
- * - يحفظ ملفات الـ WAV على الديسك بمفتاح SHA-256(text + language + voice) ويشغلها من الكاش فورًا عند توفرها.
+ * أدوات الصوت: تقسيم النص على حدود الجمل، وكاش ملفات WAV، واللغة المختارة.
+ * الصوت نفسه بييجي من سيرفر المستخدم (/tts) عن طريق ServerSpeech —
+ * مفيش أي نداء مباشر لجوجل من الجهاز.
  */
 class EdgeNeuralTtsClient(
     private val context: Context,
@@ -321,10 +318,9 @@ class EdgeNeuralTtsClient(
     }
 
     companion object {
-        const val TTS_MODEL_NAME = "gemini-3.8-flash-lite-tts"
         const val MAX_CHARS_PER_TTS_REQUEST = 320
         private const val TTS_REQUEST_TIMEOUT_MS = 20_000L
-        private const val WAV_CACHE_DIR_NAME = "firebase_ai_tts_wav"
+        private const val WAV_CACHE_DIR_NAME = "server_tts_wav"
 
         private val SENTENCE_BOUNDARY_REGEX = Regex("(?<=[.!؟?۔\\n؛;])\\s+")
         private val CLAUSE_BOUNDARY_REGEX = Regex("(?<=[،,:])\\s+")
