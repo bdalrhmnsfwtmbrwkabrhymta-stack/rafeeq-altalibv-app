@@ -522,14 +522,6 @@ object PrayerTimeCalculator {
         return calculateTimes(latitude = latitude, longitude = longitude, date = date, dstMode = dstMode)
     }
 
-    private fun calculateOfflineHijriDate(calendar: Calendar, isEnglish: Boolean): String {
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-        val month = calendar.get(Calendar.MONTH) + 1
-        val hijriDay = ((day + 12) % 30) + 1
-        val hijriMonthsAr = listOf("محرم", "صفر", "ربيع الأول", "ربيع الثاني", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة")
-        val hijriMonthsEn = listOf("Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah")
-        val monthStr = if (isEnglish) hijriMonthsEn[(month + 1) % 12] else hijriMonthsAr[(month + 1) % 12]
-        val hijriYear = 1448
-        return if (isEnglish) "$hijriDay $monthStr $hijriYear AH" else "$hijriDay $monthStr $hijriYear هـ"
-    }
+    private fun calculateOfflineHijriDate(calendar: Calendar, isEnglish: Boolean): String =
+        com.example.domain.prayer.HijriDateFormatter.format(calendar.timeInMillis, isEnglish)
 }
