@@ -313,7 +313,7 @@ private fun ThemeTile(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     Column(
-        modifier = modifier,
+        modifier = modifier.clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -328,8 +328,7 @@ private fun ThemeTile(
                     width = if (selected) 2.dp else 1.dp,
                     color = if (selected) accent else MaterialTheme.colorScheme.outlineVariant,
                     shape = RoundedCornerShape(16.dp)
-                )
-                .clickable(onClick = onClick),
+                ),
             contentAlignment = Alignment.Center
         ) {
             Box(

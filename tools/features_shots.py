@@ -13,6 +13,7 @@ features_shots.py — لقطات الشاشات الجديدة (ويدجتس / �
 """
 import argparse
 import os
+import subprocess
 import sys
 import time
 
@@ -64,6 +65,18 @@ def scroll_to(*labels, tries=5, timeout=8):
     return bool(wait_text(*labels, timeout=3))
 
 LAST_SHOT = {"path": None}
+
+
+def mean_brightness(path):
+    """متوسط سطوع اللقطة (0=أسود، 1=أبيض) — للتأكد إن الوضع الغامق بقى غامق فعلًا."""
+    try:
+        out = subprocess.run(
+            ["convert", path, "-colorspace", "gray", "-format", "%[fx:mean]", "info:"],
+            capture_output=True, text=True, timeout=40,
+        ).stdout.strip()
+        return float(out)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def shot_hash(path):
@@ -168,6 +181,19 @@ def main():
         time.sleep(2.0)
         before = shot_hash(LAST_SHOT["path"])
         path = save("dark mode applies instantly", "05_look_dark")
+        brightness = mean_brightness(path)
+        if brightness is not None and brightness > 0.6:
+            node = qb.find(qb.dump_ui(), "غامق")
+            if node:
+                qb.sh("adb shell input tap %d %d" % (node["cx"], max(node["cy"] - 120, 80)))
+                time.sleep(2.5)
+                path = save("dark mode applies instantly (tap inside the tile)", "05_look_dark")
+                brightness = mean_brightness(path)
+        record(
+            "dark background is really dark",
+            brightness is not None and brightness < 0.6,
+            "brightness=%s" % brightness,
+        )
         if shot_hash(path) == before:
             # الكلمة نفسها مش جوه المنطقة اللي بتتدوس — بندوس جوه الكارت فوقها
             node = qb.find(qb.dump_ui(), "غامق")
