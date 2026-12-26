@@ -1,0 +1,37 @@
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_batches.py:1385: SyntaxWarning: 'return' in a 'finally' block
+  return 1
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_batches.py:1386: SyntaxWarning: 'return' in a 'finally' block
+  return 0 if not fails else 1
+23:42:48  SHOT 01_home — الرئيسية
+23:42:58  SHOT 02_quran — المصحف
+23:43:08  SHOT 02b_quran_audio — التلاوات الصوتية — الأجزاء والبادجات
+23:43:22  SHOT 03_batches — الدفعات
+23:43:34  SHOT 04_afkar — أفكار متعلم
+23:43:45  SHOT 05_profile — حسابي
+23:43:57  SHOT 06_fahim — فهيم
+23:44:14  SHOT 12_islamic_hub — قسم الإسلاميات
+23:44:25  SHOT 13_prayer_times — مواقيت الصلاة
+23:44:39  بانر المنبهات الدقيقة مش ظاهر على شاشة المواقيت
+23:44:58  SHOT 15_adhan_screen — شاشة الأذان
+23:45:02  SHOT 16_adhan_catalog — كتالوج أصوات الأذان
+23:45:06  SHOT 16b_adhan_credit_line — سطر الترخيص تحت الصوت
+23:45:15  SHOT 16c_adhan_credit_sheet — شيت الترخيص والمصدر
+23:45:59  SHOT 17_adhan_fullscreen — شاشة الأذان الكاملة
+23:46:24  SHOT 07_mushaf_default — المصحف — الثيم الافتراضي
+23:46:31  SHOT 10_mushaf_page2 — المصحف — الصفحة اللي بعد الفاتحة
+23:46:40  SHOT 08_mushaf_theme2 — المصحف — بعد أول تبديل للثيم
+23:46:48  SHOT 09_mushaf_theme3 — المصحف — بعد تاني تبديل للثيم
+23:46:55  SHOT R_home — وجهة: home
+23:46:59  SHOT R_library — وجهة: library
+23:47:04  SHOT R_shantaty — وجهة: shantaty
+23:47:08  SHOT R_lectures_section — وجهة: lectures_section
+23:47:13  SHOT R_book_trainer — وجهة: book_trainer
+23:47:19  SHOT R_games — وجهة: games
+23:47:24  SHOT R_educational_games_hub — وجهة: educational_games_hub
+23:47:28  SHOT R_plans — وجهة: plans
+23:47:33  SHOT R_tools — وجهة: tools
+23:47:37  SHOT R_account — وجهة: account
+23:47:41  SHOT R_telegram_link — وجهة: telegram_link
+23:47:46  SHOT R_irab — وجهة: irab
+23:47:50  SHOT R_calculator — وجهة: calculator
+23:47:55  SHOT R_tasks — وجهة: tasks
