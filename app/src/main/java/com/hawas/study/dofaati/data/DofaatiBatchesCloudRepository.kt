@@ -214,13 +214,18 @@ class DofaatiBatchesCloudRepository(
         val cleanGrade = gradeYear.trim().take(80).ifBlank { "الصف الثالث الثانوي" }
         serverClient()?.let { server ->
             // السيرفر بيعمل كود الدعوة بنفسه (§2)، فالكود اللي المستخدم كتبه مش مستخدم هنا.
+            // والدالة بترجّع **معرّف** الدفعة، مش الكود — فبنجيب تفاصيلها ونرجّع الكود
+            // للمشرف، عشان الشاشة تعرض ٨ أرقام زي مسار فاير بيز بالظبط.
             return@withContext server.createBatch(
                 title = cleanTitle,
                 educationalStage = cleanStage,
                 gradeYear = cleanGrade,
                 approvalRequired = approvalRequired,
                 clientOpId = newClientOpId()
-            )
+            ).mapCatching { batchId ->
+                val detail = server.getBatch(batchId).getOrNull()
+                detail?.cohort?.code?.takeIf { it.isNotBlank() } ?: batchId
+            }
         }
         var path = "cohorts"
         var diagPayloadKeys: List<String> = emptyList()
