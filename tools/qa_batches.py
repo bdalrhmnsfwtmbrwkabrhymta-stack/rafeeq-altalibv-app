@@ -941,7 +941,11 @@ def main():
             open_batches()
             txt = screen_texts()
             shot("student_auto_entry")
-            record(7, "الطالب يدخل من غير كود", batch_name in txt, txt[:160])
+            # الدليل لازم يبقى من حساب الطالب. قبل كده كان البند بيعدّي وشاشة
+            # المشرف هي اللي على الشاشة («فيه طلب انضمام جديد لدفعتك» = شاشة المالك).
+            still_supervisor = "فيه طلب انضمام جديد" in txt
+            record(7, "الطالب يدخل من غير كود", (batch_name in txt) and not still_supervisor,
+                   "شاشة المالك=%s · %s" % (still_supervisor, txt[:140]))
 
         # ٨-١٠: رسالة + رد + مرفق
         with item(8, "رسالة من الطالب"):
