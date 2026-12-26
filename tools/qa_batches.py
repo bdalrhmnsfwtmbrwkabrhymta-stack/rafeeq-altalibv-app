@@ -1008,8 +1008,8 @@ def main():
                     sh("adb shell input keyevent 66")
                     time.sleep(2.0)
                     after_ime = screen_texts()
-                    note("شات: بعد Enter=%s" % (("رسالة اختبار %s" % stamp) in after_ime))
-                    if ("رسالة اختبار %s" % stamp) not in after_ime:
+                    note("شات: بعد Enter=%s" % (msg in after_ime))
+                    if msg not in after_ime:
                         cand = [n for n in dump_ui()
                                 if n["cx"] > 800 and n["cy"] > 1900 and (n["text"] or n["desc"])]
                         if cand:
@@ -1029,7 +1029,7 @@ def main():
             tap_text("شات", wait=2.5, optional=True)
             txt = screen_texts()
             shot("supervisor_sees_message")
-            ok = ("رسالة اختبار %s" % stamp) in txt
+            ok = ("QA msg %s" % stamp) in txt
             nodes = dump_ui()
             field = None
             for n in nodes:
@@ -1079,21 +1079,21 @@ def main():
 
         # ١٦-١٨: التفاعل (يتفعّل ويتشال) + رسالة محذوفة تظهر «الرسالة اتشالت»
         with item(16, "تفاعل على رسالة (تفعيل)"):
-            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
             shot("reaction_on")
             record(16, "تفاعل على رسالة (تفعيل)", ok_tap and ("❤️" in txt), "الشاشة: %s" % txt[:160])
 
         with item(17, "تفاعل على رسالة (إلغاء)"):
-            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
             shot("reaction_off")
             record(17, "تفاعل على رسالة (إلغاء)", ok_tap and ("❤️ 1" not in txt), "الشاشة: %s" % txt[:160])
 
         with item(18, "حذف رسالة تظهر محذوفة"):
-            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
             ok_del = tap_text("حذف", wait=1.6, optional=True)
             tap_text("تأكيد", "احذف", "موافق", "نعم", wait=3, optional=True)
             txt = screen_texts()
@@ -1111,11 +1111,15 @@ def main():
             tapped = tap_text("إرفاق ملف", "إرفاق صورة", optional=True, wait=3)
             txt = screen_texts()
             shot("attach_menu")
-            on_chat = ("شات الدفعة" in txt) and ("الطلبات" in txt)
-            has_attach_ui = any(w in txt for w in ("صورة", "ملف", "تسجيل", "مرفق", "كاميرا"))
-            record(10, "مرفق/صوت في الشات", bool(tapped) and on_chat and has_attach_ui,
-                   "ضغط=%s · شاشة الشات=%s · واجهة مرفق=%s · %s"
-                   % (tapped, on_chat, has_attach_ui, txt[:110]))
+            # الضغط على «إرفاق ملف» بيفتح منتقي ملفات النظام — ده الدليل إن
+            # الواجهة شغالة. (قبل كده كنا بندوس زرار المكالمة بالغلط.)
+            picker_open = any(w in txt for w in ("RECENT", "Recent", "Images", "No items",
+                                                 "Select a file", "اختر ملف", "الملفات"))
+            record(10, "مرفق/صوت في الشات", bool(tapped) and picker_open,
+                   "ضغط=%s · منتقي الملفات فتح=%s · %s" % (tapped, picker_open, txt[:110]))
+            if picker_open:
+                sh("adb shell input keyevent 4")
+                time.sleep(1.5)
 
         # ١١: إشعار
         with item(11, "إشعار واصل"):
@@ -1211,7 +1215,10 @@ def main():
             note("أذان: زر التجربة=%s" % got_preview)
             time.sleep(1.5)
             before = last_source()
-            ok_before = "bundled:adhan_makkah_2011" in before
+            # المعاينة بتشتغل بـMediaPlayer مباشرة، فمفيش سطر adhanSource.
+            # حالة «قبل» من الكارت: أول صوت مش محمّل («مش محفوظ» وزرار تنزيل).
+            pre_txt = screen_texts()
+            ok_before = ("مش محفوظ" in pre_txt) and (got_preview is True)
 
             # نزّل أول صوت في القائمة وبعدها جرّب تاني
             downloaded = tap_text("تنزيل", optional=True, wait=3)
@@ -1285,6 +1292,8 @@ def main():
             login(email_a, pw)
             open_batches()
             note("حذف: الحساب الحالي مالك=%s" % viewModelOwnerHint())
+            rc_o, own_log, _ = sh("adb logcat -d | grep -a 'ownerCheck' | tail -3")
+            note("حذف: ownerCheck من التطبيق=%s" % (own_log or "(مفيش سطر)").strip()[:220])
             tap_text(batch_name, wait=3, optional=True)
             # «حذف الدفعة» مش ظاهر على شاشة الدفعة نفسها دايمًا — ممكن يكون
             # جوه قائمة (⋮) أو «إعدادات». قبل كده كنا بندوّر عليه مرة واحدة
