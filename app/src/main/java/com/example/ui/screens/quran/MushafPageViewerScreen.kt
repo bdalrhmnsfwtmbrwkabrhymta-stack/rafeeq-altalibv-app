@@ -496,7 +496,7 @@ fun MushafPageViewerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "صفحة ${formatArabicDigits(currentPrintedPage)} من ٦٠٤",
+                                text = "صفحة ${formatArabicDigits(currentPrintedPage)}",
                                 fontFamily = ReadexProFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
@@ -513,7 +513,7 @@ fun MushafPageViewerScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxHeight()
-                                        .fillMaxWidth((currentPrintedPage / 604f).coerceIn(0.01f, 1f))
+                                        .fillMaxWidth(((pagerState.currentPage + 1f) / safeCount).coerceIn(0.01f, 1f))
                                         .background(palette.frameOuter)
                                 )
                             }
@@ -752,34 +752,66 @@ private fun MushafFlowScreenCanvas(
                     }
                 }
 
-                val annotated = remember(screen.index, fontSp) {
-                    buildAnnotatedString {
-                        screen.ayahs.forEach { ayah ->
-                            append(ayah.text)
-                            append(" ")
-                            appendInlineContent(
-                                id = "ayah_${ayah.surahNumber}_${ayah.ayahNumberInSurah}",
-                                alternateText = "۝${formatArabicDigits(ayah.ayahNumberInSurah)}"
-                            )
-                            append(" ")
-                        }
-                    }
+                // الصفحة ممكن تحتوي أكتر من سورة (زي المصحف المطبوع)، فبنرسم
+                // عنوان وبسملة كل سورة جوّه الصفحة عند أول آية منها.
+                val segments = remember(screen.index) {
+                    screen.ayahs.groupBy { it.surahNumber }.values.toList()
                 }
 
-                Box(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = annotated,
-                        inlineContent = inlineMap,
-                        fontFamily = AmiriQuranFontFamily,
-                        fontSize = fontSp.sp,
-                        lineHeight = (fontSp * MushafFlowPaginator.LINE_HEIGHT_MULTIPLIER).sp,
-                        color = palette.ink,
-                        textAlign = TextAlign.Justify,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .testTag("mushaf_screen_text_${screen.index}")
-                    )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .testTag("mushaf_screen_text_${screen.index}")
+                ) {
+                    segments.forEachIndexed { segIndex, seg ->
+                        val firstAyah = seg.first()
+                        if (segIndex > 0 && firstAyah.isSurahStart) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            MushafSurahHeaderBanner(
+                                surahNameAr = firstAyah.surahNameAr,
+                                surahNumber = firstAyah.surahNumber,
+                                revelationType = firstAyah.revelationType,
+                                ayahCount = firstAyah.surahAyahCount,
+                                palette = palette
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                        if (segIndex > 0 && firstAyah.showBismillahHeader) {
+                            Text(
+                                text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+                                fontFamily = AmiriQuranFontFamily,
+                                fontSize = (fontSp - 2f).coerceAtLeast(14f).sp,
+                                color = palette.ink,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 4.dp)
+                            )
+                        }
+                        val annotated = buildAnnotatedString {
+                            seg.forEach { ayah ->
+                                append(ayah.text)
+                                append(" ")
+                                appendInlineContent(
+                                    id = "ayah_${ayah.surahNumber}_${ayah.ayahNumberInSurah}",
+                                    alternateText = "۝${formatArabicDigits(ayah.ayahNumberInSurah)}"
+                                )
+                                append(" ")
+                            }
+                        }
+                        Text(
+                            text = annotated,
+                            inlineContent = inlineMap,
+                            fontFamily = AmiriQuranFontFamily,
+                            fontSize = fontSp.sp,
+                            lineHeight = (fontSp * MushafFlowPaginator.LINE_HEIGHT_MULTIPLIER).sp,
+                            color = palette.ink,
+                            textAlign = TextAlign.Justify,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
 
                 // فوتر الصفحة: الجزء · رقم الصفحة المطبوع · نوع السورة وعدد آياتها
