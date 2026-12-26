@@ -298,7 +298,11 @@ jobs:
             adb install -r app/build/outputs/apk/store/app-store.apk
             timeout 1200 python3 tools/store_screenshots.py --out store-shots > store-shots.log 2>&1
             rc=$?
-            tail -30 store-shots.log | sed "s/^/::notice::SHOT /"
+            # اللوج كامل على stdout مش ::notice:: — عشان يبان في صفحة الـjob
+            # نفسها وقت التشخيص (الـnotice كان بيتقصّ).
+            echo "----- store-shots.log (tail 80) -----"
+            tail -80 store-shots.log || true
+            echo "----- end -----"
             ls -la store-shots || true
             # اللقطات الإلزامية: لو سكريبت اللقطات رجّع غير صفر، الـjob يفشل —
             # مش نعدّي ببيانات ناقصة ونقول إن حاجة اتأكدت.
