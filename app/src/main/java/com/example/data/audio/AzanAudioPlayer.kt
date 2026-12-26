@@ -376,7 +376,7 @@ class AzanAudioPlayer(private val context: Context) {
         stopAudio()
         ensureAudibleVolume()
         activeAzkarMode = "EVENING"
-        currentPlayingResId = R.raw.azkar_massa
+        currentPlayingResId = R.raw.athkar_sabah
         currentAzkarStageLabel = "تلاوة آية الكرسي المباركة 📖"
         isPaused = false
         onStateChangedCallback?.invoke()
@@ -391,7 +391,7 @@ class AzanAudioPlayer(private val context: Context) {
                 if (kursiFile != null && kursiFile.exists()) {
                     playLocalFileForSequence(
                         file = kursiFile,
-                        activeResMarker = R.raw.azkar_massa
+                        activeResMarker = R.raw.athkar_sabah
                     ) {
                         activeAzkarMode = null
                         currentPlayingResId = null
