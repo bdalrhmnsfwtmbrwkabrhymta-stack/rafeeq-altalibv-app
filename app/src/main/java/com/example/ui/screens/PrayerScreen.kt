@@ -1893,7 +1893,7 @@ fun AzanAndMuezzinTabContent(
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isEnglish) "HD Adhan Audio Pack Manager (320 kbps)" else "إدارة ومزامنة باقات الأذان 320 kbps HD",
+                        text = if (isEnglish) "Adhan audio pack manager" else "إدارة ومزامنة باقات الأذان",
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp
                     )
