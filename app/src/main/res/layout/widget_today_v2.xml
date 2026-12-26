@@ -1,44 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- ويدجت «النهارده»: حلقة تقدّم + المهمة الحالية + «ابدأ التركيز» + صف الأدوات.
+     المحتوى كله من بيانات المستخدم الحقيقية (WidgetData)، ومفيش أي رقم أو نص ثابت. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_today_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_today_card"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/today_ring_block"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:gravity="center"
-            android:orientation="vertical">
+            android:layout_width="88dp"
+            android:layout_height="88dp">
 
-            <FrameLayout
-                android:layout_width="96dp"
-                android:layout_height="96dp">
+            <ImageView
+                android:id="@+id/today_ring"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:contentDescription="@null" />
 
-                <ImageView
-                    android:id="@+id/today_ring"
-                    android:layout_width="96dp"
-                    android:layout_height="96dp"
-                    android:contentDescription="@null" />
+            <LinearLayout
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:gravity="center"
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/today_count"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:gravity="center"
                     android:textColor="#0F172A"
                     android:textSize="17sp"
                     android:textStyle="bold" />
-            </FrameLayout>
-        </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="النهارده"
+                    android:textColor="#64748B"
+                    android:textSize="9sp" />
+            </LinearLayout>
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -60,9 +70,9 @@
                 android:id="@+id/today_task_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="end"
-                android:maxLines="1"
                 android:ellipsize="end"
+                android:gravity="end"
+                android:maxLines="2"
                 android:textColor="#0F172A"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -72,6 +82,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="end"
+                android:maxLines="1"
                 android:textColor="#64748B"
                 android:textSize="11sp" />
 
@@ -79,7 +90,7 @@
                 android:id="@+id/today_start_button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/widget_today_button"
                 android:paddingStart="18dp"
                 android:paddingTop="7dp"
@@ -92,10 +103,22 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- مساحة مرنة: بتخلي صف الأدوات يفضل في آخر الكارت مهما اتكبّر -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="8dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginBottom="10dp"
+        android:background="#E4ECF8" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
         android:orientation="horizontal"
         android:weightSum="4">
 
@@ -109,8 +132,8 @@
 
             <ImageView
                 android:id="@+id/today_tool_1_icon"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_widget3d_focus" />
 
@@ -134,8 +157,8 @@
 
             <ImageView
                 android:id="@+id/today_tool_2_icon"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_widget3d_fahim" />
 
@@ -159,8 +182,8 @@
 
             <ImageView
                 android:id="@+id/today_tool_3_icon"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_widget3d_lecture" />
 
@@ -184,8 +207,8 @@
 
             <ImageView
                 android:id="@+id/today_tool_4_icon"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_widget3d_photo" />
 

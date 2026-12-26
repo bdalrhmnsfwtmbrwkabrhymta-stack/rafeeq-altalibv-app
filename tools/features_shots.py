@@ -122,6 +122,15 @@ def main():
     else:
         record("look screen opens", False, "الشاشة مش ظاهرة")
 
+    # الفونت الافتراضي على تثبيت جديد لازم يبقى «الإسكندرية» — بننزل لآخر صف في القايمة
+    if scroll_to("الإسكندرية"):
+        save("default font is Alexandria", "02b_look_default_font")
+    else:
+        record("default font is Alexandria", False, "مش لاقي صف الإسكندرية")
+    for _ in range(3):
+        qb.sh("adb shell input swipe 540 700 540 1500 220")
+        time.sleep(0.6)
+
     # فونت «نسخ» — لازم النص يتغير بخطه
     if qb.tap_text("نسخ", wait=2.0, optional=True):
         time.sleep(1.5)
@@ -136,8 +145,9 @@ def main():
     else:
         record("font switch to كوفي", False, "مش لاقي صف كوفي")
 
-    # رجوع للقاهرة
-    qb.tap_text("القاهرة", wait=1.5, optional=True)
+    # رجوع للفونت الافتراضي بتاع التطبيق (الإسكندرية)
+    if not qb.tap_text("الإسكندرية", wait=1.5, optional=True):
+        qb.tap_text("القاهرة", wait=1.5, optional=True)
 
     # الوضع الغامق
     if qb.tap_text("غامق", wait=2.5, optional=True):
@@ -212,6 +222,22 @@ def main():
     opened = qb.app_in_foreground()
     save("widget tap opens app", "12_widget_click")
     record("widget tap opens app", opened, "app_in_foreground=%s" % opened)
+
+    # زر «ابدأ التركيز» جوه الويدجت — لازم يفتح شاشة المؤقت فعلًا
+    qb.sh("adb shell input keyevent KEYCODE_HOME")
+    time.sleep(2.5)
+    tapped = qb.tap_text("ابدأ التركيز", wait=3.0, optional=True)
+    if tapped:
+        time.sleep(2.0)
+        marker = wait_text("جلسة دراسة", "القوالب الدراسية السريعة", "بومودورو", timeout=20)
+        save("widget start focus button", "13_widget_start_focus")
+        record(
+            "widget start focus opens timer",
+            bool(marker) and qb.app_in_foreground(),
+            (marker or "شاشة المؤقت مش ظاهرة") + " | foreground=%s" % qb.app_in_foreground(),
+        )
+    else:
+        record("widget start focus opens timer", False, "مالقيتش زر ابدأ التركيز جوه الويدجت")
 
     # ===== التقرير =====
     report_path = os.path.join(OUT, "features_report.txt")

@@ -65,10 +65,13 @@ internal fun buildTodayWidget(context: Context): RemoteViews {
     views.setImageViewBitmap(R.id.today_ring, ring)
     views.setTextViewText(R.id.today_count, "$done/$total")
 
+    // زر «ابدأ التركيز» ظاهر دايمًا ويفتح المؤقت فعلًا — حتى لو مفيش مهمة محددة،
+    // عشان الويدجت مايبقاش فيه فراغ ولا زرار ميت.
+    views.setOnClickPendingIntent(R.id.today_start_button, openAppIntent(context, "pomodoro"))
+
     if (currentTitle.isBlank()) {
-        views.setTextViewText(R.id.today_task_title, "مفيش مهمة محددة دلوقتي")
+        views.setTextViewText(R.id.today_task_title, "مفيش مهام النهارده")
         views.setTextViewText(R.id.today_task_time, "ضيف مهمة من التطبيق")
-        views.setViewVisibility(R.id.today_start_button, View.GONE)
     } else {
         views.setTextViewText(R.id.today_task_title, currentTitle)
         val left = if (currentDue <= 0L) -1L else (currentDue - System.currentTimeMillis()) / 60000L
@@ -80,8 +83,6 @@ internal fun buildTodayWidget(context: Context): RemoteViews {
                 else -> "فاضل $left دقيقة"
             }
         )
-        views.setViewVisibility(R.id.today_start_button, View.VISIBLE)
-        views.setOnClickPendingIntent(R.id.today_start_button, openAppIntent(context, "pomodoro"))
     }
 
     // صف الأدوات: أيقونات 3D حقيقية
