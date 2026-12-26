@@ -13,7 +13,7 @@ on:
       apk_url:
         description: 'رابط الـAPK (افتراضي: آخر نسخة تجريبية)'
         required: false
-        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-6dc9758e/rafeeq-trial-6dc9758e.apk'
+        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-593e8a26/rafeeq-trial-593e8a26.apk'
 
 permissions:
   contents: read
@@ -36,7 +36,7 @@ jobs:
 
       - name: Download the APK that the user has
         env:
-          APK_URL: ${{ github.event.inputs.apk_url || 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-6dc9758e/rafeeq-trial-6dc9758e.apk' }}
+          APK_URL: ${{ github.event.inputs.apk_url || 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-593e8a26/rafeeq-trial-593e8a26.apk' }}
         run: |
           set -euo pipefail
           curl -sSL -o app-trial.apk "$APK_URL"
