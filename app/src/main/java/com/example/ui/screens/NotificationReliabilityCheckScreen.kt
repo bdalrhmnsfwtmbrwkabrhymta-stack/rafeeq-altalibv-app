@@ -179,7 +179,7 @@ fun NotificationReliabilityCheckScreen(
 
             item {
                 Text(
-                    text = "فحص بنود الاستقرار الـ $totalItems (Checklist)",
+                    text = "فحص بنود الاستقرار الستة (${formatArabicDigits(totalItems)} بنود)",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -191,7 +191,7 @@ fun NotificationReliabilityCheckScreen(
             item {
                 val isOk = diagnostics.notificationsStatus == HealthStatus.PASS || diagnostics.notificationsStatus == HealthStatus.NOT_REQUIRED
                 ChecklistItemCard(
-                    title = "إذن إشعارات النظام (System Notifications)",
+                    title = "إذن إشعارات النظام",
                     description = "يسمح بنشر إشعارات أوقات الصلاة والأذان المباشر على الشاشة.",
                     statusMessage = if (isOk) "مُفعل ومصرح به ✅" else "غير مفعّل! لن تظهر الإشعارات.",
                     isPass = isOk,
@@ -206,7 +206,7 @@ fun NotificationReliabilityCheckScreen(
             item {
                 val isOk = diagnostics.exactAlarmsStatus == HealthStatus.PASS || diagnostics.exactAlarmsStatus == HealthStatus.NOT_REQUIRED
                 ChecklistItemCard(
-                    title = "إذن المنبهات والإنذارات الدقيقة (Exact Alarm)",
+                    title = "إذن المنبهات والإنذارات الدقيقة",
                     description = "يسمح للتطبيق بإطلاق الأذان والتنبيهات في الثواني والدقائق المحددة بالضبط.",
                     statusMessage = if (isOk) "مُصرح به بدقة 100% ✅" else "مقيد! قد يتأخر الأذان عدة دقائق.",
                     isPass = isOk,
@@ -221,7 +221,7 @@ fun NotificationReliabilityCheckScreen(
                 item {
                     val isOk = fullScreenPass
                     ChecklistItemCard(
-                        title = "إذن شاشة الأذان على شاشة القفل (Full-Screen Intent)",
+                        title = "إذن شاشة الأذان على شاشة القفل",
                         description = "يفتح شاشة الأذان الكاملة وقت الصلاة حتى مع قفل الشاشة دون الحاجة لإذن الظهور المقيد.",
                         statusMessage = if (isOk) "مُفعّل لعرض شاشة الأذان الكاملة ✅" else "غير مفعّل! قد يظهر الأذان كإشعار صامت فقط.",
                         isPass = isOk,
