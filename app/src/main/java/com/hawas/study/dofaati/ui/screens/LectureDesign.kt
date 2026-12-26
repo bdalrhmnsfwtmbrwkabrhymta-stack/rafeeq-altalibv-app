@@ -236,7 +236,8 @@ fun LectureRowCard(
     icon: ImageVector,
     iconBg: Color,
     iconTint: Color,
-    onClick: () -> Unit,
+    /** null = صف معلومات فقط، من غير أي قابلية للضغط. */
+    onClick: (() -> Unit)? = null,
     testTag: String,
     containerColor: Color = LectureBlue.Card
 ) {

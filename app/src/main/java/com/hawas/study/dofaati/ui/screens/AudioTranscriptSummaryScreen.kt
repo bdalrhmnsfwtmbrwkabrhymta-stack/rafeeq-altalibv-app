@@ -4748,7 +4748,7 @@ private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
                         icon = Icons.Default.Compress,
                         iconBg = Color(0xFFF6E7D2),
                         iconTint = Color(0xFFB4761F),
-                        onClick = {},
+                        onClick = null,
                         testTag = "opus_info_size",
                         containerColor = Color.White
                     )
@@ -4760,7 +4760,7 @@ private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
                         icon = Icons.Default.RecordVoiceOver,
                         iconBg = LectureColors.BlueSoft,
                         iconTint = LectureColors.BlueIcon,
-                        onClick = {},
+                        onClick = null,
                         testTag = "opus_info_clear",
                         containerColor = Color.White
                     )
@@ -4772,7 +4772,7 @@ private fun LectureFileToolScreen(tool: LectureFileTool, onBack: () -> Unit) {
                         icon = Icons.Default.Upload,
                         iconBg = Color(0xFFFBEFE2),
                         iconTint = Color(0xFFC2762A),
-                        onClick = {},
+                        onClick = null,
                         testTag = "opus_info_share",
                         containerColor = Color.White
                     )

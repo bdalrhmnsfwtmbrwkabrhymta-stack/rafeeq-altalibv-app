@@ -314,15 +314,6 @@ private fun BatchPageHeader(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    HeaderCircleButton(testTag = "batch_page_play", onClick = { }) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = "تشغيل",
-                            tint = Color(0xFFE23B3B),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
                     HeaderCircleButton(testTag = "batch_page_menu", onClick = onOpenAdminMenu) {
                         Text(
                             text = "•••",
