@@ -76,13 +76,67 @@ object AdhanCatalogRepository {
         "https://2009.tail8bfb3b.ts.net/media/adhan/catalog.json"
 
     private const val CACHE_FILE = "adhan_catalog_cache.json"
-    private const val TIMEOUT_MS = 12_000
+    private const val ASSET_CATALOG = "adhan_catalog.json"
+    /** لو الكتالوج جه من السيرفر ناقص حقلي url/url_fallback، بنبني الرابط من اسم الملف. */
+    private const val RELEASE_MEDIA_BASE =
+        "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/adhan-library-v1"
+    private const val SERVER_MEDIA_BASE = "https://2009.tail8bfb3b.ts.net/media/adhan"
+    private const val TIMEOUT_MS = 5_000
 
     @Volatile
     private var cached: List<AdhanCatalogItem>? = null
 
+    /**
+     * بيرجّع اللي على الجهاز فورًا (الذاكرة وبعدها الملف المحفوظ) من غير أي شبكة.
+     *
+     * ده اللي بيتنادى أول ما الشاشة تفتح: المستخدم يشوف أصواته المحفوظة في
+     * نفس اللحظة، والتحديث من الشبكة يجري في الخلفية. قبل كده كان الكود
+     * بيجرّب الشبكة الأول (١٢ ثانية × ٢) وبعدين يبص على الكاش — فالشاشة كانت
+     * تقعد على اللودر لحد نص دقيقة على نت ضعيف.
+     */
+    suspend fun loadFast(context: Context): List<AdhanCatalogItem> {
+        cached?.let { return it }
+        val started = System.currentTimeMillis()
+        val disk = readDisk(context)
+        if (disk.isNotEmpty()) cached = disk
+        Log.i(TAG, "catalog fast: ${disk.size} items in ${System.currentTimeMillis() - started}ms")
+        return disk
+    }
+
+    /** تحديث من الشبكة بس. بيرجّع null لو الشبكة فشلت (يعني نسيب اللي على الشاشة). */
+    suspend fun refresh(context: Context): List<AdhanCatalogItem>? {
+        val started = System.currentTimeMillis()
+        val raw = fetchText(CATALOG_URL) ?: fetchText(FALLBACK_CATALOG_URL)
+        val fresh = raw?.let { parse(it) }
+        if (!fresh.isNullOrEmpty()) {
+            cached = fresh
+            if (raw.isNotBlank()) {
+                runCatching { File(context.filesDir, CACHE_FILE).writeText(raw) }
+            }
+            Log.i(TAG, "catalog refresh: ${fresh.size} items in ${System.currentTimeMillis() - started}ms")
+            return fresh
+        }
+        Log.w(TAG, "catalog refresh failed after ${System.currentTimeMillis() - started}ms")
+        return null
+    }
+
+    private fun readDisk(context: Context): List<AdhanCatalogItem> = runCatching {
+        val f = File(context.filesDir, CACHE_FILE)
+        if (f.exists()) {
+            val cachedItems = parse(f.readText()).orEmpty()
+            if (cachedItems.isNotEmpty()) return@runCatching cachedItems
+        }
+        // أول تشغيل: الكتالوج مدمج في التطبيق، فالشاشة بتفتح على الـ18 صوت
+        // فورًا من غير ما تستنى الشبكة. التحديث بيجي بعدين في الخلفية.
+        val bundled = context.assets.open(ASSET_CATALOG).bufferedReader().use { it.readText() }
+        parse(bundled).orEmpty()
+    }.getOrElse { emptyList() }
+
     suspend fun load(context: Context, forceRefresh: Boolean = false): List<AdhanCatalogItem> {
-        if (!forceRefresh) cached?.let { return it }
+        if (!forceRefresh) {
+            val fast = loadFast(context)
+            if (fast.isNotEmpty()) return fast
+        }
 
         val raw = fetchText(CATALOG_URL) ?: fetchText(FALLBACK_CATALOG_URL)
         val fresh = raw?.let { parse(it) }
@@ -136,8 +190,16 @@ object AdhanCatalogRepository {
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val mp3 = o.optJSONObject("mp3_192")
-            val primary = o.optString("url", "")
-            if (primary.isBlank() || mp3 == null) continue
+            val fileName = mp3?.optString("file").orEmpty()
+            // الكتالوج اللي على السيرفر ناقصه url و url_fallback في الـ18 عنصر.
+            // قبل كده كنا بنرمي العنصر كله ويرجع صفر صوت بدل 18 — دلوقتي بنبني
+            // الرابط من اسم الملف، والعنصر بيفضل موجود.
+            val primary = o.optString("url", "").ifBlank {
+                if (fileName.isNotBlank()) "$RELEASE_MEDIA_BASE/$fileName" else ""
+            }
+            if (primary.isBlank()) continue
+            val fallback = o.optString("url_fallback").takeIf { it.isNotBlank() }
+                ?: if (fileName.isNotBlank()) "$SERVER_MEDIA_BASE/$fileName" else null
             items.add(
                 AdhanCatalogItem(
                     id = o.optString("id"),
@@ -150,13 +212,13 @@ object AdhanCatalogRepository {
                     sourceUrl = o.optString("source_url"),
                     author = o.optString("author"),
                     primaryUrl = primary,
-                    fallbackUrl = o.optString("url_fallback").takeIf { it.isNotBlank() },
-                    fileName = mp3.optString("file"),
-                    sizeBytes = mp3.optLong("bytes", 0L),
-                    bitrateKbps = mp3.optInt("bitrate_kbps", 0),
-                    sampleRateHz = mp3.optInt("sample_rate_hz", 0),
-                    channels = mp3.optInt("channels", 2),
-                    sha256 = mp3.optString("sha256")
+                    fallbackUrl = fallback,
+                    fileName = fileName,
+                    sizeBytes = mp3?.optLong("bytes", 0L) ?: 0L,
+                    bitrateKbps = mp3?.optInt("bitrate_kbps", 0) ?: 0,
+                    sampleRateHz = mp3?.optInt("sample_rate_hz", 0) ?: 0,
+                    channels = mp3?.optInt("channels", 2) ?: 2,
+                    sha256 = mp3?.optString("sha256").orEmpty()
                 )
             )
         }
