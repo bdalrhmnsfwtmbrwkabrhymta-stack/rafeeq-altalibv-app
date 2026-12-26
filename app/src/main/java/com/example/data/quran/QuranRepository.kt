@@ -131,7 +131,9 @@ class QuranRepository(private val context: Context) {
 
     fun getRawResForJuz(juzNumber: Int): Int? {
         return when (juzNumber) {
-            1 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_01
+            // الملف اللي كان اسمه juz_01 اتأكد بالتسجيل إنه **الجزء ٢٨** (يبدأ بـ«قد سمع الله
+            // قول التي تجادلك» — المجادلة ١)، وكان نسخة مكرّرة بأربعة أسماء تانية.
+            28 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_28
             29 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_29
             30 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_30
             else -> null
@@ -179,13 +181,6 @@ class QuranRepository(private val context: Context) {
             titleEn = juzInfo?.nameEn ?: "Juz $jNum",
             rawResId = getRawResForJuz(jNum),
             surahsDesc = juzInfo?.descriptionAr ?: ""
-        )
-    } + if (com.example.BuildConfig.STORE_BUILD) {
-        // نسخة المتجر: ملفات التلاوات المحفوظة اتشالت (بدون ترخيص) — البث من AlQuran Cloud هو المسار.
-        emptyList()
-    } else {
-        listOf(
-            JuzAudio(0, "آية الكرسي كاملة", "Ayat Al-Kursi", R.raw.juz_01, "سورة البقرة - آية 255 (بصوت خاشع)")
         )
     }
 
