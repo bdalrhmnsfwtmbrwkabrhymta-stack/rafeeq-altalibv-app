@@ -514,6 +514,50 @@ def main():
         qb.back()
         settle()
 
+    # ===== ١٢) كل وجهة في التطبيق (لف كامل) =====
+    # الرئيسية بتقرا extra اسمه NAVIGATE_TO وبتفتح على الوجهة دي مباشرة،
+    # فبنلف على كل الوجهات المسجّلة ونصوّرها. أي وجهة تطلع فاضية أو مطابقة
+    # للي قبلها بتبان في اللوج والجدول — مش بنعدّيها.
+    ROUTES = [
+        "home", "library", "shantaty", "lectures_section", "book_trainer", "games",
+        "educational_games_hub", "plans", "tools", "account", "telegram_link", "irab",
+        "calculator", "tasks", "home_challenges", "quests", "schedule",
+        "study_schedule_ai", "pomodoro", "chemistry", "english_learning",
+        "computer_learning", "courses", "flashcards", "notes", "whiteboard",
+        "pdf_studio", "grade_selection", "prayer", "qibla", "afkar_mutallim",
+        "dofaati", "study_tools", "study_timer", "study_inheritance", "study_irab",
+        "study_dictionary", "study_scanner", "study_files", "study_translator",
+        "study_gpa", "zakat", "god_names", "azkar", "quran", "quran_audio", "ai",
+        "fahim_whiteboard", "copy", "dictionary", "numbers", "documents",
+        "brain_games", "chess", "habits", "memory_book", "idea_vault",
+        "image_ocr_summary", "addons", "notification_reliability_check",
+        "app_diagnostics", "settings", "app_theme", "app_look", "app_sound",
+        "app_widgets", "onboarding", "exam_simulator", "login", "register",
+        "feedback", "subscription", "privacy",
+    ]
+    route_rows = []
+    for r in ROUTES:
+        qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s"
+              % (qb.PKG, r))
+        time.sleep(2.0)
+        if not foreground_is_app():
+            qb.note("ROUTE %s: التطبيق مش في المقدمة" % r)
+            route_rows.append((r, "خارج المقدمة", ""))
+            ensure_app()
+            continue
+        nodes = dump_retry(tries=2)
+        txts = [n["text"] for n in nodes if n["text"]]
+        if not txts:
+            qb.note("ROUTE %s: شاشة من غير أي نص" % r)
+            route_rows.append((r, "فاضية", ""))
+        else:
+            route_rows.append((r, "%d نص" % len(txts), " | ".join(txts[:6])))
+        snap("R_%s" % r, "وجهة: %s" % r, clear_overlays=False)
+    with open(os.path.join(OUT, "routes_report.txt"), "w", encoding="utf-8") as f:
+        for r, st, ex in route_rows:
+            f.write("%s\t%s\t%s\n" % (r, st, ex))
+    qb.note("لف الوجهات: %d وجهة — التقرير في routes_report.txt" % len(route_rows))
+
     if len(shots) < 14:
         qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
