@@ -118,7 +118,8 @@ object ServerSpeech {
                         return@withContext null
                     }
                     if (!response.isSuccessful) {
-                        android.util.Log.i(TTS_LOG, "tts http=${response.code}")
+                        val body = runCatching { response.body?.string().orEmpty().take(200) }.getOrDefault("")
+                        android.util.Log.i(TTS_LOG, "tts http=${response.code} body=$body")
                         return@withContext null
                     }
                     val bytes = response.body?.bytes() ?: return@withContext null
@@ -204,6 +205,10 @@ object AppSpeaker {
     ) {
         if (text.isBlank()) return
         stop()
+        android.util.Log.i(
+            "ServerSpeech",
+            "speak voiceOption=$voiceOption serverEnabled=$serverEnabled chars=${text.length}"
+        )
         val useServer = serverEnabled && voiceOption != DEVICE_ONLY &&
             (voiceOption == ServerSpeech.SERVER_VOICE_ID || voiceOption.isBlank())
         if (useServer) {
