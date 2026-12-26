@@ -133,6 +133,9 @@ fun AppSoundScreen(
     }
 
     val selectedVoiceName = userSettings.explanationVoiceName
+    val currentLang = remember(userSettings.voiceLanguage) {
+        com.example.domain.ai.AppVoiceLanguage.fromCodeOrName(userSettings.voiceLanguage)
+    }
     var speedValue by remember(userSettings.readingSpeed) {
         mutableFloatStateOf(userSettings.readingSpeed.coerceIn(SPEED_MIN, SPEED_MAX))
     }
@@ -301,6 +304,42 @@ fun AppSoundScreen(
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    // سطر واحد بس: لغة نطق فهيم — بدل قسم كامل في الإعدادات
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = if (isEnglish) "Fahim speaks" else "لغة نطق فهيم",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PersonaChip(
+                                modifier = Modifier.width(88.dp),
+                                label = if (isEnglish) "Arabic" else "عربي",
+                                selected = currentLang == com.example.domain.ai.AppVoiceLanguage.ARABIC_EG,
+                                onClick = {
+                                    viewModel.updateVoiceLanguage(
+                                        com.example.domain.ai.AppVoiceLanguage.ARABIC_EG
+                                    )
+                                }
+                            )
+                            PersonaChip(
+                                modifier = Modifier.width(88.dp),
+                                label = if (isEnglish) "English" else "إنجليزي",
+                                selected = currentLang == com.example.domain.ai.AppVoiceLanguage.ENGLISH,
+                                onClick = {
+                                    viewModel.updateVoiceLanguage(
+                                        com.example.domain.ai.AppVoiceLanguage.ENGLISH
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
