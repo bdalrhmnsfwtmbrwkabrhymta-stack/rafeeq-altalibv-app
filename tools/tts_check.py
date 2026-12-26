@@ -36,9 +36,22 @@ def main():
     password = "Qa!%s" % stamp
 
     signup_ok = False
+    seeded = False
     try:
-        qb.sign_up(api_key, email, password)
-        signup_ok = True
+        code, body = qb.sign_up(api_key, email, password)
+        signup_ok = code == 200
+        if signup_ok:
+            sc, sb = qb.seed_user_profile(
+                api_key,
+                body["idToken"],
+                body["localId"],
+                "QA Student",
+                "01000000000",
+                "gen-lang-client-0819404609",
+                "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
+            )
+            seeded = sc == 200
+            print("seed profile: %s %s" % (sc, str(sb)[:120]))
     except Exception as exc:  # noqa: BLE001
         print("sign_up failed: %s" % exc)
 
@@ -65,14 +78,27 @@ def main():
     profile_done = False
     try:
         if qb.find(qb.dump_ui(), "استكمال بيانات الحساب", "تأكيد والمتابعة"):
-            fields = sorted([n for n in qb.dump_ui() if "EditText" in n["cls"]], key=lambda n: n["cy"])
-            for idx, value in enumerate(["QA Student", "01000000000"][: len(fields)]):
-                qb.sh("adb shell input tap %d %d" % (fields[idx]["cx"], fields[idx]["cy"]))
-                time.sleep(0.8)
-                qb.type_text(value)
-                time.sleep(0.6)
-                qb.hide_keyboard()
-            qb.tap_when("تأكيد والمتابعة", timeout=12, wait=4)
+            for idx, value in enumerate(["QA Student", "01000000000"]):
+                for _attempt in range(3):
+                    qb.hide_keyboard()
+                    fields = sorted(
+                        [
+                            n for n in qb.dump_ui()
+                            if "EditText" in n["cls"] and "@" not in (n.get("text") or "")
+                        ],
+                        key=lambda n: n["cy"],
+                    )
+                    if len(fields) <= idx:
+                        break
+                    qb.sh("adb shell input tap %d %d" % (fields[idx]["cx"], fields[idx]["cy"]))
+                    time.sleep(1.2)
+                    qb.type_text(value)
+                    time.sleep(0.9)
+                    qb.hide_keyboard()
+                    if value in qb.screen_texts():
+                        break
+            qb.tap_when("تأكيد والمتابعة", timeout=12, wait=5)
+            time.sleep(3.0)
             profile_done = not bool(qb.find(qb.dump_ui(), "استكمال بيانات الحساب"))
     except Exception as exc:  # noqa: BLE001
         print("profile completion failed: %s" % exc)
@@ -114,7 +140,7 @@ def main():
 
     with open(os.path.join(args.out, "tts_check.txt"), "w", encoding="utf-8") as fh:
         fh.write("SIGNUP=%s RESET=%s LOGIN=%s email=%s\n" % (signup_ok, wiped, logged_in, email))
-        fh.write("PROFILE_DONE=%s\n" % profile_done)
+        fh.write("SEEDED=%s PROFILE_DONE=%s\n" % (seeded, profile_done))
         fh.write("SOUND_SCREEN=%s PICKED_SERVER=%s TAPPED_TRY=%s\n" % (on_sound, picked, tried))
         fh.write("\n".join(lines) + "\n")
 
