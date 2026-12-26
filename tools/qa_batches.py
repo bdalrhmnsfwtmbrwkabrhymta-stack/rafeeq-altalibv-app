@@ -589,19 +589,25 @@ def create_batch(name):
         sh("adb shell input keyevent 4")
         time.sleep(1.0)
 
-    # ٢) الزرار: بندوّر عليه في الشاشة الظاهرة، ونسكرول لو تحت.
+    # ٢) الزرار: لازم يكون ظاهر بالكامل فوق شريط التنقّل قبل ما ندوس.
+    #    قبل كده كنا بندوس على نصّه وهو لسه تحت الشريط، فالضغطة كانت بتروح
+    #    للشريط (رجوع) والدفعة ماتتعملش — والمرة اللي عدّت كانت حظ.
+    sw, shh = screen_size()
     btn = None
-    for _ in range(4):
-        btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة", "إنشاء")
-        if btn:
+    for _ in range(7):
+        btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة")
+        if btn and btn["cy"] < shh - 140:
             break
-        sh("adb shell input swipe 540 1400 540 900 300")
-        time.sleep(1.0)
+        sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.72), sw // 2, int(shh * 0.42)))
+        time.sleep(1.1)
     if btn is None:
         shot("create_submit_missing")
         note("زرار «اعمل الدفعة» مش موجود — نص الشاشة: %s" % screen_texts()[:240])
     else:
-        sh("adb shell input tap %d %d" % (btn["cx"], btn["cy"]))
+        tap_y = min(btn["cy"], shh - 170)
+        note("زرار «اعمل الدفعة» عند y=%d (ارتفاع الشاشة %d) — بندوس عند %d"
+             % (btn["cy"], shh, tap_y))
+        sh("adb shell input tap %d %d" % (btn["cx"], tap_y))
         time.sleep(3.0)
 
     # ٣) لازم نص نجاح صريح. «تم» لوحدها مش كفاية.

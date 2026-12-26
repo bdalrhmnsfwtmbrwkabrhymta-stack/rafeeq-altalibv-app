@@ -160,6 +160,9 @@ def login_robust(email, pw):
     الدخول نفسها بالكيبورد مفتوح.
     """
     for attempt in (1, 2):
+        # حوار صلاحيات النظام (إشعارات/موقع) بياخد المقدمة وبيغطي التطبيق.
+        if qb.tap_text("Allow", "السماح", "أثناء الاستخدام", optional=True, wait=1.5):
+            time.sleep(1.0)
         qb.login(email, pw)
         nodes = dump_retry(tries=4)
         if qb.find(nodes, "الرئيسية", "مركز الألعاب", "دفعاتك", "دفعات"):
