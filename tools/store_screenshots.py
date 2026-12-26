@@ -355,6 +355,23 @@ def main():
                 time.sleep(1.2)
             if found_catalog:
                 snap("16_adhan_catalog", "كتالوج أصوات الأذان")
+                # كريدت الترخيص: لازم يبان تحت الصوت وقبل التنزيل، والشيت يفتح.
+                # (CC BY/BY-SA بيلزمها المؤلف + رابط الرخصة + رابط المصدر + إن
+                # الملف اتحوّل لـMP3 — مش تحسين، التزام ترخيص.)
+                qb.sh("adb shell input swipe 540 1600 540 900 300")
+                time.sleep(1.2)
+                snap("16b_adhan_credit_line", "سطر الترخيص تحت الصوت")
+                if qb.tap_text("الترخيص والمصدر", wait=3.0, optional=True):
+                    time.sleep(1.5)
+                    snap("16c_adhan_credit_sheet", "شيت الترخيص والمصدر")
+                    dlg = qb.screen_texts()
+                    missing = [w for w in ("المؤلف", "الترخيص", "المصدر", "http") if w not in dlg]
+                    if missing:
+                        qb.note("شيت الكريدت ناقص: %s" % " / ".join(missing))
+                    qb.back()
+                    time.sleep(1.0)
+                else:
+                    qb.note("زر «الترخيص والمصدر» مش ظاهر تحت الصوت")
             else:
                 qb.note("كتالوج أصوات الأذان مش ظاهر")
             for _ in range(8):
