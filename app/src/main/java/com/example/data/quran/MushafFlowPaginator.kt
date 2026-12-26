@@ -67,6 +67,8 @@ object MushafFlowPaginator {
         allSurahInfo: List<SurahInfo>,
         juzList: List<JuzInfo>,
         maxLines: Int,
+        /** لو الآية اللي بعدها مش داخلة، نضمّها برضه ونخلي الصفحة تسكرول بدل ما تفضل نصها فاضي. */
+        allowOverflowAyah: Boolean = false,
         linesFor: (MushafFlowAyah) -> Int
     ): List<MushafScreen> {
         val safeMaxLines = maxLines.coerceAtLeast(1)
@@ -123,6 +125,15 @@ object MushafFlowPaginator {
             }
 
             if (needed > linesLeft && current.isNotEmpty()) {
+                if (allowOverflowAyah) {
+                    // الصفحة فيها مساحة صغيرة والباقي مش كفاية لآية كاملة (زي البقرة
+                    // اللي آياتها طويلة). بدل ما نسيب نص الصفحة فاضي، بنضم الآية
+                    // ونسيبه يتسكرول جوه الإطار — نفس إحساس المصحف المتصل.
+                    current.add(ayah)
+                    overflowNext = true
+                    flush()
+                    return@forEach
+                }
                 // الآية مش داخلة في الباقي: اقفل الشاشة وابدأ واحدة جديدة.
                 flush()
             }
