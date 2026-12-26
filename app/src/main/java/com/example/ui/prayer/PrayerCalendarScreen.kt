@@ -1,5 +1,8 @@
 package com.example.ui.prayer
 
+import com.example.domain.prayer.AdhkarCategory
+import com.example.domain.prayer.AdhkarLibrary
+
 import android.app.DatePickerDialog
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -710,37 +713,19 @@ private fun AzkarSection(
     var selectedCategory by remember { mutableStateOf("الصباح") }
     val categories = listOf("الصباح", "المساء", "النوم", "الاستغفار")
 
-    val morningAzkar = remember {
-        listOf(
-            DhikrItem(101, "أَصْبَحْنَا وَأَصْبَحَ المُلْكُ لِلَّهِ، وَالحَمْدُ لِلَّهِ، لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ.", 1, reward = "من قالها كُفي شر هذا اليوم وخيره"),
-            DhikrItem(102, "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ.", 1, reward = "افتتاح اليوم بحفظ الله ورعايته"),
-            DhikrItem(103, "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ.", 3, reward = "تعدل أذكارًا كثيرة في الوزن والأجر"),
-            DhikrItem(104, "آيَةُ الكُرْسِيّ: اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الحَيُّ القَيُّومُ...", 1, reward = "حفظ وملاذ من الشياطين حتى يمسي")
-        )
-    }
+    // كل الأذكار بتيجي من AdhkarLibrary — نص واحد وتخريج واحد للاتنين.
+    // قبل كده كانت النسخة اللي هنا من غير مصادر، وآية الكرسي كانت مقطوعة بـ"...".
+    fun entriesFor(cat: String) = when (cat) {
+        "الصباح" -> AdhkarLibrary.byCategory(AdhkarCategory.MORNING)
+        "المساء" -> AdhkarLibrary.byCategory(AdhkarCategory.EVENING)
+        "النوم" -> AdhkarLibrary.byCategory(AdhkarCategory.SLEEP)
+        else -> AdhkarLibrary.byCategory(AdhkarCategory.ISTIGHFAR)
+    }.map { DhikrItem(it.id, it.text, it.repeat, reward = it.source) }
 
-    val eveningAzkar = remember {
-        listOf(
-            DhikrItem(201, "أَمْسَيْنَا وَأَمْسَى المُلْكُ لِلَّهِ، وَالحَمْدُ لِلَّهِ، لاَ إِلَهَ إِلاَّ اللَّهُ.", 1, reward = "حصن الليل وحفظه حتى يصبح"),
-            DhikrItem(202, "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.", 3, reward = "لم يضره شيء في تلك الليلة"),
-            DhikrItem(203, "اللَّهُمَّ بكَ أَمْسَيْنَا وَبِكَ أَصْبَحْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ المَصِيرُ.", 1, reward = "تجديد التوكل في المساء")
-        )
-    }
-
-    val sleepAzkar = remember {
-        listOf(
-            DhikrItem(301, "بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ، فَإِنْ أَمْسَكْتَ نَفْسِي فَارْحَمْهَا.", 1, reward = "حفظ النفس أثناء النوم"),
-            DhikrItem(302, "اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ.", 3, reward = "كان النبي ﷺ يقولها إذا أراد أن ينام")
-        )
-    }
-
-    val istighfarAzkar = remember {
-        listOf(
-            DhikrItem(401, "أَسْتَغْفِرُ اللَّهَ العَظِيمَ الَّذِي لاَ إِلَهَ إِلاَّ هُوَ الحَيُّ القَيُّومُ وَأَتُوبُ إِلَيْهِ.", 100, reward = "غُفرت ذنوبه وإن كان فرّ من الزحف"),
-            DhikrItem(402, "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ العَظِيمِ.", 100, reward = "كلمتان خفيفتان على اللسان ثقيلتان في الميزان"),
-            DhikrItem(403, "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا وَنَبِيِّنَا مُحَمَّدٍ.", 10, reward = "من صلى عليّ واحدة صلى الله عليه بها عشرًا")
-        )
-    }
+    val morningAzkar = remember { entriesFor("الصباح") }
+    val eveningAzkar = remember { entriesFor("المساء") }
+    val sleepAzkar = remember { entriesFor("النوم") }
+    val istighfarAzkar = remember { entriesFor("الاستغفار") }
 
     val currentAzkarList = when (selectedCategory) {
         "الصباح" -> morningAzkar
