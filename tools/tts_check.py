@@ -61,6 +61,23 @@ def main():
         print("login failed: %s" % exc)
     print("SIGNUP=%s RESET=%s LOGIN=%s email=%s" % (signup_ok, wiped, logged_in, email))
 
+    # شاشة «استكمال بيانات الحساب» بتمنع أي تنقل — بنكملها بنفسنا
+    profile_done = False
+    try:
+        if qb.find(qb.dump_ui(), "استكمال بيانات الحساب", "تأكيد والمتابعة"):
+            fields = sorted([n for n in qb.dump_ui() if "EditText" in n["cls"]], key=lambda n: n["cy"])
+            for idx, value in enumerate(["QA Student", "01000000000"][: len(fields)]):
+                qb.sh("adb shell input tap %d %d" % (fields[idx]["cx"], fields[idx]["cy"]))
+                time.sleep(0.8)
+                qb.type_text(value)
+                time.sleep(0.6)
+                qb.hide_keyboard()
+            qb.tap_when("تأكيد والمتابعة", timeout=12, wait=4)
+            profile_done = not bool(qb.find(qb.dump_ui(), "استكمال بيانات الحساب"))
+    except Exception as exc:  # noqa: BLE001
+        print("profile completion failed: %s" % exc)
+    print("PROFILE_DONE=%s" % profile_done)
+
     # بعد الدخول فيه شيتات إعداد بتغطي الشاشة — بنقفلها
     try:
         qb.dismiss_setup_sheets()
@@ -73,6 +90,10 @@ def main():
     qb.sh("adb shell am start -n %s/%s -e NAVIGATE_TO app_sound" % (qb.PKG, ACTIVITY))
     time.sleep(3.5)
     on_sound = qb.wait_for("الصوت", "صوت الشرح", timeout=20)
+    qb.sh(
+        "adb shell screencap -p /sdcard/tts_after_login.png && "
+        "adb pull /sdcard/tts_after_login.png %s/15_tts_after_login.png" % args.out
+    )
     print("sound screen: %s" % on_sound)
     picked = qb.tap_text("صوت السيرفر", wait=1.5, optional=True)
     tried = qb.tap_text("جرّب", wait=2.0, optional=True)
@@ -93,6 +114,7 @@ def main():
 
     with open(os.path.join(args.out, "tts_check.txt"), "w", encoding="utf-8") as fh:
         fh.write("SIGNUP=%s RESET=%s LOGIN=%s email=%s\n" % (signup_ok, wiped, logged_in, email))
+        fh.write("PROFILE_DONE=%s\n" % profile_done)
         fh.write("SOUND_SCREEN=%s PICKED_SERVER=%s TAPPED_TRY=%s\n" % (on_sound, picked, tried))
         fh.write("\n".join(lines) + "\n")
 
