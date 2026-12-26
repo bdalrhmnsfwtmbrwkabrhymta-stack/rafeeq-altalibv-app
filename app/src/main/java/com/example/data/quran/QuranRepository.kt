@@ -130,14 +130,9 @@ class QuranRepository(private val context: Context) {
     )
 
     fun getRawResForJuz(juzNumber: Int): Int? {
-        return when (juzNumber) {
-            // الملف اللي كان اسمه juz_01 اتأكد بالتسجيل إنه **الجزء ٢٨** (يبدأ بـ«قد سمع الله
-            // قول التي تجادلك» — المجادلة ١)، وكان نسخة مكرّرة بأربعة أسماء تانية.
-            28 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_28
-            29 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_29
-            30 -> if (com.example.BuildConfig.STORE_BUILD) 0 else R.raw.juz_30
-            else -> null
-        }
+        // أجزاء ٢٨/٢٩/٣٠ كانت ملفات mp3 مصدرها ezsoftmagic بلا ترخيص — اتشالت
+        // من res/raw. التلاوة بتتبث من مصدرها الأصلي زي باقي الأجزاء.
+        return null
     }
 
     val allJuzList: List<JuzInfo> = listOf(
