@@ -492,7 +492,15 @@ class DofaatiBatchesCloudRepository(
                 return@withContext Result.failure(err)
             }
             val batch = found.firstOrNull()
-                ?: return@withContext Result.failure(IllegalStateException("مفيش دفعة بالكود ده"))
+                ?: run {
+                    // السيرفر رد 200 بس مفيش نتايج: يا الكود غلط يا الدفعة
+                    // لسه مش ظاهرة. قبل كده كان بيرجع IllegalStateException
+                    // والشاشة تقول «مش قادر أوصل للسيرفر» — رسالة مضللة.
+                    android.util.Log.w("DofaatiCloud", "batchSearchEmpty code=$code results=0")
+                    return@withContext Result.failure(
+                        NoSuchElementException("مفيش دفعة بالكود ده")
+                    )
+                }
             return@withContext Result.success(batch.toCloudBatch())
         }
         val fs = firestore ?: return@withContext Result.failure(
