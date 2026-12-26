@@ -178,10 +178,10 @@ class FirestorePersistenceRepository(
                 val docRef = fs.collection("users").document(uid)
                 docPath = docRef.path
 
-                val serverSnap = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                val serverSnap = kotlinx.coroutines.withTimeoutOrNull(12_000L) {
                     docRef.get(com.google.firebase.firestore.Source.SERVER).await()
                 }
-                val snap = serverSnap ?: kotlinx.coroutines.withTimeoutOrNull(1_500L) {
+                val snap = serverSnap ?: kotlinx.coroutines.withTimeoutOrNull(3_000L) {
                     runCatching {
                         docRef.get(com.google.firebase.firestore.Source.CACHE).await()
                     }.getOrNull()
