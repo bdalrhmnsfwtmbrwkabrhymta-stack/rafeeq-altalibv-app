@@ -155,7 +155,7 @@ fun DailyPrayerTimesSection(
                 ) {
                     Surface(
                         onClick = {
-                            val adhanRaw = if (dailySchedule.nextPrayer.id == "fajr") R.raw.adhan_makkah_hq else R.raw.adhan_egypt_mbc_hq
+                            val adhanRaw = if (dailySchedule.nextPrayer.id == "fajr") R.raw.adhan_makkah_2011 else R.raw.adhan_makkah_2011
                             azanAudioPlayer.playRawSoundWithFadeIn(adhanRaw, useAlarmAttributes = false)
                             Toast.makeText(
                                 context,
@@ -410,7 +410,7 @@ fun PrayerTimeRowCard(
                 if (prayer.id != "sunrise") {
                     IconButton(
                         onClick = {
-                            val raw = if (prayer.id == "fajr") R.raw.adhan_makkah_hq else R.raw.adhan_egypt_mbc_hq
+                            val raw = if (prayer.id == "fajr") R.raw.adhan_makkah_2011 else R.raw.adhan_makkah_2011
                             azanAudioPlayer.playRawSoundWithFadeIn(raw, useAlarmAttributes = false)
                             Toast.makeText(
                                 context,
