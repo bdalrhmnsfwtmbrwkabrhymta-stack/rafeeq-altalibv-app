@@ -47,7 +47,7 @@ enum class FahimVoiceGender(val labelAr: String, val pitch: Float) {
 }
 
 /**
- * محرك الصوت الحقيقي على Firebase AI Logic (`gemini-3.8-flash-lite-tts`):
+ * محرك الصوت: سيرفر المستخدم (/tts) الأول، وبعده صوت الجهاز — مفيش نداء مباشر لجوجل من الجهاز:
  * - يدعم 3 لغات: العربية (المصرية) افتراضي، الإنجليزية، والفرنسية.
  * - يستقبل ملفات WAV كاملة (24kHz mono 16-bit بـ RIFF header) ويشغلها من الكاش على الديسك بمفتاح SHA-256(text + language + voice).
  * - يرسل النص حرفيًا كما هو، ويقسم النصوص الطويلة على حدود الجمل ويشغلها بالتتابع.
@@ -342,14 +342,11 @@ open class FahimAudioEngine(private val context: Context) {
         // كلمة قصيرة واحدة (زي كلمات شاشة النطق) مش محتاجة صوت الشبكة: محاولاتها
         // بتاخد لحد ٢٥ ثانية قبل ما ترجع لصوت الجهاز، والكلمة بتوصل بعد ما المستخدم
         // خلص. لو مش مسموح بالشبكة، صوت الجهاز على طول.
-        val firstWav = if (!allowNetwork) null else synthesizeNeuralChunkWithRetries(
-            text = sentenceChunks.first(),
-            language = language,
-            gender = gender,
-            includeStyleInstruction = includeStyleInstruction,
-            chunkIdx = 0,
-            chunkCount = sentenceChunks.size
-        )
+        val firstWav: Pair<File, String>? =
+            if (!allowNetwork || !serverVoiceEnabled) null
+            else runCatching { ServerSpeech.synthesize(context, sentenceChunks.first()) }
+                .getOrNull()
+                ?.let { it to "صوت السيرفر" }
 
         if (firstWav == null) {
             Log.w(
@@ -360,18 +357,6 @@ open class FahimAudioEngine(private val context: Context) {
             )
             // ٢) صوت السيرفر (achird) قبل صوت الجهاز — نفس صوت إنستنكت، ولو مش متاح بنكمّل
             //    بصوت الجهاز من غير أي رسالة خطأ للمستخدم.
-            var serverChunksPlayed = 0
-            if (serverVoiceEnabled) {
-                for (chunk in sentenceChunks) {
-                    val file = runCatching { ServerSpeech.synthesize(context, chunk) }.getOrNull() ?: break
-                    if (playWavAndAwait(file, speed)) serverChunksPlayed++ else break
-                }
-            }
-            if (serverChunksPlayed > 0) {
-                _activeEngineLabel.value = "صوت السيرفر"
-                Log.i(VOICE_TAG, "played $serverChunksPlayed chunk(s) from the server voice")
-                return@coroutineScope
-            }
 
             _activeEngineLabel.value = "صوت الجهاز المحلي (${language.labelAr})"
             var notifiedMissingDeviceVoice = false
@@ -393,14 +378,9 @@ open class FahimAudioEngine(private val context: Context) {
         var prefetched: Deferred<Pair<File, String>?>? =
             if (sentenceChunks.size > 1) {
                 async {
-                    synthesizeNeuralChunkWithRetries(
-                        text = sentenceChunks[1],
-                        language = language,
-                        gender = gender,
-                        includeStyleInstruction = includeStyleInstruction,
-                        chunkIdx = 1,
-                        chunkCount = sentenceChunks.size
-                    )
+                    runCatching { ServerSpeech.synthesize(context, sentenceChunks[1]) }
+                        .getOrNull()
+                        ?.let { it to "صوت السيرفر" }
                 }
             } else {
                 null
@@ -433,14 +413,9 @@ open class FahimAudioEngine(private val context: Context) {
                 val nextToPrefetch = chunkIdx + 2
                 prefetched = if (nextToPrefetch < sentenceChunks.size) {
                     async {
-                        synthesizeNeuralChunkWithRetries(
-                            text = sentenceChunks[nextToPrefetch],
-                            language = language,
-                            gender = gender,
-                            includeStyleInstruction = includeStyleInstruction,
-                            chunkIdx = nextToPrefetch,
-                            chunkCount = sentenceChunks.size
-                        )
+                        runCatching { ServerSpeech.synthesize(context, sentenceChunks[nextToPrefetch]) }
+                            .getOrNull()
+                            ?.let { it to "صوت السيرفر" }
                     }
                 } else {
                     null

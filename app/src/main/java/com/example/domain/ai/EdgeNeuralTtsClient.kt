@@ -270,69 +270,33 @@ class EdgeNeuralTtsClient(
     }
 
     /**
-     * توليد أو استرجاع ملف WAV كامل (24kHz mono 16-bit بـ RIFF header) لجملة واحدة
-     * عبر Firebase AI Logic (`Firebase.ai.generativeModel`) مع الموديل `gemini-3.8-flash-lite-tts`.
+     * توليد أو استرجاع ملف WAV كامل لجملة واحدة من سيرفر المستخدم (/tts).
+     * المسار المباشر لجوجل من الجهاز اتشال من الصوت.
      */
     suspend fun synthesizeChunkToWavFile(
         literalChunkText: String,
         language: AppVoiceLanguage = VoiceLanguagePreferencesStore.getSelectedLanguage(context),
         gender: FahimVoiceGender = FahimVoiceGender.MALE,
         includeStyleInstruction: Boolean = true
-    ): Pair<File, String>? = withContext(Dispatchers.IO) {
+    ): Pair<File, String>? {
+        // مسار واحد للصوت: سيرفر المستخدم (/tts). مفيش أي نداء مباشر لجوجل من الجهاز.
+        // لو السيرفر مش متاح بيرجع null، واللي بينادي بيستعمل صوت الجهاز.
         val textAsIs = literalChunkText.trim()
         if (textAsIs.isEmpty()) {
             lastFailureReason = "empty_text"
-            return@withContext null
+            return null
         }
-
-        val voiceName = language.resolveVoiceName(gender)
-        val cachedFile = getCachedWavFile(textAsIs, language.code, voiceName)
-        val displayLabel = "صوت Gemini • ${language.labelAr}"
-
-        // 1. Check on-disk WAV cache first: if present, return immediately without network call
-        if (cachedFile.exists() && cachedFile.length() > 44L) {
-            lastFailureReason = null
-            return@withContext cachedFile to displayLabel
+        val file = runCatching { ServerSpeech.synthesize(context, textAsIs) }.getOrNull()
+        if (file == null) {
+            lastFailureReason = "server_unavailable"
+            return null
         }
-
-        // 2. Verify FirebaseApp is initialized
-        val isFirebaseReady = runCatching { FirebaseApp.getInstance() != null }.getOrDefault(false)
-        if (!isFirebaseReady) {
-            lastFailureReason = "firebase_not_initialized"
-            Log.w(TTS_TAG, "FirebaseApp is not initialized; skipping Firebase AI TTS.")
-            return@withContext null
-        }
-
-        // 3. Call Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel("gemini-3.8-flash-lite-tts") without any API key
         lastFailureReason = null
-        val wavBytes = synthesizeViaFirebaseAiLogic(
-            literalText = textAsIs,
-            language = language,
-            voiceName = voiceName,
-            includeStyleInstruction = includeStyleInstruction
-        )
-
-        if (wavBytes != null && wavBytes.size > 44) {
-            runCatching {
-                cachedFile.writeBytes(wavBytes)
-            }.onFailure { e ->
-                Log.w(TTS_TAG, "Failed writing WAV cache file: ${e.message}")
-            }
-            if (cachedFile.exists() && cachedFile.length() > 44L) {
-                lastFailureReason = null
-                return@withContext cachedFile to displayLabel
-            }
-        }
-
-        if (lastFailureReason == null) {
-            lastFailureReason = "no_audio_returned"
-        }
-        Log.w(TTS_TAG, "TTS produced no usable audio (reason=$lastFailureReason, len=${textAsIs.length})")
-        null
+        return file to "صوت السيرفر"
     }
 
     /**
-     * واجهة متوافقة مع الاستدعاءات السابقة، تُرجع ملف WAV من كاش أو من `gemini-3.8-flash-lite-tts`.
+     * واجهة متوافقة مع الاستدعاءات السابقة، تُرجع ملف WAV من السيرفر (أو null لو مش متاح).
      */
     suspend fun synthesizeToMp3File(
         text: String,
@@ -350,74 +314,6 @@ class EdgeNeuralTtsClient(
         )
     }
 
-    @OptIn(PublicPreviewAPI::class)
-    private suspend fun synthesizeViaFirebaseAiLogic(
-        literalText: String,
-        language: AppVoiceLanguage,
-        voiceName: String,
-        includeStyleInstruction: Boolean
-    ): ByteArray? {
-        val startedAt = System.currentTimeMillis()
-        val bytes = withTimeoutOrNull(TTS_REQUEST_TIMEOUT_MS) {
-            try {
-                val config = generationConfig {
-                    responseModalities = listOf(ResponseModality.AUDIO)
-                    speechConfig = SpeechConfig(
-                        voice = Voice(voiceName),
-                        languageCode = language.code
-                    )
-                }
-                val sysInstruction = if (includeStyleInstruction && language.styleInstruction.isNotBlank()) {
-                    content { text(language.styleInstruction) }
-                } else {
-                    null
-                }
-                val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                    modelName = TTS_MODEL_NAME,
-                    generationConfig = config,
-                    systemInstruction = sysInstruction
-                )
-
-                // Send the text literally as-is
-                val response = model.generateContent(literalText)
-
-                // Extract WAV bytes (base64 -> bytes -> .wav file without any container conversion)
-                val inlineBytes = response.inlineDataParts.firstOrNull()?.inlineData
-                if (inlineBytes != null && inlineBytes.isNotEmpty()) {
-                    return@withTimeoutOrNull inlineBytes
-                }
-
-                // If returned as base64 string inside a text part, decode base64 -> bytes directly
-                val textPayload = runCatching { response.text?.trim() }.getOrNull()
-                if (!textPayload.isNullOrBlank()) {
-                    val decoded = runCatching {
-                        Base64.decode(textPayload, Base64.DEFAULT)
-                    }.getOrNull()
-                    if (decoded != null && decoded.size > 44) {
-                        return@withTimeoutOrNull decoded
-                    }
-                }
-
-                null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                lastFailureReason = e.message?.take(200) ?: e::class.java.simpleName
-                Log.w(TTS_TAG, "Firebase AI Logic TTS ($TTS_MODEL_NAME) call failed: ${e.message}")
-                null
-            }
-        }
-
-        if (bytes == null && lastFailureReason == null) {
-            lastFailureReason = "timeout_${TTS_REQUEST_TIMEOUT_MS}ms"
-            Log.w(
-                TTS_TAG,
-                "محرك الذكاء الاصطناعي TTS ($TTS_MODEL_NAME) timed out after " +
-                    "${System.currentTimeMillis() - startedAt}ms (limit ${TTS_REQUEST_TIMEOUT_MS}ms, len=${literalText.length})"
-            )
-        }
-        return bytes
-    }
 
     private fun sha256Hex(input: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
