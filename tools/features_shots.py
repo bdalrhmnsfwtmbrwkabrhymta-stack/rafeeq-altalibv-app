@@ -310,6 +310,15 @@ def main():
     else:
         record("widget start focus opens timer", False, "مالقيتش زر ابدأ التركيز جوه الويدجت")
 
+    # any app crash during the walk is reported
+    qb.sh("timeout 25 adb logcat -d -b crash > %s/crash_log.txt 2>&1" % OUT)
+    try:
+        with open(os.path.join(OUT, "crash_log.txt"), encoding="utf-8", errors="replace") as fh:
+            crash = [l.strip() for l in fh if "FATAL" in l or "Exception" in l][-8:]
+        record("no app crash during the walk", not crash, " || ".join(crash)[:400])
+    except Exception as exc:  # noqa: BLE001
+        record("no app crash during the walk", False, str(exc))
+
     # ===== التقرير =====
     report_path = os.path.join(OUT, "features_report.txt")
     with open(report_path, "w", encoding="utf-8") as fh:

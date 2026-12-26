@@ -27,6 +27,7 @@ def main():
     parser.add_argument("--out", default="features-shots")
     args = parser.parse_args()
     os.makedirs(args.out, exist_ok=True)
+    os.makedirs("qa-batches", exist_ok=True)
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     api_key = qb.load_api_key(root)
