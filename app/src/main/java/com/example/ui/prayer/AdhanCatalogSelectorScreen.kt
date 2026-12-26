@@ -2,6 +2,7 @@ package com.example.ui.prayer
 
 import android.media.MediaPlayer
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,12 +25,14 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +78,9 @@ fun AdhanCatalogSelectorScreen(
     var refreshKey by remember { mutableStateOf(0) }
     var previewId by remember { mutableStateOf<String?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    // شيت الإسناد الكامل: الترخيص برابطه والمصدر برابطه والمؤلف — ده اللي
+    // بيلزمه CC BY، واللي بيخلي المستخدم يقدر يتأكد بنفسه قبل التنزيل.
+    var creditItem by remember { mutableStateOf<AdhanCatalogItem?>(null) }
 
     LaunchedEffect(refreshKey) {
         val openedAt = System.currentTimeMillis()
@@ -240,9 +246,17 @@ fun AdhanCatalogSelectorScreen(
 
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    "الرخصة: ${item.license} · المصدر: ${item.source} — ${item.author}",
+                                    "الرخصة: ${item.license} · المؤلف: ${item.author} · المصدر: ${item.source}",
                                     fontSize = 11.sp,
                                     color = Color(0xFF64748B)
+                                )
+                                Text(
+                                    "الترخيص والمصدر",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF1D4ED8),
+                                    modifier = Modifier
+                                        .clickable { creditItem = item }
+                                        .padding(top = 2.dp)
                                 )
                                 Text(
                                     "الحجم: ${item.sizeLabel} · ${item.channels} قناة · ${item.sampleRateHz / 1000} كيلوهرتز",
@@ -366,6 +380,25 @@ fun AdhanCatalogSelectorScreen(
                             items(items, key = { it.id }) { voiceRow(it) }
                             item { footer() }
                         }
+                    }
+
+                    creditItem?.let { it ->
+                        AlertDialog(
+                            onDismissRequest = { creditItem = null },
+                            confirmButton = {
+                                TextButton(onClick = { creditItem = null }) { Text("إغلاق") }
+                            },
+                            title = { Text("الترخيص والمصدر — ${it.title}", fontSize = 15.sp) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("المؤلف: ${it.author}", fontSize = 12.5.sp)
+                                    Text("الترخيص: ${it.license}", fontSize = 12.5.sp)
+                                    Text(it.licenseUrl, fontSize = 11.sp, color = Color(0xFF1D4ED8))
+                                    Text("المصدر: ${it.source}", fontSize = 12.5.sp)
+                                    Text(it.sourceUrl, fontSize = 11.sp, color = Color(0xFF1D4ED8))
+                                }
+                            }
+                        )
                     }
                 }
             }
