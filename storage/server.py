@@ -1186,6 +1186,7 @@ SETUP_SCRIPTS = {"edge-tts": "setup-edge-tts.sh",
                  "voice-off": "setup-voice-off.sh",
                  "llama": "setup-llama.sh",
                  "speedtest-off": "setup-speedtest-off.sh",
+                 "purge-orphans": "setup-purge-orphans.sh",
                  "llama-diag": "setup-llama-diag.sh",
                  "maint": "setup-maint.sh",
                  "phone": "setup-phone.sh"}
@@ -4705,6 +4706,54 @@ def tts_python(refresh=False):
     return sys.executable
 
 
+def tts_status(refresh=True, probe=True):
+    """حالة محركات الصوت من مكان واحد.
+
+    /health و/tts/voices كانوا بيحسبوا نفس الحاجة بطريقتين، فـ/health كان بيقول
+    edge_ready=true (متسطّب) و/tts/voices كان بيقول engines.edge=false (متقفل في
+    الإعدادات). هنا بنرجّع الحالتين صريحين: edge_installed (متسطّب؟) وedge_enabled
+    (مسموح في الإعدادات؟)، وengines.edge هو الناتج الفعلي — والاتنين بيقروا من هنا.
+    """
+    if probe:
+        edge_installed = bool(tts_edge_ready(refresh=refresh))
+    else:
+        # من غير أي فحص جديد: /health بيتنادى كل دقيقة، ما يصحّش يشغّل subprocess
+        cached = _TTS_STATE["edge"]
+        edge_installed = bool(cached) if cached is not None else False
+    edge_enabled = bool(tts_engine_enabled("edge"))
+    local_enabled = bool(tts_engine_enabled("local"))
+    gemini_ready = bool(tts_gemini_key())
+    edge_usable = edge_installed and edge_enabled
+    if gemini_ready:
+        engine = "gemini"
+    elif edge_usable:
+        engine = "edge-tts"
+    else:
+        # آخر احتمال دايمًا "local": التطبيق بيعتبر أي قيمة تانية محرك سيرفر،
+        # ولو مفيش محرك شغال هو بيرجع للجهاز بنفسه (fallback=device).
+        engine = "local"
+    return {"engine": engine,
+            "gemini_ready": gemini_ready,
+            "gemini_model": TTS_GEMINI_MODEL,
+            "edge_installed": edge_installed,
+            "edge_enabled": edge_enabled,
+            "engines": {"gemini": gemini_ready, "edge": edge_usable,
+                        "local": local_enabled}}
+
+
+def tts_health_payload():
+    """نفس حقول /tts/voices في /health — من غير فحص جديد (بيستخدم الكاش)."""
+    status = tts_status(refresh=False, probe=False)
+    return {"engine": status["engine"],
+            "gemini_key": status["gemini_ready"],
+            "gemini_model": status["gemini_model"],
+            "edge_ready": status["edge_installed"],
+            "edge_enabled": status["edge_enabled"],
+            "engines": status["engines"],
+            "voices": [alias for alias, _item in tts_public_voices()],
+            "cache": tts_cache_stats()}
+
+
 def tts_edge_ready(refresh=False):
     """edge-tts متسطّب؟ الفحص بيتم مرة ويفضل محفوظ (عشان تنصيب جديد يبان من غير restart)."""
     now = time.time()
@@ -5381,18 +5430,17 @@ class Handler(BaseHTTPRequestHandler):
     def handle_tts_voices(self, query):
         """الأصوات المتاحة + المحركات + أقصى طول نص — للتطبيق عشان يعمل اختيار صوت."""
         # refresh=True: الفحص من جديد كل مرة — عشان تنصيب edge-tts يبان فورًا من غير restart
-        edge_ready = tts_edge_ready(refresh=True)
-        gemini_ready = bool(tts_gemini_key())
+        # كل حقول المحركات بتيجي من tts_status عشان /health و/tts/voices ما يتناقضوش
+        status = tts_status(refresh=True)
         human_json(self, {
             "ok": True,
             "default": TTS_DEFAULT_VOICE,
             "max_chars": TTS_MAX_CHARS,
-            "engine": "gemini" if gemini_ready else ("edge-tts" if edge_ready else "local"),
-            "engines": {"gemini": gemini_ready,
-                        "edge": edge_ready and tts_engine_enabled("edge"),
-                        "local": tts_engine_enabled("local")},
-            "gemini": {"ready": gemini_ready, "model": TTS_GEMINI_MODEL},
-            "edge_ready": edge_ready,
+            "engine": status["engine"],
+            "engines": status["engines"],
+            "gemini": {"ready": status["gemini_ready"], "model": status["gemini_model"]},
+            "edge_ready": status["edge_installed"],
+            "edge_enabled": status["edge_enabled"],
             "cache": tts_cache_stats(),
             "fallback": "device",
             "fallbacks": TTS_FALLBACKS,
@@ -5636,13 +5684,7 @@ class Handler(BaseHTTPRequestHandler):
                        "build": BUILD_TAG,
                        "features": ["files", "chat", "calls", "study", "sessions", "notify",
                                     "batch", "batch-chat", "tts"],
-                       "tts": {"engine": "gemini" if tts_gemini_key() else
-                                        ("edge-tts" if _TTS_STATE["edge"] else "local"),
-                               "gemini_key": bool(tts_gemini_key()),
-                               "gemini_model": TTS_GEMINI_MODEL,
-                               "edge_ready": bool(_TTS_STATE["edge"]),
-                               "voices": [alias for alias, _item in tts_public_voices()],
-                               "cache": tts_cache_stats()},
+                       "tts": tts_health_payload(),
                        "notify": {"ready": fcm_ready(),
                                   "watch": bool(current_config().get("notify_watch", True))}}
             payload.update(build_fingerprint())
@@ -6052,7 +6094,80 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.isfile(absolute):
             self._reject(404, "not found")
             return
+        if safe == "adhan/catalog.json":
+            self._send_adhan_catalog(absolute, head_only=head_only)
+            return
         self._media_send(absolute, head_only=head_only)
+
+    def _public_base(self):
+        """أصل العنوان اللي التطبيق بيوصل منه، من الهيدرز (funnel بيبعت X-Forwarded-*)."""
+        host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").strip()
+        scheme = (self.headers.get("X-Forwarded-Proto") or "").strip().lower()
+        if scheme not in ("http", "https"):
+            scheme = "https"
+        if not host:
+            return ""
+        return "%s://%s" % (scheme, host.split(",")[0].strip())
+
+    def _send_adhan_catalog(self, absolute, head_only=False):
+        """GET /media/adhan/catalog.json — نفس الملف + url وurl_fallback لكل عنصر.
+
+        التطبيق بيرمي أي عنصر url بتاعه فاضي، وكانت الملفات على القرص من غير الحقلين
+        خالص، فالكتالوج كان بيرجع صفر عنصر. الحقلين بيتحسبوا وقت الطلب من الـid،
+        فالملف على القرص ما بيتغيّرش وأي إضافة جديدة بتشتغل تلقائي.
+        """
+        try:
+            with open(absolute, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError) as error:
+            LOG.warning("catalog: مش قادر أقرا %s: %s", absolute, error)
+            self._reject(500, "catalog مش مقروء")
+            return
+        if isinstance(data, list):
+            items = data
+        elif isinstance(data, dict) and isinstance(data.get("items"), list):
+            items = data["items"]
+        else:
+            self._reject(500, "catalog مش بالشكل المتوقع")
+            return
+        base = self._public_base()
+        filled = 0
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            ident = str(item.get("id") or "").strip()
+            if not ident or not MEDIA_ID_RE.match(ident):
+                continue
+            mp3 = "%s/media/adhan/%s.mp3" % (base, ident)
+            if not str(item.get("url") or "").strip():
+                item["url"] = mp3
+                filled += 1
+            if not str(item.get("url_fallback") or "").strip():
+                # مفيش نسخة orig على السيرفر لأي عنصر دلوقتي (كلهم orig=null)، فلو
+                # حطينا /orig هيرجع 404؛ بنخلي الاحتياطي نفس الـmp3.
+                if item.get("orig"):
+                    item["url_fallback"] = "%s/media/adhan/%s/orig" % (base, ident)
+                else:
+                    item["url_fallback"] = mp3
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        etag = '"%s"' % hashlib.sha256(body).hexdigest()[:32]
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "public, max-age=300")
+            self.send_header("X-Catalog-Items", str(len(items)))
+            self.send_header("X-Catalog-Url-Filled", str(filled))
+            for name, value in CORS_HEADERS.items():
+                self.send_header(name, value)
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            LOG.info("catalog: العميل قطع الاتصال")
+        if filled:
+            LOG.info("catalog: اتضاف url لـ%d عنصر من %d", filled, len(items))
 
     def _media_send(self, absolute, head_only=False):
         try:
@@ -6757,13 +6872,22 @@ class Handler(BaseHTTPRequestHandler):
         shared = self.uid is None
         if not shared:
             status, fields = admin_get("cohorts/%s" % cohort)
-            if status != 200 or fields is None:
-                self._reject(403, "الدفعة مش موجودة في Firestore — امسح الملفات قبل ما تمسح الدفعة")
+            creator = fs_string(fields, "creatorUid") if (status == 200 and fields) else ""
+            source = "firestore"
+            if not creator:
+                # مستند Firestore مش موجود (دفعة يتيمة أو حساب اتمسح): بنرجع للسجل المحلي.
+                # الرسالة القديمة كانت بتقول "امسح الملفات قبل ما تمسح الدفعة" وده كان مضلّل —
+                # الملفات هي اللي المفروض تتشال، والدفعة نفسها مالهاش مستند أصلاً.
+                creator = local_cohort_creator(cohort)
+                source = "local"
+            if not creator:
+                self._reject(403, "مش قادر أتأكد إنك صاحب الدفعة: مفيش مستند في Firestore"
+                                  " ومفيش سجل محلي للدفعة %s" % cohort)
                 return
-            creator = fs_string(fields, "creatorUid")
             if creator != self.uid:
                 self._reject(403, "صاحب الدفعة بس هو اللي يمسحها")
                 return
+            LOG.info("purge %s: الملكية اتأكدت من %s", cohort, source)
         count, total = batch_file_stats(cohort)
         if dry_run:
             human_json(self, {"ok": True, "cohort": cohort, "dry_run": True,
@@ -11237,10 +11361,24 @@ class Handler(BaseHTTPRequestHandler):
                 if row is not None or time.time() >= deadline:
                     break
                 time.sleep(CALL_POLL_STEP)
+            last = None
+            if row is None:
+                with _DB_LOCK:
+                    conn = db()
+                    last = conn.execute(
+                        "SELECT * FROM calls WHERE callee = ? ORDER BY id DESC LIMIT 1",
+                        (callee,)
+                    ).fetchone()
         finally:
             if wait > 0:
                 self._wait_release()
-        human_json(self, {"ok": True, "call": call_dict(row) if row else None})
+        # peek مش pop: المكالمة بتفضل RINGING لحد ما تتقبل أو تتلغي أو تنتهي، فإعادة
+        # النداء بترجّع نفس المكالمة (مفيش مكالمة بتضيع لو الرد اتقطع في الشبكة).
+        # last_call بيقول للتطبيق إيه آخر مكالمة للرقم ده وحالتها، عشان null ما يبقاش ملتبس.
+        human_json(self, {"ok": True, "mode": "peek",
+                          "call": call_dict(row) if row else None,
+                          "last_call": call_dict(last) if last else None,
+                          "waited_ms": int((time.time() - (deadline - wait)) * 1000)})
 
     def handle_read(self, query):
         data, error = self._read_json()
@@ -11626,6 +11764,23 @@ def run_import_cli(dry_run=False):
     if not dry_run:
         report["local"] = local_batch_stats()
     return report
+
+
+def local_cohort_creator(cohort):
+    """creator_uid من الداتابيز المحلية، أو "" لو الدفعة مش موجودة محليًا."""
+    try:
+        with _DB_LOCK:
+            row = db().execute("SELECT creator_uid FROM cohorts WHERE id = ?",
+                               (cohort,)).fetchone()
+    except Exception as error:  # noqa: BLE001 - القراءة المحلية ما تكسرش المسار
+        LOG.warning("local_cohort_creator(%s) failed: %s", cohort, error)
+        return ""
+    if row is None:
+        return ""
+    try:
+        return str(row["creator_uid"] or "")
+    except (IndexError, KeyError):
+        return ""
 
 
 def local_batch_stats():
