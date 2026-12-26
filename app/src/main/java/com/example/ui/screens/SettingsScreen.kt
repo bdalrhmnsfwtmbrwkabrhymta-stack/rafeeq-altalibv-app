@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.example.R
 import com.example.data.preferences.UserSettings
 import com.example.domain.notification.NotificationReliabilityManager
 import com.example.ui.MainViewModel
