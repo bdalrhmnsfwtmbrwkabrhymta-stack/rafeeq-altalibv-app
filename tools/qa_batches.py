@@ -1042,6 +1042,36 @@ def main():
                    "زر الكريدت=%s / ترخيص ظاهر=%s / شيت الكريدت=%s"
                    % (has_credit_button, has_license_token, dialog_ok))
 
+        # ٢٢: مصدر صوت الأذان — المنزّل ولا المدمج. البند ده بيثبت إن اختيار
+        # المستخدم بيوصل للتشغيل فعلًا، مش مجرد معاينة في الشاشة.
+        with item(22, "مصدر صوت الأذان (منزّل/مدمج)"):
+            def last_source():
+                rc, out, _ = sh("adb logcat -d | grep -a 'adhanSource=' | tail -1")
+                return (out or "").strip()
+
+            sh("adb logcat -c")
+            tap_text("تجربة", optional=True, wait=4)
+            time.sleep(1.5)
+            before = last_source()
+            ok_before = "bundled:adhan_makkah_2011" in before
+
+            # نزّل أول صوت في القائمة وبعدها جرّب تاني
+            downloaded = tap_text("تنزيل", optional=True, wait=3)
+            got_file = ""
+            if downloaded:
+                for _ in range(20):
+                    if find(dump_ui(), "حذف", "مختار"):
+                        break
+                    time.sleep(3)
+                sh("adb logcat -c")
+                tap_text("تجربة", optional=True, wait=4)
+                time.sleep(1.5)
+                got_file = last_source()
+            ok_after = ("adhanSource=adhan-" in got_file) and (".mp3" in got_file)
+            shot("adhan_source")
+            record(22, "مصدر صوت الأذان (منزّل/مدمج)", ok_before and ok_after,
+                   "قبل التنزيل=%s / بعد التنزيل=%s" % (before[-60:], got_file[-60:]))
+
         # ٢٠: التاريخ الهجري — لازم يتحسب من تاريخ الجهاز، مش صيغة ثابتة.
         # كان فيه «حساب» بياخد الشهر الميلادي + ١ والسنة ١٤٤٨ ثابتة، ف٢٦ ديسمبر ٢٠٢٦
         # طلع «٩ صفر ١٤٤٨» بدل رجب. البند ده بيمسك أي رجوع للسلوك القديم.
@@ -1153,7 +1183,7 @@ def main():
         # العدد ده مش «تجميل»: لو رحلة الاختبار وقفت في نصها، البنود اللي بعدها
         # مش بتتسجل خالص، والجوب كان بيرجع أخضر وهو مغطي جزء بس. الحد الأدنى
         # أقل من ١٩ (عدد البنود) عشان البنود الاختيارية مسموح إنها تتخطى.
-        EXPECTED_MIN_ITEMS = 15
+        EXPECTED_MIN_ITEMS = 22
         incomplete = len(RESULTS) < EXPECTED_MIN_ITEMS
         lines.append("")
         lines.append("PASS: %d / %d — FAIL: %d" % (len(RESULTS) - len(fails), len(RESULTS), len(fails)))
