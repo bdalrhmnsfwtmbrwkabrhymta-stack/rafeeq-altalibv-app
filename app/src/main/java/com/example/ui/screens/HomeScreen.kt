@@ -515,7 +515,7 @@ fun HomeScreen(
                                 icon = Icons.Outlined.LocalFireDepartment,
                                 iconColor = Color(0xFFEA580C),
                                 iconBg = Color(0xFFFFEDD5),
-                                text = "$streakDays يوم متواصل",
+                                text = streakLabel(streakDays),
                                 surfaceColor = cardSurface,
                                 textColor = textMain,
                                 onClick = { onNavigate("quests") },

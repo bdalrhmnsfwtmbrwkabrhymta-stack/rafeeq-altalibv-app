@@ -111,7 +111,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (isEnglish) "Settings" else "الإعدادات وتنظيم الحساب",
+                        text = if (isEnglish) "Settings" else "الإعدادات",
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -158,8 +158,11 @@ fun SettingsScreen(
                     SettingsIconRow(R.drawable.ic_settings_moon, "الوضع",
                         if (userSettings.isDarkMode == true) "داكن" else "فاتح · تلقائي",
                         onClick = { onNavigate("app_look") })
+                    // كان بيعرض معرّف الخط اللاتيني («ALEXANDRIA») بدل اسمه العربي.
                     SettingsIconRow(R.drawable.ic_settings_text, "خط التطبيق وحجمه",
-                        userSettings.appFontChoice, onClick = { onNavigate("app_look") })
+                        com.example.ui.theme.AppFontChoice.fromId(userSettings.appFontChoice).labelAr +
+                            " · " + com.example.ui.screens.formatArabicDigits((userSettings.appFontScale * 100).toInt()) + "٪",
+                        onClick = { onNavigate("app_look") })
                     SettingsToggleIconRow(R.drawable.ic_settings_motion, "حركة أقل",
                         "تقليل الأنيميشن والانتقالات",
                         checked = userSettings.reduceMotion,

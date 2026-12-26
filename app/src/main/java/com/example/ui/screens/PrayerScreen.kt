@@ -2169,8 +2169,11 @@ fun PrayerAlarmPermissionBanner(
     val exactAlarmsOk = remember(refresh) {
         com.example.domain.notification.NotificationReliabilityManager.canScheduleExactAlarms(context)
     }
+    // نسخة المتجر: SYSTEM_ALERT_WINDOW مش في المانيفست، فمفيش «ظهور فوق الشاشة»
+    // نطلبه — والفحص بيرجع false دايمًا فالبانر يفضل ظاهر للأبد.
     val fullScreenOk = remember(refresh) {
-        com.example.domain.notification.NotificationReliabilityManager.canUseFullScreenIntent(context)
+        com.example.BuildConfig.STORE_BUILD ||
+            com.example.domain.notification.NotificationReliabilityManager.canUseFullScreenIntent(context)
     }
 
     // لما يرجع من الإعدادات نعيد الفحص
@@ -2209,7 +2212,16 @@ fun PrayerAlarmPermissionBanner(
                 )
             }
             Text(
-                text = if (isEnglish) {
+                // نسخة المتجر: SYSTEM_ALERT_WINDOW مش في المانيفست أصلًا، فممنوع
+                // نطلب من المستخدم إذن مش موجود. البانر بيتكلم عن المنبهات
+                // الدقيقة والإشعارات بس.
+                text = if (com.example.BuildConfig.STORE_BUILD) {
+                    if (isEnglish) {
+                        "Android needs the exact-alarm permission so the adhan fires on time, plus notifications to show it."
+                    } else {
+                        "أندرويد محتاج إذن المنبهات الدقيقة عشان الأذان يشتغل في وقته، وإذن الإشعارات عشان يظهر."
+                    }
+                } else if (isEnglish) {
                     "Android needs two permissions for the adhan to appear over the lock screen."
                 } else {
                     "أندرويد محتاج إذنين عشان الأذان يظهر فوق شاشة القفل: المنبهات الدقيقة، والظهور فوق الشاشة."
@@ -2239,7 +2251,7 @@ fun PrayerAlarmPermissionBanner(
                     )
                 }
             }
-            if (!fullScreenOk) {
+            if (!fullScreenOk && !com.example.BuildConfig.STORE_BUILD) {
                 Button(
                     onClick = {
                         com.example.domain.notification.NotificationReliabilityManager.openFullScreenIntentSettings(context)
