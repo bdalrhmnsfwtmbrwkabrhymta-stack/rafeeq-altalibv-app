@@ -79,13 +79,21 @@ jobs:
           set -o pipefail
           gradle :app:bundleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
 
-      - name: Unit tests for the store build
+      - name: Unit tests for the Hijri date
         # اختبارات JVM بس للكلاس اللي بنثق فيه (التاريخ الهجري). باقي ملفات الاختبار
         # في المشروع قديمة/محتاجة روبوlectric ومش جزء من ده.
+        # ملاحظة: مفيش مهمة testStoreUnitTest في المشروع، فبنستخدم مهمة الديبج.
         run: |
-          set -o pipefail
-          gradle :app:testStoreUnitTest --tests "com.example.domain.prayer.HijriDateFormatterTest" \
-            --no-daemon --no-configuration-cache 2>&1 | tee /tmp/hijri-test.log
+          set +e
+          gradle :app:testDebugUnitTest --tests "com.example.domain.prayer.HijriDateFormatterTest" \
+            --no-daemon --no-configuration-cache > /tmp/hijri-test.log 2>&1
+          RC=$?
+          if [ "$RC" -ne 0 ]; then
+            grep -E "FAILED|AssertionError|expected|Cannot locate|^e: " /tmp/hijri-test.log | head -20 \
+              | while IFS= read -r l; do echo "::error::$l"; done
+            tail -25 /tmp/hijri-test.log
+          fi
+          exit "$RC"
 
       - name: Report Kotlin errors to the summary
         if: failure()
