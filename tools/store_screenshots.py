@@ -44,6 +44,18 @@ def ensure_app():
         time.sleep(2.5)
         if foreground_is_app():
             return
+    # قبل ما نقف: لازم نعرف ليه. كراش بافر + آخر سطور من لوجكيت التطبيق.
+    for cmd, label in (
+        ("adb logcat -d -b crash 2>/dev/null | tail -80", "CRASHBUFFER"),
+        ("adb logcat -d 2>/dev/null | grep -aE 'FATAL|AndroidRuntime|com.aistudio' | tail -60", "LOGCAT"),
+        ("adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp'", "FOCUS"),
+    ):
+        try:
+            _, out, _ = qb.sh(cmd)
+            if out and out.strip():
+                qb.note("%s:\n%s" % (label, out.strip()[:4000]))
+        except Exception:  # noqa: BLE001
+            pass
     raise SystemExit("التطبيق مش في المقدمة — وقفت بدل ما أصوّر شاشة تانية")
 
 
