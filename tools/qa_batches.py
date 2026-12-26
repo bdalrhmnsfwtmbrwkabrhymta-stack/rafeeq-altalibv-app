@@ -694,7 +694,7 @@ def join_by_code(code):
         note("مالقيتش زر «ادخل الدفعة»")
     time.sleep(2.5)
     # سبب الفشل الحقيقي من التطبيق نفسه (الشاشة بتقول «مش قادر أوصل للسيرفر» دايمًا)
-    rc, log, _ = sh("adb logcat -d -s DofaatiCloud | grep -a 'batchSearchFailed' | tail -3")
+    rc, log, _ = sh("adb logcat -d | grep -a 'batchSearchFailed' | tail -3")
     if log and log.strip():
         note("سجل البحث بالكود: %s" % log.strip()[:400])
     return screen_texts()
@@ -766,6 +766,15 @@ def main():
                 idx_code, idx_body = srv_get("/batch", acc["A"]["token"])
                 idx_hits = json.dumps(idx_body, ensure_ascii=False).count(batch_name)
                 note("سيرفر الدفعات: كود=%s · تطابقات=%s" % (idx_code, idx_hits))
+                # الكود اللي على الشاشة لازم يطابق اللي على السيرفر — لو
+                # اختلفوا يبقى البحث بالكود هيرجع صفر والانضمام هيفشل.
+                srv_code = ""
+                for b in (idx_body or {}).get("batches", []) or []:
+                    if b.get("title") == batch_name:
+                        srv_code = str(b.get("code") or "")
+                        break
+                note("مقارنة الكود: الشاشة=%s · السيرفر=%s · متطابق=%s"
+                     % (code, srv_code, bool(code) and code == srv_code))
             else:
                 idx_code, idx_body = fs_run_query(api_key, acc["A"]["token"], args.project,
                                                   args.database, "", "batch_index", 50)
@@ -991,7 +1000,9 @@ def main():
             # «الرئيسية» في الشريط السفلي أضمن من BACK: تلات BACK بيقفلوا التطبيق.
             if not tap_text("الرئيسية", optional=True, wait=2.5):
                 app_start()
-            tap_text("صلاة الفجر", "المواقيت", optional=True, wait=3)
+            # كارت الصلاة بيعرض الصلاة الجاية («صلاة العصر · بعد ...»)، مش الفجر.
+            tap_text("صلاة الفجر", "صلاة الظهر", "صلاة العصر", "صلاة المغرب",
+                     "صلاة العشاء", "المواقيت", optional=True, wait=3)
             time.sleep(1.5)
             # كارت «الأذان» على بوابة الإسلاميات نفسها (زي ما سكريبت اللقطات بيعمل).
             opened = tap_text("الأذان", optional=True, wait=3)
