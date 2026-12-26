@@ -1090,7 +1090,18 @@ def main():
             login(email_a, pw)
             open_batches()
             tap_text(batch_name, wait=3, optional=True)
-            deleted = tap_text("حذف الدفعة", "حذف", wait=3)
+            # «حذف الدفعة» مش ظاهر على شاشة الدفعة نفسها دايمًا — ممكن يكون
+            # جوه قائمة (⋮) أو «إعدادات». قبل كده كنا بندوّر عليه مرة واحدة
+            # والبند يفشل بـ«منيو=False» من غير ما نجرّب القائمة.
+            deleted = tap_text("حذف الدفعة", "حذف", wait=3, optional=True)
+            if not deleted:
+                for opener in ("⋮", "المزيد", "إعدادات", "إدارة الدفعة", "خيارات"):
+                    if tap_text(opener, wait=2, optional=True):
+                        deleted = tap_text("حذف الدفعة", "حذف", wait=3, optional=True)
+                        if deleted:
+                            break
+            if not deleted:
+                note("مالقيتش «حذف الدفعة» — نص الشاشة: %s" % screen_texts()[:300])
             tap_text("تأكيد", "احذف", "موافق", wait=4, optional=True)
             txt = screen_texts()
             shot("deleted")
