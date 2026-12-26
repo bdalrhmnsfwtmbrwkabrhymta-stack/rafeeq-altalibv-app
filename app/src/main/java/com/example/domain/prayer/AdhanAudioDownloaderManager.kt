@@ -15,7 +15,7 @@ data class OnlineMuezzinItem(
     val titleEnglish: String,
     val location: String,
     val audioUrl: String,
-    val quality: String = "320 kbps HD"
+    val quality: String = ""
 )
 
 object AdhanAudioDownloaderManager {

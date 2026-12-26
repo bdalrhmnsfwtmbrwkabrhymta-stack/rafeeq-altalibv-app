@@ -39,7 +39,7 @@ object PrayerDataConstants {
             id = "makkah_2011",
             nameArabic = "أذان مكة المكرمة (٢٠١١)",
             nameEnglish = "Makkah Adhan (2011)",
-            subtitleArabic = "أذان المغرب بالحرم المكي · CC0 1.0 · forrecordings · Internet Archive · يعمل بدون إنترنت",
+            subtitleArabic = "أذان المغرب بالحرم المكي · CC0 1.0 · اضغط للتفاصيل",
             bitrateLabel = "192\nkbps",
             rawResName = "adhan_makkah_2011",
             isDefaultPrimary = true,
