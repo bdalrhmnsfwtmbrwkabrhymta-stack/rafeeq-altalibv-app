@@ -235,7 +235,7 @@ fun AppSoundScreen(
                         VoiceCard(
                             modifier = Modifier.weight(1f),
                             title = if (isEnglish) "Server voice" else "صوت السيرفر",
-                            hint = if (isEnglish) "Achird · best quality" else "achird · أعلى جودة",
+                            hint = if (isEnglish) "Studio voice · best quality" else "صوت استوديو · أعلى جودة",
                             selected = selectedVoiceName == com.example.domain.ai.ServerSpeech.SERVER_VOICE_ID,
                             onClick = {
                                 viewModel.setExplanationVoiceName(com.example.domain.ai.ServerSpeech.SERVER_VOICE_ID)

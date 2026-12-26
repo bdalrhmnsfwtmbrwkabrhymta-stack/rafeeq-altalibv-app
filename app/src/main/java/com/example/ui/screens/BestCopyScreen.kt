@@ -45,7 +45,7 @@ fun BestCopyScreen(viewModel: MainViewModel) {
         ) {
             Column {
                 Text(
-                    text = "مُنظّم النسخ الذكي (Best Copy)",
+                    text = "مُنظّم النسخ الذكي",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )

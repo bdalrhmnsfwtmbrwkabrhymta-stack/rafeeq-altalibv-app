@@ -103,7 +103,7 @@ fun AppDiagnosticsScreen(onNavigateBack: () -> Unit) {
     val checks = remember {
         mutableStateListOf(
             CheckLine("فايربيز متظبط"),
-            CheckLine("توكن App Check"),
+            CheckLine("توكن حماية التطبيق"),
             CheckLine("السحابة: كتابة وقراءة"),
             CheckLine("محرك الذكاء الاصطناعي"),
             CheckLine("صوت الكلمة من داخل التطبيق"),
