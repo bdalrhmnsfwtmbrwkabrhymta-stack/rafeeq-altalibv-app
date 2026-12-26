@@ -1,0 +1,49 @@
+name: settings-icons
+
+# يحوّل أيقونات الإعدادات (PNG 512) لـWebP 256 بجودة 85 ويحطها في
+# drawable-xxhdpi، ويدفعها مرة واحدة. الملف المضغوط بيتشال في نفس الكوميت.
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/settings-icons.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: settings-icons
+  cancel-in-progress: false
+
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: play-store
+
+      - name: Convert and commit
+        run: |
+          set -euo pipefail
+          which convert || sudo apt-get install -y imagemagick
+          mkdir -p app/src/main/res/drawable-xxhdpi /tmp/ic
+          unzip -o -j tools/icons/settings_icons_3d.zip -d /tmp/ic > /dev/null
+          count=0
+          for f in /tmp/ic/*.png; do
+            n="$(basename "$f" .png)"
+            convert "$f" -resize 256x256 -quality 85 "app/src/main/res/drawable-xxhdpi/ic_settings_${n}.webp"
+            count=$((count+1))
+          done
+          echo "converted=$count"
+          ls -la app/src/main/res/drawable-xxhdpi | tail -25
+          du -sh app/src/main/res/drawable-xxhdpi
+          rm -rf tools/icons
+          git config user.name "settings-icons"
+          git config user.email "settings-icons@users.noreply.github.com"
+          git add -A
+          git commit -m "settings: 3D icons as webp 256px (85%)"
+          git push origin HEAD:play-store
+          git log --oneline -1
