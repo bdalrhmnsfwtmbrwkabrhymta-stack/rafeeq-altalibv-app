@@ -377,10 +377,12 @@ private fun BatchSearchResultRow(
     status: String,
     onClick: () -> Unit
 ) {
+    // «اطلب» على الحالة المعتمدة كانت بتلبّس الطالب: هو عضو مقبول، وبيشوف
+    // «اطلب» فيفتكر إنه لسه محتاج يطلب تاني. المعتمد والعضو زرهم «دخول».
     val label = when (status) {
-        "MEMBER" -> "عضو"
+        "MEMBER" -> "دخول"
         "PENDING" -> "مستني موافقة المشرف"
-        "APPROVED" -> "اطلب"
+        "APPROVED" -> "دخول"
         "REJECTED" -> "الطلب مرفوض"
         else -> "اطلب"
     }
