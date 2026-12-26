@@ -678,6 +678,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .weight(1.3f)
                         .heightIn(min = 54.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF00CBA7),
@@ -693,10 +694,12 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (serviceSeconds in 1 until serviceTotalDuration && !isTimerActive) "استئناف ▶" else "تشغيل ▶",
-                        fontSize = 15.sp,
+                        text = if (serviceSeconds in 1 until serviceTotalDuration && !isTimerActive) "استئناف" else "تشغيل",
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -711,6 +714,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .weight(1.1f)
                         .heightIn(min = 54.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isStrictLockEnforcedNow) Color(0xFF64748B) else Color(0xFFF59E0B),
@@ -722,14 +726,16 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         imageVector = if (isStrictLockEnforcedNow) Icons.Default.Lock else Icons.Default.Pause,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(2.dp))
                     Text(
-                        text = if (isStrictLockEnforcedNow) "مقفل 🔒" else "إيقاف مؤقت ⏸",
-                        fontSize = 13.sp,
+                        text = if (isStrictLockEnforcedNow) "مقفل" else "إيقاف مؤقت",
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -744,6 +750,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     modifier = Modifier
                         .weight(1.1f)
                         .heightIn(min = 54.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isStrictLockEnforcedNow) Color(0xFF475569) else Color(0xFFEF4444)
@@ -754,14 +761,16 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         imageVector = if (isStrictLockEnforcedNow) Icons.Default.Lock else Icons.Default.Stop,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(2.dp))
                     Text(
-                        text = if (isStrictLockEnforcedNow) "مقفل 🔒" else "إيقاف ⏹",
-                        fontSize = 13.sp,
+                        text = if (isStrictLockEnforcedNow) "مقفل" else "إيقاف",
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -1805,28 +1814,28 @@ fun ClockDialTimer(
                 text = "وقت الدراسة",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = Color(0xFF475569)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = timeText,
                 fontSize = 46.sp,
                 fontWeight = FontWeight.Black,
-                color = Color(0xFF0F172A)
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "ستنتهي عند الساعة",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Normal,
-                color = Color(0xFF64748B)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = finishTimeText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1E293B)
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

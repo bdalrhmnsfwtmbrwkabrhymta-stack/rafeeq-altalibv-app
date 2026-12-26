@@ -3,7 +3,6 @@ package com.example.ui.screens
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -34,6 +33,7 @@ import com.example.data.database.NoteEntity
 import com.example.data.database.SubjectEntity
 import com.example.data.database.VoiceNoteEntity
 import com.example.ui.MainViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -52,33 +52,32 @@ fun NotesScreen(
     var showVoiceRecorderDialog by remember { mutableStateOf(false) }
     var selectedSubjectFilterId by remember { mutableStateOf<Long?>(null) }
 
-    // TextToSpeech for listening back to notes
-    var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+    // قراءة المذكرة بصوت عالٍ: صوت السيرفر الأول وبعده صوت الجهاز (AppSpeaker)،
+    // نفس مسار باقي أزرار السماع في التطبيق.
     var isSpeakingNoteId by remember { mutableStateOf<Long?>(null) }
+    val noteSpeakerScope = rememberCoroutineScope()
+    val noteVoiceName = viewModel.userSettings.collectAsState().value.explanationVoiceName
+    val noteSpeed = viewModel.userSettings.collectAsState().value.readingSpeed
 
     DisposableEffect(Unit) {
-        val tts = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                // Initialize Arabic / System locale
-                ttsEngine?.language = Locale("ar")
-            }
-        }
-        ttsEngine = tts
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
+        onDispose { com.example.domain.ai.AppSpeaker.stop() }
     }
 
     fun speakText(noteId: Long, text: String) {
         if (isSpeakingNoteId == noteId) {
-            ttsEngine?.stop()
+            com.example.domain.ai.AppSpeaker.stop()
             isSpeakingNoteId = null
         } else {
-            ttsEngine?.stop()
-            ttsEngine?.language = Locale("ar")
-            ttsEngine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "NoteTTS_$noteId")
+            com.example.domain.ai.AppSpeaker.stop()
             isSpeakingNoteId = noteId
+            noteSpeakerScope.launch {
+                com.example.domain.ai.AppSpeaker.speak(
+                    context.applicationContext,
+                    text,
+                    noteVoiceName,
+                    noteSpeed
+                )
+            }
         }
     }
 

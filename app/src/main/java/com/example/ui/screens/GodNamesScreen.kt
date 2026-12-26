@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
-import android.speech.tts.TextToSpeech
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -375,19 +375,8 @@ fun GodNameDetailDialog(
 ) {
     val context = LocalContext.current
     var tasbihCount by remember { mutableIntStateOf(0) }
-    var tts: TextToSpeech? by remember { mutableStateOf(null) }
-
-    DisposableEffect(Unit) {
-        tts = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale("ar")
-            }
-        }
-        onDispose {
-            tts?.stop()
-            tts?.shutdown()
-        }
-    }
+    // سماع الاسم والمعنى: صوت السيرفر الأول وبعده صوت الجهاز (AppSpeaker).
+    val godNameScope = rememberCoroutineScope()
 
     fun triggerVibration() {
         try {
@@ -566,7 +555,10 @@ fun GodNameDetailDialog(
                     OutlinedButton(
                         onClick = {
                             val textToSpeak = "${nameItem.name}. ${nameItem.meaning}. ${nameItem.explanation}"
-                            tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, "god_name_tts")
+                            com.example.domain.ai.AppSpeaker.stop()
+                            godNameScope.launch {
+                                com.example.domain.ai.AppSpeaker.speak(context, textToSpeak, "", 1f)
+                            }
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)

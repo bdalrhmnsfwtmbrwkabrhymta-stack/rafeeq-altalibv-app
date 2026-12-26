@@ -12,22 +12,13 @@ import com.example.R
  * Centralized App FontFamily: Alexandria (locally bundled full Arabic + Latin + Digits TTF weights).
  * Used uniformly across every screen, heading, body text, and component in the app.
  */
-val AlexandriaFontFamily = FontFamily(
-    Font(R.font.alexandria_regular, FontWeight.Thin),
-    Font(R.font.alexandria_regular, FontWeight.ExtraLight),
-    Font(R.font.alexandria_regular, FontWeight.Light),
-    Font(R.font.alexandria_regular, FontWeight.Normal),
-    Font(R.font.alexandria_medium, FontWeight.Medium),
-    Font(R.font.alexandria_semibold, FontWeight.SemiBold),
-    Font(R.font.alexandria_bold, FontWeight.Bold),
-    Font(R.font.alexandria_bold, FontWeight.ExtraBold),
-    Font(R.font.alexandria_bold, FontWeight.Black)
-)
+val AlexandriaFontFamily: FontFamily get() = AppLookFonts.family
 
-// Centralized primary alias and backwards-compatible aliases all mapped to AlexandriaFontFamily
-val AppFontFamily = AlexandriaFontFamily
-val ReadexProFontFamily = AlexandriaFontFamily
-val HeaderBrandAmiriFontFamily = AlexandriaFontFamily
+// Centralized primary alias and backwards-compatible aliases all mapped to the app font.
+// كلها getters بتقرا حالة حقيقية، فأي تغيير في «خط التطبيق» بيوصل لكل النصوص فورًا.
+val AppFontFamily: FontFamily get() = AppLookFonts.family
+val ReadexProFontFamily: FontFamily get() = AppLookFonts.family
+val HeaderBrandAmiriFontFamily: FontFamily get() = AppLookFonts.family
 // خط المصحف الحقيقي (Amiri Quran، رخصة OFL 1.1) — مش Alexandria.
 // النص القرآني لازم يترسم بخط مصحف عشان الحركات والوقفات تطلع زي المطبوع.
 val AmiriQuranFontFamily = FontFamily(
@@ -36,10 +27,10 @@ val AmiriQuranFontFamily = FontFamily(
     Font(R.font.amiri_quran, FontWeight.SemiBold),
     Font(R.font.amiri_quran, FontWeight.Bold)
 )
-val CairoFontFamily = AlexandriaFontFamily
-val DisplayArabicFontFamily = AlexandriaFontFamily
-val BrandTitleFontFamily = AlexandriaFontFamily
-val QuranArabicFontFamily = AlexandriaFontFamily
+val CairoFontFamily: FontFamily get() = AppLookFonts.family
+val DisplayArabicFontFamily: FontFamily get() = AppLookFonts.family
+val BrandTitleFontFamily: FontFamily get() = AppLookFonts.family
+val QuranArabicFontFamily: FontFamily get() = AppLookFonts.family
 
 val Typography = Typography(
     displayLarge = TextStyle(

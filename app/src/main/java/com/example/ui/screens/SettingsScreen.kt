@@ -171,9 +171,11 @@ fun SettingsScreen(
                 )
             }
             item {
-                VoiceLanguageSettingsCard(
-                    viewModel = viewModel,
-                    userSettings = userSettings
+                LookSoundWidgetsCard(
+                    isEnglish = isEnglish,
+                    onOpenLook = { onNavigate("app_look") },
+                    onOpenSound = { onNavigate("app_sound") },
+                    onOpenWidgets = { onNavigate("app_widgets") }
                 )
             }
 

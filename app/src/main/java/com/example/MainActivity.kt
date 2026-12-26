@@ -491,6 +491,13 @@ fun MainAppContent(
     var isMushafFullScreen by rememberSaveable { mutableStateOf(false) }
     // خطاف للاختبار الآلي بس (debug): تمرير رسالة فهيم جاهزة عبر الـintent
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    // عدّاد استخدام حقيقي بيغذّي ويدجت «أدواتي اليومية».
+    LaunchedEffect(currentRoute) {
+        com.example.widget.WidgetData.routeToToolId(currentRoute)?.let { toolId ->
+            com.example.widget.WidgetData.recordToolUsage(appContext, toolId)
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (com.example.BuildConfig.DEBUG) {
             val intent = (appContext as? android.app.Activity)?.intent
@@ -862,14 +869,16 @@ fun MainAppContent(
                                 AnimatedContent(
                             targetState = currentRoute,
                             transitionSpec = {
+                                // «حركة أقل»: انتقال الشاشات بيبقى فوري بدل الأنيميشن.
+                                val transitionMillis = if (userSettings.reduceMotion) 0 else 340
                                 (slideInHorizontally(
                                     initialOffsetX = { -it / 3 },
-                                    animationSpec = androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                                ) + fadeIn(animationSpec = androidx.compose.animation.core.tween(340)) + scaleIn(initialScale = 0.96f, animationSpec = androidx.compose.animation.core.tween(340))) togetherWith
+                                    animationSpec = androidx.compose.animation.core.tween(transitionMillis, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                ) + fadeIn(animationSpec = androidx.compose.animation.core.tween(transitionMillis)) + scaleIn(initialScale = 0.96f, animationSpec = androidx.compose.animation.core.tween(transitionMillis))) togetherWith
                                 (slideOutHorizontally(
                                     targetOffsetX = { it / 3 },
-                                    animationSpec = androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                                ) + fadeOut(animationSpec = androidx.compose.animation.core.tween(340)) + scaleOut(targetScale = 0.96f, animationSpec = androidx.compose.animation.core.tween(340)))
+                                    animationSpec = androidx.compose.animation.core.tween(transitionMillis, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                ) + fadeOut(animationSpec = androidx.compose.animation.core.tween(transitionMillis)) + scaleOut(targetScale = 0.96f, animationSpec = androidx.compose.animation.core.tween(transitionMillis)))
                             },
                             label = "screenTransition"
                         ) { targetRoute ->
@@ -1170,6 +1179,20 @@ fun MainAppContent(
                                     onNavigateBack = { currentRoute = "account" }
                                 )
                                 com.example.ui.navigation.AppDestination.APP_THEME -> AppThemeScreen(viewModel = mainViewModel, onBackClick = { currentRoute = "account" })
+                                com.example.ui.navigation.AppDestination.APP_LOOK_FONT -> AppLookFontScreen(
+                                    viewModel = mainViewModel,
+                                    onBackClick = { currentRoute = "settings" }
+                                )
+                                com.example.ui.navigation.AppDestination.APP_SOUND -> AppSoundScreen(
+                                    viewModel = mainViewModel,
+                                    onBackClick = { currentRoute = "settings" }
+                                )
+                                com.example.ui.navigation.AppDestination.APP_WIDGETS -> AppWidgetsScreen(
+                                    viewModel = mainViewModel,
+                                    onBackClick = { currentRoute = "settings" },
+                                    onOpenTools = { currentRoute = "tools" },
+                                    onOpenTasks = { currentRoute = "tasks" }
+                                )
                                 com.example.ui.navigation.AppDestination.ONBOARDING -> RafeeqSetupFlowScreen(viewModel = mainViewModel, userSettings = userSettings, onFinishSetup = { currentRoute = "home" })
                                 com.example.ui.navigation.AppDestination.EXAM_SIMULATOR -> com.example.ui.screens.exam.ExamSimulatorScreen(
                                     viewModel = mainViewModel,

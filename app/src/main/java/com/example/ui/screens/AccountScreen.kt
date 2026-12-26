@@ -266,19 +266,6 @@ fun AccountScreen(
             }
 
             item {
-                AccountSectionTitle("لغة الصوت والنطق")
-            }
-
-            item {
-                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                    VoiceLanguageSettingsCard(
-                        viewModel = viewModel,
-                        userSettings = userSettings
-                    )
-                }
-            }
-
-            item {
                 AccountSectionTitle("الخصوصية والحساب")
             }
 

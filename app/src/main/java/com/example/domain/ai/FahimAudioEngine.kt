@@ -47,7 +47,7 @@ enum class FahimVoiceGender(val labelAr: String, val pitch: Float) {
 }
 
 /**
- * محرك الصوت الحقيقي على Firebase AI Logic (`gemini-3.8-flash-lite-tts`):
+ * محرك الصوت: سيرفر المستخدم (/tts) الأول، وبعده صوت الجهاز — مفيش نداء مباشر لجوجل من الجهاز:
  * - يدعم 3 لغات: العربية (المصرية) افتراضي، الإنجليزية، والفرنسية.
  * - يستقبل ملفات WAV كاملة (24kHz mono 16-bit بـ RIFF header) ويشغلها من الكاش على الديسك بمفتاح SHA-256(text + language + voice).
  * - يرسل النص حرفيًا كما هو، ويقسم النصوص الطويلة على حدود الجمل ويشغلها بالتتابع.
@@ -242,6 +242,14 @@ open class FahimAudioEngine(private val context: Context) {
         }
     }
 
+    /** false لما المستخدم يختار «صوت النظام الافتراضي» في شاشة الصوت. */
+    @Volatile
+    private var serverVoiceEnabled: Boolean = true
+
+    fun setServerVoiceEnabled(enabled: Boolean) {
+        serverVoiceEnabled = enabled
+    }
+
     fun speakSingleText(
         text: String,
         dialect: FahimDialect = FahimDialect.EGYPTIAN,
@@ -284,6 +292,34 @@ open class FahimAudioEngine(private val context: Context) {
      * 3. أثناء تشغيل كل جملة تُجهَّز الجملة التالية في الخلفية، فإعادة المحاولة تختبئ خلف الصوت الجاري.
      * 4. إذا فشلت جملة في منتصف الإجابة بعد كل المحاولات، تُسجَّل جملتها وسببها وتُتخطى وحدها، ويستمر باقي الإجابة بنفس الصوت.
      */
+
+    /** بيشغّل ملف WAV من السيرفر ويستنى لحد ما يخلص (نفس أسلوب صوت الجهاز). */
+    private suspend fun playWavAndAwait(file: java.io.File, speed: Float): Boolean =
+        kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+            var player: android.media.MediaPlayer? = null
+            try {
+                player = android.media.MediaPlayer().apply {
+                    setDataSource(file.absolutePath)
+                    prepare()
+                    runCatching { playbackParams = playbackParams.setSpeed(speed.coerceIn(0.5f, 2f)) }
+                    setOnCompletionListener {
+                        if (continuation.isActive) continuation.resumeWith(Result.success(true))
+                    }
+                    setOnErrorListener { _, _, _ ->
+                        if (continuation.isActive) continuation.resumeWith(Result.success(false))
+                        true
+                    }
+                    start()
+                }
+            } catch (t: Throwable) {
+                if (continuation.isActive) continuation.resumeWith(Result.success(false))
+            }
+            continuation.invokeOnCancellation {
+                runCatching { player?.stop() }
+                runCatching { player?.release() }
+            }
+        }
+
     private suspend fun speakLiteralTextInternal(
         literalText: String,
         language: AppVoiceLanguage,
@@ -306,14 +342,11 @@ open class FahimAudioEngine(private val context: Context) {
         // كلمة قصيرة واحدة (زي كلمات شاشة النطق) مش محتاجة صوت الشبكة: محاولاتها
         // بتاخد لحد ٢٥ ثانية قبل ما ترجع لصوت الجهاز، والكلمة بتوصل بعد ما المستخدم
         // خلص. لو مش مسموح بالشبكة، صوت الجهاز على طول.
-        val firstWav = if (!allowNetwork) null else synthesizeNeuralChunkWithRetries(
-            text = sentenceChunks.first(),
-            language = language,
-            gender = gender,
-            includeStyleInstruction = includeStyleInstruction,
-            chunkIdx = 0,
-            chunkCount = sentenceChunks.size
-        )
+        val firstWav: Pair<File, String>? =
+            if (!allowNetwork || !serverVoiceEnabled) null
+            else runCatching { ServerSpeech.synthesize(context, sentenceChunks.first()) }
+                .getOrNull()
+                ?.let { it to "صوت السيرفر" }
 
         if (firstWav == null) {
             Log.w(
@@ -322,6 +355,9 @@ open class FahimAudioEngine(private val context: Context) {
                     "(chunks=${sentenceChunks.size}, language=${language.code}, " +
                     "reason=${neuralTtsClient.lastFailureReason ?: "unknown"})"
             )
+            // ٢) صوت السيرفر (achird) قبل صوت الجهاز — نفس صوت إنستنكت، ولو مش متاح بنكمّل
+            //    بصوت الجهاز من غير أي رسالة خطأ للمستخدم.
+
             _activeEngineLabel.value = "صوت الجهاز المحلي (${language.labelAr})"
             var notifiedMissingDeviceVoice = false
             for ((chunkIdx, chunk) in sentenceChunks.withIndex()) {
@@ -342,14 +378,9 @@ open class FahimAudioEngine(private val context: Context) {
         var prefetched: Deferred<Pair<File, String>?>? =
             if (sentenceChunks.size > 1) {
                 async {
-                    synthesizeNeuralChunkWithRetries(
-                        text = sentenceChunks[1],
-                        language = language,
-                        gender = gender,
-                        includeStyleInstruction = includeStyleInstruction,
-                        chunkIdx = 1,
-                        chunkCount = sentenceChunks.size
-                    )
+                    runCatching { ServerSpeech.synthesize(context, sentenceChunks[1]) }
+                        .getOrNull()
+                        ?.let { it to "صوت السيرفر" }
                 }
             } else {
                 null
@@ -382,14 +413,9 @@ open class FahimAudioEngine(private val context: Context) {
                 val nextToPrefetch = chunkIdx + 2
                 prefetched = if (nextToPrefetch < sentenceChunks.size) {
                     async {
-                        synthesizeNeuralChunkWithRetries(
-                            text = sentenceChunks[nextToPrefetch],
-                            language = language,
-                            gender = gender,
-                            includeStyleInstruction = includeStyleInstruction,
-                            chunkIdx = nextToPrefetch,
-                            chunkCount = sentenceChunks.size
-                        )
+                        runCatching { ServerSpeech.synthesize(context, sentenceChunks[nextToPrefetch]) }
+                            .getOrNull()
+                            ?.let { it to "صوت السيرفر" }
                     }
                 } else {
                     null

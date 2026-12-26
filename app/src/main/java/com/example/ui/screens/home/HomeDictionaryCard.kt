@@ -1,6 +1,5 @@
 package com.example.ui.screens.home
 
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,27 +84,12 @@ fun HomeDictionaryCard(
     val dayIndex = remember { (System.currentTimeMillis() / (1000 * 60 * 60 * 24) % dailyWords.size).toInt() }
     val todayWord = dailyWords[dayIndex]
 
-    // TextToSpeech State
-    var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
-    var isTtsReady by remember { mutableStateOf(false) }
-
-    DisposableEffect(context) {
-        val tts = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                isTtsReady = true
-            }
-        }
-        ttsEngine = tts
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
-    }
+    // سماع كلمة اليوم: صوت السيرفر الأول وبعده صوت الجهاز (AppSpeaker).
+    val dictSpeakScope = rememberCoroutineScope()
 
     fun speak(text: String) {
-        ttsEngine?.let { engine ->
-            engine.language = Locale.US
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "home_dict_tts")
+        dictSpeakScope.launch {
+            com.example.domain.ai.AppSpeaker.speak(context.applicationContext, text, "", 1f)
         }
     }
 

@@ -72,6 +72,9 @@ enum class AppDestination {
     APP_DIAGNOSTICS,
     SETTINGS,
     APP_THEME,
+    APP_LOOK_FONT,
+    APP_SOUND,
+    APP_WIDGETS,
     ONBOARDING,
     EXAM_SIMULATOR,
     LOGIN,
@@ -152,6 +155,9 @@ object AppRouteRegistry {
             "app_diagnostics" -> AppDestination.APP_DIAGNOSTICS
             "settings" -> AppDestination.SETTINGS
             "app_theme", "theme" -> AppDestination.APP_THEME
+            "app_look", "look_font", "app_look_font" -> AppDestination.APP_LOOK_FONT
+            "app_sound", "sound" -> AppDestination.APP_SOUND
+            "app_widgets", "widgets" -> AppDestination.APP_WIDGETS
             "onboarding" -> AppDestination.ONBOARDING
             "exam_simulator", "exam" -> AppDestination.EXAM_SIMULATOR
             "login", "student_gateway" -> AppDestination.LOGIN
@@ -194,6 +200,9 @@ object AppRouteRegistry {
             AppDestination.ACCOUNT,
             AppDestination.TELEGRAM_LINK,
             AppDestination.SETTINGS,
+            AppDestination.APP_LOOK_FONT,
+            AppDestination.APP_SOUND,
+            AppDestination.APP_WIDGETS,
             AppDestination.APP_THEME -> RafiqTab.ACCOUNT
 
             AppDestination.EXAM_SIMULATOR -> RafiqTab.EXAM
