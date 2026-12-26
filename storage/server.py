@@ -4604,6 +4604,7 @@ TTS_CACHE_DIR = os.path.join(TTS_DIR, "cache")
 TTS_TMP_DIR = os.path.join(TTS_DIR, "tmp")
 TTS_PY_FILE = os.path.join(TTS_DIR, "python")     # سطر واحد: مسار المفسّر اللي setup-edge-tts اتأكد إنه بيستورد edge_tts
 TTS_PYLIBS = os.path.join(TTS_DIR, "pylibs")      # تنصيب بديل (pip --target) لما الـvenv مش متاح
+TTS_STATS_FILE = os.path.join(TTS_DIR, "stats.json")   # عدادات التوليد/الكاش (بتفضل بعد restart)
 TTS_VOICE_CONFIG = os.path.join(BASE_DIR, "voice", "config.json")   # فيه gemini_key (صوت المساعد)
 TTS_MAX_CHARS = 1000                      # أقصى طول للنص في الطلب الواحد
 TTS_TIMEOUT = int(os.environ.get("RAFIQ_TTS_TIMEOUT", "45"))          # ثانية لأقصى انتظار لتوليد edge
@@ -4634,7 +4635,9 @@ TTS_VOICES = {
 }
 _TTS_BY_ID = {item["id"].lower(): alias for alias, item in TTS_VOICES.items()}
 _TTS_STATE = {"edge": None, "edge_checked": 0.0, "hits": 0, "generated": 0, "misses": 0,
-              "bytes": 0}
+              "bytes": 0, "hit_total": 0, "gen_total": 0, "by_engine": {}, "dirty": 0,
+              "loaded": False}
+_TTS_STATS_LOCK = threading.Lock()
 _TTS_GEMINI_DOWN = {"until": 0.0, "code": 0}
 _TTS_LOCKS = {}
 _TTS_LOCKS_GUARD = threading.Lock()
@@ -5069,6 +5072,73 @@ def tts_key_lock(key):
         return lock
 
 
+def tts_stats_load():
+    """بيقرا عدادات التوليد/الكاش المحفوظة على القرص (مرة واحدة في عمر العملية).
+
+    العدادات في الرام بتتصفّر مع كل restart (زي كل deploy)، والملفات على القرص لأ —
+    فمن غير الحفظ ده كان /health بيقول generated=1 وفيه ملفين متولّدين فعلاً.
+    """
+    with _TTS_STATS_LOCK:
+        if _TTS_STATE["loaded"]:
+            return
+        _TTS_STATE["loaded"] = True
+    data = {}
+    try:
+        with open(TTS_STATS_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle) or {}
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    with _TTS_STATS_LOCK:
+        _TTS_STATE["gen_total"] = int(data.get("generated") or 0)
+        _TTS_STATE["hit_total"] = int(data.get("hits") or 0)
+        engines = data.get("by_engine")
+        if isinstance(engines, dict):
+            _TTS_STATE["by_engine"] = {str(name): int(count or 0) for name, count in engines.items()}
+
+
+def tts_stats_save():
+    """بيكتب العدادات (totals + لكل محرك) — كتابة ذرّية لملف صغير."""
+    with _TTS_STATS_LOCK:
+        data = {"generated": _TTS_STATE["gen_total"], "hits": _TTS_STATE["hit_total"],
+                "by_engine": dict(_TTS_STATE["by_engine"]), "updated_at": int(time.time())}
+    try:
+        os.makedirs(TTS_DIR, exist_ok=True)
+        temp = TTS_STATS_FILE + ".part"
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False)
+        os.replace(temp, TTS_STATS_FILE)
+    except OSError:
+        pass
+
+
+def tts_stats_bump(kind, engine=None):
+    """kind = "hit" أو "generated".
+
+    "generated" بيتزوّد في كل توليد ناجح (gemini/edge/local) وبس — مش في الكاش هيت
+    ومش في الطلبات الفاشلة. "hit" بيتزوّد لما الصوت ييجي من الكاش.
+    """
+    tts_stats_load()
+    save = False
+    with _TTS_STATS_LOCK:
+        if kind == "hit":
+            _TTS_STATE["hits"] += 1
+            _TTS_STATE["hit_total"] += 1
+            _TTS_STATE["dirty"] += 1
+            save = True   # ملف صغير (~120 بايت) — بنكتب مع كل هيت عشان العدّاد ما يغلطش
+        else:
+            _TTS_STATE["generated"] += 1
+            _TTS_STATE["misses"] += 1
+            _TTS_STATE["gen_total"] += 1
+            if engine:
+                _TTS_STATE["by_engine"][engine] = _TTS_STATE["by_engine"].get(engine, 0) + 1
+            _TTS_STATE["dirty"] = 0
+            save = True
+    if save:
+        tts_stats_save()
+
+
 def tts_cache_stats():
     """حجم الكاش وعدد ملفاته — لأرقام /health و/tts/voices (قراية خفيفة)."""
     files = 0
@@ -5086,9 +5156,14 @@ def tts_cache_stats():
                         continue
     except OSError:
         pass
+    tts_stats_load()
     return {"files": files, "mb": round(total / (1024.0 * 1024.0), 1),
             "max_mb": int(TTS_CACHE_MAX_BYTES / (1024 * 1024)),
-            "hits": _TTS_STATE["hits"], "generated": _TTS_STATE["generated"]}
+            # الإجمالي المحفوظ (ما بيتصفّرش مع restart) + اللي من بداية التشغيل ده
+            "hits": _TTS_STATE["hit_total"], "generated": _TTS_STATE["gen_total"],
+            "hits_since_start": _TTS_STATE["hits"],
+            "generated_since_start": _TTS_STATE["generated"],
+            "by_engine": dict(_TTS_STATE["by_engine"])}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -5389,7 +5464,7 @@ class Handler(BaseHTTPRequestHandler):
         # كاش الأساسي؟ يرجّع على طول — مفيش rate limit على الكاش لأنه مش بيكلّف توليد
         path, content_type, engine = tts_cache_lookup(primary_key)
         if path:
-            _TTS_STATE["hits"] += 1
+            tts_stats_bump("hit")
             self._send_tts(path, content_type, spec, rate, primary_key, "hit", started, engine)
             return
         allowed, wait = rate_check("tts:" + (self.uid or "shared"), TTS_RATE_COUNT)
@@ -5401,7 +5476,7 @@ class Handler(BaseHTTPRequestHandler):
             # ممكن طلب تاني كان بيولّد نفس النص وخلص واحنا مستنيين على القفل
             path, content_type, engine = tts_cache_lookup(primary_key)
             if path:
-                _TTS_STATE["hits"] += 1
+                tts_stats_bump("hit")
                 self._send_tts(path, content_type, spec, rate, primary_key, "hit", started, engine)
                 return
             errors = []
@@ -5423,7 +5498,7 @@ class Handler(BaseHTTPRequestHandler):
                     # نسخة احتياطية متخزّنة قبل كده لنفس النص؟ بنستخدمها بدل توليد جديد
                     path, content_type, engine = tts_cache_lookup(slot_key)
                     if path:
-                        _TTS_STATE["hits"] += 1
+                        tts_stats_bump("hit")
                         self._send_tts(path, content_type, spec, rate, slot_key, "hit",
                                        started, engine)
                         return
@@ -5457,8 +5532,7 @@ class Handler(BaseHTTPRequestHandler):
                         errors.append(error)
                 if not ok:
                     continue
-                _TTS_STATE["generated"] += 1
-                _TTS_STATE["misses"] += 1
+                tts_stats_bump("generated", engine_name)
                 tts_write_meta(slot_key, voice_id or "local", rate, text, engine_name)
                 content_type = "audio/mpeg" if ext == "mp3" else "audio/wav"
                 # تنضيف الكاش بعد كل ٣٢ ميجا توليد جديد (مش بنلف على المجلد في كل طلب)

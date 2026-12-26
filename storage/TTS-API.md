@@ -70,7 +70,10 @@ Authorization: Bearer <session | Firebase ID token>
   "engine": "gemini", "engines": {"gemini": true, "edge": false, "local": false},
   "gemini": {"ready": true, "model": "gemini-2.5-flash-preview-tts"},
   "fallback": "device", "fallbacks": [],
-  "cache": {"files": 3, "mb": 1.9, "max_mb": 256, "hits": 4, "generated": 3},
+  "cache": {"files": 3, "mb": 1.9, "max_mb": 256,
+            "hits": 4, "generated": 3,
+            "hits_since_start": 1, "generated_since_start": 2,
+            "by_engine": {"gemini": 2, "edge": 1}},
   "voices": [{"alias": "achird", "id": "Achird", "engine": "gemini",
               "label": "أشيرد — صوت Instinct (مصري)", "gender": "male", "lang": "ar-EG"}]
 }
