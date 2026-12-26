@@ -1098,6 +1098,9 @@ class DofaatiBatchesCloudRepository(
         if (batchId.isBlank()) return@withContext false
         serverClient()?.let { server ->
             val role = server.getBatch(batchId).getOrNull()?.me?.role.orEmpty()
+            // طالب لسه ما انضمش بيرجع ALREADY_IN_BATCH في الانضمام بالكود —
+            // لازم نعرف إيه اللي السيرفر رجّعه في me.role بالظبط.
+            android.util.Log.i("DofaatiCloud", "isMemberOnce batch=$batchId role=$role")
             return@withContext role.isNotBlank()
         }
         val fs = firestore ?: return@withContext false
