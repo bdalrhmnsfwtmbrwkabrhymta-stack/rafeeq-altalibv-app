@@ -392,9 +392,10 @@ private val OPEN_SOURCE_RESOURCES = listOf(
         version = "1.1 (فبراير 2021)",
         description = "نص المصحف العثماني كما هو من مشروع تنزيل (نسخة 1.1، فبراير 2021)، ملف uthmani الرسمي بدون أي تعديل. sha256 لملف النص: a0d9cd3755df1570c14a3a2c226b401ede4e4d12df44655f5873c0e1924bdd38. منشور تحت رخصة Creative Commons Attribution 3.0: يسمح بالنسخ والتوزيع الحرفي والاستخدام في أي تطبيق (تجاريًا أو غير تجاري) بشرط ذكر المصدر والرابط وإدراج إشعار حقوق النشر، ومنع تغيير النص. النص في التطبيق لم يُغيَّر.",
         url = "https://tanzil.net/docs/text_license",
-        license = "CC BY 3.0 (Tanzil Quran Text)",
+        license = "CC BY 3.0 (Tanzil Quran Text) — النص العثماني القياسي",
         licenseFile = "",
-        copyright = "Tanzil Quran Text — Copyright (C) 2007-2021 Tanzil Project — License: Creative Commons Attribution 3.0 — https://tanzil.net"
+        copyright = "Tanzil Quran Text — Copyright (C) 2007-2021 Tanzil Project — License: Creative Commons Attribution 3.0 — https://tanzil.net · " +
+            "مرجع بصري منفصل: نسخة مجمع الملك فهد الرقمية (٦٠٤ صفحة، رواية حفص) — SHA-256: C2FA8D93A7C4F689B58EB32756E1AE56CD1B7CE4826F63E09723BE8B092224FB — النص في التطبيق ليس مستخرجًا منها"
     ),
     OpenSourceResource(
         title = "تلاوات القرآن (AlQuran Cloud و EveryAyah)",
