@@ -95,7 +95,10 @@ object ServerSpeech {
                 }
             }.getOrNull()?.takeIf { it.isNotBlank() }
                 ?: com.example.BuildConfig.SERVER_TOKEN.takeIf { it.isNotBlank() }
-                ?: return@withContext null
+                ?: run {
+                    android.util.Log.i(TTS_LOG, "tts skipped: no session token")
+                    return@withContext null
+                }
 
             val encoded = URLEncoder.encode(text.take(MAX_CHARS_PER_REQUEST), "UTF-8")
             val request = Request.Builder()
@@ -114,16 +117,26 @@ object ServerSpeech {
                         blockedUntilMillis = System.currentTimeMillis() + retryAfter * 1000L
                         return@withContext null
                     }
-                    if (!response.isSuccessful) return@withContext null
+                    if (!response.isSuccessful) {
+                        android.util.Log.i(TTS_LOG, "tts http=${response.code}")
+                        return@withContext null
+                    }
                     val bytes = response.body?.bytes() ?: return@withContext null
-                    if (bytes.size < 1024) return@withContext null
+                    if (bytes.size < 1024) {
+                        android.util.Log.i(TTS_LOG, "tts body too small: ${bytes.size} bytes")
+                        return@withContext null
+                    }
                     cacheFile.writeBytes(bytes)
+                    android.util.Log.i(TTS_LOG, "tts ok bytes=${bytes.size} voice=$voice")
                     cacheFile
                 }
             } catch (t: Throwable) {
+                android.util.Log.i(TTS_LOG, "tts error ${t.javaClass.simpleName}: ${t.message}")
                 null
             }
         }
+
+    private const val TTS_LOG = "ServerSpeech"
 
     private fun cacheKey(text: String, voice: String): String {
         val digest = MessageDigest.getInstance("MD5").digest("$voice|$text".toByteArray())
