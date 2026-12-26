@@ -22,6 +22,12 @@
     DELETE /f/<path>        حذف
     GET    /list?prefix=    قايمة [{path,size,mtime}] — بس اللي الطالب مسموح له بيه
     GET    /health          {"ok":true,"uptime":...,"speedtest":{...}} — أرقام آخر قياس سرعة
+    GET    /tts             ?text=&voice=achird|salma|shakir&rate=0 → صوت جاهز
+                            achird = Gemini TTS (صوت Instinct) → WAV، وبعده edge-tts → MP3
+                            لو المحرك الأساسي فشل (429/حصة/نت) بننزل للبديل وX-TTS-Fallback بيقول
+                            التوليد بيتخزّن على القرص: نفس النص/الصوت/السرعة بيرجع من الكاش
+                            التفاصيل في storage/TTS-API.md
+    GET    /tts/voices      {"ok":true,"voices":[...],"max_chars":1000,"engines":{...}}
     GET    /admin/db-stats  نفس local_batch_stats() — توكن أدمن بس
     GET    /admin/build     {"build":...,"uptime":...} — توكن أدمن بس
     POST   /admin/import-firestore  {dry_run:true|false} → تقرير run_import_cli زي ما هو — توكن أدمن بس
@@ -157,6 +163,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -1166,7 +1173,9 @@ class SetupBusy(RuntimeError):
     """فيه تثبيت شغال بالفعل — الرد 409 مش خطأ في الطلب."""
 
 
-SETUP_SCRIPTS = {"model": "setup-model.sh",
+SETUP_SCRIPTS = {"edge-tts": "setup-edge-tts.sh",
+                 "tts-selftest": "setup-tts-selftest.sh",
+                 "model": "setup-model.sh",
                  "model-small": "setup-model-small.sh",
                  "model-1.7b": "setup-model-1.7b.sh",
                  "bot": "setup-bot.sh",
@@ -3231,7 +3240,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-23.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-26.3"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
@@ -4582,6 +4591,506 @@ def probe_media():
     return {"ok": count > 0, "exists": True, "dir": root, "files": count, "bytes": total}
 
 
+# ---------------- TTS: صوت عربي طبيعي من اللابتوب ----------------
+# صوت التطبيق بيتولّد هنا بدل ما يعتمد على محرك النطق الضعيف اللي في الجهاز.
+# السلسلة بالترتيب (كلها مجانية، ومن غير أي مفتاح مدفوع):
+#   1) Gemini TTS  — نفس صوت Instinct (Achird) باللهجة المصرية. المفتاح بيتقرا من
+#      ~/rafiq-server/voice/config.json وقت التشغيل (مش في الكود ولا في اللوج).
+#   2) edge-tts    — أصوات مايكروسوفت العصبية المصرية (سلمى/شاكر)، من غير مفتاح.
+#   3) الخدمة المحلية (sherpa-onnx من setup-tts.sh) — أوفلاين لما النت يقطع.
+# اللي بيتولّد بيتخزّن على القرص، فالتكرار بيرجع من الكاش في أجزاء من الثانية.
+TTS_DIR = os.environ.get("RAFIQ_TTS_DIR") or os.path.join(BASE_DIR, "tts")
+TTS_CACHE_DIR = os.path.join(TTS_DIR, "cache")
+TTS_TMP_DIR = os.path.join(TTS_DIR, "tmp")
+TTS_PY_FILE = os.path.join(TTS_DIR, "python")     # سطر واحد: مسار المفسّر اللي setup-edge-tts اتأكد إنه بيستورد edge_tts
+TTS_PYLIBS = os.path.join(TTS_DIR, "pylibs")      # تنصيب بديل (pip --target) لما الـvenv مش متاح
+TTS_VOICE_CONFIG = os.path.join(BASE_DIR, "voice", "config.json")   # فيه gemini_key (صوت المساعد)
+TTS_MAX_CHARS = 1000                      # أقصى طول للنص في الطلب الواحد
+TTS_TIMEOUT = int(os.environ.get("RAFIQ_TTS_TIMEOUT", "45"))          # ثانية لأقصى انتظار لتوليد edge
+TTS_GEMINI_TIMEOUT = int(os.environ.get("RAFIQ_TTS_GEMINI_TIMEOUT", "90"))
+TTS_GEMINI_MODEL = os.environ.get("RAFIQ_TTS_GEMINI_MODEL", "gemini-2.5-flash-preview-tts")
+TTS_GEMINI_URL = ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
+                  % TTS_GEMINI_MODEL)
+# تعليمات الأسلوب: بتخلّي القراءة مصرية وودّية زي كلام Instinct، والنموذج مبيقراهاش بصوت عالي.
+TTS_GEMINI_STYLE = ("اقرأ النص اللي بعد النقطتين بصوت مصري طبيعي، ودود ومباشر، "
+                    "كأنك بتتكلم مع طالب بتحبه وبتشرح له:\n")
+TTS_CACHE_MAX_BYTES = int(os.environ.get("RAFIQ_TTS_CACHE_MB", "256")) * 1024 * 1024
+TTS_RATE_COUNT = 60                       # توليد في الدقيقة للحساب الواحد (اللي من الكاش مش بيتحسب)
+TTS_LOCAL_URL = os.environ.get("RAFIQ_TTS_LOCAL_URL", "http://127.0.0.1:9932/tts")
+TTS_DEFAULT_VOICE = "achird"
+# المحركات الاحتياطية معطّلة افتراضيًا: صوت السيرفر = Gemini/Achird بس،
+# ولو مش متاح التطبيق يرجع لصوت الجهاز (503 + {"fallback":"device"}).
+# لو حبيت تجرب محرك تاني في المسار: RAFIQ_TTS_FALLBACKS=edge,local
+TTS_FALLBACKS = [item.strip().lower() for item in
+                 (os.environ.get("RAFIQ_TTS_FALLBACKS") or "").split(",") if item.strip()]
+# كل صوت: المحرك الأساسي بتاعه، والاسم اللي بيتنده بيه في المحرك ده، والصوت البديل لو فشل.
+TTS_VOICES = {
+    "achird": {"engine": "gemini", "id": "Achird", "fallback": "shakir",
+               "label": "أشيرد — صوت Instinct (مصري)", "gender": "male"},
+    "salma": {"engine": "edge", "id": "ar-EG-SalmaNeural", "fallback": None,
+              "label": "سلمى — مصرية (صوت بنت)", "gender": "female"},
+    "shakir": {"engine": "edge", "id": "ar-EG-ShakirNeural", "fallback": None,
+               "label": "شاكر — مصري (صوت ولد)", "gender": "male"},
+}
+_TTS_BY_ID = {item["id"].lower(): alias for alias, item in TTS_VOICES.items()}
+_TTS_STATE = {"edge": None, "edge_checked": 0.0, "hits": 0, "generated": 0, "misses": 0,
+              "bytes": 0}
+_TTS_GEMINI_DOWN = {"until": 0.0, "code": 0}
+_TTS_LOCKS = {}
+_TTS_LOCKS_GUARD = threading.Lock()
+_TTS_PY_CACHE = {}          # مسار المفسّر → (بيستورد edge_tts؟, وقت الفحص)
+_TTS_KEY_CACHE = {"mtime": None, "key": ""}
+_TTS_RATE_RE = re.compile(r"^[+-]?\d{1,2}%?$")
+_TTS_PCM_RATE_RE = re.compile(r"rate=(\d+)")
+
+
+def tts_env():
+    """بيئة التشغيل: + PYTHONPATH لو فيه تنصيب بديل في tts/pylibs."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    if os.path.isdir(TTS_PYLIBS):
+        current = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = TTS_PYLIBS + (os.pathsep + current if current else "")
+    return env
+
+
+def tts_imports(python):
+    """المفسّر ده بيعرف يستورد edge_tts؟ (النتيجة بتتحفظ، مش فحص لكل طلب)."""
+    try:
+        result = subprocess.run([python, "-c", "import edge_tts"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, timeout=20, env=tts_env())
+        return result.returncode == 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def tts_python(refresh=False):
+    """المفسّر اللي فعلاً بيعرف يستورد edge_tts.
+
+    الترتيب: RAFIQ_TTS_PYTHON → الملف اللي setup-edge-tts كتبه → venv السيرفر → مفسّر الخدمة.
+    وجود الملف مش معناه إنه شغال: venv اتعمل من غير pip بيرجع "No module named pip"،
+    ولو سلمناه للتوليد هيخبّي تنصيب تاني شغال — عشان كده بنفحص الاستيراد مش وجود الملف.
+    """
+    candidates = []
+    override = (os.environ.get("RAFIQ_TTS_PYTHON") or "").strip()
+    if override:
+        candidates.append(override)
+    try:
+        with open(TTS_PY_FILE, "r", encoding="utf-8") as handle:
+            recorded = handle.read().strip()
+    except OSError:
+        recorded = ""
+    if recorded:
+        candidates.append(recorded)
+    candidates.append(os.path.join(TTS_DIR, "venv", "bin", "python3"))
+    candidates.append(sys.executable)
+    now = time.time()
+    for candidate in candidates:
+        if not (os.path.isfile(candidate) and os.access(candidate, os.X_OK)):
+            continue
+        cached = _TTS_PY_CACHE.get(candidate)
+        if cached and not refresh:
+            ttl = 300 if cached[0] else 30
+            if now - cached[1] < ttl:
+                if cached[0]:
+                    return candidate
+                continue
+        ok = tts_imports(candidate)
+        _TTS_PY_CACHE[candidate] = (ok, now)
+        if ok:
+            return candidate
+    return sys.executable
+
+
+def tts_edge_ready(refresh=False):
+    """edge-tts متسطّب؟ الفحص بيتم مرة ويفضل محفوظ (عشان تنصيب جديد يبان من غير restart)."""
+    now = time.time()
+    cached = _TTS_STATE["edge"]
+    if cached is not None and not refresh:
+        # السلبية بتتفحص تاني بسرعة (لو حد لسه مسطّب edge-tts)، والموجبة كل ٥ دقايق
+        ttl = 300 if cached else 30
+        if now - _TTS_STATE["edge_checked"] < ttl:
+            return cached
+    ok = False
+    try:
+        result = subprocess.run([tts_python(refresh=refresh), "-c", "import edge_tts"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, timeout=20, env=tts_env())
+        ok = result.returncode == 0
+    except Exception:  # noqa: BLE001
+        ok = False
+    _TTS_STATE["edge"] = ok
+    _TTS_STATE["edge_checked"] = now
+    return ok
+
+
+def tts_gemini_key():
+    """مفتاح Gemini من ~/rafiq-server/voice/config.json (أو من env للتجربة).
+
+    المفتاح بيتقرا وقت التشغيل عشان تغييره ما يحتاجش restart، وعمره ما بيتطبع ولا بيتكتب في اللوج.
+    """
+    override = (os.environ.get("RAFIQ_TTS_GEMINI_KEY") or "").strip()
+    if override:
+        return override
+    try:
+        stat = os.stat(TTS_VOICE_CONFIG)
+    except OSError:
+        return ""
+    if _TTS_KEY_CACHE["mtime"] == stat.st_mtime:
+        return _TTS_KEY_CACHE["key"]
+    key = ""
+    try:
+        with open(TTS_VOICE_CONFIG, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, dict):
+            key = str(data.get("gemini_key") or "").strip()
+    except (OSError, ValueError):
+        key = ""
+    _TTS_KEY_CACHE.update({"mtime": stat.st_mtime, "key": key})
+    return key
+
+
+def tts_resolve_voice(raw):
+    """alias أو الاسم الكامل (ar-EG-SalmaNeural / Achird) → (alias, spec) أو (None, None)."""
+    name = (raw or "").strip()
+    if not name:
+        name = TTS_DEFAULT_VOICE
+    low = name.lower()
+    if low in TTS_VOICES:
+        return low, TTS_VOICES[low]
+    if low in _TTS_BY_ID:
+        alias = _TTS_BY_ID[low]
+        return alias, TTS_VOICES[alias]
+    return None, None
+
+
+def tts_resolve_rate(raw):
+    """سرعة القراءة: من -50% لـ+50% (بعلامة % أو من غيرها) → ("+0%", None) أو (None, خطأ)."""
+    text = (raw or "").strip()
+    if not text:
+        return "+0%", None
+    if not _TTS_RATE_RE.match(text):
+        return None, "rate لازم يكون زي -20% أو +10 (من -50% لـ+50%)"
+    number = int(text.rstrip("%"))
+    if number < -50 or number > 50:
+        return None, "rate لازم يكون بين -50% و+50%"
+    return ("+%d%%" % number if number >= 0 else "%d%%" % number), None
+
+
+def tts_engine_enabled(engine):
+    """المحرك شغال في المسار؟ Gemini دايمًا، والباقي بالفلاج بس (معطّل افتراضيًا)."""
+    if engine == "gemini":
+        return True
+    return engine in TTS_FALLBACKS
+
+
+def tts_public_voices():
+    """الأصوات اللي تتعلن للتطبيق — اللي محركها شغال بس."""
+    return [(alias, item) for alias, item in TTS_VOICES.items()
+            if tts_engine_enabled(item["engine"])]
+
+
+def tts_attempts(spec):
+    """ترتيب المحاولات لصوت معيّن: المحرك الأساسي، وبعده الاحتياط المسموح بيه بس."""
+    chain = [(spec["engine"], spec["id"])]
+    fallback = spec.get("fallback")
+    if fallback and fallback in TTS_VOICES:
+        item = TTS_VOICES[fallback]
+        if tts_engine_enabled(item["engine"]):
+            chain.append((item["engine"], item["id"]))
+    if tts_engine_enabled("local"):
+        chain.append(("local", ""))
+    return chain
+
+
+def tts_cache_key(alias, rate, text, slot="primary"):
+    """بصمة الطلب. slot="fallback" بيخلي صوت الاحتياط ما يلوّثش مكان الأساسي."""
+    payload = "v2|%s|%s|%s" % (alias, rate, text)
+    if slot != "primary":
+        payload += "|" + slot
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def tts_cache_paths(key, ext):
+    folder = os.path.join(TTS_CACHE_DIR, key[:2])
+    return folder, os.path.join(folder, "%s.%s" % (key, ext))
+
+
+def tts_cache_lookup(key):
+    """(path, content_type, engine) لأي نسخة موجودة في الكاش، أو (None, None, None)."""
+    for ext, content_type in (("mp3", "audio/mpeg"), ("wav", "audio/wav")):
+        _folder, path = tts_cache_paths(key, ext)
+        try:
+            if os.path.getsize(path) > 1024:
+                engine = ""
+                try:
+                    with open(os.path.join(os.path.dirname(path), key + ".json"),
+                              "r", encoding="utf-8") as handle:
+                        engine = str(json.load(handle).get("engine") or "")
+                except (OSError, ValueError):
+                    engine = ""
+                return path, content_type, engine or ("edge" if ext == "mp3" else "local")
+        except OSError:
+            continue
+    return None, None, None
+
+
+def tts_valid_audio(path, ext):
+    """الملف صوت صالح فعلاً؟ (مش ملف فاضي ولا صفحة خطأ اتخزنت بالغلط)."""
+    try:
+        size = os.path.getsize(path)
+        if size < 1024:
+            return False
+        with open(path, "rb") as handle:
+            head = handle.read(4)
+    except OSError:
+        return False
+    if ext == "mp3":
+        return head[:3] == b"ID3" or (head[0] == 0xFF and (head[1] & 0xE0) == 0xE0)
+    if ext == "wav":
+        return head[:4] == b"RIFF"
+    return True
+
+
+def tts_short_error(detail, limit=200):
+    """رسالة خطأ قصيرة من رد جوجل — من غير أي مفتاح ولا جسم طويل في اللوج."""
+    text = (detail or "").strip()
+    try:
+        parsed = json.loads(text)
+        message = parsed.get("error", {}).get("message")
+        if message:
+            text = str(message)
+    except (ValueError, AttributeError):
+        pass
+    return " ".join(text.split())[:limit]
+
+
+def tts_generate_gemini(voice_name, text, target):
+    """Gemini TTS → PCM 24k mono → WAV. بيرجّع (ok, خطأ, كود HTTP)."""
+    key = tts_gemini_key()
+    if not key:
+        return False, "مفتاح Gemini مش موجود في %s" % TTS_VOICE_CONFIG, 0
+    body = json.dumps({
+        "contents": [{"parts": [{"text": TTS_GEMINI_STYLE + text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}}},
+        },
+    }, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(
+        TTS_GEMINI_URL, data=body, method="POST",
+        headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(request, timeout=TTS_GEMINI_TIMEOUT) as response:
+            payload = response.read()
+    except urllib.error.HTTPError as error:
+        try:
+            detail = error.read().decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001
+            detail = ""
+        return False, "Gemini رجع %s: %s" % (error.code, tts_short_error(detail) or "من غير تفاصيل"), error.code
+    except Exception as error:  # noqa: BLE001
+        return False, "Gemini مش متاح: %s" % error, 0
+    try:
+        data = json.loads(payload.decode("utf-8"))
+    except ValueError:
+        return False, "رد Gemini مش JSON", 0
+    if isinstance(data, dict) and data.get("error"):
+        return False, "Gemini: %s" % tts_short_error(json.dumps(data["error"], ensure_ascii=False)), 0
+    candidates = (data or {}).get("candidates") or []
+    if not candidates:
+        return False, "Gemini رجع من غير صوت (يمكن المحتوى اترفض)", 0
+    parts = ((candidates[0].get("content") or {}).get("parts")) or []
+    audio = None
+    mime = ""
+    for part in parts:
+        inline = part.get("inlineData") or part.get("inline_data")
+        if inline and inline.get("data"):
+            audio = inline["data"]
+            mime = str(inline.get("mimeType") or inline.get("mime_type") or "")
+            break
+        if part.get("text"):
+            return False, "Gemini رجّع نص بدل صوت: %s" % tts_short_error(part["text"], 120), 0
+    if not audio:
+        return False, "Gemini رجع من غير بيانات صوت", 0
+    try:
+        pcm = base64.b64decode(audio)
+    except Exception:  # noqa: BLE001
+        return False, "صوت Gemini مش base64 صالح", 0
+    if len(pcm) < 2048:
+        return False, "صوت Gemini قصير أوي (%d بايت)" % len(pcm), 0
+    temp = target + ".part"
+    # الموديلات الأحدث بترجّع WAV جاهز (audio/wav) مش PCM خام — بنمرّره زي ما هو
+    if "wav" in mime.lower():
+        try:
+            with open(temp, "wb") as handle:
+                handle.write(pcm)
+            os.replace(temp, target)
+        except OSError as error:
+            return False, "مش قادر أكتب WAV: %s" % error, 0
+        return True, "", 200
+    rate = 24000
+    match = _TTS_PCM_RATE_RE.search(mime)
+    if match:
+        try:
+            rate = int(match.group(1))
+        except ValueError:
+            rate = 24000
+    try:
+        with wave.open(temp, "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(rate)
+            handle.writeframes(pcm)
+        os.replace(temp, target)
+    except (OSError, wave.Error) as error:
+        return False, "مش قادر أكتب WAV: %s" % error, 0
+    return True, "", 200
+
+
+def tts_generate_edge(voice_id, rate, text, target):
+    """توليد MP3 بـedge-tts (subprocess عشان السيرفر يفضل stdlib). بيرجّع (ok, خطأ, محرك)."""
+    os.makedirs(TTS_TMP_DIR, exist_ok=True)
+    stem = os.path.join(TTS_TMP_DIR, "tts-%d-%s" % (int(time.time() * 1000), secrets.token_hex(4)))
+    text_path = stem + ".txt"
+    media_path = stem + ".mp3"
+    try:
+        with open(text_path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        # --rate=-10% بصيغة "قيمة في نفس الوسيط": argparse بيعتبر -10% لوحده اختيار مش قيمة
+        command = [tts_python(), "-m", "edge_tts", "--voice", voice_id, "--rate=" + rate,
+                   "--file", text_path, "--write-media", media_path, "--no-progress"]
+        try:
+            result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.PIPE, timeout=TTS_TIMEOUT, env=tts_env())
+        except subprocess.TimeoutExpired:
+            return False, "التوليد خد أكتر من %d ثانية" % TTS_TIMEOUT, "edge"
+        except OSError as error:
+            return False, "مش قادر أشغّل edge-tts: %s" % error, "edge"
+        detail = " | ".join(
+            (result.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-3:])[:300]
+        if result.returncode != 0:
+            return False, "edge-tts رجع %d: %s" % (result.returncode, detail or "من غير رسالة"), "edge"
+        if not tts_valid_audio(media_path, "mp3"):
+            return False, "الملف اللي طلع مش صوت صالح: %s" % (detail or "فاضي"), "edge"
+        os.replace(media_path, target)
+        return True, "", "edge"
+    except OSError as error:
+        return False, "مشكلة في ملفات الكاش: %s" % error, "edge"
+    finally:
+        for leftover in (text_path, media_path):
+            try:
+                os.remove(leftover)
+            except OSError:
+                pass
+
+
+def tts_generate_local(text, target):
+    """الخدمة المحلية (sherpa-onnx من setup-tts.sh) — بديل offline لما كل حاجة تفشل."""
+    url = TTS_LOCAL_URL + "?" + urllib.parse.urlencode({"text": text})
+    try:
+        with urllib.request.urlopen(url, timeout=min(TTS_TIMEOUT, 30)) as response:
+            payload = response.read()
+    except Exception as error:  # noqa: BLE001
+        return False, "الخدمة المحلية مش شغالة: %s" % error
+    if len(payload) < 1024 or payload[:4] != b"RIFF":
+        return False, "الخدمة المحلية رجّعت ملف مش صالح (%d بايت)" % len(payload)
+    temp = target + ".part"
+    try:
+        with open(temp, "wb") as handle:
+            handle.write(payload)
+        os.replace(temp, target)
+    except OSError as error:
+        return False, "مش قادر أكتب الملف المحلي: %s" % error
+    return True, ""
+
+
+def tts_write_meta(key, voice_id, rate, text, engine):
+    """ملف صغير جانب الصوت: إيه اللي اتولّد وإمتى — للتنضيف والفحص."""
+    folder, _unused = tts_cache_paths(key, "mp3")
+    meta = {"key": key, "voice": voice_id, "rate": rate, "chars": len(text),
+            "engine": engine, "created_at": int(time.time()), "preview": text[:120]}
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, key + ".json"), "w", encoding="utf-8") as handle:
+            json.dump(meta, handle, ensure_ascii=False)
+    except OSError:
+        pass
+
+
+def tts_prune_cache():
+    """بيخلّي مجلد الكاش تحت الحد — بيشيل الأقدم استخدامًا. بيرجّع عدد الملفات اللي اتشالت."""
+    try:
+        entries = []
+        total = 0
+        for folder in glob.glob(os.path.join(TTS_CACHE_DIR, "*")):
+            if not os.path.isdir(folder):
+                continue
+            for name in os.listdir(folder):
+                if not name.endswith((".mp3", ".wav")):
+                    continue
+                path = os.path.join(folder, name)
+                try:
+                    stat = os.stat(path)
+                except OSError:
+                    continue
+                total += stat.st_size
+                entries.append((stat.st_mtime, stat.st_size, path))
+        if total <= TTS_CACHE_MAX_BYTES:
+            return 0
+        target = int(TTS_CACHE_MAX_BYTES * 0.8)
+        entries.sort()
+        removed = 0
+        for _mtime, size, path in entries:
+            if total <= target:
+                break
+            try:
+                os.remove(path)
+                os.remove(path.rsplit(".", 1)[0] + ".json")
+            except OSError:
+                pass
+            total -= size
+            removed += 1
+        return removed
+    except OSError:
+        return 0
+
+
+def tts_key_lock(key):
+    """قفل لكل مفتاح: طلبين لنفس النص في نفس اللحظة ما يولدوش مرتين."""
+    with _TTS_LOCKS_GUARD:
+        lock = _TTS_LOCKS.get(key)
+        if lock is None:
+            if len(_TTS_LOCKS) > 512:
+                for stale in [item for item, value in _TTS_LOCKS.items() if not value.locked()]:
+                    _TTS_LOCKS.pop(stale, None)
+            lock = threading.Lock()
+            _TTS_LOCKS[key] = lock
+        return lock
+
+
+def tts_cache_stats():
+    """حجم الكاش وعدد ملفاته — لأرقام /health و/tts/voices (قراية خفيفة)."""
+    files = 0
+    total = 0
+    try:
+        for folder in glob.glob(os.path.join(TTS_CACHE_DIR, "*")):
+            if not os.path.isdir(folder):
+                continue
+            for name in os.listdir(folder):
+                if name.endswith((".mp3", ".wav")):
+                    try:
+                        total += os.path.getsize(os.path.join(folder, name))
+                        files += 1
+                    except OSError:
+                        continue
+    except OSError:
+        pass
+    return {"files": files, "mb": round(total / (1024.0 * 1024.0), 1),
+            "max_mb": int(TTS_CACHE_MAX_BYTES / (1024 * 1024)),
+            "hits": _TTS_STATE["hits"], "generated": _TTS_STATE["generated"]}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "RafiqStorage/1.1"
@@ -4775,6 +5284,190 @@ class Handler(BaseHTTPRequestHandler):
             return None, "المعامل %s لازم يكون موجب" % name
         return value, None
 
+    # ---------- الصوت (TTS) ----------
+    def handle_tts_voices(self, query):
+        """الأصوات المتاحة + المحركات + أقصى طول نص — للتطبيق عشان يعمل اختيار صوت."""
+        # refresh=True: الفحص من جديد كل مرة — عشان تنصيب edge-tts يبان فورًا من غير restart
+        edge_ready = tts_edge_ready(refresh=True)
+        gemini_ready = bool(tts_gemini_key())
+        human_json(self, {
+            "ok": True,
+            "default": TTS_DEFAULT_VOICE,
+            "max_chars": TTS_MAX_CHARS,
+            "engine": "gemini" if gemini_ready else ("edge-tts" if edge_ready else "local"),
+            "engines": {"gemini": gemini_ready,
+                        "edge": edge_ready and tts_engine_enabled("edge"),
+                        "local": tts_engine_enabled("local")},
+            "gemini": {"ready": gemini_ready, "model": TTS_GEMINI_MODEL},
+            "edge_ready": edge_ready,
+            "cache": tts_cache_stats(),
+            "fallback": "device",
+            "fallbacks": TTS_FALLBACKS,
+            "voices": [
+                {"alias": alias, "id": item["id"], "engine": item["engine"],
+                 "label": item["label"], "gender": item["gender"], "lang": "ar-EG"}
+                for alias, item in tts_public_voices()
+            ],
+        })
+
+    def _send_tts(self, path, content_type, spec, rate, key, cache_state, started, engine):
+        """بيبعت ملف الصوت نفسه (streaming على قطع) مع هيدرات توضّح إيه اللي حصل."""
+        try:
+            size = os.path.getsize(path)
+            handle = open(path, "rb")
+        except OSError as error:
+            self._reject(500, "ملف الصوت مش موجود: %s" % error)
+            return
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", "public, max-age=604800")
+            self.send_header("X-TTS-Voice", spec["id"])
+            self.send_header("X-TTS-Alias", next((alias for alias, item in TTS_VOICES.items()
+                                                 if item is spec), ""))
+            self.send_header("X-TTS-Rate", rate)
+            self.send_header("X-TTS-Key", key)
+            self.send_header("X-TTS-Cache", cache_state)
+            self.send_header("X-TTS-Engine", engine)
+            if engine != spec["engine"]:
+                # الصوت اللي رجع مش المحرك الأساسي: نقول ده صريح للتطبيق
+                self.send_header("X-TTS-Fallback", engine)
+                self.send_header("X-TTS-Primary-Engine", spec["engine"])
+            self.send_header("X-TTS-Ms", str(int((time.time() - started) * 1000)))
+            for name, value in CORS_HEADERS.items():
+                self.send_header(name, value)
+            self.end_headers()
+            with handle:
+                shutil.copyfileobj(handle, self.wfile, CHUNK)  # مش بنقرا الملف كله في الرام
+        except (BrokenPipeError, ConnectionResetError):
+            LOG.info("نزول الصوت اتقطع: %s", key[:12])
+
+    def handle_tts(self, query):
+        """GET /tts?text=&voice=&rate= → ملف صوت.
+
+        الترتيب: Gemini TTS (صوت Achird) → edge-tts → الخدمة المحلية. أي محرك يفشل
+        (429/حصة/نت) بننزل للي بعده وبنرجّع صوت برضه، والهيدر X-TTS-Fallback بيقول كده.
+        """
+        text = " ".join((query.get("text", [""])[0] or "").split())
+        if not text:
+            self._reject(400, "text مطلوب (النص اللي يتقري)")
+            return
+        if len(text) > TTS_MAX_CHARS:
+            self._reject(400, "text أطول من %d حرف (الطلب %d حرف)" % (TTS_MAX_CHARS, len(text)))
+            return
+        alias, spec = tts_resolve_voice(query.get("voice", [""])[0])
+        if not spec or not tts_engine_enabled(spec["engine"]):
+            self._reject(400, "voice مش معروف — المتاح: "
+                         + ", ".join(alias for alias, _item in tts_public_voices()))
+            return
+        rate, rate_error = tts_resolve_rate(query.get("rate", [""])[0])
+        if rate is None:
+            self._reject(400, rate_error)
+            return
+        primary_key = tts_cache_key(alias, rate, text)
+        fallback_key = tts_cache_key(alias, rate, text, "fallback")
+        started = time.time()
+        # كاش الأساسي؟ يرجّع على طول — مفيش rate limit على الكاش لأنه مش بيكلّف توليد
+        path, content_type, engine = tts_cache_lookup(primary_key)
+        if path:
+            _TTS_STATE["hits"] += 1
+            self._send_tts(path, content_type, spec, rate, primary_key, "hit", started, engine)
+            return
+        allowed, wait = rate_check("tts:" + (self.uid or "shared"), TTS_RATE_COUNT)
+        if not allowed:
+            LOG.warning("rate limit /tts %s -> 429", self.address_string())
+            self._reject(429, "طلبات صوت كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        with tts_key_lock(primary_key):
+            # ممكن طلب تاني كان بيولّد نفس النص وخلص واحنا مستنيين على القفل
+            path, content_type, engine = tts_cache_lookup(primary_key)
+            if path:
+                _TTS_STATE["hits"] += 1
+                self._send_tts(path, content_type, spec, rate, primary_key, "hit", started, engine)
+                return
+            errors = []
+            for index, (engine_name, voice_id) in enumerate(tts_attempts(spec)):
+                slot_key = primary_key if index == 0 else fallback_key
+                if engine_name == "gemini":
+                    if not tts_gemini_key():
+                        errors.append("Gemini: مفتاح مش موجود في %s" % TTS_VOICE_CONFIG)
+                        continue
+                    if _TTS_GEMINI_DOWN["until"] > time.time():
+                        errors.append("Gemini: محاولة تانية بعد %d ثانية (كود %s)"
+                                      % (int(_TTS_GEMINI_DOWN["until"] - time.time()) + 1,
+                                         _TTS_GEMINI_DOWN["code"] or "؟"))
+                        continue
+                if engine_name == "edge" and not tts_edge_ready():
+                    errors.append("edge-tts: مش متسطّب — شغّل storage/setup-edge-tts.sh")
+                    continue
+                if index > 0:
+                    # نسخة احتياطية متخزّنة قبل كده لنفس النص؟ بنستخدمها بدل توليد جديد
+                    path, content_type, engine = tts_cache_lookup(slot_key)
+                    if path:
+                        _TTS_STATE["hits"] += 1
+                        self._send_tts(path, content_type, spec, rate, slot_key, "hit",
+                                       started, engine)
+                        return
+                ext = "wav" if engine_name in ("gemini", "local") else "mp3"
+                folder, target = tts_cache_paths(slot_key, ext)
+                try:
+                    os.makedirs(folder, exist_ok=True)
+                except OSError as error:
+                    errors.append("مش قادر أعمل مجلد الكاش: %s" % error)
+                    continue
+                ok = False
+                if engine_name == "gemini":
+                    ok, error, code = tts_generate_gemini(voice_id, text, target)
+                    if ok:
+                        _TTS_GEMINI_DOWN.update({"until": 0.0, "code": 0})
+                    else:
+                        # 403 (مفتاح/صلاحية) → قاطع ٥ دقايق، و429 (حد المعدل أو الحصة) → ٩٠ ثانية،
+                        # وأي فشل تاني دقيقة. الطلب نفسه ما بيفشلش: بننزل للمحرك اللي بعده.
+                        cool = 300 if code == 403 else (90 if code == 429 else 60)
+                        _TTS_GEMINI_DOWN.update({"until": time.time() + cool, "code": code})
+                        errors.append(error)
+                        LOG.warning("tts: Gemini فشل (كود %s): %s", code or "؟", error)
+                elif engine_name == "edge":
+                    ok, error, _unused = tts_generate_edge(voice_id, rate, text, target)
+                    if not ok:
+                        errors.append(error)
+                        LOG.warning("tts: edge-tts فشل (%s): %s", voice_id, error)
+                else:
+                    ok, error = tts_generate_local(text, target)
+                    if not ok:
+                        errors.append(error)
+                if not ok:
+                    continue
+                _TTS_STATE["generated"] += 1
+                _TTS_STATE["misses"] += 1
+                tts_write_meta(slot_key, voice_id or "local", rate, text, engine_name)
+                content_type = "audio/mpeg" if ext == "mp3" else "audio/wav"
+                # تنضيف الكاش بعد كل ٣٢ ميجا توليد جديد (مش بنلف على المجلد في كل طلب)
+                try:
+                    _TTS_STATE["bytes"] = _TTS_STATE.get("bytes", 0) + os.path.getsize(target)
+                except OSError:
+                    pass
+                if _TTS_STATE["bytes"] >= 32 * 1024 * 1024:
+                    removed = tts_prune_cache()
+                    _TTS_STATE["bytes"] = 0
+                    if removed:
+                        LOG.info("tts cache: شال %d ملف قديم", removed)
+                if engine_name != spec["engine"]:
+                    LOG.info("tts: %s اتولّد من البديل %s (الأساسي %s فشل)",
+                             alias, engine_name, spec["engine"])
+                self._send_tts(target, content_type, spec, rate, slot_key, "miss",
+                               started, engine_name)
+                return
+            # مفيش صوت من السيرفر: التطبيق يستخدم صوت الجهاز (مش خطأ في الطلب نفسه)
+            retry = 0
+            if _TTS_GEMINI_DOWN["until"] > time.time():
+                retry = int(_TTS_GEMINI_DOWN["until"] - time.time()) + 1
+            self._reject(503, "صوت السيرفر مش متاح دلوقتي — استخدم صوت الجهاز",
+                         extra={"fallback": "device", "retry_after": retry,
+                                "detail": " | ".join(errors)[:400],
+                                "engines": [item[0] for item in tts_attempts(spec)]})
+
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
@@ -4850,7 +5543,14 @@ class Handler(BaseHTTPRequestHandler):
                        # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
                        "build": BUILD_TAG,
                        "features": ["files", "chat", "calls", "study", "sessions", "notify",
-                                    "batch", "batch-chat"],
+                                    "batch", "batch-chat", "tts"],
+                       "tts": {"engine": "gemini" if tts_gemini_key() else
+                                        ("edge-tts" if _TTS_STATE["edge"] else "local"),
+                               "gemini_key": bool(tts_gemini_key()),
+                               "gemini_model": TTS_GEMINI_MODEL,
+                               "edge_ready": bool(_TTS_STATE["edge"]),
+                               "voices": [alias for alias, _item in tts_public_voices()],
+                               "cache": tts_cache_stats()},
                        "notify": {"ready": fcm_ready(),
                                   "watch": bool(current_config().get("notify_watch", True))}}
             payload.update(build_fingerprint())
@@ -4891,6 +5591,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
+            return
+        if path == "/tts":
+            self.handle_tts(query)
+            return
+        if path == "/tts/voices":
+            self.handle_tts_voices(query)
             return
         if path == "/whoami":
             session = self.session or {}
@@ -10984,6 +11690,9 @@ def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
     internal_secret()  # عشان الملف يتولّد مع بدء الخدمة (البوت بيقراه)
+    LOG.info("tts: gemini %s | edge-tts %s",
+             "مفتاح موجود" if tts_gemini_key() else "مفتاح مش موجود — صوت Instinct مش هيشتغل",
+             "متسطّب" if tts_edge_ready() else "مش متسطّب — البديل المحلي بس")
     harden_files()     # chmod 600 على الملفات الحساسة
     start_notify_watcher()  # مراقبة طلبات الانضمام + إشعارات FCM (بتشتغل لما المفتاح يكون موجود)
     media_report = probe_media()
