@@ -1174,6 +1174,7 @@ class SetupBusy(RuntimeError):
 
 
 SETUP_SCRIPTS = {"edge-tts": "setup-edge-tts.sh",
+                 "tts-selftest": "setup-tts-selftest.sh",
                  "model": "setup-model.sh",
                  "model-small": "setup-model-small.sh",
                  "model-1.7b": "setup-model-1.7b.sh",
