@@ -146,7 +146,7 @@ object AdhanPrayerService {
             else -> PrayerTimeCalculator.isEgyptDaylightSavingTime(date)
         }
         val locale = if (isEnglish) Locale.ENGLISH else Locale("ar")
-        val timeFormat = SimpleDateFormat("hh:mm a", locale).apply {
+        val timeFormat = SimpleDateFormat("h:mm a", locale).apply {
             timeZone = targetTimeZone
         }
         val dateFormat = SimpleDateFormat("EEEE, d MMMM yyyy", locale).apply {
