@@ -367,7 +367,7 @@ fun AdhanCatalogSelectorScreen(
                         // LazyColumn جوه Column(Modifier.verticalScroll) بيتقاس بارتفاع
                         // لانهائي ويرمي IllegalStateException — ده كان كراش فتح شاشة
                         // الأذان في نسخة 960. جوه الشاشة الأم بنعرض عمود عادي
-                        // (١٨ صوت، مفيش داعي لقائمة lazy).
+                        // (١٣ صوت، مفيش داعي لقائمة lazy).
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
