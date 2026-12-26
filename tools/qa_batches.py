@@ -373,6 +373,13 @@ def complete_profile_if_asked():
             note("شاشة استكمال البيانات ظهرت — بنكملها")
             filled = fill_profile_fields()
             note("الخانات: %s" % filled)
+            if not any(ok for _, ok in filled):
+                # الشاشة دي بتظهر كحالة تحميل: مفيش خانات قابلة للكتابة ولا زرار.
+                # كل الضغطات (BACK/ESC) كانت بتقفل التطبيق وترمي الأسكربت على
+                # الإيمولاتور (وصلنا لشاشة App info). بنستنى تتحل لوحدها.
+                note("مفيش خانات قابلة للكتابة — بنستنى الشاشة تتحل لوحدها")
+                wait_for("الرئيسية", "دفعات", "دفعاتك", "مركز الألعاب", timeout=150)
+                return True
             hide_keyboard()
             if not tap_when("تأكيد والمتابعة", timeout=12, wait=4):
                 sh("adb shell input swipe 360 1100 360 700 300")
