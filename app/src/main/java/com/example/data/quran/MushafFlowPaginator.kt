@@ -110,8 +110,14 @@ object MushafFlowPaginator {
             val needed = linesFor(ayah).coerceAtLeast(1)
             val startsNewSurah = ayah.isSurahStart && ayah.surahNumber != 1
 
-            // بداية سورة جديدة على شاشة جديدة، إلا لو الشاشة الحالية فاضية.
-            if (startsNewSurah && current.isNotEmpty()) flush()
+            // السورة الجديدة **مش** بتفتح صفحة جديدة: بتكمّل في نفس الصفحة لو فيه
+            // مكان (زي المصحف المطبوع). الراسم بيعرض عنوان السورة والبسملة جوّه
+            // الصفحة عند أول آية منها. القطع الإجباري كان بيسيب صفحات نصها فاضي.
+            // (بنحسب سطرين إضافيين لعنوان السورة + البسملة عند بدايتها.)
+            if (startsNewSurah && current.isNotEmpty()) {
+                val headerLines = if (ayah.showBismillahHeader) 2 else 1
+                if (headerLines > linesLeft) flush() else linesLeft -= headerLines
+            }
 
             if (needed > linesLeft && current.isNotEmpty()) {
                 // الآية مش داخلة في الباقي: اقفل الشاشة وابدأ واحدة جديدة.
