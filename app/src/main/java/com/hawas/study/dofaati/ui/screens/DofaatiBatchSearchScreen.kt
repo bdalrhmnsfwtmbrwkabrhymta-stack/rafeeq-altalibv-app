@@ -72,6 +72,17 @@ fun DofaatiBatchSearchScreen(
     val resultsState by resultsFlow.collectAsStateWithLifecycle(initialValue = null)
     val results = resultsState.orEmpty()
     val loading = resultsState == null && signedIn && query.isNotBlank()
+    // آخر استعلام اتنفذ فعليًا (بعد تأخير بسيط). من غيره الشاشة كانت بتعرض
+    // «مفيش دفعة بالاسم ده» قبل أي بحث — رسالة خطأ على شاشة فاضية.
+    var searchedQuery by remember { mutableStateOf("") }
+    LaunchedEffect(query) {
+        if (query.isBlank()) {
+            searchedQuery = ""
+        } else {
+            kotlinx.coroutines.delay(350)
+            searchedQuery = query
+        }
+    }
     var stage by remember { mutableStateOf(STAGE_ALL) }
     val filtered = remember(results, stage) {
         if (stage == STAGE_ALL) results else results.filter { normalizeStageLabel(it.educationalStage) == stage }
@@ -315,8 +326,8 @@ fun DofaatiBatchSearchScreen(
 
         when {
             !signedIn -> SearchHint("البحث في الدفعات المشتركة محتاج تسجيل دخول بحساب Google.")
-            query.isBlank() -> SearchHint("اكتب أول حروف من اسم الدفعة، أو الـ ٨ أرقام بتاع الكود.")
-            loading -> SearchHint("بيدوّر…")
+            query.isBlank() -> SearchHint("اكتب كود الدفعة أو اسمها…")
+            loading || searchedQuery.isBlank() -> SearchHint("بيدوّر…")
             results.isEmpty() -> SearchHint("مفيش دفعة بالاسم ده. اتأكد من الاسم أو جرّب الكود.")
             filtered.isEmpty() -> SearchHint("مفيش نتائج بالمرحلة دي. جرّب «$STAGE_ALL».")
             else -> {
