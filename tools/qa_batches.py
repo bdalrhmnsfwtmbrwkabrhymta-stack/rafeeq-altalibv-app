@@ -96,7 +96,13 @@ def shot(name):
 
 def dump_ui():
     """شجرة الـUI. uiautomator بيرجع شجرة ناقصة أحيانًا (شاشة كاملة من غير أي
-    عنصر قابل للكتابة) — فبنعتبر أي نتيجة أقل من ٣ عناصر فاشلة وبنعيد."""
+    عنصر قابل للكتابة) — فبنعتبر أي نتيجة أقل من ٣ عناصر فاشلة وبنعيد.
+
+    كل عنصر بيحمل كمان أبعاده (w/h) و`clickable`/`enabled`/`visible` ورقم
+    الأب. السبب: بعض النصوص بترجع بأبعاد صفرية `[0,0][0,0]` — زي زرار
+    «اعمل الدفعة» جوه الـLazyColumn — والضغط على مركزها بيروح لـ(0,0) في
+    الستاتس بار ومفيش حاجة بتحصل. شوف qa-batches/03_create_tap_dead.png.
+    """
     for attempt in range(6):
         if attempt % 2 == 0:
             sh("adb shell uiautomator dump /sdcard/qa_ui.xml")
@@ -113,24 +119,65 @@ def dump_ui():
                 time.sleep(0.6)
                 continue
             nodes = []
-            for n in root.iter("node"):
-                b = n.get("bounds") or ""
+
+            def walk(el, parent):
+                idx = len(nodes)
+                b = el.get("bounds") or ""
                 m = re.findall(r"\d+", b)
-                if len(m) != 4:
-                    continue
-                x1, y1, x2, y2 = map(int, m)
+                x1 = y1 = x2 = y2 = 0
+                if len(m) == 4:
+                    x1, y1, x2, y2 = map(int, m)
                 nodes.append({
-                    "text": (n.get("text") or "").strip(),
-                    "desc": (n.get("content-desc") or "").strip(),
-                    "cls": n.get("class") or "",
-                    "pwd": (n.get("password") or "") == "true",
+                    "text": (el.get("text") or "").strip(),
+                    "desc": (el.get("content-desc") or "").strip(),
+                    "cls": el.get("class") or "",
+                    "pwd": (el.get("password") or "") == "true",
+                    "clickable": (el.get("clickable") or "") == "true",
+                    "enabled": (el.get("enabled") or "true") == "true",
+                    "visible": (el.get("visible-to-user") or "true") == "true",
                     "cx": (x1 + x2) // 2,
                     "cy": (y1 + y2) // 2,
+                    "w": x2 - x1,
+                    "h": y2 - y1,
+                    "parent": parent,
                 })
+                for ch in list(el):
+                    walk(ch, idx)
+
+            walk(root, None)
             if len(nodes) >= 3 or attempt >= 3:
                 return nodes
         time.sleep(1.2)
     return []
+
+
+def is_real(n):
+    """عنصر ليه مساحة على الشاشة فعلًا (مش [0,0][0,0])."""
+    return bool(n) and n.get("w", 0) > 0 and n.get("h", 0) > 0 and n.get("visible", True)
+
+
+def tap_point_of(nodes, n):
+    """نقطة الضغط الحقيقية لعنصر نصّي.
+
+    لو النص نفسه بأبعاد صفرية، بنطلع للأب/الجد لحد أول عنصر بحجم حقيقي —
+    وبنفضّل القابل للضغط لو موجود. بيرجّع (x, y) أو None.
+    """
+    if n is None:
+        return None
+    chain = []
+    cur, hops = n, 0
+    while cur is not None and hops < 12:
+        chain.append(cur)
+        p = cur.get("parent")
+        cur = nodes[p] if isinstance(p, int) and 0 <= p < len(nodes) else None
+        hops += 1
+    for c in chain:
+        if is_real(c) and c.get("clickable"):
+            return c["cx"], c["cy"]
+    for c in chain:
+        if is_real(c):
+            return c["cx"], c["cy"]
+    return None
 
 
 def screen_texts():
@@ -138,14 +185,21 @@ def screen_texts():
 
 
 def find(nodes, *labels, exact=False):
+    """أول عنصر نصّه فيه واحد من اللواقل. بيفضّل عنصر ليه مساحة حقيقية على
+    الشاشة؛ العنصر الصفري بيترجّع بس لو مفيش غيره (ووقتها tap_point_of
+    بتطلع للأب عشان تلاقي نقطة تنفع)."""
+    fallback = None
     for n in nodes:
         for t in (n["text"], n["desc"]):
             if not t:
                 continue
             for lab in labels:
                 if (t == lab) if exact else (lab in t):
-                    return n
-    return None
+                    if is_real(n):
+                        return n
+                    if fallback is None:
+                        fallback = n
+    return fallback
 
 
 def tap_text(*labels, wait=1.2, exact=False, optional=False):
@@ -155,7 +209,13 @@ def tap_text(*labels, wait=1.2, exact=False, optional=False):
         if not optional:
             note("مالقيتش زر: %s" % " / ".join(labels))
         return False
-    sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
+    pt = tap_point_of(nodes, n)
+    if pt is None:
+        if not optional:
+            note("زر «%s» ليه أبعاد صفرية ومفيش أب بحجم حقيقي — مش هدوس في الهوا"
+                 % " / ".join(labels))
+        return False
+    sh("adb shell input tap %d %d" % pt)
     time.sleep(wait)
     return True
 
@@ -178,7 +238,12 @@ def tap_when(*labels, timeout=30, wait=1.5, optional=False, exact=False):
         if not optional:
             note("مالقيتش زر بعد %s ثانية: %s" % (timeout, " / ".join(labels)))
         return False
-    sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
+    pt = tap_point_of(dump_ui(), n)
+    if pt is None:
+        if not optional:
+            note("زر «%s» بأبعاد صفرية — مش هدوس في الهوا" % " / ".join(labels))
+        return False
+    sh("adb shell input tap %d %d" % pt)
     time.sleep(wait)
     return True
 
@@ -615,6 +680,41 @@ def open_batches():
     return True
 
 
+def ensure_gallery_image():
+    """يضمن إن فيه صورة واحدة على الأقل في معرض الإيمولاتور.
+
+    بند ١ب كان بيرجع `imageBase64Len=-1` لأن منتقي الصور بيفتح على معرض فاضي
+    ومفيش حاجة يختارها — فالنتيجة كانت بتتحسب فشل في التطبيق وهي فشل في
+    الهارنس. بنولّد PNG صغير (zlib + struct، من غير أي مكتبة خارجية) ونحطه
+    في Pictures وبنعمل media scan.
+    """
+    rc, out, _ = sh("adb shell ls /sdcard/Pictures/")
+    if "qa_seed" in (out or ""):
+        return True
+    import struct
+    import zlib
+    w = h = 96
+    raw = b"".join(b"\x00" + bytes([210, 60, 60]) * w for _ in range(h))
+
+    def chunk(tag, data):
+        return (struct.pack(">I", len(data)) + tag + data
+                + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
+
+    png = (b"\x89PNG\r\n\x1a\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(raw, 9))
+           + chunk(b"IEND", b""))
+    path = "/tmp/qa_seed.png"
+    with open(path, "wb") as f:
+        f.write(png)
+    sh("adb push %s /sdcard/Pictures/qa_seed.png" % path)
+    sh("adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE "
+       "-d file:///sdcard/Pictures/qa_seed.png")
+    rc, out, _ = sh("adb shell ls -l /sdcard/Pictures/")
+    note("معرض الإيمولاتور: %s" % (out or "").strip()[:200])
+    return True
+
+
 def create_batch(name):
     """ينشئ دفعة ويرجّع (الكود، نص الشاشة).
 
@@ -674,26 +774,31 @@ def create_batch(name):
     # بنعيد القراءة قبل كل محاولة، وبنشوف الشاشة اتغيّرت ولا لأ، وبنعيد مرة
     # واحدة بس (مش أكتر) عشان ميحصلش إنشاء مكرر لو الطلب كان في السكة.
     sw, shh = screen_size()
-    btn = None
+    btn_pt = None
     for _ in range(7):
-        btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة")
-        if btn and btn["cy"] < shh - 200:
+        nodes_now = dump_ui()
+        # العنصر النصّي نفسه بيرجع بأبعاد صفرية هنا، فبناخد نقطة الضغط من
+        # أقرب أب بحجم حقيقي — من غير كده الشرط `cy < shh - 200` كان بيعدّي
+        # على 0 واللوب ما بيسكرولش أبدًا والزرار يفضل تحت شريط التنقّل.
+        btn_pt = tap_point_of(nodes_now, find(nodes_now, "اعمل الدفعة", "إنشاء الدفعة"))
+        if btn_pt and btn_pt[1] < shh - 200:
             break
         sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.72), sw // 2, int(shh * 0.42)))
         time.sleep(1.1)
-    if btn is None:
+    if btn_pt is None:
         shot("create_submit_missing")
-        note("زرار «اعمل الدفعة» مش موجود — نص الشاشة: %s" % screen_texts()[:240])
+        note("زرار «اعمل الدفعة» مش موجود أو مالوش نقطة ضغط حقيقية — نص الشاشة: %s" % screen_texts()[:240])
     else:
-        note("زرار «اعمل الدفعة» عند y=%d (ارتفاع الشاشة %d)" % (btn["cy"], shh))
+        note("زرار «اعمل الدفعة» عند y=%d (ارتفاع الشاشة %d)" % (btn_pt[1], shh))
         landed = False
         for attempt in range(2):
-            fresh = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة")
+            nodes_now = dump_ui()
+            fresh = tap_point_of(nodes_now, find(nodes_now, "اعمل الدفعة", "إنشاء الدفعة"))
             if fresh is None:
                 break
             dy = 0 if attempt == 0 else -36   # المحاولة التانية أعلى شوية جوه الزر
             before = screen_texts()
-            sh("adb shell input tap %d %d" % (fresh["cx"], fresh["cy"] + dy))
+            sh("adb shell input tap %d %d" % (fresh[0], fresh[1] + dy))
             # ١٠ ثواني: نجاح، أو ديالوج، أو توست خطأ — أي حاجة بتغيّر النص
             if wait_for("تم إنشاء الدفعة", "تم إنشاء", timeout=10) is not None:
                 landed = True
@@ -927,14 +1032,25 @@ def main():
         # ١ب: إنشاء دفعة بصورة (القاعدة بترفض imageBase64 أكبر من ٧٠٠,٠٠٠ حرف)
         with item("1b", "إنشاء دفعة بصورة"):
             sh("adb logcat -c")
+            ensure_gallery_image()
             img_ok = tap_text("صورة الدفعة", "صورة", "إضافة صورة", optional=True, wait=3)
             if img_ok:
                 tap_text("المعرض", "الصور", "Gallery", optional=True, wait=3)
+                time.sleep(2)
                 nodes = dump_ui()
-                cand = [n for n in nodes if n["cx"] > 0 and n["cy"] > 200 and not n["text"]]
+                # المنتقي بيعرض الصور كـImageView/عناصر قابلة للضغط من غير نص.
+                # «أول عنصر من غير نص» كان بيلقط أزرار الشريط العلوي.
+                cand = [n for n in nodes
+                        if is_real(n) and (n["clickable"] or n["cls"].endswith("ImageView"))
+                        and n["cy"] > 300 and n["w"] > 100 and n["h"] > 100]
                 if cand:
+                    cand.sort(key=lambda n: (n["cy"], -n["w"]))
                     sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
-                    time.sleep(2)
+                    note("اخترت صورة من المعرض عند y=%d" % cand[0]["cy"])
+                    time.sleep(2.5)
+                else:
+                    note("المنتقي فتح ومفيش صورة قابلة للاختيار — الشاشة: %s"
+                         % screen_texts()[:200])
                 tap_text("قص", "تم", "موافق", optional=True, wait=3)
             tap_text("إنشاء", "اعمل", "تأكيد", "حفظ", wait=5)
             txt = screen_texts()
