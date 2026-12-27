@@ -48,7 +48,14 @@ RESULTS = []  # (رقم البند, العنوان, PASS/FAIL, الدليل)
 
 # ---------------------------------------------------------------- أساسيات
 
+# الجهاز اللي الأوامر بتتنفّذ عليه. فاضي = الجهاز الوحيد (زي ما كان).
+# سكربت المكالمة بيغيّره بين إيموليترين، فكل أوامر adb لازم تعدّي من هنا.
+DEVICE = [""]
+
+
 def sh(cmd, timeout=90, binary=False):
+    if DEVICE[0] and cmd.startswith("adb ") and (" -s " not in cmd[:20]):
+        cmd = "adb -s " + DEVICE[0] + " " + cmd[4:]
     try:
         r = subprocess.run(cmd, shell=True, capture_output=True, timeout=timeout)
         out = r.stdout if binary else r.stdout.decode("utf-8", "replace")
@@ -1003,13 +1010,60 @@ def main():
             shot("message_deleted")
             record(18, "حذف رسالة تظهر محذوفة", ok_del and ("اتشالت" in txt), "الشاشة: %s" % txt[:160])
 
-        # ١٠: مرفق/صوت
-        with item(10, "مرفق/صوت في الشات"):
-            before = screen_texts()
-            tapped = tap_text("مرفق", "＋", "+", "صوت", "ميكروفون", optional=True, wait=3)
-            txt = screen_texts()
-            shot("attach_menu")
-            record(10, "مرفق/صوت في الشات", tapped, "الشاشة: %s" % txt[:160])
+        # ١٠: رسالة صوتية حقيقية — تسجيل → رفع → وصول للطرف التاني → تشغيل.
+        # البند القديم كان بيدوس على «مرفق» وخلاص؛ ده مش دليل إن الصوت بيتبعت.
+        def record_voice(tag, seconds=4):
+            """يسجّل ويبعت رسالة صوتية ويرجّع (نجح؟, لوج VoiceMsg)."""
+            sh("adb shell pm grant %s android.permission.RECORD_AUDIO" % PKG)
+            started = tap_text("تسجيل صوتي", wait=2.5, optional=True)
+            if not started:
+                note("مالقيتش زر التسجيل الصوتي — الشاشة: %s" % screen_texts()[:200])
+                return False, ""
+            time.sleep(seconds)
+            shot("voice_recording_%s" % tag)
+            stopped = tap_text("إيقاف للمعاينة", "إيقاف", wait=2.5, optional=True)
+            if not stopped:
+                note("مالقيتش زر الإيقاف — الشاشة: %s" % screen_texts()[:200])
+            time.sleep(1.2)
+            sent = tap_text("إرسال التسجيل الصوتي", "إرسال التسجيل", "إرسال", wait=8, optional=True)
+            if not sent:
+                note("مالقيتش زر إرسال التسجيل — الشاشة: %s" % screen_texts()[:200])
+            rc, logs, _ = sh("adb logcat -d -s VoiceMsg")
+            shot("voice_sent_%s" % tag)
+            ok = started and stopped and sent and ("recording stopped bytes=" in logs) \
+                and ("uploaded" in logs)
+            return ok, logs
+
+        with item(10, "رسالة صوتية: تسجيل ورفع (الطالب)"):
+            ok, logs = record_voice("student")
+            tail = " · ".join([ln for ln in logs.splitlines() if "VoiceMsg" in ln][-3:])
+            record(10, "رسالة صوتية: تسجيل ورفع (الطالب)", ok, tail[:220] or "مفيش لوج VoiceMsg")
+
+        with item(10.1, "الرسالة الصوتية ظاهرة عند المشرف وبتشتغل"):
+            logout()
+            login(email_a, pw)
+            open_batches()
+            tap_text(batch_name, wait=3, optional=True)
+            tap_text("شات", "الشات", "المحادثة", wait=3, optional=True)
+            sh("adb logcat -c")
+            shot("voice_at_supervisor")
+            # فقاعة الصوت فيها مدة زي ٠:٠٤ — بنلمسها عشان تشغّل
+            played = False
+            for label in ("0:04", "0:03", "0:05", "٠:٠٤", "٠:٠٣", "تشغيل"):
+                if tap_text(label, wait=2.5, optional=True):
+                    played = True
+                    break
+            time.sleep(3)
+            rc, plogs, _ = sh("adb logcat -d -s VoiceMsg")
+            downloaded = "downloaded voice bytes=" in plogs
+            shot("voice_played_supervisor")
+            record(10.1, "الرسالة الصوتية ظاهرة عند المشرف وبتشتغل", downloaded,
+                   ("downloaded ✓" if downloaded else "مفيش لوج تنزيل") + (" / اتلمست ✓" if played else " / مالمستهاش"))
+
+        with item(10.2, "رسالة صوتية من المشرف للطالب"):
+            ok_s, logs_s = record_voice("supervisor")
+            tail = " · ".join([ln for ln in logs_s.splitlines() if "VoiceMsg" in ln][-3:])
+            record(10.2, "رسالة صوتية من المشرف للطالب", ok_s, tail[:220] or "مفيش لوج VoiceMsg")
 
         # ١١: إشعار
         with item(11, "إشعار واصل"):
