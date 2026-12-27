@@ -737,6 +737,18 @@ def clear_field():
     time.sleep(0.3)
 
 
+def code_error_text(txt):
+    """هل النص ده خطأ عن **الكود** نفسه؟
+
+    «لسه مش في أي دفعة» في الرئيسية فيها «مش» — فالبند ١٤ كان بيعدّي وهو على
+    الرئيسية. الشرط هنا إن الكلام يكون عن الكود صراحةً.
+    """
+    if not txt:
+        return False
+    return ("كود" in txt) and any(w in txt for w in
+                                 ("مش", "غير", "خطأ", "مالقيناش", "مفيش", "صحح", "تأكد"))
+
+
 def join_by_code(code):
     """الانضمام بكود الدفعة — بالمسار اللي التطبيق فيه فعلًا.
 
@@ -746,63 +758,87 @@ def join_by_code(code):
     بتستنى الديالوج بس كانت بتقف لما الضغطة ما توصلش. بنجرّب الاتنين بالترتيب
     وبنسجّل أي واحد اشتغل.
     """
+    def _bail(why):
+        note("join_by_code وقف عند: %s — نص الشاشة: %s" % (why, screen_texts()[:300]))
+        return screen_texts()
+
+    before = screen_texts()
     # لو الشاشة اللي قبلنا (بند ١٤) سابتنا على شاشة البحث، مش هنلمس «ادخل بكود»
     # تاني — الضغطة كانت بتفشل والبند يرجع قبل ما يعمل أي حاجة.
     on_search = wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=3)
     if on_search is None:
         opened = tap_when("ادخل بكود الدفعة", "ادخل بكود", timeout=15, wait=2.5, optional=True)
         if not opened:
-            note("مالقيتش «ادخل بكود» — الشاشة: %s" % screen_texts()[:200])
-            return screen_texts()
+            return _bail("مالقيتش «ادخل بكود» (قبل: %s)" % before[:160])
+        after_tap = screen_texts()
+        if after_tap.strip() == before.strip():
+            note("«ادخل بكود» اتضغط بس الشاشة ماغيّرتش خالص — الضغطة وقعت على نص مش زر")
+        else:
+            note("بعد «ادخل بكود» الشاشة بقت: %s" % after_tap[:200])
 
     # (أ) ديالوج الكود
     if wait_for("ادخل دفعتك", "كود الدفعة", "٨ أرقام", timeout=12):
         nodes = dump_ui()
         field = next((n for n in nodes if n["cls"].endswith("EditText")), None) or find(nodes, "٨ أرقام", "كود الدفعة")
-        if field is not None:
-            sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-            time.sleep(0.9)
+        if field is None:
+            return _bail("الديالوج فتح بس مفيش خانة كتابة فيه")
+        sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+        time.sleep(0.9)
         clear_field()
         type_text(code)
         time.sleep(1.0)
         hide_keyboard_soft()
-        tap_text("ادخل الدفعة", "انضمام", "تأكيد", wait=4, optional=True)
+        if not tap_text("ادخل الدفعة", "انضمام", "تأكيد", wait=4, optional=True):
+            return _bail("ديالوج الكود مفيش فيه زر «ادخل الدفعة»")
         time.sleep(3)
         txt = screen_texts()
-        if ("مفيش" not in txt and "خطأ" not in txt) or "طلبك" in txt or "تم" in txt:
-            note("الانضمام من ديالوج الكود")
+        if code_error_text(txt):
+            note("ديالوج الكود رجّع خطأ عن الكود نفسه — الشاشة: %s" % txt[:200])
             return txt
-        note("ديالوج الكود مردّش بنجاح — بجرّب شاشة البحث: %s" % txt[:160])
+        if "طلبك" in txt or "تم" in txt:
+            note("الانضمام من ديالوج الكود — الشاشة: %s" % txt[:160])
+            return txt
+        note("ديالوج الكود مردّش بنجاح — بجرّب شاشة البحث: %s" % txt[:200])
+    else:
+        note("الديالوج «ادخل دفعتك» مظهرش بعد «ادخل بكود» — الشاشة: %s" % screen_texts()[:200])
 
     # (ب) شاشة البحث «لقي دفعتك»
     if not wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=8):
         tap_text("ادخل بكود", wait=2.0, optional=True)
-    if wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=10):
-        nodes = dump_ui()
-        field = next((n for n in nodes if n["cls"].endswith("EditText")), None)
-        if field is not None:
-            sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-            time.sleep(0.9)
-            clear_field()
-            time.sleep(0.4)
-            type_text(code)
-            time.sleep(2.5)
-            # نص الخانة من الشجرة نفسها. `screen_texts()` بترجّع الـplaceholder
-            # «000000» فالمقارنة كانت بتنجح حتى لو مفيش حرف اتكتب.
-            field_nodes = [n for n in dump_ui() if n["cls"].endswith("EditText")]
-            typed = "".join(n["text"] for n in field_nodes)
-            if code not in typed.replace(" ", ""):
-                note("الكود مش في الخانة (الخانة فيها: %r) — الشاشة: %s" % (typed[:40], screen_texts()[:160]))
-            hit = wait_for(code, "QA-Batch", timeout=15)
-            if hit is not None:
-                sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
-                time.sleep(2.5)
-                tap_text("اطلب الانضمام", "انضمام", "ادخل الدفعة", wait=4, optional=True)
-                time.sleep(2.5)
+    if not wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=10):
+        return _bail("مش لاقي لا الديالوج ولا شاشة «لقي دفعتك»")
+    nodes = dump_ui()
+    field = next((n for n in nodes if n["cls"].endswith("EditText")), None)
+    if field is None:
+        return _bail("شاشة البحث فتحت بس مفيش خانة كتابة")
+    sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+    time.sleep(0.9)
+    clear_field()
+    time.sleep(0.4)
+    type_text(code)
+    time.sleep(2.5)
+    # نص الخانة من الشجرة نفسها. `screen_texts()` بترجّع الـplaceholder
+    # «000000» فالمقارنة كانت بتنجح حتى لو مفيش حرف اتكتب.
+    field_nodes = [n for n in dump_ui() if n["cls"].endswith("EditText")]
+    typed = "".join(n["text"] for n in field_nodes)
+    if code not in typed.replace(" ", ""):
+        note("الكود مش في الخانة (الخانة فيها: %r) — الشاشة: %s" % (typed[:40], screen_texts()[:160]))
+    hit = wait_for(code, "QA-Batch", timeout=15)
+    if hit is None:
+        rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision|isMemberOnce' | tail -8")
+        if log and log.strip():
+            note("سجل البحث بالكود: %s" % log.strip()[:400])
+        return _bail("البحث بالكود ملقاش نتيجة (الكود %s)" % code)
+    sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
+    time.sleep(2.5)
+    tap_text("اطلب الانضمام", "انضمام", "ادخل الدفعة", wait=4, optional=True)
+    time.sleep(2.5)
     rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision|isMemberOnce' | tail -8")
     if log and log.strip():
         note("سجل البحث بالكود: %s" % log.strip()[:400])
-    return screen_texts()
+    txt = screen_texts()
+    note("مسار شاشة البحث خلص — الشاشة: %s" % txt[:200])
+    return txt
 
 
 # ---------------------------------------------------------------- main
@@ -923,14 +959,18 @@ def main():
             open_batches()
             txt = join_by_code("000000")
             shot("wrong_code")
+            # لازم نتأكد الأول إننا على شاشة الانضمام نفسها. الرئيسية فيها
+            # «لسه مش في أي دفعة» — اللي فيها «مش» — فالبند كان بيعدّي كاذب
+            # وهو لسه واقف على الرئيسية.
+            on_join_screen = any(w in txt for w in
+                                 ("لقي دفعتك", "اكتب اسم الدفعة", "ادخل دفعتك", "كود الدفعة"))
             silent = ("طلبك وصل" in txt or "تم الانضمام" in txt or "تم إرسال الطلب" in txt)
-            # لازم الخطأ يكون عن **الكود** نفسه. «مفيش دفعة بالاسم ده» رسالة
+            # ولازم الخطأ يكون عن **الكود** نفسه. «مفيش دفعة بالاسم ده» رسالة
             # البحث العام، مش دليل إن الكود الغلط اترفض.
-            real_error = any(w in txt for w in ("كود", "الكود")) and any(
-                w in txt for w in ("مش", "غير", "خطأ", "مالقيناش", "مفيش", "صحح", "تأكد")
-            )
-            record(14, "فشل صامت في مسار الانضمام", (not silent) and real_error,
-                   "نص الشاشة: %s" % txt[:160])
+            real_error = code_error_text(txt)
+            record(14, "فشل صامت في مسار الانضمام",
+                   on_join_screen and (not silent) and real_error,
+                   "على شاشة الانضمام=%s | نص الشاشة: %s" % (on_join_screen, txt[:200]))
 
         # ٣-٤: انضمام بالكود الصح + طلب
         with item(3, "انضمام بالكود"):
