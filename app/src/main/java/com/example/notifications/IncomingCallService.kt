@@ -35,6 +35,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import com.example.domain.call.CallRinger
 import com.google.firebase.firestore.FirebaseFirestore
+import androidx.core.app.NotificationManagerCompat
+import android.widget.Toast
 
 /**
  * Keeps the /call/incoming long poll running while the app is not in the foreground,
@@ -72,7 +74,16 @@ class IncomingCallService : Service() {
             this,
             SERVICE_NOTIFICATION_ID,
             serviceNotification(),
-            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
+            // النوع اللي بيتحسب على Android 14+ هو اللي بيتبعت وقت التشغيل، مش
+            // اللي في المانيفست. كان DATA_SYNC بس، فقدرة المايك مكانتش مفعّلة
+            // والمايك بيتقفل في الخلفية — يعني المكالمة بتفصل أول ما الشاشة تقفل.
+            if (Build.VERSION.SDK_INT >= 30) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else if (Build.VERSION.SDK_INT >= 29) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            } else {
+                0
+            }
         )
         if (loop == null) loop = scope.launch { pollLoop() }
         // a call_ring push rings immediately, without waiting for the next poll
@@ -214,8 +225,28 @@ class IncomingCallService : Service() {
             .addAction(0, "رفض", declinePi)
             .addAction(0, "رد", acceptPi)
 
+        // الإشعار هو الطريقة الوحيدة للرد من برّه التطبيق. لو المستخدم رافض
+        // صلاحية الإشعارات، الرنة بتشتغل ومفيش إشعار — فيسمع رنة ومش عارف يرد.
+        // بنقول له ده بصراحة بدل ما الرنة تفضل شغالة لوحدها.
+        val notificationsAllowed = NotificationManagerCompat.from(this).areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED)
+        if (!notificationsAllowed) {
+            android.util.Log.w("IncomingCall", "POST_NOTIFICATIONS مرفوض — مفيش إشعار للمكالمة")
+            Toast.makeText(this, "فعّل إشعارات متعلم عشان تقدر ترد على المكالمات", Toast.LENGTH_LONG).show()
+        }
+
+        // setFullScreenIntent محتاجة صلاحية على Android 14+، وسياسة Play بتحصرها
+        // في تطبيقات المكالمات/المنبهات. بنستخدمها **بس** لو النظام لسه بيسمح
+        // بيها، وإلا بنقع على إشعار عالي الأولوية بيظهر في النص (heads-up) —
+        // المستخدم بيدوس عليه فبتفتح شاشة المكالمة.
         val fullScreenAllowed = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()
-        if (fullScreenAllowed) builder.setFullScreenIntent(openPi, true)
+        if (fullScreenAllowed) {
+            builder.setFullScreenIntent(openPi, true)
+        } else {
+            builder.setPriority(NotificationCompat.PRIORITY_MAX)
+        }
         runCatching { nm.notify(CALL_NOTIFICATION_ID, builder.build()) }
         startRinger()
     }
