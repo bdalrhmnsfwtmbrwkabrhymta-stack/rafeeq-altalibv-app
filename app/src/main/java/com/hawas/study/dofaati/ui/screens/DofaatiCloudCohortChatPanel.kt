@@ -1767,6 +1767,7 @@ private fun SignedInCloudCohortChatContent(
                             }
 
                             isSending = true
+                            android.util.Log.i("DofaatiCloud", "send tapped len=${textToSend.length} att=$attType adminOnly=$uploadAdminOnly")
                             val replyIdSnapshot = replyToMessageId
                             val replySnapshot = replyPreview
                             val imgSnapshot = pendingImageBase64
@@ -1835,6 +1836,7 @@ private fun SignedInCloudCohortChatContent(
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
+                                    android.util.Log.w("DofaatiCloud", "send threw: ${e.javaClass.simpleName}: ${e.message}")
                                     Toast.makeText(
                                         context,
                                         e.message ?: "تعذّر رفع المرفق إلى السيرفر",
