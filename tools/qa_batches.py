@@ -1296,7 +1296,11 @@ def main():
             login(email_a, pw)
             open_batches()
             open_batch(batch_name)
-            # الطلبات جوه شاشة الدفعة في تبويب «الطلبات» — مش على البوابة.
+            # المدخل الجديد: كارت «طلبات الانضمام» جوه صفحة الدفعة.
+            # قبل كده الطلب كان مدفون في تاب جوه شاشة الشات، والعداد كان
+            # بيقرا من قاعدة الجهاز ففضل (٠) والزر مكانش موجود أصلًا.
+            header_txt = screen_texts()
+            opened_card = tap_tag("batch_requests_card", wait=2.5)
             tap_text("الطلبات", "طلبات", optional=True, wait=2.5)
             txt = screen_texts()
             shot("supervisor_requests")
@@ -1308,9 +1312,14 @@ def main():
                     if str(r.get("uid")) == acc["B"]["uid"]:
                         st = str(r.get("status") or "")
             on_requests_tab = "الطلبات" in txt
-            note("طلب الطالب على السيرفر: %r · تبويب الطلبات مفتوح=%s" % (st, on_requests_tab))
-            record(5, "المشرف يشوف الطلب", bool(st) and on_requests_tab,
-                   "status=%s · %s" % (st or "-", txt[:140]))
+            # الدليل اللي يهم: المشرف شايف زر القبول في الواجهة (مش بس السيرفر).
+            approve_visible = "قبول" in txt
+            counter_shows_pending = "طلب" in header_txt
+            note("طلب الطالب على السيرفر: %r · كارت الطلبات=%s · زر القبول ظاهر=%s · هيدر=%r"
+                 % (st, opened_card, approve_visible, header_txt[:90]))
+            record(5, "المشرف يشوف الطلب", bool(st) and approve_visible and opened_card,
+                   "status=%s · كارت=%s · قبول=%s · عدّاد الطلبات=%s · %s"
+                   % (st or "-", opened_card, approve_visible, counter_shows_pending, txt[:110]))
 
         with item(6, "قبول الطلب"):
             approved_tap = tap_text("قبول", "موافقة", wait=3.5, optional=True)
