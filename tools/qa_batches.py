@@ -116,6 +116,28 @@ def dump_ui():
                     "cx": (x1 + x2) // 2,
                     "cy": (y1 + y2) // 2,
                 })
+            # uiautomator بيفصل النص العربي في ديالوجات Compose لحروف مفردة
+            # («ا | ل | ت | ر | خ | ي | ص»)، فمطابقة النص كانت بتفشل والبنود
+            # تبان فاشلة وهي شغالة. بنلزّق الحروف المتتالية في عنصر واحد.
+            merged = []
+            buf = None
+            for n in nodes:
+                t = n["text"]
+                if len(t) == 1 and not n["desc"]:
+                    if buf is None:
+                        buf = dict(n)
+                    else:
+                        buf["text"] += t
+                        buf["cx"] = (buf["cx"] + n["cx"]) // 2
+                        buf["cy"] = (buf["cy"] + n["cy"]) // 2
+                else:
+                    if buf is not None:
+                        merged.append(buf)
+                        buf = None
+                    merged.append(n)
+            if buf is not None:
+                merged.append(buf)
+            nodes = merged
             if len(nodes) >= 3 or attempt >= 3:
                 return nodes
         time.sleep(1.2)
@@ -146,6 +168,22 @@ def tap_text(*labels, wait=1.2, exact=False, optional=False):
         return False
     sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
     time.sleep(wait)
+    return True
+
+
+def long_press_text(*labels, hold_ms=800, optional=False):
+    """ضغط مطوّل على عنصر بالنص/الوصف.
+
+    Compose مش بيفتح قائمة التفاعل بـtap عادي ولا بـselector، فبنعمل swipe
+    على نفس النقطة بمدة hold_ms — ده اللي بيعمل long-press فعلي على الجهاز.
+    """
+    n = find(dump_ui(), *labels)
+    if not n:
+        if not optional:
+            note("مالقيتش عنصر للضغط المطوّل: %s" % " / ".join(labels))
+        return False
+    sh("adb shell input swipe %d %d %d %d %d" % (n["cx"], n["cy"], n["cx"], n["cy"], hold_ms))
+    time.sleep(1.6)
     return True
 
 
@@ -1124,7 +1162,17 @@ def main():
             open_batches()
             tap_text(batch_name, wait=3, optional=True)
             tap_text("شات", wait=2.5, optional=True)
+            # رسالة الطالب ممكن توصل بعد فتح الشات بلحظة (long-poll/سماع).
+            # قبل كده كنا بنقرأ الشاشة مرة واحدة، فالبند كان بيقع حتى لما
+            # الرسالة تكون موجودة فعلًا (شوف 16/17/18).
             txt = screen_texts()
+            # ٤٠ ثانية: التدقيق أثبت إن الشاشة بعد ٩ ثواني من حكم FAIL كانت
+            # فيها الرسالة والرد — يعني سباق توقيت مش عطل.
+            for _ in range(20):
+                if ("QA msg %s" % stamp) in txt:
+                    break
+                time.sleep(2.0)
+                txt = screen_texts()
             shot("supervisor_sees_message")
             ok = ("QA msg %s" % stamp) in txt
             nodes = dump_ui()
@@ -1138,14 +1186,14 @@ def main():
                 type_text("QA reply %s" % stamp)
                 tap_text("إرسال", "➤", optional=True, wait=3)
             txt2 = screen_texts()
-            for _ in range(20):
+            for _ in range(30):
                 if ("QA reply %s" % stamp) in txt2:
                     break
                 time.sleep(2.0)
                 txt2 = screen_texts()
             shot("supervisor_reply")
             record(9, "رد المشرف + وصول رسالة الطالب", ok and ("QA reply %s" % stamp) in txt2,
-                   "الطالب وصل: %s / الرد: %s" % (ok, ("رد المشرف %s" % stamp) in txt2))
+                   "الطالب وصل: %s / الرد: %s" % (ok, ("QA reply %s" % stamp) in txt2))
 
         # ١٩: long-poll — رسالة تتبعت من برّه التطبيق لازم تظهر على الشاشة المفتوحة من غير أي لمس
         with item(19, "long-poll من غير تحديث"):
@@ -1185,16 +1233,18 @@ def main():
         with item(16, "تفاعل على رسالة (تفعيل)"):
             if not STATE["approved"]:
                 raise _Skip("القبول (بند 6) ما اتحققش")
-            tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
+            lp = long_press_text("QA msg %s" % stamp, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
             shot("reaction_on")
+            if not lp:
+                note("ضغط مطوّل على الرسالة ما لقاش العنصر — التفاعل مش متحقق")
             record(16, "تفاعل على رسالة (تفعيل)", ok_tap and ("❤️" in txt), "الشاشة: %s" % txt[:160])
 
         with item(17, "تفاعل على رسالة (إلغاء)"):
             if not STATE["approved"]:
                 raise _Skip("القبول (بند 6) ما اتحققش")
-            tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
+            long_press_text("QA msg %s" % stamp, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
             shot("reaction_off")
@@ -1203,7 +1253,7 @@ def main():
         with item(18, "حذف رسالة تظهر محذوفة"):
             if not STATE["approved"]:
                 raise _Skip("القبول (بند 6) ما اتحققش")
-            tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
+            long_press_text("QA msg %s" % stamp, optional=True)
             ok_del = tap_text("حذف", wait=1.6, optional=True)
             tap_text("تأكيد", "احذف", "موافق", "نعم", wait=3, optional=True)
             txt = screen_texts()
