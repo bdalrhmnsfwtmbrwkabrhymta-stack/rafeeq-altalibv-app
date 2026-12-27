@@ -941,7 +941,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 soundManager.playSuccess()
                 onComplete(true)
             } catch (e: Exception) {
-                studyPlanErrorMessage.value = e.localizedMessage ?: "حدث خطأ أثناء بناء الخطة"
+                studyPlanErrorMessage.value = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e)
                 soundManager.playError()
                 onComplete(false)
             } finally {
@@ -1652,7 +1652,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 aiChatMessages.value = current
                 soundManager.playSuccess()
             } catch (e: Exception) {
-                current.add(Pair(false, "عذرًا، حدث خطأ أثناء الاتصال بنموذج الذكاء الاصطناعي: ${e.localizedMessage ?: "تحقق من اتصالك بالإنترنت"}"))
+                current.add(Pair(false, "عذرًا، " + com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e)))
                 aiChatMessages.value = current
                 soundManager.playError()
             } finally {
@@ -1706,13 +1706,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     soundManager.playSuccess()
                     awardGamificationXp(10, "محادثة المعلم الذكي")
                 } else {
-                    val err = result.exceptionOrNull()?.localizedMessage ?: "حدث خطأ أثناء الاتصال بالذكاء الاصطناعي."
+                    val err = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(result.exceptionOrNull())
                     current.add(Pair(false, "⚠️ $err"))
                     aiChatMessages.value = current
                     soundManager.playError()
                 }
             } catch (e: Exception) {
-                current.add(Pair(false, "عذرًا، حدث خطأ: ${e.localizedMessage ?: "تحقق من الاتصال بالإنترنت"}"))
+                current.add(Pair(false, "عذرًا، " + com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e)))
                 aiChatMessages.value = current
                 soundManager.playError()
             } finally {
@@ -1736,10 +1736,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     soundManager.playSuccess()
                     onResult(true, resp)
                 } else {
-                    onResult(false, result.exceptionOrNull()?.localizedMessage ?: "تعذر توليد الموسيقى")
+                    onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(result.exceptionOrNull()))
                 }
             } catch (e: Exception) {
-                onResult(false, e.localizedMessage ?: "حدث خطأ أثناء توليد الموسيقى")
+                onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e))
             } finally {
                 isAiLoading.value = false
             }
@@ -1760,10 +1760,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     soundManager.playSuccess()
                     onResult(true, resp)
                 } else {
-                    onResult(false, result.exceptionOrNull()?.localizedMessage ?: "تعذر جلب نتائج البحث")
+                    onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(result.exceptionOrNull()))
                 }
             } catch (e: Exception) {
-                onResult(false, e.localizedMessage ?: "حدث خطأ أثناء الاتصال ببحث جوجل")
+                onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e))
             } finally {
                 isAiLoading.value = false
             }
@@ -2049,7 +2049,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val response = aiRepository.generateStudyResponse("أنت معلم ومساعد دراسي ذكي. السؤال: $question")
                 aiTutorResponse.value = response
             } catch (e: Exception) {
-                aiTutorResponse.value = "حدث خطأ أثناء سؤال المعلم الذكي: ${e.localizedMessage}"
+                aiTutorResponse.value = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e)
             } finally {
                 isAiLoading.value = false
             }
@@ -2102,7 +2102,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 lastConceptLinkResult.value = resp
                 onResult(true, resp)
             } catch (e: Exception) {
-                val err = "تعذر ربط المفاهيم: ${e.localizedMessage}"
+                val err = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e)
                 lastConceptLinkResult.value = err
                 onResult(false, err)
             } finally {
