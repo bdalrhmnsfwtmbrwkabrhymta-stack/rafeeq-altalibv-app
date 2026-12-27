@@ -1201,7 +1201,8 @@ SETUP_SCRIPTS = {"edge-tts": "setup-edge-tts.sh",
                  "call-turn": "setup-call-turn.sh",
                  "llama-diag": "setup-llama-diag.sh",
                  "maint": "setup-maint.sh",
-                 "phone": "setup-phone.sh"}
+                 "phone": "setup-phone.sh",
+                 "net-guard": "setup-net-guard.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
                 "started_at": None, "ended_at": None}
@@ -3358,7 +3359,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-27.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-27.6"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
