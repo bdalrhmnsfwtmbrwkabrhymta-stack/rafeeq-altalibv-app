@@ -161,6 +161,16 @@ class WebRtcAudioEngine(private val appContext: Context) {
         return worker
     }
 
+    /**
+     * إعادة التفاوض على مسار الميديا من غير قطع المكالمة — بتتنادى لما المستخدم
+     * ينقل من واي فاي لداتا (أو العكس)، وإلا المكالمة تموت.
+     */
+    fun restartIce(): Boolean = runCatching {
+        val pc = peerConnection ?: return false
+        pc.restartIce()
+        true
+    }.getOrDefault(false)
+
     fun createOffer(onSuccess: (SessionDescription) -> Unit, onFailure: (String) -> Unit) {
         val pc = peerConnection ?: return onFailure("الاتصال غير مهيّأ")
         val constraints = MediaConstraints().apply {

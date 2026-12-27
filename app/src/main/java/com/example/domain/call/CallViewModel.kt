@@ -236,13 +236,10 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                 finishCall(ack.exceptionOrNull()?.message ?: "تعذّر قبول المكالمة")
                 return@launch
             }
-            _uiState.update {
-                it.copy(
-                    state = CallState.IN_CALL,
-                    statusMessage = "متصل"
-                )
-            }
-            startDurationTimer()
+            // «متصل» مش بتتقال قبل ما ICE يوصل — الشاشة تفضل «جاري التوصيل»
+            // والعدّاد ما يمشيش، والتحويل لـ«متصل» بيحصل من onConnectionStateChanged.
+            _uiState.update { it.copy(state = CallState.IN_CALL, statusMessage = "جاري التوصيل...") }
+            armConnectTimeout()
 
             val bufferedOffer = pendingOfferSdp
             pendingOfferSdp = null
@@ -337,8 +334,8 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                         finishCall(err.message ?: "تعذّر بدء الصوت")
                         return
                     }
-                    _uiState.update { it.copy(state = CallState.IN_CALL, statusMessage = "متصل") }
-                    startDurationTimer()
+                    _uiState.update { it.copy(state = CallState.IN_CALL, statusMessage = "جاري التوصيل...") }
+                    armConnectTimeout()
                     engine.createOffer(
                         onSuccess = { sdp ->
                             viewModelScope.launch(Dispatchers.IO) {
@@ -430,10 +427,21 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                 if (state == PeerConnection.IceConnectionState.CONNECTED ||
                     state == PeerConnection.IceConnectionState.COMPLETED
                 ) {
+                    android.util.Log.i("CallStats", "ICE connected")
                     if (statsThread == null) {
-                        android.util.Log.i("CallStats", "ICE connected — starting stats logging")
                         statsThread = engine.startStatsLogging()
                     }
+                    // دلوقتي بس نعلن «متصل» ونشغّل العدّاد.
+                    if (_uiState.value.state == CallState.IN_CALL) {
+                        _uiState.update { it.copy(statusMessage = "متصل") }
+                        startDurationTimer()
+                    }
+                }
+                if (state == PeerConnection.IceConnectionState.DISCONNECTED) {
+                    // تغيّر شبكة (واي فاي → داتا): بنحاول من غير ما نقطع المكالمة.
+                    android.util.Log.i("CallStats", "ICE disconnected — restarting ICE")
+                    runCatching { engine.restartIce() }
+                    _uiState.update { it.copy(statusMessage = "جاري إعادة الاتصال...") }
                 }
                 if (state == PeerConnection.IceConnectionState.FAILED) {
                     viewModelScope.launch(Dispatchers.IO) {
@@ -442,6 +450,32 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         )
+    }
+
+    /**
+     * لو ICE ماوصلش خلال ٢٠ ثانية، الحالة تبقى «مش قادر أوصل» — مش «متصل»
+     * ولا «انقطع الاتصال» بعد ما قال متصل.
+     */
+    private fun armConnectTimeout() {
+        viewModelScope.launch {
+            delay(20_000L)
+            if (_uiState.value.state == CallState.IN_CALL &&
+                _uiState.value.statusMessage != "متصل"
+            ) {
+                android.util.Log.w("CallStats", "no ICE connection after 20s")
+                _uiState.update { it.copy(statusMessage = "مش قادر أوصل — جرّب تاني") }
+            }
+        }
+    }
+
+    /** إعادة محاولة التوصيل: ICE restart من غير قطع المكالمة. */
+    fun retryConnect() {
+        if (_uiState.value.state != CallState.IN_CALL) return
+        _uiState.update { it.copy(statusMessage = "جاري التوصيل...") }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { engine.restartIce() }
+        }
+        armConnectTimeout()
     }
 
     private fun startDurationTimer() {
