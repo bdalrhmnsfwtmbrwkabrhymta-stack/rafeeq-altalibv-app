@@ -38,6 +38,11 @@ import com.example.ui.dialogs.RestrictedOverlayGuideDialog
 import com.example.ui.dialogs.UniversalNotificationPermissionDialog
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Switch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +71,16 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
+    var studyReminderEnabled by remember {
+        mutableStateOf(com.example.domain.schedule.DailyStudyReminder.isEnabled(context))
+    }
+    var studyReminderHour by remember {
+        mutableIntStateOf(com.example.domain.schedule.DailyStudyReminder.hour(context))
+    }
+    var studyReminderMinute by remember {
+        mutableIntStateOf(com.example.domain.schedule.DailyStudyReminder.minute(context))
+    }
+    var showStudyReminderDialog by remember { mutableStateOf(false) }
     var versionTapCount by remember { mutableIntStateOf(0) }
     var lastVersionTapMs by remember { mutableLongStateOf(0L) }
     val grantedCount = listOf(
@@ -206,6 +221,14 @@ fun SettingsScreen(
                         userSettings.cityLocation, onClick = { onNavigate("prayer") })
                     SettingsIconRow(R.drawable.ic_settings_beads, "خيارات الأذكار والتنبيهات",
                         "تذكير الأذكار اليومية", onClick = { onNavigate("azkar") })
+                    SettingsIconRow(
+                        R.drawable.ic_settings_clock,
+                        "تذكير المذاكرة اليومي",
+                        if (studyReminderEnabled)
+                            "مفعّل · " + arabicClock(studyReminderHour, studyReminderMinute)
+                        else "متوقف",
+                        onClick = { showStudyReminderDialog = true }
+                    )
                     SettingsIconRow(R.drawable.ic_settings_shieldcheck, "موثوقية التنبيهات",
                         "فحص دقة مواعيد المنبه", onClick = { onNavigate("notification_reliability_check") })
                     SettingsIconRow(R.drawable.ic_settings_shieldlock, "صلاحيات النظام",
@@ -344,6 +367,65 @@ fun SettingsScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = { showAboutDialog = false }) { Text("تمام") }
+                }
+            )
+        }
+
+        if (showStudyReminderDialog) {
+            val timePicker = remember {
+                android.app.TimePickerDialog(
+                    context,
+                    { _, h, m ->
+                        studyReminderHour = h
+                        studyReminderMinute = m
+                        com.example.domain.schedule.DailyStudyReminder.setTime(context, h, m)
+                    },
+                    studyReminderHour,
+                    studyReminderMinute,
+                    false
+                )
+            }
+            AlertDialog(
+                onDismissRequest = { showStudyReminderDialog = false },
+                title = { Text("تذكير المذاكرة اليومي") },
+                text = {
+                    Column {
+                        Text(
+                            "إشعار كل يوم في الوقت اللي تختاره، من غير إنترنت.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("مفعّل", fontWeight = FontWeight.SemiBold)
+                            Switch(
+                                checked = studyReminderEnabled,
+                                onCheckedChange = { on ->
+                                    studyReminderEnabled = on
+                                    com.example.domain.schedule.DailyStudyReminder
+                                        .setEnabled(context, on)
+                                }
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("الوقت", fontWeight = FontWeight.SemiBold)
+                            TextButton(onClick = { timePicker.show() }) {
+                                Text(arabicClock(studyReminderHour, studyReminderMinute))
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showStudyReminderDialog = false }) { Text("تم") }
                 }
             )
         }
@@ -1392,4 +1474,18 @@ private fun SettingsToggleIconRow(
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
+
+
+/** ١٧:٠٥ → «٥:٠٥ م» */
+private fun arabicClock(hour: Int, minute: Int): String {
+    val h12 = when {
+        hour == 0 -> 12
+        hour > 12 -> hour - 12
+        else -> hour
+    }
+    val suffix = if (hour < 12) "ص" else "م"
+    val hh = com.example.data.prayer.arabicDigits(h12.toString())
+    val mm = com.example.data.prayer.arabicDigits(minute.toString().padStart(2, '0'))
+    return "$hh:$mm $suffix"
 }
