@@ -87,6 +87,12 @@ jobs:
           set -euo pipefail
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           echo "SDK=$SDK"
+          # الـemulator بيتحمّل مع libpulse.so.0 — الصورة النضيفة مافهاش
+          # المكتبة دي، فالملف كان بيرفض يشتغل بـ«error while loading shared
+          # libraries: libpulse.so.0». بنركّب حزم الصوت والـX اللي بيعتمد عليها.
+          sudo apt-get update -qq > /tmp/apt.log 2>&1 || true
+          sudo apt-get install -y -qq libpulse0 libnss3 libxcomposite1 libxcursor1 \
+                 libxdamage1 libxi6 libxtst6 libglu1-mesa >> /tmp/apt.log 2>&1 || tail -20 /tmp/apt.log
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK/emulator" >> "$GITHUB_PATH"
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
@@ -98,7 +104,8 @@ jobs:
           test -x "$SDK/emulator/emulator" || {
             echo "::error::emulator binary missing after install"; tail -40 /tmp/sdk.log; exit 1; }
           adb version
-          emulator -version | head -2
+          # بعد تركيب المكتبات ده لازم يشتغل. لو لسه فاشل بنطبع السبب ونفشل.
+          emulator -version 2>&1 | head -3 || { echo "::error::emulator binary cannot run"; exit 1; }
           echo no | avdmanager create avd -n devA -k "system-images;android-30;google_apis;x86_64" --force
           echo no | avdmanager create avd -n devB -k "system-images;android-30;google_apis;x86_64" --force
           avdmanager list avd
