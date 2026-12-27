@@ -1060,11 +1060,11 @@ def main():
             if field:
                 sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
                 time.sleep(0.7)
-                type_text("رد المشرف %s" % stamp)
+                type_text("QA reply %s" % stamp)
                 tap_text("إرسال", "➤", optional=True, wait=3)
             txt2 = screen_texts()
             shot("supervisor_reply")
-            record(9, "رد المشرف + وصول رسالة الطالب", ok and ("رد المشرف %s" % stamp) in txt2,
+            record(9, "رد المشرف + وصول رسالة الطالب", ok and ("QA reply %s" % stamp) in txt2,
                    "الطالب وصل: %s / الرد: %s" % (ok, ("رد المشرف %s" % stamp) in txt2))
 
         # ١٩: long-poll — رسالة تتبعت من برّه التطبيق لازم تظهر على الشاشة المفتوحة من غير أي لمس
