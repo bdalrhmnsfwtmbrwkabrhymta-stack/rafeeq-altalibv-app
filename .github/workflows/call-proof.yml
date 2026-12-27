@@ -131,28 +131,34 @@ jobs:
           echo "--- emB"; tail -40 /tmp/emB.log 2>/dev/null
           echo "===== END STARTUP ====="
           ok=1
+          # سقف واحد للخطوة كلها: ٥ دقايق. المحاولة التالتة علّقت ساعتين و٤٠
+          # دقيقة لأن `adb shell getprop` من غير timeout بيفضل مستني للأبد لو
+          # الجهاز offline. دلوقتي كل أمر ليه timeout، وفي deadline إجمالي.
+          DEADLINE=$(( $(date +%s) + 300 ))
           for port in 5554 5556; do
-            echo "== waiting for emulator-$port"
-            if ! timeout 600 adb -s emulator-$port wait-for-device; then
-              echo "emulator-$port did not come up"
+            echo "== waiting for emulator-$port (deadline in $(( DEADLINE - $(date +%s) ))s)"
+            if ! timeout 90 adb -s emulator-$port wait-for-device; then
+              echo "emulator-$port did not come up (wait-for-device timeout 90s)"
               ok=0
+              continue
             fi
             boot=""
-            for i in $(seq 1 120); do
-              boot=$(adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+              boot=$(timeout 15 adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
               [ "$boot" = "1" ] && break
               sleep 5
             done
             if [ "$boot" != "1" ]; then
-              echo "emulator-$port: sys.boot_completed never became 1"
+              echo "emulator-$port: sys.boot_completed never became 1 within the 5-minute budget"
               ok=0
+              continue
             fi
-            adb -s emulator-$port shell input keyevent 82 >/dev/null 2>&1
-            adb -s emulator-$port shell settings put global window_animation_scale 0
-            adb -s emulator-$port shell settings put global transition_animation_scale 0
-            adb -s emulator-$port shell settings put global animator_duration_scale 0
+            timeout 20 adb -s emulator-$port shell input keyevent 82 >/dev/null 2>&1
+            timeout 20 adb -s emulator-$port shell settings put global window_animation_scale 0 >/dev/null 2>&1
+            timeout 20 adb -s emulator-$port shell settings put global transition_animation_scale 0 >/dev/null 2>&1
+            timeout 20 adb -s emulator-$port shell settings put global animator_duration_scale 0 >/dev/null 2>&1
           done
-          adb devices -l
+          timeout 30 adb devices -l
           # نسخة من اللوجات بتتحط في مجلد الإثباتات عشان تتقرا من الفرع من غير توكن
           cp /tmp/sdk.log /tmp/emA.log /tmp/emB.log qa-call/ 2>/dev/null
           { echo "=== adb devices"; adb devices -l;
