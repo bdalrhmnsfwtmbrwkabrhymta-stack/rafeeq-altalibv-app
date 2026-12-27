@@ -54,6 +54,9 @@ import com.example.domain.prayer.AdhanCatalogItem
 import com.example.domain.prayer.AdhanCatalogRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.outlined.Info
 
 /**
  * شاشة اختيار صوت الأذان — بتقرا الكتالوج المرخّص من الشبكة.
@@ -250,14 +253,30 @@ fun AdhanCatalogSelectorScreen(
                                     fontSize = 11.sp,
                                     color = Color(0xFF64748B)
                                 )
-                                Text(
-                                    "الترخيص والمصدر",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF1D4ED8),
+                                // كان نص 11sp بـ2dp حشو — مساحة لمس ~15px، فالضغطة
+                                // كانت بتضيع والشيت ما بيفتحش. بقى صف كامل بـtestTag.
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 40.dp)
                                         .clickable { creditItem = item }
-                                        .padding(top = 2.dp)
-                                )
+                                        .testTag("adhan_credit_link")
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Info,
+                                        contentDescription = null,
+                                        tint = Color(0xFF1D4ED8),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        "الترخيص والمصدر",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF1D4ED8)
+                                    )
+                                }
                                 Text(
                                     "الحجم: ${item.sizeLabel} · ${item.channels} قناة · ${item.sampleRateHz / 1000} كيلوهرتز",
                                     fontSize = 11.sp,
