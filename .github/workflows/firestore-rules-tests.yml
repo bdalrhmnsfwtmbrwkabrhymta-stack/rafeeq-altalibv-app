@@ -2,7 +2,7 @@ name: Firestore rules tests
 
 on:
   push:
-    branches: [feature/mahami]
+    branches: [feature/mahami, play-store]
     paths:
       - 'firestore.rules'
       - 'firestore*.test.js'
