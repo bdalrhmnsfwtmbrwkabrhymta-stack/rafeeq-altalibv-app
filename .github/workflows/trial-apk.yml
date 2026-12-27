@@ -32,7 +32,9 @@ jobs:
       # كانت build 338 → versionCode 548) وإلا أندرويد يرفض التثبيت فوقها
       # بـINSTALL_FAILED_VERSION_DOWNGRADE. أول run طلع 211 لأن رقم الـrun
       # بيبدأ من 1 لكل workflow جديد.
-      MUTAALIM_VERSION_CODE: "991"
+      # نفس رقم نسخة المتجر بالظبط: التسليم للمستخدم والـAAB اللي بيروح Play
+      # لازم يكونوا بنفس الرقم، وإلا المستخدم بيجرّب رقم وصفحة Play بتقول رقم تاني.
+      MUTAALIM_VERSION_CODE: "992"
       MUTAALIM_VERSION_NAME: "3.9.4"
       # نفس إعدادات نسخة المتجر بالظبط: STORE_BUILD من الـflavor + مسار الدفعات
       # على السيرفر. قبل كده كان بيبني release flavor والـbackend الافتراضي
