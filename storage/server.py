@@ -1188,6 +1188,7 @@ SETUP_SCRIPTS = {"edge-tts": "setup-edge-tts.sh",
                  "speedtest-off": "setup-speedtest-off.sh",
                  "purge-orphans": "setup-purge-orphans.sh",
                  "adhan-catalog": "setup-adhan-catalog.sh",
+                 "adhan-prune": "setup-adhan-prune.sh",
                  "llama-diag": "setup-llama-diag.sh",
                  "maint": "setup-maint.sh",
                  "phone": "setup-phone.sh"}
