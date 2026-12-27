@@ -438,8 +438,19 @@ def main():
                 time.sleep(1.2)
                 snap("16b_adhan_credit_line", "سطر الترخيص تحت الصوت")
                 if qb.tap_text("الترخيص والمصدر", wait=3.0, optional=True):
-                    time.sleep(1.5)
+                    # الشيت مش بيفتح فورًا؛ اللقطة كانت بتتصوّر قبل ما يظهر
+                    # فبتطلع مطابقة لـ16b. بنستنى ظهور عنوان الشيت نفسه.
+                    opened_sheet = False
+                    for _ in range(10):
+                        dlg = qb.screen_texts()
+                        if "الترخيص والمصدر —" in dlg or "إغلاق" in dlg:
+                            opened_sheet = True
+                            break
+                        time.sleep(1.0)
+                    time.sleep(1.0)
                     snap("16c_adhan_credit_sheet", "شيت الترخيص والمصدر")
+                    if not opened_sheet:
+                        qb.note("شيت الترخيص ما فتحش بعد الضغط — 16c مش دليل")
                     dlg = qb.screen_texts()
                     missing = [w for w in ("المؤلف", "الترخيص", "المصدر", "http") if w not in dlg]
                     if missing:
