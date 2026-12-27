@@ -140,8 +140,11 @@ fun HomeScreen(
         }
     }
 
-    val nextPrayerName = prayerTimesResult?.nextPrayerName ?: "—"
-    val nextPrayerMs = prayerTimesResult?.nextPrayerTimeMs ?: 0L
+    // الأرقام المستحيلة (الفجر ٧:١٧ م مثلًا) مش بتتعرض: الكارت بيقول «مش متاحة»
+    // ويفتح شاشة المواقيت اللي فيها «حدّد موقعي».
+    val prayerUnavailable = prayerTimesResult?.isPlausible == false
+    val nextPrayerName = if (prayerUnavailable) "—" else prayerTimesResult?.nextPrayerName ?: "—"
+    val nextPrayerMs = if (prayerUnavailable) 0L else prayerTimesResult?.nextPrayerTimeMs ?: 0L
     val prayerCountdownText = if (nextPrayerMs > currentTimeMs) {
         val diffSec = (nextPrayerMs - currentTimeMs) / 1000
         val hours = diffSec / 3600
@@ -567,6 +570,7 @@ fun HomeScreen(
                                 progressPercent = todayProgressPercent,
                                 nextPrayerName = nextPrayerName,
                                 prayerCountdownText = prayerCountdownText,
+                                prayerUnavailable = prayerUnavailable,
                                 onPrayerClick = { onNavigate("prayer") },
                                 onBookClick = { onNavigate("library") }
                             )
@@ -587,6 +591,7 @@ fun HomeScreen(
                         progressPercent = todayProgressPercent,
                         nextPrayerName = nextPrayerName,
                         prayerCountdownText = prayerCountdownText,
+                        prayerUnavailable = prayerUnavailable,
                         onPrayerClick = { onNavigate("prayer") },
                         onBookClick = { onNavigate("library") }
                     )
@@ -1171,6 +1176,7 @@ private fun ZajilStackedHeroCard(
     progressPercent: Int,
     nextPrayerName: String,
     prayerCountdownText: String,
+    prayerUnavailable: Boolean = false,
     onPrayerClick: () -> Unit,
     onBookClick: () -> Unit
 ) {
@@ -1338,11 +1344,21 @@ private fun ZajilStackedHeroCard(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.NightsStay,
-                            contentDescription = "صلاة $nextPrayerName",
+                            contentDescription = if (prayerUnavailable) "المواقيت مش متاحة" else "صلاة $nextPrayerName",
                             tint = heroBlueColor,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
+                        if (prayerUnavailable) {
+                            Text(
+                                text = "المواقيت مش متاحة دلوقتي — اضغط لتحديد موقعك",
+                                fontFamily = DisplayArabicFontFamily,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A),
+                                modifier = Modifier.testTag("prayer_unavailable_text")
+                            )
+                        } else {
                         Text(
                             text = "صلاة $nextPrayerName",
                             fontFamily = DisplayArabicFontFamily,
@@ -1362,6 +1378,7 @@ private fun ZajilStackedHeroCard(
                             fontWeight = FontWeight.ExtraBold,
                             color = heroBlueColor
                         )
+                        }
                     }
                 }
             }
