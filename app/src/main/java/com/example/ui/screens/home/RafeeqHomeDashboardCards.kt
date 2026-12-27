@@ -25,6 +25,7 @@ import com.example.domain.prayer.PrayerTimesResult
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.*
+import com.example.data.prayer.arabicDigits
 
 /**
  * MODULE 3: Main Application Dashboard Components (الشاشة الرئيسية)
@@ -620,7 +621,7 @@ private fun calculateNextPrayerInfo(nowMs: Long, result: PrayerTimesResult): Nex
     val minutes = (diffMs / (1000 * 60)) % 60
     val seconds = (diffMs / 1000) % 60
 
-    val countdownStr = String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+    val countdownStr = arabicDigits(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
     return NextPrayerCalc(next.first, next.second, countdownStr)
 }
 
