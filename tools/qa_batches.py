@@ -947,10 +947,15 @@ def join_by_code(code):
         return screen_texts()
 
     before = screen_texts()
-    # لو الشاشة اللي قبلنا (بند ١٤) سابتنا على شاشة البحث، مش هنلمس «ادخل بكود»
-    # تاني — الضغطة كانت بتفشل والبند يرجع قبل ما يعمل أي حاجة.
-    on_search = wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=3)
-    if on_search is None:
+    # الديالوج ممكن يكون **مفتوح من محاولة سابقة** — بند ١٤ بيسيبه مفتوح على
+    # كود غلط، وساعتها «ادخل بكود» مش على الشاشة أصلًا (هو تحته). من غير
+    # الفحص ده كان الانضمام بالكود الصح بيفشل فورًا بعد البند ١٤.
+    dialog_open = wait_for("ادخل دفعتك", "٨ أرقام", timeout=2) is not None
+    if dialog_open:
+        note("الديالوج «ادخل دفعتك» مفتوح من قبل — بنكتب فيه على طول")
+    # لو الشاشة اللي قبلنا سابتنا على شاشة البحث، مش هنلمس «ادخل بكود» تاني.
+    on_search = None if dialog_open else wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=3)
+    if not dialog_open and on_search is None:
         # الـtestTag بتاع الكارت هو الطريق المضمون: الضغط على نص العنوان
         # ممكن يقع برّه الكارت (شوف ملاحظات find).
         opened = tap_tag("btn_join_with_code", wait=2.5)
@@ -965,18 +970,29 @@ def join_by_code(code):
             note("بعد «ادخل بكود» الشاشة بقت: %s" % after_tap[:200])
 
     # (أ) ديالوج الكود
-    if wait_for("ادخل دفعتك", "كود الدفعة", "٨ أرقام", timeout=12):
+    if dialog_open or wait_for("ادخل دفعتك", "كود الدفعة", "٨ أرقام", timeout=12):
         nodes = dump_ui()
-        field = next((n for n in nodes if n["cls"].endswith("EditText")), None) or find(nodes, "٨ أرقام", "كود الدفعة")
+        # خانة الكود ليها testTag. الـ8 خانات اللي تحت (join_code_box_N) عرض
+        # مش إدخال، والخانة الحقيقية هي join_code_field.
+        field = find_tag(nodes, "join_code_field")
+        if field is None:
+            field = next((n for n in nodes if n["cls"].endswith("EditText")), None) or find(nodes, "٨ أرقام", "كود الدفعة")
         if field is None:
             return _bail("الديالوج فتح بس مفيش خانة كتابة فيه")
-        sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+        fx, fy, _c = resolve_point(nodes, field)
+        if fx is None:
+            return _bail("خانة الكود مالها نقطة ضغط حقيقية")
+        sh("adb shell input tap %d %d" % (fx, fy))
         time.sleep(0.9)
         clear_field()
         type_text(code)
         time.sleep(1.0)
         hide_keyboard_soft()
-        if not tap_text("ادخل الدفعة", "انضمام", "تأكيد", wait=4, optional=True):
+        typed_nodes = [n for n in dump_ui() if n["cls"].endswith("EditText")]
+        typed_txt = "".join(n["text"] for n in typed_nodes)
+        if code not in typed_txt.replace(" ", ""):
+            note("الكود مش ظاهر في خانة الديالوج (الخانة فيها: %r)" % typed_txt[:40])
+        if not tap_tag("join_code_submit", wait=4) and not tap_text("ادخل الدفعة", "انضمام", "تأكيد", wait=4, optional=True):
             return _bail("ديالوج الكود مفيش فيه زر «ادخل الدفعة»")
         time.sleep(3)
         txt = screen_texts()
@@ -1116,7 +1132,8 @@ def main():
         with item("1b", "إنشاء دفعة بصورة"):
             sh("adb logcat -c")
             ensure_gallery_image()
-            img_ok = tap_text("صورة الدفعة", "صورة", "إضافة صورة", optional=True, wait=3)
+            img_ok = tap_tag("pick_batch_image", wait=3) or tap_text(
+                "صورة الدفعة", "صورة", "إضافة صورة", optional=True, wait=3)
             if img_ok:
                 tap_text("المعرض", "الصور", "Gallery", optional=True, wait=3)
                 time.sleep(2)
