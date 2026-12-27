@@ -80,6 +80,14 @@ class DofaatiCohortFirestoreRepository(
     @Volatile
     private var cachedServerClient: ServerChatClient? = null
 
+    /**
+     * آخر إشارات «بيكتب…» اللي وصلت في الـpoll. الشات بيراقبها، والسيرفر
+     * بيمسح الإشارة بعد ٥ ثواني، فكل إشارة معاها وقت انتهائها.
+     */
+    private val _typingSignals = kotlinx.coroutines.flow.MutableStateFlow<List<ServerChatClient.TypingSignal>>(emptyList())
+    val typingSignals: kotlinx.coroutines.flow.StateFlow<List<ServerChatClient.TypingSignal>> =
+        _typingSignals.asStateFlow()
+
     /** عميل الشات على السيرفر — null لو المفتاح على Firestore أو الإعدادات ناقصة. */
     private suspend fun serverClient(): ServerChatClient? {
         cachedServerClient?.let { return it }
@@ -368,6 +376,7 @@ class DofaatiCohortFirestoreRepository(
         rawCohortId: String
     ): Flow<List<CloudCohortMessage>> = flow {
         val cohortId = sanitizeCohortId(rawCohortId)
+        _typingSignals.value = emptyList()
         val first = server.page(cohortId, limit = 50)
         val firstFailure = first.exceptionOrNull()
         if (firstFailure != null) {
@@ -389,6 +398,9 @@ class DofaatiCohortFirestoreRepository(
                 continue
             }
             val page = result.getOrNull() ?: continue
+            // الـlong-poll بيصحى على إشارة كتابة حتى لو مفيش رسالة جديدة
+            // (`count=0` مع `typing` موجود) — فبنحدّث الإشارات قبل أي شرط.
+            _typingSignals.value = page.typing
             if (page.messages.isNotEmpty()) {
                 page.messages.forEach { byId[it.id] = it }
                 emit(byId.values.toList())
@@ -396,6 +408,24 @@ class DofaatiCohortFirestoreRepository(
             sinceId = page.lastId
             sinceUpdated = page.lastUpdated
         }
+    }
+
+    /** إرسال إشارة كتابة/تسجيل. فشلها مش مهم — مش هنوقف الشات عشانها. */
+    suspend fun sendTyping(rawCohortId: String, state: String) {
+        val server = serverClient() ?: return
+        runCatching { server.typing(sanitizeCohortId(rawCohortId), state) }
+    }
+
+    /** تعليم آخر رسالة مقروءة. بيرجع عدد غير المقروء، أو null لو مفيش سيرفر. */
+    suspend fun markMessageRead(rawCohortId: String, messageId: String): Int? {
+        val server = serverClient() ?: return null
+        return runCatching { server.markRead(sanitizeCohortId(rawCohortId), messageId).getOrNull() }.getOrNull()
+    }
+
+    /** تعليم الدفعة كلها مقروءة (بيتنادى مرة عند فتح الشات). بيرجع الباقي غير المقروء. */
+    suspend fun markAllRead(rawCohortId: String): Int? {
+        val server = serverClient() ?: return null
+        return runCatching { server.readAll(sanitizeCohortId(rawCohortId)).getOrNull() }.getOrNull()
     }
 
     private fun firestoreCohortMessages(rawCohortId: String): Flow<List<CloudCohortMessage>> = flow {
