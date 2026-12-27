@@ -37,6 +37,7 @@
     POST   /admin/deploy    {sha,sha256,confirm:"deploy"} → ينزّل storage/server.py من كوميت،
                             يتأكد من sha256، يعمل نسخة احتياطية، يستبدل، ويعيد تشغيل الخدمة — توكن أدمن بس
     POST   /admin/setup     {name:"model",sha:"<40 hex>",confirm:"run"} → ينزّل storage/setup-<name>.sh
+    POST   /admin/call-turn {confirm:"run", api_url, api_key} or {username, credential} -> writes TURN keys into config.json (600), never logged
                             من الكوميت ده ويشغّله في الخلفية — توكن أدمن بس
                             (الاسم من whitelist بس: model، model-small، bot. مفيش أي args ولا cmd من الريكوست)
                             الـsha بيوصل للسكربت كـRAFIQ_SETUP_SHA عشان ينزّل من الكوميت ده بالظبط
@@ -6422,6 +6423,77 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             LOG.info("media download cut: %s", os.path.basename(absolute))
 
+    def handle_admin_call_turn(self, data):
+        """POST /admin/call-turn — TURN في config.json من غير ما السر يعدي أي ملف أو لوج.
+
+        Body: {"confirm":"run",
+               "api_url":"https://<app>.metered.live/api/v1/turn/credentials",
+               "api_key":"...",                       # وضع مزوّد الـAPI
+               "urls":"turns:...:443?transport=tcp,turn:...:443",
+               "username":"...", "credential":"..."}  # وضع credentials ثابتة
+        كل الحقول اختيارية ما عدا confirm، ولازم ييجي وضع كامل:
+        (api_url + api_key) أو (username + credential). المفتاح والباسورد
+        بيتكتبوا في config.json بس — الرد فيه بوليانز وأطوال، مش القيم.
+        """
+        if str(data.get("confirm") or "") != "run":
+            LOG.info("admin /admin/call-turn -> 400 (مفيش confirm)")
+            self._reject(400, "محتاج تأكيد صريح: confirm=run")
+            return
+        updates = {}
+        api_url = str(data.get("api_url") or "").strip()
+        api_key = str(data.get("api_key") or "").strip()
+        urls = str(data.get("urls") or "").strip()
+        username = str(data.get("username") or "").strip()
+        credential = str(data.get("credential") or "").strip()
+        if api_url:
+            parsed = urllib.parse.urlparse(api_url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                LOG.info("admin /admin/call-turn -> 400 (api_url مش https)")
+                self._reject(400, "api_url لازم يكون https")
+                return
+            updates["turn_api_url"] = api_url
+        if api_key:
+            updates["turn_api_key"] = api_key
+        if urls:
+            updates["turn_url"] = urls
+        if username:
+            updates["turn_username"] = username
+        if credential:
+            updates["turn_credential"] = credential
+        has_api = bool(updates.get("turn_api_url")) and bool(updates.get("turn_api_key"))
+        has_static = bool(updates.get("turn_username")) and bool(updates.get("turn_credential"))
+        if not has_api and not has_static:
+            LOG.info("admin /admin/call-turn -> 400 (مفيش وضع كامل)")
+            self._reject(400, "محتاج (api_url + api_key) أو (username + credential)")
+            return
+        ok, error = write_config_keys(updates)
+        if not ok:
+            LOG.error("admin /admin/call-turn: كتابة config.json فشلت")
+            self._reject(500, error)
+            return
+        try:
+            os.chmod(CONFIG_FILE, 0o600)
+        except OSError:
+            pass
+        _TURN_API_CACHE.update({"at": 0.0, "servers": None})
+        config = current_config()
+        modes = {
+            "api": bool(str(config.get("turn_api_url") or "").strip())
+                   and bool(str(config.get("turn_api_key") or "").strip()),
+            "rest": bool(str(config.get("turn_secret") or "").strip()),
+            "static": bool(str(config.get("turn_username") or "").strip())
+                      and bool(str(config.get("turn_credential") or "").strip()),
+            "urls": [item.strip() for item in str(config.get("turn_url") or "").split(",")
+                     if item.strip()],
+            "api_key_len": len(str(config.get("turn_api_key") or "").strip()),
+        }
+        LOG.warning("admin /admin/call-turn: اتظبط (api=%s rest=%s static=%s urls=%d key_len=%d)",
+                    modes["api"], modes["rest"], modes["static"],
+                    len(modes["urls"]), modes["api_key_len"])
+        LOG.info("admin /admin/call-turn -> 200")
+        human_json(self, {"ok": True, "modes": modes})
+        return
+
     def handle_admin_media_upload(self, query):
         """POST /admin/media/upload?path=adhan/fajr.mp3 - raw body, 50 MB cap."""
         raw = str((query or {}).get("path", [""])[0] or "").strip()
@@ -6742,6 +6814,16 @@ class Handler(BaseHTTPRequestHandler):
             LOG.warning("admin voice-key: مفتاح %s حرف، أونلاين=%s", len(key), bool(key))
             human_json(self, {"ok": True, "key_len": len(key), "online": bool(key),
                               "restarted": restarted})
+            return
+        if path == "/admin/call-turn":
+            if not self._admin_gate(path):
+                return
+            data, error = self._read_json()
+            if error:
+                LOG.info("admin %s from %s -> 400", path, self.address_string())
+                self._reject(400, error)
+                return
+            self.handle_admin_call_turn(data)
             return
         if path == "/admin/deploy":
             if not self._admin_gate(path):
