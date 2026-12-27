@@ -35,6 +35,7 @@ import com.example.domain.prayer.AdhkarWindow
 import com.example.ui.MainViewModel
 import com.example.ui.screens.QiblaCompassScreen
 import com.example.ui.theme.RafiqTheme
+import com.example.data.prayer.arabicDigits
 
 class AdhanFullScreenActivity : ComponentActivity() {
 
@@ -83,7 +84,7 @@ class AdhanFullScreenActivity : ComponentActivity() {
         val muezzinVoice = intent.getStringExtra(EXTRA_MUEZZIN) ?: "الأذان المصري الأصيل (MBC وإذاعة القرآن)"
         val autoPlay = intent.getBooleanExtra(EXTRA_AUTO_PLAY, true)
         val formattedScheduledClock = if (scheduledTimeMs > 0L) {
-            java.text.SimpleDateFormat("hh:mm", java.util.Locale.US).format(java.util.Date(scheduledTimeMs))
+            arabicDigits(java.text.SimpleDateFormat("hh:mm", java.util.Locale.US).format(java.util.Date(scheduledTimeMs)))
         } else null
         val formattedScheduledAmPm = if (scheduledTimeMs > 0L) {
             val h = java.text.SimpleDateFormat("a", java.util.Locale.US).format(java.util.Date(scheduledTimeMs))

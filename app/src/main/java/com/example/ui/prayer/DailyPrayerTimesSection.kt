@@ -39,6 +39,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 /**
  * Modern Material 3 Daily Prayer Times display section powered by Batoul Apps Adhan library.
@@ -79,7 +80,7 @@ fun DailyPrayerTimesSection(
     val liveRemainingText = if (isEnglish) {
         String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
     } else {
-        "$hours س و $minutes د و $seconds ث"
+        arabicDigits("$hours س و $minutes د و $seconds ث")
     }
 
     // Permission launcher for GPS detection
@@ -397,7 +398,7 @@ fun PrayerTimeRowCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = prayer.timeFormatted,
+                    text = arabicDigits(prayer.timeFormatted),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
                     color = when {
@@ -496,7 +497,7 @@ fun SunnahPrayerCard(
             }
 
             Text(
-                text = prayer.timeFormatted,
+                text = arabicDigits(prayer.timeFormatted),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Black,
                 color = MaterialTheme.colorScheme.tertiary

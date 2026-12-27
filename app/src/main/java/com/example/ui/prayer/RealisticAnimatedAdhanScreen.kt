@@ -67,6 +67,7 @@ import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 private val AdhanDarkGlassSurface = Color(0x770F172A)
 private val AdhanDarkGlassBorder = Color(0x44FFFFFF)
@@ -131,7 +132,7 @@ fun RealisticAnimatedAdhanScreen(
         normalizedPrayer.contains("ضحى")
 
     val currentTimeText = remember(formattedClockTime) {
-        formattedClockTime ?: SimpleDateFormat("hh:mm", Locale.US).format(Date())
+        arabicDigits(formattedClockTime ?: SimpleDateFormat("hh:mm", Locale.US).format(Date()))
     }
     val amPmText = remember(formattedAmPm) {
         formattedAmPm ?: run {

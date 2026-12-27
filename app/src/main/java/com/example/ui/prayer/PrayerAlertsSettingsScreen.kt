@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.prayer.PrayerTimesResult
 import com.example.ui.theme.DisplayArabicFontFamily
+import com.example.data.prayer.arabicDigits
 
 private val AlertsRoyalBlue = Color(0xFF1449A8)
 private val AlertsBgWhite = Color(0xFFF8FAFC)
@@ -67,12 +68,12 @@ fun PrayerAlertsSettingsScreen(
     onBack: (() -> Unit)? = null,
     showTopBar: Boolean = true
 ) {
-    val fajrTime = prayerTimes?.fajr?.timeString ?: "04:52 ص"
-    val sunriseTime = prayerTimes?.sunrise?.timeString ?: "06:18 ص"
-    val dhuhrTime = prayerTimes?.dhuhr?.timeString ?: "11:48 ص"
-    val asrTime = prayerTimes?.asr?.timeString ?: "02:51 م"
-    val maghribTime = prayerTimes?.maghrib?.timeString ?: "05:14 م"
-    val ishaTime = prayerTimes?.isha?.timeString ?: "06:35 م"
+    val fajrTime = arabicDigits(prayerTimes?.fajr?.timeString ?: "٠٤:٥٢ ص")
+    val sunriseTime = arabicDigits(prayerTimes?.sunrise?.timeString ?: "٠٦:١٨ ص")
+    val dhuhrTime = arabicDigits(prayerTimes?.dhuhr?.timeString ?: "١١:٤٨ ص")
+    val asrTime = arabicDigits(prayerTimes?.asr?.timeString ?: "٠٢:٥١ م")
+    val maghribTime = arabicDigits(prayerTimes?.maghrib?.timeString ?: "٠٥:١٤ م")
+    val ishaTime = arabicDigits(prayerTimes?.isha?.timeString ?: "٠٦:٣٥ م")
 
     val rows = listOf(
         PrayerAlertRowModel(

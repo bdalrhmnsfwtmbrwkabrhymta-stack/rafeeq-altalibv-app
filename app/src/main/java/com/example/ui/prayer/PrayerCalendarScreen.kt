@@ -43,6 +43,7 @@ import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.*
+import com.example.data.prayer.arabicDigits
 
 enum class CalendarTab(val title: String, val icon: String) {
     ISLAMIYAT("أذكار المسلم", "📿"),
@@ -323,7 +324,7 @@ fun PrayerCalendarScreen(
                         }
 
                         Text(
-                            text = remainingTime.ifBlank { calculatedTimes.timeRemainingString }.ifBlank { "مواقيت دقيقة" },
+                            text = arabicDigits(remainingTime.ifBlank { calculatedTimes.timeRemainingString }.ifBlank { "مواقيت دقيقة" }),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Black,
                             color = primaryColor
