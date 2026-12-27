@@ -1150,9 +1150,22 @@ def main():
                             note("شات: بضغط «%s» عند (%d,%d)" % (n0["text"] or n0["desc"], n0["cx"], n0["cy"]))
                             sh("adb shell input tap %d %d" % (n0["cx"], n0["cy"]))
                             time.sleep(2.5)
+            # الإرسال مش فوري: لازم نستنى الرسالة تظهر في الشات، ونشوف هل
+            # الحقل اتفضّى ولا لأ، ونسجّل لوج التطبيق لو ما ظهرتش.
+            msg8 = "QA msg %s" % stamp
             txt = screen_texts()
+            appeared = msg8 in txt
+            for _ in range(15):
+                if appeared:
+                    break
+                time.sleep(2.0)
+                txt = screen_texts()
+                appeared = msg8 in txt
+            if not appeared:
+                rc, lg, _ = sh("adb logcat -d -t 400 | grep -a -iE 'dofaati|cloud|firestore|PERMISSION_DENIED|Exception' | tail -30")
+                note("شات: الرسالة ما ظهرتش. آخر لوج التطبيق:\n%s" % (lg or "")[:1500])
             shot("student_message")
-            record(8, "رسالة من الطالب", ("QA msg %s" % stamp) in txt, txt[:160])
+            record(8, "رسالة من الطالب", appeared, txt[:160])
 
         with item(9, "رد المشرف + رسالة الطالب ظاهرة عنده"):
             if not STATE["approved"]:
