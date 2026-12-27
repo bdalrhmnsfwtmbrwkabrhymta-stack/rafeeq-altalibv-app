@@ -1132,8 +1132,19 @@ def main():
                 note("شات: النص اتكتب في الحقل=%s (%s)" % (msg in typed, msg))
                 # الإرسال ممكن يكون أيقونة بـcontentDescription مختلف أو محتاج
                 # زرار الإرسال في الكيبورد. بنجرّب الاتنين قبل ما نحكم بالفشل.
-                hit = tap_text("إرسال", "إرسال الرسالة", "send", "Send", "➤",
-                               optional=True, wait=2.5)
+                # الكيبورد مفتوح وبيلبس على زرار الإرسال: الضغطة كانت بتروح
+                # للكيبورد، فالمربع يفضل فيه النص والبند يبان كأنه بعت.
+                # بنقفل الكيبورد الأول (ESC مابيرجعش لورا) وبعدين نضغط الزرار.
+                sh("adb shell input keyevent 111")
+                time.sleep(1.2)
+                n_send = find(dump_ui(), "إرسال", "إرسال الرسالة", "send", "Send", "➤")
+                if n_send:
+                    note("شات: زرار الإرسال عند (%d,%d) cls=%s" % (n_send["cx"], n_send["cy"], n_send["cls"]))
+                    sh("adb shell input tap %d %d" % (n_send["cx"], n_send["cy"]))
+                    time.sleep(2.5)
+                    hit = True
+                else:
+                    hit = False
                 note("شات: زرار الإرسال بالنص/الوصف=%s" % hit)
                 if not hit:
                     # مفيش زرار بالاسم: بنجرّب زرار الإرسال في الكيبورد، وبعدين
