@@ -160,7 +160,11 @@ class DofaatiBatchesCloudRepository(
 
     private suspend fun serverClient(): ServerBatchClient? {
         cachedServerClient?.let { return it }
-        val client = runCatching { serverClientProvider?.invoke() }.getOrNull()
+        val attempt = runCatching { serverClientProvider?.invoke() }
+        attempt.exceptionOrNull()?.let {
+            android.util.Log.w("BatchCreate", "serverClient failed: ${it.javaClass.simpleName}: ${it.message}")
+        }
+        val client = attempt.getOrNull()
         if (client != null) cachedServerClient = client
         return client
     }
@@ -1933,7 +1937,10 @@ private fun ServerBatchMyRequest.toCloudJoinRequest(batchId: String): CloudJoinR
  * بتحاول تلمس `this` قبل ما الكاين يتعمل، والكومبايلر بيرفضها.
  */
 internal suspend fun batchServerClientOrNull(appContext: Context): ServerBatchClient? {
-    if (!BatchBackend.isServer) return null
+    if (!BatchBackend.isServer) {
+        android.util.Log.i("BatchCreate", "backend=firestore (server client skipped)")
+        return null
+    }
     return runCatching {
         val settings = UserPreferencesRepository(appContext).userSettingsFlow.first()
         val baseUrl = com.example.domain.server.ServerEndpoint.resolve(appContext, settings.serverBaseUrl)
