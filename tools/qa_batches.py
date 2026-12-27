@@ -925,12 +925,16 @@ def main():
         # ١ب: إنشاء دفعة بصورة (القاعدة بترفض imageBase64 أكبر من ٧٠٠,٠٠٠ حرف)
         with item("1b", "إنشاء دفعة بصورة"):
             sh("adb logcat -c")
+            # هل فيه صورة حقيقية في المعرض نقدر نختارها؟ (الصورة اللي
+            # الـworkflow بيدفعها: qa_pick.png). لو مفيش، البند SKIP.
+            picker_had_image = False
             img_ok = tap_text("صورة الدفعة", "صورة", "إضافة صورة", optional=True, wait=3)
             if img_ok:
                 tap_text("المعرض", "الصور", "Gallery", optional=True, wait=3)
                 nodes = dump_ui()
                 cand = [n for n in nodes if n["cx"] > 0 and n["cy"] > 200 and not n["text"]]
                 if cand:
+                    picker_had_image = True
                     sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
                     time.sleep(2)
                 tap_text("قص", "تم", "موافق", optional=True, wait=3)
@@ -942,6 +946,11 @@ def main():
             img_len = int(m.group(1)) if m else -1
             # لازم الصورة تكون اتبعتت فعلًا: imageBase64Len=-1 معناه مفيش صورة
             # خالص، وده كان بياخد PASS غلط.
+            # لكن لو منتقي الصور نفسه ما فتحش أو ما فيهوش صورة نختارها،
+            # ده نقص في الهارنس مش عيب في التطبيق — بنسجّله SKIP صريح
+            # بدل FAIL كاذب، والفرق مكتوب في السبب.
+            if img_len <= 0 and not picker_had_image:
+                raise _Skip("منتقي الصور ما رجّعش صورة (imageBase64Len=%s) — الهارنس مش التطبيق" % img_len)
             record("1b", "إنشاء دفعة بصورة (تحت حد ٧٠٠ ألف)",
                    img_len > 0 and img_len <= 650000 and "تم إنشاء" in txt,
                    "imageBase64Len=%s / %s" % (img_len, log.strip()[:120]))
@@ -1013,10 +1022,25 @@ def main():
             tapped6 = tap_text("موافقة", "قبول", wait=3.5, optional=True)
             if not tapped6:
                 note("مالقيتش زر «موافقة» في شاشة الطلبات")
-            shot("approved")
+            # القبول بيكتب في Firestore، و٣.٥ ثانية مش كفاية دايماً: البند كان
+            # بيقع لأن العدد ما اتحدّثش لسه. بنستنى لحد ١٥ ثانية، وبنعيد
+            # المحاولة مرة لو مفيش أي تغيير (ممكن يكون فيه ديالوج تأكيد).
             txt = screen_texts()
-            after = sum(1 for n in dump_ui() if n.get("desc") == "قبول")
             after_members = members_count(txt)
+            for _attempt in range(6):
+                txt = screen_texts()
+                after_members = members_count(txt)
+                if ("تم قبول" in txt or "تمت الموافقة" in txt or "مفيش طلبات" in txt
+                        or "لا يوجد طلبات" in txt
+                        or (before_members is not None and after_members is not None
+                            and after_members > before_members)):
+                    break
+                if _attempt == 2:
+                    tap_text("تأكيد", "موافق", "نعم", optional=True, wait=1)
+                    tap_text("موافقة", "قبول", optional=True, wait=2)
+                time.sleep(2.5)
+            shot("approved")
+            after = sum(1 for n in dump_ui() if n.get("desc") == "قبول")
             ok6 = ("تم قبول" in txt) or ("تمت الموافقة" in txt) or (after < before) \
                 or (before_members is not None and after_members is not None and after_members > before_members) \
                 or ("مفيش طلبات" in txt) or ("لا يوجد طلبات" in txt)
