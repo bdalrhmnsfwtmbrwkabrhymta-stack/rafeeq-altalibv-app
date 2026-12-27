@@ -130,6 +130,9 @@ def dump_ui():
                 nodes.append({
                     "text": (el.get("text") or "").strip(),
                     "desc": (el.get("content-desc") or "").strip(),
+                    # testTag بيوصل هنا كـ«package:id/btn_join_with_code» لما
+                    # التطبيق يفعّل testTagsAsResourceId.
+                    "res": (el.get("resource-id") or ""),
                     "cls": el.get("class") or "",
                     "pwd": (el.get("password") or "") == "true",
                     "clickable": (el.get("clickable") or "") == "true",
@@ -226,6 +229,40 @@ def find(nodes, *labels, exact=False):
         if is_real(n):
             return n
     return matches[0]
+
+
+def find_tag(nodes, tag):
+    """العنصر اللي testTag بتاعه = tag (بيرجع أول واحد ليه مساحة حقيقية)."""
+    want = "/" + tag
+    fallback = None
+    for n in nodes:
+        res = n.get("res") or ""
+        if not res:
+            continue
+        if res == tag or res.endswith(want) or res.endswith(":" + tag):
+            if is_real(n):
+                return n
+            if fallback is None:
+                fallback = n
+    return fallback
+
+
+def tap_tag(tag, wait=1.5, optional=True):
+    """ضغطة على عنصر بـtestTag. أدق من النص: بتضرب على الزرار نفسه."""
+    nodes = dump_ui()
+    n = find_tag(nodes, tag)
+    if n is None:
+        if not optional:
+            note("مالقيتش testTag «%s» — الشاشة: %s" % (tag, screen_texts()[:200]))
+        return False
+    x, y, _clickable = resolve_point(nodes, n)
+    if x is None:
+        if not optional:
+            note("عنصر «%s» مالوش نقطة ضغط حقيقية" % tag)
+        return False
+    sh("adb shell input tap %d %d" % (x, y))
+    time.sleep(wait)
+    return True
 
 
 def tap_text(*labels, wait=1.2, exact=False, optional=False):
@@ -801,6 +838,15 @@ def create_batch(name):
     # واحدة بس (مش أكتر) عشان ميحصلش إنشاء مكرر لو الطلب كان في السكة.
     sw, shh = screen_size()
     btn_pt = None
+    tag_pt = None
+    for _ in range(4):
+        nodes_now = dump_ui()
+        n_tag = find_tag(nodes_now, "btn_submit_create_batch")
+        tag_pt = resolve_point(nodes_now, n_tag)[:2] if n_tag is not None else None
+        if tag_pt and tag_pt[0] is not None and tag_pt[1] < shh - 200:
+            break
+        sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.72), sw // 2, int(shh * 0.42)))
+        time.sleep(1.0)
     for _ in range(7):
         nodes_now = dump_ui()
         # العنصر النصّي نفسه بيرجع بأبعاد صفرية هنا، فبناخد نقطة الضغط من
@@ -819,7 +865,14 @@ def create_batch(name):
         landed = False
         for attempt in range(2):
             nodes_now = dump_ui()
-            fresh = tap_point_of(nodes_now, find(nodes_now, "اعمل الدفعة", "إنشاء الدفعة"))
+            fresh = None
+            n_tag = find_tag(nodes_now, "btn_submit_create_batch")
+            if n_tag is not None:
+                _x, _y, _c = resolve_point(nodes_now, n_tag)
+                if _x is not None:
+                    fresh = (_x, _y)
+            if fresh is None:
+                fresh = tap_point_of(nodes_now, find(nodes_now, "اعمل الدفعة", "إنشاء الدفعة"))
             if fresh is None:
                 break
             dy = 0 if attempt == 0 else -36   # المحاولة التانية أعلى شوية جوه الزر
@@ -898,7 +951,11 @@ def join_by_code(code):
     # تاني — الضغطة كانت بتفشل والبند يرجع قبل ما يعمل أي حاجة.
     on_search = wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=3)
     if on_search is None:
-        opened = tap_when("ادخل بكود الدفعة", "ادخل بكود", timeout=15, wait=2.5, optional=True)
+        # الـtestTag بتاع الكارت هو الطريق المضمون: الضغط على نص العنوان
+        # ممكن يقع برّه الكارت (شوف ملاحظات find).
+        opened = tap_tag("btn_join_with_code", wait=2.5)
+        if not opened:
+            opened = tap_when("ادخل بكود الدفعة", "ادخل بكود", timeout=15, wait=2.5, optional=True)
         if not opened:
             return _bail("مالقيتش «ادخل بكود» (قبل: %s)" % before[:160])
         after_tap = screen_texts()
