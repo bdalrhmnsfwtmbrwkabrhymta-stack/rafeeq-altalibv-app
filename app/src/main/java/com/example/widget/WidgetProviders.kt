@@ -15,6 +15,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 /** نية فتح التطبيق على شاشة معيّنة من الويدجت. */
 internal fun openAppIntent(context: Context, route: String): PendingIntent {
@@ -38,7 +39,7 @@ private fun isEnglish(context: Context): Boolean = false
 
 private fun clockLabel(millis: Long): String {
     if (millis <= 0L) return ""
-    return SimpleDateFormat("h:mm a", Locale("ar", "EG")).format(Date(millis))
+    return arabicDigits(SimpleDateFormat("h:mm a", Locale("ar", "EG")).format(Date(millis)))
 }
 
 private fun minutesLeft(millis: Long): Long {
