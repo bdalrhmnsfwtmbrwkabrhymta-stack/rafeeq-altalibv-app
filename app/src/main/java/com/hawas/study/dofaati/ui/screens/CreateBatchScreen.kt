@@ -99,6 +99,9 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
         if (!viewModel.cloudSignedIn) {
             // الدفعات بقت مشتركة على السيرفر، فمن غير تسجيل دخول مفيش دفعة تتعمل.
             cloudNotice = "إنشاء الدفعة محتاج تسجيل دخول بحساب Google، عشان الدفعة تبقى مشتركة مع طلابك. سجّل دخولك الأول وبعدين اعمل الدفعة."
+            // البانر فوق القايمة، والمستخدم واقف عند الزرار تحت — من غير
+            // التوست ده الضغطة بتبان كأنها ماعملتش حاجة خالص.
+            Toast.makeText(context, cloudNotice, Toast.LENGTH_LONG).show()
             return@submit
         }
         cloudNotice = null
