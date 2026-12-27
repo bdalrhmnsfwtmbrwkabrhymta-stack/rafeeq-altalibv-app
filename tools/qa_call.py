@@ -229,6 +229,16 @@ def main():
     note("اختيار العضو: %s — الشاشة: %s" % (picked, texts(serial_a)[:220]))
     shot(serial_a, "A_calling")
 
+    # ٣.٥) نغمة الرنين عند المتصل: لازم تكون بدأت وهو لسه بيرن.
+    #      النغمة متولّدة في الكود (CallRingback) — السطر ده هو الدليل إنها
+    #      اشتغلت على الجهاز فعلًا، مش إن فيه كود بيعمل كده.
+    time.sleep(4)
+    use(serial_a)
+    _rc, rb_a, _ = Q.sh("adb logcat -d -s CallRingback")
+    rb_a = (rb_a or "").strip()
+    record("A: نغمة الرنين بدأت مع الاتصال", "ringback start" in rb_a,
+           (rb_a.splitlines()[-1] if rb_a else "مفيش لوج CallRingback")[:160])
+
     # ٤) B يستقبل ويرد
     time.sleep(6)
     shot(serial_b, "B_incoming")
@@ -268,6 +278,18 @@ def main():
     record("audioLevel>0 (مكسب مش شرط)",
            bool((a["audio"] or 0) > 0 or (b["audio"] or 0) > 0),
            "A=%s B=%s" % (a["audio"], b["audio"]))
+
+    # ٥.١) نغمة الرنين: وقفت عند الرد، ورنة الطرف المستقبِل رنّت.
+    use(serial_a)
+    _rc, rb_stop, _ = Q.sh("adb logcat -d -s CallRingback")
+    rb_stop = (rb_stop or "").strip()
+    record("A: الرنين وقف بعد الرد", "ringback stop" in rb_stop,
+           (rb_stop.splitlines()[-1] if rb_stop else "مفيش لوج CallRingback")[:160])
+    use(serial_b)
+    _rc, rb_b, _ = Q.sh("adb logcat -d -s CallRinger")
+    rb_b = (rb_b or "").strip()
+    record("B: رنة الاستقبال رنّت", "ringtone start" in rb_b,
+           (rb_b.splitlines()[0] if rb_b else "مفيش لوج CallRinger")[:160])
 
     # ٦) قفل المكالمة
     for serial in (serial_a, serial_b):

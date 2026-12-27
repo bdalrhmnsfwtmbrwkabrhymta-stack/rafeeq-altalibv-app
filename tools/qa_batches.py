@@ -156,14 +156,14 @@ def is_real(n):
     return bool(n) and n.get("w", 0) > 0 and n.get("h", 0) > 0 and n.get("visible", True)
 
 
-def tap_point_of(nodes, n):
-    """نقطة الضغط الحقيقية لعنصر نصّي.
+def resolve_point(nodes, n):
+    """(x, y, clickable) لأقرب عنصر بحجم حقيقي من n طالعًا للأب.
 
-    لو النص نفسه بأبعاد صفرية، بنطلع للأب/الجد لحد أول عنصر بحجم حقيقي —
-    وبنفضّل القابل للضغط لو موجود. بيرجّع (x, y) أو None.
+    النص نفسه ممكن يكون بأبعاد صفرية (شوف dump_ui)، وممكن يكون نص وصفي جوه
+    كارت — فبنطلع لحد أول عنصر ليه مساحة، وبنفضّل القابل للضغط.
     """
     if n is None:
-        return None
+        return None, None, False
     chain = []
     cur, hops = n, 0
     while cur is not None and hops < 12:
@@ -173,11 +173,17 @@ def tap_point_of(nodes, n):
         hops += 1
     for c in chain:
         if is_real(c) and c.get("clickable"):
-            return c["cx"], c["cy"]
+            return c["cx"], c["cy"], True
     for c in chain:
         if is_real(c):
-            return c["cx"], c["cy"]
-    return None
+            return c["cx"], c["cy"], False
+    return None, None, False
+
+
+def tap_point_of(nodes, n):
+    """نقطة الضغط الحقيقية لعنصر نصّي، أو None لو مالوش أي أب بحجم حقيقي."""
+    x, y, _clickable = resolve_point(nodes, n)
+    return (x, y) if x is not None else None
 
 
 def screen_texts():
@@ -185,21 +191,41 @@ def screen_texts():
 
 
 def find(nodes, *labels, exact=False):
-    """أول عنصر نصّه فيه واحد من اللواقل. بيفضّل عنصر ليه مساحة حقيقية على
-    الشاشة؛ العنصر الصفري بيترجّع بس لو مفيش غيره (ووقتها tap_point_of
-    بتطلع للأب عشان تلاقي نقطة تنفع)."""
-    fallback = None
+    """أول عنصر نصّه فيه واحد من اللواقل — بترتيب أفضلية صريح:
+
+    ١) عنصر بيوصّل لعنصر **قابل للضغط** (هو نفسه أو أبوه).
+    ٢) عنصر ليه مساحة حقيقية.
+    ٣) أي عنصر.
+
+    الترتيب ده مش ترف: في بوابة «دفعات» أول نص فيه «ادخل بكود» هو **الوصف**
+    «اعمل دفعة لسكشنك وابعت الكود لزمايلك، أو ادخل بكود من حد عملها» — نص
+    عادي مش زرار. الضغط على مركزه مابيعملش حاجة، والكارت الحقيقي
+    (`btn_join_with_code`) تحتيه. ده اللي خلّى الانضمام يفشل في كل رن.
+    """
+    matches = []
     for n in nodes:
+        hit = False
         for t in (n["text"], n["desc"]):
             if not t:
                 continue
             for lab in labels:
                 if (t == lab) if exact else (lab in t):
-                    if is_real(n):
-                        return n
-                    if fallback is None:
-                        fallback = n
-    return fallback
+                    hit = True
+                    break
+            if hit:
+                break
+        if hit:
+            matches.append(n)
+    if not matches:
+        return None
+    for n in matches:
+        _x, _y, clickable = resolve_point(nodes, n)
+        if clickable:
+            return n
+    for n in matches:
+        if is_real(n):
+            return n
+    return matches[0]
 
 
 def tap_text(*labels, wait=1.2, exact=False, optional=False):
@@ -1190,7 +1216,9 @@ def main():
             code_l, body_l = http_json(base + "/batch", token=acc["A"]["token"])
             batch_id = ""
             for b in (body_l.get("batches") or []):
-                if (b.get("name") or "") == batch_name:
+                # السيرفر بيرجّع «title» مش «name» — المقارنة القديمة كانت
+                # بترجع فاضي فبند ١٩ كان بيقف عند «مالقيتش معرّف الدفعة».
+                if (b.get("name") or b.get("title") or "") == batch_name:
                     batch_id = b.get("id") or ""
                     break
             sent = False
