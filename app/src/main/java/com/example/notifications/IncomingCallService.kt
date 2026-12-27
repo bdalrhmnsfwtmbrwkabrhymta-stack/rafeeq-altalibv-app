@@ -65,18 +65,22 @@ class IncomingCallService : Service() {
      * الإقلاع. فبنبدأ بـDATA_SYNC (مسموح دايمًا)، وبعد ما المستخدم يرد على
      * مكالمة والتطبيق في المقدمة بنرقّي النوع لمايك+داتاسync.
      */
-    private fun ensureForeground() {
+    /** بترجّع true لو النوع المطلوب اتسجّل فعلًا — النداء محتاج يعرف. */
+    private fun ensureForeground(): Boolean {
         val type = when {
             Build.VERSION.SDK_INT < 29 -> 0
             Build.VERSION.SDK_INT >= 30 && micActive ->
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         }
+        var ok = true
         runCatching {
             ServiceCompat.startForeground(this, SERVICE_NOTIFICATION_ID, serviceNotification(), type)
         }.onFailure {
+            ok = false
             android.util.Log.w("IncomingCall", "startForeground(type=$type) failed: ${it.message}")
         }
+        return ok
     }
 
     private var micActive = false
@@ -89,7 +93,24 @@ class IncomingCallService : Service() {
             }
             ACTION_CALL_ACTIVE -> {
                 micActive = true
-                ensureForeground()
+                if (!ensureForeground()) {
+                    // الترقية لنوع «مايكروفون» مرفوضة (التطبيق في الخلفية ساعتها):
+                    // لو سيبناها كده المايك بيتقطع في نص المكالمة والخدمة تفضل
+                    // DATA_SYNC. بنرجع للنوع القديم ونفتح التطبيق في المقدمة،
+                    // لأن المستخدم لازم يبقى شايف شاشة المكالمة عشان المايك يشتغل.
+                    micActive = false
+                    ensureForeground()
+                    android.util.Log.w("IncomingCall", "mic foreground type refused — bringing the app forward")
+                    runCatching {
+                        startActivity(
+                            Intent(this, MainActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                            }
+                        )
+                    }.onFailure {
+                        android.util.Log.w("IncomingCall", "could not open the app: ${it.message}")
+                    }
+                }
                 return START_STICKY
             }
             ACTION_CALL_ENDED -> {
@@ -254,8 +275,12 @@ class IncomingCallService : Service() {
                 checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED)
         if (!notificationsAllowed) {
-            android.util.Log.w("IncomingCall", "POST_NOTIFICATIONS مرفوض — مفيش إشعار للمكالمة")
+            // الإشعار هو الطريقة الوحيدة للرد من برّه التطبيق. رنة من غير إشعار
+            // = صوت المستخدم مش عارف يرد منه، وأسوأ من مفيش رنة. فبنقول له
+            // وبنقف: مفيش notify ومفيش startRinger.
+            android.util.Log.w("IncomingCall", "POST_NOTIFICATIONS مرفوض — مفيش رنة ومفيش إشعار")
             Toast.makeText(this, "فعّل إشعارات متعلم عشان تقدر ترد على المكالمات", Toast.LENGTH_LONG).show()
+            return
         }
 
         // setFullScreenIntent محتاجة صلاحية على Android 14+، وسياسة Play بتحصرها
