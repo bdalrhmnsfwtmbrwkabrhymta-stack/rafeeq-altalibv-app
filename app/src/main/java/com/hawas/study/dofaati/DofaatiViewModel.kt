@@ -1069,6 +1069,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 imageBase64 = imageBase64
             )
             val createdRef = res.getOrNull()
+            android.util.Log.i(
+                "BatchCreate",
+                "createBatch ok=${createdRef != null} code=${createdRef?.code ?: ""} err=${res.exceptionOrNull()?.message ?: ""}"
+            )
             withContext(Dispatchers.Main) {
                 if (createdRef == null) {
                     val err = res.exceptionOrNull()?.message ?: "مش قادر أعمل الدفعة دلوقتي. جرّب تاني."
