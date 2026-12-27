@@ -746,10 +746,14 @@ def join_by_code(code):
     بتستنى الديالوج بس كانت بتقف لما الضغطة ما توصلش. بنجرّب الاتنين بالترتيب
     وبنسجّل أي واحد اشتغل.
     """
-    opened = tap_when("ادخل بكود الدفعة", "ادخل بكود", timeout=15, wait=2.5, optional=True)
-    if not opened:
-        note("مالقيتش «ادخل بكود» — الشاشة: %s" % screen_texts()[:200])
-        return screen_texts()
+    # لو الشاشة اللي قبلنا (بند ١٤) سابتنا على شاشة البحث، مش هنلمس «ادخل بكود»
+    # تاني — الضغطة كانت بتفشل والبند يرجع قبل ما يعمل أي حاجة.
+    on_search = wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=3)
+    if on_search is None:
+        opened = tap_when("ادخل بكود الدفعة", "ادخل بكود", timeout=15, wait=2.5, optional=True)
+        if not opened:
+            note("مالقيتش «ادخل بكود» — الشاشة: %s" % screen_texts()[:200])
+            return screen_texts()
 
     # (أ) ديالوج الكود
     if wait_for("ادخل دفعتك", "كود الدفعة", "٨ أرقام", timeout=12):
@@ -783,9 +787,12 @@ def join_by_code(code):
             time.sleep(0.4)
             type_text(code)
             time.sleep(2.5)
-            shown = screen_texts()
-            if code not in shown.replace(" ", ""):
-                note("الكود مش ظاهر في خانة البحث — الشاشة: %s" % shown[:200])
+            # نص الخانة من الشجرة نفسها. `screen_texts()` بترجّع الـplaceholder
+            # «000000» فالمقارنة كانت بتنجح حتى لو مفيش حرف اتكتب.
+            field_nodes = [n for n in dump_ui() if n["cls"].endswith("EditText")]
+            typed = "".join(n["text"] for n in field_nodes)
+            if code not in typed.replace(" ", ""):
+                note("الكود مش في الخانة (الخانة فيها: %r) — الشاشة: %s" % (typed[:40], screen_texts()[:160]))
             hit = wait_for(code, "QA-Batch", timeout=15)
             if hit is not None:
                 sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
@@ -929,7 +936,27 @@ def main():
         with item(3, "انضمام بالكود"):
             txt = join_by_code(code)
             shot("join_ok")
-            record(3, "انضمام بالكود", batch_name in txt or "طلبك" in txt, txt[:160])
+            # الدفعة بتطلب موافقة المشرف، فالطالب مش هيشوفها في «دفعاتي» قبل
+            # القبول — الشاشة مش مقياس. المقياس إن **طلب الانضمام وصل للسيرفر**.
+            join_ok = False
+            join_ev = txt[:120]
+            if QA_BACKEND == "server":
+                code_l, body_l = srv_get("/batch", acc["A"]["token"])
+                bid = ""
+                for b in (body_l or {}).get("batches", []) or []:
+                    if b.get("title") == batch_name:
+                        bid = b.get("id", "")
+                        break
+                if bid:
+                    rc_q, body_q = srv_get("/batch/%s/requests" % bid, acc["A"]["token"])
+                    reqs = (body_q or {}).get("requests", []) if isinstance(body_q, dict) else []
+                    uids = {str(r.get("uid", "")) for r in reqs}
+                    join_ok = acc["B"]["uid"] in uids
+                    join_ev = "طلبات السيرفر=%s · طلب الطالب=%s · كود=%s" % (
+                        len(uids), acc["B"]["uid"] in uids, rc_q)
+                else:
+                    join_ev = "مش لاقي الدفعة على السيرفر"
+            record(3, "انضمام بالكود", join_ok or (batch_name in txt or "طلبك" in txt), join_ev)
         with item(4, "طلب انضمام مرسل"):
             ok = "طلبك" in txt or "موافقة" in txt or "PENDING" in txt
             shot("request_sent")
@@ -1305,6 +1332,11 @@ def main():
             cohort_id = ""
 
     finally:
+        # تنظيف دفعات الاختبار دايمًا — حتى لو حصل استثناء في نص المصفوفة.
+        try:
+            cleanup_test_batches(acc, api_key)
+        except Exception as _exc:  # noqa: BLE001
+            note("تنظيف: %s" % _exc)
         # لوج الكراشات
         rc, out, _ = sh("adb logcat -d -b crash 2>/dev/null | tail -120")
         if out.strip():
