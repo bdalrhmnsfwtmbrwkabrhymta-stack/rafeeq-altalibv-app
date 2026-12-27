@@ -64,4 +64,27 @@ object CloudErrorMessages {
             else -> UNKNOWN
         }
     }
+
+    /**
+     * رسالة الواجهة لأي استثناء — **من غير نص الاستثناء**.
+     *
+     * المستخدم شاف في «أفكار متعلم»: «Failed to connect to 2009.tail8bfb3b.ts.net/[2a00:...]:443».
+     * ده بيكشف عنوان السيرفر وبيلخبط. أي استثناء شبكة بيرجع رسالة عربي قصيرة،
+     * وأي استثناء تاني بيرجع UNKNOWN. النص الخام يتكتب في اللوج بس.
+     */
+    fun forThrowable(t: Throwable?): String {
+        val chain = generateSequence(t) { it.cause }.take(8).toList()
+        val offline = chain.any {
+            it is java.net.UnknownHostException ||
+                it is java.net.ConnectException ||
+                it is java.net.SocketTimeoutException ||
+                it is java.net.NoRouteToHostException ||
+                it is java.io.IOException ||
+                it is java.util.concurrent.TimeoutException
+        }
+        if (offline) return OFFLINE
+        val ssl = chain.any { it is javax.net.ssl.SSLException }
+        if (ssl) return OFFLINE
+        return fromRaw(t?.message, true)
+    }
 }
