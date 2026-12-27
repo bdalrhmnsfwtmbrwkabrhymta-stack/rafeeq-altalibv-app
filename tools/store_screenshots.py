@@ -250,8 +250,12 @@ def goto_islamic_hub():
         # الـBACK المتكرر طلّع التطبيق للاينشر («Sun, Dec 27 | Phone | Messages …»)
         # فالكارت مكانش بيتلقى خالص. بنرجّع التطبيق الأول قبل أي محاولة.
         if not qb.app_in_foreground():
+            # الـBACK ساعات بيقفل الـactivity ويسيب الأب على الاينشر. بنفتح
+            # الـMainActivity صريح بدل ما نعتمد على ensure_app.
+            qb.sh("adb shell am start -n %s/com.example.MainActivity" % qb.PKG)
+            settle(2.5)
             ensure_app()
-            settle(2.0)
+            settle(1.5)
         if qb.tap_text("الإسلاميات", wait=3.0, optional=True):
             settle(2.0)
             if has_any(dump_retry(tries=1), "اختيار الصوت وإعدادات التنبيه"):
