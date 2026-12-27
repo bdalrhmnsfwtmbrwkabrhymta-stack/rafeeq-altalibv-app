@@ -457,13 +457,17 @@ private fun SignedInCloudCohortChatContent(
     // Live timer & amplitude meter during voice recording
     // إشارة «بيسجل رسالة صوتية» بتنتهي بعد ٥ ثواني، فبنعيدها كل ٣ ثواني
     // طول التسجيل، وبنقفلها لما التسجيل يخلص.
+    var wasRecordingVoice by remember { mutableStateOf(false) }
     LaunchedEffect(isRecordingVoice, activeCohortId) {
         if (!isRecordingVoice) {
-            if (activeCohortId.isNotBlank()) {
+            // بنبعت «وقفت» بس لو كنا فعلاً بنسجل — مش مع كل فتح للشات.
+            if (wasRecordingVoice && activeCohortId.isNotBlank()) {
                 runCatching { cohortRepo.sendTyping(activeCohortId, "stopped") }
             }
+            wasRecordingVoice = false
             return@LaunchedEffect
         }
+        wasRecordingVoice = true
         while (isActive && isRecordingVoice) {
             runCatching { cohortRepo.sendTyping(activeCohortId, "recording") }
             kotlinx.coroutines.delay(3_000)
