@@ -1088,6 +1088,29 @@ class DofaatiBatchesCloudRepository(
         }
     }
 
+    /**
+     * انضمام ويرجّع قرار السيرفر نفسه: JOINED (دخل فورًا) أو PENDING (مستني موافقة).
+     *
+     * `requestJoin` كانت بترمي الحالة وترجع Unit، فالشاشة كانت بتفترض «طلب» دايمًا
+     * وتقول للطالب «استنى موافقة المشرف» حتى لو السيرفر دخّله فورًا لأن المفتاح مقفول.
+     */
+    suspend fun joinAndGetState(
+        batchId: String,
+        displayName: String,
+        note: String = ""
+    ): Result<String> = withContext(Dispatchers.IO) {
+        serverClient()?.let { server ->
+            return@withContext server.join(
+                batchId = batchId,
+                displayName = displayName.trim().take(80).ifBlank { "طالب" },
+                note = note.trim().take(200),
+                clientOpId = newClientOpId()
+            )
+        }
+        // Firestore: مفيش قرار فوري في المسار ده، فالطلب بيكتب PENDING زي الأول.
+        requestJoin(batchId, displayName, note).map { "PENDING" }
+    }
+
     /** قراءة واحدة لحالة طلبي (للشاشات اللي بتعرض نتيجة بحث). */
     suspend fun getMyRequestOnce(batchId: String): CloudJoinRequest? = withContext(Dispatchers.IO) {
         serverClient()?.let { server ->
