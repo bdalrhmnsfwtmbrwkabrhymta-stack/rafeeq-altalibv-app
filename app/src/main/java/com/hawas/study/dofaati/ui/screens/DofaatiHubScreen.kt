@@ -458,23 +458,13 @@ fun DofaatiHubScreen(
 
                 if (restoreError != null) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFFFEF3C7),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .testTag("restore_error")
-                        ) {
-                            Text(
-                                text = restoreError.orEmpty(),
-                                fontFamily = ReadexProFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.5.sp,
-                                color = Color(0xFF92400E),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                            )
-                        }
+                        // فشل الشبكة/السيرفر بقى حالة واضحة بزر إعادة محاولة،
+                        // مش نص تحذيري من غير طريق للخروج منه.
+                        ServerUnavailableCard(
+                            message = restoreError.orEmpty(),
+                            onRetry = { viewModel.restoreBatchesFromCloudOnce() },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
                     }
                 }
             }

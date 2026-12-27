@@ -395,6 +395,10 @@ private fun SignedInCloudCohortChatContent(
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
     var isDownloadingAttachmentId by remember { mutableStateOf<String?>(null) }
     var isSending by remember { mutableStateOf(false) }
+    // فشل الإرسال بيبان كسطر ثابت فوق مربع الكتابة مع زر «جرّب تاني»،
+    // مش توست بيختفي والمستخدم يفتكر إن الرسالة اتبعتت.
+    var sendErrorText by remember { mutableStateOf<String?>(null) }
+    var failedSendText by remember { mutableStateOf<String?>(null) }
 
     // Voice recording & playback state
     var isRecordingVoice by remember { mutableStateOf(false) }
@@ -1506,6 +1510,17 @@ private fun SignedInCloudCohortChatContent(
                 .fillMaxWidth()
                 .imePadding()
         ) {
+            sendErrorText?.let { err ->
+                ServerUnavailableCard(
+                    message = err,
+                    onRetry = {
+                        // بنرجّع النص اللي فشل للمربع عشان المستخدم يبعته تاني.
+                        messageInput = failedSendText.orEmpty()
+                        sendErrorText = null
+                    },
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
             if (isRecordingVoice || recordedVoicePreviewFile != null) {
                 val previewFile = recordedVoicePreviewFile
                 val isPreviewPlaying = playingVoiceId == "voice_preview_local" && !isVoicePaused
@@ -1824,14 +1839,18 @@ private fun SignedInCloudCohortChatContent(
                                     // مش عارفين ليه الرسالة مش بتوصل.
                                     res.onSuccess {
                                         android.util.Log.i("DofaatiCloud", "sendMessage ok len=${textToSend.length} att=$attType")
+                                        sendErrorText = null
+                                        failedSendText = null
                                     }
                                     res.onFailure { err ->
                                         android.util.Log.w("DofaatiCloud", "sendMessage failed: ${err.javaClass.simpleName}: ${err.message}")
-                                        Toast.makeText(
-                                            context,
-                                            com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        // الرسالة بترجع للمربع ورسالة الخطأ تفضل ظاهرة.
+                                        if (textToSend.isNotBlank()) {
+                                            failedSendText = textToSend
+                                            if (messageInput.isBlank()) messageInput = textToSend
+                                        }
+                                        sendErrorText = com.hawas.study.dofaati.data.CloudErrorMessages
+                                            .fromRaw(err.message, true)
                                     }
                                 } catch (e: CancellationException) {
                                     throw e
