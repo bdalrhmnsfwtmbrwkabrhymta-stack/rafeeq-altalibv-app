@@ -418,6 +418,7 @@ object PrayerTimeCalculator {
             hijriDateString = hijriDateStr,
             isOnlineSynced = isSynced,
             isSummerTimeActive = isSummer,
+            isPlausible = PrayerTimePlausibility.check(sunriseMs, dhuhrMs, maghribMs),
             dstMode = dstMode,
             dstStatusText = dstStatusText
         )
