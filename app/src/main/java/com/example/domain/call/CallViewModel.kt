@@ -226,6 +226,9 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             val iceServers = client.fetchIceServers().getOrDefault(emptyList())
             runCatching {
                 setupWebRtc(iceServers, current.callId, myUid)
+                // التطبيق في المقدمة دلوقتي (المستخدم داس «رد») — ده الوقت المسموح
+                // فيه بإضافة نوع «مايكروفون» للـforeground service.
+                runCatching { com.example.notifications.IncomingCallService.callActive(getApplication()) }
             }.onFailure { err ->
                 finishCall(err.message ?: "تعذّر تشغيل الصوت")
                 return@launch
@@ -330,6 +333,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                     val iceServers = client.fetchIceServers().getOrDefault(emptyList())
                     runCatching {
                         setupWebRtc(iceServers, callId, myUid)
+                        runCatching { com.example.notifications.IncomingCallService.callActive(getApplication()) }
                     }.onFailure { err ->
                         finishCall(err.message ?: "تعذّر بدء الصوت")
                         return
@@ -431,6 +435,10 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                     if (statsThread == null) {
                         statsThread = engine.startStatsLogging()
                     }
+                    // دلوقتي بس مسموح نضيف نوع «مايكروفون» للـforeground service
+                    runCatching {
+                        com.example.notifications.IncomingCallService.callActive(getApplication())
+                    }
                     // دلوقتي بس نعلن «متصل» ونشغّل العدّاد.
                     if (_uiState.value.state == CallState.IN_CALL) {
                         _uiState.update { it.copy(statusMessage = "متصل") }
@@ -489,6 +497,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun finishCall(reason: String) {
+        runCatching { com.example.notifications.IncomingCallService.callEnded(getApplication()) }
         CallRinger.stop()
         CallRinger.stopRingback()
         signalPollJob?.cancel()
