@@ -56,11 +56,46 @@ class IncomingCallService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * نوع الـforeground service.
+     *
+     * على Android 14 النوع اللي بيتحسب هو اللي بيتبعت وقت التشغيل. لكن **نوع
+     * المايك ممنوع** لو الخدمة بدأت والتطبيق في الخلفية (بعد الريستارت مثلًا):
+     * النظام بيرمي SecurityException والتطبيق يدخل في «keeps stopping» عند
+     * الإقلاع. فبنبدأ بـDATA_SYNC (مسموح دايمًا)، وبعد ما المستخدم يرد على
+     * مكالمة والتطبيق في المقدمة بنرقّي النوع لمايك+داتاسync.
+     */
+    private fun ensureForeground() {
+        val type = when {
+            Build.VERSION.SDK_INT < 29 -> 0
+            Build.VERSION.SDK_INT >= 30 && micActive ->
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        }
+        runCatching {
+            ServiceCompat.startForeground(this, SERVICE_NOTIFICATION_ID, serviceNotification(), type)
+        }.onFailure {
+            android.util.Log.w("IncomingCall", "startForeground(type=$type) failed: ${it.message}")
+        }
+    }
+
+    private var micActive = false
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_CALL_ACTIVE -> {
+                micActive = true
+                ensureForeground()
+                return START_STICKY
+            }
+            ACTION_CALL_ENDED -> {
+                micActive = false
+                ensureForeground()
+                return START_STICKY
             }
             ACTION_CANCEL_RING -> {
                 // answered in the app or declined: silence now, keep listening for the next call
@@ -70,21 +105,7 @@ class IncomingCallService : Service() {
             }
         }
         ensureChannels()
-        ServiceCompat.startForeground(
-            this,
-            SERVICE_NOTIFICATION_ID,
-            serviceNotification(),
-            // النوع اللي بيتحسب على Android 14+ هو اللي بيتبعت وقت التشغيل، مش
-            // اللي في المانيفست. كان DATA_SYNC بس، فقدرة المايك مكانتش مفعّلة
-            // والمايك بيتقفل في الخلفية — يعني المكالمة بتفصل أول ما الشاشة تقفل.
-            if (Build.VERSION.SDK_INT >= 30) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-            } else if (Build.VERSION.SDK_INT >= 29) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            } else {
-                0
-            }
-        )
+        ensureForeground()
         if (loop == null) loop = scope.launch { pollLoop() }
         // a call_ring push rings immediately, without waiting for the next poll
         val startIntent = intent
@@ -297,6 +318,10 @@ class IncomingCallService : Service() {
         const val ACTION_STOP = "com.example.notifications.STOP_INCOMING_CALLS"
         const val ACTION_REJECT = "com.example.notifications.REJECT_CALL"
         const val ACTION_CANCEL_RING = "com.example.notifications.CANCEL_RING"
+        /** بيتنادى لما مكالمة تبدأ فعلًا: ساعتها بس نقدر نضيف نوع «مايكروفون». */
+        const val ACTION_CALL_ACTIVE = "com.example.notifications.CALL_ACTIVE"
+        /** رجوع النوع لـDATA_SYNC بعد ما المكالمة تخلص. */
+        const val ACTION_CALL_ENDED = "com.example.notifications.CALL_ENDED"
         const val EXTRA_BASE_URL = "EXTRA_CALL_BASE_URL"
         const val EXTRA_TOKEN = "EXTRA_CALL_TOKEN"
         const val EXTRA_CALL_ID = "EXTRA_CALL_ID"
@@ -332,6 +357,24 @@ class IncomingCallService : Service() {
         }
 
         /** Silence the ringing banner right away, without stopping the poll. */
+        /** مكالمة بقت شغالة: نضيف نوع المايك للخدمة (التطبيق في المقدمة ساعتها). */
+        fun callActive(context: Context) {
+            runCatching {
+                context.startService(
+                    Intent(context, IncomingCallService::class.java).setAction(ACTION_CALL_ACTIVE)
+                )
+            }
+        }
+
+        /** المكالمة خلصت: نرجّع النوع لـDATA_SYNC بس. */
+        fun callEnded(context: Context) {
+            runCatching {
+                context.startService(
+                    Intent(context, IncomingCallService::class.java).setAction(ACTION_CALL_ENDED)
+                )
+            }
+        }
+
         fun cancelRinging(context: Context) {
             runCatching {
                 context.startService(
