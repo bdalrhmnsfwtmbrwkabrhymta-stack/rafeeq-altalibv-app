@@ -633,11 +633,16 @@ def create_batch(name):
     # ٢) الزرار: لازم يكون ظاهر بالكامل فوق شريط التنقّل قبل ما ندوس.
     #    قبل كده كنا بندوس على نصّه وهو لسه تحت الشريط، فالضغطة كانت بتروح
     #    للشريط (رجوع) والدفعة ماتتعملش — والمرة اللي عدّت كانت حظ.
+    # الهارنس مابيدوسش على إحداثي ثابت: بيلاقي العنصر في شجرة الـUI الحيّة
+    # وبياخد مركزه في اللحظة دي. اللي كان ناقص هو **التأكيد**: ضغطة على حافة
+    # العنصر أو على شريط التنقّل بتروح هدر، والكود كان بيكمّل كأنه داس. دلوقتي
+    # بنعيد القراءة قبل كل محاولة، وبنشوف الشاشة اتغيّرت ولا لأ، وبنعيد مرة
+    # واحدة بس (مش أكتر) عشان ميحصلش إنشاء مكرر لو الطلب كان في السكة.
     sw, shh = screen_size()
     btn = None
     for _ in range(7):
         btn = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة")
-        if btn and btn["cy"] < shh - 140:
+        if btn and btn["cy"] < shh - 200:
             break
         sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.72), sw // 2, int(shh * 0.42)))
         time.sleep(1.1)
@@ -645,11 +650,29 @@ def create_batch(name):
         shot("create_submit_missing")
         note("زرار «اعمل الدفعة» مش موجود — نص الشاشة: %s" % screen_texts()[:240])
     else:
-        tap_y = min(btn["cy"], shh - 170)
-        note("زرار «اعمل الدفعة» عند y=%d (ارتفاع الشاشة %d) — بندوس عند %d"
-             % (btn["cy"], shh, tap_y))
-        sh("adb shell input tap %d %d" % (btn["cx"], tap_y))
-        time.sleep(3.0)
+        note("زرار «اعمل الدفعة» عند y=%d (ارتفاع الشاشة %d)" % (btn["cy"], shh))
+        landed = False
+        for attempt in range(2):
+            fresh = find(dump_ui(), "اعمل الدفعة", "إنشاء الدفعة")
+            if fresh is None:
+                break
+            dy = 0 if attempt == 0 else -36   # المحاولة التانية أعلى شوية جوه الزر
+            before = screen_texts()
+            sh("adb shell input tap %d %d" % (fresh["cx"], fresh["cy"] + dy))
+            # ١٠ ثواني: نجاح، أو ديالوج، أو توست خطأ — أي حاجة بتغيّر النص
+            if wait_for("تم إنشاء الدفعة", "تم إنشاء", timeout=10) is not None:
+                landed = True
+                break
+            if screen_texts() != before:
+                landed = True
+                break
+            note("الضغطة رقم %d على «اعمل الدفعة» ماغيّرتش الشاشة خالص — بجرب تاني أعلى شوية"
+                 % (attempt + 1))
+            time.sleep(1.0)
+        if not landed:
+            shot("create_tap_dead")
+            note("الضغط على «اعمل الدفعة» مأثّرش على الشاشة — الضغطة مش واصلة للزر")
+        time.sleep(1.5)
 
     # ٣) لازم نص نجاح صريح. «تم» لوحدها مش كفاية.
     ok = wait_for("تم إنشاء الدفعة", "تم إنشاء", timeout=25)
