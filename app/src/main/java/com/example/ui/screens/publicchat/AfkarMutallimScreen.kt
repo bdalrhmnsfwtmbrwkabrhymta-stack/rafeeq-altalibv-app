@@ -117,7 +117,7 @@ fun AfkarMutallimScreen(
             error = null
             repository.posts()
                 .onSuccess { posts = it }
-                .onFailure { error = it.localizedMessage ?: "تعذر تحميل المنشورات." }
+                .onFailure { error = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(it) }
             isLoading = false
         }
     }
