@@ -201,12 +201,18 @@ def login_explicit(email, pw):
 
 
 def login_robust(email, pw):
-    """دخول حقيقي — بيتأكد إن الرئيسية ظهرت فعلًا، وبيحاول مرتين."""
-    for attempt in (1, 2):
+    """دخول حقيقي — بيتأكد إن الرئيسية ظهرت فعلًا، وبيحاول ٣ مرات.
+
+    بترجّع True/False بدل ما ترمي SystemExit: لما الدخول يفشل (حوار نظام
+    أو إعدادات مفتوحة فوق التطبيق) لازم نكمّل بلقطات الشاشات اللي مش محتاجة
+    حساب، مش نخرج بـrc=1 ولوج فاضي.
+    """
+    for attempt in (1, 2, 3):
         # حوارات النظام (المنبهات / Do Not Disturb) بتقف فوق شاشة الدخول.
         # الحوار اللي وقّف اللقطات تلات مرات كان زرايره «Cancel | OK» — مفيش
         # فيه «Allow» خالص، فالقافل العام هو اللي بيتعامل معاه.
         qb.dismiss_system_dialogs()
+        ensure_app()
         if qb.tap_text("Allow", "السماح", "أثناء الاستخدام", "OK", "موافق", "Cancel", "إلغاء",
                        optional=True, wait=1.5):
             time.sleep(1.0)
@@ -224,11 +230,54 @@ def login_robust(email, pw):
                 % (attempt, " | ".join(n["text"] for n in nodes if n["text"])[:400]))
         qb.hide_keyboard_soft()
         time.sleep(1.5)
-    raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
+    qb.note("تسجيل الدخول مكمّلش بعد ٣ محاولات — بكمل بلقطات الشاشات اللي مش محتاجة حساب")
+    return False
 
 
 def settle(sec=1.6):
     time.sleep(sec)
+
+
+def guest_pass():
+    """لقطات الشاشات اللي مش محتاجة حساب.
+
+    الدخول على الإيمولاتور ممكن يفشل (حوارات نظام / إعدادات مفتوحة فوق التطبيق).
+    قبل كده كان بيرمي SystemExit فالـjob يرجع rc=1 بلوج فاضي ومفيش ولا صورة.
+    الشاشات دي بتفتح من غير حساب، فبنصوّرها بدل ما نرجع بإيدين فاضيتين.
+    """
+    shots = []
+
+    def snap(name, note):
+        ensure_app()
+        dismiss_blocking_modals()
+        path = os.path.join(OUT, name + ".png")
+        qb.sh("adb exec-out screencap -p > %s" % path)
+        shots.append((name, note))
+        qb.note("SHOT %s — %s" % (name, note))
+
+    ensure_app()
+    settle(2.0)
+    snap("g01_home", "الرئيسية")
+    for label, name, note in (
+        ("القرآن", "g02_quran", "القرآن / المصحف"),
+        ("شخصي", "g03_profile", "شخصي"),
+        ("الأذكار", "g04_adhkar", "الأذكار"),
+        ("المواقيت", "g05_prayer_times", "مواقيت الصلاة"),
+        ("الأذان", "g06_adhan", "الأذان"),
+        ("الإعدادات", "g07_settings", "الإعدادات"),
+    ):
+        if qb.tap_text(label, wait=2.5, optional=True):
+            settle(1.6)
+            snap(name, note)
+            qb.back()
+            settle(1.2)
+
+    with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
+        f.write("لقطات الشاشات اللي مش محتاجة حساب (الدخول مكمّلش)\n\n")
+        for name, note in shots:
+            f.write("%s — %s\n" % (name, note))
+    qb.note("خلصت لقطات الضيف: %d لقطة" % len(shots))
+    return 0 if shots else 1
 
 
 def main():
@@ -263,7 +312,7 @@ def main():
     # ملاحظة: مفيش pm clear. qa_batches بيدخل بنجاح من غير مسح، والمسح كان
     # بيسيب التطبيق على شاشة دخول فاضية في كل رن.
     if not login_robust(email, pw):
-        raise SystemExit("تسجيل الدخول مكمّلش — وقفت بدل ما أصوّر شاشة الدخول")
+        return guest_pass()
     settle(2.5)
     ensure_app()
     settle(1.5)

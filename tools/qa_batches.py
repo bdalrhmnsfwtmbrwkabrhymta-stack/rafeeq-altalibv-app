@@ -763,12 +763,24 @@ def dismiss_system_dialogs(max_tries=5):
         # mCurrentFocus بس: mFocusedApp بيفضل فيه اسم التطبيق حتى والحوار فوقه،
         # فلو قارنّا بيه كنا هنفتكر إن التطبيق في المقدمة والحوار لسه شغال.
         _rc, focus, _ = sh("adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus'")
-        if PKG in (focus or ""):
+        focus = (focus or "").strip()
+        if PKG in focus:
             return True
+        # إعدادات النظام مفتوحة (شاشة صلاحية عدم الإزعاج اللي التطبيق بيفتحها).
+        # الدوس على «OK» جوّاها بيقفل الحوار ويسيب الإعدادات مفتوحة، فالدخول
+        # كان بيفضل يفشل للأبد واللوج يطلع فاضي (rc=1 من غير ولا سطر).
+        # الحل: ارجع بالـBACK للتطبيق.مرتين: الأولى تقفل الحوار والتانية تخرج.
+        if "com.android.settings" in focus:
+            note("إعدادات النظام فوق التطبيق — رجوع بالـBACK: %s" % focus[:120])
+            sh("adb shell input keyevent KEYCODE_BACK")
+            time.sleep(1.0)
+            sh("adb shell input keyevent KEYCODE_BACK")
+            time.sleep(1.0)
+            continue
         if not tap_text(*SYSTEM_DIALOG_LABELS, optional=True, wait=1.5):
-            note("حوار نظام مش معروف فوق التطبيق: %s" % (focus or "").strip()[:160])
+            note("حوار نظام مش معروف فوق التطبيق: %s" % focus[:160])
             return False
-        note("قفلت حوار نظام: %s" % (focus or "").strip()[:120])
+        note("قفلت حوار نظام: %s" % focus[:120])
     return app_in_foreground()
 
 
@@ -1168,6 +1180,7 @@ def main():
             return 3
         note("السيرفر متاح: /health → 200")
 
+    _rc = 1
     try:
         # ١-٢: إنشاء دفعة + الكود
         with item(1, "إنشاء دفعة (المشرف)"):
@@ -1815,8 +1828,10 @@ def main():
             note(line)
         if incomplete:
             note("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري" % (len(RESULTS), EXPECTED_MIN_ITEMS))
-            return 1
-        return 0 if not fails else 1
+            _rc = 1
+        else:
+            _rc = 0 if not fails else 1
+    return _rc
 
 
 def cleanup_test_batches(acc, api_key):
