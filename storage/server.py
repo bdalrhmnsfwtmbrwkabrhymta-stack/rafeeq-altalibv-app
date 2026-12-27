@@ -3732,6 +3732,51 @@ def run_backup(keep=BACKUP_KEEP):
 _DB_LOCK = threading.RLock()   # RLock: بعض المسارات بتنادي مساعدين بياخدوا القفل جوّه القفل
 _DB_CONN = None
 
+# ---------- مؤشر الكتابة (في الرام بس، بيختفي لوحده) ----------
+TYPING_TTL = 5.0          # ثواني: الإشارة تنتهي لوحدها
+TYPING_MAX = 20           # أقصى عدد إشارات في الرد
+TYPING_STATES = ("typing", "recording")
+_TYPING = {}              # (room, uid) -> (state, name, expires_at)
+_TYPING_LOCK = threading.Lock()
+
+
+def typing_set(room, uid, name, state):
+    """يسجّل إشارة كتابة/تسجيل، أو يشيلها لو state=stopped."""
+    now = time.time()
+    with _TYPING_LOCK:
+        if state == "stopped":
+            _TYPING.pop((room, uid), None)
+            return
+        _TYPING[(room, uid)] = (state, str(name or "")[:40], now + TYPING_TTL)
+
+
+def typing_snapshot(room, uid):
+    """إشارات الكتابة الحيّة في الدفعة، من غير صاحب الطلب، وبعد تنضيف المنتهي."""
+    now = time.time()
+    items = []
+    with _TYPING_LOCK:
+        for key in list(_TYPING.keys()):
+            state, name, expires = _TYPING[key]
+            if expires <= now:
+                _TYPING.pop(key, None)
+                continue
+            if key[0] != room or key[1] == uid:
+                continue
+            items.append({"uid": key[1], "name": name, "state": state,
+                          "expires_in": round(expires - now, 1)})
+    items.sort(key=lambda item: item["expires_in"])
+    return items[:TYPING_MAX]
+
+
+def batch_unread_count(conn, uid, cohort_id):
+    """عدد رسايل الدفعة اللي بعد آخر قراية ليّا، من غير رسايلي أنا."""
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM messages WHERE room = ? AND sender <> ?"
+        " AND id > COALESCE((SELECT last_id FROM reads WHERE room = ? AND sender = ?), 0)",
+        (cohort_id, uid, cohort_id, uid)).fetchone()
+    return int(row["n"] or 0) if row is not None else 0
+
+
 SCHEMA = (
     """
     CREATE TABLE IF NOT EXISTS messages (
@@ -3760,6 +3805,16 @@ SCHEMA = (
         PRIMARY KEY (room, sender)
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS message_reads (
+        message_id INTEGER NOT NULL,
+        uid        TEXT    NOT NULL,
+        room       TEXT    NOT NULL,
+        read_at    INTEGER NOT NULL,
+        PRIMARY KEY (message_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_message_reads_room ON message_reads(room, uid)",
     """
     CREATE TABLE IF NOT EXISTS attachments (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -6985,6 +7040,19 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 3 and parts[2] == "messages":
                 self.handle_batch_message_send(query, cohort_id)
                 return
+            if len(parts) == 3 and parts[2] == "typing":
+                self.handle_batch_typing(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "read-all":
+                self.handle_batch_read_all(query, cohort_id)
+                return
+            if len(parts) == 5 and parts[2] == "messages" and parts[4] == "read":
+                message_id = int_or_none(parts[3])
+                if not message_id:
+                    self._reject(400, "معرّف رسالة غير صالح")
+                    return
+                self.handle_batch_message_read(query, cohort_id, message_id)
+                return
             if len(parts) == 5 and parts[2] == "messages" and parts[4] == "react":
                 message_id = int_or_none(parts[3])
                 if not message_id:
@@ -8839,13 +8907,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         conn = db()
         rows = conn.execute(
-            "SELECT c.*, m.role AS my_role FROM cohorts c"
+            "SELECT c.*, m.role AS my_role,"
+            " (SELECT COUNT(*) FROM messages x WHERE x.room = c.id AND x.sender <> ?"
+            "   AND x.id > COALESCE((SELECT r.last_id FROM reads r"
+            "                        WHERE r.room = c.id AND r.sender = ?), 0)) AS unread_count"
+            " FROM cohorts c"
             " LEFT JOIN cohort_members m ON m.cohort_id = c.id AND m.uid = ?"
             " WHERE c.creator_uid = ? OR m.uid IS NOT NULL"
-            " ORDER BY c.updated_at DESC LIMIT 200", (uid, uid)).fetchall()
+            " ORDER BY c.updated_at DESC LIMIT 200", (uid, uid, uid, uid)).fetchall()
         items = []
         for row in rows:
             item = batch_cohort_json(row)
+            item["unread"] = int(row["unread_count"] or 0)
             role = "CREATOR" if row["creator_uid"] == uid else (
                 "SUPERVISOR" if (row["my_role"] or "").upper() == "SUPERVISOR" else "STUDENT")
             item["role"] = role
@@ -8873,6 +8946,7 @@ class Handler(BaseHTTPRequestHandler):
             (cohort_id,)).fetchone()["n"]
         can_manage = role in ("CREATOR", "SUPERVISOR")
         cohort_item = batch_cohort_json(row)
+        cohort_item["unread"] = batch_unread_count(conn, uid, cohort_id)
         cohort_item["role"] = role
         if can_manage:
             cohort_item["code"] = row["code"] or ""
@@ -10668,6 +10742,129 @@ class Handler(BaseHTTPRequestHandler):
                 return None, ""
         return row, role
 
+    def handle_batch_typing(self, query, cohort_id):
+        """POST /batch/<id>/typing — {state:"typing"|"recording"|"stopped"} في الرام، ٥ ثواني."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        state = str(data.get("state") or "typing").strip().lower()
+        if state in ("stop", "stoped", "idle", "none"):
+            state = "stopped"
+        if state != "stopped" and state not in TYPING_STATES:
+            self._reject(400, "state لازم يكون typing أو recording أو stopped")
+            return
+        conn = db()
+        name = ""
+        member = conn.execute(
+            "SELECT display_name FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+            (cohort_id, uid)).fetchone()
+        if member is not None and member["display_name"]:
+            name = str(member["display_name"])
+        if not name:
+            name = str(data.get("name") or "")[:40]
+        typing_set(cohort_id, uid, name, state)
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "state": state,
+            "expires_in": TYPING_TTL if state != "stopped" else 0,
+        })
+
+    def handle_batch_message_read(self, query, cohort_id, message_id):
+        """POST /batch/<id>/messages/<mid>/read — قراية رسالة واحدة (مرة واحدة لكل مستخدم)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            found = conn.execute(
+                "SELECT id FROM messages WHERE id = ? AND room = ?",
+                (message_id, cohort_id)).fetchone()
+            if found is None:
+                self._reject(404, "الرسالة مش في الدفعة دي")
+                return
+            before = conn.execute(
+                "SELECT 1 FROM message_reads WHERE message_id = ? AND uid = ?",
+                (message_id, uid)).fetchone()
+            if before is None:
+                conn.execute(
+                    "INSERT OR IGNORE INTO message_reads (message_id, uid, room, read_at)"
+                    " VALUES (?, ?, ?, ?)", (message_id, uid, cohort_id, now))
+            conn.execute(
+                """
+                INSERT INTO reads (room, sender, last_id, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(room, sender) DO UPDATE SET
+                    last_id = MAX(reads.last_id, excluded.last_id),
+                    updated_at = excluded.updated_at
+                """, (cohort_id, uid, message_id, now))
+            unread = batch_unread_count(conn, uid, cohort_id)
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "message_id": message_id,
+            "already": before is not None,
+            "unread": unread,
+        })
+
+    def handle_batch_read_all(self, query, cohort_id):
+        """POST /batch/<id>/read-all — قراية الدفعة كلها بضربة واحدة (marker + صفوف قراية)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        now = int(time.time() * 1000)
+        marked = 0
+        with _DB_LOCK:
+            conn = db()
+            last = conn.execute(
+                "SELECT MAX(id) AS m FROM messages WHERE room = ?", (cohort_id,)).fetchone()
+            last_id = int(last["m"] or 0) if last is not None else 0
+            marker = conn.execute(
+                "SELECT last_id FROM reads WHERE room = ? AND sender = ?",
+                (cohort_id, uid)).fetchone()
+            since = int(marker["last_id"] or 0) if marker is not None else 0
+            if last_id > since:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO message_reads (message_id, uid, room, read_at)"
+                    " SELECT id, ?, ?, ? FROM messages WHERE room = ? AND id > ?"
+                    " ORDER BY id ASC LIMIT 5000",
+                    (uid, cohort_id, now, cohort_id, since))
+                marked = int(cur.rowcount or 0)
+            conn.execute(
+                """
+                INSERT INTO reads (room, sender, last_id, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(room, sender) DO UPDATE SET
+                    last_id = MAX(reads.last_id, excluded.last_id),
+                    updated_at = excluded.updated_at
+                """, (cohort_id, uid, last_id, now))
+            unread = batch_unread_count(conn, uid, cohort_id)
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "last_id": last_id,
+            "marked": marked,
+            "unread": unread,
+        })
+
     def handle_batch_messages(self, query, cohort_id):
         """GET /batch/<id>/messages — صفحة رسايل + كورسورين (آخر id وآخر updated)."""
         uid = self._batch_uid(query)
@@ -10985,6 +11182,8 @@ class Handler(BaseHTTPRequestHandler):
         wait = max(0, min(wait, CALL_WAIT_MAX))
         limit = 100
         initial = since_id <= 0 and since_updated <= 0
+        typing_seen = typing_snapshot(cohort_id, uid)
+        typing_now = typing_seen
         if not self._wait_slot():
             wait = 0
         try:
@@ -11006,7 +11205,8 @@ class Handler(BaseHTTPRequestHandler):
                             (cohort_id, since_id, since_updated, limit),
                         ).fetchall()
                     messages = cohort_messages_json(conn, rows, cohort_id, uid, role)
-                if messages or time.time() >= deadline:
+                typing_now = typing_snapshot(cohort_id, uid)
+                if messages or typing_now != typing_seen or time.time() >= deadline:
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
@@ -11026,6 +11226,7 @@ class Handler(BaseHTTPRequestHandler):
             "last_updated": last_updated,
             "initial": initial,
             "wait": wait,
+            "typing": typing_now,
         })
 
     def handle_batch_import(self, query):
