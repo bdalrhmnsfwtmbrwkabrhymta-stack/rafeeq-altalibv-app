@@ -125,12 +125,15 @@ object AdhanPrayerService {
         // اللقطة ١٣ طلعت فيها مواقيت مستحيلة (الفجر ٧:١٧ م والظهر ١:٠٦ ص) مع اسم
         // مدينة Ukiah. من غير ما نعرف الإحداثيات الفعلية والمنطقة المستخدمة
         // مش ممكن نعرف السبب — فبنكتبهم في اللوج مع كل حساب.
-        android.util.Log.i(
-            "PrayerSchedule",
-            "calc lat=$latitude lon=$longitude city=$cityName tz=${targetTimeZone.id} " +
-                "deviceTz=${java.util.TimeZone.getDefault().id} method=$methodName dst=$dstMode " +
-                "online=${onlineResult != null}"
-        )
+        // تشخيص بس: إحداثيات المستخدم متتكتبش في نسخة المتجر.
+        if (com.example.BuildConfig.DEBUG) {
+            android.util.Log.i(
+                "PrayerSchedule",
+                "calc lat=$latitude lon=$longitude city=$cityName tz=${targetTimeZone.id} " +
+                    "deviceTz=${java.util.TimeZone.getDefault().id} method=$methodName dst=$dstMode " +
+                    "online=${onlineResult != null}"
+            )
+        }
         val coordinates = Coordinates(latitude, longitude)
         val calendar = Calendar.getInstance(targetTimeZone).apply { time = date }
         val dateComponents = DateComponents(
