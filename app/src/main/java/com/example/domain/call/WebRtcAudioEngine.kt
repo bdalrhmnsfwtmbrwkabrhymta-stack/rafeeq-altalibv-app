@@ -102,6 +102,65 @@ class WebRtcAudioEngine(private val appContext: Context) {
         pc.addTrack(track, listOf("ARDAMS"))
     }
 
+    /**
+     * لوج دوري لإحصائيات WebRTC — ده الدليل الوحيد الصادق إن الصوت واصل:
+     * bytesSent/bytesReceived لازم يكونوا أكبر من صفر في الاتجاهين، وaudioLevel
+     * مش صفر. «الشاشة فتحت» مش دليل على مكالمة شغالة.
+     */
+    fun startStatsLogging(tag: String = "WebRtcStats", intervalMs: Long = 3_000L): Thread {
+        val worker = Thread {
+            var lastSent = 0L
+            var lastRecv = 0L
+            while (!Thread.currentThread().isInterrupted) {
+                val pc = peerConnection ?: break
+                val latch = java.util.concurrent.CountDownLatch(1)
+                var sent = -1L
+                var recv = -1L
+                var audioLevel = -1.0
+                var state = "?"
+                runCatching {
+                    pc.getStats { report ->
+                        runCatching {
+                            report.statsMap.values.forEach { stat ->
+                                when (stat.type) {
+                                    "outbound-rtp" -> {
+                                        stat.members["bytesSent"]?.let { sent = (it as? Number)?.toLong() ?: sent }
+                                        stat.members["audioLevel"]?.let { audioLevel = (it as? Number)?.toDouble() ?: audioLevel }
+                                    }
+                                    "inbound-rtp" -> {
+                                        stat.members["bytesReceived"]?.let { recv = (it as? Number)?.toLong() ?: recv }
+                                        stat.members["audioLevel"]?.let { audioLevel = (it as? Number)?.toDouble() ?: audioLevel }
+                                    }
+                                    "transport" -> {
+                                        stat.members["dtlsState"]?.let { state = it.toString() }
+                                    }
+                                }
+                            }
+                        }
+                        latch.countDown()
+                    }
+                }
+                latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                val dSent = if (sent >= 0) sent - lastSent else -1
+                val dRecv = if (recv >= 0) recv - lastRecv else -1
+                if (sent >= 0) lastSent = sent
+                if (recv >= 0) lastRecv = recv
+                android.util.Log.i(
+                    tag,
+                    "sent=$sent recv=$recv dSent=$dSent dRecv=$dRecv audioLevel=$audioLevel dtls=$state"
+                )
+                try {
+                    Thread.sleep(intervalMs)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }
+        worker.isDaemon = true
+        worker.start()
+        return worker
+    }
+
     fun createOffer(onSuccess: (SessionDescription) -> Unit, onFailure: (String) -> Unit) {
         val pc = peerConnection ?: return onFailure("الاتصال غير مهيّأ")
         val constraints = MediaConstraints().apply {

@@ -56,6 +56,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext = application.applicationContext
     private val prefsRepo = UserPreferencesRepository(appContext)
     private val engine = WebRtcAudioEngine(appContext)
+    private var statsThread: Thread? = null
 
     private val _uiState = MutableStateFlow(CallUiState())
     val uiState: StateFlow<CallUiState> = _uiState.asStateFlow()
@@ -424,6 +425,16 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                 }
             },
             onConnectionStateChanged = { state ->
+                // أول ما الاتصال يوصل CONNECTED بنبدأ نسجّل إحصائيات الميديا،
+                // فالدليل على إن الصوت واصل يبقى أرقام مش «الشاشة فتحت».
+                if (state == PeerConnection.IceConnectionState.CONNECTED ||
+                    state == PeerConnection.IceConnectionState.COMPLETED
+                ) {
+                    if (statsThread == null) {
+                        android.util.Log.i("CallStats", "ICE connected — starting stats logging")
+                        statsThread = engine.startStatsLogging()
+                    }
+                }
                 if (state == PeerConnection.IceConnectionState.FAILED) {
                     viewModelScope.launch(Dispatchers.IO) {
                         finishCall("انقطع الاتصال الصوتي")
@@ -451,6 +462,8 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
         durationTimerJob?.cancel()
         durationTimerJob = null
         pendingOfferSdp = null
+        statsThread?.interrupt()
+        statsThread = null
         engine.dispose()
         _uiState.update {
             if (it.state == CallState.IDLE) it else it.copy(
@@ -492,6 +505,8 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
         incomingLoopJob?.cancel()
         signalPollJob?.cancel()
         durationTimerJob?.cancel()
+        statsThread?.interrupt()
+        statsThread = null
         engine.dispose()
     }
 }
