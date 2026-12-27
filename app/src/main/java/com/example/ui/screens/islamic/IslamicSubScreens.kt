@@ -54,6 +54,7 @@ import com.example.ui.theme.QuranArabicFontFamily
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 @Composable
 fun PrayerTimesDetailSubScreen(
@@ -100,7 +101,7 @@ fun PrayerTimesDetailSubScreen(
     val liveHours = (liveDiffMs / 3600000).toInt()
     val liveMinutes = ((liveDiffMs % 3600000) / 60000).toInt()
     val liveSeconds = ((liveDiffMs % 60000) / 1000).toInt()
-    val liveRemainingFormatted = String.format(Locale.US, "%02d:%02d:%02d", liveHours, liveMinutes, liveSeconds)
+    val liveRemainingFormatted = arabicDigits(String.format(Locale.US, "%02d:%02d:%02d", liveHours, liveMinutes, liveSeconds))
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -140,14 +141,14 @@ fun PrayerTimesDetailSubScreen(
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.MyLocation,
-                                        contentDescription = "تحديث GPS",
+                                        contentDescription = "تحديث الموقع",
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(17.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "GPS",
+                                    text = "الموقع",
                                     fontFamily = DisplayArabicFontFamily,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -232,12 +233,12 @@ fun PrayerTimesDetailSubScreen(
 
             item {
                 val prayersList = listOf(
-                    Triple("الفجر", prayerTimes?.fajr?.timeString ?: "04:45 ص", Icons.Default.WbTwilight),
-                    Triple("الشروق", prayerTimes?.sunrise?.timeString ?: "06:05 ص", Icons.Default.WbSunny),
-                    Triple("الظهر", prayerTimes?.dhuhr?.timeString ?: "12:05 م", Icons.Default.WbSunny),
-                    Triple("العصر", prayerTimes?.asr?.timeString ?: "03:20 م", Icons.Default.FilterDrama),
-                    Triple("المغرب", prayerTimes?.maghrib?.timeString ?: "06:05 م", Icons.Default.NightsStay),
-                    Triple("العشاء", prayerTimes?.isha?.timeString ?: "07:30 م", Icons.Default.NightsStay)
+                    Triple("الفجر", prayerTimes?.fajr?.timeString ?: "٠٤:٤٥ ص", Icons.Default.WbTwilight),
+                    Triple("الشروق", prayerTimes?.sunrise?.timeString ?: "٠٦:٠٥ ص", Icons.Default.WbSunny),
+                    Triple("الظهر", prayerTimes?.dhuhr?.timeString ?: "١٢:٠٥ م", Icons.Default.WbSunny),
+                    Triple("العصر", prayerTimes?.asr?.timeString ?: "٠٣:٢٠ م", Icons.Default.FilterDrama),
+                    Triple("المغرب", prayerTimes?.maghrib?.timeString ?: "٠٦:٠٥ م", Icons.Default.NightsStay),
+                    Triple("العشاء", prayerTimes?.isha?.timeString ?: "٠٧:٣٠ م", Icons.Default.NightsStay)
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -279,7 +280,7 @@ fun PrayerTimesDetailSubScreen(
                                     )
                                 }
                                 Text(
-                                    text = time,
+                                    text = arabicDigits(time),
                                     fontFamily = DisplayArabicFontFamily,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
