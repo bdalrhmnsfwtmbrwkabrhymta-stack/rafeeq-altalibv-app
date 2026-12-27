@@ -3318,7 +3318,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-27.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-27.2"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
@@ -5920,6 +5920,12 @@ class Handler(BaseHTTPRequestHandler):
             self._reset_auth()
             self.handle_download(path[3:], query)
             return
+        if path == "/admin/accounts":
+            # توكن الأدمن بس — زي باقي /admin/* (قبل بوابة توثيق المستخدم)
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_accounts(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -6044,9 +6050,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/notify/token":
             self.handle_notify_token_register(query)
-            return
-        if path == "/admin/accounts":
-            self.handle_admin_accounts(query)
             return
         if path.startswith("/f/"):
             self.handle_download(path[3:])
@@ -6945,6 +6948,12 @@ class Handler(BaseHTTPRequestHandler):
             self.claims = None
             self.handle_link_claim(query)
             return
+        if path == "/admin/accounts/purge":
+            # توكن الأدمن بس — زي باقي /admin/* (قبل بوابة توثيق المستخدم)
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_accounts_purge(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -6968,9 +6977,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/notify/prune":
             self.handle_notify_prune(query)
-            return
-        if path == "/admin/accounts/purge":
-            self.handle_admin_accounts_purge(query)
             return
         if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
             self.handle_admin_wipe(query, path.split("/")[2])
