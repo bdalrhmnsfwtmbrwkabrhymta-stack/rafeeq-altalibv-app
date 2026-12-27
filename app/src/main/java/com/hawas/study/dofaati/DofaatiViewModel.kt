@@ -112,6 +112,18 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     private var supervisedWatcherRootJob: Job? = null
 
     /**
+     * طلب فتح تاب «الطلبات» جوّا شاشة الدفعة. كارت «طلبات الانضمام»
+     * في صفحة الدفعة بيطلب الشاشة كلها، والشات بيقرا العلامة دي ويفتح
+     * التاب على طول — بدل ما المشرف يدخل الشات ويدوّر على التاب بنفسه.
+     */
+    private val _openAdminPane = MutableStateFlow(false)
+    val openAdminPane: StateFlow<Boolean> = _openAdminPane.asStateFlow()
+
+    fun requestAdminPane() { _openAdminPane.value = true }
+
+    fun consumeAdminPane() { _openAdminPane.value = false }
+
+    /**
      * بيراقب طلبات الدفعة على السيرفر طول ما الشاشة مفتوحة، عشان المشرف
      * يشوف العدد فورًا أول ما يفتح التطبيق من غير ما يدور.
      */
