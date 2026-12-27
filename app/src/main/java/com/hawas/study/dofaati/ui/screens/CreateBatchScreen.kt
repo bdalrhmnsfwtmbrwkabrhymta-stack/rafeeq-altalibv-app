@@ -590,6 +590,14 @@ private fun BatchPermissionsSection(
                 fontSize = 14.sp,
                 color = DofaatiColors.NavyInk
             )
+            // الإعداد ده للرفع والتسجيل بس — لازم يبقى مكتوب، وإلا المشرف يفتكر
+            // إنه بيقفل الكلام على الطلبة.
+            Text(
+                text = "الرسائل النصية متاحة لكل الأعضاء.",
+                fontFamily = ReadexProFontFamily,
+                fontSize = 12.sp,
+                color = DofaatiColors.SlateMuted
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),

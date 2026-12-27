@@ -1662,6 +1662,19 @@ private fun SignedInCloudCohortChatContent(
                     }
                 }
             } else {
+                if (uploadAdminOnly) {
+                    // سطر صغير واضح بدل ما نقفل الكتابة أو نغيّر نص المربع:
+                    // الرفع والتسجيل للمشرف، والرسائل النصية لكل الأعضاء.
+                    Text(
+                        text = "الرفع والتسجيل للمشرف فقط · الرسائل النصية متاحة لك",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64748B),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, top = 4.dp)
+                            .testTag("cloud_chat_upload_hint")
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1715,12 +1728,12 @@ private fun SignedInCloudCohortChatContent(
                     OutlinedTextField(
                         value = messageInput,
                         onValueChange = { messageInput = it },
-                        enabled = !uploadAdminOnly,
+                        // إعداد «الرفع للمشرف فقط» بيمنع الرفع والتسجيل بس.
+                        // كان بيقفل مربع الكتابة والزرار، فطلبة أي دفعة بالإعداد
+                        // الافتراضي ما كانوش يقدروا يكتبوا ولا كلمة.
+                        enabled = true,
                         placeholder = {
-                            Text(
-                                if (uploadAdminOnly) "الإرسال للمشرف فقط حاليًا" else "اكتب رسالة لدفعتك...",
-                                fontSize = 13.sp
-                            )
+                            Text("اكتب رسالة لدفعتك...", fontSize = 13.sp)
                         },
                         maxLines = 3,
                         shape = RoundedCornerShape(22.dp),
@@ -1731,7 +1744,7 @@ private fun SignedInCloudCohortChatContent(
 
                     FilledIconButton(
                         onClick = {
-                            if (isSending || uploadAdminOnly) return@FilledIconButton
+                            if (isSending) return@FilledIconButton
                             val textToSend = messageInput.trim()
                             val rawMeta = pendingRawAttachment
                             val rawType = pendingRawAttachmentType
@@ -1742,7 +1755,16 @@ private fun SignedInCloudCohortChatContent(
                                 pendingFileUrl != null -> "LINK"
                                 else -> "NONE"
                             }
-                            if (textToSend.isBlank() && attType == "NONE") return@FilledIconButton
+                            // ممنوع زرار شكله شغال ويرجع بصمت: لو فيه مرفق
+                            // والرفع مقفول، بنقول للمستخدم.
+                            if (textToSend.isBlank() && attType == "NONE") {
+                                Toast.makeText(context, "اكتب رسالة الأول", Toast.LENGTH_SHORT).show()
+                                return@FilledIconButton
+                            }
+                            if (attType != "NONE" && uploadAdminOnly && textToSend.isBlank()) {
+                                Toast.makeText(context, "رفع الملفات للمشرف فقط — اكتب رسالة نصية عادي", Toast.LENGTH_LONG).show()
+                                return@FilledIconButton
+                            }
 
                             isSending = true
                             val replyIdSnapshot = replyToMessageId
