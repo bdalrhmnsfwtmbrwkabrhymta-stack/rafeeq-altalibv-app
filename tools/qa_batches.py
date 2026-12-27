@@ -1154,6 +1154,20 @@ def main():
     code = ""
     cohort_id = ""
 
+    # فحص السيرفر قبل المصفوفة: رن 52164393257 طلع ٢٣ فشل وكلهم سببهم واحد
+    # (السيرفر مش متاح: ConnectException على /batch) — والتقرير قرا كأن
+    # التطبيق بايظ. بنفحص /health الأول وبنقول الحقيقة بدل ما نضلّل.
+    if QA_BACKEND == "server":
+        try:
+            hc, _hb = http_json(args.server.rstrip("/") + "/health", token=None)
+        except Exception as exc:  # noqa: BLE001
+            hc = "exc:%s" % type(exc).__name__
+        if hc != 200:
+            note("السيرفر مش متاح (/health → %s) — المصفوفة مش هتتحسب، مش فشل تطبيق" % hc)
+            record(0, "اتصال السيرفر", False, "/health رجع %s — كل البنود اللي بعده متعطّلة" % hc)
+            return 3
+        note("السيرفر متاح: /health → 200")
+
     try:
         # ١-٢: إنشاء دفعة + الكود
         with item(1, "إنشاء دفعة (المشرف)"):
