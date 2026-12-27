@@ -71,20 +71,38 @@ jobs:
 
       - name: Boot two emulators
         run: |
-          set -e
+          set -x
+          mkdir -p qa-call
           export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "SDK=$ANDROID_HOME"
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-30" "system-images;android-30;google_apis;x86_64" "emulator" > /tmp/sdk.log 2>&1
-          echo no | avdmanager create avd -n devA -k "system-images;android-30;google_apis;x86_64" -d pixel_6 --force
-          echo no | avdmanager create avd -n devB -k "system-images;android-30;google_apis;x86_64" -d pixel_6 --force
-          nohup emulator -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emA.log 2>&1 &
-          nohup emulator -avd devB -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 &
+          SDK="$ANDROID_HOME"
+          echo "SDK=$SDK"
+          ls "$SDK" || true
+          which adb emulator avdmanager sdkmanager || true
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
+          EMU="$SDK/emulator/emulator"
+          [ -x "$SDKM" ] || SDKM=$(command -v sdkmanager || true)
+          [ -x "$AVDM" ] || AVDM=$(command -v avdmanager || true)
+          [ -x "$EMU" ] || EMU=$(command -v emulator || true)
+          echo "sdkmanager=$SDKM avdmanager=$AVDM emulator=$EMU"
+          yes | "$SDKM" --licenses > /tmp/sdk.log 2>&1 || true
+          "$SDKM" "platform-tools" "platforms;android-30" "system-images;android-30;google_apis;x86_64" "emulator" >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
+          echo no | "$AVDM" create avd -n devA -k "system-images;android-30;google_apis;x86_64" --force >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
+          echo no | "$AVDM" create avd -n devB -k "system-images;android-30;google_apis;x86_64" --force >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
+          "$AVDM" list avd || true
+          adb kill-server || true
+          nohup "$EMU" -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emA.log 2>&1 &
+          nohup "$EMU" -avd devB -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 &
           adb start-server
+          ok=1
           for port in 5554 5556; do
             echo "== waiting for emulator-$port"
-            timeout 420 adb -s emulator-$port wait-for-device || { tail -40 /tmp/emA.log /tmp/emB.log; exit 1; }
-            for i in $(seq 1 90); do
+            if ! timeout 480 adb -s emulator-$port wait-for-device; then
+              echo "emulator-$port did not come up"
+              ok=0
+              break
+            fi
+            for i in $(seq 1 96); do
               boot=$(adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
               [ "$boot" = "1" ] && break
               sleep 5
@@ -94,6 +112,13 @@ jobs:
             adb -s emulator-$port shell settings put global animator_duration_scale 0 || true
           done
           adb devices
+          # نسخة من اللوجات بتتحط في مجلد الإثباتات عشان تتقرا من الفرع من غير توكن
+          cp /tmp/sdk.log /tmp/emA.log /tmp/emB.log qa-call/ 2>/dev/null || true
+          { echo "=== adb devices"; adb devices;
+            echo "=== emA tail"; tail -25 /tmp/emA.log 2>/dev/null;
+            echo "=== emB tail"; tail -25 /tmp/emB.log 2>/dev/null;
+            echo "=== sdk tail"; tail -15 /tmp/sdk.log 2>/dev/null; } > qa-call/boot_diagnostics.txt
+          if [ "$ok" != "1" ]; then exit 1; fi
 
       - name: Run the call proof
         run: |
