@@ -3318,7 +3318,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-26.3"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-27.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
@@ -10845,8 +10845,8 @@ class Handler(BaseHTTPRequestHandler):
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO message_reads (message_id, uid, room, read_at)"
                     " SELECT id, ?, ?, ? FROM messages WHERE room = ? AND id > ?"
-                    " ORDER BY id ASC LIMIT 5000",
-                    (uid, cohort_id, now, cohort_id, since))
+                    " AND sender <> ? ORDER BY id ASC LIMIT 5000",
+                    (uid, cohort_id, now, cohort_id, since, uid))
                 marked = int(cur.rowcount or 0)
             conn.execute(
                 """
