@@ -27,6 +27,11 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 PKG = "com.aistudio.rafiqaltalib.app.tlzqbp"
+
+# مين الحساب اللي مسجل على الجهاز دلوقتي. الهارنس كان بيفترض إن `logout`
+# نجح، ولو مالقاش زر الخروج بيفضل على نفس الحساب — فبند ٣ (الانضمام) كان
+# بيتنفّذ بحساب المشرف نفسه ويطلع «already=true» وكل اللي بعده يقع.
+CURRENT_EMAIL = [""]
 # مسار الدفعات في البناء اللي بنختبره: firestore أو server.
 QA_BACKEND = (os.environ.get("QA_BATCH_BACKEND") or "firestore").strip().lower()
 SERVER_BASE = (os.environ.get("QA_SERVER_BASE_URL") or "https://2009.tail8bfb3b.ts.net").rstrip("/")
@@ -453,6 +458,9 @@ def dismiss_adhan_alarm():
 
 
 def login(email, password):
+    if CURRENT_EMAIL[0] == email and app_in_foreground():
+        # نفس الحساب ومسجل بالفعل — مفيش داعي نعمل حاجة.
+        return True
     app_start()
     dismiss_adhan_alarm()
     wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
@@ -489,23 +497,27 @@ def login(email, password):
             tap_text("تسجيل الدخول", wait=3)
         complete_profile_if_asked()
         wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
+        CURRENT_EMAIL[0] = email
         return True
     # ممكن يكون داخل بالفعل
     return False
 
 
 def logout():
-    for _ in range(2):
-        nodes = dump_ui()
-        if find(nodes, "تسجيل الدخول", "اسم المستخدم أو البريد"):
-            return True
-        tap_text("القائمة", "☰", optional=True, wait=1.5)
-        if tap_text("تسجيل الخروج", wait=2.5, optional=True):
-            tap_text("تأكيد", "خروج", "موافق", wait=2.5, optional=True)
-            time.sleep(1.5)
-            continue
-        back()
-    return False
+    """خروج مضمون: مسح بيانات التطبيق بدل البحث عن زر «تسجيل الخروج».
+
+    الزر مش ظاهر دايمًا (بيتغيّر مع الشاشة)، ولما مايتلقاش كان الهارنس بيكمّل
+    بنفس الحساب — فبند ٣ كان بيتنفّذ بحساب المشرف ويطلع «already member»،
+    وكل بنود الطلب والقبول والشات بعده بتقع. `pm clear` بيمسح الجلسة
+    والبيانات المحلية ويرجّع التطبيق لحالته الأولى — نتيجة متوقعة كل مرة.
+    """
+    sh("adb shell pm clear %s" % PKG)
+    # pm clear بيمسح البيانات؛ بنرجّع أذون الموقع عشان مايظهرش حوار فوق شاشة الدخول.
+    for _perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        sh("adb shell pm grant %s android.permission.%s" % (PKG, _perm))
+    CURRENT_EMAIL[0] = ""
+    app_start()
+    return True
 
 
 SETUP_SHEET_LOCATION = ("تحديد الموقع", "تثبيت الموقع تلقائيًا")
