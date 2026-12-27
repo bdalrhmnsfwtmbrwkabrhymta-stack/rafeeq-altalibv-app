@@ -78,6 +78,7 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
     val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
     val isBatchOwner by viewModel.isBatchOwner.collectAsStateWithLifecycle()
     val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
+    val restoreError by viewModel.restoreError.collectAsStateWithLifecycle()
 
     val batch: DofaatiBatch? = remember(batches, activeBatchId) {
         batches.firstOrNull { it.id == activeBatchId } ?: batches.firstOrNull()
@@ -95,12 +96,22 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
     }
 
     if (batch == null) {
+        // «مفيش دفعة مفتوحة» كانت بتظهر كمان لما السيرفر يكون نايم، فالمستخدم
+        // يفتكر إن دفعاته اختفت. لو فيه خطأ تحميل بنقول الحقيقة + زر محاولة.
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                text = "مفيش دفعة مفتوحة. ارجع لدفعاتي واختار دفعة.",
-                fontFamily = ReadexProFontFamily,
-                color = DofaatiColors.SlateBody
-            )
+            if (restoreError != null) {
+                ServerUnavailableCard(
+                    message = restoreError.orEmpty(),
+                    onRetry = { viewModel.restoreBatchesFromCloudOnce() },
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            } else {
+                Text(
+                    text = "مفيش دفعة مفتوحة. ارجع لدفعاتي واختار دفعة.",
+                    fontFamily = ReadexProFontFamily,
+                    color = DofaatiColors.SlateBody
+                )
+            }
         }
         return
     }
