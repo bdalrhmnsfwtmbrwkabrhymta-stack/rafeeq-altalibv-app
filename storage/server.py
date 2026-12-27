@@ -43,6 +43,7 @@
                             الـsha بيوصل للسكربت كـRAFIQ_SETUP_SHA عشان ينزّل من الكوميت ده بالظبط
     GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
     GET    /admin/llm-log?lines=120  آخر سطور llm/llm.log (١..٥٠٠) — توكن أدمن بس
+    GET    /admin/server-log?lines=120  آخر سطور server.log (١..٥٠٠) — توكن أدمن بس
     GET    /admin/sysinfo   موديل الجهاز والرام والمعالج (ملفات نظام ثابتة) — توكن أدمن بس
     GET    /admin/watchdog  محتوى watchdog-state.json زي ما هو — توكن أدمن بس
     GET    /admin/storage-inventory  جرد Firebase Storage (عدد/حجم/بادئات) — قراية بس — توكن أدمن بس
@@ -3357,7 +3358,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-27.4"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-27.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
@@ -5867,6 +5868,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
+        self._reset_auth()          # uid موجود دايمًا — مسارات الأدمن مش بتعدي على _auth
         if path == "/posts":
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
@@ -5897,13 +5899,16 @@ class Handler(BaseHTTPRequestHandler):
             self.handle_videos_get(query)
             return
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
-                    "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog",
+                    "/admin/llm-log", "/admin/server-log", "/admin/sysinfo", "/admin/watchdog",
                     "/admin/storage-inventory", "/admin/alerts", "/admin/bot-queue",
                     "/admin/media/list"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
                 self.handle_admin_llm_log(query)
+                return
+            if path == "/admin/server-log":
+                self.handle_admin_server_log(query)
                 return
             if path == "/admin/sysinfo":
                 self.handle_admin_sysinfo()
@@ -6324,6 +6329,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         path, query = self._split()
+        self._reset_auth()
         if path == "/health":
             # HEAD زي GET بالظبط: نفس الهيدرات وطول الجسم، من غير جسم
             body = json.dumps(self.health_payload(), ensure_ascii=False).encode("utf-8")
@@ -6750,6 +6756,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
+        self._reset_auth()          # uid موجود دايمًا — مسارات الأدمن مش بتعدي على _auth
         if path == "/auth/session":
             # ٢٠ طلب في الدقيقة لكل IP — قبل أي توثيق عشان الطوفان مايوصلش للتحقق
             allowed, wait = rate_check("auth_session:" + self.address_string(), 20, 60)
@@ -7536,7 +7543,7 @@ class Handler(BaseHTTPRequestHandler):
         if not dry_run and confirm != "wipe":
             self._reject(400, "محتاج تأكيد صريح: confirm=wipe (أو dry_run=true)")
             return
-        allowed, wait = rate_check("wipe:" + what + ":" + (self.uid or "shared"), 5, 120)
+        allowed, wait = rate_check("wipe:" + what + ":" + (getattr(self, "uid", None) or "shared"), 5, 120)
         if not allowed:
             self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
             return
@@ -7546,12 +7553,12 @@ class Handler(BaseHTTPRequestHandler):
             report = wipe_files(dry_run=dry_run)
         else:
             report = wipe_chatdb(dry_run=dry_run)
-        LOG.warning("طلب مسح %s (%s) من %s", what, "dry" if dry_run else "حقيقي", self.uid or "shared")
+        LOG.warning("طلب مسح %s (%s) من %s", what, "dry" if dry_run else "حقيقي", getattr(self, "uid", None) or "shared")
         human_json(self, report)
 
     def handle_admin_accounts(self, query):
         """GET /admin/accounts — قايمة حسابات Firebase Auth (قراءة بس، من غير أي هاش)."""
-        allowed, wait = rate_check("accounts:" + (self.uid or "shared"), 30, 300)
+        allowed, wait = rate_check("accounts:" + (getattr(self, "uid", None) or "shared"), 30, 300)
         if not allowed:
             self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
             return
@@ -7578,6 +7585,29 @@ class Handler(BaseHTTPRequestHandler):
             rows = sorted(rows, key=lambda item: item["created_at"])
             payload["accounts"] = rows
         human_json(self, payload)
+
+    def _purge_delete(self, targets, url):
+        """حذف الحسابات فعليًا + تنضيف توكناتها. (deleted, failed, tokens_removed)."""
+        deleted = []
+        failed = []
+        for start in range(0, len(targets), 100):
+            chunk = [item["uid"] for item in targets[start:start + 100]]
+            status, payload, error = admin_request(
+                "POST", url, {"localIds": chunk, "force": True}, scopes=(SCOPE_IDENTITY,))
+            if error or status != 200:
+                failed.extend(chunk)
+                LOG.warning("حذف حسابات فشل (%s): %s", status, error or payload)
+                continue
+            deleted.extend(chunk)
+        tokens_removed = 0
+        for uid in deleted:
+            status, documents = admin_query("push_tokens", "uid", uid)
+            if status != 200:
+                continue
+            for document in (documents or []):
+                if admin_delete(short_fs_path(document["path"])) in (200, 204, 404):
+                    tokens_removed += 1
+        return deleted, failed, tokens_removed
 
     def handle_admin_accounts_purge(self, query):
         """POST /admin/accounts/purge — حذف حسابات نطاق معيّن (example.com بس).
@@ -7626,27 +7656,17 @@ class Handler(BaseHTTPRequestHandler):
         config = current_config()
         project = str(config.get("firebase_project_id") or "").strip()
         url = "%s/v1/projects/%s/accounts:batchDelete" % (IDENTITY_BASE.rstrip("/"), project)
-        deleted = []
-        failed = []
-        for start in range(0, len(targets), 100):
-            chunk = [item["uid"] for item in targets[start:start + 100]]
-            status, payload, error = admin_request(
-                "POST", url, {"localIds": chunk, "force": True}, scopes=(SCOPE_IDENTITY,))
-            if error or status != 200:
-                failed.extend(chunk)
-                LOG.warning("حذف حسابات فشل (%s): %s", status, error or payload)
-                continue
-            deleted.extend(chunk)
-        tokens_removed = 0
-        for uid in deleted:
-            status, documents = admin_query("push_tokens", "uid", uid)
-            if status != 200:
-                continue
-            for document in documents:
-                if admin_delete(short_fs_path(document["path"])) in (200, 204, 404):
-                    tokens_removed += 1
+        # أي استثناء هنا كان بيوقّع الاتصال (502 من النفق) من غير أي رد — بقى رد JSON بالسبب
+        try:
+            deleted, failed, tokens_removed = self._purge_delete(targets, url)
+        except Exception as exc:  # noqa: BLE001
+            LOG.exception("admin purge: الحذف وقع")
+            human_json(self, {"ok": False, "stage": "delete", "dry_run": False,
+                              "error": "%s: %s" % (type(exc).__name__, str(exc)[:200]),
+                              "would_delete": len(targets)}, 500)
+            return
         LOG.warning("حذف حسابات %s: %d اتحذف، %d فشل، %d توكن اتشال — بواسطة %s",
-                    only_domain, len(deleted), len(failed), tokens_removed, self.uid or "shared")
+                    only_domain, len(deleted), len(failed), tokens_removed, getattr(self, "uid", None) or "shared")
         human_json(self, {"ok": True, "dry_run": False, "only_domain": only_domain,
                           "wipe_all": wipe_all,
                           "deleted": len(deleted), "failed": len(failed),
@@ -10654,6 +10674,30 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info("admin /admin/sysinfo from %s -> 200 (%d modules)",
                  self.address_string(), len(payload["mem_modules"]))
 
+    def handle_admin_server_log(self, query):
+        """GET /admin/server-log?lines=120 — آخر سطور server.log (توكن الأدمن بس).
+
+        القراية من آخر ٦٤ كيلو بس، عشان اللوج بيكبر والملف بيتلفّل.
+        """
+        try:
+            lines = int((query.get("lines") or ["120"])[0])
+        except (TypeError, ValueError):
+            lines = 120
+        lines = max(1, min(lines, 500))
+        try:
+            size = os.path.getsize(LOG_FILE)
+            with open(LOG_FILE, "rb") as handle:
+                if size > 65536:
+                    handle.seek(size - 65536)
+                raw = handle.read()
+        except OSError as exc:
+            human_json(self, {"ok": False, "error": "مش قادر أقرا اللوج: %s" % exc}, 500)
+            return
+        text = raw.decode("utf-8", "replace")
+        tail = text.splitlines()[-lines:]
+        human_json(self, {"ok": True, "file": os.path.basename(LOG_FILE),
+                          "size": size, "lines": len(tail), "log": tail})
+
     def handle_admin_llm_log(self, query):
         """GET /admin/llm-log?lines=120 — آخر سطور لوج الموديل.
 
@@ -11949,6 +11993,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- PUT ----------
     def do_PATCH(self):
         path, query = self._split()
+        self._reset_auth()
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -11986,6 +12031,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path, query = self._split()
+        self._reset_auth()
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -12079,6 +12125,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
+        self._reset_auth()
         if path.startswith("/videos/"):
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
