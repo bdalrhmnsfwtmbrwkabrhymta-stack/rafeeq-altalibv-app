@@ -55,7 +55,7 @@ fun AccountScreen(
                     subtitle = "بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها",
                     // كان تدرّج بنفسجي غامق مش من ألوان التطبيق، فالهيدر كان
                     // شكله شاشة تانية. بقى نفس أزرق الهيدرز.
-                    gradientColors = listOf(NavPurple, Color(0xFF1E3A8A)),
+                    gradientColors = listOf(Color(0xFF1D4ED8), Color(0xFF2563EB)),
                     onMenuClick = onOpenDrawer,
                     extraContent = {
                         // User Profile Summary Card inside header
