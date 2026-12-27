@@ -757,11 +757,12 @@ data class StudyExamPayload(
  */
 suspend fun storageClientFor(context: Context): ServerStorageClient? = runCatching {
     val settings = UserPreferencesRepository(context.applicationContext).userSettingsFlow.first()
-    if (settings.serverBaseUrl.isBlank()) {
+    val baseUrl = ServerEndpoint.resolve(context.applicationContext, settings.serverBaseUrl)
+    if (baseUrl.isBlank()) {
         null
     } else {
         ServerStorageClient(
-            baseUrl = settings.serverBaseUrl,
+            baseUrl = baseUrl,
             token = settings.serverToken,
             firebaseIdTokenProvider = {
                 runCatching {
