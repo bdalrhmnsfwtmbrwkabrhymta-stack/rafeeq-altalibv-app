@@ -1880,6 +1880,72 @@ def batch_member_row(conn, cohort_id, uid):
         "SELECT * FROM cohort_members WHERE cohort_id = ? AND uid = ?", (cohort_id, uid)).fetchone()
 
 
+# ---------------- fallback العضوية من Firestore ----------------
+# العضو ممكن يكون انضم وهو على Firestore (أو الاستيراد فاته)، وساعتها الشات كان
+# بيرجع 403 صامت لأن العضوية محلية بس. هنا بنسأل Firestore مرة كل ٦٠ ثانية، ولو
+# لقيناه بنكتب صفه محليًا فباقي الطلبات تبقى محلية.
+_MEMBER_FALLBACK = {}
+_MEMBER_FALLBACK_LOCK = threading.Lock()
+MEMBER_FALLBACK_TTL = 60
+# عدادات بسيطة تبان في /admin/db-stats عشان تتأكد من غير ما تفتح اللوج
+_MEMBER_FALLBACK_STATS = {"checks": 0, "adopted": 0, "misses": 0, "errors": 0}
+
+
+def adopt_cohort_member(cohort_id, uid, role, display_name="", joined_at=0):
+    """يكتب صف العضوية محليًا (أو يحدّث الدور/الاسم) — مفيش رجوع، مجرد تبنّي."""
+    role = "SUPERVISOR" if str(role or "").upper() == "SUPERVISOR" else "STUDENT"
+    name = str(display_name or "").strip()[:80]
+    with _DB_LOCK:
+        db().execute(
+            "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year,"
+            " joined_at) VALUES (?,?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+            " role=excluded.role,"
+            " display_name=CASE WHEN excluded.display_name <> ''"
+            " THEN excluded.display_name ELSE cohort_members.display_name END",
+            (cohort_id, uid, role, name, 0, int(joined_at or time.time() * 1000)))
+
+
+def firestore_member_role(cohort_id, uid):
+    """دور العضو من Firestore ("" لو مش عضو أو Firestore مش متاح) — كاش ٦٠ ثانية."""
+    key = (cohort_id, uid)
+    now = time.time()
+    try:
+        ttl = int(current_config().get("membership_fallback_seconds") or MEMBER_FALLBACK_TTL)
+    except (TypeError, ValueError):
+        ttl = MEMBER_FALLBACK_TTL
+    with _MEMBER_FALLBACK_LOCK:
+        cached = _MEMBER_FALLBACK.get(key)
+        if cached is not None and now - cached[0] < ttl:
+            return cached[1]
+    role = ""
+    _MEMBER_FALLBACK_STATS["checks"] += 1
+    try:
+        status, fields = admin_get("cohorts/%s/members/%s" % (cohort_id, uid))
+    except Exception as error:  # noqa: BLE001 - الشات ما يقعش لو Firestore اتأخر
+        LOG.warning("membership fallback: قراءة Firestore وقعت %s/%s: %s",
+                    cohort_id, uid[:8], error)
+        status, fields = 0, None
+        _MEMBER_FALLBACK_STATS["errors"] += 1
+    if status == 200 and fields is not None:
+        role = "SUPERVISOR" if fs_string(fields, "role").upper() == "SUPERVISOR" else "STUDENT"
+        joined = parse_fs_ts((fields.get("joinedAt") or {}).get("timestampValue")) * 1000
+        adopt_cohort_member(cohort_id, uid, role, fs_string(fields, "displayName"), joined)
+        _MEMBER_FALLBACK_STATS["adopted"] += 1
+        LOG.info("membership fallback: %s عضو في %s (Firestore) — اتبنّى محليًا",
+                 uid[:8], cohort_id)
+    else:
+        _MEMBER_FALLBACK_STATS["misses"] += 1
+    with _MEMBER_FALLBACK_LOCK:
+        if len(_MEMBER_FALLBACK) > 5000:
+            _MEMBER_FALLBACK.clear()
+        _MEMBER_FALLBACK[key] = (now, role)
+    return role
+
+
+def role_from_member_row(member):
+    return "SUPERVISOR" if (member["role"] or "").upper() == "SUPERVISOR" else "STUDENT"
+
+
 def batch_role(conn, cohort_row, uid):
     """CREATOR | SUPERVISOR | STUDENT | "" (مش عضو)."""
     if not cohort_row or not uid:
@@ -1889,7 +1955,7 @@ def batch_role(conn, cohort_row, uid):
     member = batch_member_row(conn, cohort_row["id"], uid)
     if member is None:
         return ""
-    return "SUPERVISOR" if (member["role"] or "").upper() == "SUPERVISOR" else "STUDENT"
+    return role_from_member_row(member)
 
 
 UPLOAD_PERMISSIONS = ("ADMIN_ONLY", "ALL")
@@ -5672,35 +5738,15 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/admin/cohorts":
                 human_json(self, {"ok": True, "cohorts": admin_cohorts_list()})
             elif path == "/admin/db-stats":
-                human_json(self, {"ok": True, "stats": local_batch_stats()})
+                human_json(self, {"ok": True, "stats": local_batch_stats(),
+                                  "membership_fallback": dict(_MEMBER_FALLBACK_STATS)})
             else:
                 human_json(self, {"ok": True, "build": BUILD_TAG,
                                   "uptime": round(time.time() - STARTED_AT, 1)})
             LOG.info("admin %s from %s -> 200", path, self.address_string())
             return
         if path == "/health":
-            payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
-                       # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
-                       "build": BUILD_TAG,
-                       "features": ["files", "chat", "calls", "study", "sessions", "notify",
-                                    "batch", "batch-chat", "tts"],
-                       "tts": tts_health_payload(),
-                       "notify": {"ready": fcm_ready(),
-                                  "watch": bool(current_config().get("notify_watch", True))}}
-            payload.update(build_fingerprint())
-            speed = last_speedtest()
-            if speed:
-                payload["speedtest"] = {
-                    "at": speed.get("at"),
-                    "line_down_mbps": speed.get("line_down_mbps"),
-                    "line_up_mbps": speed.get("line_up_mbps"),
-                    "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
-                    "relayed_calls_estimate_kbps": 80,
-                    "relayed_calls_comfort": speed.get("relayed_calls_comfort"),
-                    "relayed_calls_comfort_kbps": 150,
-                    "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
-                }
-            human_json(self, payload)
+            human_json(self, self.health_payload())
             return
         # media library: public read, no token (the app downloads from here)
         if path.startswith("/media/"):
@@ -6058,8 +6104,44 @@ class Handler(BaseHTTPRequestHandler):
             LOG.info("التنزيل اتقطع: %s", relative)
 
     # ---------- media library ----------
+    def health_payload(self):
+        """نفس جسم /health — مستخدم في GET وHEAD عشان ما يختلفوش."""
+        payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
+                   # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
+                   "build": BUILD_TAG,
+                   "features": ["files", "chat", "calls", "study", "sessions", "notify",
+                                "batch", "batch-chat", "tts"],
+                   "tts": tts_health_payload(),
+                   "notify": {"ready": fcm_ready(),
+                              "watch": bool(current_config().get("notify_watch", True))}}
+        payload.update(build_fingerprint())
+        speed = last_speedtest()
+        if speed:
+            payload["speedtest"] = {
+                "at": speed.get("at"),
+                "line_down_mbps": speed.get("line_down_mbps"),
+                "line_up_mbps": speed.get("line_up_mbps"),
+                "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
+                "relayed_calls_estimate_kbps": 80,
+                "relayed_calls_comfort": speed.get("relayed_calls_comfort"),
+                "relayed_calls_comfort_kbps": 150,
+                "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
+            }
+        return payload
+
     def do_HEAD(self):
         path, query = self._split()
+        if path == "/health":
+            # HEAD زي GET بالظبط: نفس الهيدرات وطول الجسم، من غير جسم
+            body = json.dumps(self.health_payload(), ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            for name, value in CORS_HEADERS.items():
+                self.send_header(name, value)
+            self.end_headers()
+            return
         if path.startswith("/media/"):
             self.handle_media_get(path, query, head_only=True)
             return
@@ -10390,13 +10472,23 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------------- شات الدفعة (المرحلة ٤) ----------------
     def _cohort_chat_member(self, uid, cohort_id):
-        """(صف الدفعة, الدور) — أو يرفض 403 ويرجّع (None, "")."""
+        """(صف الدفعة, الدور) — أو يرفض 403 بسبب مفهوم في الـbody ويرجّع (None, "").
+
+        العضوية محلية أولًا؛ لو مش موجودة محليًا بنسأل Firestore مرة (كاش ٦٠ ثانية)
+        وبنتبنّى الصف — عشان عضو انضم من Firestore ما يتقفلش عليه الشات بـ403 صامت.
+        """
         conn = db()
         row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
-        role = batch_role(conn, row, uid) if row is not None else ""
-        if row is None or not batch_can_view(role):
-            self._reject(403, "الدفعة مش متاحة للحساب ده")
+        if row is None:
+            self._reject(403, "الدفعة مش موجودة على السيرفر", extra={"reason": "no_batch"})
             return None, ""
+        role = batch_role(conn, row, uid)
+        if not batch_can_view(role):
+            role = firestore_member_role(cohort_id, uid)
+            if not batch_can_view(role):
+                self._reject(403, "الحساب مش عضو في الدفعة دي",
+                             extra={"reason": "not_member", "cohort": cohort_id})
+                return None, ""
         return row, role
 
     def handle_batch_messages(self, query, cohort_id):
@@ -10461,14 +10553,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         uid = self._batch_uid_body(data)
         if not uid:
-            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)",
+                         extra={"reason": "no_auth"})
             return
         row, role = self._cohort_chat_member(uid, cohort_id)
         if row is None:
             return
         conn = db()
         if batch_is_banned(conn, uid):
-            self._reject(403, "محظور")
+            self._reject(403, "محظور", extra={"reason": "banned"})
             return
 
         text = pick_field(data, "text", "body") or ""
@@ -10487,11 +10580,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         kind = CHAT_KIND_BY_TYPE[atype]
         if kind == "text" and not text:
-            self._reject(400, "الرسالة فاضية")
+            self._reject(400, "الرسالة فاضية", extra={"reason": "empty_text"})
             return
 
         if kind != "text" and not batch_can_post_files(conn, row, role, uid):
-            self._reject(403, "الرفع مقفول في الدفعة دي — المشرف بس اللي يبعت ملفات")
+            self._reject(403, "الرفع مقفول في الدفعة دي — المشرف بس اللي يبعت ملفات",
+                         extra={"reason": "uploads_locked", "attachmentType": atype})
             return
         attachment = None
         if kind != "text":
