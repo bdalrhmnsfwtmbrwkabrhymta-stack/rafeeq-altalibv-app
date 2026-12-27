@@ -20,6 +20,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.example.data.prayer.arabicDigitsIf
 
 /**
  * Single prayer time entry for daily schedule display
@@ -171,8 +172,8 @@ object AdhanPrayerService {
             id = "fajr",
             nameArabic = "الفجر",
             nameEnglish = "Fajr",
-            timeFormatted = timeFormat.format(fajrDate),
-            time12h = timeFormat.format(fajrDate),
+            timeFormatted = arTime(timeFormat.format(fajrDate), isEnglish),
+            time12h = arTime(timeFormat.format(fajrDate), isEnglish),
             timestampMs = fajrDate.time,
             isPast = nowMs > fajrDate.time
         )
@@ -180,8 +181,8 @@ object AdhanPrayerService {
             id = "sunrise",
             nameArabic = "الشروق",
             nameEnglish = "Sunrise",
-            timeFormatted = timeFormat.format(sunriseDate),
-            time12h = timeFormat.format(sunriseDate),
+            timeFormatted = arTime(timeFormat.format(sunriseDate), isEnglish),
+            time12h = arTime(timeFormat.format(sunriseDate), isEnglish),
             timestampMs = sunriseDate.time,
             isPast = nowMs > sunriseDate.time
         )
@@ -189,8 +190,8 @@ object AdhanPrayerService {
             id = "dhuhr",
             nameArabic = "الظهر",
             nameEnglish = "Dhuhr",
-            timeFormatted = timeFormat.format(dhuhrDate),
-            time12h = timeFormat.format(dhuhrDate),
+            timeFormatted = arTime(timeFormat.format(dhuhrDate), isEnglish),
+            time12h = arTime(timeFormat.format(dhuhrDate), isEnglish),
             timestampMs = dhuhrDate.time,
             isPast = nowMs > dhuhrDate.time
         )
@@ -198,8 +199,8 @@ object AdhanPrayerService {
             id = "asr",
             nameArabic = "العصر",
             nameEnglish = "Asr",
-            timeFormatted = timeFormat.format(asrDate),
-            time12h = timeFormat.format(asrDate),
+            timeFormatted = arTime(timeFormat.format(asrDate), isEnglish),
+            time12h = arTime(timeFormat.format(asrDate), isEnglish),
             timestampMs = asrDate.time,
             isPast = nowMs > asrDate.time
         )
@@ -207,8 +208,8 @@ object AdhanPrayerService {
             id = "maghrib",
             nameArabic = "المغرب",
             nameEnglish = "Maghrib",
-            timeFormatted = timeFormat.format(maghribDate),
-            time12h = timeFormat.format(maghribDate),
+            timeFormatted = arTime(timeFormat.format(maghribDate), isEnglish),
+            time12h = arTime(timeFormat.format(maghribDate), isEnglish),
             timestampMs = maghribDate.time,
             isPast = nowMs > maghribDate.time
         )
@@ -216,8 +217,8 @@ object AdhanPrayerService {
             id = "isha",
             nameArabic = "العشاء",
             nameEnglish = "Isha",
-            timeFormatted = timeFormat.format(ishaDate),
-            time12h = timeFormat.format(ishaDate),
+            timeFormatted = arTime(timeFormat.format(ishaDate), isEnglish),
+            time12h = arTime(timeFormat.format(ishaDate), isEnglish),
             timestampMs = ishaDate.time,
             isPast = nowMs > ishaDate.time
         )
@@ -225,8 +226,8 @@ object AdhanPrayerService {
             id = "tahajjud",
             nameArabic = "قيام الليل (الثلث الأخير)",
             nameEnglish = "Qiyam al-Layl (Tahajjud)",
-            timeFormatted = timeFormat.format(tahajjudDate),
-            time12h = timeFormat.format(tahajjudDate),
+            timeFormatted = arTime(timeFormat.format(tahajjudDate), isEnglish),
+            time12h = arTime(timeFormat.format(tahajjudDate), isEnglish),
             timestampMs = tahajjudDate.time,
             isPast = nowMs > tahajjudDate.time,
             isSunnah = true
@@ -235,8 +236,8 @@ object AdhanPrayerService {
             id = "midnight",
             nameArabic = "منتصف الليل الإسلامي",
             nameEnglish = "Islamic Midnight",
-            timeFormatted = timeFormat.format(midnightDate),
-            time12h = timeFormat.format(midnightDate),
+            timeFormatted = arTime(timeFormat.format(midnightDate), isEnglish),
+            time12h = arTime(timeFormat.format(midnightDate), isEnglish),
             timestampMs = midnightDate.time,
             isPast = nowMs > midnightDate.time,
             isSunnah = true
@@ -288,7 +289,7 @@ object AdhanPrayerService {
                 tomorrowTimes?.fajr?.time?.let { PrayerTimeCalculator.stripSubSecondJitter(it) } ?: (fajrDate.time + 86400000L)
             )
 
-            val tomorrowFajrTimeStr = timeFormat.format(tomorrowFajrDate)
+            val tomorrowFajrTimeStr = arTime(timeFormat.format(tomorrowFajrDate), isEnglish)
             nextPrayerResult = PrayerTimeItem(
                 id = "fajr",
                 nameArabic = if (isEnglish) "Fajr (Tomorrow)" else "الفجر (غدًا)",
@@ -319,7 +320,7 @@ object AdhanPrayerService {
         val remainingFormatted = if (isEnglish) {
             String.format(Locale.US, "%02dh %02dm %02ds", hours, minutes, seconds)
         } else {
-            "$hours س و $minutes د و $seconds ث"
+            arabicDigitsIf(true, "$hours س و $minutes د و $seconds ث")
         }
 
         // Updated items with isNext / isCurrent flags
@@ -346,7 +347,7 @@ object AdhanPrayerService {
             latitude = latitude,
             longitude = longitude,
             date = date,
-            dateFormatted = dateFormat.format(date),
+            dateFormatted = arTime(dateFormat.format(date), isEnglish),
             hijriDateFormatted = hijriDateString,
             fajr = markedPrayersList[0],
             sunrise = markedPrayersList[1],
@@ -435,3 +436,7 @@ object AdhanPrayerService {
     private fun calculateHijriString(calendar: Calendar, isEnglish: Boolean): String =
         HijriDateFormatter.format(calendar.timeInMillis, isEnglish)
 }
+
+/** أرقام عربية-هندية في نصوص الأذان والإشعارات، من غير ما نعتمد على لوكيل الجهاز. */
+private fun arTime(formatted: String, isEnglish: Boolean): String =
+    arabicDigitsIf(!isEnglish, formatted)
