@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -118,6 +120,7 @@ fun BatchChatScreen(
     }
     val replyingTo by viewModel.replyingToMessage.collectAsStateWithLifecycle()
     val playingAudioId by viewModel.playingAudioId.collectAsStateWithLifecycle()
+    var muteRevision by remember { mutableIntStateOf(0) }
     val progressFraction by viewModel.audioProgressFraction.collectAsStateWithLifecycle()
     val isRecording by viewModel.isRecordingVoice.collectAsStateWithLifecycle()
     val allJoinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
@@ -244,6 +247,27 @@ fun BatchChatScreen(
             onNavigateBack = { viewModel.navigateBack() },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (batch != null) {
+                        val muted = remember(batch.id, muteRevision) {
+                            com.example.notifications.BatchMute.isMuted(context, batch.id)
+                        }
+                        IconButton(
+                            onClick = {
+                                com.example.notifications.BatchMute
+                                    .setMuted(context, batch.id, !muted)
+                                muteRevision++
+                            },
+                            modifier = Modifier.testTag("btn_toggle_batch_mute")
+                        ) {
+                            Icon(
+                                imageVector = if (muted) Icons.Default.NotificationsOff
+                                else Icons.Default.Notifications,
+                                contentDescription = if (muted) "إلغاء كتم الدفعة" else "كتم إشعارات الدفعة",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                     if (batch != null) {
                         IconButton(
                             onClick = { showCallMemberPicker = true },
