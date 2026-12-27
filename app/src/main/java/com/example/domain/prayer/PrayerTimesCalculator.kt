@@ -34,8 +34,26 @@ data class PrayerTimesResult(
     val isOnlineSynced: Boolean = false,
     val isSummerTimeActive: Boolean = false,
     val dstMode: String = "AUTO",
-    val dstStatusText: String = ""
+    val dstStatusText: String = "",
+    /** false = الأرقام مستحيلة، فالشاشات بتقول «مش متاحة» بدل ما تعرضها. */
+    val isPlausible: Boolean = true
 )
+
+/**
+ * فحص منطقي لمواقيت اليوم — مصدر واحد للرئيسية وشاشة المواقيت.
+ *
+ * لقطة ١٣ (حساب Ukiah على إيميوليتر بمنطقة تانية) طلعت الفجر ٧:١٧ م والظهر
+ * ١:٠٦ ص. الظهر ١ ص مستحيل في أي توقيت، فبدل ما نعرض أرقام غلط في تطبيق
+ * ديني، الكارت بيقول «مش متاحة».
+ */
+object PrayerTimePlausibility {
+    fun check(sunriseMs: Long, dhuhrMs: Long, maghribMs: Long): Boolean {
+        fun hour(ms: Long): Int = java.util.Calendar.getInstance()
+            .apply { timeInMillis = ms }
+            .get(java.util.Calendar.HOUR_OF_DAY)
+        return hour(sunriseMs) in 4..9 && hour(dhuhrMs) in 10..16 && hour(maghribMs) in 15..21
+    }
+}
 
 /**
  * Adapter delegating to the Adhan-powered PrayerTimeCalculator
