@@ -22,6 +22,9 @@
     <!-- Foreground Services -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- المكالمة لازم تفضل شغالة والشاشة مقفولة. من غير النوع ده على Android 14+
+         النظام بيقطع المايك في الخلفية، فالطرف التاني ما يسمعش. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
@@ -397,7 +400,7 @@
             <service
             android:name=".notifications.IncomingCallService"
             android:exported="false"
-            android:foregroundServiceType="dataSync"
+            android:foregroundServiceType="dataSync|microphone"
             android:stopWithTask="false" />
         <receiver
             android:name=".notifications.IncomingCallActionReceiver"
