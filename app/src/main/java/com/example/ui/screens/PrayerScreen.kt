@@ -77,6 +77,7 @@ import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.DisplayArabicFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 data class AzkarItem(val text: String, val targetCount: Int)
 
@@ -1352,7 +1353,7 @@ fun SalawatAndAzkarTabContent(
                                                     modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp))
                                                 )
                                                 Text(
-                                                    text = "${downloadPercent ?: 0}%",
+                                                    text = arabicDigits("${downloadPercent ?: 0}%"),
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.primary

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.ai.*
 import com.example.ui.MainViewModel
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1227,7 +1228,7 @@ fun GeneratedPlanTab(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(alloc.subjectName, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                Text("${alloc.totalHours} س (${alloc.percentageOfTotal}%)", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                                Text(arabicDigits("${alloc.totalHours} س (${alloc.percentageOfTotal}%)"), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             LinearProgressIndicator(

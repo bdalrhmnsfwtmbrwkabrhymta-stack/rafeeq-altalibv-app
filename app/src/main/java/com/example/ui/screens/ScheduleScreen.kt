@@ -36,6 +36,7 @@ import com.example.data.database.SubjectEntity
 import com.example.domain.ai.DailySyllabusLesson
 import com.example.ui.MainViewModel
 import com.example.ui.components.ShareStudyPlanWhatsAppDialog
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -448,7 +449,7 @@ fun ScheduleScreen(
                                                 fontSize = 14.sp
                                             )
                                             Text(
-                                                text = "$completedCount / $totalCount درس • $progressPercentage%",
+                                                text = arabicDigits("$completedCount / $totalCount درس • $progressPercentage%"),
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 13.sp,
                                                 color = MaterialTheme.colorScheme.primary

@@ -51,6 +51,7 @@ import com.example.ui.screens.english.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 // Simple custom routing state for modular feature integration
 sealed class EnglishSubScreen {
@@ -555,7 +556,7 @@ fun DashboardContent(
     val progressLabel = if (userLevelCode == 0) {
         "اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 عبر 40 سؤالًا"
     } else {
-        "خلصت $doneLessons من $totalA1Lessons درس في مسار A1 • نتيجة اختبار تحديد المستوى: $userProgressPercentage%"
+        arabicDigits("خلصت $doneLessons من $totalA1Lessons درس في مسار A1 • نتيجة اختبار تحديد المستوى: $userProgressPercentage%")
     }
 
     LazyColumn(
