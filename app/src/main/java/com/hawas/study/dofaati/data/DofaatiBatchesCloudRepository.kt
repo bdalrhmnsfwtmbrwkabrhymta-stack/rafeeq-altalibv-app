@@ -55,7 +55,9 @@ data class CloudBatch(
     /** صورة الدفعة (base64 مضغوط) — اختيارية. */
     val imageBase64: String = "",
     /** آخر تحديث على الدفعة (ms) من السيرفر — 0 لو مش معروف. */
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    /** عدد الرسايل اللي لسه مقروتش في الدفعة (من /batch). */
+    val unread: Int = 0
 )
 
 /** عضو في الدفعة على السيرفر: الاسم والدور (STUDENT أو SUPERVISOR). */
@@ -1885,7 +1887,8 @@ private fun ServerBatchSummary.toCloudBatch(): CloudBatch = CloudBatch(
     approvalRequired = approvalRequired,
     subjectNames = subjectNames,
     imageBase64 = "",
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    unread = unread
 )
 
 /** عضو من /batch/<id>/members -> الشكل اللي شاشة الأعضاء بتقراه. */private fun ServerBatchMember.toCloudCohortMember(): CloudCohortMember = CloudCohortMember(
