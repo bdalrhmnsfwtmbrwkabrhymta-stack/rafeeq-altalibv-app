@@ -1451,8 +1451,16 @@ def main():
             if not tap_text("الرئيسية", optional=True, wait=2.5):
                 app_start()
             # الشاشة بتتفتح من كارت الصلاة في الرئيسية، وبعده بوابة «الإسلاميات»
-            tap_text("صلاة الفجر", "المواقيت", optional=True, wait=3)
-            tap_text("مواقيت الصلاة", optional=True, wait=3)
+            # كارت الرئيسية بيقول «صلاة الظهر · بعد …» — الاسم بيتغير حسب
+            # الوقت، فالدوران على «صلاة الفجر» كان بيفشل بعد الفجر ويفضل في
+            # الرئيسية (واللقطة تطلع للرئيسية والتاريخ يتحسب «مفيش»).
+            for _n20 in dump_ui():
+                _t20 = (_n20["text"] or "") + " " + (_n20["desc"] or "")
+                if "صلاة" in _t20 and "بعد" in _t20:
+                    sh("adb shell input tap %d %d" % (_n20["cx"], _n20["cy"]))
+                    break
+            time.sleep(3)
+            tap_text("المواقيت", "مواقيت الصلاة", optional=True, wait=3)
             time.sleep(2.5)
             shot("hijri")
             shown = screen_texts()
