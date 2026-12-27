@@ -1994,7 +1994,12 @@ private fun SignedInCloudCohortChatContent(
                                 }
                             }
                         },
-                        enabled = !isSending && !uploadAdminOnly,
+                        // زرار الإرسال للنص **دايمًا شغال** لأي عضو. كان مربوط
+                        // بـ`uploadAdminOnly` فطلبة الدفعات الافتراضية (الرفع
+                        // للمشرف) كانوا بيكتبوا الرسالة والزرار مقفول — يعني
+                        // الشات النصي مقفول عليهم فعليًا. الرفع والتسجيل بس هما
+                        // اللي بيتقفلوا (والباقي بيتفلتر في الـonClick).
+                        enabled = !isSending,
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF4F46E5)),
                         modifier = Modifier
                             .size(48.dp)
