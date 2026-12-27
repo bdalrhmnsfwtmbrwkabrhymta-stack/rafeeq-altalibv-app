@@ -78,8 +78,8 @@ object CallRinger {
      * أغنية نغمته الشخصية — صوت مالوش علاقة بالمكالمة، ولو النغمة مرخّصة
      * لصاحبها مش معنى إن التطبيق يقدر يستخدمها. اتشالت خلاص.
      */
-    fun startRingback() {
-        CallRingback.start()
+    fun startRingback(context: Context) {
+        CallRingback.start(context.applicationContext)
     }
 
     fun stopRingback() {

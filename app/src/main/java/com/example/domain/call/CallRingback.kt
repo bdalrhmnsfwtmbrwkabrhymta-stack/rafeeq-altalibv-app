@@ -1,7 +1,10 @@
 package com.example.domain.call
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import android.util.Log
 import kotlin.math.PI
@@ -33,11 +36,33 @@ object CallRingback {
 
     private var worker: Thread? = null
 
+    private var audioManager: AudioManager? = null
+    private var focusRequest: AudioFocusRequest? = null
+
     val isPlaying: Boolean get() = running
 
     @Synchronized
-    fun start() {
+    fun start(context: Context) {
         if (running) return
+        // تركيز صوتي مؤقت (TRANSIENT) حوالين النغمة بس: من غير كده الرنة الراجعة
+        // بتشتغل فوق أي موسيقى أو فيديو شغال عند المستخدم. بيتساب في stop()،
+        // والمكالمة نفسها مش بتتأثر لأن التركيز مطلوب للنغمة فقط.
+        runCatching {
+            val am = context.applicationContext
+                .getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            audioManager = am
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setOnAudioFocusChangeListener { }
+                .build()
+            focusRequest = req
+            am?.requestAudioFocus(req)
+        }.onFailure { Log.w(TAG, "audio focus request failed: ${it.message}") }
         running = true
         worker = Thread({ loop() }, "call-ringback").also {
             it.isDaemon = true
@@ -52,6 +77,13 @@ object CallRingback {
         running = false
         worker?.interrupt()
         worker = null
+        runCatching {
+            val am = audioManager
+            val req = focusRequest
+            if (am != null && req != null) am.abandonAudioFocusRequest(req)
+        }.onFailure { Log.w(TAG, "audio focus abandon failed: ${it.message}") }
+        audioManager = null
+        focusRequest = null
         Log.i(TAG, "ringback stop")
     }
 

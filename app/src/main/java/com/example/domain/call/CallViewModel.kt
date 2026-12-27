@@ -181,7 +181,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             peerName = peerName.ifBlank { "عضو في الدفعة" },
             statusMessage = "جاري الاتصال..."
         )
-        CallRinger.startRingback()
+        CallRinger.startRingback(getApplication())
 
         viewModelScope.launch(Dispatchers.IO) {
             val client = buildClient()
