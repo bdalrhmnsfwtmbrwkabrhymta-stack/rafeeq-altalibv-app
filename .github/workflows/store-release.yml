@@ -338,7 +338,9 @@ jobs:
             # كل حاجة في سطر واحد: android-emulator-runner بينفّذ كل سطر في
             # `sh -c` لوحده، فمتغير بيتحسب في سطر بيضيع في اللي بعده. ده اللي
             # خلّى الـjob يفشل بـ«[ -ne 0 ]» وrc فاضي رغم إن الـ17 لقطة اتاخدت.
-            timeout 1200 python3 -u tools/store_screenshots.py --out store-shots > store-shots.log 2>&1; rc=$?; echo "===== SHOTS LOG (tail 160) ====="; tail -160 store-shots.log; echo "===== END SHOTS (rc=$rc) ====="; ls -la store-shots; if [ "$rc" -ne 0 ]; then echo "::error::store screenshots failed (rc=$rc) — required shots missing"; exit "$rc"; fi
+            # لوج الانهيار لازم يتقري والجهاز شغال — بعد ما سكريبت الإيموليتر
+            # يقفل مفيش adb، فالملف كان بيطلع فاضي.
+            timeout 1200 python3 -u tools/store_screenshots.py --out store-shots > store-shots.log 2>&1; rc=$?; adb logcat -d -v time | grep -aE "FATAL EXCEPTION|AndroidRuntime|keeps stopping" | tail -120 > store-shots/crash_logcat.txt; echo "===== SHOTS LOG (tail 160) ====="; tail -160 store-shots.log; echo "===== END SHOTS (rc=$rc) ====="; ls -la store-shots; if [ "$rc" -ne 0 ]; then echo "::error::store screenshots failed (rc=$rc) — required shots missing"; exit "$rc"; fi
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
