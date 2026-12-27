@@ -1401,10 +1401,22 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 return JoinByCodeResult.JOINED
             }
         }
-        val requested = cloud.requestJoin(batch.batchId, studentName, note)
-        if (requested.isFailure) {
+        // السيرفر هو اللي بيقرر: JOINED يعني مفتاح «الدخول بموافقتي» مقفول
+        // فالطالب دخل على طول، وPENDING يعني مستني موافقة. قبل كده كنا بنقول
+        // «استنى الموافقة» لكل الحالات، حتى لو الطالب دخل فعلًا.
+        val joinResult = cloud.joinAndGetState(batch.batchId, studentName, note)
+        if (joinResult.isFailure) {
             setBanner("مش قادر أبعت طلبك دلوقتي. جرّب تاني.")
             return JoinByCodeResult.SERVER_ERROR
+        }
+        if (joinResult.getOrNull() == "JOINED") {
+            mirrorCloudBatch(batch)
+            withContext(Dispatchers.Main) {
+                _activeBatchId.value = batch.batchId
+            }
+            refreshMyBatchesFromCloud()
+            setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
+            return JoinByCodeResult.JOINED
         }
         // لا نحفظ الدفعة المعلّقة على الجهاز — نراقب الطلب في الذاكرة للجلسة الحالية فقط.
         watchRequestInSession(batch.batchId)
@@ -1444,10 +1456,12 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             logoColorHex = existingLocal?.logoColorHex ?: 0xFF1E3A8A,
             adminName = batch.creatorName.ifBlank { existingLocal?.adminName ?: "مشرف الدفعة" },
             // السيرفر مش بيرجّع عدد الطلبة في قايمة /batch — سيب اللي عندنا بدل ما نخترع رقم.
+            // كان `?: 1` فالدفعة اللي لسه مفيش فيها حد كانت بتقول «١ طالب»،
+            // واللي هو المشرف نفسه.
             studentsCount = if (batch.studentsCount > 0) {
                 batch.studentsCount
             } else {
-                existingLocal?.studentsCount ?: 1
+                existingLocal?.studentsCount ?: 0
             },
             subjects = subjects,
             uploadPermission = existingLocal?.uploadPermission ?: UploadPermissionMode.ADMIN_ONLY,
