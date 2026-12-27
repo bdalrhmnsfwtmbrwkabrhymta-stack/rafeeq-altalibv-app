@@ -86,6 +86,11 @@ object MutaalimPush {
         val senderName = data["senderName"].orEmpty()
         val kind = data["kind"].orEmpty()
 
+        // كتم الدفعة: الرسالة بتوصل في التطبيق، الإشعار بس هو اللي بيتوقف.
+        if (batchId.isNotBlank() && BatchMute.isMuted(context, batchId)) {
+            return
+        }
+
         val targetRoute = route.ifBlank {
             if (messageId.isNotBlank() || batchId.isNotBlank()) "dofaati" else ""
         }
