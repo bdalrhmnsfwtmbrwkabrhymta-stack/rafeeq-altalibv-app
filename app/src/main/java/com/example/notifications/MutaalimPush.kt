@@ -91,6 +91,12 @@ object MutaalimPush {
             return
         }
 
+        // الرقم على أيقونة «دفعات» يتحرك فورًا مع الإشعار بدل ما يستنى النداء الدوري.
+        if (batchId.isNotBlank() && messageId.isNotBlank()) {
+            val current = com.hawas.study.dofaati.data.DofaatiUnread.byBatch.value[batchId] ?: 0
+            com.hawas.study.dofaati.data.DofaatiUnread.setOne(batchId, current + 1)
+        }
+
         val targetRoute = route.ifBlank {
             if (messageId.isNotBlank() || batchId.isNotBlank()) "dofaati" else ""
         }
