@@ -97,6 +97,13 @@ jobs:
           echo "$SDK/emulator" >> "$GITHUB_PATH"
           echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           export PATH="$SDK/platform-tools:$SDK/emulator:$SDK/cmdline-tools/latest/bin:$PATH"
+          # المكان اللي الـAVD بيتكتب فيه لازم يبقى صريح ومتساوي في الخطوتين:
+          # avdmanager بيكتب في $ANDROID_SDK_HOME/.android/avd، والـemulator
+          # بيدوّر في $ANDROID_SDK_HOME/avd — اختلاف حرف واحد، والنتيجة
+          # «Unknown AVD name» والمحاولة تعلّق ٤٠ دقيقة.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           yes | sdkmanager --licenses > /tmp/sdk.log 2>&1 || true
           sdkmanager "platform-tools" "platforms;android-30" \
                      "system-images;android-30;google_apis;x86_64" "emulator" \
@@ -108,13 +115,33 @@ jobs:
           emulator -version 2>&1 | head -3 || { echo "::error::emulator binary cannot run"; exit 1; }
           echo no | avdmanager create avd -n devA -k "system-images;android-30;google_apis;x86_64" --force
           echo no | avdmanager create avd -n devB -k "system-images;android-30;google_apis;x86_64" --force
+          # التحقق مش بالخروج بكود ٠: avdmanager بيرجع ٠ وهو مش عامل حاجة
+          # (المحاولة التالتة قالت Available Android Virtual Devices: وهي فاضية).
+          for avd in devA devB; do
+            if [ ! -f "$ANDROID_AVD_HOME/$avd.ini" ]; then
+              echo "::error::AVD_NOT_CREATED $avd"
+              ls -la "$ANDROID_AVD_HOME" 2>&1 || true
+              avdmanager --verbose create avd -n "$avd" -k "system-images;android-30;google_apis;x86_64" --force 2>&1 | tail -20 || true
+              exit 1
+            fi
+          done
           avdmanager list avd
+          emulator -list-avds
 
       - name: Boot two emulators
         run: |
           set +e
           mkdir -p qa-call
           export PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/platform-tools:${ANDROID_HOME:-$ANDROID_SDK_ROOT}/emulator:$PATH"
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          # فحص سريع: لو الـAVD مش موجود، نفشل في ثانية بدل ما نستنى ٤٠ دقيقة.
+          emulator -list-avds
+          if ! emulator -list-avds | grep -qx devA || ! emulator -list-avds | grep -qx devB; then
+            echo "::error::AVDS_MISSING"
+            echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME"
+            ls -la "$ANDROID_AVD_HOME" 2>&1 || true
+            exit 1
+          fi
           adb kill-server
           adb start-server
           nohup emulator -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
