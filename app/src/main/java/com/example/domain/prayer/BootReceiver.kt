@@ -139,6 +139,16 @@ class BootReceiver : BroadcastReceiver() {
                         Log.e(TAG, "Error rescheduling study sessions on boot", it)
                     }
 
+                    // 5b. Daily study reminder (local only)
+                    runCatching {
+                        if (com.example.domain.schedule.DailyStudyReminder.isEnabled(appCtx)) {
+                            com.example.domain.schedule.DailyStudyReminder.schedule(appCtx)
+                            Log.i(TAG, "Rescheduled daily study reminder.")
+                        }
+                    }.onFailure {
+                        Log.e(TAG, "Error rescheduling daily study reminder on boot", it)
+                    }
+
                     // 6. Reschedule Habit Reminders & Alarms
                     runCatching {
                         com.example.domain.habits.HabitAlarmScheduler.rescheduleAll(appCtx)
