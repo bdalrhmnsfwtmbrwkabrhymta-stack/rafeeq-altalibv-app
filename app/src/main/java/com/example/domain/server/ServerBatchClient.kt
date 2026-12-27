@@ -28,7 +28,9 @@ data class ServerBatchSummary(
     /** كود الدخول — بيرجع للمشرف/الصاحب بس (§19)؛ فاضي لغيره. */
     val code: String = "",
     /** ALL أو ADMIN_ONLY (§20). */
-    val uploadPermission: String = ""
+    val uploadPermission: String = "",
+    /** رسايل مش منّي ولسه مقروتش — ده اللي بيغذي الـbadge من غير ما أفتح الدفعة. */
+    val unread: Int = 0
 ) {
     companion object {
         fun from(json: JSONObject) = ServerBatchSummary(
@@ -47,7 +49,8 @@ data class ServerBatchSummary(
             rev = json.optInt("rev"),
             role = json.optString("role"),
             code = json.optString("code"),
-            uploadPermission = json.optString("uploadPermission")
+            uploadPermission = json.optString("uploadPermission"),
+            unread = json.optInt("unread", 0)
         )
     }
 }
