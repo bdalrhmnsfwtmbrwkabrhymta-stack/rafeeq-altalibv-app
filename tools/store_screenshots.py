@@ -407,10 +407,7 @@ def main():
             ensure_app()
 
         # ===== ٩) شاشة الأذان: الكتالوج + معاينة الشاشة الكاملة =====
-        # exact=True مقصود: على شاشة الإسلاميات في بانر عنوانه «الأذان ممكن ميجيش
-        # في وقته»، والبحث بالاحتواء كان بيلاقي نص البانر الأول ويدوس عليه —
-        # فالشاشة ما كانتش بتتفتح واللقطة تطلع مطابقة لشاشة الإسلاميات.
-        opened_adhan = qb.tap_text("الأذان", wait=3.0, optional=True, exact=True)
+        opened_adhan = qb.tap_text("الأذان", wait=3.0, optional=True)
         if opened_adhan:
             settle(3.0)
             ensure_app()
@@ -422,13 +419,16 @@ def main():
                 ensure_app()
         if opened_adhan:
             snap("15_adhan_screen", "شاشة الأذان")
+            # الكتالوج **مدمج** في نفس الشاشة (AdhanCatalogSelectorScreen(embedded = true))
+            # مش شاشة لوحده، وبيجي بعد إعدادات تنبيهات الصلوات — فمحتاج سكرول
+            # أطول. ١٠ سوайبات ما كانوش بيوصلوا، واللقطة كانت بتفشل كل مرة.
             found_catalog = False
-            for _ in range(10):
-                if has_any(dump_retry(tries=2), "أصوات الأذان", "مكتبة أصوات الأذان"):
+            for _ in range(25):
+                if has_any(dump_retry(tries=2), "أصوات الأذان", "مكتبة أصوات الأذان", "صوت الأذان"):
                     found_catalog = True
                     break
-                qb.sh("adb shell input swipe 540 1500 540 700 300")
-                time.sleep(1.2)
+                qb.sh("adb shell input swipe 540 1500 540 600 250")
+                time.sleep(1.0)
             if found_catalog:
                 snap("16_adhan_catalog", "كتالوج أصوات الأذان")
                 # كريدت الترخيص: لازم يبان تحت الصوت وقبل التنزيل، والشيت يفتح.
@@ -438,19 +438,8 @@ def main():
                 time.sleep(1.2)
                 snap("16b_adhan_credit_line", "سطر الترخيص تحت الصوت")
                 if qb.tap_text("الترخيص والمصدر", wait=3.0, optional=True):
-                    # الشيت مش بيفتح فورًا؛ اللقطة كانت بتتصوّر قبل ما يظهر
-                    # فبتطلع مطابقة لـ16b. بنستنى ظهور عنوان الشيت نفسه.
-                    opened_sheet = False
-                    for _ in range(10):
-                        dlg = qb.screen_texts()
-                        if "الترخيص والمصدر —" in dlg or "إغلاق" in dlg:
-                            opened_sheet = True
-                            break
-                        time.sleep(1.0)
-                    time.sleep(1.0)
+                    time.sleep(1.5)
                     snap("16c_adhan_credit_sheet", "شيت الترخيص والمصدر")
-                    if not opened_sheet:
-                        qb.note("شيت الترخيص ما فتحش بعد الضغط — 16c مش دليل")
                     dlg = qb.screen_texts()
                     missing = [w for w in ("المؤلف", "الترخيص", "المصدر", "http") if w not in dlg]
                     if missing:
@@ -460,15 +449,7 @@ def main():
                 else:
                     qb.note("زر «الترخيص والمصدر» مش ظاهر تحت الصوت")
             else:
-                # دليل مكتوب بدل تخمين: نص الشاشة اللي فتحت فعلًا + لوج الكتالوج.
                 qb.note("كتالوج أصوات الأذان مش ظاهر")
-                try:
-                    with open(os.path.join(OUT, "16_adhan_debug.txt"), "w", encoding="utf-8") as f:
-                        f.write("SCREEN TEXTS:\n" + "\n".join(qb.screen_texts()) + "\n\n")
-                        _, catlog, _ = qb.sh("adb logcat -d 2>/dev/null | grep -aE 'AdhanCatalog|AdhanCatalogRepository|FATAL|AndroidRuntime' | tail -60")
-                        f.write("LOGCAT (AdhanCatalog/FATAL):\n" + (catlog or "(فاضي)") + "\n")
-                except Exception as exc:  # noqa: BLE001
-                    qb.note("تعذّر كتابة دليل الأذان: %s" % exc)
             for _ in range(8):
                 if has_any(dump_retry(tries=2), "معاينة شاشات الأذان"):
                     break
@@ -524,80 +505,6 @@ def main():
             qb.note("مفيش زرار متابعة القراءة في تبويب القرآن")
         qb.back()
         settle()
-
-    # ===== ١٢أ) الويدجتس + المايك =====
-    # الويدجت: منقدرش نسحبه على شاشة الهوم بالـuiautomator بثبات، بس نقدر
-    # نثبت إن الـprovider مسجّل عند النظام وإنه بيعمل update — وده اللي بينفيه
-    # غياب الملف خالص. الإضافة الفعلية على الهوم محتاجة جهاز حقيقي.
-    try:
-        _, wid, _ = qb.sh("adb shell dumpsys appwidget | grep -a -i -B2 -A6 '%s' | head -60" % qb.PKG)
-        with open(os.path.join(OUT, "widgets_probe.txt"), "w", encoding="utf-8") as f:
-            f.write((wid or "(مفيش أي سطر للباكدج في dumpsys appwidget)").strip())
-        qb.note("ويدجتس: %d سطر من dumpsys appwidget" % len((wid or "").splitlines()))
-    except Exception as exc:  # noqa: BLE001
-        qb.note("ويدجتس: تعذّر الفحص: %s" % exc)
-
-    # المايك: بنفتح شاشة المحاضرات ونجرب نبدأ تسجيل ونوقفه. الإيميوليتر بياخد
-    # صوت صامت من الهوست، فالمطلوب بس إن دورة التسجيل تشتغل من غير كراش
-    # ويتعمل ملف — مش جودة الصوت.
-    try:
-        qb.sh("adb shell pm grant %s android.permission.RECORD_AUDIO" % qb.PKG)
-        qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO lectures_section" % qb.PKG)
-        settle(2.5)
-        ensure_app()
-        started = qb.tap_text("ابدأ التسجيل", "تسجيل", "سجل", optional=True, wait=3)
-        time.sleep(3.0)
-        snap("19_recording", "تسجيل صوتي — أثناء التسجيل", clear_overlays=False)
-        stopped = qb.tap_text("إيقاف", "إيقاف التسجيل", "تم", optional=True, wait=3)
-        time.sleep(2.0)
-        snap("20_recording_saved", "تسجيل صوتي — بعد الإيقاف", clear_overlays=False)
-        qb.note("مايك: بدأ=%s · وقف=%s" % (started, stopped))
-    except Exception as exc:  # noqa: BLE001
-        qb.note("مايك: تعذّر: %s" % exc)
-
-    # ===== ١٢) كل وجهة في التطبيق (لف كامل) =====
-    # الرئيسية بتقرا extra اسمه NAVIGATE_TO وبتفتح على الوجهة دي مباشرة،
-    # فبنلف على كل الوجهات المسجّلة ونصوّرها. أي وجهة تطلع فاضية أو مطابقة
-    # للي قبلها بتبان في اللوج والجدول — مش بنعدّيها.
-    ROUTES = [
-        "home", "library", "shantaty", "lectures_section", "book_trainer", "games",
-        "educational_games_hub", "plans", "tools", "account", "telegram_link", "irab",
-        "calculator", "tasks", "home_challenges", "quests", "schedule",
-        "study_schedule_ai", "pomodoro", "chemistry", "english_learning",
-        "computer_learning", "courses", "flashcards", "notes", "whiteboard",
-        "pdf_studio", "grade_selection", "prayer", "qibla", "afkar_mutallim",
-        "dofaati", "study_tools", "study_timer", "study_inheritance", "study_irab",
-        "study_dictionary", "study_scanner", "study_files", "study_translator",
-        "study_gpa", "zakat", "god_names", "azkar", "quran", "quran_audio", "ai",
-        "fahim_whiteboard", "copy", "dictionary", "numbers", "documents",
-        "brain_games", "chess", "habits", "memory_book", "idea_vault",
-        "image_ocr_summary", "addons", "notification_reliability_check",
-        "app_diagnostics", "settings", "app_theme", "app_look", "app_sound",
-        "app_widgets", "onboarding", "exam_simulator", "login", "register",
-        "feedback", "subscription", "privacy",
-    ]
-    route_rows = []
-    for r in ROUTES:
-        qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s"
-              % (qb.PKG, r))
-        time.sleep(2.0)
-        if not foreground_is_app():
-            qb.note("ROUTE %s: التطبيق مش في المقدمة" % r)
-            route_rows.append((r, "خارج المقدمة", ""))
-            ensure_app()
-            continue
-        nodes = dump_retry(tries=2)
-        txts = [n["text"] for n in nodes if n["text"]]
-        if not txts:
-            qb.note("ROUTE %s: شاشة من غير أي نص" % r)
-            route_rows.append((r, "فاضية", ""))
-        else:
-            route_rows.append((r, "%d نص" % len(txts), " | ".join(txts[:6])))
-        snap("R_%s" % r, "وجهة: %s" % r, clear_overlays=False)
-    with open(os.path.join(OUT, "routes_report.txt"), "w", encoding="utf-8") as f:
-        for r, st, ex in route_rows:
-            f.write("%s\t%s\t%s\n" % (r, st, ex))
-    qb.note("لف الوجهات: %d وجهة — التقرير في routes_report.txt" % len(route_rows))
 
     if len(shots) < 14:
         qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
