@@ -787,12 +787,14 @@ private suspend fun serverChatClientOrNull(appContext: Context): ServerChatClien
     if (!BatchBackend.isServer) return null
     return runCatching {
         val settings = UserPreferencesRepository(appContext).userSettingsFlow.first()
-        if (settings.serverBaseUrl.isBlank()) {
+        // الإعداد عن بعد بيغلب اللي في البناء، فالعنوان يتغير من غير تحديث التطبيق.
+        val baseUrl = com.example.domain.server.ServerEndpoint.resolve(appContext, settings.serverBaseUrl)
+        if (baseUrl.isBlank()) {
             null
         } else {
             ServerChatClient(
                 ServerStorageClient(
-                    baseUrl = settings.serverBaseUrl,
+                    baseUrl = baseUrl,
                     token = settings.serverToken,
                     firebaseIdTokenProvider = {
                         runCatching {
