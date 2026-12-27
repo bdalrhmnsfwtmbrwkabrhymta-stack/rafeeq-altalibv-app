@@ -327,14 +327,39 @@ def record(n, title, ok, evidence=""):
     note("بند %s: %s → %s %s" % (n, title, "PASS" if ok else "FAIL", evidence))
 
 
+def skip(n, title, reason):
+    """بند ما اتنفذش لأن اللي قبله ما اتحققش — SKIP مش FAIL.
+
+    الماتريكس كانت بتتأرجح ٢٠ ↔ ١٦ على نفس الكود لأن أي بند بيعتمد على بند
+    سابق كان بيتحسب فشل لما السابق يفشل، فالرقم يبان أسوأ من الحقيقة.
+    """
+    RESULTS.append((n, title, "SKIP", reason))
+    note("بند %s: %s → SKIP %s" % (n, title, reason))
+
+
+class _Skip(Exception):
+    """بند مش هيتم — شرط سابق ما اتحققش."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+# حالة السلسلة: أي بند بيعتمد على اللي قبله بيقرأ من هنا بدل ما يفشل.
+STATE = {"joined": False, "approved": False}
+
+
 def item(n, title):
-    """سياق يضمن إن أي استثناء بيتسجل FAIL مش بيوقف السكربت."""
+    """سياق يضمن إن أي استثناء بيتسجل FAIL مش بيوقف السكربت، والـSKIP يفضل SKIP."""
     class _Ctx:
         def __enter__(self):
             return self
 
         def __exit__(self, exc_type, exc, tb):
             if exc is not None:
+                if isinstance(exc, _Skip):
+                    skip(n, title, exc.reason)
+                    return True
                 shot("fail_item_%s" % n)
                 record(n, title, False, "استثناء: %s" % exc)
                 return True
@@ -784,6 +809,16 @@ def join_by_code(code):
     # الحالة MEMBER → «عضو» · PENDING → «مستني موافقة المشرف» · غير كده → «اطلب».
     # قبل كده كنا بندور على «ادخل الدفعة» و«انضمام» و«دخول» — مش موجودين، فالبند
     # كان بيفشل من غير ما يبعت طلب أصلًا.
+    # نتيجة البحث بتوصل من السيرفر بعد الكتابة بشوية — الاستنى الثابت كان
+    # بيرجع قبل ما الصف يظهر، فالبند يفشل وكل اللي بعده معاه.
+    row = None
+    for _ in range(15):
+        row = find(dump_ui(), "اطلب", "مستني موافقة", "عضو", "الطلب مرفوض")
+        if row:
+            break
+        time.sleep(2.0)
+    if not row:
+        note("مالقيتش نتيجة البحث بعد 30 ثانية — نص الشاشة: %s" % screen_texts()[:200])
     if not tap_text("اطلب", "ادخل الدفعة", "انضمام", "دخول", wait=4):
         note("مالقيتش زر «اطلب» في نتيجة البحث")
     time.sleep(1.5)
@@ -937,13 +972,20 @@ def main():
             # حتى قبل ما الطلب يتبعت، فالبند كان بياخد PASS وهو لسه ما عملش حاجة.
             pending = any(w in txt for w in ("مستني موافقة", "طلبك", "PENDING", "قيد المراجعة"))
             record(3, "انضمام بالكود", pending, txt[:160])
+            STATE["joined"] = pending
+            if not pending:
+                note("QA_PIPELINE: الطلب ما اتبعتش — البنود اللي بتعتمد عليه هتبقى SKIP")
         with item(4, "طلب انضمام مرسل"):
+            if not any(w in txt for w in ("مستني موافقة", "طلبك", "PENDING", "قيد المراجعة")):
+                raise _Skip("البند 3 ما اتحققش — مفيش طلب اتبعت")
             ok = "طلبك" in txt or "موافقة" in txt or "PENDING" in txt
             shot("request_sent")
             record(4, "طلب انضمام مرسل", ok, txt[:160])
 
         # ٥-٦: المشرف يشوف الطلب ويقبل
         with item(5, "المشرف يشوف الطلب"):
+            if not STATE["joined"]:
+                raise _Skip("الانضمام (بند 3) ما اتحققش")
             logout()
             login(email_a, pw)
             open_batches()
@@ -957,6 +999,8 @@ def main():
             shot("supervisor_requests")
             record(5, "المشرف يشوف الطلب", email_b.split("@")[0][:8] in txt or "طلب" in txt, txt[:160])
         with item(6, "قبول الطلب"):
+            if not STATE["joined"]:
+                raise _Skip("الانضمام (بند 3) ما اتحققش")
             # زرار القبول أيقونة contentDescription="قبول" (JoinRequestsAdminScreen.kt:248)
             # — find() بيطابق الـdesc كمان، فالتابات بتشتغل. الشرط القديم كان
             # «قبول» في نص الشاشة، وده دايمًا صح لأن الأيقونة نفسها اسمها قبول،
@@ -979,9 +1023,12 @@ def main():
             record(6, "قبول الطلب", ok6,
                    "أعضاء قبل=%s بعد=%s · أيقونات قبول قبل=%d بعد=%d · %s"
                    % (before_members, after_members, before, after, txt[:110]))
+            STATE["approved"] = bool(ok6)
 
         # ٧: الطالب يدخل من غير كود
         with item(7, "الطالب يدخل من غير كود"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             logout()
             login(email_b, pw)
             open_batches()
@@ -995,6 +1042,8 @@ def main():
 
         # ٨-١٠: رسالة + رد + مرفق
         with item(8, "رسالة من الطالب"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             tap_text(batch_name, wait=3, optional=True)
             tap_text("شات", wait=2.5, optional=True)
             nodes = dump_ui()
@@ -1044,6 +1093,8 @@ def main():
             record(8, "رسالة من الطالب", ("QA msg %s" % stamp) in txt, txt[:160])
 
         with item(9, "رد المشرف + رسالة الطالب ظاهرة عنده"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             logout()
             login(email_a, pw)
             open_batches()
@@ -1063,12 +1114,19 @@ def main():
                 type_text("QA reply %s" % stamp)
                 tap_text("إرسال", "➤", optional=True, wait=3)
             txt2 = screen_texts()
+            for _ in range(20):
+                if ("QA reply %s" % stamp) in txt2:
+                    break
+                time.sleep(2.0)
+                txt2 = screen_texts()
             shot("supervisor_reply")
             record(9, "رد المشرف + وصول رسالة الطالب", ok and ("QA reply %s" % stamp) in txt2,
                    "الطالب وصل: %s / الرد: %s" % (ok, ("رد المشرف %s" % stamp) in txt2))
 
         # ١٩: long-poll — رسالة تتبعت من برّه التطبيق لازم تظهر على الشاشة المفتوحة من غير أي لمس
         with item(19, "long-poll من غير تحديث"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             base = args.server.rstrip("/")
             code_l, body_l = http_json(base + "/batch", token=acc["A"]["token"])
             batch_id = ""
@@ -1101,6 +1159,8 @@ def main():
 
         # ١٦-١٨: التفاعل (يتفعّل ويتشال) + رسالة محذوفة تظهر «الرسالة اتشالت»
         with item(16, "تفاعل على رسالة (تفعيل)"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
@@ -1108,6 +1168,8 @@ def main():
             record(16, "تفاعل على رسالة (تفعيل)", ok_tap and ("❤️" in txt), "الشاشة: %s" % txt[:160])
 
         with item(17, "تفاعل على رسالة (إلغاء)"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
@@ -1115,6 +1177,8 @@ def main():
             record(17, "تفاعل على رسالة (إلغاء)", ok_tap and ("❤️ 1" not in txt), "الشاشة: %s" % txt[:160])
 
         with item(18, "حذف رسالة تظهر محذوفة"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             tap_text("QA msg %s" % stamp, wait=1.6, optional=True)
             ok_del = tap_text("حذف", wait=1.6, optional=True)
             tap_text("تأكيد", "احذف", "موافق", "نعم", wait=3, optional=True)
@@ -1124,6 +1188,8 @@ def main():
 
         # ١٠: مرفق/صوت
         with item(10, "مرفق/صوت في الشات"):
+            if not STATE["approved"]:
+                raise _Skip("القبول (بند 6) ما اتحققش")
             # البند كان بياخد PASS بمجرد ما يلاقي عنصر اسمه «مرفق» — والدليل
             # اللي طلع كان شاشة مكالمة صوتية. المطلوب دليل إن المرفق وصل الشات:
             # عنصر صورة/ملف في القائمة أو نص بيقول «مرفق».
@@ -1386,13 +1452,16 @@ def main():
         for n, title, status, ev in sorted(RESULTS, key=_item_key):
             lines.append("| %s | %s | %s | %s |" % (n, title, status, ev.replace("|", "/")[:120]))
         fails = [r for r in RESULTS if r[2] == "FAIL"]
+        skips = [r for r in RESULTS if r[2] == "SKIP"]
+        passes = [r for r in RESULTS if r[2] == "PASS"]
         # العدد ده مش «تجميل»: لو رحلة الاختبار وقفت في نصها، البنود اللي بعدها
         # مش بتتسجل خالص، والجوب كان بيرجع أخضر وهو مغطي جزء بس. الحد الأدنى
         # أقل من ١٩ (عدد البنود) عشان البنود الاختيارية مسموح إنها تتخطى.
         EXPECTED_MIN_ITEMS = 22
         incomplete = len(RESULTS) < EXPECTED_MIN_ITEMS
         lines.append("")
-        lines.append("PASS: %d / %d — FAIL: %d" % (len(RESULTS) - len(fails), len(RESULTS), len(fails)))
+        lines.append("PASS: %d / %d — FAIL: %d — SKIP: %d"
+                     % (len(passes), len(RESULTS), len(fails), len(skips)))
         if incomplete:
             lines.append("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري"
                          % (len(RESULTS), EXPECTED_MIN_ITEMS))
@@ -1405,6 +1474,8 @@ def main():
         if incomplete:
             note("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري" % (len(RESULTS), EXPECTED_MIN_ITEMS))
             return 1
+        # SKIP مش فشل: البند ما اتنفذش لأن شرطه السابق ما اتحققش، والحقيقة
+        # مكتوبة في صفّه. الفشل الحقيقي بس هو اللي بيرجّع كود غير صفر.
         return 0 if not fails else 1
 
 
