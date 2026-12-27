@@ -246,6 +246,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     .onSuccess { cloudBatches ->
                         restoredForUid = uid
                         _restoreError.value = cloud.lastRestoreWarning
+                        // عدّاد غير المقروء بييجي مع نفس الرد — مفيش نداء زيادة لكل دفعة.
+                        com.hawas.study.dofaati.data.DofaatiUnread.setAll(
+                            cloudBatches.associate { it.batchId to it.unread }
+                        )
                         val confirmedIds = cloudBatches.map { it.batchId }.toSet()
 
                         // حذف أي دفعة محلية غير مؤكدة العضوية أو الملكية على السيرفر.
@@ -772,6 +776,17 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
     val batchActivity: StateFlow<Map<String, Long>> = _batchActivity.asStateFlow()
 
     /** آخر رسالتين في شات الدفعة، لكارت الشات في صفحة الدفعة. */
+    /**
+     * عدد غير المقروء لكل دفعة — بييجي من `/batch` (استعلام واحد على السيرفر)،
+     * ومش بيتخزن في Room عشان ما نعملش migration لحقل بيتحدّث كل ثانية.
+     * الرقم بيتحفظ في [com.hawas.study.dofaati.data.DofaatiUnread] عشان شريط
+     * التنقل في MainActivity يقراه من غير ViewModel مشترك.
+     */
+    val unreadByBatch: StateFlow<Map<String, Int>> = com.hawas.study.dofaati.data.DofaatiUnread.byBatch
+
+    /** مجموع غير المقروء — ده رقم الـbadge على أيقونة «دفعات». */
+    val unreadTotal: StateFlow<Int> = com.hawas.study.dofaati.data.DofaatiUnread.total
+
     private val _batchChatPreview = MutableStateFlow<List<Pair<String, String>>>(emptyList())
     val batchChatPreview: StateFlow<List<Pair<String, String>>> = _batchChatPreview.asStateFlow()
     private var batchPreviewJob: Job? = null
