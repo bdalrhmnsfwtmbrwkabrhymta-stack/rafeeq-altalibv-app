@@ -250,6 +250,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                         com.hawas.study.dofaati.data.DofaatiUnread.setAll(
                             cloudBatches.associate { it.batchId to it.unread }
                         )
+                        // العدّاد يفضل يتحدّث لوحده بعد كده (كل ٦٠ ثانية)
+                        startUnreadWatcher()
                         val confirmedIds = cloudBatches.map { it.batchId }.toSet()
 
                         // حذف أي دفعة محلية غير مؤكدة العضوية أو الملكية على السيرفر.
@@ -786,6 +788,24 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
 
     /** مجموع غير المقروء — ده رقم الـbadge على أيقونة «دفعات». */
     val unreadTotal: StateFlow<Int> = com.hawas.study.dofaati.data.DofaatiUnread.total
+
+    /**
+     * العدّاد لازم يتحرك لوحده والتطبيق مفتوح — مش بس لما قايمة الدفعات تتحمّل.
+     * نداء خفيف لـ`GET /batch` كل ٦٠ ثانية (رد صغير، مفيش رسايل)، ومش أسرع
+     * من كده عشان ما نضربش السيرفر.
+     */
+    private var unreadWatcher: Job? = null
+    fun startUnreadWatcher() {
+        if (unreadWatcher?.isActive == true) return
+        unreadWatcher = viewModelScope.launch(Dispatchers.IO) {
+            while (isActive) {
+                runCatching {
+                    cloud.unreadCounts()?.let { com.hawas.study.dofaati.data.DofaatiUnread.setAll(it) }
+                }
+                delay(60_000)
+            }
+        }
+    }
 
     private val _batchChatPreview = MutableStateFlow<List<Pair<String, String>>>(emptyList())
     val batchChatPreview: StateFlow<List<Pair<String, String>>> = _batchChatPreview.asStateFlow()
