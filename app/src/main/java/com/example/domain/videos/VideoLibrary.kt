@@ -59,6 +59,20 @@ object VideoLibrary {
             cached(context, module)
         }
 
+    /**
+     * نتيجة محاولة جلب فيديو الدرس من السيرفر.
+     *
+     * قبل كده كانت الدالة بترجع ComputerVideo? — وnull معناها «مفيش فيديو» أو
+     * «السيرفر واقع» في نفس الوقت، فالشاشة مكانتش تقدر تقول للمستخدم أي واحدة.
+     */
+    sealed class LessonVideoResult {
+        data class Found(val video: ComputerVideo) : LessonVideoResult()
+        /** السيرفر رجّع رد سليم بس مفيش فيديو للدرس ده. */
+        object None : LessonVideoResult()
+        /** السيرفر مش متاح (شبكة/خطأ) — الفيديو اللي بيتعرض مدمج. */
+        object Unavailable : LessonVideoResult()
+    }
+
     /** فيديو درس معيّن: اللي على السيرفر بيكسب، ولو مفيش نرجع اللي في الكود. */
     suspend fun videoForLesson(
         context: Context,
@@ -69,6 +83,22 @@ object VideoLibrary {
         val rows = forModule(context, module)
         val match = rows.firstOrNull { it.lessonId == lessonId && it.videoId.isNotBlank() }
         return match?.toComputerVideo() ?: fallback
+    }
+
+    /** نفس اللي فوق، بس بيفرّق بين «مفيش فيديو» و«السيرفر مش متاح». */
+    suspend fun lessonVideoState(
+        context: Context,
+        module: String,
+        lessonId: String
+    ): LessonVideoResult = withContext(Dispatchers.IO) {
+        if (!BatchBackend.isServer) return@withContext LessonVideoResult.None
+        val remote = runCatching { fetch(context, module) }.getOrElse {
+            return@withContext LessonVideoResult.Unavailable
+        }
+        val match = remote.firstOrNull { it.lessonId == lessonId && it.videoId.isNotBlank() }
+        if (match != null) LessonVideoResult.Found(match.toComputerVideo())
+        else if (remote.isEmpty()) LessonVideoResult.Unavailable
+        else LessonVideoResult.None
     }
 
     private suspend fun fetch(context: Context, module: String): List<ServerVideo> =
