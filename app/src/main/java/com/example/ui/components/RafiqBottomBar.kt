@@ -67,7 +67,8 @@ enum class RafiqTab(
 fun RafiqBottomBar(
     currentRoute: String,
     onTabSelected: (RafiqTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    badges: Map<RafiqTab, Int> = emptyMap()
 ) {
     val selectedTab = com.example.ui.navigation.AppRouteRegistry.selectedTabForRoute(currentRoute)
     val selectedIndex = selectedTab?.let { RafiqTab.entries.indexOf(it) }?.takeIf { it >= 0 } ?: 0
@@ -76,7 +77,8 @@ fun RafiqBottomBar(
         tabs = RafiqTab.entries,
         selectedIndex = selectedIndex,
         onTabSelected = onTabSelected,
-        modifier = modifier
+        modifier = modifier,
+        badges = badges
     )
 }
 

@@ -39,6 +39,8 @@ import androidx.compose.ui.util.lerp
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 
 /**
  * Elastic Parabolic Jumping Ball & Trampoline Wave Bottom Navigation Bar
@@ -53,7 +55,9 @@ fun ElasticJumpingBottomBar(
     tabs: List<RafiqTab>,
     selectedIndex: Int,
     onTabSelected: (RafiqTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** رقم أحمر صغير على أيقونة التاب (مثلاً عدد الرسايل غير المقروءة). */
+    badges: Map<RafiqTab, Int> = emptyMap()
 ) {
     val safeSelectedIndex = selectedIndex.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
     val isDarkSurface = MaterialTheme.colorScheme.surface.let {
@@ -343,15 +347,38 @@ fun ElasticJumpingBottomBar(
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)
                     ) {
-                        Icon(
-                            imageVector = if (isSelected) tab.filledIcon else tab.outlinedIcon,
-                            contentDescription = tab.titleAr,
-                            tint = iconTint,
-                            modifier = Modifier
-                                .offset(y = iconOffsetY)
-                                .scale(iconScale)
-                                .size(23.dp)
-                        )
+                        Box {
+                            Icon(
+                                imageVector = if (isSelected) tab.filledIcon else tab.outlinedIcon,
+                                contentDescription = tab.titleAr,
+                                tint = iconTint,
+                                modifier = Modifier
+                                    .offset(y = iconOffsetY)
+                                    .scale(iconScale)
+                                    .size(23.dp)
+                            )
+                            val badgeCount = badges[tab] ?: 0
+                            if (badgeCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 9.dp, y = (-5).dp)
+                                        .background(Color(0xFFDC2626), CircleShape)
+                                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                                        .testTag("bottom_tab_badge_${tab.route}"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (badgeCount > 99) "+٩٩"
+                                        else com.example.data.prayer.arabicDigits(badgeCount),
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontFamily = ReadexProFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = tab.titleAr,
