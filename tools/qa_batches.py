@@ -1255,6 +1255,13 @@ def main():
         with item(3, "انضمام بالكود"):
             txt = join_by_code(code)
             shot("join_ok")
+            # قرار الانضمام نفسه (JOINED ولا PENDING) وشرط الموافقة اللي
+            # التطبيق شايفه — من غيره إحنا بنخمّن ليه العضوية بتتفعّل مرة لأ.
+            rc_j, jlog, _ = sh("adb logcat -d | grep -a 'joinDecision' | tail -2")
+            if jlog and jlog.strip():
+                note("joinDecision: %s" % jlog.strip()[:300])
+            else:
+                note("مفيش سطر joinDecision في اللوج")
             # الدفعة بتطلب موافقة المشرف، فالطالب مش هيشوفها في «دفعاتي» قبل
             # القبول — الشاشة مش مقياس. المقياس إن **طلب الانضمام وصل للسيرفر**.
             join_ok = False
@@ -1267,6 +1274,8 @@ def main():
                         bid = b.get("id", "")
                         break
                 if bid:
+                    # معرّف الدفعة لازم يفضل متاح للبنود ٥ و٦ (الطلبات والقبول).
+                    cohort_id = bid
                     rc_q, body_q = srv_get("/batch/%s/requests" % bid, acc["A"]["token"])
                     reqs = (body_q or {}).get("requests", []) if isinstance(body_q, dict) else []
                     uids = {str(r.get("uid", "")) for r in reqs}
@@ -1287,15 +1296,45 @@ def main():
             login(email_a, pw)
             open_batches()
             open_batch(batch_name)
+            # الطلبات جوه شاشة الدفعة في تبويب «الطلبات» — مش على البوابة.
             tap_text("الطلبات", "طلبات", optional=True, wait=2.5)
             txt = screen_texts()
             shot("supervisor_requests")
-            record(5, "المشرف يشوف الطلب", email_b.split("@")[0][:8] in txt or "طلب" in txt, txt[:160])
+            # المقياس الحقيقي هو السيرفر: طلب للطالب موجود وحالته PENDING.
+            st = ""
+            if QA_BACKEND == "server" and cohort_id:
+                rc_r, body_r = srv_get("/batch/%s/requests" % cohort_id, acc["A"]["token"])
+                for r in ((body_r or {}).get("requests") or []) if isinstance(body_r, dict) else []:
+                    if str(r.get("uid")) == acc["B"]["uid"]:
+                        st = str(r.get("status") or "")
+            on_requests_tab = "الطلبات" in txt
+            note("طلب الطالب على السيرفر: %r · تبويب الطلبات مفتوح=%s" % (st, on_requests_tab))
+            record(5, "المشرف يشوف الطلب", bool(st) and on_requests_tab,
+                   "status=%s · %s" % (st or "-", txt[:140]))
+
         with item(6, "قبول الطلب"):
-            tap_text("قبول", wait=3.5)
+            approved_tap = tap_text("قبول", "موافقة", wait=3.5, optional=True)
+            tap_text("تأكيد", "موافق", "نعم", wait=2.0, optional=True)
+            # الشاشة مش مقياس: بنقرا حالة الطلب من السيرفر لحد ما تتحول.
+            st2 = ""
+            members = -1
+            if QA_BACKEND == "server" and cohort_id:
+                for _ in range(10):
+                    rc_r2, body_r2 = srv_get("/batch/%s/requests" % cohort_id, acc["A"]["token"])
+                    for r in ((body_r2 or {}).get("requests") or []) if isinstance(body_r2, dict) else []:
+                        if str(r.get("uid")) == acc["B"]["uid"]:
+                            st2 = str(r.get("status") or "")
+                    if st2 == "APPROVED":
+                        break
+                    time.sleep(2)
+                rc_m, body_m = srv_get("/batch", acc["A"]["token"])
+                for b in ((body_m or {}).get("batches") or []) if isinstance(body_m, dict) else []:
+                    if b.get("title") == batch_name:
+                        members = int(b.get("studentsCount") or 0)
             shot("approved")
-            txt = screen_texts()
-            record(6, "قبول الطلب", "تم" in txt or "قبول" in txt or "عضو" in txt, txt[:160])
+            record(6, "قبول الطلب", st2 == "APPROVED",
+                   "زر القبول=%s · حالة الطلب=%s · عدد الطلاب=%s"
+                   % (approved_tap, st2 or "-", members))
 
         # ٧: الطالب يدخل من غير كود
         with item(7, "الطالب يدخل من غير كود"):

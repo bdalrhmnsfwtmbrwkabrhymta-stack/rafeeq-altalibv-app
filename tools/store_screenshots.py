@@ -203,13 +203,19 @@ def login_explicit(email, pw):
 def login_robust(email, pw):
     """دخول حقيقي — بيتأكد إن الرئيسية ظهرت فعلًا، وبيحاول مرتين."""
     for attempt in (1, 2):
-        if qb.tap_text("Allow", "السماح", "أثناء الاستخدام", optional=True, wait=1.5):
+        # حوارات النظام (المنبهات / Do Not Disturb) بتقف فوق شاشة الدخول.
+        # الحوار اللي وقّف اللقطات تلات مرات كان زرايره «Cancel | OK» — مفيش
+        # فيه «Allow» خالص، فالقافل العام هو اللي بيتعامل معاه.
+        qb.dismiss_system_dialogs()
+        if qb.tap_text("Allow", "السماح", "أثناء الاستخدام", "OK", "موافق", "Cancel", "إلغاء",
+                       optional=True, wait=1.5):
             time.sleep(1.0)
         if attempt == 1:
             qb.login(email, pw)
         else:
             login_explicit(email, pw)
         time.sleep(2.0)
+        qb.dismiss_system_dialogs()
         walk_setup()
         nodes = dump_retry(tries=4)
         if qb.find(nodes, "الرئيسية", "مركز الألعاب", "دفعاتك", "دفعات", "أفكار متعلم"):
