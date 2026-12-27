@@ -722,42 +722,44 @@ def clear_field():
 
 
 def join_by_code(code):
-    """الانضمام بكود الدفعة على الشاشة الحقيقية.
+    """الانضمام بكود الدفعة من المسار الحقيقي في التطبيق.
 
-    الشاشة عنوانها «ادخل دفعتك» وفيها ٨ خانات كود وزر «الصق الكود» وزر
-    «ادخل الدفعة» (معطّل لحد ما الكود يتكتب). مفيش زر اسمه «ادخل بكود» —
-    الكود القديم كان بيستناه ٣٠ ثانية ويضيع الوقت وبعدها يدوس على أزرار
-    مش موجودة، فالبند ٣ وكل اللي بعده بيفشلوا من غير سبب حقيقي.
+    المسار اللي اتأكد باللوج (رن 52085089241): زر «ادخل بكود» بيفتح شاشة
+    **بحث** عنوانها «لقي دفعتك» فيها خانة «اكتب اسم الدفعة أو كودها».
+    مفيش شاشة بـ٨ خانات كود — الكود القديم كان بيستناها ٢٠ ثانية ويفشل،
+    فالبند ٣ وكل اللي بعده (القبول، الشات، الصوت، التفاعلات) بيقعوا معاه.
     """
-    tap_when("ادخل دفعتك", "كود الدفعة", "ادخل بكود", timeout=20, wait=2)
-    nodes = dump_ui()
+    opened = tap_when("ادخل بكود الدفعة", "ادخل بكود", timeout=15, wait=2.5, optional=True)
+    if not opened:
+        note("مالقيتش «ادخل بكود» — الشاشة: %s" % screen_texts()[:200])
+        return screen_texts()
+    if not wait_for("لقي دفعتك", "اكتب اسم الدفعة", "كودها", timeout=15):
+        note("شاشة البحث مفتحتش — الشاشة: %s" % screen_texts()[:200])
 
-    # خانة الكود: BasicTextField شفافة فوق الصناديق الثمانية، وممكن تظهر
-    # في الشجرة كـEditText بعرض صغير. بنجرب الأوسع الأول، وبعدين أي EditText،
-    # وبعدين نضغط على «٨ أرقام» (النص اللي جوه الخانة).
-    cands = [n for n in nodes if n["cls"].endswith("EditText")]
-    field = cands[0] if cands else None
+    nodes = dump_ui()
+    field = next((n for n in nodes if n["cls"].endswith("EditText")), None)
     if field is None:
-        field = find(nodes, "٨ أرقام", "8 أرقام", "كود الدفعة")
+        field = find(nodes, "اكتب اسم الدفعة", "كودها", "ابحث")
     if field is not None:
         sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
         time.sleep(1.0)
+        type_text(code)
+        time.sleep(2.5)
     else:
-        note("مالقيتش خانة الكود — بجرب من غير ضغط")
+        note("مالقيتش خانة البحث — الشاشة: %s" % screen_texts()[:200])
 
-    clear_field()
-    type_text(code)
-    sh("adb shell input keyevent 111")
-    time.sleep(0.6)
+    shot("join_search_%s" % code)
+    # نتيجة البحث: بنلمس أول عنصر فيه اسم الدفعة أو الكود
+    hit = wait_for(code, "QA-Batch", timeout=20)
+    if hit is not None:
+        sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
+        time.sleep(2.5)
+    else:
+        note("نتيجة البحث مش ظاهرة — الشاشة: %s" % screen_texts()[:220])
 
-    shown = screen_texts()
-    if code not in shown.replace(" ", ""):
-        note("الكود مش ظاهر في الخانات بعد الكتابة — نص الشاشة: %s" % shown[:200])
-
-    if not tap_text("ادخل الدفعة", "انضمام", "دخول", "تأكيد", wait=4):
-        note("مالقيتش زر «ادخل الدفعة»")
+    # ممكن يطلب تأكيد الانضمام
+    tap_text("اطلب الانضمام", "انضمام", "ادخل الدفعة", "دخول", "تأكيد", wait=4, optional=True)
     time.sleep(2.5)
-    # سبب الفشل الحقيقي من التطبيق نفسه (الشاشة بتقول «مش قادر أوصل للسيرفر» دايمًا)
     rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision|isMemberOnce' | tail -8")
     if log and log.strip():
         note("سجل البحث بالكود: %s" % log.strip()[:400])
@@ -1009,6 +1011,21 @@ def main():
             txt = screen_texts()
             shot("message_deleted")
             record(18, "حذف رسالة تظهر محذوفة", ok_del and ("اتشالت" in txt), "الشاشة: %s" % txt[:160])
+
+        # ٢٣: الرد على رسالة مع اقتباس — الميزة موجودة في التطبيق من زمان
+        # (replyToMessageId + شريط الاقتباس)، والبند ده بيثبت إنها بتشتغل على الجهاز.
+        with item(23, "رد على رسالة مع اقتباس"):
+            tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
+            replied = tap_text("رد", wait=2.2, optional=True)
+            shot("reply_bar")
+            quoted = "رد على رسالتك %s" % stamp
+            type_text(quoted)
+            time.sleep(0.6)
+            hide_keyboard_soft()
+            tap_text("إرسال", wait=4, optional=True)
+            txt = screen_texts()
+            shot("reply_sent")
+            record(23, "رد على رسالة مع اقتباس", replied and (quoted in txt), txt[:180])
 
         # ١٠: رسالة صوتية حقيقية — تسجيل → رفع → وصول للطرف التاني → تشغيل.
         # البند القديم كان بيدوس على «مرفق» وخلاص؛ ده مش دليل إن الصوت بيتبعت.
