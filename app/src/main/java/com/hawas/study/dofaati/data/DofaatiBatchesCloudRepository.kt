@@ -604,6 +604,18 @@ class DofaatiBatchesCloudRepository(
      *    healMembershipIfApproved لكل طلب APPROVED مع retry
      * ٤) المعرّفات المحلية المؤكدة فقط (عضو فعلي أو مالك أو طلب مقبول تم إصلاح عضويته).
      */
+    /**
+     * أرقام غير المقروء لكل دفعة من `GET /batch` — نداء خفيف للعدّاد بس،
+     * من غير أي مزامنة أو كتابة محلية (عشان نقدر نناديه كل دقيقة).
+     */
+    suspend fun unreadCounts(): Map<String, Int>? {
+        if (!BatchBackend.isServer) return null
+        val server = serverClient() ?: return null
+        return runCatching {
+            server.listBatches().getOrNull()?.associate { it.id to it.unread }
+        }.getOrNull()
+    }
+
     suspend fun restoreMyBatches(
         localIds: List<String> = emptyList(),
         leftCohortIds: Set<String> = emptySet()
