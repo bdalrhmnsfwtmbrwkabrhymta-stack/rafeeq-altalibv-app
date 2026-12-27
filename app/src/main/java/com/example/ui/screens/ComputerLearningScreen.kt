@@ -797,13 +797,29 @@ private fun VideoCard(lesson: ComputerLesson, onOpen: (String) -> Unit) {
     // السيرفر بيكسب لو فيه فيديو للدرس، وإلا المكتوب في الكود — والكاش لو مفيش نت
     val context = androidx.compose.ui.platform.LocalContext.current
     var serverVideo by remember(lesson.id) { mutableStateOf<ComputerVideo?>(null) }
-    LaunchedEffect(lesson.id) {
-        serverVideo = com.example.domain.videos.VideoLibrary.videoForLesson(
+    // السيرفر مش متاح ≠ مفيش فيديو: الحالة دي بتظهر للمستخدم بزر محاولة،
+    // بدل ما يشوف فيديو مدمج ويحسب إن المكتبة ناقصة.
+    var serverUnavailable by remember(lesson.id) { mutableStateOf(false) }
+    var retryTick by remember(lesson.id) { mutableStateOf(0) }
+    LaunchedEffect(lesson.id, retryTick) {
+        when (val res = com.example.domain.videos.VideoLibrary.lessonVideoState(
             context = context.applicationContext,
             module = com.example.domain.videos.VideoLibrary.MODULE_COMPUTER,
-            lessonId = lesson.id,
-            fallback = null
-        )
+            lessonId = lesson.id
+        )) {
+            is com.example.domain.videos.VideoLibrary.LessonVideoResult.Found -> {
+                serverVideo = res.video
+                serverUnavailable = false
+            }
+            com.example.domain.videos.VideoLibrary.LessonVideoResult.None -> {
+                serverVideo = null
+                serverUnavailable = false
+            }
+            com.example.domain.videos.VideoLibrary.LessonVideoResult.Unavailable -> {
+                serverVideo = null
+                serverUnavailable = true
+            }
+        }
     }
     val video = serverVideo ?: lesson.video
     val label: String
@@ -818,6 +834,13 @@ private fun VideoCard(lesson: ComputerLesson, onOpen: (String) -> Unit) {
         sub = lesson.searchQuery ?: lesson.title
         url = "https://www.youtube.com/results?search_query=" +
             Uri.encode(lesson.searchQuery ?: lesson.title)
+    }
+    if (serverUnavailable) {
+        com.hawas.study.dofaati.ui.screens.ServerUnavailableCard(
+            message = "فيديوهات الدرس بتتجاب من السيرفر. اللي بيتعرض دلوقتي نسخة مدمجة في التطبيق.",
+            onRetry = { retryTick++ },
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
     }
     Row(
         modifier = Modifier
