@@ -186,7 +186,10 @@ object VideoLibrary {
         val settings = com.example.data.preferences.UserPreferencesRepository(context.applicationContext)
             .userSettingsFlow
             .first()
-        val base = settings.serverBaseUrl.ifBlank { com.example.BuildConfig.SERVER_BASE_URL }
+        val base = com.example.domain.server.ServerEndpoint.resolve(
+            context.applicationContext,
+            settings.serverBaseUrl.ifBlank { com.example.BuildConfig.SERVER_BASE_URL }
+        )
         if (base.isBlank()) return@runCatching null
         ServerStorageClient(
             baseUrl = base,
