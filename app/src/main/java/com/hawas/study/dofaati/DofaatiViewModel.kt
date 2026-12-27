@@ -449,6 +449,9 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             }
             val localName = allBatches.value.firstOrNull { it.id == batchId }?.name
             val cloudBatch = cloud.getBatchOnce(batchId)
+            // الموافقة بتحصل والطالب واقف على شاشته — لازم القايمة تتحدّث
+            // فورًا من غير ما يعمل أي حاجة.
+            refreshMyBatchesFromCloud()
             if (cloudBatch != null) {
                 mirrorCloudBatch(cloudBatch)
             } else {
@@ -1345,6 +1348,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
             withContext(Dispatchers.Main) {
                 _activeBatchId.value = batch.batchId
             }
+            // القايمة اللي على الشاشة مش بتتحدّث لوحدها بعد الانضمام: شاشة
+            // «دفعات» بتعمل refresh مرة واحدة عند الدخول، والطالب بيقف عليها
+            // وهو بيدخل الكود — فكان لازم يعمل خروج ودخول عشان يشوف دفعته.
+            refreshMyBatchesFromCloud()
             setBanner("الكود ده بتاع دفعتك «${batch.title}» — انت عضو فيها بالفعل.")
             return JoinByCodeResult.ALREADY_IN_BATCH
         }
@@ -1365,6 +1372,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     withContext(Dispatchers.Main) {
                         _activeBatchId.value = batch.batchId
                     }
+                    refreshMyBatchesFromCloud()
                     setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
                     return JoinByCodeResult.JOINED
                 }
@@ -1388,6 +1396,7 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 withContext(Dispatchers.Main) {
                     _activeBatchId.value = batch.batchId
                 }
+                refreshMyBatchesFromCloud()
                 setBanner("تم انضمامك إلى «${batch.title}» بنجاح.")
                 return JoinByCodeResult.JOINED
             }
