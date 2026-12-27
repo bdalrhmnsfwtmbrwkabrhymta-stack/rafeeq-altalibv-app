@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.AutoSizeText
+import com.example.ui.screens.formatArabicDigits
 import com.example.ui.theme.AlexandriaFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import com.hawas.study.dofaati.DofaatiViewModel
@@ -351,8 +352,10 @@ fun DofaatiHubScreen(
     val batchActivity by viewModel.batchActivity.collectAsStateWithLifecycle()
     val liveMembersCount = remember(cloudMembers, activeBatch) {
         when {
-            cloudMembers.isNotEmpty() -> cloudMembers.size
-            activeBatch != null -> activeBatch.studentsCount.coerceAtLeast(1)
+            // دور STUDENT بس: المشرف نفسه كان بيتحسب «طالب» فالعدّاد يقول ١
+            // والدفعة لسه فاضية.
+            cloudMembers.isNotEmpty() -> cloudMembers.count { it.role == "STUDENT" }
+            activeBatch != null -> activeBatch.studentsCount
             else -> 0
         }
     }
@@ -1110,7 +1113,7 @@ fun BatchDashboardCard(
                         color = Color(0xFF1F262C)
                     )
                     Text(
-                        text = "$liveMembersCount طالب · ${batch.subjects.size} مواد",
+                        text = "${formatArabicDigits(liveMembersCount)} طالب · ${formatArabicDigits(batch.subjects.size)} مواد",
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.5.sp,
