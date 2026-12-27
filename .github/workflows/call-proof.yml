@@ -124,7 +124,15 @@ jobs:
             echo "=== emA tail"; tail -25 /tmp/emA.log 2>/dev/null;
             echo "=== emB tail"; tail -25 /tmp/emB.log 2>/dev/null;
             echo "=== sdk tail"; tail -15 /tmp/sdk.log 2>/dev/null; } > qa-call/boot_diagnostics.txt
-          if [ "$ok" != "1" ]; then exit 1; fi
+          if [ "$ok" != "1" ]; then
+            # أسطر ::error:: بتظهر كـannotations على الـcheck-run، ودي الحاجة
+            # الوحيدة اللي أقدر أقراها من غير توكن.
+            echo "::error::emulator boot failed"
+            tail -6 /tmp/emA.log 2>/dev/null | while read -r l; do echo "::error::emA: ${l:0:180}"; done
+            tail -6 /tmp/emB.log 2>/dev/null | while read -r l; do echo "::error::emB: ${l:0:180}"; done
+            tail -6 /tmp/sdk.log 2>/dev/null | while read -r l; do echo "::error::sdk: ${l:0:180}"; done
+            exit 1
+          fi
 
       - name: Run the call proof
         run: |
@@ -157,6 +165,7 @@ jobs:
           rm -rf /tmp/call-ev && mkdir -p /tmp/call-ev
           cp -r qa-call /tmp/call-ev/ 2>/dev/null || true
           cp qa-call.log /tmp/call-ev/ 2>/dev/null || true
+          ls -la /tmp/call-ev/qa-call 2>/dev/null | head -20 > /tmp/call-ev/index.txt || true
           cd /tmp/call-ev
           git init -q
           git checkout -q -b call-evidence
