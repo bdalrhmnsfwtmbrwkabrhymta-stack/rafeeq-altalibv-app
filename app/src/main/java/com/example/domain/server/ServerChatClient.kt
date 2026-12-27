@@ -17,12 +17,24 @@ import org.json.JSONObject
  */
 class ServerChatClient(private val storage: ServerStorageClient) {
 
+    /**
+     * إشارة «بيكتب…» لعضو. السيرفر بيرجّعها في نفس رد الـpoll، وبتنتهي لوحدها
+     * بعد ٥ ثواني (`expires_in`) — فالواجهة لازم تسقطها لما وقتها يخلص.
+     */
+    data class TypingSignal(
+        val uid: String,
+        val name: String,
+        val state: String,
+        val expiresInSec: Double
+    )
+
     /** صفحة رسايل + كورسورين: آخر id وآخر updated (ms). */
     data class Page(
         val messages: List<CloudCohortMessage>,
         val lastId: Long,
         val lastUpdated: Long,
-        val hasMore: Boolean
+        val hasMore: Boolean,
+        val typing: List<TypingSignal> = emptyList()
     )
 
     /** أول تحميل أو تحميل أقدم: `beforeId` بيجيب اللي قبله. */
@@ -103,6 +115,30 @@ class ServerChatClient(private val storage: ServerStorageClient) {
             bearerOnly = true
         ).toUnit()
 
+    /**
+     * إشارة الكتابة/التسجيل. السيرفر بيمسحها لوحده بعد ٥ ثواني، فبتتبعت كل
+     * ~٣ ثواني طول ما المستخدم بيكتب، و`stopped` لما يقف أو يبعت.
+     */
+    suspend fun typing(batchId: String, state: String): Result<Unit> =
+        storage.postJson(
+            "/batch/$batchId/typing",
+            JSONObject().put("state", state),
+            bearerOnly = true
+        ).toUnit()
+
+    /** تعليم رسالة واحدة كمقروءة. بيرجع عدد غير المقروء الباقي، أو -1 لو الرد مفيهوش. */
+    suspend fun markRead(batchId: String, messageId: String): Result<Int> =
+        storage.postJson(
+            "/batch/$batchId/messages/$messageId/read",
+            JSONObject(),
+            bearerOnly = true
+        ).mapCatching { it.optInt("unread", -1) }
+
+    /** تعليم الدفعة كلها مقروءة مرة واحدة — بيتنادى لما الشات يتفتح. */
+    suspend fun readAll(batchId: String): Result<Int> =
+        storage.postJson("/batch/$batchId/read-all", JSONObject(), bearerOnly = true)
+            .mapCatching { it.optInt("unread", -1) }
+
     /** مسح ناعم — صاحب الرسالة أو مشرف. */
     suspend fun delete(batchId: String, messageId: String): Result<Unit> =
         storage.deleteJson("/batch/$batchId/messages/$messageId", bearerOnly = true).toUnit()
@@ -111,11 +147,23 @@ class ServerChatClient(private val storage: ServerStorageClient) {
 private fun JSONObject.toPage(): ServerChatClient.Page {
     val arr = optJSONArray("messages") ?: JSONArray()
     val list = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.toCloudMessage() }
+    val typingArr = optJSONArray("typing") ?: JSONArray()
+    val typing = (0 until typingArr.length()).mapNotNull { i ->
+        val o = typingArr.optJSONObject(i) ?: return@mapNotNull null
+        val uid = o.optString("uid")
+        if (uid.isBlank()) null else ServerChatClient.TypingSignal(
+            uid = uid,
+            name = o.optString("name"),
+            state = o.optString("state"),
+            expiresInSec = o.optDouble("expires_in", 0.0)
+        )
+    }
     return ServerChatClient.Page(
         messages = list,
         lastId = optLong("last_id"),
         lastUpdated = optLong("last_updated"),
-        hasMore = optBoolean("has_more", false)
+        hasMore = optBoolean("has_more", false),
+        typing = typing
     )
 }
 
