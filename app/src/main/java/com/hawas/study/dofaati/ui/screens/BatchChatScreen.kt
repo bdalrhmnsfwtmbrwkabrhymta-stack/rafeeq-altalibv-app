@@ -65,6 +65,14 @@ fun BatchChatAndAdminContainerScreen(viewModel: DofaatiViewModel) {
     val activeBatch = remember(batches, activeBatchId) {
         batches.firstOrNull { it.id == activeBatchId } ?: batches.firstOrNull()
     }
+    // كارت «طلبات الانضمام» في صفحة الدفعة بيفتح التاب ده على طول.
+    val wantAdminPane by viewModel.openAdminPane.collectAsStateWithLifecycle()
+    LaunchedEffect(wantAdminPane) {
+        if (wantAdminPane) {
+            selectedSubPane = 1
+            viewModel.consumeAdminPane()
+        }
+    }
 
     DofaatiAdaptiveScreenContainer(
         useSafeDrawing = false,

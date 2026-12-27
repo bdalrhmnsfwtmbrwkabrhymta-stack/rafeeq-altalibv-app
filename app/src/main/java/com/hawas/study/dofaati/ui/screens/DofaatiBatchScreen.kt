@@ -186,7 +186,10 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
             item {
                 BatchPendingRequestsCard(
                     pendingCount = pendingRequestsCount,
-                    onOpen = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
+                    onOpen = {
+                        viewModel.requestAdminPane()
+                        viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN)
+                    }
                 )
             }
         }
