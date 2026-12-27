@@ -783,6 +783,11 @@ service cloud.firestore {
                          isValidCohortMessage(incoming(), cohortId) &&
                          isCohortMember(cohortId) &&
                          (isCohortSupervisor(cohortId) ||
+                          // إعداد «الرفع للمشرف فقط» بيمنع المرفقات والتسجيلات
+                          // بس. قبل كده القاعدة كانت بتمنع أي رسالة من العضو —
+                          // حتى النص — فالمشرف يفتكر إنه قفل الكلام على الطلبة،
+                          // والطالب يشوف زرار إرسال ما بيعملش حاجة.
+                          incoming().attachmentType == 'NONE' ||
                           (exists(/databases/$(database)/documents/cohorts/$(cohortId)) &&
                            (!('uploadPermission' in cohortData(cohortId)) ||
                             cohortData(cohortId).uploadPermission != 'ADMIN_ONLY')));
