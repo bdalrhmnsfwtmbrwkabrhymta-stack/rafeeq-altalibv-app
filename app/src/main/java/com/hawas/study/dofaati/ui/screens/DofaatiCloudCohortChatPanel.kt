@@ -62,6 +62,7 @@ import com.example.domain.firebase.FirebaseAuthRepository
 import com.example.domain.server.ServerStorageClient
 import com.google.firebase.auth.FirebaseAuth
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
+import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -402,6 +403,13 @@ private fun SignedInCloudCohortChatContent(
 
     // Voice recording & playback state
     var isRecordingVoice by remember { mutableStateOf(false) }
+    // إشارات «بيكتب…»: بتيجي في نفس رد الـpoll، والسيرفر بيمسحها بعد ٥ ثواني،
+    // فبنخزّن وقت وصولها ونسقط اللي انتهى.
+    var typingSignals by remember { mutableStateOf<List<com.example.domain.server.ServerChatClient.TypingSignal>>(emptyList()) }
+    var typingReceivedAt by remember { mutableLongStateOf(0L) }
+    var typingTick by remember { mutableIntStateOf(0) }
+    var lastTypingSentAt by remember { mutableLongStateOf(0L) }
+    var lastReadMessageId by remember { mutableStateOf("") }
     var voiceRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var activeVoiceOutputFile by remember { mutableStateOf<File?>(null) }
     var voiceStartedAt by remember { mutableLongStateOf(0L) }
@@ -447,6 +455,21 @@ private fun SignedInCloudCohortChatContent(
     }
 
     // Live timer & amplitude meter during voice recording
+    // إشارة «بيسجل رسالة صوتية» بتنتهي بعد ٥ ثواني، فبنعيدها كل ٣ ثواني
+    // طول التسجيل، وبنقفلها لما التسجيل يخلص.
+    LaunchedEffect(isRecordingVoice, activeCohortId) {
+        if (!isRecordingVoice) {
+            if (activeCohortId.isNotBlank()) {
+                runCatching { cohortRepo.sendTyping(activeCohortId, "stopped") }
+            }
+            return@LaunchedEffect
+        }
+        while (isActive && isRecordingVoice) {
+            runCatching { cohortRepo.sendTyping(activeCohortId, "recording") }
+            kotlinx.coroutines.delay(3_000)
+        }
+    }
+
     LaunchedEffect(isRecordingVoice) {
         if (!isRecordingVoice) return@LaunchedEffect
         while (isActive && isRecordingVoice) {
@@ -606,6 +629,7 @@ private fun SignedInCloudCohortChatContent(
         if (ok) {
             isRecordingVoice = true
             android.util.Log.i("VoiceMsg", "recording started -> ${out.absolutePath}")
+            scope.launch { cohortRepo.sendTyping(activeCohortId, "recording") }
         } else {
             runCatching { out.delete() }
             Toast.makeText(context, "مش قادر أبدأ التسجيل. اتأكد من إذن المايك.", Toast.LENGTH_LONG).show()
@@ -1056,6 +1080,12 @@ private fun SignedInCloudCohortChatContent(
                     }
             }
             launch {
+                cohortRepo.typingSignals.collect { list ->
+                    typingSignals = list
+                    typingReceivedAt = android.os.SystemClock.elapsedRealtime()
+                }
+            }
+            launch {
                 cohortRepo.observeCohortMemberCount(activeCohortId)
                     .catch { e -> if (e is CancellationException) throw e }
                     .collect { count ->
@@ -1071,6 +1101,43 @@ private fun SignedInCloudCohortChatContent(
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
+
+    // فتح الشات = قراية: read-all مرة واحدة لكل دفعة (مش نداء لكل رسالة).
+    LaunchedEffect(activeCohortId, isConfirmedMember) {
+        if (!isConfirmedMember || activeCohortId.isBlank()) return@LaunchedEffect
+        val left = runCatching { cohortRepo.markAllRead(activeCohortId) }.getOrNull()
+        android.util.Log.i("ChatRead", "read-all $activeCohortId unread=$left")
+        if (left != null && left >= 0) {
+            com.hawas.study.dofaati.data.DofaatiUnread.setOne(activeCohortId, left)
+        }
+    }
+
+    // عدّاد ثانية: الإشارة بتنتهي لوحدها على السيرفر بعد ٥ ثواني، فلو الشاشة
+    // مستنية رسالة جديدة (long-poll واقف) لازم نمسحها من عندنا كمان.
+    LaunchedEffect(activeCohortId) {
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            typingTick++
+        }
+    }
+
+    // علامة مقروء: أول ما آخر رسالة من غيري تظهر على الشاشة، بنعلّمها مقروءة.
+    // (السيرفر بيرجّع عدد غير المقروء مش «مين قرأ»، فالعلامة اللي بتظهر للطرف
+    // التاني هي إن عدّاده بينزل لصفر.)
+    LaunchedEffect(activeCohortId, messages.size, isConfirmedMember) {
+        if (!isConfirmedMember || activeCohortId.isBlank()) return@LaunchedEffect
+        val myUid = com.example.domain.firebase.FirebaseSessionManager.currentUidOrAuthUid().orEmpty()
+        val lastIncoming = messages.lastOrNull { it.senderUid.isNotBlank() && it.senderUid != myUid && !it.deleted }
+        val mid = lastIncoming?.id?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        if (mid == lastReadMessageId) return@LaunchedEffect
+        lastReadMessageId = mid
+        val left = runCatching { cohortRepo.markMessageRead(activeCohortId, mid) }.getOrNull()
+        android.util.Log.i("ChatRead", "marked $mid read, unread=$left")
+        // الرقم اللي رجع من السيرفر هو الحقيقة — بنحدّث بيه عدّاد الـbadge
+        if (left != null && left >= 0) {
+            com.hawas.study.dofaati.data.DofaatiUnread.setOne(activeCohortId, left)
         }
     }
 
@@ -1695,6 +1762,39 @@ private fun SignedInCloudCohortChatContent(
                             .testTag("cloud_chat_upload_hint")
                     )
                 }
+                // «بيكتب…» / «بيبعت رسالة صوتية» — سطر واحد رفيع فوق مربع الكتابة
+                run {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    val myUid = com.example.domain.firebase.FirebaseSessionManager.currentUidOrAuthUid().orEmpty()
+                    val fresh = typingSignals.filter { sig ->
+                        sig.uid.isNotBlank() && sig.uid != myUid &&
+                            now - typingReceivedAt < (sig.expiresInSec * 1000).toLong().coerceAtLeast(1500L)
+                    }
+                    // typingTick في المفتاح عشان السطر يتحدّث كل ثانية لوحده
+                    if (fresh.isNotEmpty() || typingTick >= 0) {
+                        val recording = fresh.any { it.state == "recording" }
+                        val names = fresh.map { it.name.ifBlank { "عضو" } }.distinct()
+                        val line = when {
+                            fresh.isEmpty() -> ""
+                            recording && names.size == 1 -> names.first() + " بيسجل رسالة صوتية…"
+                            recording -> names.size.toString() + " بيسجلوا رسائل صوتية…"
+                            names.size == 1 -> names.first() + " بيكتب…"
+                            else -> names.size.toString() + " بيكتبوا…"
+                        }
+                        if (line.isNotBlank()) {
+                            Text(
+                                text = line,
+                                fontSize = 11.sp,
+                                color = Color(0xFF4F46E5),
+                                fontFamily = ReadexProFontFamily,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, bottom = 2.dp)
+                                    .testTag("cloud_chat_typing_indicator")
+                            )
+                        }
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1747,7 +1847,20 @@ private fun SignedInCloudCohortChatContent(
 
                     OutlinedTextField(
                         value = messageInput,
-                        onValueChange = { messageInput = it },
+                        onValueChange = { newText ->
+                            messageInput = newText
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            if (newText.isBlank()) {
+                                if (lastTypingSentAt != 0L) {
+                                    lastTypingSentAt = 0L
+                                    scope.launch { cohortRepo.sendTyping(activeCohortId, "stopped") }
+                                }
+                            } else if (now - lastTypingSentAt > 3_000L) {
+                                // الإشارة بتنتهي بعد ٥ ثواني، فبنبعت كل ٣
+                                lastTypingSentAt = now
+                                scope.launch { cohortRepo.sendTyping(activeCohortId, "typing") }
+                            }
+                        },
                         // إعداد «الرفع للمشرف فقط» بيمنع الرفع والتسجيل بس.
                         // كان بيقفل مربع الكتابة والزرار، فطلبة أي دفعة بالإعداد
                         // الافتراضي ما كانوش يقدروا يكتبوا ولا كلمة.
@@ -1796,6 +1909,10 @@ private fun SignedInCloudCohortChatContent(
                             val fileB64Snapshot = pendingFileBase64
 
                             messageInput = ""
+                            if (lastTypingSentAt != 0L) {
+                                lastTypingSentAt = 0L
+                                scope.launch { cohortRepo.sendTyping(activeCohortId, "stopped") }
+                            }
                             replyToMessageId = null
                             replyPreview = null
                             pendingImageBase64 = null
