@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -565,9 +566,14 @@ fun QuranAudioTabContent(
                                     color = QuranPalette.NavyInk
                                 )
                                 Text(
-                                    text = "${formatArabicDigits(surah.numberOfAyahs)} ${ayahCountLabel(surah.numberOfAyahs)} • ${if (isDownloaded) "محملة أوفلاين" else currentReciter.nameAr}",
+                                    // الاسم كان بيتقطع في نص الكلمة («الشيخ عبد الباسط عبد الـ»).
+                                    // بنشيل «الشيخ » زي سطر التشغيل، وبنسيب سطرين + نقط واضحة.
+                                    text = "${formatArabicDigits(surah.numberOfAyahs)} ${ayahCountLabel(surah.numberOfAyahs)} • " +
+                                        (if (isDownloaded) "محملة أوفلاين" else currentReciter.nameAr.removePrefix("الشيخ ")),
                                     fontFamily = ReadexProFontFamily,
                                     fontSize = 12.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                     color = if (isDownloaded) QuranPalette.RoyalBlue else QuranPalette.SlateMuted
                                 )
                             }
