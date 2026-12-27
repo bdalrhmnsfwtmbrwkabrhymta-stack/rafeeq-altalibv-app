@@ -609,6 +609,18 @@ def login(email, password):
         return True
     app_start()
     dismiss_adhan_alarm()
+    # حوار النظام «Allow setting alarms and reminders» بيقف فوق شاشة الدخول
+    # على API 34 وبيمنع الهارنس من الوصول للخانات. بنحل السبب من أصله
+    # (منح الإذن من adb) وبنقفل الحوار لو كان ظاهر أصلًا.
+    sh("adb shell appops set %s SCHEDULE_EXACT_ALARM allow" % PKG)
+    for _ in range(3):
+        if find(dump_ui(), "Allow setting alarms and reminders", "السماح بتعيين المنبهات"):
+            note("حوار إذن المنبهات ظاهر فوق شاشة الدخول — بنقفله")
+            if not tap_text("Allow", "السماح", optional=True, wait=1.5):
+                sh("adb shell input keyevent 4")
+                time.sleep(1.0)
+            continue
+        break
     wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
     dismiss_adhan_alarm()
     nodes = dump_ui()
