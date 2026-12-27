@@ -88,7 +88,7 @@ fun DofaatiMembersAdminScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (uploadAdminOnly) "الطلبة مش هيقدروا يبعتوا في الشات" else "كل الأعضاء يقدروا يبعتوا",
+                    text = if (uploadAdminOnly) "الطلبة مش هيقدروا يرفعوا ملفات أو تسجيلات — الرسائل النصية متاحة" else "كل الأعضاء يقدروا يرفعوا ويبعتوا",
                     color = DofaatiColors.SlateMuted,
                     fontSize = 11.sp
                 )
