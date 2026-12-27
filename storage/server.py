@@ -3318,7 +3318,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-27.2"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-27.3"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
@@ -6954,6 +6954,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.handle_admin_accounts_purge(query)
             return
+        if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
+            # توكن الأدمن بس — كانت بعد بوابة توثيق المستخدم، يعني أي حساب مسجل يقدر ينفّذها
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_wipe(query, path.split("/")[2])
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -6977,9 +6983,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/notify/prune":
             self.handle_notify_prune(query)
-            return
-        if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
-            self.handle_admin_wipe(query, path.split("/")[2])
             return
         if path == "/report":
             self.handle_report(query)
