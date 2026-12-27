@@ -9,6 +9,9 @@ on:
       version_code:
         description: versionCode للبناء
         default: '993'
+      ref:
+        description: الفرع اللي بيتبنى ويتجرّب
+        default: 'play-store'
 
 jobs:
   call:
@@ -23,6 +26,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # الفرع اللي بيتجرّب. الـworkflow نفسه لازم يكون على الفرع الافتراضي
+          # عشان زرار «Run workflow» يظهر، فالفرع بيتحدّد من الـinput مش من الـref.
+          ref: ${{ github.event.inputs.ref || 'play-store' }}
 
       - uses: actions/setup-java@v4
         with:
