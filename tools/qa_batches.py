@@ -748,8 +748,16 @@ def join_by_code(code):
     if field is not None:
         sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
         time.sleep(1.0)
+        # الخانة بتحتفظ بآخر كود اتكتب فيها (بند ١٤ بيكتب 000000 قبلها)،
+        # فلازم تتفضّى الأول — وإلا الكود الجديد بيتلزق ورا القديم والبحث
+        # بيرجع «مفيش دفعة بالاسم ده» وكل بنود الانضمام تفضل فاشلة.
+        clear_field()
+        time.sleep(0.4)
         type_text(code)
         time.sleep(2.5)
+        shown = screen_texts()
+        if code not in shown.replace(" ", ""):
+            note("الكود مش ظاهر في خانة البحث — الشاشة: %s" % shown[:200])
     else:
         note("مالقيتش خانة البحث — الشاشة: %s" % screen_texts()[:200])
 
