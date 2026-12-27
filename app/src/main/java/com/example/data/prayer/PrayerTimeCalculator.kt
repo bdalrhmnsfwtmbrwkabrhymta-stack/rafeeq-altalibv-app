@@ -402,16 +402,16 @@ object PrayerTimeCalculator {
         val remainingStr = if (isEnglish) {
             "${hoursRemaining}h ${minutesRemaining}m ${secondsRemaining}s"
         } else {
-            "$hoursRemaining س $minutesRemaining د $secondsRemaining ث"
+            arabicDigits("$hoursRemaining س $minutesRemaining د $secondsRemaining ث")
         }
 
         return PrayerTimesResult(
-            fajr = PrayerTime("fajr", fajrName, "Fajr", timeFormat.format(Date(fajrMs)), fajrMs, nextId == "fajr"),
-            sunrise = PrayerTime("sunrise", sunriseName, "Sunrise", timeFormat.format(Date(sunriseMs)), sunriseMs, false),
-            dhuhr = PrayerTime("dhuhr", dhuhrName, "Dhuhr", timeFormat.format(Date(dhuhrMs)), dhuhrMs, nextId == "dhuhr"),
-            asr = PrayerTime("asr", asrName, "Asr", timeFormat.format(Date(asrMs)), asrMs, nextId == "asr"),
-            maghrib = PrayerTime("maghrib", maghribName, "Maghrib", timeFormat.format(Date(maghribMs)), maghribMs, nextId == "maghrib"),
-            isha = PrayerTime("isha", ishaName, "Isha", timeFormat.format(Date(ishaMs)), ishaMs, nextId == "isha"),
+            fajr = PrayerTime("fajr", fajrName, "Fajr", arabicDigitsIf(!isEnglish, timeFormat.format(Date(fajrMs))), fajrMs, nextId == "fajr"),
+            sunrise = PrayerTime("sunrise", sunriseName, "Sunrise", arabicDigitsIf(!isEnglish, timeFormat.format(Date(sunriseMs))), sunriseMs, false),
+            dhuhr = PrayerTime("dhuhr", dhuhrName, "Dhuhr", arabicDigitsIf(!isEnglish, timeFormat.format(Date(dhuhrMs))), dhuhrMs, nextId == "dhuhr"),
+            asr = PrayerTime("asr", asrName, "Asr", arabicDigitsIf(!isEnglish, timeFormat.format(Date(asrMs))), asrMs, nextId == "asr"),
+            maghrib = PrayerTime("maghrib", maghribName, "Maghrib", arabicDigitsIf(!isEnglish, timeFormat.format(Date(maghribMs))), maghribMs, nextId == "maghrib"),
+            isha = PrayerTime("isha", ishaName, "Isha", arabicDigitsIf(!isEnglish, timeFormat.format(Date(ishaMs))), ishaMs, nextId == "isha"),
             nextPrayerName = nextName,
             nextPrayerTimeMs = nextMs,
             timeRemainingString = remainingStr,
@@ -462,12 +462,12 @@ object PrayerTimeCalculator {
         val maghribDateClean = prayerTimes?.maghrib?.let { Date(stripSubSecondJitter(it.time)) }
         val ishaDateClean = prayerTimes?.isha?.let { Date(stripSubSecondJitter(it.time)) }
 
-        val fajrStr = fajrDateClean?.let { formatter.format(it) } ?: "--:--"
-        val sunriseStr = sunriseDateClean?.let { formatter.format(it) } ?: "--:--"
-        val dhuhrStr = dhuhrDateClean?.let { formatter.format(it) } ?: "--:--"
-        val asrStr = asrDateClean?.let { formatter.format(it) } ?: "--:--"
-        val maghribStr = maghribDateClean?.let { formatter.format(it) } ?: "--:--"
-        val ishaStr = ishaDateClean?.let { formatter.format(it) } ?: "--:--"
+        val fajrStr = fajrDateClean?.let { arabicDigitsIf(isArabic, formatter.format(it)) } ?: "--:--"
+        val sunriseStr = sunriseDateClean?.let { arabicDigitsIf(isArabic, formatter.format(it)) } ?: "--:--"
+        val dhuhrStr = dhuhrDateClean?.let { arabicDigitsIf(isArabic, formatter.format(it)) } ?: "--:--"
+        val asrStr = asrDateClean?.let { arabicDigitsIf(isArabic, formatter.format(it)) } ?: "--:--"
+        val maghribStr = maghribDateClean?.let { arabicDigitsIf(isArabic, formatter.format(it)) } ?: "--:--"
+        val ishaStr = ishaDateClean?.let { arabicDigitsIf(isArabic, formatter.format(it)) } ?: "--:--"
 
         val now = System.currentTimeMillis()
         val prayersList = listOf(
@@ -488,7 +488,7 @@ object PrayerTimeCalculator {
                 val hours = diffSec / 3600
                 val mins = (diffSec % 3600) / 60
                 val secs = diffSec % 60
-                remainingStr = if (hours > 0) "باقي $hours س $mins د $secs ث" else "باقي $mins د $secs ث"
+                remainingStr = arabicDigits(if (hours > 0) "باقي $hours س $mins د $secs ث" else "باقي $mins د $secs ث")
                 break
             }
         }
