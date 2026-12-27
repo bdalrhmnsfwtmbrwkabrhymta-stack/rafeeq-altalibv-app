@@ -1302,9 +1302,18 @@ def main():
             logout()
             login(email_b, pw)
             open_batches()
+            # التحديث من السيرفر غير متزامن — القراءة الفورية كانت بتشوف
+            # «دفعاتك 0» قبل ما الرد يرجع، والبند يفشل على التطبيق السليم.
+            shown = False
+            deadline = time.time() + 25
+            while time.time() < deadline:
+                if batch_name in screen_texts():
+                    shown = True
+                    break
+                time.sleep(2)
             txt = screen_texts()
             shot("student_auto_entry")
-            record(7, "الطالب يدخل من غير كود", batch_name in txt, txt[:160])
+            record(7, "الطالب يدخل من غير كود", shown, txt[:160])
 
         # ٨-١٠: رسالة + رد + مرفق
         with item(8, "رسالة من الطالب"):
@@ -1563,9 +1572,27 @@ def main():
                 return (out or "").strip()
 
             sh("adb logcat -c")
-            tap_text("تجربة", optional=True, wait=4)
-            time.sleep(1.5)
+            # زر «تجربة» أيقونة بـcontentDescription في آخر صف في الكتالوج —
+            # مش ظاهر على الشاشة قبل السكرول، وuiautomator مابيرجّعش غير
+            # العناصر الظاهرة، فالضغطة كانت بتفشل واللوج يفضل فاضي.
+            played = False
+            for _ in range(8):
+                nodes = dump_ui()
+                n = find(nodes, "تجربة")
+                if n is not None:
+                    px, py, _c = resolve_point(nodes, n)
+                    if px is not None:
+                        sh("adb shell input tap %d %d" % (px, py))
+                        played = True
+                        break
+                sh("adb shell input swipe 540 1500 540 900 300")
+                time.sleep(1.0)
+            if not played:
+                note("مالقيتش زر «تجربة» في كتالوج الأذان — الشاشة: %s" % screen_texts()[:200])
+            time.sleep(2.0)
             before = last_source()
+            if not before:
+                note("مفيش سطر adhanSource= بعد الضغط على «تجربة»")
             ok_before = "bundled:adhan_makkah_2011" in before
 
             # نزّل أول صوت في القائمة وبعدها جرّب تاني
