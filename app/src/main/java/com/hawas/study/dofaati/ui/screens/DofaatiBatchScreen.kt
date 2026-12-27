@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
@@ -59,6 +60,7 @@ import com.hawas.study.dofaati.DofaatiViewModel
 import com.hawas.study.dofaati.models.DofaatiBatch
 import com.hawas.study.dofaati.models.DofaatiRoute
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
+import com.example.ui.screens.formatArabicDigits
 import com.example.ui.theme.ReadexProFontFamily
 
 /**
@@ -79,6 +81,8 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
     val isBatchOwner by viewModel.isBatchOwner.collectAsStateWithLifecycle()
     val batchImage by viewModel.batchImage.collectAsStateWithLifecycle()
     val restoreError by viewModel.restoreError.collectAsStateWithLifecycle()
+    val cloudMembers by viewModel.cloudMembers.collectAsStateWithLifecycle()
+    val pendingRequestsCount by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
 
     val batch: DofaatiBatch? = remember(batches, activeBatchId) {
         batches.firstOrNull { it.id == activeBatchId } ?: batches.firstOrNull()
@@ -93,6 +97,11 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
     // صاحبها. بنسأل السيرفر عن creatorUid كل ما الشاشة تفتح.
     LaunchedEffect(batch?.id) {
         batch?.id?.let { viewModel.refreshBatchOwnership(it) }
+        // طلبات الانضمام كانت بتتقرا من قاعدة الجهاز، واللي بيغذيها من السيرفر
+        // (watchPendingRequests) مكانش بيتنادى من أي مكان — فالعداد فضل (٠)
+        // والمشرف مكانش شايف طلب الطالب خالص. بنشغّله مع فتح الدفعة.
+        viewModel.watchPendingRequests(batch?.id)
+        viewModel.watchCloudMembers(batch?.id)
     }
 
     if (batch == null) {
@@ -141,6 +150,13 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
         )
     }
 
+    // عدد الطلاب من قايمة الأعضاء بتاعة السيرفر (دور STUDENT بس).
+    // قبل كده كان بيجي من studentsCount اللي بيعدّ المشرف نفسه كطالب،
+    // والطلب المعلّق مكانش ليه أي ذكر في الهيدر.
+    val studentsCount = remember(cloudMembers, batch.id) {
+        if (cloudMembers.isEmpty()) batch.studentsCount else cloudMembers.count { it.role == "STUDENT" }
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -152,7 +168,8 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
             BatchPageHeader(
                 batch = batch,
                 imageBase64 = batchImage,
-                memberCount = batch.studentsCount,
+                memberCount = studentsCount,
+                pendingCount = pendingRequestsCount,
                 isOwner = isBatchOwner,
                 onBack = { viewModel.navigateBack() },
                 onOpenAdminMenu = { showAdminMenu = true }
@@ -160,10 +177,18 @@ fun DofaatiBatchScreen(viewModel: DofaatiViewModel) {
         }
         item {
             BatchChatPreviewCard(
-                memberCount = batch.studentsCount,
+                memberCount = studentsCount,
                 preview = chatPreview,
                 onOpenChat = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
             )
+        }
+        if (isBatchOwner && pendingRequestsCount > 0) {
+            item {
+                BatchPendingRequestsCard(
+                    pendingCount = pendingRequestsCount,
+                    onOpen = { viewModel.navigateTo(DofaatiRoute.CHAT_AND_ADMIN) }
+                )
+            }
         }
         item {
             HubSegmentedTabBar(
@@ -300,6 +325,7 @@ private fun BatchPageHeader(
     batch: DofaatiBatch,
     imageBase64: String,
     memberCount: Int,
+    pendingCount: Int = 0,
     isOwner: Boolean,
     onBack: () -> Unit,
     onOpenAdminMenu: () -> Unit
@@ -354,12 +380,20 @@ private fun BatchPageHeader(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (memberCount > 0) {
+                    if (memberCount > 0 || pendingCount > 0) {
+                        // «١ طالب» كانت بتظهر للمشرف لوحده (هو نفسه محسوب طالب)،
+                        // والطلب المعلّق مكانش باين. دلوقتي الاتنين منفصلين.
                         Text(
-                            text = "$memberCount طالب",
+                            text = buildString {
+                                append("${formatArabicDigits(memberCount)} طالب")
+                                if (pendingCount > 0) {
+                                    append(" · ${formatArabicDigits(pendingCount)} طلب")
+                                }
+                            },
                             fontFamily = ReadexProFontFamily,
                             fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.testTag("batch_members_counter")
                         )
                     }
                 }
@@ -595,5 +629,75 @@ internal fun lastActivityLabel(atMillis: Long, nowMillis: Long = System.currentT
         days == 1L -> "آخر نشاط من يوم"
         days < 30 -> "آخر نشاط من $days يوم"
         else -> "آخر نشاط من $days يوم"
+    }
+}
+
+/**
+ * مدخل «طلبات الانضمام» جوه صفحة الدفعة نفسها.
+ *
+ * الطلبات كانت مدفونة جوه شاشة الشات كتان تاني، فالمشرف مكانش بيلاقيها،
+ * والطالب يفضل معلّق. البطاقة دي بتظهر للمشرف بس لما يبقى فيه طلب معلّق.
+ */
+@Composable
+private fun BatchPendingRequestsCard(pendingCount: Int, onOpen: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, DofaatiColors.BorderSoft),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .testTag("batch_requests_card")
+            .clickable(onClick = onOpen)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEEF4FF)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PersonAdd,
+                        contentDescription = null,
+                        tint = DofaatiColors.RoyalBlue,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column {
+                    Text(
+                        text = "طلبات الانضمام",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = DofaatiColors.NavyInk
+                    )
+                    Text(
+                        text = "${formatArabicDigits(pendingCount)} طلب مستني موافقتك",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = DofaatiColors.SlateMuted,
+                        modifier = Modifier.testTag("batch_requests_badge")
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = "افتح الطلبات",
+                tint = DofaatiColors.SlateMuted,
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
 }

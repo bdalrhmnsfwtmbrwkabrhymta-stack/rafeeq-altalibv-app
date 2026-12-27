@@ -123,10 +123,10 @@ fun BatchChatScreen(
     var muteRevision by remember { mutableIntStateOf(0) }
     val progressFraction by viewModel.audioProgressFraction.collectAsStateWithLifecycle()
     val isRecording by viewModel.isRecordingVoice.collectAsStateWithLifecycle()
-    val allJoinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
-    val pendingCount = remember(allJoinRequests, batch) {
-        if (batch == null) 0 else allJoinRequests.count { it.batchId == batch.id }
-    }
+    // عدد الطلبات من السيرفر. قبل كده كان بيتقرا من قاعدة الجهاز
+    // (localStore.observeJoinRequests)، واللي بيغذيها من السيرفر مكانش بيتنادى
+    // من أي مكان — فالتاب فضل «الطلبات (٠)» والطلب الحقيقي مختفي.
+    val pendingCount by viewModel.pendingCloudRequests.collectAsStateWithLifecycle()
 
     var inputMessage by remember { mutableStateOf("") }
     var showEditNoticeDialog by remember { mutableStateOf(false) }
@@ -146,6 +146,7 @@ fun BatchChatScreen(
 
     LaunchedEffect(batch?.id) {
         viewModel.watchCloudMembers(batch?.id)
+        viewModel.watchPendingRequests(batch?.id)
     }
     LaunchedEffect(cloudMembers) {
         callViewModel.setPeerNameLookup { uid ->

@@ -652,6 +652,16 @@ private fun BatchPermissionsSection(
                         fontSize = 12.sp,
                         color = DofaatiColors.SlateMuted
                     )
+                    // نص صريح لحالة المفتاح: في العربية المقبض بيتحرك شمال لما
+                    // يكون شغّال، فناس كتير بتقراه مقفول وهو شغّال.
+                    Text(
+                        text = if (requireApproval) "مفعّل: مطلوب موافقتك قبل الدخول" else "مقفول: اللي عنده الكود يدخل على طول",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (requireApproval) DofaatiColors.RoyalBlue else DofaatiColors.SlateMuted,
+                        modifier = Modifier.testTag("require_approval_state")
+                    )
                 }
                 Switch(
                     checked = requireApproval,
