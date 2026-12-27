@@ -67,7 +67,7 @@
     POST   /call/start      {room,to,client_id} → {ok,call_id,call}
     POST   /call/signal     {call_id,type,payload} — accept/reject/busy/offer/answer/ice/hangup
     GET    /call/poll       ?call_id=&since_id=&wait=20 — long-poll (بيتمسك لحد ما يجي signal)
-    GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN مؤقت)
+    GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN)
     POST   /link/code       {sender} → {ok,code,deep_link,expires_in}  (من التطبيق، موثّق)
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
@@ -332,9 +332,16 @@ DEFAULT_CONFIG = {
     "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
     "purge_only_domain": "example.com",  # حذف الحسابات: النطاق المسموح بس (حاجز أمان)
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
-    "turn_url": "",                      # مثال: turn:relay.metered.ca:80
+    "turn_url": "",                      # مثال: turns:global.relay.metered.ca:443?transport=tcp
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
     "turn_ttl": 3600,
+    # credentials ثابتة من مزوّد TURN (بدل TURN REST) — بتتبعت للتطبيق زي ما هي
+    "turn_username": "",
+    "turn_credential": "",
+    # أو مزوّد بيدّي credentials عبر API (Metered وغيرة): السيرفر بيجيبها ويحفظها كاش
+    "turn_api_url": "",                  # مثال: https://<app>.metered.live/api/v1/turn/credentials
+    "turn_api_key": "",                  # المفتاح (مش بيتطبع ولا بيوصل للتطبيق)
+    "turn_api_ttl": 600,                 # ثواني كاش الـcredentials من الـAPI
     "public_url": "https://2009.tail8bfb3b.ts.net",
     "bot_username": "motaaalim_helper_bot",
     "internal_secret": "",               # لو فاضي بيتولّد في ~/rafiq-server/internal.secret
@@ -1189,6 +1196,7 @@ SETUP_SCRIPTS = {"edge-tts": "setup-edge-tts.sh",
                  "purge-orphans": "setup-purge-orphans.sh",
                  "adhan-catalog": "setup-adhan-catalog.sh",
                  "adhan-prune": "setup-adhan-prune.sh",
+                 "call-turn": "setup-call-turn.sh",
                  "llama-diag": "setup-llama-diag.sh",
                  "maint": "setup-maint.sh",
                  "phone": "setup-phone.sh"}
@@ -3457,8 +3465,78 @@ def record_call_message(conn, call_id, now_ms):
 DEFAULT_STUN = ("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
 
 
+_TURN_API_CACHE = {"at": 0.0, "servers": None}
+
+
+def turn_api_credentials():
+    """iceServers من مزوّد TURN عبر API (زي Metered) — بكاش، ومن غير أي تسريب للمفتاح.
+
+    بيرجّع [] لو المشوّد مش متظبط. لو النداء فشل وبيرجّع آخر نسخة ناجحة لو موجودة،
+    عشان مكالمة شغالة ما تقعش لمجرد إن الـAPI اتأخر لحظة.
+    """
+    config = current_config()
+    url = str(config.get("turn_api_url") or "").strip()
+    key = str(config.get("turn_api_key") or "").strip()
+    if not url:
+        return []
+    if not key:
+        # ممكن اللينك نفسه يكون فيه apiKey= جاهز
+        if "apikey=" in url.lower():
+            key = ""
+        else:
+            return []
+    try:
+        ttl = int(config.get("turn_api_ttl") or 600)
+    except (TypeError, ValueError):
+        ttl = 600
+    now = time.time()
+    cached = _TURN_API_CACHE.get("servers")
+    if cached is not None and now - _TURN_API_CACHE.get("at", 0.0) < ttl:
+        return cached
+    target = url if not key else url + ("&" if "?" in url else "?") + urllib.parse.urlencode({"apiKey": key})
+    try:
+        with urllib.request.urlopen(target, timeout=8) as response:
+            payload = json.loads(response.read().decode("utf-8", "replace"))
+    except Exception as error:  # noqa: BLE001 - المكالمة ما تقعش عشان مزوّد خارجي
+        LOG.warning("turn api: جلب الـcredentials فشل (%s)", type(error).__name__)
+        return cached or []
+    if isinstance(payload, list):
+        items = payload
+    elif isinstance(payload, dict):
+        items = payload.get("iceServers") or payload.get("ice_servers") or []
+    else:
+        items = []
+    servers = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        urls = item.get("urls") or item.get("url")
+        if isinstance(urls, str):
+            urls = [urls]
+        if not urls:
+            continue
+        entry = {"urls": [str(u).strip() for u in urls if str(u).strip()]}
+        if not entry["urls"]:
+            continue
+        if item.get("username"):
+            entry["username"] = str(item["username"])
+        if item.get("credential"):
+            entry["credential"] = str(item["credential"])
+        servers.append(entry)
+    if servers:
+        _TURN_API_CACHE.update({"at": now, "servers": servers})
+        LOG.info("turn api: %d خادم TURN اتقرأ من المزوّد", len(servers))
+        return servers
+    LOG.warning("turn api: الرد مفيهوش أي خادم TURN")
+    return cached or []
+
+
 def ice_servers(uid):
-    """STUN (افتراضي مجاني) + TURN بصلاحية مؤقتة (TURN REST) لو متظبط في الإعدادات."""
+    """STUN + TURN. ثلاث طرق للـTURN، بأولوية: API المزوّد، ثم TURN REST، ثم credentials ثابتة.
+
+    كلهم بيخرجوا في نفس الشكل اللي التطبيق بيقراه (`urls` + `username` + `credential`)،
+    فتبديل المزوّد = تغيير في config.json بس، من غير أي كود جديد ولا تحديث للتطبيق.
+    """
     config = current_config()
     servers = []
     stun = [url for url in (config.get("ice_stun") or DEFAULT_STUN)
@@ -3466,16 +3544,31 @@ def ice_servers(uid):
     if stun:
         servers.append({"urls": [url.strip() for url in stun]})
     turn_url = str(config.get("turn_url") or "").strip()
+    turn_urls = [item.strip() for item in turn_url.split(",") if item.strip()]
+    api_servers = turn_api_credentials()
+    if api_servers:
+        # المزوّد بيرجّع عناوينه وcredentials بتاعته بنفسه
+        servers.extend(api_servers)
+        return servers
+    if not turn_urls:
+        return servers
     secret = str(config.get("turn_secret") or "").strip()
-    if turn_url and secret:
-        ttl = int(config.get("turn_ttl") or 3600)
+    static_user = str(config.get("turn_username") or "").strip()
+    static_pass = str(config.get("turn_credential") or "").strip()
+    if secret:
+        try:
+            ttl = int(config.get("turn_ttl") or 3600)
+        except (TypeError, ValueError):
+            ttl = 3600
         username = "%d:%s" % (int(time.time()) + ttl, uid or "guest")
         digest = hmac.new(secret.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()
-        servers.append({
-            "urls": [item.strip() for item in turn_url.split(",") if item.strip()],
-            "username": username,
-            "credential": base64.b64encode(digest).decode("ascii"),
-        })
+        servers.append({"urls": turn_urls, "username": username,
+                        "credential": base64.b64encode(digest).decode("ascii")})
+    elif static_user and static_pass:
+        servers.append({"urls": turn_urls, "username": static_user,
+                        "credential": static_pass})
+    else:
+        LOG.warning("turn_url متظبط من غير credentials (secret أو username/credential) — TURN اتخطى")
     return servers
 
 
