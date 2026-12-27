@@ -235,6 +235,11 @@ class ServerStorageClient(
             val statusCode = connection.responseCode
             val responseBody = readBody(connection, statusCode)
             if (statusCode !in 200..299) {
+                // لازم يبان في اللوج: الرد بالكود والجسم، مش توست بيختفي.
+                android.util.Log.w(
+                    "ServerStorage",
+                    "POST $path -> $statusCode :: ${responseBody.take(400)}"
+                )
                 return@withContext Result.failure(
                     ServerStorageException(statusCode, friendly(statusCode, responseBody))
                 )
@@ -243,6 +248,7 @@ class ServerStorageClient(
                 ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
             Result.success(json)
         } catch (e: Exception) {
+            android.util.Log.w("ServerStorage", "POST $path threw ${e.javaClass.simpleName}: ${e.message}")
             Result.failure(ServerStorageException(0, e.message ?: "no connection"))
         } finally {
             connection.disconnect()
