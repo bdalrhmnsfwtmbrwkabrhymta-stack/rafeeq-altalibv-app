@@ -34,11 +34,15 @@ object ServerEndpoint {
      */
     suspend fun refresh(context: Context): String? = runCatching {
         val appCtx = context.applicationContext
-        val doc = FirebaseFirestore.getInstance()
-            .collection(COLLECTION)
-            .document(DOCUMENT)
-            .get()
-            .await()
+        // قراءة Firestore من غير سقف وقت كانت بتعلّق أول طلب شبكة للتطبيق
+        // (الدفعة بتتعمل بعدها)، فالشاشة تفضل زي ما هي من غير أي رسالة.
+        val doc = kotlinx.coroutines.withTimeoutOrNull(4_000) {
+            FirebaseFirestore.getInstance()
+                .collection(COLLECTION)
+                .document(DOCUMENT)
+                .get()
+                .await()
+        } ?: return@runCatching cached(appCtx)
         val remote = doc.getString(FIELD)?.trim()?.takeIf { it.startsWith("http") }
         if (remote != null) {
             appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -55,7 +59,12 @@ object ServerEndpoint {
      */
     suspend fun resolve(context: Context, fallback: String): String {
         val remote = refresh(context) ?: cached(context)
-        if (!remote.isNullOrBlank()) return remote
-        return fallback.ifBlank { com.example.BuildConfig.SERVER_BASE_URL }
+        val resolved = if (!remote.isNullOrBlank()) {
+            remote
+        } else {
+            fallback.ifBlank { com.example.BuildConfig.SERVER_BASE_URL }
+        }
+        android.util.Log.i("ServerEndpoint", "baseUrl=$resolved (remote=$remote)")
+        return resolved
     }
 }
