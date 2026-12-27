@@ -16,6 +16,7 @@ qa_batches.py — مصفوفة الدفعات (١٥ بند) على المحاك�
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -70,11 +71,21 @@ def note(msg):
     REPORT.append(line)
 
 
+_LAST_SHOT_HASH = [""]
+
+
 def shot(name):
     SHOT_N[0] += 1
     path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
     rc, data, err = sh("adb exec-out screencap -p", binary=True)
     if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
+        digest = hashlib.sha1(data).hexdigest()
+        # لقطة مطابقة لللي قبلها = الشاشة ما اتغيّرتش، وده مش دليل على خطوة.
+        # بنسجّلها باسم يوضّح كده بدل ما تتحسب صورة جديدة.
+        if digest == _LAST_SHOT_HASH[0]:
+            note("SHOT DUPLICATE %s — نفس الشاشة اللي قبلها" % name)
+            path = path.replace(".png", "_DUPLICATE.png")
+        _LAST_SHOT_HASH[0] = digest
         with open(path, "wb") as f:
             f.write(data)
         note("SHOT %s" % path)
@@ -727,52 +738,60 @@ def clear_field():
 
 
 def join_by_code(code):
-    """الانضمام بكود الدفعة من المسار الحقيقي في التطبيق.
+    """الانضمام بكود الدفعة — بالمسار اللي التطبيق فيه فعلًا.
 
-    المسار اللي اتأكد باللوج (رن 52085089241): زر «ادخل بكود» بيفتح شاشة
-    **بحث** عنوانها «لقي دفعتك» فيها خانة «اكتب اسم الدفعة أو كودها».
-    مفيش شاشة بـ٨ خانات كود — الكود القديم كان بيستناها ٢٠ ثانية ويفشل،
-    فالبند ٣ وكل اللي بعده (القبول، الشات، الصوت، التفاعلات) بيقعوا معاه.
+    «ادخل بكود» في الشاشة الرئيسية بيفتح **ديالوج «ادخل دفعتك»** فيه ٨ خانات
+    وزر «ادخل الدفعة». وفيه كمان شاشة بحث منفصلة اسمها «لقي دفعتك».
+    النسخة اللي كانت بتستنى شاشة البحث بس كانت بتضيع الكود، والنسخة اللي
+    بتستنى الديالوج بس كانت بتقف لما الضغطة ما توصلش. بنجرّب الاتنين بالترتيب
+    وبنسجّل أي واحد اشتغل.
     """
     opened = tap_when("ادخل بكود الدفعة", "ادخل بكود", timeout=15, wait=2.5, optional=True)
     if not opened:
         note("مالقيتش «ادخل بكود» — الشاشة: %s" % screen_texts()[:200])
         return screen_texts()
-    if not wait_for("لقي دفعتك", "اكتب اسم الدفعة", "كودها", timeout=15):
-        note("شاشة البحث مفتحتش — الشاشة: %s" % screen_texts()[:200])
 
-    nodes = dump_ui()
-    field = next((n for n in nodes if n["cls"].endswith("EditText")), None)
-    if field is None:
-        field = find(nodes, "اكتب اسم الدفعة", "كودها", "ابحث")
-    if field is not None:
-        sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
-        time.sleep(1.0)
-        # الخانة بتحتفظ بآخر كود اتكتب فيها (بند ١٤ بيكتب 000000 قبلها)،
-        # فلازم تتفضّى الأول — وإلا الكود الجديد بيتلزق ورا القديم والبحث
-        # بيرجع «مفيش دفعة بالاسم ده» وكل بنود الانضمام تفضل فاشلة.
+    # (أ) ديالوج الكود
+    if wait_for("ادخل دفعتك", "كود الدفعة", "٨ أرقام", timeout=12):
+        nodes = dump_ui()
+        field = next((n for n in nodes if n["cls"].endswith("EditText")), None) or find(nodes, "٨ أرقام", "كود الدفعة")
+        if field is not None:
+            sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+            time.sleep(0.9)
         clear_field()
-        time.sleep(0.4)
         type_text(code)
-        time.sleep(2.5)
-        shown = screen_texts()
-        if code not in shown.replace(" ", ""):
-            note("الكود مش ظاهر في خانة البحث — الشاشة: %s" % shown[:200])
-    else:
-        note("مالقيتش خانة البحث — الشاشة: %s" % screen_texts()[:200])
+        time.sleep(1.0)
+        hide_keyboard_soft()
+        tap_text("ادخل الدفعة", "انضمام", "تأكيد", wait=4, optional=True)
+        time.sleep(3)
+        txt = screen_texts()
+        if ("مفيش" not in txt and "خطأ" not in txt) or "طلبك" in txt or "تم" in txt:
+            note("الانضمام من ديالوج الكود")
+            return txt
+        note("ديالوج الكود مردّش بنجاح — بجرّب شاشة البحث: %s" % txt[:160])
 
-    shot("join_search_%s" % code)
-    # نتيجة البحث: بنلمس أول عنصر فيه اسم الدفعة أو الكود
-    hit = wait_for(code, "QA-Batch", timeout=20)
-    if hit is not None:
-        sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
-        time.sleep(2.5)
-    else:
-        note("نتيجة البحث مش ظاهرة — الشاشة: %s" % screen_texts()[:220])
-
-    # ممكن يطلب تأكيد الانضمام
-    tap_text("اطلب الانضمام", "انضمام", "ادخل الدفعة", "دخول", "تأكيد", wait=4, optional=True)
-    time.sleep(2.5)
+    # (ب) شاشة البحث «لقي دفعتك»
+    if not wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=8):
+        tap_text("ادخل بكود", wait=2.0, optional=True)
+    if wait_for("لقي دفعتك", "اكتب اسم الدفعة", timeout=10):
+        nodes = dump_ui()
+        field = next((n for n in nodes if n["cls"].endswith("EditText")), None)
+        if field is not None:
+            sh("adb shell input tap %d %d" % (field["cx"], field["cy"]))
+            time.sleep(0.9)
+            clear_field()
+            time.sleep(0.4)
+            type_text(code)
+            time.sleep(2.5)
+            shown = screen_texts()
+            if code not in shown.replace(" ", ""):
+                note("الكود مش ظاهر في خانة البحث — الشاشة: %s" % shown[:200])
+            hit = wait_for(code, "QA-Batch", timeout=15)
+            if hit is not None:
+                sh("adb shell input tap %d %d" % (hit["cx"], hit["cy"]))
+                time.sleep(2.5)
+                tap_text("اطلب الانضمام", "انضمام", "ادخل الدفعة", wait=4, optional=True)
+                time.sleep(2.5)
     rc, log, _ = sh("adb logcat -d | grep -aE 'batchSearchFailed|joinDecision|isMemberOnce' | tail -8")
     if log and log.strip():
         note("سجل البحث بالكود: %s" % log.strip()[:400])
@@ -880,9 +899,15 @@ def main():
             rc, log, _ = sh("adb logcat -d -s DofaatiCloud | grep -a 'imageBase64Len' | tail -1")
             m = re.search(r"imageBase64Len=(\d+)", log or "")
             img_len = int(m.group(1)) if m else -1
-            record("1b", "إنشاء دفعة بصورة (تحت حد ٧٠٠ ألف)",
-                   ("تم إنشاء" in txt) and (img_len == -1 or img_len <= 650000),
-                   "imageBase64Len=%s / %s" % (img_len, log.strip()[:120]))
+            # -1 معناها إن مفيش صورة اتقرأت أصلًا — ده مش PASS، ده «مفيش دليل».
+            # (كان بيعدّي على طول لأن الشرط كان `img_len == -1 or ...`).
+            if img_len <= 0:
+                record("1b", "إنشاء دفعة بصورة (تحت حد ٧٠٠ ألف)", False,
+                       "مفيش صورة اتقرأت من المنتقي (imageBase64Len=%s) — الهارنس مش التطبيق" % img_len)
+            else:
+                record("1b", "إنشاء دفعة بصورة (تحت حد ٧٠٠ ألف)",
+                       ("تم إنشاء" in txt) and img_len <= 650000,
+                       "imageBase64Len=%s / %s" % (img_len, log.strip()[:120]))
 
         # ١٤: كود غلط لازم يرجع خطأ حقيقي (مش «طلبك وصل»)
         with item(14, "فشل صامت في مسار الانضمام"):
@@ -892,7 +917,11 @@ def main():
             txt = join_by_code("000000")
             shot("wrong_code")
             silent = ("طلبك وصل" in txt or "تم الانضمام" in txt or "تم إرسال الطلب" in txt)
-            real_error = any(w in txt for w in ("مش", "غير", "خطأ", "مالقيناش", "مفيش", "صحح"))
+            # لازم الخطأ يكون عن **الكود** نفسه. «مفيش دفعة بالاسم ده» رسالة
+            # البحث العام، مش دليل إن الكود الغلط اترفض.
+            real_error = any(w in txt for w in ("كود", "الكود")) and any(
+                w in txt for w in ("مش", "غير", "خطأ", "مالقيناش", "مفيش", "صحح", "تأكد")
+            )
             record(14, "فشل صامت في مسار الانضمام", (not silent) and real_error,
                    "نص الشاشة: %s" % txt[:160])
 
@@ -1284,6 +1313,9 @@ def main():
         if out2.strip():
             note("FATAL EXCEPTION:\n%s" % out2[-3000:])
 
+        # دفعات الاختبار بتتمسح دايمًا — قبل الحسابات، وحتى لو البنود فشلت.
+        cleanup_test_batches(acc, api_key)
+
         if not args.keep_accounts:
             for tag in ("A", "B"):
                 info = acc.get(tag)
@@ -1331,6 +1363,35 @@ def main():
             note("QA_INCOMPLETE: اتنفذ %d بند بس من %d — الرحلة وقفت بدري" % (len(RESULTS), EXPECTED_MIN_ITEMS))
             return 1
         return 0 if not fails else 1
+
+
+def cleanup_test_batches(acc, api_key):
+    """يمسح الدفعات التجريبية في الآخر — حتى لو البنود فشلت.
+
+    من غير كده كل رن بيسيب دفعة على السيرفر/فايرستور، ودي مخلفات في بيانات
+    المستخدم مش في مساحة الاختبار.
+    """
+    token = (acc or {}).get("A", {}).get("token")
+    if not token:
+        return
+    try:
+        code, body = srv_get("/batch", token)
+        if code != 200:
+            note("تنظيف: مش قادر أجيب الدفعات (%s)" % code)
+            return
+        for b in (body or {}).get("batches", []) or []:
+            if not str(b.get("title", "")).startswith("QA-"):
+                continue
+            bid = b.get("id")
+            if not bid:
+                continue
+            dc, _db = http_json(
+                SERVER_BASE + "/batch/" + bid + "?client_op_id=qa-cleanup-%s" % bid,
+                token=token, method="DELETE",
+            )
+            note("تنظيف: حذف دفعة %s (%s) -> %s" % (b.get("title"), bid, dc))
+    except Exception as exc:  # noqa: BLE001
+        note("تنظيف: استثناء %s" % exc)
 
 
 if __name__ == "__main__":
