@@ -1153,14 +1153,20 @@ def main():
             # الإرسال مش فوري: لازم نستنى الرسالة تظهر في الشات، ونشوف هل
             # الحقل اتفضّى ولا لأ، ونسجّل لوج التطبيق لو ما ظهرتش.
             msg8 = "QA msg %s" % stamp
-            txt = screen_texts()
-            appeared = msg8 in txt
+            # لازم الفقاعة نفسها: نص الرسالة في مربع الكتابة كان بيخلّي البند
+            # PASS كاذب. بنستثني أي عنصر من نوع EditText.
+            def bubble_visible():
+                for _n in dump_ui():
+                    if msg8 in (_n["text"] or "") and not _n["cls"].endswith("EditText"):
+                        return True
+                return False
+            appeared = bubble_visible()
             for _ in range(15):
                 if appeared:
                     break
                 time.sleep(2.0)
-                txt = screen_texts()
-                appeared = msg8 in txt
+                appeared = bubble_visible()
+            txt = screen_texts()
             if not appeared:
                 rc, lg, _ = sh("adb logcat -d -t 400 | grep -a -iE 'dofaati|cloud|firestore|PERMISSION_DENIED|Exception' | tail -30")
                 note("شات: الرسالة ما ظهرتش. آخر لوج التطبيق:\n%s" % (lg or "")[:1500])
