@@ -57,6 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.example.data.prayer.arabicDigits
 
 enum class QuickReviewScreenState {
     SETUP,
@@ -1507,7 +1508,7 @@ fun QuickReviewPlayerView(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "${(progress * 100).toInt()}% منجز",
+                        text = arabicDigits("${(progress * 100).toInt()}% منجز"),
                         fontSize = 12.sp,
                         color = Color(0xFFFF7A00),
                         fontWeight = FontWeight.Bold
@@ -1922,7 +1923,7 @@ fun QuickReviewSummaryView(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "مستوى الإتقان التقديري: $masteryPercentage%",
+                text = arabicDigits("مستوى الإتقان التقديري: $masteryPercentage%"),
                 fontSize = 15.sp,
                 color = if (masteryPercentage >= 70) Color(0xFF10B981) else Color(0xFFFF7A00),
                 fontWeight = FontWeight.Bold

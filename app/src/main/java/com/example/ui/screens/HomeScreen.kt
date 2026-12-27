@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.screens
 
 import android.app.DatePickerDialog
@@ -81,6 +83,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import com.example.data.prayer.arabicDigits
 
 @Composable
 fun HomeScreen(
@@ -538,7 +541,7 @@ fun HomeScreen(
                                 icon = Icons.Outlined.EventNote,
                                 iconColor = Color(0xFF6D28D9),
                                 iconBg = Color(0xFFEDE9FE),
-                                text = "$pendingTasksCount مهمة مستنية",
+                                text = arabicDigits("$pendingTasksCount مهمة مستنية"),
                                 surfaceColor = cardSurface,
                                 textColor = textMain,
                                 onClick = { onNavigate("tasks") }
@@ -1104,11 +1107,12 @@ fun HomeScreen(
                             shape = RoundedCornerShape(12.dp),
                             singleLine = true
                         )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        // كان Row بيتزحلق أفقيًا، فالتشيب التالت كان بيتقص ويبان
+                        // كقوس مقطوع على الشمال. FlowRow بيلفّهم لسطر تاني بدل القص.
+                        androidx.compose.foundation.layout.FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             SuggestionChip(
                                 onClick = {
@@ -1299,7 +1303,7 @@ private fun ZajilStackedHeroCard(
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "$progressPercent%",
+                                text = arabicDigits("$progressPercent%"),
                                 fontFamily = DisplayArabicFontFamily,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,

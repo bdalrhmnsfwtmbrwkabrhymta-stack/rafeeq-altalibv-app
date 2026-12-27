@@ -51,6 +51,7 @@ import org.json.JSONArray
 import java.io.ByteArrayOutputStream
 import java.io.File
 import android.util.Base64
+import com.example.data.prayer.arabicDigits
 
 /**
  * Modern RTL Review Session Screen with SM-2 Adaptive Spaced Repetition,
@@ -227,7 +228,7 @@ fun AnkiReviewSessionScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        "${currentCard.masteryPercentage}%",
+                                        arabicDigits("${currentCard.masteryPercentage}%"),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF38BDF8)
@@ -1463,7 +1464,7 @@ fun CardBrowserScreen(
                                         Text(card.answer, color = Color(0xFF10B981), fontSize = 14.sp)
                                     }
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text("${card.masteryPercentage}%", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text(arabicDigits("${card.masteryPercentage}%"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                         IconButton(onClick = { viewModel.deleteFlashcard(card) }) {
                                             Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
                                         }

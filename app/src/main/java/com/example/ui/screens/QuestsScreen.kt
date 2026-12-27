@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -692,7 +693,7 @@ fun QuestsListTab(
                             fontSize = 13.sp
                         )
                         Text(
-                            text = "$completedCount / $totalCount (${(dailyProgress * 100).toInt()}%)",
+                            text = arabicDigits("$completedCount / $totalCount (${(dailyProgress * 100).toInt()}%)"),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

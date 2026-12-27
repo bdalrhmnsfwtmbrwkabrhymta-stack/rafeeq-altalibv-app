@@ -49,6 +49,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.data.database.HabitEntity
 import com.example.ui.MainViewModel
 import kotlin.math.*
+import com.example.data.prayer.arabicDigits
 
 /**
  * Habit Definition Model for Preset Categories
@@ -1546,7 +1547,7 @@ fun ActiveHabitsView(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "${min(100, habits.size * 25)}%",
+                                text = arabicDigits("${min(100, habits.size * 25)}%"),
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color(0xFF7C3AED)

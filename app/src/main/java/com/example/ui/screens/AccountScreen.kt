@@ -24,6 +24,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.CurvedHeader
 import com.example.ui.components.Premium3DIcon
 import com.example.ui.theme.*
+import com.example.data.prayer.arabicDigits
 
 @Composable
 fun AccountScreen(
@@ -50,9 +51,11 @@ fun AccountScreen(
         ) {
             item {
                 CurvedHeader(
-                    title = "حسابي وإعداداتي 👤",
-                    subtitle = "إدارة البيانات الدراسية، الأمان، والتخصيص",
-                    gradientColors = listOf(Color(0xFF3B0764), NavPurple),
+                    title = "حسابي 👤",
+                    subtitle = "بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها",
+                    // كان تدرّج بنفسجي غامق مش من ألوان التطبيق، فالهيدر كان
+                    // شكله شاشة تانية. بقى نفس أزرق الهيدرز.
+                    gradientColors = listOf(NavPurple, Color(0xFF1E3A8A)),
                     onMenuClick = onOpenDrawer,
                     extraContent = {
                         // User Profile Summary Card inside header
@@ -147,9 +150,9 @@ fun AccountScreen(
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AccountStatCard("النقاط", "⭐ ${userSettings.studentPoints}", PastelYellow, ToolsOrangePrimary, Modifier.weight(1f))
-                    AccountStatCard("المستوى", "المستوى ${userSettings.playerLevel}", PastelMint, EmeraldPrimary, Modifier.weight(1f))
-                    val streakText = if (userSettings.currentGlobalStreak > 0) "🔥 ${userSettings.currentGlobalStreak} يوم" else "0 يوم"
+                    AccountStatCard("النقاط", arabicDigits("⭐ ${userSettings.studentPoints}"), PastelYellow, ToolsOrangePrimary, Modifier.weight(1f))
+                    AccountStatCard("المستوى", arabicDigits("المستوى ${userSettings.playerLevel}"), PastelMint, EmeraldPrimary, Modifier.weight(1f))
+                    val streakText = if (userSettings.currentGlobalStreak > 0) arabicDigits("🔥 ${userSettings.currentGlobalStreak} يوم") else "٠ يوم"
                     AccountStatCard("الاستمرار", streakText, PastelPurple, NavPurple, Modifier.weight(1f))
                 }
             }
