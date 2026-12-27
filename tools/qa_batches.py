@@ -1291,27 +1291,30 @@ def main():
             record(18, "حذف رسالة تظهر محذوفة", ok_del and ("اتشالت" in txt), "الشاشة: %s" % txt[:160])
 
         # ١٠: مرفق/صوت
-        with item(10, "مرفق/صوت في الشات"):
+        with item(10, "رسالة صوتية في الشات"):
             if not STATE["approved"]:
                 raise _Skip("القبول (بند 6) ما اتحققش")
-            # البند كان بياخد PASS بمجرد ما يلاقي عنصر اسمه «مرفق» — والدليل
-            # اللي طلع كان شاشة مكالمة صوتية. المطلوب دليل إن المرفق وصل الشات:
-            # عنصر صورة/ملف في القائمة أو نص بيقول «مرفق».
-            before = screen_texts()
-            # شريط الإرفاق في الشات: «تسجيل صوتي | إرفاق صورة | إرفاق ملف | إرفاق رابط».
-            # قبل كده كنا بندوس «صوت/＋» فكان بيطابق زرار المكالمة الصوتية.
-            tapped = tap_text("إرفاق ملف", "إرفاق صورة", optional=True, wait=3)
-            txt = screen_texts()
-            shot("attach_menu")
-            # الضغط على «إرفاق ملف» بيفتح منتقي ملفات النظام — ده الدليل إن
-            # الواجهة شغالة. (قبل كده كنا بندوس زرار المكالمة بالغلط.)
-            picker_open = any(w in txt for w in ("RECENT", "Recent", "Images", "No items",
-                                                 "Select a file", "اختر ملف", "الملفات"))
-            record(10, "مرفق/صوت في الشات", bool(tapped) and picker_open,
-                   "ضغط=%s · منتقي الملفات فتح=%s · %s" % (tapped, picker_open, txt[:110]))
-            if picker_open:
-                sh("adb shell input keyevent 4")
-                time.sleep(1.5)
+            # صلاحية المايك لازم تتgrant من adb — الإيميوليتر ما بيسألش.
+            sh("adb shell pm grant %s android.permission.RECORD_AUDIO" % PKG)
+            sh("adb logcat -c")
+            tap_text(batch_name, wait=3, optional=True)
+            tap_text("شات", wait=2.5, optional=True)
+            rec = tap_text("تسجيل صوتي", optional=True, wait=2)
+            time.sleep(3.5)
+            send_voice = tap_text("إرسال التسجيل", "إرسال التسجيل الصوتي", optional=True, wait=3)
+            # بنستنى اللوج نفسه: التسجيل لازم ينتج ملف، والرفع لازم يرجع مسار.
+            stopped = uploaded = False
+            for _ in range(15):
+                rc, lg, _ = sh("adb logcat -d | grep -a 'VoiceMsg' | tail -6")
+                stopped = "recording stopped bytes=" in (lg or "")
+                uploaded = "uploaded path=" in (lg or "")
+                if stopped and uploaded:
+                    break
+                time.sleep(2)
+            rc, lg, _ = sh("adb logcat -d | grep -a 'VoiceMsg' | tail -6")
+            shot("voice_message")
+            record(10, "رسالة صوتية في الشات", bool(rec) and bool(send_voice) and stopped and uploaded,
+                   "تسجيل=%s · إرسال=%s · لوج: %s" % (rec, send_voice, (lg or "").strip()[:300]))
 
         # ١١: إشعار
         with item(11, "إشعار واصل"):
