@@ -4,9 +4,8 @@
 # What it installs:
 #   1. /usr/local/bin/rafiq-net-guard.sh  (tailscaled / funnel / wifi power save only)
 #   2. rafiq-net-guard.service + .timer    (every 5 minutes, from boot)
-#   3. NetworkManager: wifi.powersave = 2  (never touch power save)
-#   4. logind: HandleLidSwitch=ignore      (closing the lid must not suspend)
-#   5. tailscaled enabled at boot
+#   3. tailscaled enabled at boot
+# Scope: network path only. It never touches mutaalim-storage or any data.
 # It NEVER touches mutaalim-storage (the app service). All output is ASCII.
 set -u
 RAFIQ_HOME="${RAFIQ_HOME:-$HOME/rafiq-server}"
@@ -23,13 +22,6 @@ say "== setup-net-guard $(date '+%Y-%m-%d %H:%M:%S') =="
 # ---------- 0) current state (before) ----------
 say "-- before --"
 say "tailscaled: $(systemctl is-enabled tailscaled 2>/dev/null || echo unknown) / $(systemctl is-active tailscaled 2>/dev/null || echo unknown)"
-for wdir in /sys/class/net/*/wireless; do
-  [ -e "$wdir" ] || continue
-  iface="$(basename "$(dirname "$wdir")")"
-  say "wifi $iface power_save: $(iw dev "$iface" get power_save 2>/dev/null | awk '{print $NF}' || echo unknown)"
-done
-say "NM wifi.powersave: $(grep -rhs 'wifi.powersave' /etc/NetworkManager/ 2>/dev/null | tr '\n' ' ' || echo '(not set)')"
-say "logind lid: $(grep -rhs 'HandleLidSwitch' /etc/systemd/logind.conf /etc/systemd/logind.conf.d/ 2>/dev/null | tr '\n' ' ' || echo '(not set)')"
 say "funnel: $(tailscale funnel status 2>/dev/null | tr '\n' ' ' | cut -c1-160 || echo '(none)')"
 
 # ---------- 1) the guard script ----------
@@ -73,31 +65,6 @@ sudo -n systemctl daemon-reload || fail "daemon-reload failed"
 sudo -n systemctl enable --now rafiq-net-guard.timer || fail "enable timer failed"
 say "timer: $(systemctl is-enabled rafiq-net-guard.timer) / $(systemctl is-active rafiq-net-guard.timer)"
 
-# ---------- 3) wifi power save off (NetworkManager) ----------
-sudo -n mkdir -p /etc/NetworkManager/conf.d || fail "mkdir NM conf.d failed"
-sudo -n tee /etc/NetworkManager/conf.d/99-rafiq-wifi-powersave.conf >/dev/null <<'CONF' || fail "write NM conf failed"
-[connection]
-wifi.powersave = 2
-CONF
-say "wrote /etc/NetworkManager/conf.d/99-rafiq-wifi-powersave.conf (wifi.powersave = 2)"
-if systemctl is-active --quiet NetworkManager; then
-  sudo -n systemctl reload NetworkManager 2>/dev/null || say "note: NetworkManager reload not supported, value applies on next start"
-fi
-
-# ---------- 4) lid switch must not suspend ----------
-sudo -n mkdir -p /etc/systemd/logind.conf.d || fail "mkdir logind conf.d failed"
-sudo -n tee /etc/systemd/logind.conf.d/99-rafiq-lid.conf >/dev/null <<'CONF' || fail "write logind conf failed"
-[Login]
-HandleLidSwitch=ignore
-HandleLidSwitchExternalPower=ignore
-HandleLidSwitchDocked=ignore
-IdleAction=ignore
-CONF
-say "wrote /etc/systemd/logind.conf.d/99-rafiq-lid.conf (HandleLidSwitch=ignore)"
-sudo -n systemctl kill -s HUP systemd-logind 2>/dev/null \
-  || sudo -n systemctl restart systemd-logind 2>/dev/null \
-  || say "note: logind reload failed, value applies on next boot"
-
 # ---------- 5) tailscaled at boot ----------
 sudo -n systemctl enable tailscaled >/dev/null 2>&1 || say "note: could not enable tailscaled"
 say "tailscaled enabled: $(systemctl is-enabled tailscaled 2>/dev/null || echo unknown)"
@@ -111,10 +78,4 @@ tail -n 6 "$RAFIQ_HOME/net-guard.log" 2>/dev/null | sed 's/^/guard: /' | tee -a 
 say "-- after --"
 say "timer: $(systemctl is-enabled rafiq-net-guard.timer 2>/dev/null || echo unknown) / $(systemctl is-active rafiq-net-guard.timer 2>/dev/null || echo unknown)"
 say "app service untouched: $(systemctl is-active mutaalim-storage 2>/dev/null || echo unknown)"
-for wdir in /sys/class/net/*/wireless; do
-  [ -e "$wdir" ] || continue
-  iface="$(basename "$(dirname "$wdir")")"
-  say "wifi $iface power_save now: $(iw dev "$iface" get power_save 2>/dev/null | awk '{print $NF}' || echo unknown)"
-done
-say "logind lid now: $(grep -rhs 'HandleLidSwitch' /etc/systemd/logind.conf.d/99-rafiq-lid.conf | tr '\n' ' ')"
 say "NET_GUARD_OK"

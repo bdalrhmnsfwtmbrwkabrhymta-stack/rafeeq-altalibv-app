@@ -1,6 +1,6 @@
 #!/bin/bash
 # rafiq-net-guard.sh - keep the tailnet path to the laptop alive.
-# Fixes ONLY the network layer: tailscaled, funnel on 443 -> 127.0.0.1:8088, wifi power save.
+# Fixes ONLY the network layer: tailscaled + funnel on 443 -> 127.0.0.1:8088.
 # It never starts, stops or restarts the app service (mutaalim-storage).
 # Exit code is always 0: a guard must not fail the timer.
 set -u
@@ -49,21 +49,6 @@ if ! tailscale funnel status 2>/dev/null | grep -q "127.0.0.1:${APP_PORT}"; then
     || say "FAIL funnel re-apply"
   changed=1
 fi
-
-# 4) wifi power save off (best effort: NetworkManager may reset it)
-for wdir in /sys/class/net/*/wireless; do
-  [ -e "$wdir" ] || continue
-  iface="$(basename "$(dirname "$wdir")")"
-  cur="$(iw dev "$iface" get power_save 2>/dev/null | awk '{print $NF}')"
-  if [ "$cur" != "off" ]; then
-    if sudo -n iw dev "$iface" set power_save off 2>/dev/null; then
-      say "FIX wifi power_save off on $iface"
-    else
-      say "WARN could not set power_save off on $iface (was '${cur:-unknown}')"
-    fi
-    changed=1
-  fi
-done
 
 if [ "$changed" = "1" ]; then
   say "guard finished: fixes applied"
