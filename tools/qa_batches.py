@@ -1246,7 +1246,7 @@ def main():
         with item(16, "تفاعل على رسالة (تفعيل)"):
             if not STATE["approved"]:
                 raise _Skip("القبول (بند 6) ما اتحققش")
-            lp = long_press_text("QA msg %s" % stamp, optional=True)
+            lp = tap_text("QA msg %s" % stamp, wait=1.8, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
             shot("reaction_on")
@@ -1257,7 +1257,7 @@ def main():
         with item(17, "تفاعل على رسالة (إلغاء)"):
             if not STATE["approved"]:
                 raise _Skip("القبول (بند 6) ما اتحققش")
-            long_press_text("QA msg %s" % stamp, optional=True)
+            tap_text("QA msg %s" % stamp, wait=1.8, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
             shot("reaction_off")
@@ -1266,7 +1266,7 @@ def main():
         with item(18, "حذف رسالة تظهر محذوفة"):
             if not STATE["approved"]:
                 raise _Skip("القبول (بند 6) ما اتحققش")
-            long_press_text("QA msg %s" % stamp, optional=True)
+            tap_text("QA msg %s" % stamp, wait=1.8, optional=True)
             ok_del = tap_text("حذف", wait=1.6, optional=True)
             tap_text("تأكيد", "احذف", "موافق", "نعم", wait=3, optional=True)
             txt = screen_texts()
@@ -1441,6 +1441,17 @@ def main():
             shown = screen_texts()
             months = ["محرم", "صفر", "ربيع الأول", "ربيع الثاني", "جمادى الأولى",
                       "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"]
+            # التاريخ الهجري بيظهر بعد ما الشاشة تحمّل. قبل كده كنا بنقرأ الشاشة
+            # مرة واحدة، فاللقطة تطلع للرئيسية والتاريخ يتحسب «مفيش».
+            for _attempt20 in range(10):
+                if any(m in shown for m in months):
+                    break
+                if _attempt20 == 4:
+                    tap_text("صلاة الفجر", "المواقيت", "مواقيت الصلاة", optional=True, wait=3)
+                time.sleep(2.0)
+                shown = screen_texts()
+                if _attempt20 == 5:
+                    shot("hijri")
             rc, dev, _ = sh("adb shell date +%m-%d")
             try:
                 gmonth, gday = [int(x) for x in (dev or "").strip().split("-")]
