@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 
 /**
  * رنة واحدة للمكالمة، مشتركة بين خدمة المكالمة (بوش / التطبيق مقفول)
@@ -21,7 +22,6 @@ object CallRinger {
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
     private var owner: String? = null
-    private var ringback: Ringtone? = null
 
     @Synchronized
     fun start(context: Context, requester: String): Boolean {
@@ -64,45 +64,39 @@ object CallRinger {
             vibrator = v
         }
         owner = requester
+        // سطر واحد للوج: دليل المكالمة (tools/qa_call.py) بيقرأه عشان يثبت
+        // إن الرنة رنّت فعلًا على الجهاز المستقبِل — مش مجرد شاشة ظاهرة.
+        Log.i("CallRinger", "ringtone start owner=$requester")
         return true
     }
 
-    /** نغمة رنين للمتصل لحاد ما يرد، مفصولة عن رنة المتصل بيه. */
-    @Synchronized
-    fun startRingback(context: Context) {
-        if (ringback != null) return
-        val app = context.applicationContext
-        runCatching {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ringback = RingtoneManager.getRingtone(app, uri)?.apply {
-                audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                if (Build.VERSION.SDK_INT >= 28) isLooping = true
-                play()
-            }
-        }
+    /**
+     * نغمة رنين للمتصل لحد ما يرد، مفصولة عن رنة المتصل بيه.
+     *
+     * النغمة **متولّدة في الكود** ([CallRingback]) مش رنة الجهاز: النسخة
+     * اللي كانت بتشغّل `RingtoneManager.TYPE_RINGTONE` كانت بتسمّع المتصل
+     * أغنية نغمته الشخصية — صوت مالوش علاقة بالمكالمة، ولو النغمة مرخّصة
+     * لصاحبها مش معنى إن التطبيق يقدر يستخدمها. اتشالت خلاص.
+     */
+    fun startRingback() {
+        CallRingback.start()
     }
 
-    @Synchronized
     fun stopRingback() {
-        runCatching { ringback?.stop() }
-        ringback = null
+        CallRingback.stop()
     }
 
     @Synchronized
     fun stop(requester: String? = null) {
         if (requester != null && owner != null && owner != requester) return
         // الرنة والرنة الراجعة بيتقفلوا مع بعض: نداء واحد يسكّت كل حاجة
-        runCatching { ringback?.stop() }
-        ringback = null
+        CallRingback.stop()
         runCatching { ringtone?.stop() }
         ringtone = null
         runCatching { vibrator?.cancel() }
         vibrator = null
         owner = null
+        Log.i("CallRinger", "ringtone stop")
     }
 
     @Synchronized

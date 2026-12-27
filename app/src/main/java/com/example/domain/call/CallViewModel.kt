@@ -181,7 +181,7 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
             peerName = peerName.ifBlank { "عضو في الدفعة" },
             statusMessage = "جاري الاتصال..."
         )
-        CallRinger.startRingback(getApplication())
+        CallRinger.startRingback()
 
         viewModelScope.launch(Dispatchers.IO) {
             val client = buildClient()
@@ -471,6 +471,9 @@ class CallViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.value.statusMessage != "متصل"
             ) {
                 android.util.Log.w("CallStats", "no ICE connection after 20s")
+                // «مش قادر أوصل» معناها المكالمة مش هتوصل: الرنين يقف معاها،
+                // مش يفضل شغال على شاشة بتقول مش قادر أوصل.
+                CallRinger.stopRingback()
                 _uiState.update { it.copy(statusMessage = "مش قادر أوصل — جرّب تاني") }
             }
         }
