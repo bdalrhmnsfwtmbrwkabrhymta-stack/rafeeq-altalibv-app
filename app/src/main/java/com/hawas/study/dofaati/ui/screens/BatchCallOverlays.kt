@@ -31,6 +31,7 @@ import com.example.domain.call.CallUiState
 import com.example.ui.theme.ReadexProFontFamily
 import com.hawas.study.dofaati.data.CloudMember
 import com.hawas.study.dofaati.ui.theme.DofaatiColors
+import androidx.compose.material3.TextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -261,13 +262,17 @@ fun ActiveCallOverlay(
     uiState: CallUiState,
     onToggleMute: () -> Unit,
     onToggleSpeaker: () -> Unit,
-    onHangup: () -> Unit
+    onHangup: () -> Unit,
+    onRetryConnect: (() -> Unit)? = null
 ) {
     val minutes = uiState.elapsedSec / 60
     val seconds = uiState.elapsedSec % 60
     val timerText = "%02d:%02d".format(minutes, seconds)
+    // «متصل» بس لما يبقى فيه صوت فعلاً — قبل كده بنقول الحقيقة: جاري التوصيل،
+    // أو مش قادر أوصل مع زر محاولة تانية.
+    val connecting = uiState.state == CallState.IN_CALL && uiState.statusMessage != "متصل"
     val subtitle = when (uiState.state) {
-        CallState.IN_CALL -> timerText
+        CallState.IN_CALL -> if (connecting) (uiState.statusMessage ?: "جاري التوصيل...") else timerText
         CallState.RINGING_OUT -> uiState.statusMessage ?: "جاري الاتصال..."
         CallState.ENDED -> uiState.statusMessage ?: "انتهت المكالمة"
         else -> ""
@@ -326,6 +331,21 @@ fun ActiveCallOverlay(
                     color = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.testTag("active_call_status")
                 )
+                if (onRetryConnect != null &&
+                    (uiState.statusMessage ?: "").startsWith("مش قادر")
+                ) {
+                    TextButton(
+                        onClick = onRetryConnect,
+                        modifier = Modifier.testTag("active_call_retry")
+                    ) {
+                        Text(
+                            text = "جرّب تاني",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFFDE68A)
+                        )
+                    }
+                }
             }
 
             Row(

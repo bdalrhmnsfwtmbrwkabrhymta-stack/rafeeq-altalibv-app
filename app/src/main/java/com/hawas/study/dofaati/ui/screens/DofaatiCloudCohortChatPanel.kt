@@ -534,8 +534,10 @@ private fun SignedInCloudCohortChatContent(
                 }
                 loadingVoiceId = null
                 downloaded.onSuccess { file ->
+                    android.util.Log.i("VoiceMsg", "downloaded voice bytes=${file.length()} for msg=$msgId")
                     playLocalAudioFile(msgId, file)
                 }.onFailure { err ->
+                    android.util.Log.w("VoiceMsg", "voice download failed: ${err.message}")
                     runCatching { cached.delete() }
                     Toast.makeText(
                         context,
@@ -603,6 +605,7 @@ private fun SignedInCloudCohortChatContent(
         }.getOrDefault(false)
         if (ok) {
             isRecordingVoice = true
+            android.util.Log.i("VoiceMsg", "recording started -> ${out.absolutePath}")
         } else {
             runCatching { out.delete() }
             Toast.makeText(context, "مش قادر أبدأ التسجيل. اتأكد من إذن المايك.", Toast.LENGTH_LONG).show()
@@ -664,6 +667,7 @@ private fun SignedInCloudCohortChatContent(
         }
         recordedVoicePreviewFile = file
         recordedVoicePreviewSec = seconds
+        android.util.Log.i("VoiceMsg", "recording stopped bytes=${file.length()} sec=$seconds")
         return file to seconds
     }
 
@@ -698,6 +702,7 @@ private fun SignedInCloudCohortChatContent(
                         uploadProgressFraction = (sent.toFloat() / total.coerceAtLeast(1L)).coerceIn(0f, 1f)
                     }
                     val downloadUrl = storageClient.downloadUrl(uploadedPath)
+                    android.util.Log.i("VoiceMsg", "uploaded path=$uploadedPath url=$downloadUrl")
                     val res = cohortRepo.sendMessage(
                         rawCohortId = activeCohortId,
                         senderName = displayName,

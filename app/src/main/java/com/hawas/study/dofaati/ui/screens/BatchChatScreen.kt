@@ -556,7 +556,8 @@ fun BatchChatScreen(
                 uiState = callUiState,
                 onToggleMute = { callViewModel.toggleMute() },
                 onToggleSpeaker = { callViewModel.toggleSpeaker() },
-                onHangup = { callViewModel.hangup() }
+                onHangup = { callViewModel.hangup() },
+                onRetryConnect = { callViewModel.retryConnect() }
             )
         }
         CallState.IDLE -> Unit
