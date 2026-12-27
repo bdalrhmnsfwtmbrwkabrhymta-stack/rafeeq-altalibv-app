@@ -247,6 +247,11 @@ def goto_islamic_hub():
     for _ in range(4):
         if has_any(dump_retry(tries=1), "اختيار الصوت وإعدادات التنبيه"):
             return True
+        # الـBACK المتكرر طلّع التطبيق للاينشر («Sun, Dec 27 | Phone | Messages …»)
+        # فالكارت مكانش بيتلقى خالص. بنرجّع التطبيق الأول قبل أي محاولة.
+        if not qb.app_in_foreground():
+            ensure_app()
+            settle(2.0)
         if qb.tap_text("الإسلاميات", wait=3.0, optional=True):
             settle(2.0)
             if has_any(dump_retry(tries=1), "اختيار الصوت وإعدادات التنبيه"):
