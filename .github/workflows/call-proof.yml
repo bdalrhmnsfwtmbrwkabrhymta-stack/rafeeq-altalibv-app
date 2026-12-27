@@ -118,11 +118,18 @@ jobs:
           adb kill-server
           adb start-server
           nohup emulator -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
-                -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
-                -memory 2048 > /tmp/emA.log 2>&1 &
+                -no-snapshot-save -no-metrics -camera-back none -camera-front none \
+                -gpu swiftshader_indirect -memory 2048 > /tmp/emA.log 2>&1 &
           nohup emulator -avd devB -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot \
-                -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
-                -memory 2048 > /tmp/emB.log 2>&1 &
+                -no-snapshot-save -no-metrics -camera-back none -camera-front none \
+                -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 &
+          # ٢٠ ثانية وبعدها بنطبع لوج الإقلاع على الشاشة — من غير ده سبب موت
+          # الإيميوليتر بيفضل في ملف ومش بيوصل للوج بتاع الـCI خالص.
+          sleep 20
+          echo "===== EMULATOR STARTUP (20s) ====="
+          echo "--- emA"; tail -40 /tmp/emA.log 2>/dev/null
+          echo "--- emB"; tail -40 /tmp/emB.log 2>/dev/null
+          echo "===== END STARTUP ====="
           ok=1
           for port in 5554 5556; do
             echo "== waiting for emulator-$port"
@@ -152,7 +159,14 @@ jobs:
             echo "=== emA tail"; tail -30 /tmp/emA.log 2>/dev/null;
             echo "=== emB tail"; tail -30 /tmp/emB.log 2>/dev/null;
             echo "=== sdk tail"; tail -20 /tmp/sdk.log 2>/dev/null; } > qa-call/boot_diagnostics.txt
-          if [ "$ok" != "1" ]; then echo "::error::EMULATOR_BOOT_FAILED"; exit 1; fi
+          if [ "$ok" != "1" ]; then
+            echo "===== EMULATOR FAILURE LOGS ====="
+            echo "--- emA"; tail -60 /tmp/emA.log 2>/dev/null
+            echo "--- emB"; tail -60 /tmp/emB.log 2>/dev/null
+            echo "--- adb devices"; adb devices -l
+            echo "::error::EMULATOR_BOOT_FAILED"
+            exit 1
+          fi
 
       - name: Run the call proof
         run: |
@@ -186,7 +200,7 @@ jobs:
           set -x
           rm -rf /tmp/call-ev && mkdir -p /tmp/call-ev
           cp -r qa-call/. /tmp/call-ev/ 2>/dev/null
-          cp qa-call.log /tmp/call-ev/ 2>/dev/null
+          cp qa-call.log /tmp/call-ev/ 2>/dev/null || true
           ls -la /tmp/call-ev
           cd /tmp/call-ev
           git init -q -b call-evidence
