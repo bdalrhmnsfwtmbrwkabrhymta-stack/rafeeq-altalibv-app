@@ -29,11 +29,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -108,6 +111,7 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         // شاشة الإقلاع ليها ثيم غامق (عشان ما يبانش فلاش أبيض)، وبعد ما بتخلص بنرجع ثيم التطبيق.
         try {
@@ -190,7 +194,14 @@ class MainActivity : FragmentActivity() {
 
             RafiqTheme(userSettings = userSettings, darkTheme = isDarkTheme) {
                 CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    // testTag بيوصل لشجرة uiautomator باسم resource-id، وده اللي
+                    // بيخلّي الهارنس (tools/qa_batches.py) يدوس على الزرار
+                    // نفسه بدل ما يخمّن مركز نص عنوانه.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics { testTagsAsResourceId = true }
+                    ) {
                         val activeStartupError = activityStartupError
                         if (activeStartupError != null) {
                             com.example.ui.components.StartupErrorFallbackScreen(
