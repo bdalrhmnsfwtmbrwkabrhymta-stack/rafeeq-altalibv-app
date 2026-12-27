@@ -42,6 +42,9 @@ class WebRtcAudioEngine(private val appContext: Context) {
 
         previousAudioMode = audioManager?.mode ?: AudioManager.MODE_NORMAL
         previousSpeakerphone = audioManager?.isSpeakerphoneOn ?: false
+        // تركيز الصوت: من غيره الموسيقى/الفيديو اللي شغال قبل المكالمة بيفضل
+        // شغال والمستخدم يسمع الاتنين. TRANSIENT عشان يرجع زي ما كان بعد المكالمة.
+        requestAudioFocus()
         runCatching {
             audioManager?.mode = AudioManager.MODE_IN_COMMUNICATION
             audioManager?.isSpeakerphoneOn = false
@@ -267,9 +270,64 @@ class WebRtcAudioEngine(private val appContext: Context) {
         audioSource = null
         runCatching { factory?.dispose() }
         factory = null
+        abandonAudioFocus()
         runCatching {
             audioManager?.isSpeakerphoneOn = previousSpeakerphone
             audioManager?.mode = previousAudioMode
+        }
+    }
+
+    private var focusRequest: android.media.AudioFocusRequest? = null
+    private val focusListener = android.media.AudioManager.OnAudioFocusChangeListener { change ->
+        // ضياع التركيز (مكالمة تانية، مساعد صوتي) معناه نسكت فورًا.
+        if (change == android.media.AudioManager.AUDIOFOCUS_LOSS ||
+            change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+        ) {
+            runCatching { audioManager?.isSpeakerphoneOn = previousSpeakerphone }
+        }
+    }
+
+    private fun requestAudioFocus() {
+        val am = audioManager ?: return
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                val request = android.media.AudioFocusRequest.Builder(
+                    android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                )
+                    .setAudioAttributes(
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    .setWillPauseWhenDucked(false)
+                    .setOnAudioFocusChangeListener(focusListener)
+                    .build()
+                focusRequest = request
+                val granted = am.requestAudioFocus(request)
+                android.util.Log.i("WebRtcAudio", "audio focus granted=$granted")
+            } else {
+                @Suppress("DEPRECATION")
+                val granted = am.requestAudioFocus(
+                    focusListener,
+                    AudioManager.STREAM_VOICE_CALL,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+                )
+                android.util.Log.i("WebRtcAudio", "audio focus granted=$granted")
+            }
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        val am = audioManager ?: return
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                focusRequest?.let { am.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(focusListener)
+            }
+            focusRequest = null
         }
     }
 
