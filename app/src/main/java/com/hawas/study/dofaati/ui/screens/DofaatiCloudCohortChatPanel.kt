@@ -1372,7 +1372,13 @@ private fun SignedInCloudCohortChatContent(
                                 reactionMenuForId = null
                                 scope.launch {
                                     val res = cohortRepo.deleteMessage(activeCohortId, msg.id)
+                                    // لوج صريح: التوست بيختفي، واللوج بيفضل. من غيره
+                                    // مش عارفين ليه الرسالة مش بتوصل.
+                                    res.onSuccess {
+                                        android.util.Log.i("DofaatiCloud", "sendMessage ok len=${textToSend.length} att=$attType")
+                                    }
                                     res.onFailure { err ->
+                                        android.util.Log.w("DofaatiCloud", "sendMessage failed: ${err.javaClass.simpleName}: ${err.message}")
                                         Toast.makeText(
                                             context,
                                             com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
