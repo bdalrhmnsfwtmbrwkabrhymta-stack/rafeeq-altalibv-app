@@ -1018,11 +1018,13 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         requireApproval: Boolean,
         batchIdOverride: String? = null,
         codeOverride: String? = null,
-        onCreated: (DofaatiBatch) -> Unit = {}
+        onCreated: (DofaatiBatch) -> Unit = {},
+        onFailed: (String) -> Unit = {}
     ) {
         val cleanName = batchName.trim()
         if (cleanName.isEmpty()) {
             _statusBannerMessage.value = "اكتب اسم الدفعة أولًا"
+            onFailed("اكتب اسم الدفعة أولًا")
             return
         }
         val cleanSubjects = subjectNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -1061,8 +1063,19 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         )
 
         viewModelScope.launch(Dispatchers.IO) {
-            localStore.saveBatchWithInitialSetup(newBatch, adminMember)
+            // الحفظ المحلي ممكن يقع (قرص ممتلئ، خطأ في القاعدة). قبل كده كان
+            // الـexception بيوقف الـcoroutine من غير أي رسالة: الدفعة اتعملت
+            // على السيرفر والشاشة ساكتة تمامًا — لا نجاح ولا خطأ.
+            val saved = runCatching { localStore.saveBatchWithInitialSetup(newBatch, adminMember) }
             withContext(Dispatchers.Main) {
+                if (saved.isFailure) {
+                    val err = "اتعملت الدفعة على السيرفر بس مش قادر أحفظها على الجهاز: " +
+                        (saved.exceptionOrNull()?.message ?: "خطأ غير معروف")
+                    android.util.Log.w("BatchCreate", "local save failed: ${saved.exceptionOrNull()?.message}")
+                    _statusBannerMessage.value = err
+                    onFailed(err)
+                    return@withContext
+                }
                 _activeBatchId.value = newBatch.id
                 _selectedSubjectId.value = subjects.firstOrNull()?.id
                 onCreated(newBatch)
@@ -1093,16 +1106,20 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
         viewModelScope.launch(Dispatchers.IO) {
             val code = cloud.generateCode()
-            val res = cloud.createBatch(
-                title = cleanName,
-                code = code,
-                educationalStage = stage,
-                gradeYear = gradeYear,
-                displayName = _currentUserName.value,
-                approvalRequired = requireApproval,
-                subjectNames = subjectNames,
-                imageBase64 = imageBase64
-            )
+            // أي استثناء هنا كان بيوقف الـcoroutine من غير رسالة للمستخدم.
+            // بنحوّله لـResult فاشل عشان onResult يوصّله كتوست.
+            val res = runCatching {
+                cloud.createBatch(
+                    title = cleanName,
+                    code = code,
+                    educationalStage = stage,
+                    gradeYear = gradeYear,
+                    displayName = _currentUserName.value,
+                    approvalRequired = requireApproval,
+                    subjectNames = subjectNames,
+                    imageBase64 = imageBase64
+                )
+            }.getOrElse { Result.failure(it) }
             val createdRef = res.getOrNull()
             android.util.Log.i(
                 "BatchCreate",
@@ -1125,7 +1142,8 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                         requireApproval = requireApproval,
                         batchIdOverride = createdRef.batchId,
                         codeOverride = createdRef.code.ifBlank { code },
-                        onCreated = { created -> onResult(true, null, created) }
+                        onCreated = { created -> onResult(true, null, created) },
+                        onFailed = { err -> onResult(false, err, null) }
                     )
                 }
             }
