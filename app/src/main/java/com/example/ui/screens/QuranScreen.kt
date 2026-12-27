@@ -332,7 +332,9 @@ fun QuranScreen(
 
     fun playSurahStream(surahNumber: Int, surahName: String, reciterIndex: Int = selectedReciterIndex) {
         val reciter = AVAILABLE_RECITERS.getOrElse(reciterIndex) { AVAILABLE_RECITERS[0] }
-        val title = "سورة $surahName (${reciter.nameAr})"
+        // الاسم كان بيتقطع في شريط التشغيل («الشيخ عبد الباسط عبد الـ»). «الشيخ »
+        // لقب مش لازم يتكرر في كل سطر، وبشيله الاسم بيدخل كامل في السطر.
+        val title = "سورة $surahName · ${reciter.nameAr.removePrefix("الشيخ ")}"
 
         if (currentPlayingSurahNum == surahNumber && currentPlayingTitle == title && mediaPlayer != null) {
             toggleCurrentPlayPause()
@@ -933,7 +935,7 @@ private fun QuranSurahsHubContent(
 
                         QuranProgressRing(
                             progress = progressFraction,
-                            percentText = "${formatArabicDigits(progressPercent)}%",
+                            percentText = "${formatArabicDigits(progressPercent)}٪",
                             subLabel = if (isEnglish) "Daily" else "ورد اليوم",
                             ringSize = 78.dp,
                             strokeWidth = 6.dp
