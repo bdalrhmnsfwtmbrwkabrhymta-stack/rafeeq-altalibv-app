@@ -95,7 +95,7 @@
     DELETE /notify/token    {token} → إلغاء تسجيل الجهاز
     GET    /notify/tokens   الأجهزة المسجلة (التوكن مقصوص) + عدد الحسابات الفريدة
     GET    /admin/accounts  قايمة حسابات Firebase Auth (قراءة، من غير أي هاش)
-    POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات example.com بس
+    POST   /admin/accounts/purge  {"confirm":"delete","emails":[...]|"uids":[...]|"all":true} → حذف حسابات example.com بس (dry_run=true للمعاينة)
                                   {"confirm":"delete","all":true} → حذف كل الحسابات (بموافقة صريحة)
     POST   /admin/firestore/wipe · /admin/files/wipe · /admin/chatdb/wipe  {"confirm":"wipe"} → مسح شامل
     POST   /notify/prune    تنضيف: توكنات حسابات محذوفة أو أقدم من notify_prune_days
@@ -2192,6 +2192,45 @@ def account_domain(email):
     return (email or "").rsplit("@", 1)[-1].strip().lower() if "@" in (email or "") else ""
 
 
+def select_purge_targets(accounts, only_domain, uids, emails, wipe_all):
+    """(targets, refused, not_found) — اختيار حسابات المسح مع حاجز النطاق.
+
+    emails أقوى من uids: لو الاتنين موجودين، الإيميلات هي اللي تتطبّق.
+    أي حساب نطاقه مش only_domain بيرجع في refused ومش بيتمسح أبدًا.
+    """
+    refused = []
+    not_found = []
+    if wipe_all:
+        return list(accounts), refused, not_found
+    if emails is not None:
+        by_email = {(item.get("email") or "").strip().lower(): item for item in accounts}
+        targets = []
+        for raw in emails:
+            key = str(raw or "").strip().lower()
+            item = by_email.get(key)
+            if item is None:
+                not_found.append(key)
+            else:
+                targets.append(item)
+    elif uids is not None:
+        by_uid = {item.get("uid") or "": item for item in accounts}
+        targets = []
+        for raw in uids:
+            item = by_uid.get(str(raw or ""))
+            if item is None:
+                not_found.append(str(raw))
+            else:
+                targets.append(item)
+    else:
+        targets = [item for item in accounts
+                   if account_domain(item.get("email")) == only_domain]
+    refused = [item for item in targets
+               if account_domain(item.get("email")) != only_domain]
+    kept = [item for item in targets
+            if account_domain(item.get("email")) == only_domain]
+    return kept, refused, not_found
+
+
 # ---------------- إشعارات شات الدفعة (رسالة/ملف جديد) ----------------
 def cohort_member_uids(cohort):
     """(uids, خطأ) — كل أعضاء الدفعة (مع كاش)."""
@@ -3318,7 +3357,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-27.3"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-27.4"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
@@ -7555,32 +7594,33 @@ class Handler(BaseHTTPRequestHandler):
             return
         only_domain = str(current_config().get("purge_only_domain") or "example.com").strip().lower()
         wanted = data.get("uids")
+        wanted_emails = data.get("emails")
         dry_run = bool(data.get("dry_run"))
         wipe_all = bool(data.get("all"))
+        if wanted is not None and not isinstance(wanted, list):
+            self._reject(400, "uids لازم قايمة")
+            return
+        if wanted_emails is not None and not isinstance(wanted_emails, list):
+            self._reject(400, "emails لازم قايمة")
+            return
         accounts, error = list_auth_accounts()
         if error:
             self._reject(503, "قراءة الحسابات فشلت: %s" % error)
             return
         if wipe_all:
-            targets = list(accounts)
             only_domain = "*"
-        elif wanted is None:
-            targets = [item for item in accounts if account_domain(item["email"]) == only_domain]
-        else:
-            if not isinstance(wanted, list):
-                self._reject(400, "uids لازم قايمة")
-                return
-            by_uid = {item["uid"]: item for item in accounts}
-            targets = [by_uid[uid] for uid in wanted if uid in by_uid]
-        refused = []
-        if not wipe_all:
-            refused = [item for item in targets if account_domain(item["email"]) != only_domain]
-            targets = [item for item in targets if account_domain(item["email"]) == only_domain]
+        targets, refused, not_found = select_purge_targets(
+            accounts, only_domain, wanted, wanted_emails, wipe_all)
         if dry_run:
             human_json(self, {"ok": True, "dry_run": True, "only_domain": only_domain,
                               "wipe_all": wipe_all, "would_delete": len(targets),
                               "uids": [item["uid"] for item in targets][:500],
                               "emails": [item["email"] for item in targets][:100],
+                              "sample": [{"email": item.get("email") or "",
+                                          "created_at": int(item.get("created_at") or 0),
+                                          "last_login_at": int(item.get("last_login_at") or 0)}
+                                         for item in targets[:20]],
+                              "not_found": not_found[:20],
                               "refused_other_domain": [item["email"] for item in refused][:20]})
             return
         config = current_config()
@@ -7611,6 +7651,7 @@ class Handler(BaseHTTPRequestHandler):
                           "wipe_all": wipe_all,
                           "deleted": len(deleted), "failed": len(failed),
                           "refused_other_domain": [item["email"] for item in refused][:20],
+                          "not_found": not_found[:20],
                           "tokens_removed": tokens_removed,
                           "deleted_uids": deleted[:500]})
 
