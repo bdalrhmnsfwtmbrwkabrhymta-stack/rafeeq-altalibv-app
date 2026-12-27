@@ -460,6 +460,19 @@ def fs_delete_doc(api_key, id_token, project, database, doc_path):
 
 # ---------------------------------------------------------------- أدوات التقرير
 
+def voice_lines(logs, tag=""):
+    """يطبع سطور VoiceMsg كاملة في اللوج ويرجّعها للدليل.
+
+    `record()` بيقصّ الدليل على ٢٢٠ حرف، وسطر
+    «recording stopped bytes=… sec=…» كان بيتقطع عند `bytes=` بالظبط —
+    فالرقم اللي بيثبت إن الملف فيه بايتات حقيقية كان بيضيع.
+    """
+    lines = [ln.strip() for ln in (logs or "").splitlines() if "VoiceMsg" in ln]
+    for ln in lines[-6:]:
+        note("VOICE%s | %s" % ((" " + tag) if tag else "", ln))
+    return lines
+
+
 def record(n, title, ok, evidence=""):
     ok = ok is True  # أي حاجة غير True الصريحة = FAIL (كان فيه PASS غلط لما نمرر نص "FAIL")
     RESULTS.append((n, title, "PASS" if ok else "FAIL", evidence))
@@ -613,14 +626,7 @@ def login(email, password):
     # على API 34 وبيمنع الهارنس من الوصول للخانات. بنحل السبب من أصله
     # (منح الإذن من adb) وبنقفل الحوار لو كان ظاهر أصلًا.
     sh("adb shell appops set %s SCHEDULE_EXACT_ALARM allow" % PKG)
-    for _ in range(3):
-        if find(dump_ui(), "Allow setting alarms and reminders", "السماح بتعيين المنبهات"):
-            note("حوار إذن المنبهات ظاهر فوق شاشة الدخول — بنقفله")
-            if not tap_text("Allow", "السماح", optional=True, wait=1.5):
-                sh("adb shell input keyevent 4")
-                time.sleep(1.0)
-            continue
-        break
+    dismiss_system_dialogs()
     wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الرئيسية", "مركز الألعاب", timeout=40)
     dismiss_adhan_alarm()
     nodes = dump_ui()
@@ -737,9 +743,54 @@ def dismiss_overlays():
     return True
 
 
+SYSTEM_DIALOG_LABELS = (
+    "Cancel", "إلغاء", "OK", "موافق", "Got it", "Close app", "Wait",
+    "Allow", "السماح", "Don't allow", "Don’t allow", "While using the app",
+)
+
+
+def dismiss_system_dialogs(max_tries=5):
+    """بيقفل حوارات النظام اللي بتقف فوق التطبيق على الإيمولاتور.
+
+    اتقابلنا بحوارين مختلفين في نفس اليوم، كل واحد وقّف اللقطات كلها:
+    «Allow setting alarms and reminders» و«Revoke access to Do Not Disturb
+    for Digital Wellbeing?». الاتنين مش بتوع التطبيق — بيتفتحوا لوحدهم على
+    صورة النظام، والهارنس كان بيدوّر على خانات الدخول وهي مغطّية.
+    """
+    for _ in range(max_tries):
+        if app_in_foreground():
+            return True
+        # mCurrentFocus بس: mFocusedApp بيفضل فيه اسم التطبيق حتى والحوار فوقه،
+        # فلو قارنّا بيه كنا هنفتكر إن التطبيق في المقدمة والحوار لسه شغال.
+        _rc, focus, _ = sh("adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus'")
+        if PKG in (focus or ""):
+            return True
+        if not tap_text(*SYSTEM_DIALOG_LABELS, optional=True, wait=1.5):
+            note("حوار نظام مش معروف فوق التطبيق: %s" % (focus or "").strip()[:160])
+            return False
+        note("قفلت حوار نظام: %s" % (focus or "").strip()[:120])
+    return app_in_foreground()
+
+
 def app_in_foreground():
     rc, out, _ = sh("adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp'")
     return PKG in (out or "")
+
+
+def open_batch(batch_name="QA-Batch"):
+    """يفتح كارت الدفعة من بوابة «دفعات».
+
+    الشات والطلبات **جوه** شاشة الدفعة، مش على البوابة. الكارت ليه testTag
+    `active_batch_card`؛ الضغط على اسم الدفعة بالنص كان بيقع على نص جوه
+    الكارت من غير ما يفتحه، فكل بنود الشات والصوت والتفاعل كانت بتقول
+    «الشاشة: دفعاتي» وهي واقفة على البوابة.
+    """
+    if tap_tag("active_batch_card", wait=3.0):
+        if not wait_for("دفعاتي", "شات الدفعة", "الطلبات", timeout=6):
+            note("كارت الدفعة اتضغط بس شاشة الدفعة مفتحتش — الشاشة: %s" % screen_texts()[:200])
+        return True
+    note("مالقيتش testTag active_batch_card — بجرّب بالاسم")
+    return tap_text(batch_name, wait=3.0, optional=True)
 
 
 def open_batches():
@@ -1235,6 +1286,7 @@ def main():
             logout()
             login(email_a, pw)
             open_batches()
+            open_batch(batch_name)
             tap_text("الطلبات", "طلبات", optional=True, wait=2.5)
             txt = screen_texts()
             shot("supervisor_requests")
@@ -1256,7 +1308,7 @@ def main():
 
         # ٨-١٠: رسالة + رد + مرفق
         with item(8, "رسالة من الطالب"):
-            tap_text(batch_name, wait=3, optional=True)
+            open_batch(batch_name)
             tap_text("شات", wait=2.5, optional=True)
             nodes = dump_ui()
             field = None
@@ -1276,7 +1328,7 @@ def main():
             logout()
             login(email_a, pw)
             open_batches()
-            tap_text(batch_name, wait=3, optional=True)
+            open_batch(batch_name)
             tap_text("شات", wait=2.5, optional=True)
             txt = screen_texts()
             shot("supervisor_sees_message")
@@ -1330,6 +1382,10 @@ def main():
 
         # ١٦-١٨: التفاعل (يتفعّل ويتشال) + رسالة محذوفة تظهر «الرسالة اتشالت»
         with item(16, "تفاعل على رسالة (تفعيل)"):
+            # الشات بيتقفل لما نروح لشاشة تانية، فبنرجع نفتح الدفعة الأول.
+            if "شات الدفعة" not in screen_texts():
+                open_batch(batch_name)
+                tap_text("شات", "الشات", "المحادثة", wait=2.5, optional=True)
             tap_text("رسالة اختبار %s" % stamp, wait=1.6, optional=True)
             ok_tap = tap_text("❤️", wait=2.8, optional=True)
             txt = screen_texts()
@@ -1392,14 +1448,17 @@ def main():
 
         with item(10, "رسالة صوتية: تسجيل ورفع (الطالب)"):
             ok, logs = record_voice("student")
-            tail = " · ".join([ln for ln in logs.splitlines() if "VoiceMsg" in ln][-3:])
-            record(10, "رسالة صوتية: تسجيل ورفع (الطالب)", ok, tail[:220] or "مفيش لوج VoiceMsg")
+            lines = voice_lines(logs, "student")
+            stopped = next((ln for ln in lines if "recording stopped" in ln), "")
+            uploaded = next((ln for ln in lines if "uploaded" in ln), "")
+            record(10, "رسالة صوتية: تسجيل ورفع (الطالب)", ok,
+                   (" · ".join(x for x in (stopped, uploaded) if x))[:400] or "مفيش لوج VoiceMsg")
 
         with item(10.1, "الرسالة الصوتية ظاهرة عند المشرف وبتشتغل"):
             logout()
             login(email_a, pw)
             open_batches()
-            tap_text(batch_name, wait=3, optional=True)
+            open_batch(batch_name)
             tap_text("شات", "الشات", "المحادثة", wait=3, optional=True)
             sh("adb logcat -c")
             shot("voice_at_supervisor")
@@ -1411,6 +1470,7 @@ def main():
                     break
             time.sleep(3)
             rc, plogs, _ = sh("adb logcat -d -s VoiceMsg")
+            voice_lines(plogs, "play")
             downloaded = "downloaded voice bytes=" in plogs
             shot("voice_played_supervisor")
             record(10.1, "الرسالة الصوتية ظاهرة عند المشرف وبتشتغل", downloaded,
@@ -1418,8 +1478,11 @@ def main():
 
         with item(10.2, "رسالة صوتية من المشرف للطالب"):
             ok_s, logs_s = record_voice("supervisor")
-            tail = " · ".join([ln for ln in logs_s.splitlines() if "VoiceMsg" in ln][-3:])
-            record(10.2, "رسالة صوتية من المشرف للطالب", ok_s, tail[:220] or "مفيش لوج VoiceMsg")
+            lines_s = voice_lines(logs_s, "supervisor")
+            stopped_s = next((ln for ln in lines_s if "recording stopped" in ln), "")
+            uploaded_s = next((ln for ln in lines_s if "uploaded" in ln), "")
+            record(10.2, "رسالة صوتية من المشرف للطالب", ok_s,
+                   (" · ".join(x for x in (stopped_s, uploaded_s) if x))[:400] or "مفيش لوج VoiceMsg")
 
         # ١١: إشعار
         with item(11, "إشعار واصل"):
@@ -1573,7 +1636,7 @@ def main():
             logout()
             login(email_a, pw)
             open_batches()
-            tap_text(batch_name, wait=3, optional=True)
+            open_batch(batch_name)
             # «حذف الدفعة» مش ظاهر على شاشة الدفعة نفسها دايمًا — ممكن يكون
             # جوه قائمة (⋮) أو «إعدادات». قبل كده كنا بندوّر عليه مرة واحدة
             # والبند يفشل بـ«منيو=False» من غير ما نجرّب القائمة.
