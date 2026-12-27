@@ -438,6 +438,7 @@ fun DofaatiHubScreen(
                             imageBase64 = batchImage,
                             allBatches = batches,
                             liveMembersCount = liveMembersCount,
+                            pendingCount = cloudPendingRequests,
                             onOpenChat = { viewModel.openBatchPage(activeBatch.id) },
                             onSwitchBatch = { nextId -> viewModel.selectBatch(nextId) },
                             onDelete = { showDeleteBatchDialog = true },
@@ -501,6 +502,7 @@ fun DofaatiHubScreen(
                             imageBase64 = batchImage,
                             allBatches = batches,
                             liveMembersCount = liveMembersCount,
+                            pendingCount = cloudPendingRequests,
                             onOpenChat = { viewModel.openBatchPage(activeBatch.id) },
                             onSwitchBatch = { viewModel.selectBatch(it) },
                             onDelete = { showDeleteBatchDialog = true },
@@ -1058,6 +1060,7 @@ fun BatchDashboardCard(
     allBatches: List<DofaatiBatch>,
     imageBase64: String = "",
     liveMembersCount: Int = batch.studentsCount,
+    pendingCount: Int = 0,
     onOpenChat: () -> Unit,
     onSwitchBatch: (String) -> Unit,
     onDelete: () -> Unit = {},
@@ -1113,7 +1116,13 @@ fun BatchDashboardCard(
                         color = Color(0xFF1F262C)
                     )
                     Text(
-                        text = "${formatArabicDigits(liveMembersCount)} طالب · ${formatArabicDigits(batch.subjects.size)} مواد",
+                        // الطلبات المعلّقة مش طلاب: «٠ طالب · ١ طلب». الكارت ده أول
+                        // حاجة المشرف بيشوفها، وكان بيقول «١ طالب» وهو نفسه.
+                        text = buildString {
+                            append("${formatArabicDigits(liveMembersCount)} طالب")
+                            if (pendingCount > 0) append(" · ${formatArabicDigits(pendingCount)} طلب")
+                            append(" · ${formatArabicDigits(batch.subjects.size)} مواد")
+                        },
                         fontFamily = ReadexProFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.5.sp,
