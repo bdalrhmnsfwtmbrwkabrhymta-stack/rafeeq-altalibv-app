@@ -218,3 +218,55 @@ test("حساب جديد مش قادر يعدّد كل الدفعات", async () 
   const db = testEnv.authenticatedContext(STUDENT3).firestore();
   await assertFails(db.collection("cohorts").get());
 });
+
+// ── إعداد «الرفع للمشرف فقط»: يمنع المرفقات، ما يمنعش النص ────────────────
+// القاعدة القديمة كانت بتمنع أي رسالة من العضو لما الإعداد ADMIN_ONLY، فالطالب
+// يشوف زرار إرسال ما بيعملش حاجة والمشرف يفتكر إنه قفل الكلام على الطلبة.
+function messagePayload(uid, text, attachmentType) {
+  return {
+    cohortId: COHORT,
+    senderUid: uid,
+    senderName: "طالب واحد",
+    senderInitial: "ط",
+    text,
+    attachmentType: attachmentType || "NONE",
+    reactions: {},
+    createdAt: past(),
+    updatedAt: past(),
+  };
+}
+
+async function makeApprovedStudent(uid, name) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await cohortDoc(db).set({ ...cohortPayload(ADMIN), uploadPermission: "ADMIN_ONLY" });
+    await members(db).doc(uid).set(memberPayload(uid, name, "STUDENT"));
+  });
+}
+
+test("عضو معتمد يبعت رسالة نصية والرفع مقفول للمشرف → لازم تنجح", async () => {
+  await makeApprovedStudent(STUDENT, "طالب واحد");
+  const db = testEnv.authenticatedContext(STUDENT).firestore();
+  await assertSucceeds(
+    cohortDoc(db).collection("messages").doc("m_text_1").set(messagePayload(STUDENT, "رسالة نصية عادية"))
+  );
+});
+
+test("عضو معتمد يرفع صورة والرفع مقفول للمشرف → لازم تفشل", async () => {
+  await makeApprovedStudent(STUDENT, "طالب واحد");
+  const db = testEnv.authenticatedContext(STUDENT).firestore();
+  await assertFails(
+    cohortDoc(db).collection("messages").doc("m_img_1").set(messagePayload(STUDENT, "", "IMAGE"))
+  );
+});
+
+test("مش عضو يحاول يبعت رسالة نصية → لازم تفشل حتى لو الرفع مفتوح", async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await cohortDoc(db).set({ ...cohortPayload(ADMIN), uploadPermission: "ALL_MEMBERS" });
+  });
+  const db = testEnv.authenticatedContext(STUDENT2).firestore();
+  await assertFails(
+    cohortDoc(db).collection("messages").doc("m_out_1").set(messagePayload(STUDENT2, "أنا مش عضو"))
+  );
+});
