@@ -1168,7 +1168,7 @@ def main():
                 appeared = bubble_visible()
             txt = screen_texts()
             if not appeared:
-                rc, lg, _ = sh("adb logcat -d -t 400 | grep -a -iE 'dofaati|cloud|firestore|PERMISSION_DENIED|Exception' | tail -30")
+                rc, lg, _ = sh("adb logcat -d -t 800 | grep -a -iE 'dofaati|cloud|firestore|ServerStorage|POST /batch|403|not_member|uploads_locked|Exception' | tail -40")
                 note("شات: الرسالة ما ظهرتش. آخر لوج التطبيق:\n%s" % (lg or "")[:1500])
             shot("student_message")
             record(8, "رسالة من الطالب", appeared, txt[:160])
