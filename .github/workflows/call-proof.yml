@@ -1,0 +1,134 @@
+name: Call proof (two emulators)
+
+# دليل مكالمة صوتية حقيقية بين جهازين — بيتشغّل بالإيد مش مع كل push.
+# المكالمة محتاجة إيموليترين شغالين في نفس اللحظة، وده تقيل، فمش عايزينه
+# يشتغل مع كل كوميت.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: versionCode للبناء
+        default: '993'
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '993' }}
+      MUTAALIM_VERSION_NAME: '3.9.5-callproof'
+      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
+      MUTAALIM_BATCH_BACKEND: 'server'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Build the store APK
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
+          ls -la app/build/outputs/apk/store/
+
+      - name: Report Kotlin errors
+        if: failure()
+        run: |
+          set +e
+          { echo "### Store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/call-apk.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/call-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Boot two emulators
+        run: |
+          set -e
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "SDK=$ANDROID_HOME"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-30" "system-images;android-30;google_apis;x86_64" "emulator" > /tmp/sdk.log 2>&1
+          echo no | avdmanager create avd -n devA -k "system-images;android-30;google_apis;x86_64" -d pixel_6 --force
+          echo no | avdmanager create avd -n devB -k "system-images;android-30;google_apis;x86_64" -d pixel_6 --force
+          nohup emulator -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emA.log 2>&1 &
+          nohup emulator -avd devB -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 &
+          adb start-server
+          for port in 5554 5556; do
+            echo "== waiting for emulator-$port"
+            timeout 420 adb -s emulator-$port wait-for-device || { tail -40 /tmp/emA.log /tmp/emB.log; exit 1; }
+            for i in $(seq 1 90); do
+              boot=$(adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+              [ "$boot" = "1" ] && break
+              sleep 5
+            done
+            adb -s emulator-$port shell settings put global window_animation_scale 0 || true
+            adb -s emulator-$port shell settings put global transition_animation_scale 0 || true
+            adb -s emulator-$port shell settings put global animator_duration_scale 0 || true
+          done
+          adb devices
+
+      - name: Run the call proof
+        run: |
+          set +e
+          timeout 2400 python3 -u tools/qa_call.py --apk app/build/outputs/apk/store/app-store.apk --out qa-call > qa-call.log 2>&1
+          RC=$?
+          echo "===== CALL LOG ====="; tail -120 qa-call.log
+          echo "===== REPORT ====="; cat qa-call/call_report.txt 2>/dev/null || echo "NO REPORT"
+          echo "===== EMULATOR LOGS ====="; tail -20 /tmp/emA.log /tmp/emB.log 2>/dev/null
+          if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC"; fi
+
+      - name: Upload the call evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: call-proof
+          path: |
+            qa-call
+            qa-call.log
+          if-no-files-found: warn
+
+      - name: Publish the call evidence to the call-evidence branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "call-evidence"
+          git config --global user.email "call-evidence@users.noreply.github.com"
+          rm -rf /tmp/call-ev && mkdir -p /tmp/call-ev
+          cp -r qa-call /tmp/call-ev/ 2>/dev/null || true
+          cp qa-call.log /tmp/call-ev/ 2>/dev/null || true
+          cd /tmp/call-ev
+          git init -q
+          git checkout -q -b call-evidence
+          git add -A
+          git commit -q -m "call evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" call-evidence && echo "pushed call-evidence"
