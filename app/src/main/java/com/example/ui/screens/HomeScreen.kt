@@ -147,7 +147,7 @@ fun HomeScreen(
         val hours = diffSec / 3600
         val mins = (diffSec % 3600) / 60
         val secs = diffSec % 60
-        String.format(Locale.US, "%02d:%02d:%02d", hours, mins, secs)
+        arabicDigits(String.format(Locale.US, "%02d:%02d:%02d", hours, mins, secs))
     } else {
         "--:--:--"
     }
