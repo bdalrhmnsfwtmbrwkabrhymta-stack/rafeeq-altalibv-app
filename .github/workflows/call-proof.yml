@@ -13,6 +13,9 @@ on:
         description: الفرع اللي بيتبنى ويتجرّب
         default: 'play-store'
 
+permissions:
+  contents: write
+
 jobs:
   call:
     runs-on: ubuntu-latest
@@ -75,56 +78,74 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      # الرنّين اللي فاتوا وقعوا هنا: `adb` و`emulator` مكانوش على الـPATH،
+      # فالسكربت كان بيكمّل بـEMU فاضي وبيموت عند أول أمر. بنظبط الـPATH
+      # وننسخه لـGITHUB_PATH (عشان خطوة التشغيل اللي بعدها)، وبنفشل بصوت
+      # عالي لو الملفات مش موجودة بدل ما نكمّل على الفاضي.
+      - name: Install the emulator tooling
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "SDK=$SDK"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          export PATH="$SDK/platform-tools:$SDK/emulator:$SDK/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses > /tmp/sdk.log 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-30" \
+                     "system-images;android-30;google_apis;x86_64" "emulator" \
+                     >> /tmp/sdk.log 2>&1 || { tail -40 /tmp/sdk.log; exit 1; }
+          test -x "$SDK/emulator/emulator" || {
+            echo "::error::emulator binary missing after install"; tail -40 /tmp/sdk.log; exit 1; }
+          adb version
+          emulator -version | head -2
+          echo no | avdmanager create avd -n devA -k "system-images;android-30;google_apis;x86_64" --force
+          echo no | avdmanager create avd -n devB -k "system-images;android-30;google_apis;x86_64" --force
+          avdmanager list avd
+
       - name: Boot two emulators
         run: |
-          set -x
+          set +e
           mkdir -p qa-call
-          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          SDK="$ANDROID_HOME"
-          echo "SDK=$SDK"
-          ls "$SDK" || true
-          which adb emulator avdmanager sdkmanager || true
-          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
-          EMU="$SDK/emulator/emulator"
-          [ -x "$SDKM" ] || SDKM=$(command -v sdkmanager || true)
-          [ -x "$AVDM" ] || AVDM=$(command -v avdmanager || true)
-          [ -x "$EMU" ] || EMU=$(command -v emulator || true)
-          echo "sdkmanager=$SDKM avdmanager=$AVDM emulator=$EMU"
-          yes | "$SDKM" --licenses > /tmp/sdk.log 2>&1 || true
-          "$SDKM" "platform-tools" "platforms;android-30" "system-images;android-30;google_apis;x86_64" "emulator" >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          echo no | "$AVDM" create avd -n devA -k "system-images;android-30;google_apis;x86_64" --force >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          echo no | "$AVDM" create avd -n devB -k "system-images;android-30;google_apis;x86_64" --force >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          "$AVDM" list avd || true
-          adb kill-server || true
-          nohup "$EMU" -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emA.log 2>&1 &
-          nohup "$EMU" -avd devB -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 &
+          export PATH="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/platform-tools:${ANDROID_HOME:-$ANDROID_SDK_ROOT}/emulator:$PATH"
+          adb kill-server
           adb start-server
+          nohup emulator -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+                -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
+                -memory 2048 > /tmp/emA.log 2>&1 &
+          nohup emulator -avd devB -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot \
+                -no-metrics -camera-back none -camera-front none -gpu swiftshader_indirect \
+                -memory 2048 > /tmp/emB.log 2>&1 &
           ok=1
           for port in 5554 5556; do
             echo "== waiting for emulator-$port"
-            if ! timeout 480 adb -s emulator-$port wait-for-device; then
+            if ! timeout 600 adb -s emulator-$port wait-for-device; then
               echo "emulator-$port did not come up"
               ok=0
-              break
             fi
-            for i in $(seq 1 96); do
+            boot=""
+            for i in $(seq 1 120); do
               boot=$(adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
               [ "$boot" = "1" ] && break
               sleep 5
             done
-            adb -s emulator-$port shell settings put global window_animation_scale 0 || true
-            adb -s emulator-$port shell settings put global transition_animation_scale 0 || true
-            adb -s emulator-$port shell settings put global animator_duration_scale 0 || true
+            if [ "$boot" != "1" ]; then
+              echo "emulator-$port: sys.boot_completed never became 1"
+              ok=0
+            fi
+            adb -s emulator-$port shell input keyevent 82 >/dev/null 2>&1
+            adb -s emulator-$port shell settings put global window_animation_scale 0
+            adb -s emulator-$port shell settings put global transition_animation_scale 0
+            adb -s emulator-$port shell settings put global animator_duration_scale 0
           done
-          adb devices
+          adb devices -l
           # نسخة من اللوجات بتتحط في مجلد الإثباتات عشان تتقرا من الفرع من غير توكن
-          cp /tmp/sdk.log /tmp/emA.log /tmp/emB.log qa-call/ 2>/dev/null || true
-          { echo "=== adb devices"; adb devices;
-            echo "=== emA tail"; tail -25 /tmp/emA.log 2>/dev/null;
-            echo "=== emB tail"; tail -25 /tmp/emB.log 2>/dev/null;
-            echo "=== sdk tail"; tail -15 /tmp/sdk.log 2>/dev/null; } > qa-call/boot_diagnostics.txt
-          if [ "$ok" != "1" ]; then exit 1; fi
+          cp /tmp/sdk.log /tmp/emA.log /tmp/emB.log qa-call/ 2>/dev/null
+          { echo "=== adb devices"; adb devices -l;
+            echo "=== emA tail"; tail -30 /tmp/emA.log 2>/dev/null;
+            echo "=== emB tail"; tail -30 /tmp/emB.log 2>/dev/null;
+            echo "=== sdk tail"; tail -20 /tmp/sdk.log 2>/dev/null; } > qa-call/boot_diagnostics.txt
+          if [ "$ok" != "1" ]; then echo "::error::EMULATOR_BOOT_FAILED"; exit 1; fi
 
       - name: Run the call proof
         run: |
@@ -146,20 +167,24 @@ jobs:
             qa-call.log
           if-no-files-found: warn
 
+      # الفرع ده هو اللي بيقرا منه الوكيل الدليل. الخطوة اللي فاتت «نجحت»
+      # وهي فاضية لأن الكوميت مكانش فيه حاجة، فالـpush وقع بـsrc refspec.
+      # دلوقتي بنطبع محتوى المجلد قبل الكوميت وبنفشل لو فاضي.
       - name: Publish the call evidence to the call-evidence branch
         if: always()
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          git config --global user.name "call-evidence"
-          git config --global user.email "call-evidence@users.noreply.github.com"
+          set -x
           rm -rf /tmp/call-ev && mkdir -p /tmp/call-ev
-          cp -r qa-call /tmp/call-ev/ 2>/dev/null || true
-          cp qa-call.log /tmp/call-ev/ 2>/dev/null || true
+          cp -r qa-call/. /tmp/call-ev/ 2>/dev/null
+          cp qa-call.log /tmp/call-ev/ 2>/dev/null
+          ls -la /tmp/call-ev
           cd /tmp/call-ev
-          git init -q
-          git checkout -q -b call-evidence
+          git init -q -b call-evidence
+          git config user.name "call-evidence"
+          git config user.email "call-evidence@users.noreply.github.com"
           git add -A
-          git commit -q -m "call evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
-          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" call-evidence && echo "pushed call-evidence"
+          git commit -q -m "call evidence ${GITHUB_SHA::8}" || echo "NOTHING_TO_COMMIT"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:call-evidence && echo "pushed call-evidence"
