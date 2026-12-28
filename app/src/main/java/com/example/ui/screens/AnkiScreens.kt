@@ -1193,19 +1193,19 @@ fun ScannerWorkflowScreen(
 
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = includeBasic, onCheckedChange = { includeBasic = it })
-                            Text(if (isEnglish) "Basic Q&A (سؤال وجواب)" else "سؤال وجواب (Basic)", fontSize = 14.sp)
+                            Text(if (isEnglish) "Basic Q&A (سؤال وجواب)" else "سؤال وجواب", fontSize = 14.sp)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = includeMcq, onCheckedChange = { includeMcq = it })
-                            Text(if (isEnglish) "Multiple Choice (اختيار من متعدد)" else "اختيار من متعدد (MCQ)", fontSize = 14.sp)
+                            Text(if (isEnglish) "Multiple Choice (اختيار من متعدد)" else "اختيار من متعدد", fontSize = 14.sp)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = includeTrueFalse, onCheckedChange = { includeTrueFalse = it })
-                            Text(if (isEnglish) "True / False (صح أم خطأ)" else "صح أم خطأ (True / False)", fontSize = 14.sp)
+                            Text(if (isEnglish) "True / False (صح أم خطأ)" else "صح أم خطأ", fontSize = 14.sp)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = includeCloze, onCheckedChange = { includeCloze = it })
-                            Text(if (isEnglish) "Fill in the blank (أكمل الفراغ)" else "أكمل الفراغ (Cloze)", fontSize = 14.sp)
+                            Text(if (isEnglish) "Fill in the blank (أكمل الفراغ)" else "أكمل الفراغ", fontSize = 14.sp)
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))

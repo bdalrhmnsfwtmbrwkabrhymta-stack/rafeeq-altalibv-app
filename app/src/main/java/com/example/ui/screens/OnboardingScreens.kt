@@ -873,7 +873,7 @@ fun StudentRegisterScreen(
                             return@Button
                         }
                         if (password.isBlank() || password.length < 4) {
-                            Toast.makeText(context, "يرجى كتابة الرقم السري (4 أرقام أو أكثر)", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "يرجى كتابة الرقم السري (٤ أرقام أو أكثر)", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
                         if (password != confirmPassword) {

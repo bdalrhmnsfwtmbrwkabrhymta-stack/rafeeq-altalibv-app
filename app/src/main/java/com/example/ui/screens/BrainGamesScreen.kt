@@ -324,7 +324,7 @@ fun BrainGamesScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
-                        Text(if (showHint) "💡 إخفاء" else "💡 تلميح (15🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(if (showHint) "💡 إخفاء" else "💡 تلميح (١٥🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
 
                     // Add Time (+20s)
@@ -340,7 +340,7 @@ fun BrainGamesScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
-                        Text("⏳ +20ث (10🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("⏳ +٢٠ث (١٠🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

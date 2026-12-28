@@ -1522,12 +1522,12 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("الأصوات المتلخبطة (Minimal Pairs)", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    text = { Text("الأصوات المتلخبطة", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("الـ ٤٤ صوت (44 Phonemes)", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    text = { Text("الـ ٤٤ صوت", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 )
             }
         }

@@ -1294,7 +1294,7 @@ fun InteractiveTimePickerDialog(
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF3EEFF), contentColor = Color(0xFF7C3AED))
                                 ) {
-                                    Text("+ 15 دقيقة")
+                                    Text("+ ١٥ دقيقة")
                                 }
                             }
                         }

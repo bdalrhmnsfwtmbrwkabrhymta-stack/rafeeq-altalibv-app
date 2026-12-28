@@ -124,7 +124,7 @@ fun OcrSummarizerScreen(
                 Toast.makeText(
                     context,
                     if (isEnglish) "Text extracted with ML Kit! You can now edit it ✏️"
-                    else "تم استخراج نصوص الملخص بـ ML Kit! يمكنك تعديلها وحفظها الآن ✏️",
+                    else "تم استخراج نصوص الملخص! يمكنك تعديلها وحفظها الآن ✏️",
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
@@ -218,7 +218,7 @@ fun OcrSummarizerScreen(
             append("*\n\n")
             append(editableLessonText.trim())
             append("\n\n─────────────────────\n")
-            append(if (isEnglish) "📱 Extracted via Student Planner app (ML Kit OCR)" else "📱 تم استخراج الملخص عبر تطبيق الطالب المجتهد (ML Kit OCR)")
+            append(if (isEnglish) "📱 Extracted via Student Planner app (ML Kit OCR)" else "📱 تم استخراج الملخص عبر تطبيق الطالب المجتهد")
         }
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -250,7 +250,7 @@ fun OcrSummarizerScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (isEnglish) "Google ML Kit OCR • Editable Text Studio" else "استخراج النصوص بـ Google ML Kit • تحرير وحفظ الملخصات",
+                            text = if (isEnglish) "Google ML Kit OCR • Editable Text Studio" else "استخراج النصوص من الصور • تحرير وحفظ الملخصات",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

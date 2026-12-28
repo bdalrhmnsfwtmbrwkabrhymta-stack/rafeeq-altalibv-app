@@ -2096,7 +2096,7 @@ fun CityAndLocationTabContent(
                 // Sliders
                 Column {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("خط العرض (Lat):", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("خط العرض:", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text("${String.format(Locale.US, "%.4f", mapLat)}°", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                     }
                     Slider(value = mapLat.toFloat(), onValueChange = { mapLat = it.toDouble() }, valueRange = -90f..90f, modifier = Modifier.height(26.dp))
@@ -2104,7 +2104,7 @@ fun CityAndLocationTabContent(
 
                 Column {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("خط الطول (Lng):", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("خط الطول:", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text("${String.format(Locale.US, "%.4f", mapLng)}°", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                     }
                     Slider(value = mapLng.toFloat(), onValueChange = { mapLng = it.toDouble() }, valueRange = -180f..180f, modifier = Modifier.height(26.dp))

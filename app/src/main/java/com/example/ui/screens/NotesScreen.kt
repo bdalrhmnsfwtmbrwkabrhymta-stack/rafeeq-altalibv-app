@@ -124,7 +124,7 @@ fun NotesScreen(
                 ) {
                     Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("مسح ملخص (ML Kit) 📸", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("مسح ملخص 📸", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -518,7 +518,7 @@ fun VoiceNoteRecorderDialog(
                 },
                 enabled = transcribedText.isNotBlank()
             ) {
-                Text("حفظ في Room 💾")
+                Text("حفظ في المفكرة 💾")
             }
         },
         dismissButton = {

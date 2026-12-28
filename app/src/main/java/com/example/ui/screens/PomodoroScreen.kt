@@ -871,7 +871,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                             stopAlarmAudio()
                         }
                     },
-                    label = { Text("جلسة دراسة (25د)", fontSize = 12.sp) },
+                    label = { Text("جلسة دراسة (٢٥د)", fontSize = 12.sp) },
                     modifier = Modifier.weight(1f)
                 )
                 FilterChip(
@@ -884,7 +884,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                             stopAlarmAudio()
                         }
                     },
-                    label = { Text("استراحة (5د)", fontSize = 12.sp) },
+                    label = { Text("استراحة (٥د)", fontSize = 12.sp) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -956,7 +956,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 60, currentMode)
                                     }
                                 },
-                                label = { Text("⚡ 1 دقيقة") }
+                                label = { Text("⚡ ١ دقيقة") }
                             )
                         }
 
@@ -974,7 +974,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 3 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("⏱️ 3 دقائق") }
+                                label = { Text("⏱️ ٣ دقائق") }
                             )
                         }
 
@@ -992,7 +992,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 5 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("☕ 5 دقائق") }
+                                label = { Text("☕ ٥ دقائق") }
                             )
                         }
 
@@ -1010,7 +1010,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 6 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("🎯 6 دقائق") }
+                                label = { Text("🎯 ٦ دقائق") }
                             )
                         }
 
@@ -1028,7 +1028,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 25 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("🍅 بومودورو قياسي (25د / 5د)") },
+                                label = { Text("🍅 بومودورو قياسي (٢٥د / ٥د)") },
                                 icon = { Icon(Icons.Default.Timer, contentDescription = null, modifier = Modifier.size(16.dp)) }
                             )
                         }
@@ -1047,7 +1047,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 50 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("⚡ دراسة مكثفة (50د / 10د)") },
+                                label = { Text("⚡ دراسة مكثفة (٥٠د / ١٠د)") },
                                 icon = { Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp)) }
                             )
                         }
@@ -1066,7 +1066,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 60 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("🕐 1 ساعة (60د)") }
+                                label = { Text("🕐 ١ ساعة (٦٠د)") }
                             )
                         }
 
@@ -1084,7 +1084,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 120 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("🕑 2 ساعة (120د)") }
+                                label = { Text("🕑 ٢ ساعة (١٢٠د)") }
                             )
                         }
 
@@ -1102,7 +1102,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 180 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("🕒 3 ساعات (180د)") }
+                                label = { Text("🕒 ٣ ساعات (١٨٠د)") }
                             )
                         }
 
@@ -1120,7 +1120,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                                         com.example.domain.pomodoro.PomodoroService.setTimerDuration(context, 240 * 60, currentMode)
                                     }
                                 },
-                                label = { Text("🕓 4 ساعات (240د)") }
+                                label = { Text("🕓 ٤ ساعات (٢٤٠د)") }
                             )
                         }
 
@@ -1251,7 +1251,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         color = Color(0xFFEF4444)
                     ) {
                         Text(
-                            text = "🎯 رحلة 40 يوم",
+                            text = "🎯 رحلة ٤٠ يوم",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -1314,7 +1314,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
 
                     // Subtitle text matching Image 3
                     Text(
-                        text = "هيجيلك إشعار كل يوم الساعة 5:37 ص",
+                        text = "هيجيلك إشعار كل يوم الساعة ٥:٣٧ ص",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -1379,18 +1379,18 @@ fun PomodoroScreen(viewModel: MainViewModel) {
 
                     HorizontalDivider()
 
-                    Text("مدة فترة التركيز والعمل (Focus):", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("مدة فترة التركيز والعمل:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(
                             value = focusHoursStr,
                             onValueChange = { focusHoursStr = it },
-                            label = { Text("ساعات (0..12)", fontSize = 11.sp) },
+                            label = { Text("ساعات (٠..١٢)", fontSize = 11.sp) },
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
                             value = focusMinStr,
                             onValueChange = { focusMinStr = it },
-                            label = { Text("دقائق (0..59)", fontSize = 11.sp) },
+                            label = { Text("دقائق (٠..٥٩)", fontSize = 11.sp) },
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -1403,12 +1403,12 @@ fun PomodoroScreen(viewModel: MainViewModel) {
 
                     HorizontalDivider()
 
-                    Text("مدة فترة الاستراحة القصيرة (Break):", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("مدة فترة الاستراحة القصيرة:", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = breakMinStr,
                             onValueChange = { breakMinStr = it },
-                            label = { Text("دقائق (الافتراضي 5)") },
+                            label = { Text("دقائق (الافتراضي ٥)") },
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -1528,7 +1528,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
-                        text = "1️⃣ نغمة انتهاء فترة العمل والتركيز (25 دقيقة):",
+                        text = "١️⃣ نغمة انتهاء فترة العمل والتركيز (٢٥ دقيقة):",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.primary
@@ -1591,7 +1591,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                             ) {
                                 Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("تحديد نغمة من الهاتف (MP3/WAV)", fontSize = 12.sp)
+                                Text("تحديد نغمة من الهاتف (MP٣/WAV)", fontSize = 12.sp)
                             }
 
                             if (customSoundUri.isNotBlank() && (customSoundUri.startsWith("content://") || customSoundUri.startsWith("file://"))) {
@@ -1629,7 +1629,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     HorizontalDivider()
 
                     Text(
-                        text = "2️⃣ نغمة انتهاء فترة الاستراحة والعودة للتركيز (5 دقائق):",
+                        text = "٢️⃣ نغمة انتهاء فترة الاستراحة والعودة للتركيز (٥ دقائق):",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = Color(0xFF10B981)
@@ -1663,7 +1663,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     HorizontalDivider()
 
                     Text(
-                        text = "3️⃣ نغمة بدء الجلسة:",
+                        text = "٣️⃣ نغمة بدء الجلسة:",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )

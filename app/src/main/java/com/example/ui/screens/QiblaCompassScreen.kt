@@ -1408,7 +1408,7 @@ private fun ManualCoordinatesDialog(
                 OutlinedTextField(
                     value = latText,
                     onValueChange = { latText = it },
-                    label = { Text("خط العرض (Latitude)") },
+                    label = { Text("خط العرض") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -1417,7 +1417,7 @@ private fun ManualCoordinatesDialog(
                 OutlinedTextField(
                     value = lngText,
                     onValueChange = { lngText = it },
-                    label = { Text("خط الطول (Longitude)") },
+                    label = { Text("خط الطول") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),

@@ -1001,7 +1001,7 @@ fun HomeScreen(
                                     onCheckedChange = { viewModel.setFridaySurahStatus(it, userSettings.fridaySurahJumuahRead) },
                                     colors = CheckboxDefaults.colors(checkedColor = VibrantEmerald)
                                 )
-                                Text("1. قراءة سورة الكهف (نور ما بين الجمعتين)", fontSize = 12.sp, color = textMain)
+                                Text("١. قراءة سورة الكهف (نور ما بين الجمعتين)", fontSize = 12.sp, color = textMain)
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1016,7 +1016,7 @@ fun HomeScreen(
                                     onCheckedChange = { viewModel.setFridaySurahStatus(userSettings.fridaySurahKahfRead, it) },
                                     colors = CheckboxDefaults.colors(checkedColor = VibrantEmerald)
                                 )
-                                Text("2. قراءة سورة الجمعة والمنافقون والصلاة على النبي ﷺ", fontSize = 12.sp, color = textMain)
+                                Text("٢. قراءة سورة الجمعة والمنافقون والصلاة على النبي ﷺ", fontSize = 12.sp, color = textMain)
                             }
                         }
                     }

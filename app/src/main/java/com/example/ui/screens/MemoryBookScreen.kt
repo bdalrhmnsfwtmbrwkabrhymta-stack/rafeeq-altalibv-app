@@ -373,7 +373,7 @@ fun MemoryBookScreen(
                 Tab(
                     selected = selectedTab == 7,
                     onClick = { selectedTab = 7 },
-                    text = { Text("عرض الـ PDF بالصفحات (43) 📑", fontWeight = FontWeight.Bold) }
+                    text = { Text("عرض الـ PDF بالصفحات (٤٣) 📑", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 5,
@@ -1285,7 +1285,7 @@ fun PdfPageByPageReaderSection(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "جميع الـ 43 صفحة محفوظة حرفيًا وبدون أي نقصان",
+                            text = "جميع الـ ٤٣ صفحة محفوظة حرفيًا وبدون أي نقصان",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1298,7 +1298,7 @@ fun PdfPageByPageReaderSection(
                     modifier = Modifier.clickable { showJumpDialog = true }
                 ) {
                     Text(
-                        text = "ص ${activePage.pageNumber} / 43 🔍",
+                        text = "ص ${activePage.pageNumber} / ٤٣ 🔍",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1313,7 +1313,7 @@ fun PdfPageByPageReaderSection(
             OutlinedTextField(
                 value = pageSearchQuery,
                 onValueChange = { pageSearchQuery = it },
-                placeholder = { Text("بحث في نصوص الـ 43 صفحة...") },
+                placeholder = { Text("بحث في نصوص الـ ٤٣ صفحة...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = if (pageSearchQuery.isNotBlank()) {
                     {
@@ -1491,7 +1491,7 @@ fun PdfPageByPageReaderSection(
             title = { Text("الانتقال السريع إلى صفحة", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("أدخل رقم الصفحة من 1 إلى 43:", fontSize = 12.sp)
+                    Text("أدخل رقم الصفحة من ١ إلى ٤٣:", fontSize = 12.sp)
                     OutlinedTextField(
                         value = targetPageNum,
                         onValueChange = { targetPageNum = it.filter { ch -> ch.isDigit() } },
