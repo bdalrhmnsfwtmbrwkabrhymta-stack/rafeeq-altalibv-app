@@ -153,6 +153,13 @@ object PrayerAlarmScheduler {
             madhabName = settings.madhab
         )
 
+        // أرقام مستحيلة (فجر ٧ م) معناها إن الإحداثيات والمنطقة مش متطابقين.
+        // جدولة أذان على أرقام زي دي أسوأ من مفيش أذان: بنقف هنا.
+        if (!prayerResult.isPlausible) {
+            android.util.Log.w("PrayerAlarm", "مواقيت غير منطقية — مفيش جدولة للنهاردة")
+            return
+        }
+
         val tomorrowPrayerResult = PrayerTimesCalculator.calculatePrayerTimes(
             latitude = settings.latitude,
             longitude = settings.longitude,

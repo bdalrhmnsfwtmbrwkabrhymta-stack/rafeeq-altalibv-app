@@ -83,6 +83,11 @@ object AdhkarAutoTriggerManager {
             dstMode = settings.dstMode,
             madhabName = settings.madhab
         )
+        // نافذة الأذكار مبنية على نفس المواقيت: لو الأرقام مستحيلة، مفيش نافذة.
+        if (!todayResult.isPlausible) {
+            android.util.Log.w("AdhkarAuto", "مواقيت غير منطقية — مفيش نافذة أذكار")
+            return AdhkarWindow.NONE
+        }
         return detectActiveAdhkarWindow(todayResult, nowMs = nowMs)
     }
 

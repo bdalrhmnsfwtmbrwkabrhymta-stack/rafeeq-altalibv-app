@@ -47,6 +47,8 @@ data class PrayerTimesResult(
  * ديني، الكارت بيقول «مش متاحة».
  */
 object PrayerTimePlausibility {
+    // TODO: المدى ده مضبوط لمصر. مستخدم في أوروبا في الصيف (شروق ٣:٣٠ مثلاً)
+    // هيتعامل معاه كـ«مش متاحة» — محتاج مدى حسب خط العرض، مش حل دلوقتي.
     fun check(sunriseMs: Long, dhuhrMs: Long, maghribMs: Long): Boolean {
         fun hour(ms: Long): Int = java.util.Calendar.getInstance()
             .apply { timeInMillis = ms }
