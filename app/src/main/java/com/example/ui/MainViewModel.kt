@@ -3698,7 +3698,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 },
                 onFailure = { err ->
                     whiteboardState.value = com.example.domain.ai.WhiteboardState.Error(
-                        message = err.localizedMessage ?: "تعذّر الاتصال بمحرك فهيم الذكي. تأكد من الإنترنت وحاول مرة أخرى.",
+                        message = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err),
                         retryPrompt = trimmedPrompt.ifBlank { lastWhiteboardPrompt }
                     )
                 }
@@ -3752,7 +3752,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         },
                         onFailure = { err ->
                             whiteboardState.value = com.example.domain.ai.WhiteboardState.Error(
-                                message = err.localizedMessage ?: "تعذّر تلخيص صفحة الـ PDF بالذكاء الاصطناعي. حاول مرة أخرى.",
+                                message = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err),
                                 retryPrompt = pdfPrompt
                             )
                         }
