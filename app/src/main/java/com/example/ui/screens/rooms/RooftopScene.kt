@@ -31,7 +31,7 @@ import kotlin.random.Random
  * الاستبدال بيبقى تعديل الملف ده بس.
  */
 /** اسم الصورة اللي المستخدم هيبعتها — تتحط في `app/src/main/assets/`. */
-private const val BACKDROP_ASSET = "qaada_rooftop.png"
+private const val BACKDROP_ASSET = "qaada_rooftop_clean.png"
 
 /** صورة الشخصية الكرتون اللي المستخدم هيبعتها (PNG بخلفية شفافة). */
 private const val CHARACTER_ASSET = "qaada_character.png"
@@ -81,20 +81,6 @@ fun rememberRooftopBackdropBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
     return remember {
         runCatching {
             context.assets.open(BACKDROP_ASSET).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-        }.getOrNull()
-    }
-}
-
-/**
- * طبقة قدّامية من نفس صورة السطح: الطربيزة والصينية والشاي والكتب بس (الباقي شفاف).
- * بترسم فوق الشخصية عشان تبان قاعد **ورا** الطربيزة، مش طايرة فوقها.
- */
-@Composable
-fun rememberRooftopForegroundBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
-    val context = LocalContext.current
-    return remember {
-        runCatching {
-            context.assets.open("qaada_rooftop_fg.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
         }.getOrNull()
     }
 }
