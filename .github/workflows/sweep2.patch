@@ -1,0 +1,290 @@
+diff --git a/app/src/main/java/com/example/studytools/files/BackgroundRemovalTool.kt b/app/src/main/java/com/example/studytools/files/BackgroundRemovalTool.kt
+index 018827e..a89f099 100644
+--- a/app/src/main/java/com/example/studytools/files/BackgroundRemovalTool.kt
++++ b/app/src/main/java/com/example/studytools/files/BackgroundRemovalTool.kt
+@@ -59,6 +59,7 @@ import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
+ import kotlin.math.sqrt
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ private data class LoadedBgRemovalSource(
+     val displayName: String,
+@@ -259,7 +260,7 @@ internal fun BackgroundRemovalToolScreen(
+                 suitabilityWarning = outcome.warningMessageAr
+             }.onFailure { err ->
+                 if (err !is CancellationException) {
+-                    errorMessage = "حصل خطأ في إزالة الخلفية"
++                    errorMessage = CloudErrorMessages.forLocalFile(err, "حصل خطأ في إزالة الخلفية")
+                 }
+             }
+         }
+@@ -383,8 +384,7 @@ internal fun BackgroundRemovalToolScreen(
+                                 }.onFailure { err ->
+                                     if (err !is CancellationException) {
+                                         android.util.Log.e("BackgroundRemovalTool", "Save failed", err)
+-                                        errorMessage = "حصل خطأ في إزالة الخلفية"
+-                                            ?: "فشل حفظ الصورة الشفافة في مجلد رسالة."
++                                        errorMessage = CloudErrorMessages.forLocalFile(err, "فشل حفظ الصورة الشفافة في مجلد رسالة.")
+                                     }
+                                 }
+                             }
+diff --git a/app/src/main/java/com/example/studytools/files/BarcodeReaderTool.kt b/app/src/main/java/com/example/studytools/files/BarcodeReaderTool.kt
+index 98f08ac..74490d7 100644
+--- a/app/src/main/java/com/example/studytools/files/BarcodeReaderTool.kt
++++ b/app/src/main/java/com/example/studytools/files/BarcodeReaderTool.kt
+@@ -95,6 +95,7 @@ import java.util.Locale
+ import java.util.UUID
+ import java.util.concurrent.Executors
+ import java.util.concurrent.atomic.AtomicBoolean
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class BarcodeScanSource(val labelAr: String) {
+     CAMERA("من الكاميرا"),
+@@ -357,8 +358,7 @@ internal fun BarcodeReaderToolScreen(
+                     }
+                 }
+             }.onFailure { err ->
+-                imageScanErrorText = "مش قادر أقرأ الباركود من الصورة"
+-                    ?: "لم يتم العثور على أي باركود في الصورة المختارة."
++                imageScanErrorText = CloudErrorMessages.forLocalFile(err, "لم يتم العثور على أي باركود في الصورة المختارة.")
+             }
+         }
+     }
+diff --git a/app/src/main/java/com/example/studytools/files/BarcodeTool.kt b/app/src/main/java/com/example/studytools/files/BarcodeTool.kt
+index 57f91e4..f57de20 100644
+--- a/app/src/main/java/com/example/studytools/files/BarcodeTool.kt
++++ b/app/src/main/java/com/example/studytools/files/BarcodeTool.kt
+@@ -66,6 +66,7 @@ import java.util.Locale
+ import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class BarcodeFormatOption(
+     val titleAr: String,
+@@ -271,8 +272,7 @@ internal fun BarcodeToolScreen(
+             liveGenerationError = null
+         }.onFailure { err ->
+             livePreviewBitmap = null
+-            liveGenerationError = "حصل خطأ في إنشاء الباركود"
+-                ?: "تعذر توليد الباركود للنص المدخل."
++            liveGenerationError = CloudErrorMessages.forLocalFile(err, "تعذر توليد الباركود للنص المدخل.")
+         }
+     }
+ 
+@@ -309,8 +309,7 @@ internal fun BarcodeToolScreen(
+                 ).show()
+             }.onFailure { err ->
+                 android.util.Log.e("BarcodeTool", "Barcode save failed", err)
+-                saveErrorMessage = "حصل خطأ في إنشاء الباركود"
+-                    ?: "فشل حفظ ملف الباركود في مجلد رسالة."
++                saveErrorMessage = CloudErrorMessages.forLocalFile(err, "فشل حفظ ملف الباركود في مجلد رسالة.")
+             }
+         }
+     }
+diff --git a/app/src/main/java/com/example/studytools/files/ImagesToPdfTool.kt b/app/src/main/java/com/example/studytools/files/ImagesToPdfTool.kt
+index 2d42477..dec1df9 100644
+--- a/app/src/main/java/com/example/studytools/files/ImagesToPdfTool.kt
++++ b/app/src/main/java/com/example/studytools/files/ImagesToPdfTool.kt
+@@ -60,6 +60,7 @@ import java.util.UUID
+ import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class ImagePdfPageSizeMode(
+     val titleAr: String,
+@@ -279,8 +280,7 @@ internal fun ImagesToPdfToolScreen(
+                                 ).show()
+                             }.onFailure { err ->
+                                 android.util.Log.e("ImagesToPdfTool", "Conversion failed", err)
+-                                errorMessage = "حصل خطأ في إنشاء الـPDF"
+-                                    ?: "حدث خطأ أثناء تحويل الصور إلى ملف PDF."
++                                errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء تحويل الصور إلى ملف PDF.")
+                             }
+                         }
+                     },
+diff --git a/app/src/main/java/com/example/studytools/files/MergeFilesTool.kt b/app/src/main/java/com/example/studytools/files/MergeFilesTool.kt
+index 53c2d5d..bfd8026 100644
+--- a/app/src/main/java/com/example/studytools/files/MergeFilesTool.kt
++++ b/app/src/main/java/com/example/studytools/files/MergeFilesTool.kt
+@@ -65,6 +65,7 @@ import kotlin.coroutines.coroutineContext
+ import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class MixedMergeItemKind(val badgeAr: String) {
+     IMAGE("صورة"),
+@@ -252,7 +253,7 @@ internal fun MergeFilesToolScreen(
+                 loadedItems.add(item)
+             }.onFailure { err ->
+                 if (firstError == null) {
+-                    firstError = "حصل خطأ في دمج الملفات"
++                    firstError = CloudErrorMessages.forLocalFile(err, "حصل خطأ في دمج الملفات")
+                 }
+             }
+         }
+@@ -415,8 +416,7 @@ internal fun MergeFilesToolScreen(
+                                 }.onFailure { err ->
+                                     if (err !is CancellationException) {
+                                         android.util.Log.e("MergeFilesTool", "Merge failed", err)
+-                                        errorMessage = "حصل خطأ في دمج الملفات"
+-                                            ?: "حدث خطأ أثناء دمج الصور وملفات PDF."
++                                        errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء دمج الصور وملفات PDF.")
+                                     }
+                                 }
+                             }
+diff --git a/app/src/main/java/com/example/studytools/files/PdfCompressTool.kt b/app/src/main/java/com/example/studytools/files/PdfCompressTool.kt
+index 63eb712..bbcd706 100644
+--- a/app/src/main/java/com/example/studytools/files/PdfCompressTool.kt
++++ b/app/src/main/java/com/example/studytools/files/PdfCompressTool.kt
+@@ -51,6 +51,7 @@ import java.io.IOException
+ import java.util.Locale
+ import kotlin.math.max
+ import kotlin.math.roundToInt
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class PdfCompressLevel(
+     val titleAr: String,
+@@ -269,8 +270,7 @@ internal fun CompressPdfToolScreen(
+                                 }
+                             }.onFailure { err ->
+                                 android.util.Log.e("PdfCompressTool", "Compression failed", err)
+-                                errorMessage = "حصل خطأ في ضغط الملف"
+-                                    ?: "تعذر ضغط ملف PDF. تأكد من أن الملف غير مشفر وصالح للقراءة."
++                                errorMessage = CloudErrorMessages.forLocalFile(err, "تعذر ضغط ملف PDF. تأكد من أن الملف غير مشفر وصالح للقراءة.")
+                             }
+                         }
+                     },
+diff --git a/app/src/main/java/com/example/studytools/files/PdfSplitAndExtractTools.kt b/app/src/main/java/com/example/studytools/files/PdfSplitAndExtractTools.kt
+index 680c5bd..bf740b6 100644
+--- a/app/src/main/java/com/example/studytools/files/PdfSplitAndExtractTools.kt
++++ b/app/src/main/java/com/example/studytools/files/PdfSplitAndExtractTools.kt
+@@ -52,6 +52,7 @@ import java.io.File
+ import java.io.FileInputStream
+ import java.io.FileOutputStream
+ import java.io.IOException
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class PdfSplitMode(val labelAr: String) {
+     CUSTOM_RANGES("نطاقات مخصصة"),
+@@ -337,8 +338,7 @@ internal fun SplitPdfToolScreen(
+                                 ).show()
+                             }.onFailure { err ->
+                                 android.util.Log.e("SplitPdfTool", "Split PDF failed", err)
+-                                errorMessage = "حصل خطأ في تقسيم الملف"
+-                                    ?: "حدث خطأ أثناء تقسيم ملف PDF."
++                                errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء تقسيم ملف PDF.")
+                             }
+                         }
+                     },
+@@ -1130,8 +1130,7 @@ internal fun ExtractPagesPdfToolScreen(
+                                 ).show()
+                             }.onFailure { err ->
+                                 android.util.Log.e("ExtractPagesPdfTool", "Extract pages failed", err)
+-                                errorMessage = "حصل خطأ في تقسيم الملف"
+-                                    ?: "حدث خطأ أثناء استخراج الصفحات من ملف PDF."
++                                errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء استخراج الصفحات من ملف PDF.")
+                             }
+                         }
+                     },
+diff --git a/app/src/main/java/com/example/studytools/files/PdfToImagesTool.kt b/app/src/main/java/com/example/studytools/files/PdfToImagesTool.kt
+index 386d451..a06704d 100644
+--- a/app/src/main/java/com/example/studytools/files/PdfToImagesTool.kt
++++ b/app/src/main/java/com/example/studytools/files/PdfToImagesTool.kt
+@@ -67,6 +67,7 @@ import java.util.Locale
+ import kotlin.coroutines.coroutineContext
+ import kotlin.math.max
+ import kotlin.math.roundToInt
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class PdfToImagesRangeMode(
+     val titleAr: String,
+@@ -248,8 +249,7 @@ internal fun PdfToImagesToolScreen(
+             }.onFailure { err ->
+                 totalPages = 0
+                 firstPagePreviewBitmap = null
+-                errorMessage = "حصل خطأ في تحويل الصفحات لصور"
+-                    ?: "الملف المختار تالف أو ليس ملف PDF صالحًا."
++                errorMessage = CloudErrorMessages.forLocalFile(err, "الملف المختار تالف أو ليس ملف PDF صالحًا.")
+             }
+         }
+     }
+@@ -404,8 +404,7 @@ internal fun PdfToImagesToolScreen(
+                                 }.onFailure { err ->
+                                     if (err !is CancellationException) {
+                                         android.util.Log.e("PdfToImagesTool", "Conversion failed", err)
+-                                        errorMessage = "حصل خطأ في تحويل الصفحات لصور"
+-                                            ?: "فشل تصيير صفحات ملف PDF إلى صور."
++                                        errorMessage = CloudErrorMessages.forLocalFile(err, "فشل تصيير صفحات ملف PDF إلى صور.")
+                                     }
+                                 }
+                             }
+diff --git a/app/src/main/java/com/example/studytools/files/PdfWatermarkTool.kt b/app/src/main/java/com/example/studytools/files/PdfWatermarkTool.kt
+index 0477189..817e659 100644
+--- a/app/src/main/java/com/example/studytools/files/PdfWatermarkTool.kt
++++ b/app/src/main/java/com/example/studytools/files/PdfWatermarkTool.kt
+@@ -64,6 +64,7 @@ import kotlin.math.cos
+ import kotlin.math.max
+ import kotlin.math.roundToInt
+ import kotlin.math.sin
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class WatermarkPositionOption(
+     val labelAr: String,
+@@ -336,8 +337,7 @@ internal fun WatermarkPdfToolScreen(
+                                 ).show()
+                             }.onFailure { err ->
+                                 android.util.Log.e("PdfWatermarkTool", "Watermark apply failed", err)
+-                                errorMessage = "حصل خطأ في إضافة العلامة المائية"
+-                                    ?: "تعذر إضافة العلامة المائية للملف. تأكد أن الملف صالح وغير محمي بكلمة مرور."
++                                errorMessage = CloudErrorMessages.forLocalFile(err, "تعذر إضافة العلامة المائية للملف. تأكد أن الملف صالح وغير محمي بكلمة مرور.")
+                             }
+                         }
+                     },
+diff --git a/app/src/main/java/com/example/studytools/files/StudyFileToolsScreen.kt b/app/src/main/java/com/example/studytools/files/StudyFileToolsScreen.kt
+index f245bf4..0605c5f 100644
+--- a/app/src/main/java/com/example/studytools/files/StudyFileToolsScreen.kt
++++ b/app/src/main/java/com/example/studytools/files/StudyFileToolsScreen.kt
+@@ -82,6 +82,7 @@ import java.io.FileOutputStream
+ import java.io.IOException
+ import java.util.Locale
+ import java.util.UUID
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class FileToolSection(
+     val titleAr: String,
+@@ -1031,8 +1032,7 @@ private fun MergePdfToolScreen(
+                                 ).show()
+                             }.onFailure { err ->
+                                 android.util.Log.e("MergePdfTool", "Merge PDF failed", err)
+-                                errorMessage = "مش قادر أفتح الملف"
+-                                    ?: "تعذر دمج ملفات PDF. تأكد من أن الملفات صالحة وغير محمية بكلمة مرور."
++                                errorMessage = CloudErrorMessages.forLocalFile(err, "تعذر دمج ملفات PDF. تأكد من أن الملفات صالحة وغير محمية بكلمة مرور.")
+                             }
+                         }
+                     },
+diff --git a/app/src/main/java/com/example/studytools/files/WhiteboardTool.kt b/app/src/main/java/com/example/studytools/files/WhiteboardTool.kt
+index 9acf465..e4b9353 100644
+--- a/app/src/main/java/com/example/studytools/files/WhiteboardTool.kt
++++ b/app/src/main/java/com/example/studytools/files/WhiteboardTool.kt
+@@ -69,6 +69,7 @@ import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
+ import kotlin.math.sqrt
++import com.hawas.study.dofaati.data.CloudErrorMessages
+ 
+ enum class WhiteboardEnhanceLevel(
+     val titleAr: String,
+@@ -470,8 +471,7 @@ internal fun WhiteboardToolScreen(
+                                 }.onFailure { err ->
+                                     if (err !is CancellationException) {
+                                         android.util.Log.e("WhiteboardTool", "Save failed", err)
+-                                        errorMessage = "حصل خطأ في حفظ السبورة"
+-                                            ?: "فشل حفظ الملف في مجلد رسالة."
++                                        errorMessage = CloudErrorMessages.forLocalFile(err, "فشل حفظ الملف في مجلد رسالة.")
+                                     }
+                                 }
+                             }
