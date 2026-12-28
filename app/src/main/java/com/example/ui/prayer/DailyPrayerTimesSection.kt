@@ -79,13 +79,13 @@ fun DailyPrayerTimesSection(
                 fontFamily = com.example.ui.theme.ReadexProFontFamily,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 fontSize = 18.sp,
-                color = com.example.hawas.study.dofaati.ui.theme.DofaatiColors.NavyInk
+                color = com.hawas.study.dofaati.ui.theme.DofaatiColors.NavyInk
             )
             Text(
                 text = "موقعك والمنطقة الزمنية مش متطابقين، فالأرقام اللي بتتحسب مش مضبوطة. حدّد موقعك من جديد.",
                 fontFamily = com.example.ui.theme.ReadexProFontFamily,
                 fontSize = 13.sp,
-                color = com.example.hawas.study.dofaati.ui.theme.DofaatiColors.SlateMuted,
+                color = com.hawas.study.dofaati.ui.theme.DofaatiColors.SlateMuted,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             androidx.compose.material3.Button(onClick = onOpenSettings) {
