@@ -2003,11 +2003,15 @@ private fun SignedInCloudCohortChatContent(
                                     throw e
                                 } catch (e: Exception) {
                                     android.util.Log.w("DofaatiCloud", "send threw: ${e.javaClass.simpleName}: ${e.message}")
-                                    Toast.makeText(
-                                        context,
-                                        e.message ?: "تعذّر رفع المرفق إلى السيرفر",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    // المرفق ما اترفعش → الرسالة ما اتبعتتش خالص.
+                                    // الخطأ يفضل ظاهر فوق مربع الكتابة مع «جرّب تاني»
+                                    // بدل توست بيختفي والمستخدم يفتكره اتبعت.
+                                    if (textToSend.isNotBlank()) {
+                                        failedSendText = textToSend
+                                        if (messageInput.isBlank()) messageInput = textToSend
+                                    }
+                                    sendErrorText = com.hawas.study.dofaati.data.CloudErrorMessages
+                                        .forLocalFile(e, "الملف ما اترفعش — جرّب تاني")
                                 } finally {
                                     isUploadingToServer = false
                                     uploadProgressFraction = 0f
