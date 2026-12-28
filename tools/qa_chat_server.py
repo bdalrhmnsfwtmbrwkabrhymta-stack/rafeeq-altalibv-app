@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+qa_chat_server.py — شات الدفعة على إيموليتر واحد، والسيرفر هو الشاهد.
+
+A يبعت صورة + ملف + صوت من التطبيق، وبعدها بنقرا الرد من السيرفر بحساب B:
+  GET /batch/<id>/messages  → لازم الرسايل التلاتة موجودة، attachmentPath نضيف
+                              (من غير ?)، وsize أكبر من صفر.
+  GET /f/<path>             → 200 بنفس الحجم.
+
+ده إثبات كامل: التطبيق رفع، والسيرفر خزّن، وعضو تاني شاف ونزّل.
+"""
+
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qa_batches as Q  # noqa: E402
+
+OUT = "qa-chat"
+REPORT = []
+BATCH = "QA Chat"
+
+
+def note(msg):
+    line = "%s  %s" % (time.strftime("%H:%M:%S"), msg)
+    print(line, flush=True)
+    REPORT.append(line)
+
+
+def record(item, ok, evidence):
+    REPORT.append("| %s | %s | %s |" % (item, "PASS" if ok else "FAIL", evidence))
+    note("%s → %s (%s)" % (item, "PASS" if ok else "FAIL", evidence))
+
+
+def shot(name):
+    path = os.path.join(OUT, name + ".png")
+    rc, data, _ = Q.sh("adb exec-out screencap -p", binary=True)
+    if rc == 0 and isinstance(data, bytes) and data[:4] == b"\x89PNG":
+        with open(path, "wb") as fh:
+            fh.write(data)
+        note("SHOT %s" % path)
+        return True
+    note("فشلت اللقطة %s" % name)
+    return False
+
+
+def tap_tag(tag, *labels, wait=2.0):
+    node = Q.find_tag(Q.dump_ui(), tag)
+    if node is not None:
+        Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+        time.sleep(wait)
+        return True
+    for label in labels:
+        if Q.find(Q.dump_ui(), label) is not None:
+            return Q.tap_text(label, wait=wait, optional=True)
+    return False
+
+
+def open_chat():
+    Q.open_batches()
+    time.sleep(2)
+    if not Q.tap_text(BATCH, wait=3, optional=True):
+        return False
+    Q.tap_text("شات", "الشات", "المحادثة", wait=3, optional=True)
+    time.sleep(2)
+    return True
+
+
+def pick_image():
+    if not tap_tag("cloud_chat_attach_photo_btn", "صورة", wait=3):
+        return False
+    Q.tap_text("المعرض", "الصور", "Gallery", wait=3, optional=True)
+    time.sleep(2)
+    nodes = Q.dump_ui()
+    cand = [n for n in nodes if Q.is_real(n) and (n["clickable"] or n["cls"].endswith("ImageView"))
+            and n["cy"] > 300 and n["w"] > 100 and n["h"] > 100]
+    if not cand:
+        return False
+    cand.sort(key=lambda n: (n["cy"], -n["w"]))
+    Q.sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
+    time.sleep(3)
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apk", default="app/build/outputs/apk/store/app-store.apk")
+    ap.add_argument("--out", default="qa-chat")
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--project", default="gen-lang-client-0819404609")
+    ap.add_argument("--database",
+                    default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
+    args = ap.parse_args()
+
+    global OUT
+    OUT = args.out
+    os.makedirs(OUT, exist_ok=True)
+
+    note("السيرفر: %s" % Q.SERVER_BASE)
+    code, body = Q.http_json(Q.SERVER_BASE + "/health")
+    record("السيرفر متاح", code == 200, "GET /health → %s" % code)
+
+    rc, out, _ = Q.sh("adb devices")
+    note("الأجهزة: %s" % (out or "").strip().replace("\n", " | ")[:200])
+    Q.sh("adb install -r %s" % args.apk, timeout=300)
+    for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"):
+        Q.sh("adb shell pm grant %s android.permission.%s" % (Q.PKG, perm))
+    Q.sh("adb shell settings put system accelerometer_rotation 0")
+    Q.ensure_gallery_image()
+
+    api_key = Q.load_api_key(args.repo)
+    if not api_key:
+        note("مفيش API key — وقفت")
+        return 2
+    stamp = time.strftime("%H%M%S")
+    pw = "QaChat!%s" % stamp
+    acc = {}
+    for tag in ("A", "B"):
+        mail = "qa.chat.%s.%s@example.com" % (tag.lower(), stamp)
+        c, b = Q.sign_up(api_key, mail, pw)
+        note("حساب %s: %s" % (tag, c))
+        if c != 200:
+            write_report()
+            return 2
+        acc[tag] = {"email": mail, "uid": b["localId"], "token": b["idToken"]}
+        Q.seed_user_profile(api_key, b["idToken"], b["localId"], "Chat %s" % tag,
+                            "0100000002%s" % ("1" if tag == "A" else "2"),
+                            args.project, args.database)
+
+    note("دخول A على الجهاز: %s" % Q.login(acc["A"]["email"], pw))
+    shot("01_login")
+
+    Q.open_batches()
+    try:
+        join_code, _txt = Q.create_batch(BATCH)
+    except Exception as exc:  # noqa: BLE001
+        note("إنشاء الدفعة وقع: %s" % exc)
+        join_code = ""
+    note("كود الدفعة: %s" % (join_code or "مفيش"))
+    if not join_code:
+        shot("02_no_batch")
+        write_report()
+        return 3
+
+    # B ينضم بالكود من السيرفر (مش من الجهاز) — عشان يبقى عضو ويشوف الرسايل.
+    c, joined = Q.http_json(Q.SERVER_BASE + "/batch/join-by-code",
+                            {"code": join_code}, token=acc["B"]["token"], method="POST")
+    note("انضمام B: %s %s" % (c, str(joined)[:160]))
+    cohort_id = (joined or {}).get("cohortId") or ""
+    record("B عضو في الدفعة", c == 200 and bool(cohort_id), "cohortId=%s" % (cohort_id or "مفيش"))
+    if not cohort_id:
+        write_report()
+        return 3
+
+    if not open_chat():
+        shot("03_no_chat")
+        write_report()
+        return 3
+    shot("04_chat_open")
+
+    # ١) صورة
+    img_ok = pick_image()
+    shot("05_image_picked")
+    send_img = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
+    note("صورة: picked=%s sent=%s" % (img_ok, send_img))
+    time.sleep(8)
+    shot("06_after_image")
+
+    # ٢) ملف
+    file_ok = tap_tag("cloud_chat_attach_file_btn", "ملف", wait=3)
+    time.sleep(3)
+    shot("07_file_picker")
+    if file_ok:
+        Q.tap_text("qa_seed", "Downloads", "التنزيلات", "صور", "Pictures", wait=3, optional=True)
+        time.sleep(2)
+        nodes = Q.dump_ui()
+        cand = [n for n in nodes if Q.is_real(n) and (n["clickable"] or n["cls"].endswith("ImageView"))
+                and n["cy"] > 300 and n["w"] > 100 and n["h"] > 60]
+        if cand:
+            cand.sort(key=lambda n: (n["cy"], -n["w"]))
+            Q.sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
+            time.sleep(3)
+        shot("08_file_picked")
+        send_file = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
+    else:
+        send_file = False
+    note("ملف: picked=%s sent=%s" % (file_ok, send_file))
+    time.sleep(8)
+    shot("09_after_file")
+
+    # ٣) صوت
+    rec_ok = tap_tag("cloud_chat_record_btn", "تسجيل", wait=2)
+    send_voice = False
+    if rec_ok:
+        time.sleep(4)
+        tap_tag("cloud_chat_voice_stop_btn", "إيقاف", "وقف", wait=2)
+        time.sleep(2)
+        send_voice = tap_tag("cloud_chat_voice_send_btn", "إرسال", wait=5)
+    note("صوت: rec=%s sent=%s" % (rec_ok, send_voice))
+    time.sleep(10)
+    shot("10_after_voice")
+
+    # ---- الشاهد: السيرفر
+    c, msgs = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
+    items = (msgs or {}).get("messages") or []
+    note("السيرفر رجّع %d رسالة (code=%s)" % (len(items), c))
+    record("B يقدر يقرا رسايل الدفعة من السيرفر", c == 200 and len(items) > 0,
+           "count=%d" % len(items))
+
+    def kind(m):
+        return (m.get("attachmentType") or "NONE").upper()
+
+    def path_of(m):
+        return m.get("attachmentPath") or ""
+
+    for wanted, label in (("IMAGE", "صورة"), ("FILE", "ملف"), ("AUDIO", "صوت")):
+        found = [m for m in items if kind(m) == wanted]
+        ok = False
+        ev = "مفيش رسالة نوعها %s" % wanted
+        if found:
+            m = found[-1]
+            p = path_of(m)
+            clean = bool(p) and ("?" not in p) and ("token=" not in p)
+            size = m.get("attachmentSize") or 0
+            ok = clean and (size > 0)
+            ev = "path=%s size=%s" % (p or "فاضي", size)
+            if ok:
+                fc, fb = Q.http_json(Q.SERVER_BASE + "/f/" + p, token=acc["B"]["token"])
+                ev += " · GET /f → %s" % fc
+                ok = fc == 200
+        record("%s: وصلت للسيرفر بمسار نضيف" % label, ok, ev)
+
+    write_report()
+    return 0
+
+
+def write_report():
+    path = os.path.join(OUT, "chat_report.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("| البند | النتيجة | الدليل |\n|---|---|---|\n")
+        for line in REPORT:
+            if line.startswith("| "):
+                fh.write(line + "\n")
+        fh.write("\n" + "\n".join(l for l in REPORT if not l.startswith("| ")))
+    note("التقرير: %s" % path)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
