@@ -737,6 +737,15 @@ fun MainAppContent(
             title = "فيديو تجريبي",
             onClose = { currentRoute = "home" }
         )
+    } else if (currentRoute == "study_runner_debug" &&
+        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE)
+    ) {
+        // مسار تشخيصي للعبة «ركض المتفوقين»: مرحلة ١ بأسئلة البنك الأوفلاين
+        // اللي جوه التطبيق، من غير تسجيل دخول ولا سيرفر — عشان اللقطة والمقارنة.
+        com.app.games.GamesHubNavigation(
+            onNavigateBackToApp = { currentRoute = "home" },
+            debugAutoStart = true
+        )
     } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
     ) {
