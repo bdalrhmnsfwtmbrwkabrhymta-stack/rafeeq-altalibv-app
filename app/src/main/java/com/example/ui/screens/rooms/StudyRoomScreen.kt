@@ -173,7 +173,7 @@ fun StudyRoomScreen(
                 val fullH = visibleH / 0.775f
                 val fullW = fullH * (900f / 1650f)
                 // الصورة فيها هوامش شفافة: الشخصية بتبدأ عند ١٨.٧٪ وتنتهي عند ٩٦.٣٪
-                val imageTop = feetLine - 0.963f * fullH
+                val imageTop = feetLine - fullH * 0.963f
                 val now = System.currentTimeMillis()
                 memberList.forEachIndexed { index, member ->
                     val isMe = member.uid == myUid
