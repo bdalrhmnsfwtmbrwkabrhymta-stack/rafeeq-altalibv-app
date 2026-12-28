@@ -1,6 +1,7 @@
 package com.hawas.study.dofaati.ui.screens
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,6 +10,8 @@ import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Base64
 import android.webkit.MimeTypeMap
@@ -1406,7 +1409,36 @@ private fun SignedInCloudCohortChatContent(
                             onToggleReactionPicker = {
                                 reactionMenuForId = if (reactionMenuForId == msg.id) null else msg.id
                             },
-                            onDownload = if (msg.attachmentUrl.isNullOrBlank()) null else ({ openRemoteOrLocalAttachment(msg) }),
+                            // «تنزيل» = حفظ حقيقي على الجهاز (استوديو/تنزيلات) عبر MediaStore،
+                            // مش مجرد فتح الملف. الفتح لسه موجود بالضغط على الرسالة نفسها.
+                            onDownload = if (msg.attachmentUrl.isNullOrBlank()) null else ({
+                                val saveUrl = msg.attachmentUrl.orEmpty()
+                                scope.launch {
+                                    try {
+                                        val rawName = (msg.attachmentName ?: "attachment")
+                                            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                                        val dir = File(context.cacheDir, "saved_chat_files").apply { mkdirs() }
+                                        val target = File(dir, "${msg.id.take(12)}_$rawName")
+                                        if (!target.exists() || target.length() == 0L) {
+                                            storageClient.downloadUrlToFile(saveUrl, target)
+                                        }
+                                        val mime = MimeTypeMap.getSingleton()
+                                            .getMimeTypeFromExtension(target.extension.lowercase().orEmpty())
+                                            ?: "application/octet-stream"
+                                        val ok = withContext(Dispatchers.IO) {
+                                            saveAttachmentToMediaStore(context, target, rawName, mime)
+                                        }
+                                        val where = if (mime.startsWith("image/") || mime.startsWith("video/")) "الاستوديو ✅" else "التنزيلات ✅"
+                                        Toast.makeText(
+                                            context,
+                                            if (ok) "اتحفظ في $where" else "مقدرتش أحفظ الملف",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, "مقدرتش أنزّل الملف — جرّب تاني", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }),
                             onShare = if (msg.attachmentUrl.isNullOrBlank()) null else ({
                                 val shareUrl = msg.attachmentUrl.orEmpty()
                                 scope.launch {
@@ -2584,5 +2616,55 @@ private fun CloudChatMessageBubble(
                 }
             }
         }
+    }
+}
+
+
+/**
+ * حفظ مرفق الشات على الجهاز: الصور/الفيديو في الاستوديو، وأي حاجة تانية في
+ * التنزيلات — عبر MediaStore مش مسار مخفي جوه التطبيق. بيرجّع true لو اتحفظ.
+ */
+private fun saveAttachmentToMediaStore(
+    context: Context,
+    source: java.io.File,
+    displayName: String,
+    mime: String
+): Boolean {
+    return try {
+        val resolver = context.contentResolver
+        val isImage = mime.startsWith("image/")
+        val isVideo = mime.startsWith("video/")
+        val collection = when {
+            isImage -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            isVideo -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            else -> MediaStore.Files.getContentUri("external")
+        }
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val rel = when {
+                    isImage -> Environment.DIRECTORY_PICTURES
+                    isVideo -> Environment.DIRECTORY_MOVIES
+                    else -> Environment.DIRECTORY_DOWNLOADS
+                }
+                put(MediaStore.MediaColumns.RELATIVE_PATH, rel + "/Mutaalim")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+        }
+        val uri = resolver.insert(collection, values) ?: return false
+        resolver.openOutputStream(uri)?.use { out ->
+            source.inputStream().use { input -> input.copyTo(out) }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        }
+        true
+    } catch (t: Throwable) {
+        android.util.Log.w("DofaatiCloud", "save attachment failed: ${t.javaClass.simpleName}: ${t.message}")
+        false
     }
 }
