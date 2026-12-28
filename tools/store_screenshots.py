@@ -20,6 +20,9 @@ import qa_batches as qb  # noqa: E402
 
 OUT = "store-shots"
 
+# فيديو عيّنة للمشغل (مسار التشخيص في CI بس).
+VIDEO_SAMPLE_URL = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+
 
 def texts():
     return qb.screen_texts()
@@ -666,11 +669,32 @@ def main():
     ensure_app()
     snap("22_games_hub", "مركز الألعاب التعليمية")
     if qb.tap_tag("games_instant_play_button", wait=3.5, optional=True):
-        settle(5.0)
-        ensure_app()
-        snap("23_study_runner", "ركض المتفوقين — شاشة اللعب")
+        settle(3.0)
+        # الزرار بيفتح شاشة إعداد المنهج: مادة + «ابدأ اللعب فورًا».
+        if qb.tap_text("الفيزياء", wait=1.8, optional=True):
+            settle(1.0)
+        if qb.tap_text("ابدأ اللعب فورًا", wait=4.0, optional=True):
+            settle(7.0)
+            ensure_app()
+            snap("23_study_runner", "ركض المتفوقين — شاشة اللعب")
+        else:
+            qb.note("مالقيتش «ابدأ اللعب فورًا» — 23 مأخدتش")
     else:
         qb.note("مالقيتش زرار «العب فورًا» في مركز الألعاب — 23 مأخدتش")
+    qb.back()
+    settle()
+
+    # ---- مشغل الفيديو الموحّد (مسار تشخيصي — debug/CI بس).
+    # المصدر من --es VIDEO_SOURCE، والسكربت بيدّي رابط mp4 حقيقي.
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO video_player_debug --es VIDEO_SOURCE %s" % (qb.PKG, VIDEO_SAMPLE_URL))
+    settle(6.0)
+    ensure_app()
+    snap("24_video_player", "مشغل الفيديو — شريط + وقت + ±١٠ ثواني + سرعة")
+    if qb.tap_tag("video_speed_chip", wait=1.5, optional=True):
+        settle(1.2)
+        snap("24b_video_speed", "مشغل الفيديو — قائمة السرعة")
+    else:
+        qb.note("مالقيتش شريحة السرعة في المشغل — 24b مأخدتش")
     qb.back()
     settle()
 
