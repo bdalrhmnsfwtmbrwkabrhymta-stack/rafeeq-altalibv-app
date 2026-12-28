@@ -964,11 +964,11 @@ fun GoogleAuthGateScreen(
                 )
 
                 // Debug-only guest skip button (impossible to render or run in release builds)
-                if (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) {
+                if ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) {
                     TextButton(
                         onClick = {
                             viewModel.enterDebugGuestMode()
-                            if (showBackButton || com.example.BuildConfig.SCREENSHOT_MODE) onAuthenticated()
+                            if (showBackButton || (com.example.BuildConfig.SCREENSHOT_MODE && !com.example.BuildConfig.STORE_BUILD)) onAuthenticated()
                         },
                         enabled = !isAuthLoading,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
