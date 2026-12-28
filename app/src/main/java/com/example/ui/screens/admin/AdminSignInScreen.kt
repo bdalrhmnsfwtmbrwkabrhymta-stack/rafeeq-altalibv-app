@@ -691,7 +691,9 @@ fun AdminSignInScreen(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                Text(
+                // عنوان السيرفر كان ظاهر للمستخدم — ده تشخيص مش محتوى واجهة.
+                // بنعرضه في نسخة الـdebug بس.
+                if (com.example.BuildConfig.DEBUG) Text(
                     text = "السيرفر: ${serverAuth.baseUrl}",
                     style = typography.labelSmall,
                     color = AdminTextMuted.copy(alpha = 0.55f),

@@ -80,7 +80,7 @@ fun AdminBatchMembersTab(
             error = null
             client.getMembers(batchId)
                 .onSuccess { members = it.members }
-                .onFailure { error = it.localizedMessage ?: "تعذر تحميل الأعضاء." }
+                .onFailure { error = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(it) }
             isLoading = false
         }
     }
@@ -96,7 +96,7 @@ fun AdminBatchMembersTab(
                 } ?: run { isLoading = false }
             }
             .onFailure {
-                error = it.localizedMessage ?: "تعذر تحميل الدفعات."
+                error = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(it)
                 isLoading = false
             }
     }
