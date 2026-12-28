@@ -160,7 +160,7 @@ jobs:
           KEY_PASSWORD: android
         run: |
           set +e
-          gradle :app:assembleRelease --no-daemon -q -PciSmoke=true > /tmp/rel.log 2>&1
+          gradle :app:assembleRelease --no-daemon -q -Pscreenshots=true > /tmp/rel.log 2>&1
           echo "::notice::release build exit=$?"
           tail -12 /tmp/rel.log | sed "s/^/::notice::REL /"
           ls -la app/build/outputs/apk/release/ || true

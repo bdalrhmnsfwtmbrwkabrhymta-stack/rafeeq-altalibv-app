@@ -290,7 +290,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: gradle :app:assembleStore -PciSmoke=true -Pscreenshots=true --no-daemon --no-configuration-cache > /tmp/store-apk.log 2>&1 || (tail -80 /tmp/store-apk.log; exit 1)
+        run: gradle :app:assembleStore -Pscreenshots=true --no-daemon --no-configuration-cache > /tmp/store-apk.log 2>&1 || (tail -80 /tmp/store-apk.log; exit 1)
       - name: Report build errors to the summary
         if: failure()
         run: |

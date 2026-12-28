@@ -89,7 +89,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           for attempt in 1 2 3; do
-            gradle :app:assembleStore -PciSmoke=true -PwithX86_64=true --stacktrace --no-daemon --no-configuration-cache > /tmp/apk.log 2>&1 && break
+            gradle :app:assembleStore -Pscreenshots=true -PwithX86_64=true --stacktrace --no-daemon --no-configuration-cache > /tmp/apk.log 2>&1 && break
             echo "::notice::apk attempt $attempt failed, retrying"
             sleep 40
           done
