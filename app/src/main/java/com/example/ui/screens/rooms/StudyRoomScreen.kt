@@ -109,7 +109,7 @@ fun StudyRoomScreen(
     }
 
     // وضع التشخيص (debug بس): قعدة محلية بالكامل بدل الـpoll على السيرفر.
-    val debugLocal = (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) &&
+    val debugLocal = ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) &&
         roomCode == DEBUG_LOCAL_ROOM_CODE
 
     LaunchedEffect(roomCode) {
