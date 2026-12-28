@@ -138,7 +138,17 @@ fun AdminDashboardScreen(
     var banReasonInput by remember { mutableStateOf("") }
 
     fun handleAdminError(message: String?) {
-        val clean = message?.takeIf { it.isNotBlank() } ?: "تعذر تنفيذ العملية حاليًا."
+        // كل مسارات اللوحة (١١ موضع) بتعدّي من هنا: نص الاستثناء الخام
+        // وعنوان السيرفر مش بيوصلوا للواجهة.
+        val clean = if (message == ADMIN_DENIED_MESSAGE) {
+            ADMIN_DENIED_MESSAGE
+        } else {
+            val sanitized = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(
+                RuntimeException(message.orEmpty())
+            )
+            sanitized.takeIf { it.isNotBlank() && it != com.hawas.study.dofaati.data.CloudErrorMessages.UNKNOWN }
+                ?: "تعذر تنفيذ العملية حاليًا."
+        }
         dashboardError = clean
         if (clean == ADMIN_DENIED_MESSAGE) {
             onSessionRevoked()
