@@ -85,6 +85,39 @@ def pick_image():
     return True
 
 
+def seed_legacy_server_token():
+    """يحط `server_token` قديم في تخزين التطبيق قبل أول تشغيل.
+
+    ده بالظبط اللي كان عند المستخدم: توكن محفوظ من إعداد سيرفر قديم، ووجود
+    `token.isNotBlank()` كان بيخلّي `resolveBearerIfNeeded` ترجّع null فالطلب
+    يخرج من غير أي هيدر والسيرفر يرد 401. جهاز نضيف مش بيكشف الباج ده.
+    """
+    pkg = Q.PKG
+    name = "user_settings.preferences_pb"
+    folder = "/data/data/%s/files/datastore" % pkg
+    Q.sh("adb root")
+    time.sleep(3)
+    Q.sh("adb wait-for-device")
+    Q.sh("adb shell mkdir -p %s" % folder)
+    # Preferences protobuf: PreferenceMap{1: map<str,Value>}, Value{5: string}
+    key = b"server_token"
+    val = b"LEGACY-QA-TOKEN"
+    value_msg = bytes([0x2A, len(val)]) + val
+    entry = bytes([0x0A, len(key)]) + key + bytes([0x12, len(value_msg)]) + value_msg
+    payload = bytes([0x0A, len(entry)]) + entry
+    with open("/tmp/legacy_prefs.pb", "wb") as fh:
+        fh.write(payload)
+    Q.sh("adb push /tmp/legacy_prefs.pb /data/local/tmp/legacy_prefs.pb")
+    _rc, uid_out, _ = Q.sh("adb shell stat -c %%u /data/data/%s" % pkg)
+    uid = (uid_out or "").strip().splitlines()[-1].strip() if (uid_out or "").strip() else ""
+    Q.sh("adb shell cp /data/local/tmp/legacy_prefs.pb %s/%s" % (folder, name))
+    if uid.isdigit():
+        Q.sh("adb shell chown %s:%s %s/%s" % (uid, uid, folder, name))
+    Q.sh("adb shell chmod 660 %s/%s" % (folder, name))
+    _rc, listing, _ = Q.sh("adb shell ls -l %s" % folder)
+    return (listing or "").strip().replace("\n", " | ")[:200]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apk", default="app/build/outputs/apk/store/app-store.apk")
@@ -110,6 +143,10 @@ def main():
         Q.sh("adb shell pm grant %s android.permission.%s" % (Q.PKG, perm))
     Q.sh("adb shell settings put system accelerometer_rotation 0")
     Q.ensure_gallery_image()
+    seeded = seed_legacy_server_token()
+    record("توكن سيرفر قديم محفوظ قبل التشغيل",
+           "user_settings.preferences_pb" in (seeded or ""),
+           (seeded or "مفيش ملف").replace("LEGACY", "***"))
 
     api_key = Q.load_api_key(args.repo)
     if not api_key:
@@ -149,11 +186,57 @@ def main():
     c, joined = Q.http_json(Q.SERVER_BASE + "/batch/join-by-code",
                             {"code": join_code}, token=acc["B"]["token"], method="POST")
     note("انضمام B: %s %s" % (c, str(joined)[:160]))
-    cohort_id = (joined or {}).get("cohortId") or ""
-    record("B عضو في الدفعة", c == 200 and bool(cohort_id), "cohortId=%s" % (cohort_id or "مفيش"))
+    # السيرفر بيرجّع {"state": "PENDING"|"JOINED", "cohort": "<id>"} — مش cohortId.
+    join_state = str((joined or {}).get("state") or "").upper()
+    cohort_id = (joined or {}).get("cohort") or (joined or {}).get("cohortId") or ""
+    record("B بعت طلب انضمام", c == 200 and bool(cohort_id),
+           "state=%s · cohort=%s" % (join_state or "مفيش", cohort_id or "مفيش"))
     if not cohort_id:
         write_report()
         return 3
+
+    def b_state():
+        _c, _b = Q.srv_get("/batch/%s/request/me" % cohort_id, acc["B"]["token"])
+        return str((_b or {}).get("state") or "").upper()
+
+    if join_state == "JOINED":
+        record("B عضو في الدفعة", True, "state=JOINED من غير موافقة")
+    else:
+        # ١) الموافقة من زرار التطبيق نفسه — ده اللي المستخدم بيشتكي منه.
+        app_approved = False
+        tag = "approve_request_%s" % acc["B"]["uid"]
+        backed = False
+        for attempt in range(10):
+            node = Q.find_tag(Q.dump_ui(), tag)
+            if node is not None:
+                Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+                app_approved = True
+                break
+            # شيت نجاح إنشاء الدفعة أو أي ديالوج ممكن يغطي الكارت — رجوع واحد بس.
+            if attempt == 3 and not backed:
+                backed = True
+                Q.back()
+                time.sleep(2)
+                continue
+            time.sleep(3)
+        shot("02b_join_request")
+        time.sleep(4)
+        st = b_state()
+        record("قبول الطلب من زرار التطبيق", app_approved and st == "MEMBER",
+               "tag=%s · state بعد الموافقة=%s" % ("اتلاقى" if app_approved else "مالقيتوش", st or "مفيش"))
+        # ٢) لو الزرار مش نافع، موافقة من السيرفر عشان اختبار المرفقات يكمل.
+        #    النتيجة الحقيقية للزرار مسجلة فوق، والاحتياطي مذكور في اللوج.
+        if st != "MEMBER":
+            ac, ab = Q.http_json(
+                Q.SERVER_BASE + "/batch/%s/requests/%s" % (cohort_id, acc["B"]["uid"]),
+                {"action": "approve"}, token=acc["A"]["token"], method="POST")
+            note("موافقة احتياطية من السيرفر: %s %s" % (ac, str(ab)[:200]))
+            time.sleep(1)
+            st = b_state()
+        record("B عضو في الدفعة", st == "MEMBER", "state=%s" % (st or "مفيش"))
+        if st != "MEMBER":
+            write_report()
+            return 3
 
     if not open_chat():
         shot("03_no_chat")
