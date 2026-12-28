@@ -302,6 +302,27 @@ def guest_pass():
             qb.back()
             settle(1.2)
 
+    # مسارات تشخيصية مش محتاجة حساب: القعدة المحلية + مشغل الفيديو.
+    # (الرن اللي الدخول فيه بيفشل كان بيضيع اللقطتين دول، مع إنهم مش محتاجين سيرفر.)
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO challenge_rooms_debug" % qb.PKG)
+    settle(3.5)
+    ensure_app()
+    snap("21_room_local", "القعدة — مشهد + شيت + شريط + مؤقت (وضع تشخيصي)")
+    qb.back()
+    settle()
+
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO video_player_debug --es VIDEO_SOURCE %s" % (qb.PKG, VIDEO_SAMPLE_URL))
+    settle(6.0)
+    ensure_app()
+    snap("24_video_player", "مشغل الفيديو — شريط + وقت + ±١٠ ثواني + سرعة")
+    if qb.tap_tag("video_speed_chip", wait=1.5, optional=True):
+        settle(1.2)
+        snap("24b_video_speed", "مشغل الفيديو — قائمة السرعة")
+    else:
+        qb.note("مالقيتش شريحة السرعة في المشغل — 24b مأخدتش")
+    qb.back()
+    settle()
+
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات الشاشات اللي مش محتاجة حساب (الدخول مكمّلش)\n\n")
         for name, note in shots:
