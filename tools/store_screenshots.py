@@ -203,6 +203,23 @@ def login_explicit(email, pw):
     return True
 
 
+def clear_overlay_settings(nodes):
+    """شاشة نظام «Allow display over other apps» اللي بتقف فوق التطبيق.
+
+    ظهرت في الرن وبتمنع الدخول: BACK مابيقفلهاش، فبنقفل تطبيق الإعدادات نفسه
+    ونرجّع التطبيق للمقدمة.
+    """
+    blob = " ".join((n.get("text") or "") for n in nodes).lower()
+    if "display over other apps" not in blob and "الظهور فوق التطبيقات" not in blob:
+        return False
+    qb.note("شاشة إذن «الظهور فوق التطبيقات» واقفة فوق التطبيق — بقفل الإعدادات")
+    qb.sh("adb shell am force-stop com.android.settings")
+    time.sleep(1.0)
+    ensure_app()
+    time.sleep(1.5)
+    return True
+
+
 def clear_study_lock(nodes):
     """شاشة «وقت الدراسة / القفل الصارم» اللي بتقف في وش الدخول.
 
@@ -233,6 +250,7 @@ def login_robust(email, pw):
         # فيه «Allow» خالص، فالقافل العام هو اللي بيتعامل معاه.
         qb.dismiss_system_dialogs()
         ensure_app()
+        clear_overlay_settings(dump_retry(tries=2))
         if clear_study_lock(dump_retry(tries=2)):
             home = dump_retry(tries=3)
             if qb.find(home, "الرئيسية", "مركز الألعاب", "دفعات", "أفكار متعلم"):
@@ -422,8 +440,10 @@ def splash_shots():
         qb.sh("adb shell am start -n %s/com.example.MainActivity" % qb.PKG)
         t0 = time.time()
         # أول إطار على إميوليتر بارد بياخد ٢-٥ ثواني — اللقطات الأولى كانت سودة
-        for name, at in (("00_splash", 2.0), ("00b_splash", 3.5),
-                         ("00c_splash", 5.0), ("00d_splash", 7.0)):
+        # الإميوليتر البارد مابيرسمش أول إطار قبل ~٦ ثواني، وفريم الشاشة
+        # البداية ضيق — بنعمل burst كل ٠.٦ ثانية من ٥ لـ٨ ثواني.
+        for name, at in (("00_splash", 5.0), ("00b_splash", 5.6), ("00c_splash", 6.2),
+                         ("00d_splash", 6.8), ("00e_splash", 7.4), ("00f_splash", 8.0)):
             delta = at - (time.time() - t0)
             if delta > 0:
                 time.sleep(delta)
