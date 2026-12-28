@@ -231,15 +231,24 @@ fun PrayerTimesDetailSubScreen(
                 }
             }
 
-            item {
-                val prayersList = listOf(
-                    Triple("الفجر", prayerTimes?.fajr?.timeString ?: "٠٤:٤٥ ص", Icons.Default.WbTwilight),
-                    Triple("الشروق", prayerTimes?.sunrise?.timeString ?: "٠٦:٠٥ ص", Icons.Default.WbSunny),
-                    Triple("الظهر", prayerTimes?.dhuhr?.timeString ?: "١٢:٠٥ م", Icons.Default.WbSunny),
-                    Triple("العصر", prayerTimes?.asr?.timeString ?: "٠٣:٢٠ م", Icons.Default.FilterDrama),
-                    Triple("المغرب", prayerTimes?.maghrib?.timeString ?: "٠٦:٠٥ م", Icons.Default.NightsStay),
-                    Triple("العشاء", prayerTimes?.isha?.timeString ?: "٠٧:٣٠ م", Icons.Default.NightsStay)
-                )
+            // أوقات افتراضية ممنوعة: الكود ده كان بيحط «٠٤:٤٥ ص» لو الوقت مش
+            // موجود، ويعرض مواقيت مخترعة كأنها حقيقية. دلوقتي لو الوقت مش موجود
+            // أو المواقيت نفسها مش منطقية، القايمة مش بتظهر أصلًا.
+            val prayersPlausible = prayerTimes != null && com.example.domain.prayer.PrayerTimePlausibility.check(
+                sunriseMs = prayerTimes.sunrise.timestampMillis,
+                dhuhrMs = prayerTimes.dhuhr.timestampMillis,
+                maghribMs = prayerTimes.maghrib.timestampMillis
+            )
+            val prayersList = if (prayersPlausible) listOfNotNull(
+                prayerTimes?.fajr?.timeString?.let { Triple("الفجر", it, Icons.Default.WbTwilight) },
+                prayerTimes?.sunrise?.timeString?.let { Triple("الشروق", it, Icons.Default.WbSunny) },
+                prayerTimes?.dhuhr?.timeString?.let { Triple("الظهر", it, Icons.Default.WbSunny) },
+                prayerTimes?.asr?.timeString?.let { Triple("العصر", it, Icons.Default.FilterDrama) },
+                prayerTimes?.maghrib?.timeString?.let { Triple("المغرب", it, Icons.Default.NightsStay) },
+                prayerTimes?.isha?.timeString?.let { Triple("العشاء", it, Icons.Default.NightsStay) }
+            ) else emptyList()
+
+            if (prayersList.isNotEmpty()) item {
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
