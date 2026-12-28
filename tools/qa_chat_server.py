@@ -94,35 +94,46 @@ def tap_first_file():
 
 
 def pick_from_documents():
-    """البيكر بيفتح على «Recent» وده فاضي على الإيموليتر (الصورة مش في MediaStore)،
-    فبندوّر على الملف من جذر التخزين: درج → Images/Downloads → أول ملف.
+    """البيكر بيفتح على «Recent» وده فاضي على الإيموليتر (الصورة مش في MediaStore).
+    الصورة في /sdcard/Pictures، فبنروح للدرج → جذر الجهاز → Pictures → الملف.
     """
     if not picker_open():
         return False
-    for label in ("Images", "صور", "Downloads", "التنزيلات", "Pictures", "صور الجهاز"):
-        if not picker_open():
-            break
-        if Q.find(Q.dump_ui(), label) is None:
-            open_drawer()
-        if not Q.tap_text(label, wait=2, optional=True):
-            continue
-        note("البيكر: دخلت «%s»" % label)
-        time.sleep(2)
-        if tap_first_file() and not picker_open():
-            return True
-    if picker_open():
-        # آخر محاولة: جذر الجهاز نفسه
+    nodes = Q.dump_ui()
+    if Q.find(nodes, "Downloads", "التنزيلات", "Recent", "sdk_gphone_x86_64") is None:
         open_drawer()
         nodes = Q.dump_ui()
-        roots = [n for n in nodes if Q.is_real(n) and n["clickable"] and n["cy"] > 200
-                 and ("sdk" in (n.get("txt") or "").lower() or "Internal" in (n.get("txt") or "")
-                      or "الذاكرة" in (n.get("txt") or ""))]
-        if roots:
-            Q.sh("adb shell input tap %d %d" % (roots[0]["cx"], roots[0]["cy"]))
+    root = None
+    for n in nodes:
+        t = (n.get("txt") or "")
+        if Q.is_real(n) and ("sdk_gphone" in t or "Internal storage" in t or "الذاكرة" in t):
+            root = n
+            break
+    if root is not None:
+        Q.sh("adb shell input tap %d %d" % (root["cx"], root["cy"]))
+        time.sleep(2.5)
+        note("البيكر: دخلت جذر الجهاز")
+    else:
+        if Q.tap_text("Downloads", "التنزيلات", wait=2, optional=True):
+            note("البيكر: دخلت Downloads")
             time.sleep(2)
-            if Q.tap_text("Pictures", "صور", wait=2, optional=True):
-                time.sleep(2)
-                tap_first_file()
+    if Q.tap_text("Pictures", "صور", wait=2, optional=True):
+        note("البيكر: دخلت Pictures")
+        time.sleep(2.5)
+    nodes = Q.dump_ui()
+    target = None
+    for n in nodes:
+        t = (n.get("txt") or "").lower()
+        if Q.is_real(n) and ("qa_pick" in t or "qa_seed" in t or t.endswith(".png") or t.endswith(".jpg")):
+            target = n
+            break
+    if target is not None:
+        Q.sh("adb shell input tap %d %d" % (target["cx"], target["cy"]))
+        note("البيكر: دوس على %s" % (target.get("txt") or ""))
+        time.sleep(3)
+    else:
+        note("البيكر: مفيش ملف ظاهر — نص الشاشة: %s" % (Q.screen_texts() or "")[:160])
+        tap_first_file()
     return not picker_open()
 
 
