@@ -189,6 +189,23 @@ object AppFocusManager {
     @Volatile
     private var isInitialized = false
 
+    /** هل المستخدم فعّل قفل التطبيقات بنفسه؟ (افتراضيًا مقفول). */
+    fun isAppLockEnabledNow(context: Context): Boolean {
+        ensureInitialized(context)
+        return _appLockEnabledFlow.value
+    }
+
+    /**
+     * هل فيه مستخدم مسجّل دخول دلوقتي؟
+     *
+     * القفل الصارم و«وقت الدراسة» ما يشتغلوش ولا يبانوا قبل تسجيل الدخول: مفيش
+     * إعدادات محفوظة لمستخدم لسه ما دخلش، فمفيش حاجة تتقفل أصلًا. أي شاشة أو
+     * خدمة بتقرأ جلسة محفوظة لازم تسأل السؤال ده الأول.
+     */
+    fun isSignedInNow(): Boolean = runCatching {
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser != null
+    }.getOrDefault(false)
+
     fun ensureInitialized(context: Context) {
         if (isInitialized) return
         synchronized(this) {
@@ -429,6 +446,11 @@ object AppFocusManager {
      */
     fun isAppLockSessionActiveNow(context: Context): Boolean {
         ensureInitialized(context)
+        // قبل الدخول: مفيش قفل ولا شيلد ولا مؤقت — حتى لو فيه جلسة قديمة محفوظة.
+        if (!isSignedInNow()) {
+            _isStrictSessionActiveFlow.value = false
+            return false
+        }
         if (!_appLockEnabledFlow.value) return false
         val remainingFromService = if (PomodoroService.isRunning.value && PomodoroService.currentMode.value == "FOCUS") {
             PomodoroService.secondsRemaining.value

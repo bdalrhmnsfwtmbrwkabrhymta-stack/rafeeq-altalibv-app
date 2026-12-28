@@ -154,6 +154,17 @@ class PomodoroService : Service() {
         fun restorePersistedSessionIfNeeded(context: Context) {
             val appCtx = context.applicationContext ?: context
             AppFocusManager.ensureInitialized(appCtx)
+            // قبل تسجيل الدخول مفيش جلسة تتستعاد: مفيش مستخدم، ومفيش إعدادات
+            // فعّلها بنفسه. من غير الحراسة دي كانت جلسة قديمة محفوظة بتبدأ
+            // مؤقت ٢٥ دقيقة وشاشة القفل الصارم فوق شاشة الدخول.
+            if (!AppFocusManager.isSignedInNow()) {
+                android.util.Log.i("PomodoroService", "restore skipped: لا يوجد مستخدم مسجّل")
+                return
+            }
+            if (!AppFocusManager.isAppLockEnabledNow(appCtx)) {
+                android.util.Log.i("PomodoroService", "restore skipped: المستخدم مش مفعّل قفل التطبيقات")
+                return
+            }
             val remaining = AppFocusManager.getPersistedRemainingSeconds(appCtx)
             if (remaining > 0) {
                 val (totalSec, mode, subject) = AppFocusManager.getPersistedSessionMetadata(appCtx)
