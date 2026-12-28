@@ -430,7 +430,8 @@ private fun formatPlayerClock(ms: Long): String {
     val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
     val minutes = totalSeconds / 60L
     val seconds = totalSeconds % 60L
-    return arabicDigits(String.format(Locale.US, "%d:%02d", minutes, seconds))
+    // م:ثث بzeros على الشمال — ٠٠:٠٦ مش ٠:٦
+    return arabicDigits(String.format(Locale.US, "%02d:%02d", minutes, seconds))
 }
 
 private fun Context.findHostActivity(): Activity? {
