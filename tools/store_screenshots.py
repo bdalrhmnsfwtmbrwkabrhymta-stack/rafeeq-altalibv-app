@@ -635,6 +635,15 @@ def main():
     qb.back()
     settle()
 
+    # ---- القعدة في وضع التشخيص: حالة محلية كاملة من غير سيرفر (debug build).
+    # المسار `challenge_rooms_debug` مقفول على BuildConfig.DEBUG.
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO challenge_rooms_debug" % qb.PKG)
+    settle(3.0)
+    ensure_app()
+    snap("21_room_local", "القعدة — مشهد + شيت + شريط + مؤقت (وضع تشخيص محلي)")
+    qb.back()
+    settle()
+
     if len(shots) < 14:
         qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:

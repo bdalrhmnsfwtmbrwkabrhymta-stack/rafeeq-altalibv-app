@@ -18,13 +18,18 @@ import androidx.compose.ui.platform.LocalContext
 fun ChallengeRoomsHost(
     myUid: String,
     userName: String,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    startInDebugRoom: Boolean = false
 ) {
     val context = LocalContext.current
     val repository = remember { RoomRepository(context.applicationContext) }
 
-    var screen by rememberSaveable { mutableStateOf("hub") }   // hub | wizard | room
-    var roomCode by rememberSaveable { mutableStateOf("") }
+    // مسار التشخيص بيفتح القعدة على طول بحالة محلية — debug بس.
+    val debugRoom = startInDebugRoom && com.example.BuildConfig.DEBUG
+    var screen by rememberSaveable { mutableStateOf(if (debugRoom) "room" else "hub") }   // hub | wizard | room
+    var roomCode by rememberSaveable {
+        mutableStateOf(if (debugRoom) DEBUG_LOCAL_ROOM_CODE else "")
+    }
     var character by remember {
         mutableStateOf(
             StudyCharacter.fromJson(

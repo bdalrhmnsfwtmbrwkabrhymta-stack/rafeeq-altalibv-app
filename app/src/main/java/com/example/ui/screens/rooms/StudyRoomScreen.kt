@@ -107,7 +107,14 @@ fun StudyRoomScreen(
         myMicOn = updated.members.firstOrNull { it.uid == myUid }?.mic ?: myMicOn
     }
 
+    // وضع التشخيص (debug بس): قعدة محلية بالكامل بدل الـpoll على السيرفر.
+    val debugLocal = com.example.BuildConfig.DEBUG && roomCode == DEBUG_LOCAL_ROOM_CODE
+
     LaunchedEffect(roomCode) {
+        if (debugLocal) {
+            applyRoom(debugLocalRoom(myUid, myName, myCharacter))
+            return@LaunchedEffect
+        }
         while (true) {
             repository.room(roomCode, lastEventId)
                 .onSuccess { applyRoom(it); error = null }
@@ -117,6 +124,7 @@ fun StudyRoomScreen(
     }
 
     fun sendAction(action: String, body: JSONObject = JSONObject()) {
+        if (debugLocal) return
         scope.launch {
             repository.action(roomCode, action, body)
                 .onSuccess { applyRoom(it); error = null }

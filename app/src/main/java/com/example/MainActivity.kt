@@ -711,6 +711,15 @@ fun MainAppContent(
             userName = userSettings.userName,
             onExit = { currentRoute = "home" }
         )
+    } else if (currentRoute == "challenge_rooms_debug" && com.example.BuildConfig.DEBUG) {
+        // مسار تشخيصي: القعدة بحالة محلية من غير سيرفر — نسخة الـdebug بس،
+        // وفي نسخة المتجر الشرط ده مستحيل يتحقق.
+        com.example.ui.screens.rooms.ChallengeRoomsHost(
+            myUid = firebaseUser?.uid.orEmpty(),
+            userName = userSettings.userName,
+            onExit = { currentRoute = "home" },
+            startInDebugRoom = true
+        )
     } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
     ) {

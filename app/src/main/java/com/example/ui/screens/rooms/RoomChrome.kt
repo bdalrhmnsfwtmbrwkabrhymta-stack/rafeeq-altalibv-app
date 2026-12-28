@@ -74,6 +74,45 @@ fun roomPagesLabel(currentIndex: Int, total: Int): String? {
     return "${arabicDigits(shown)} من ${arabicDigits(total)}"
 }
 
+/**
+ * كود القعدة التشخيصية: بيفتح شاشة القعدة بحالة محلية كاملة من غير سيرفر،
+ * عشان نقدر نشوفها ونصوّرها. **نسخة الـdebug بس** — في نسخة المتجر
+ * `BuildConfig.DEBUG = false` فالفرع ده مستحيل يشتغل.
+ */
+const val DEBUG_LOCAL_ROOM_CODE = "DEBUGLOCAL"
+
+/**
+ * قعدة محلية للتشخيص: العضو الوحيد هو المستخدم نفسه (مفيش طلاب وهميين)،
+ * صفحة واحدة عشان شريحة الصفحات تترسم من بيانات حقيقية الشكل، ومؤقت ٢٥ دقيقة.
+ */
+fun debugLocalRoom(
+    uid: String,
+    name: String,
+    character: StudyCharacter
+): StudyRoom = StudyRoom(
+    code = "123456",
+    status = "OPEN",
+    title = "قعدة تشخيص",
+    subject = "",
+    seats = 1,
+    ownerUid = uid,
+    isOwner = true,
+    focusMinutes = 25,
+    focusSecondsLeft = 25 * 60,
+    micLocked = false,
+    members = listOf(
+        StudyRoomMember(
+            uid = uid,
+            name = roomDisplayName(name),
+            character = character.toJson(),
+            mic = true,
+            hand = false
+        )
+    ),
+    pages = listOf(StudyRoomPage(id = 1, uid = uid, imagePath = "", imageUrl = "")),
+    events = emptyList()
+)
+
 /** مؤقت التركيز بصيغة mm:ss بأرقام عربية. */
 fun roomFocusLabel(secondsLeft: Int): String {
     val safe = secondsLeft.coerceAtLeast(0)
