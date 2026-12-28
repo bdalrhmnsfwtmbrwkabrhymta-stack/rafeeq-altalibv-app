@@ -263,6 +263,8 @@ jobs:
             qa-batches.log
             qa-call
             qa-call.log
+            qa-chat
+            qa-chat.log
           if-no-files-found: warn
 
       # فرع qa-evidence: تحميل الـartifact محتاج توكن أو خدمة خارجية (nightly.link
@@ -281,6 +283,9 @@ jobs:
           mkdir -p /tmp/qa-ev/qa-call
           cp -r qa-call/. /tmp/qa-ev/qa-call/ 2>/dev/null || true
           cp qa-call.log /tmp/qa-ev/ 2>/dev/null || true
+          mkdir -p /tmp/qa-ev/qa-chat
+          cp -r qa-chat/. /tmp/qa-ev/qa-chat/ 2>/dev/null || true
+          cp qa-chat.log /tmp/qa-ev/ 2>/dev/null || true
           cd /tmp/qa-ev
           git init -q
           git checkout -q -b qa-evidence
