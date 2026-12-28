@@ -736,6 +736,19 @@ def main():
 
     if len(shots) < 14:
         qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
+    # ---- الودجتس + الشكل والخط + الصوت (شاشات جوه التطبيق، مسارات مباشرة).
+    for route, name, note in (
+        ("app_widgets", "25_widgets", "الودجتس — إضافة ودجت على الشاشة الرئيسية"),
+        ("app_look", "26_look_font", "الشكل والخط"),
+        ("app_sound", "27_sound", "الصوت"),
+    ):
+        qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s" % (qb.PKG, route))
+        settle(3.2)
+        ensure_app()
+        snap(name, note)
+        qb.back()
+        settle()
+
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات نسخة المتجر\n\n")
         for name, note in shots:
