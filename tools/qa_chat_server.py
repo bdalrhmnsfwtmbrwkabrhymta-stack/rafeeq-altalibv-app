@@ -95,14 +95,12 @@ def tap_first_file():
 
 def pick_from_documents():
     """البيكر بيفتح على «Recent» وده فاضي على الإيموليتر (الصورة مش في MediaStore).
-    الصورة في /sdcard/Pictures، فبنروح للدرج → جذر الجهاز → Pictures → الملف.
+    بنفتح الدرج دايمًا (هو مقفول أول ما البيكر يفتح) ونروح جذر الجهاز → Pictures.
     """
     if not picker_open():
         return False
+    open_drawer()
     nodes = Q.dump_ui()
-    if Q.find(nodes, "Downloads", "التنزيلات", "Recent", "sdk_gphone_x86_64") is None:
-        open_drawer()
-        nodes = Q.dump_ui()
     root = None
     for n in nodes:
         t = (n.get("txt") or "")
@@ -114,6 +112,7 @@ def pick_from_documents():
         time.sleep(2.5)
         note("البيكر: دخلت جذر الجهاز")
     else:
+        note("البيكر: مفيش جذر في الدرج — نص: %s" % (Q.screen_texts() or "")[:120])
         if Q.tap_text("Downloads", "التنزيلات", wait=2, optional=True):
             note("البيكر: دخلت Downloads")
             time.sleep(2)
@@ -142,6 +141,13 @@ def pick_image():
         return False
     time.sleep(2)
     picked = pick_from_documents()
+    if picker_open():
+        # سيب البيكر مقفول عشان باقي الخطوات ما تروحش عليه.
+        for _ in range(2):
+            Q.back()
+            time.sleep(1.5)
+            if not picker_open():
+                break
     time.sleep(2)
     note("صورة: البيكر قفل=%s · التطبيق في المقدمة=%s" % (not picker_open(), Q.app_in_foreground()))
     return picked and Q.app_in_foreground()
@@ -307,41 +313,7 @@ def main():
         return 3
     shot("04_chat_open")
 
-    # ١) صورة
-    img_ok = pick_image()
-    shot("05_image_picked")
-    send_img = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
-    note("صورة: picked=%s sent=%s" % (img_ok, send_img))
-    time.sleep(8)
-    shot("06_after_image")
-
-    # ٢) ملف
-    file_ok = tap_tag("cloud_chat_attach_file_btn", "ملف", wait=3)
-    time.sleep(3)
-    shot("07_file_picker")
-    if file_ok:
-        pick_from_documents()
-        shot("08_file_picked")
-        send_file = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
-    else:
-        send_file = False
-    note("ملف: picked=%s sent=%s" % (file_ok, send_file))
-    time.sleep(8)
-    shot("09_after_file")
-
-    # ٣) صوت
-    rec_ok = tap_tag("cloud_chat_record_btn", "تسجيل", wait=2)
-    send_voice = False
-    if rec_ok:
-        time.sleep(4)
-        tap_tag("cloud_chat_voice_stop_btn", "إيقاف", "وقف", wait=2)
-        time.sleep(2)
-        send_voice = tap_tag("cloud_chat_voice_send_btn", "إرسال", wait=5)
-    note("صوت: rec=%s sent=%s" % (rec_ok, send_voice))
-    time.sleep(10)
-    shot("10_after_voice")
-
-    # ٤) رسالة نص — للتأكد إن الشات نفسه شغال، مش المرفقات بس.
+    # ١) رسالة نص — أول حاجة، عشان نعرف الشات شغال قبل أي منتقي.
     text_msg = "QA-text-1234"
     node = Q.find_tag(Q.dump_ui(), "cloud_chat_message_input")
     txt_sent = False
@@ -355,6 +327,40 @@ def main():
     note("رسالة نص: sent=%s" % txt_sent)
     time.sleep(6)
     shot("11_after_text")
+
+    # ٢) صوت — من غير أي منتقي نظام، فده أقصر طريق لإثبات الرفع للسيرفر.
+    rec_ok = tap_tag("cloud_chat_record_btn", "تسجيل", wait=2)
+    send_voice = False
+    if rec_ok:
+        time.sleep(4)
+        tap_tag("cloud_chat_voice_stop_btn", "إيقاف", "وقف", wait=2)
+        time.sleep(2)
+        send_voice = tap_tag("cloud_chat_voice_send_btn", "إرسال", wait=5)
+    note("صوت: rec=%s sent=%s" % (rec_ok, send_voice))
+    time.sleep(10)
+    shot("10_after_voice")
+
+    # ٣) صورة
+    img_ok = pick_image()
+    shot("05_image_picked")
+    send_img = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
+    note("صورة: picked=%s sent=%s" % (img_ok, send_img))
+    time.sleep(8)
+    shot("06_after_image")
+
+    # ٤) ملف
+    file_ok = tap_tag("cloud_chat_attach_file_btn", "ملف", wait=3)
+    time.sleep(3)
+    shot("07_file_picker")
+    if file_ok:
+        pick_from_documents()
+        shot("08_file_picked")
+        send_file = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
+    else:
+        send_file = False
+    note("ملف: picked=%s sent=%s" % (file_ok, send_file))
+    time.sleep(8)
+    shot("09_after_file")
 
     # ---- الشاهد: السيرفر
     c, msgs = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
