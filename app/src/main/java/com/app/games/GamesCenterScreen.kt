@@ -1294,11 +1294,11 @@ private fun StageProgressionMapTab(
     }
 }
 
-@Composable
 // مضاعفات المرحلة Float — بنطبعها بأرقام عربية من غير كسر عشري فاضي (2 بدل 2.0).
 private fun arabicMultiplier(value: Float): String =
     arabicDigits(if (value == value.toInt().toFloat()) value.toInt().toString() else value.toString())
 
+@Composable
 private fun StageStatChip(text: String) {
     Surface(
         shape = RoundedCornerShape(8.dp),
