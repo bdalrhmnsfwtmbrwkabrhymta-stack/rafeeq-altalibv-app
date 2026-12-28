@@ -217,12 +217,13 @@ fun QuranAudioTabContent(
                                             )
                                         }
                                         Text(
-                                            text = if (isEnglish) reciter.nameEn else reciter.nameAr.replace(" (مرتل)", ""),
+                                            text = if (isEnglish) reciter.nameEn else reciter.nameAr.replace(" (مرتل)", "").removePrefix("الشيخ "),
                                             fontFamily = ReadexProFontFamily,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             fontSize = 12.5.sp,
                                             color = if (selected) QuranPalette.RoyalBlue else Color.White,
                                             maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
                                             softWrap = true
                                         )
                                     }
