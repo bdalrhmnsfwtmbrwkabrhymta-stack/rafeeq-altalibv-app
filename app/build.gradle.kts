@@ -23,11 +23,6 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    // دخان الـCI بس: بيفتح «تخطي للتجربة» في نسخة release عشان الاختبار الآلي يوصل
-    // لمركز الألعاب. مش بيتفعّل في نسخة المستخدم (الـworkflow بتاع التسليم مش بيبعت الفلاج).
-    val ciSmoke = (project.findProperty("ciSmoke") as String?)?.toBoolean() ?: false
-    buildConfigField("boolean", "CI_SMOKE", ciSmoke.toString())
-
     // وضع اللقطات: بيفتح المسارات التشخيصية (قعدة محلية + مشغل) في بناء اللقطات
     // بس. الفلاج بيتحسب من `-Pscreenshots=true`، والـjob الوحيد اللي بيبعته هو job
     // اللقطات — بناء الـbundle والـAPK اللي بيروح للمستخدم والـqa مابيبعتوش أي فلاج،
