@@ -627,7 +627,9 @@ def main():
             settle(1.0)
         if qb.tap_text("التالي", wait=2.2, optional=True):
             settle(1.6)
-            qb.tap_text("٤", wait=1.6, optional=True)
+            # الكراسي بالـtestTag مش بالنص: النص «٤» موجود كمان في مؤشر
+            # الخطوات فوق، فالضغط بالنص كان بياخد المؤشر ويسيب الكراسي صفر.
+            qb.tap_tag("seat_4", wait=1.8, optional=True)
             if qb.tap_text("التالي", wait=2.6, optional=True):
                 settle(2.0)
                 ensure_app()

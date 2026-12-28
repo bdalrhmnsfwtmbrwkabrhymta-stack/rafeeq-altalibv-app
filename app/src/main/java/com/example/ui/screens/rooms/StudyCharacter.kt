@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ReadexProFontFamily
 import org.json.JSONObject
+import androidx.compose.foundation.layout.statusBarsPadding
 
 /**
  * شخصية الطالب في القعدة — بتتخزن على السيرفر كـJSON في `character` وبتترسم هنا
@@ -276,6 +277,8 @@ fun RoomHeader(title: String, subtitle: String? = null, onBack: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // العنوان كان بيتغطى بساعة النظام في الهَب والمعالج (اللقطة 19 و20).
+            .statusBarsPadding()
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

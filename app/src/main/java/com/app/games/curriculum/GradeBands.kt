@@ -13,6 +13,18 @@ enum class GradeBand(
      * الابتدائي (١-٦): سؤال قصير جدًا واختيارين تلاتة، وأغلب الأسئلة تذكّر مباشر.
      * قبل كده كان الابتدائي بياخد باند الثانوي (٢٢ كلمة و٤ اختيارات) — صعب على طفل ٦ سنين.
      */
+    /**
+     * ابتدائي ١-٣: أقصر سؤال وأصغر اختيارات، وتذكّر مباشر تقريبًا بالكامل.
+     * الفرق بين طفل ٦ سنين وطفل ١١ سنة كبير، فالباندين مش تكرار.
+     */
+    PRIMARY_EARLY(
+        maxPromptWords = 6,
+        maxOptionWords = 2,
+        recallShare = 0.90,
+        understandShare = 0.10,
+        applyShare = 0.00,
+        allowTranslationHint = true
+    ),
     PRIMARY(
         maxPromptWords = 8,
         maxOptionWords = 3,
@@ -48,6 +60,7 @@ enum class GradeBand(
         fun forGrade(gradeId: String): GradeBand = when {
             // أكواد الصفوف الحقيقية: prim1..prim6 / prep1..3 / sec1..3
             // (شوف GamesHubViewModel.curriculumGradeIdFor) — "prim" بيغطي الاتنين.
+            gradeId.lowercase() in setOf("prim1", "prim2", "prim3") -> PRIMARY_EARLY
             gradeId.lowercase().startsWith("prim") -> PRIMARY
             gradeId.lowercase().startsWith("prep") -> PREP
             else -> SEC

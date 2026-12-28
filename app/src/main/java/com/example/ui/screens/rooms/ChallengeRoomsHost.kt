@@ -25,7 +25,7 @@ fun ChallengeRoomsHost(
     val repository = remember { RoomRepository(context.applicationContext) }
 
     // مسار التشخيص بيفتح القعدة على طول بحالة محلية — debug بس.
-    val debugRoom = startInDebugRoom && com.example.BuildConfig.DEBUG
+    val debugRoom = startInDebugRoom && (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE)
     var screen by rememberSaveable { mutableStateOf(if (debugRoom) "room" else "hub") }   // hub | wizard | room
     var roomCode by rememberSaveable {
         mutableStateOf(if (debugRoom) DEBUG_LOCAL_ROOM_CODE else "")
