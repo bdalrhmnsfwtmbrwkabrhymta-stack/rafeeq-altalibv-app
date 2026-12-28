@@ -519,8 +519,13 @@ class DofaatiCohortFirestoreRepository(
             return@withContext Result.failure(IllegalArgumentException("الرسالة فارغة."))
         }
         serverClient()?.let { server ->
+            // المسار بس، من غير الـquery: downloadUrl بيضيف ?token=... فكان
+            // المسار اللي بيوصل للسيرفر هو «batches/…/x.jpg?token=…» — مش
+            // موجود، فالسيرفر بيرفض الرسالة كلها (ومعاها النص).
             val attachmentPath = attachmentUrl
                 ?.substringAfter("/f/", missingDelimiterValue = "")
+                ?.substringBefore('?')
+                ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
                 ?.takeIf { it.startsWith("batches/") }
             return@withContext server.send(
                 batchId = cohortId,
