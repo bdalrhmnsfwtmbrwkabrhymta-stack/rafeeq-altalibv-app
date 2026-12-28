@@ -68,6 +68,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.coroutines.resume
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private enum class ScanFilterMode(val labelAr: String) {
     ORIGINAL("الأصلي"),
@@ -197,7 +198,7 @@ fun StudyScannerToolScreen(
             pendingCameraUri = uri
             takePictureLauncher.launch(uri)
         } catch (t: Throwable) {
-            Toast.makeText(context, "تعذر تشغيل الكاميرا: ${t.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, CloudErrorMessages.forLocalFile(t, "تعذر تشغيل الكاميرا. اقفل التطبيقات التانية وجرّب تاني."), Toast.LENGTH_SHORT).show()
         }
     }
 

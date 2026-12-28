@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.domain.account.AccountDeletionRepository
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * تأكيد حذف الحساب: المستخدم بيكتب كلمة «حذف» بنفسه، وبعدها بنعلّم الطلب على السيرفر،
@@ -84,7 +85,7 @@ fun DeleteAccountDialog(
                                 AccountDeletionRepository.deleteLocalData(context)
                                 AccountDeletionRepository.signOut()
                                 done = true
-                            }.onFailure { error = it.localizedMessage ?: "تعذر تنفيذ الطلب" }
+                            }.onFailure { error = CloudErrorMessages.forThrowableOr(it, "تعذر تنفيذ الطلب.") }
                             busy = false
                         }
                     }

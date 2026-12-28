@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private const val ADMIN_AUTH_TAG = "AdminAuthManager"
 
@@ -118,7 +119,7 @@ class AdminAuthManager(private val context: Context) {
                     FirebaseFirestoreException.Code.PERMISSION_DENIED -> ADMIN_DENIED_MESSAGE
                     FirebaseFirestoreException.Code.UNAVAILABLE ->
                         "تعذر الاتصال بقاعدة البيانات للتحقق من الصلاحية. تحقق من الإنترنت وحاول مجددًا."
-                    else -> "تعذر التحقق من صلاحية الإدارة: ${firestoreErr.localizedMessage ?: "خطأ غير متوقع"}"
+                    else -> "تعذر التحقق من صلاحية الإدارة. " + CloudErrorMessages.forThrowable(firestoreErr)
                 }
                 return@withContext Result.failure(SecurityException(message))
             }
@@ -153,11 +154,11 @@ class AdminAuthManager(private val context: Context) {
                     "تم تجاوز عدد المحاولات المسموح بها مؤقتًا. انتظر قليلًا ثم حاول مجددًا."
                 "ERROR_USER_DISABLED" ->
                     "تم تعطيل هذا الحساب."
-                else -> "فشل تسجيل الدخول (${e.errorCode}): ${e.localizedMessage ?: "تحقق من البيانات."}"
+                else -> "تعذر تسجيل الدخول. " + CloudErrorMessages.forThrowable(e)
             }
             Result.failure(IllegalStateException(msg))
         } catch (e: Exception) {
-            Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر تسجيل الدخول حاليًا."))
+            Result.failure(IllegalStateException(CloudErrorMessages.forThrowable(e)))
         }
     }
 

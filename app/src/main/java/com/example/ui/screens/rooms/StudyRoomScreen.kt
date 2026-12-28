@@ -59,6 +59,7 @@ import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private val GoldAccent = Color(0xFFD9A441)
 private val PanelBg = Color(0xFF141A2B)
@@ -108,7 +109,7 @@ fun StudyRoomScreen(
         while (true) {
             repository.room(roomCode, lastEventId)
                 .onSuccess { applyRoom(it); error = null }
-                .onFailure { error = it.localizedMessage ?: "مش قادر أوصل بالقعدة." }
+                .onFailure { error = CloudErrorMessages.forThrowableOr(it, "مش قادر أوصل بالقعدة.") }
             delay(3000)
         }
     }
@@ -117,7 +118,7 @@ fun StudyRoomScreen(
         scope.launch {
             repository.action(roomCode, action, body)
                 .onSuccess { applyRoom(it); error = null }
-                .onFailure { error = it.localizedMessage ?: "الإجراء مامشيش." }
+                .onFailure { error = CloudErrorMessages.forThrowableOr(it, "الإجراء مامشيش.") }
         }
     }
 

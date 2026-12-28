@@ -44,6 +44,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.theme.AlexandriaFontFamily
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +114,7 @@ fun ExamSimulatorScreen(
                     pdfAttachment = attachment
                 }.onFailure { err ->
                     pdfAttachment = null
-                    errorMessage = err.localizedMessage ?: "تعذر قراءة ملف الـ PDF المختار."
+                    errorMessage = CloudErrorMessages.forThrowableOr(err, "تعذر قراءة ملف الـ PDF المختار.")
                 }
             }
         }
@@ -160,8 +161,10 @@ fun ExamSimulatorScreen(
                     phase = ExamSimulatorPhase.PAPER
                 },
                 onFailure = { err ->
-                    errorMessage = err.localizedMessage
-                        ?: "تعذر إنشاء ورقة الامتحان الآن. تأكد من الاتصال بالإنترنت وحاول مرة أخرى."
+                    errorMessage = CloudErrorMessages.forThrowableOr(
+                        err,
+                        "تعذر إنشاء ورقة الامتحان الآن. تأكد من الاتصال بالإنترنت وحاول مرة أخرى."
+                    )
                     phase = ExamSimulatorPhase.SETUP
                 }
             )

@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 object BestCopyManager {
 
@@ -20,7 +21,7 @@ object BestCopyManager {
             Toast.makeText(context, "تم النسخ بنجاح ✨", Toast.LENGTH_SHORT).show()
             true
         } catch (e: Exception) {
-            Toast.makeText(context, "فشل النسخ: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, CloudErrorMessages.forLocalFile(e, "فشل النسخ. جرّب تاني."), Toast.LENGTH_SHORT).show()
             false
         }
     }

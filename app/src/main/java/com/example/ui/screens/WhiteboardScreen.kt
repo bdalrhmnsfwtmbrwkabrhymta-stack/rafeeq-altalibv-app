@@ -60,6 +60,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class WhiteboardTool {
     PEN, HIGHLIGHTER, ERASER, TEXT, SHAPE
@@ -1323,7 +1324,7 @@ private fun exportWhiteboardPageToImage(
 
         savedMediaUriString ?: localFile.absolutePath
     } catch (e: Exception) {
-        Toast.makeText(context, "تعذر حفظ السبورة: ${e.localizedMessage ?: ""}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, CloudErrorMessages.forLocalFile(e, "تعذر حفظ السبورة. جرّب تاني."), Toast.LENGTH_SHORT).show()
         null
     }
 }

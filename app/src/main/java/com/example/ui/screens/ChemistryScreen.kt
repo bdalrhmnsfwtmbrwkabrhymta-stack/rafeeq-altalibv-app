@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 data class ChemicalElement(
     val number: Int,
@@ -585,7 +586,7 @@ fun AiChemistryExplainerView(viewModel: MainViewModel, isEnglish: Boolean) {
                 explanationResult = res.getOrDefault("")
             } else {
                 val err = res.exceptionOrNull()
-                explanationResult = if (isEnglish) "Error getting AI response: ${err?.message}" else "حدث خطأ أثناء الاتصال بالذكاء الاصطناعي: ${err?.message}"
+                explanationResult = if (isEnglish) "Error getting AI response. Try again." else CloudErrorMessages.forThrowableOr(err, "حدث خطأ أثناء الاتصال بالذكاء الاصطناعي. جرّب تاني.")
             }
         }
     }

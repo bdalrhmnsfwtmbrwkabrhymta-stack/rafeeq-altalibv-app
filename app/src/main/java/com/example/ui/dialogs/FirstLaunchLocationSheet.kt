@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private val LocationSheetCharcoal = Color(0xFF1E1B18)
 private val LocationSheetRoyalBlue = Color(0xFF1A6FE3)
@@ -157,8 +158,10 @@ fun FirstLaunchLocationSheet(
                 ).show()
                 onLocationConfigured("${loc.cityName}، ${loc.countryName}")
             } else {
-                errorMessage = res.exceptionOrNull()?.localizedMessage
-                    ?: "تعذر التقاط الموقع تلقائيًا. اختر مدينتك من القائمة بالأسفل."
+                errorMessage = CloudErrorMessages.forThrowableOr(
+                    res.exceptionOrNull(),
+                    "تعذر التقاط الموقع تلقائيًا. اختر مدينتك من القائمة بالأسفل."
+                )
                 isDropdownExpanded = true
             }
         }

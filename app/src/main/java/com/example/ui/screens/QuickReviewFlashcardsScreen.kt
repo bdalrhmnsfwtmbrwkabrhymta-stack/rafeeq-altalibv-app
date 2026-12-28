@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import com.example.data.prayer.arabicDigits
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class QuickReviewScreenState {
     SETUP,
@@ -278,7 +279,7 @@ fun QuickReviewFlashcardsScreen(
                     screenState = QuickReviewScreenState.PLAYER
                 }
             } catch (e: Exception) {
-                generationErrorMessage = e.localizedMessage ?: "حدث خطأ أثناء معالجة المحتوى"
+                generationErrorMessage = CloudErrorMessages.forThrowableOr(e, "تعذر تجهيز البطاقات من المحتوى ده. جرّب تاني.")
                 generatedCards = QuickFlashcardsEngine.generateFallbackFlashcards(
                     customPastedText,
                     currentDeckTitle,

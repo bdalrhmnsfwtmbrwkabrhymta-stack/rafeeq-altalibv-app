@@ -95,6 +95,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * Verified Admin Dashboard.
@@ -137,17 +138,14 @@ fun AdminDashboardScreen(
     var banDialogTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // uid to displayName
     var banReasonInput by remember { mutableStateOf("") }
 
-    fun handleAdminError(message: String?) {
+    fun handleAdminError(error: Throwable?) {
         // كل مسارات اللوحة (١١ موضع) بتعدّي من هنا: نص الاستثناء الخام
         // وعنوان السيرفر مش بيوصلوا للواجهة.
-        val clean = if (message == ADMIN_DENIED_MESSAGE) {
-            ADMIN_DENIED_MESSAGE
-        } else {
-            val sanitized = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(
-                RuntimeException(message.orEmpty())
-            )
-            sanitized.takeIf { it.isNotBlank() && it != com.hawas.study.dofaati.data.CloudErrorMessages.UNKNOWN }
-                ?: "تعذر تنفيذ العملية حاليًا."
+        val mapped = CloudErrorMessages.forThrowable(error)
+        val clean = when {
+            mapped == ADMIN_DENIED_MESSAGE -> ADMIN_DENIED_MESSAGE
+            mapped.isBlank() || mapped == CloudErrorMessages.UNKNOWN -> "تعذر تنفيذ العملية حاليًا."
+            else -> mapped
         }
         dashboardError = clean
         if (clean == ADMIN_DENIED_MESSAGE) {
@@ -162,16 +160,16 @@ fun AdminDashboardScreen(
             try {
                 repository.fetchDashboardStats()
                     .onSuccess { stats = it }
-                    .onFailure { handleAdminError(it.localizedMessage) }
+                    .onFailure { handleAdminError(it) }
                 repository.fetchAllChats()
                     .onSuccess { chats = it }
-                    .onFailure { handleAdminError(it.localizedMessage) }
+                    .onFailure { handleAdminError(it) }
                 repository.fetchRegisteredUsersWithBanState()
                     .onSuccess { registeredUsers = it }
-                    .onFailure { handleAdminError(it.localizedMessage) }
+                    .onFailure { handleAdminError(it) }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
-                handleAdminError(t.localizedMessage ?: "تعذر تحميل بيانات اللوحة.")
+                handleAdminError(t)
             } finally {
                 isLoadingOverview = false
             }
@@ -185,7 +183,7 @@ fun AdminDashboardScreen(
     // Real-time Reports listener
     LaunchedEffect(session.uid, repository) {
         repository.observeReports()
-            .catch { err -> handleAdminError(err.localizedMessage) }
+            .catch { err -> handleAdminError(err) }
             .collect { latest ->
                 reports = latest
                 stats = stats.copy(openReportsCount = latest.count { it.status == ReportStatus.OPEN })
@@ -195,7 +193,7 @@ fun AdminDashboardScreen(
     // Real-time Bans listener
     LaunchedEffect(session.uid, repository) {
         repository.observeBannedUsers()
-            .catch { err -> handleAdminError(err.localizedMessage) }
+            .catch { err -> handleAdminError(err) }
             .collect { latest ->
                 bans = latest
                 val bannedSet = latest.map { it.uid }.toSet()
@@ -276,7 +274,7 @@ fun AdminDashboardScreen(
                                     banReasonInput = ""
                                     Toast.makeText(context, "تم حظر المستخدم بنجاح", Toast.LENGTH_SHORT).show()
                                 }.onFailure { err ->
-                                    handleAdminError(err.localizedMessage)
+                                    handleAdminError(err)
                                 }
                             }
                         },
@@ -566,7 +564,7 @@ fun AdminDashboardScreen(
                                     isMutating = false
                                     res.onSuccess {
                                         Toast.makeText(context, "تم تجاهل البلاغ", Toast.LENGTH_SHORT).show()
-                                    }.onFailure { handleAdminError(it.localizedMessage) }
+                                    }.onFailure { handleAdminError(it) }
                                 }
                             },
                             onDeleteReportedMessage = { report ->
@@ -576,7 +574,7 @@ fun AdminDashboardScreen(
                                     isMutating = false
                                     res.onSuccess {
                                         Toast.makeText(context, "تم حذف الرسالة وإغلاق البلاغ", Toast.LENGTH_SHORT).show()
-                                    }.onFailure { handleAdminError(it.localizedMessage) }
+                                    }.onFailure { handleAdminError(it) }
                                 }
                             },
                             onBanReportedSender = { report ->
@@ -586,7 +584,7 @@ fun AdminDashboardScreen(
                                     isMutating = false
                                     res.onSuccess {
                                         Toast.makeText(context, "تم حظر المرسل وإغلاق البلاغ", Toast.LENGTH_SHORT).show()
-                                    }.onFailure { handleAdminError(it.localizedMessage) }
+                                    }.onFailure { handleAdminError(it) }
                                 }
                             }
                         )
@@ -609,7 +607,7 @@ fun AdminDashboardScreen(
                                     isMutating = false
                                     res.onSuccess {
                                         Toast.makeText(context, "تم فك الحظر عن المستخدم", Toast.LENGTH_SHORT).show()
-                                    }.onFailure { handleAdminError(it.localizedMessage) }
+                                    }.onFailure { handleAdminError(it) }
                                 }
                             }
                         )

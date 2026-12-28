@@ -68,6 +68,7 @@ import com.example.domain.publicchat.FeedRepository
 import com.example.ui.MainViewModel
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * «أفكار متعلم» — فيد على سيرفر اللابتوب بنفس شكل شاشة المجتمع:
@@ -366,7 +367,7 @@ fun AfkarMutallimScreen(
                                     if (it.id == post.id) it.copy(comments = maxOf(0, it.comments - 1)) else it
                                 }
                                 if (commentDraft.isBlank()) commentDraft = text
-                                Toast.makeText(context, it.localizedMessage ?: "تعذر إرسال التعليق", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, CloudErrorMessages.forThrowableOr(it, "تعذر إرسال التعليق."), Toast.LENGTH_SHORT).show()
                             }
                         }
                     }

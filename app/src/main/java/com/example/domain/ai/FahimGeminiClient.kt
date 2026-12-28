@@ -9,6 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 data class GeminiConnectionTestResult(
     val isSuccess: Boolean,
@@ -118,7 +119,13 @@ class FahimGeminiClient(
                 )
             }
             lastCode = outcome.httpCode
-            lastErr = outcome.error?.message ?: "HTTP $lastCode"
+            lastErr = when (lastCode) {
+                401, 403 -> "المفتاح مش مقبول أو مش مفعّل."
+                429 -> "تجاوزت الحد المؤقت للطلبات. استنى شوية."
+                404 -> "النموذج مش متاح للحساب ده."
+                in 500..599 -> "خدمة Gemini واقعة دلوقتي. جرّب بعد شوية."
+                else -> "تعذر الاتصال بالخدمة."
+            }
             val shouldFallback = (lastCode == 404 || lastCode == 429) && i < modelsToTry.lastIndex
             if (!shouldFallback) break
         }

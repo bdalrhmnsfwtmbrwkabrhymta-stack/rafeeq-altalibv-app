@@ -572,7 +572,7 @@ class FirebaseAuthRepository(private val context: Context) {
 
     private fun translateFirebaseAuthError(error: Exception): String {
         val errorCode = (error as? FirebaseAuthException)?.errorCode.orEmpty()
-        val rawMsg = error.localizedMessage.orEmpty()
+        val rawMsg = error.message.orEmpty()
         return when {
             error is FirebaseNetworkException -> "تعذر الاتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى."
             error is FirebaseAuthWeakPasswordException -> "كلمة المرور ضعيفة، يرجى اختيار كلمة مرور من 6 أحرف على الأقل."

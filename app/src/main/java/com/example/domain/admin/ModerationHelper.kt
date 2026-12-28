@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * Shared client-side moderation helper used by Dofaat & Afkar Mutallim repositories
@@ -99,10 +100,10 @@ object ModerationHelper {
                     }
                 }
             } else {
-                Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر إرسال البلاغ حاليًا."))
+                Result.failure(IllegalStateException(CloudErrorMessages.forThrowableOr(e, "تعذر إرسال البلاغ حاليًا.")))
             }
         } catch (e: Exception) {
-            Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر إرسال البلاغ حاليًا."))
+            Result.failure(IllegalStateException(CloudErrorMessages.forThrowableOr(e, "تعذر إرسال البلاغ حاليًا.")))
         }
     }
 }

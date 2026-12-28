@@ -23,6 +23,7 @@ import com.example.domain.admin.MODERATION_REPORT_REASONS
 import com.example.domain.admin.ModerationHelper
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * دايلوج الإبلاغ: أسباب جاهزة من `MODERATION_REPORT_REASONS`، وبيستخدم
@@ -98,7 +99,7 @@ fun ReportDialog(
                                 done = true
                                 message = "وصلنا بلاغك وهيراجعه فريق الإدارة."
                             }.onFailure { err ->
-                                message = err.localizedMessage ?: "تعذر إرسال البلاغ"
+                                message = CloudErrorMessages.forThrowableOr(err, "تعذر إرسال البلاغ.")
                             }
                             busy = false
                         }

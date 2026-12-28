@@ -3498,7 +3498,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    onResult(null, "فشل تصدير النسخة الاحتياطية: ${e.message}")
+                    onResult(null, "فشل تصدير النسخة الاحتياطية. " + com.hawas.study.dofaati.data.CloudErrorMessages.forLocalFile(e, "جرّب تاني."))
                 }
             }
         }

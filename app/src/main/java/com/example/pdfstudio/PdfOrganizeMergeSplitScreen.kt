@@ -105,6 +105,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 object PdfOrganizeMergeSplitEngine {
     suspend fun exportOrganizedPdf(
@@ -700,7 +701,7 @@ private fun OrganizePagesPanel(onOpenInReader: (String, String) -> Unit) {
                             exportedFile = res.getOrThrow()
                             Toast.makeText(context, "تم إنشاء النسخة المنظمة بنجاح ✅", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "حدث خطأ: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "تعذر إنشاء النسخة المنظمة. جرّب تاني."), Toast.LENGTH_LONG).show()
                         }
                     }
                 },
@@ -900,7 +901,7 @@ private fun MergePdfsPanel(onOpenInReader: (String, String) -> Unit) {
                         mergedFile = res.getOrThrow()
                         Toast.makeText(context, "تم دمج ${mergeList.size} ملفات بنجاح ✅", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(context, "فشل الدمج: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "فشل الدمج. اتأكد إن الملفات مش محمية بكلمة سر."), Toast.LENGTH_LONG).show()
                     }
                 }
             },
@@ -1072,7 +1073,7 @@ private fun SplitPdfPanel(onOpenInReader: (String, String) -> Unit) {
                     val ranges: List<IntRange> = if (useCustomRange) {
                         val parsed = PdfOrganizeMergeSplitEngine.parseCustomRanges(customRangeText, totalPages)
                         if (parsed.isFailure) {
-                            Toast.makeText(context, parsed.exceptionOrNull()?.localizedMessage ?: "نطاق غير صالح", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, CloudErrorMessages.forLocalFile(parsed.exceptionOrNull(), "النطاق غير صالح. اكتبه زي: ١-٣ أو ٥ أو ٨-١٠."), Toast.LENGTH_LONG).show()
                             return@Button
                         }
                         parsed.getOrThrow()
@@ -1096,7 +1097,7 @@ private fun SplitPdfPanel(onOpenInReader: (String, String) -> Unit) {
                             splitParts = res.getOrThrow()
                             Toast.makeText(context, "تم التقسيم إلى ${splitParts.size} ملفات ✅", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "تعذر التقسيم: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "تعذر التقسيم. جرّب تاني."), Toast.LENGTH_LONG).show()
                         }
                     }
                 },

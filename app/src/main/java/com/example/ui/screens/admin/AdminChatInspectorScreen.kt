@@ -65,6 +65,7 @@ import com.example.domain.admin.AdminChatSummary
 import com.example.domain.admin.AdminRepository
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * Full-screen Admin Chat Inspector allowing verified admins to read messages in any chat
@@ -98,7 +99,7 @@ fun AdminChatInspectorScreen(
         repository.observeChatMessages(chat.id, chat.kind)
             .catch { err ->
                 isLoading = false
-                errorMessage = err.localizedMessage ?: "تعذر تحميل رسائل المحادثة."
+                errorMessage = CloudErrorMessages.forThrowableOr(err, "تعذر تحميل رسائل المحادثة.")
             }
             .collect { latest ->
                 messages = latest
@@ -139,7 +140,7 @@ fun AdminChatInspectorScreen(
                                     pendingDeleteMsg = null
                                     Toast.makeText(context, "تم حذف الرسالة وإخفاؤها فورًا", Toast.LENGTH_SHORT).show()
                                 }.onFailure { err ->
-                                    errorMessage = err.localizedMessage ?: "تعذر حذف الرسالة."
+                                    errorMessage = CloudErrorMessages.forThrowableOr(err, "تعذر حذف الرسالة.")
                                 }
                             }
                         },
@@ -193,7 +194,7 @@ fun AdminChatInspectorScreen(
                                     pendingBanMsg = null
                                     Toast.makeText(context, "تم حظر المرسل بنجاح", Toast.LENGTH_SHORT).show()
                                 }.onFailure { err ->
-                                    errorMessage = err.localizedMessage ?: "تعذر حظر المرسل."
+                                    errorMessage = CloudErrorMessages.forThrowableOr(err, "تعذر حظر المرسل.")
                                 }
                             }
                         }
@@ -463,7 +464,7 @@ fun AdminChatInspectorScreen(
                                                 Toast.makeText(context, "تم نشر الرسالة", Toast.LENGTH_SHORT).show()
                                             }
                                             .onFailure { err ->
-                                                errorMessage = err.localizedMessage ?: "تعذر إرسال الرسالة."
+                                                errorMessage = CloudErrorMessages.forThrowableOr(err, "تعذر إرسال الرسالة.")
                                             }
                                         isSendingMessage = false
                                     }

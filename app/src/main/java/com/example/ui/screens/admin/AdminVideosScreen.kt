@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.videos.VideoLibrary
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * تبويب «الفيديوهات» في لوحة الأدمن: قايمة فيديوهات المادة على السيرفر،
@@ -131,7 +132,7 @@ fun AdminVideosTab(modifier: Modifier = Modifier) {
                                 videoId = ""
                                 channel = ""
                             }.onFailure {
-                                error = it.localizedMessage ?: "تعذر إضافة الفيديو."
+                                error = CloudErrorMessages.forThrowableOr(it, "تعذر إضافة الفيديو.")
                             }
                             isWorking = false
                             reload()
@@ -195,7 +196,7 @@ fun AdminVideosTab(modifier: Modifier = Modifier) {
                                 scope.launch {
                                     isWorking = true
                                     VideoLibrary.deleteVideo(context.applicationContext, video.id)
-                                        .onFailure { error = it.localizedMessage ?: "تعذر الحذف." }
+                                        .onFailure { error = CloudErrorMessages.forThrowableOr(it, "تعذر الحذف.") }
                                     isWorking = false
                                     reload()
                                 }

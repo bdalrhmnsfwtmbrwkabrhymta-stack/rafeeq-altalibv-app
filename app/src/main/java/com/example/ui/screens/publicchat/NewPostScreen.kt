@@ -57,6 +57,7 @@ import com.example.domain.publicchat.FeedRepository
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
 import java.io.File
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * شاشة المنشور الجديد — نفس فكرة شاشة «إنشاء منشور» في فيسبوك:
@@ -93,7 +94,7 @@ fun NewPostScreen(
                     ?: throw IllegalStateException("مش قادر أقرا الصورة")
                 imageMime = mime
                 imageBytes = bytes
-            }.onFailure { error = it.localizedMessage ?: "تعذر تحميل الصورة." }
+            }.onFailure { error = CloudErrorMessages.forLocalFile(it, "تعذر تحميل الصورة.") }
         }
     }
 
@@ -108,7 +109,7 @@ fun NewPostScreen(
                 runCatching {
                     imageMime = "image/jpeg"
                     imageBytes = file.readBytes()
-                }.onFailure { error = it.localizedMessage ?: "تعذر تحميل الصورة." }
+                }.onFailure { error = CloudErrorMessages.forLocalFile(it, "تعذر تحميل الصورة.") }
             }
         }
     }
@@ -152,17 +153,17 @@ fun NewPostScreen(
                 val bytes = imageBytes
                 if (bytes != null) {
                     val uploaded = repository.uploadImage(bytes, imageMime)
-                        .getOrElse { throw IllegalStateException(it.localizedMessage ?: "تعذر رفع الصورة") }
+                        .getOrElse { throw IllegalStateException(CloudErrorMessages.forThrowableOr(it, "تعذر رفع الصورة.")) }
                     imagePath = uploaded
                 }
                 repository.createPost(
                     text = text,
                     authorName = authorName,
                     imagePath = imagePath
-                ).getOrElse { throw IllegalStateException(it.localizedMessage ?: "تعذر نشر المنشور") }
+                ).getOrElse { throw IllegalStateException(CloudErrorMessages.forThrowableOr(it, "تعذر نشر المنشور.")) }
                 onPosted()
             } catch (t: Throwable) {
-                error = t.localizedMessage ?: "حصلت مشكلة، جرب تاني."
+                error = CloudErrorMessages.forThrowableOr(t, "حصلت مشكلة، جرب تاني.")
             } finally {
                 busy = false
             }

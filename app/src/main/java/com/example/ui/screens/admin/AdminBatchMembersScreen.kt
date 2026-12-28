@@ -38,6 +38,7 @@ import com.example.domain.server.ServerBatchMember
 import com.example.domain.server.ServerBatchSummary
 import com.example.domain.server.ServerStorageClient
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * تبويب «الدفعات» في لوحة الأدمن: الأدمن بيشوف كل الدفعات على السيرفر،
@@ -106,7 +107,7 @@ fun AdminBatchMembersTab(
         scope.launch {
             isWorking = true
             error = null
-            action().onFailure { error = it.localizedMessage ?: "تعذر تنفيذ العملية." }
+            action().onFailure { error = CloudErrorMessages.forThrowableOr(it, "تعذر تنفيذ العملية.") }
             client.getMembers(batchId).onSuccess { members = it.members }
             isWorking = false
         }

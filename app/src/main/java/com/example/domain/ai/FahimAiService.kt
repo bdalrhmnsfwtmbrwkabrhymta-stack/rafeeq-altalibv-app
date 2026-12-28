@@ -15,6 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 import kotlin.coroutines.resume
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private const val FAHIM_TAG = "FahimAiService"
 
@@ -242,7 +243,7 @@ class FahimAiService(
             isUser = false,
             text = userFacingError,
             isError = true,
-            errorDetails = lastError?.localizedMessage.orEmpty(),
+            errorDetails = CloudErrorMessages.forThrowable(lastError),
             retryPrompt = cleanPrompt
         )
     }

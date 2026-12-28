@@ -334,7 +334,7 @@ object FirebaseAiLogicClient {
         if (error == null) {
             return "تعذر الحصول على رد من نموذج Gemini حاليًا. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."
         }
-        val raw = (error.message ?: error.localizedMessage).orEmpty()
+        val raw = error.message.orEmpty()
         val lower = raw.lowercase()
         return when {
             error is TimeoutCancellationException || error is RequestTimeoutException || error is SocketTimeoutException ||

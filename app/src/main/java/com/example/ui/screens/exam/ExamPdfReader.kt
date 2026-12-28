@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * قارئ ملفات PDF محلي مجاني يعمل بالكامل على الجهاز (بدون صلاحيات تخزين واسعة عبر SAF):
@@ -97,7 +98,7 @@ object ExamPdfReader {
             } catch (e: Exception) {
                 Log.e(TAG, "PDFBox failed to parse PDF", e)
                 return@withContext Result.failure(
-                    IllegalStateException("الملف المختار تالف أو ليس ملف PDF صالحًا: ${e.localizedMessage.orEmpty().take(100)}")
+                    IllegalStateException("الملف المختار تالف أو مش ملف PDF صالح.")
                 )
             }
 
@@ -153,7 +154,7 @@ object ExamPdfReader {
         } catch (e: Exception) {
             Log.e(TAG, "Unexpected PDF read error", e)
             Result.failure(
-                IllegalStateException("تعذر قراءة ملف الـ PDF: ${e.localizedMessage ?: "خطأ غير متوقع"}")
+                IllegalStateException(CloudErrorMessages.forLocalFile(e, "تعذر قراءة ملف الـ PDF. جرّب ملف تاني."))
             )
         }
     }

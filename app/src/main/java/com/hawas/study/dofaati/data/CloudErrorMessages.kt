@@ -92,4 +92,39 @@ object CloudErrorMessages {
         if (raw.any { it in '\u0600'..'\u06FF' }) return raw
         return fromRaw(raw, true)
     }
+
+    /**
+     * زي [forThrowable] بالظبط، بس لو الحالة مش معروفة بيرجّع رسالة الشاشة
+     * الخاصّة بالعملية بدل «حصلت مشكلة غير متوقعة». مفيش نص استثناء خام هنا.
+     */
+    fun forThrowableOr(t: Throwable?, fallback: String): String {
+        val mapped = forThrowable(t)
+        return if (mapped == UNKNOWN || mapped.isBlank()) fallback else mapped
+    }
+
+    /**
+     * رسالة خطأ لعمليات الملفات على الجهاز (PDF، صور، OCR).
+     *
+     * فرقها عن [forThrowable] إن `IOException` هنا معناه «الملف مش قادر يتقرا»،
+     * مش «مفيش نت» — فالعمليات المحلية ما لازمش تقول للمستخدم إن السيرفر واقع.
+     * الرسالة العربي اللي جاية من كودنا بترجع زي ما هي، والنص الإنجليزي الخام
+     * بيتشال وبيتحوّل لرسالة الأداة نفسها.
+     */
+    fun forLocalFile(t: Throwable?, fallback: String): String {
+        val chain = generateSequence(t) { it.cause }.take(8).toList()
+        val arabic = t?.message?.takeIf { m ->
+            m.isNotBlank() && m.any { it in '\u0600'..'\u06FF' }
+        }
+        return when {
+            // رسالتنا العربي (زي «الملف محمي بكلمة سر») أدق من أي تصنيف عام.
+            arabic != null -> arabic
+            chain.any { it is OutOfMemoryError } ->
+                "الملف كبير أوي على الجهاز. جرّب ملف أصغر."
+            chain.any { it is java.io.FileNotFoundException } ->
+                "الملف مش موجود في مكانه. اختاره تاني."
+            chain.any { it is SecurityException } ->
+                "مفيش صلاحية للوصول للملف ده."
+            else -> fallback
+        }
+    }
 }

@@ -79,6 +79,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * الواجهة الثالثة: شاشة الضغط الذكي وتنظيم الصفحات المطابقة للشكل (3).
@@ -215,7 +216,7 @@ fun PdfCompressionOrganizeScreen(
                             } else {
                                 Toast.makeText(
                                     context,
-                                    "تعذر ضغط الملف: ${res.exceptionOrNull()?.localizedMessage ?: "تأكد أنه غير محمي بكلمة سر"}",
+                                    CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "تعذر ضغط الملف. اتأكد إنه مش محمي بكلمة سر وجرّب تاني."),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }

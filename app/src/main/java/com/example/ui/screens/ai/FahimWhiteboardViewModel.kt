@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * ViewModel مستقل لسبورة فهيم الذكية (FahimWhiteboardViewModel):
@@ -80,7 +81,7 @@ class FahimWhiteboardViewModel(
                 },
                 onFailure = { err ->
                     _whiteboardState.value = WhiteboardState.Error(
-                        message = err.localizedMessage ?: "تعذّر الاتصال بالذكاء الاصطناعي. حاول مرة أخرى.",
+                        message = CloudErrorMessages.forThrowableOr(err, "تعذّر الاتصال بالذكاء الاصطناعي. حاول مرة أخرى."),
                         retryPrompt = clean
                     )
                 }
@@ -113,7 +114,7 @@ class FahimWhiteboardViewModel(
                     },
                     onFailure = { err ->
                         _whiteboardState.value = WhiteboardState.Error(
-                            message = err.localizedMessage ?: "تعذّر تلخيص الصفحة. حاول مرة أخرى.",
+                            message = CloudErrorMessages.forThrowableOr(err, "تعذّر تلخيص الصفحة. حاول مرة أخرى."),
                             retryPrompt = pdfPrompt
                         )
                     }

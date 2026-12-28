@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private val HubPurple = Color(0xFF5E35B1)
 private val HubGold = Color(0xFFD9A441)
@@ -221,11 +222,11 @@ fun ChallengeRoomsHubScreen(
                                     }
                                     .onFailure { err ->
                                         joining = false
-                                        joinError = err.localizedMessage ?: "مش قادر أدخل القعدة."
+                                        joinError = CloudErrorMessages.forThrowableOr(err, "مش قادر أدخل القعدة.")
                                     }
                             } catch (t: Throwable) {
                                 joining = false
-                                joinError = t.localizedMessage ?: "مش قادر أدخل القعدة."
+                                joinError = CloudErrorMessages.forThrowableOr(t, "مش قادر أدخل القعدة.")
                             }
                         }
                     },

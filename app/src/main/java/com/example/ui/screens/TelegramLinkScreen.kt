@@ -46,6 +46,7 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private val TelegramBlue = Color(0xFF0088CC)
 
@@ -129,7 +130,7 @@ fun TelegramLinkScreen(
                 codeRequestedAtMs = System.currentTimeMillis()
                 errorMessage = null
             }.onFailure { err ->
-                errorMessage = err.message ?: "تعذّر توليد كود الربط — جرّب تاني"
+                errorMessage = CloudErrorMessages.forThrowableOr(err, "تعذّر توليد كود الربط. جرّب تاني.")
             }
         }
     }

@@ -110,6 +110,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * مدير حزم اللغات لـ Tesseract4Android:
@@ -638,7 +639,7 @@ private fun ImagesToPdfPanel(onOpenInReader: (String, String) -> Unit) {
                         createdPdf = res.getOrThrow()
                         Toast.makeText(context, "تم تحويل ${selectedUris.size} صورة إلى PDF ✅", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(context, "خطأ: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "تعذر تحويل الصور لملف PDF. اتأكد إن الصور سليمة وجرّب تاني."), Toast.LENGTH_LONG).show()
                     }
                 }
             },
@@ -779,7 +780,7 @@ private fun PdfToImagesPanel() {
                             exportedImages = res.getOrThrow()
                             Toast.makeText(context, "تم استخراج ${exportedImages.size} صورة ✅", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "خطأ: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "تعذر استخراج الصور من الملف. جرّب تاني."), Toast.LENGTH_LONG).show()
                         }
                     }
                 },
@@ -966,7 +967,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                                     araReady = TessdataManager.isLanguageDownloaded(context, "ara")
                                     Toast.makeText(
                                         context,
-                                        if (r.isSuccess) "تم تحميل حزمة العربية أوفلاين ✅" else "فشل التحميل: ${r.exceptionOrNull()?.localizedMessage}",
+                                        if (r.isSuccess) "تم تحميل حزمة العربية أوفلاين ✅" else CloudErrorMessages.forThrowableOr(r.exceptionOrNull(), "فشل تحميل حزمة العربية. اتأكد من النت وجرّب تاني."),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -986,7 +987,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                                     engReady = TessdataManager.isLanguageDownloaded(context, "eng")
                                     Toast.makeText(
                                         context,
-                                        if (r.isSuccess) "تم تحميل حزمة الإنجليزية أوفلاين ✅" else "فشل التحميل: ${r.exceptionOrNull()?.localizedMessage}",
+                                        if (r.isSuccess) "تم تحميل حزمة الإنجليزية أوفلاين ✅" else CloudErrorMessages.forThrowableOr(r.exceptionOrNull(), "فشل تحميل حزمة الإنجليزية. اتأكد من النت وجرّب تاني."),
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
@@ -1061,7 +1062,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                             if (res.isSuccess) {
                                 extractedText = res.getOrThrow().ifBlank { "لم يتم التعرف على نصوص واضحة في النطاق المحدد." }
                             } else {
-                                Toast.makeText(context, "فشل OCR: ${res.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "فشل التعرف على النص (OCR). جرّب نطاق أصغر أو ملف أوضح."), Toast.LENGTH_LONG).show()
                             }
                         } else {
                             val txt = PdfEngineHelper.extractTextFromPdf(context, sf, null, s, e)
@@ -1314,7 +1315,7 @@ private fun SecurityWatermarkMetadataPanel(onOpenInReader: (String, String) -> U
                                 if (r.isSuccess) {
                                     resultFile = r.getOrThrow()
                                     Toast.makeText(context, "تم تشفير الملف بكلمة مرور ✅", Toast.LENGTH_SHORT).show()
-                                } else Toast.makeText(context, "فشل التشفير: ${r.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                                } else Toast.makeText(context, CloudErrorMessages.forLocalFile(r.exceptionOrNull(), "فشل تشفير الملف. اتأكد إن كلمة السر مش فاضية وجرّب تاني."), Toast.LENGTH_LONG).show()
                             }
                         },
                         enabled = userPass.isNotBlank() && !isBusy,
@@ -1390,7 +1391,7 @@ private fun SecurityWatermarkMetadataPanel(onOpenInReader: (String, String) -> U
                                 if (r.isSuccess) {
                                     resultFile = r.getOrThrow()
                                     Toast.makeText(context, "تمت إضافة العلامة المائية لجميع الصفحات ✅", Toast.LENGTH_SHORT).show()
-                                } else Toast.makeText(context, "خطأ: ${r.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
+                                } else Toast.makeText(context, CloudErrorMessages.forLocalFile(r.exceptionOrNull(), "فشل إضافة العلامة المائية. جرّب تاني."), Toast.LENGTH_LONG).show()
                             }
                         },
                         enabled = watermarkText.isNotBlank() && !isBusy,

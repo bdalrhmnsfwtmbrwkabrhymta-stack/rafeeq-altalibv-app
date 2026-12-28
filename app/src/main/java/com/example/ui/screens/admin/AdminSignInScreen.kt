@@ -78,6 +78,7 @@ import com.example.domain.admin.AdminAuthManager
 import com.example.domain.admin.AdminServerAuth
 import com.example.domain.admin.AdminSession
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private val AdminBgDarkTop = Color(0xFF090F1F)
 private val AdminBgDarkMid = Color(0xFF101935)
@@ -205,15 +206,14 @@ fun AdminSignInScreen(
 
     // رسالة واحدة واضحة لكل احتمال: بيانات غلط، سيرفر مش متاح، محتاج إعداد، أو تم.
     fun messageFor(t: Throwable): String {
-        val raw = t.localizedMessage?.takeIf { it.isNotBlank() }
         return when (t) {
             is java.net.UnknownHostException,
             is java.net.ConnectException,
             is java.net.SocketTimeoutException,
             is javax.net.ssl.SSLException,
             is java.io.IOException ->
-                "مش قادر أوصل بالسيرفر (${serverAuth.baseUrl}). اتأكد إن اللابتوب شغال وإن الجهاز على نفس الشبكة."
-            else -> raw ?: "حصلت مشكلة غير متوقعة. جرّب تاني."
+                "مش قادر أوصل بالسيرفر. اتأكد من النت وجرّب تاني."
+            else -> CloudErrorMessages.forThrowable(t)
         }
     }
 

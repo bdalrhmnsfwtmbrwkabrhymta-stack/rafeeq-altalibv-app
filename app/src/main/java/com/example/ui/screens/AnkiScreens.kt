@@ -52,6 +52,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import android.util.Base64
 import com.example.data.prayer.arabicDigits
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 /**
  * Modern RTL Review Session Screen with SM-2 Adaptive Spaced Repetition,
@@ -968,10 +969,10 @@ fun ScannerWorkflowScreen(
                         errorMessage = if (isEnglish) "No cards could be extracted." else "لم يتم العثور على محتوى كافٍ لاستخراج البطاقات."
                     }
                 } else {
-                    errorMessage = "${result.exceptionOrNull()?.message}"
+                    errorMessage = if (isEnglish) "Could not generate cards. Try again." else CloudErrorMessages.forThrowable(result.exceptionOrNull())
                 }
             } catch (e: Exception) {
-                errorMessage = e.message ?: "حدث خطأ غير متوقع."
+                errorMessage = if (isEnglish) "Something went wrong. Try again." else CloudErrorMessages.forThrowable(e)
             } finally {
                 isProcessing = false
             }
@@ -1031,7 +1032,7 @@ fun ScannerWorkflowScreen(
                         Toast.makeText(context, if (isEnglish) "Extracted text from document!" else "تم استخراج النص من الملف بنجاح!", Toast.LENGTH_SHORT).show()
                     },
                     onFailure = { err ->
-                        Toast.makeText(context, err.message, Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, if (isEnglish) "Could not read the document. Try again." else CloudErrorMessages.forLocalFile(err, "تعذر قراءة الملف. جرّب تاني."), Toast.LENGTH_LONG).show()
                     }
                 )
             }

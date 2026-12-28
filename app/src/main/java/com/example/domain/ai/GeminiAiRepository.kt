@@ -15,6 +15,7 @@ import com.example.domain.book.BookProcessingResult
 import com.example.domain.book.MemoryBookChapter
 import com.example.domain.book.MemoryBookData
 import com.example.domain.book.MemoryBookItem
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 data class GeneratedFlashcard(
     val question: String,
@@ -72,8 +73,10 @@ class GeminiAiRepository {
 
     suspend fun generateText(prompt: String, customApiKey: String = ""): String {
         return generateAiResponse(prompt = prompt, customApiKey = customApiKey).getOrElse { err ->
-            err.localizedMessage?.takeIf { it.isNotBlank() }
-                ?: "تعذّر الحصول على رد من المساعد الذكي حاليًا. تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
+            CloudErrorMessages.forThrowableOr(
+                err,
+                "تعذّر الحصول على رد من المساعد الذكي حاليًا. تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
+            )
         }
     }
 
@@ -374,7 +377,7 @@ class GeminiAiRepository {
             if (firebaseAttempt != null && firebaseAttempt.isSuccess) {
                 return@withContext firebaseAttempt
             }
-            val fbError = firebaseAttempt?.exceptionOrNull()?.localizedMessage?.takeIf { it.isNotBlank() }
+            val fbError = firebaseAttempt?.exceptionOrNull()?.let { CloudErrorMessages.forThrowable(it) }
             return@withContext Result.failure(
                 IllegalStateException(
                     fbError ?: "تعذّر الاتصال بالمساعد الذكي (Firebase AI / Gemini). تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
@@ -2031,7 +2034,7 @@ class GeminiAiRepository {
                     // Try fallback cards if JSON parsing failed
                     val fallback = generateFallbackUniversalCards(rawText ?: "")
                     if (fallback.isNotEmpty()) Result.success(fallback)
-                    else Result.failure(Exception("تعذر استخراج البطاقات بصيغة صحيحة: ${e.localizedMessage}"))
+                    else Result.failure(Exception("تعذر استخراج البطاقات بصيغة صحيحة. جرّب تاني."))
                 }
             },
             onFailure = { err ->

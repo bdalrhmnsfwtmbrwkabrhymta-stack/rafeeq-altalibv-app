@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private val PurpleDark = Color(0xFF4A2F86)
 private val PurpleMain = Color(0xFF5E35B1)
@@ -98,10 +99,10 @@ fun CreateRoomWizardScreen(
                     createdRoom = room
                     step = 3
                 }.onFailure { err ->
-                    error = err.localizedMessage ?: "مش قادر أعمل القعدة دلوقتي."
+                    error = CloudErrorMessages.forThrowableOr(err, "مش قادر أعمل القعدة دلوقتي.")
                 }
             } catch (t: Throwable) {
-                error = t.localizedMessage ?: "مش قادر أعمل القعدة دلوقتي."
+                error = CloudErrorMessages.forThrowableOr(t, "مش قادر أعمل القعدة دلوقتي.")
             } finally {
                 busy = false
             }

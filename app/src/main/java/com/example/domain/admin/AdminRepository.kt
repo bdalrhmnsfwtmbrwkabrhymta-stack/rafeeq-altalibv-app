@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private const val ADMIN_REPO_TAG = "AdminRepository"
 
@@ -654,7 +655,7 @@ class AdminRepository(private val context: Context) {
             FirebaseFirestoreException.Code.PERMISSION_DENIED -> ADMIN_DENIED_MESSAGE
             FirebaseFirestoreException.Code.UNAVAILABLE ->
                 "تعذر الاتصال بخادم الحساب السحابي. تحقق من اتصال الإنترنت وحاول مرة أخرى."
-            else -> err.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
+            else -> CloudErrorMessages.forThrowableOr(err, fallback)
         }
     }
 }

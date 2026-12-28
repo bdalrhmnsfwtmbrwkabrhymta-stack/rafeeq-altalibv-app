@@ -125,6 +125,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.max
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -272,7 +273,7 @@ fun PdfReaderScreen(
                 requiresPassword = true
                 isLoading = false
             } else {
-                loadError = "تعذر فتح المستند: ${err?.localizedMessage ?: "ملف غير مدعوم"}"
+                loadError = CloudErrorMessages.forLocalFile(err, "تعذر فتح المستند. اتأكد إن الملف PDF سليم مش تالف.")
                 isLoading = false
             }
         }
@@ -338,7 +339,7 @@ fun PdfReaderScreen(
             } else {
                 Toast.makeText(
                     context,
-                    "فشل التصدير: ${res.exceptionOrNull()?.localizedMessage ?: "خطأ"}",
+                    CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "فشل التصدير. اتأكد إن فيه مساحة على الجهاز وجرّب تاني."),
                     Toast.LENGTH_LONG
                 ).show()
             }
