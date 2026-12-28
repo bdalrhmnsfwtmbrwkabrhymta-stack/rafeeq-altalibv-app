@@ -521,7 +521,8 @@ def main():
         qb.note("فشل إنشاء الحساب: %s %s" % (code, body))
         return 2
     uid, token = body["localId"], body["idToken"]
-    qb.seed_user_profile(api_key, token, uid, "أحمد محمود", "01012345678",
+    # اسم محايد: لقطة «شخصي» في المتجر مينفعش يبان فيها اسم شخص وهمي.
+    qb.seed_user_profile(api_key, token, uid, "طالب متعلم", "",
                          args.project, args.database)
 
     # شاشة البداية — لازم قبل أي دخول، والتطبيق بيتقفل ويتفتح من جديد عشان تبان.
