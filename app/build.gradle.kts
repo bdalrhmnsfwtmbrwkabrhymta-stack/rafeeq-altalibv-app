@@ -84,9 +84,13 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     // نسخة المتجر: نفس نسخة الإصدار، بس بمكوّنات وأذونات مسموحة على Google Play.
+    // STORE_BUILD=true دايمًا، إلا لو الفلاج `-PstoreBuild=false` اتبعت صريح —
+    // وده مابيعملهوش غير job اللقطات، عشان المسارات التشخيصية تشتغل في نفس نوع
+    // البناء. بناء المتجر الحقيقي (bundle + APK + qa) مابيبعتش الفلاج ده خالص.
+    val storeBuildFlag = (project.findProperty("storeBuild") as String?)?.toBoolean() ?: true
     create("store") {
       initWith(getByName("release"))
-      buildConfigField("boolean", "STORE_BUILD", "true")
+      buildConfigField("boolean", "STORE_BUILD", storeBuildFlag.toString())
       matchingFallbacks += listOf("release")
       signingConfig = signingConfigs.getByName("release")
     }
