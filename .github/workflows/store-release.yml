@@ -250,7 +250,7 @@ jobs:
             # لأن الجاليري النضيف فاضي. بنحط صورة من أصول التطبيق ونعمل لها scan.
             adb push app/src/main/assets/qaada_character.png /sdcard/Pictures/qa_pick.png
             adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa_pick.png
-            timeout 1200 bash tools/run_chat_qa.sh; RC=$?; echo "===== CHAT (rc=$RC) ====="; tail -140 qa-chat.log 2>/dev/null; cat qa-chat/chat_report.txt 2>/dev/null || echo "NO CHAT REPORT"; if [ "$RC" -ne 0 ]; then echo "::error::CHAT_TEST_FAILED — شات الإميوليترين خرج بكود $RC"; exit 1; fi
+            timeout 900 python3 -u tools/qa_chat_server.py --out qa-chat > qa-chat.log 2>&1; RC=$?; echo "===== CHAT (rc=$RC) ====="; tail -160 qa-chat.log 2>/dev/null; cat qa-chat/chat_report.txt 2>/dev/null || echo "NO CHAT REPORT"; if [ "$RC" -ne 0 ]; then echo "::error::CHAT_TEST_FAILED — اختبار الشات خرج بكود $RC"; exit 1; fi
       - name: Upload the store QA evidence
         if: always()
         uses: actions/upload-artifact@v4
