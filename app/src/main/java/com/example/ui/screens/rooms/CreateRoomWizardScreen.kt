@@ -456,7 +456,7 @@ private fun StepCharacter(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            CharacterPreview(
+                            CharacterFace(
                                 character = character.copy(gender = value),
                                 modifier = Modifier
                                     .height(70.dp)

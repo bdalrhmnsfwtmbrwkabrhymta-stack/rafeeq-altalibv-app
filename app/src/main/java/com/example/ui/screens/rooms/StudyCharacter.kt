@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ReadexProFontFamily
 import org.json.JSONObject
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 
 /**
  * شخصية الطالب في القعدة — بتتخزن على السيرفر كـJSON في `character` وبتترسم هنا
@@ -101,7 +103,13 @@ val HairColors = listOf(
 
 private val GoldAccent = Color(0xFFD9A441)
 
-/** معاينة الشخصية على مشهد السطوح — نفس المشهد المرسوم بالكود. */
+/**
+ * معاينة الشخصية على مشهد السطوح.
+ *
+ * بتستخدم **الـsprite الأصلي** (`qaada_<key>_sit.png`) مش الرسم بالكود: الرسم
+ * بالكود كان بيطلع بلوك بنفسجي صغير ورا الحيطة، والـsprite هو الفن الحقيقي.
+ * الرسم بالكود بيفضل fallback لو الصورة مش موجودة في الـassets.
+ */
 @Composable
 fun CharacterPreview(
     character: StudyCharacter,
@@ -110,15 +118,61 @@ fun CharacterPreview(
 ) {
     Box(modifier = modifier) {
         RooftopSceneBackground()
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCharacterFigure(
-                character = character,
-                centerX = size.width * 0.5f,
-                baseY = size.height * 0.80f,
-                scale = size.width * 0.0011f,
-                micOn = micOn
+        val sprite = rememberPoseBitmap(character.assetKey, POSE_SIT)
+        if (sprite != null) {
+            Image(
+                bitmap = sprite,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 6.dp)
             )
+        } else {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCharacterFigure(
+                    character = character,
+                    centerX = size.width * 0.5f,
+                    baseY = size.height * 0.80f,
+                    scale = size.width * 0.0011f,
+                    micOn = micOn
+                )
+            }
         }
+    }
+}
+
+/**
+ * وش الشخصية مقصوص من نفس الـsprite — لكروت «ولد/بنت».
+ *
+ * قبل كده الكروت كانت بتعرض المشهد كامل فالشخصية كانت نقطة صغيرة، والاختيار
+ * مش مفهوم من نظرة.
+ */
+@Composable
+fun CharacterFace(
+    character: StudyCharacter,
+    modifier: Modifier = Modifier
+) {
+    val sprite = rememberPoseBitmap(character.assetKey, POSE_SIT)
+    if (sprite == null) {
+        Box(modifier = modifier.background(Color(0xFF101724)))
+        return
+    }
+    Canvas(modifier = modifier) {
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
+        // الـsprite ٩٠٠×١٦٥٠ والراس بتبدأ عند ~١٧٪ من الارتفاع، فبنقص حواليها
+        // بنسبة ثابتة من ارتفاع الصورة وبنحافظ على نسبة الكارت (مفيش تمطيط).
+        val srcH = sprite.height * 0.22f
+        val srcW = (srcH * (size.width / size.height)).coerceAtMost(sprite.width.toFloat())
+        val srcX = ((sprite.width - srcW) / 2f).coerceAtLeast(0f)
+        val srcY = (sprite.height * 0.16f).coerceAtLeast(0f)
+        val safeH = srcH.toInt().coerceAtMost((sprite.height - srcY).toInt()).coerceAtLeast(1)
+        drawImage(
+            image = sprite,
+            srcOffset = androidx.compose.ui.unit.IntOffset(srcX.toInt(), srcY.toInt()),
+            srcSize = androidx.compose.ui.unit.IntSize(srcW.toInt().coerceAtLeast(1), safeH),
+            dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())
+        )
     }
 }
 
@@ -441,7 +495,7 @@ fun WizardProgress(currentStep: Int, steps: List<String>) {
     }
 }
 
-/** زرار أساسي بنفسجي بعرض الشاشة. */
+/** زرار أساسي (دهبي باليت التطبيق) بعرض الشاشة. */
 @Composable
 fun RoomPrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
@@ -450,7 +504,7 @@ fun RoomPrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .height(52.dp)
             .background(
-                if (enabled) Color(0xFF5E35B1) else Color(0xFFEDEDED),
+                if (enabled) GoldAccent else Color(0xFFEDEDED),
                 RoundedCornerShape(16.dp)
             )
             .clickable(enabled = enabled) { onClick() },
@@ -461,7 +515,7 @@ fun RoomPrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit
             fontFamily = ReadexProFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
-            color = if (enabled) Color.White else Color(0xFFBDBDBD)
+            color = if (enabled) Color(0xFF1B1B1B) else Color(0xFFBDBDBD)
         )
     }
 }
