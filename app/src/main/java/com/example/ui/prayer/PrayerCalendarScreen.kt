@@ -604,17 +604,17 @@ private fun RichHealthSection(
                             color = primaryColor
                         )
                         Text(
-                            text = "• دورة النوم تكتمل كل 90 دقيقة (5 دورات = 7.5 ساعات نوم مثالية).",
+                            text = "• دورة النوم تكتمل كل ٩٠ دقيقة (٥ دورات = ٧.٥ ساعات نوم مثالية).",
                             fontSize = 12.sp,
                             color = textColor
                         )
                         Text(
-                            text = "• أفضل وقت للنوم لصلاة الفجر بنشاط: بين 10:00 م و 10:30 م.",
+                            text = "• أفضل وقت للنوم لصلاة الفجر بنشاط: بين ١٠:٠٠ م و ١٠:٣٠ م.",
                             fontSize = 12.sp,
                             color = textColor
                         )
                         Text(
-                            text = "• القيلولة النبوية (20-30 دقيقة قبل أو بعد صلاة الظهر) تجدد النشاط الذهني دون التأثير على نوم الليل.",
+                            text = "• القيلولة النبوية (٢٠-٣٠ دقيقة قبل أو بعد صلاة الظهر) تجدد النشاط الذهني دون التأثير على نوم الليل.",
                             fontSize = 12.sp,
                             color = textColor
                         )
@@ -684,7 +684,7 @@ private fun FastingAndCalendarSection(
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("🌟 جدول صيام السنن والفوائد الطبية:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = primaryColor)
                 Text("• صيام الاثنين والخميس: ترفع فيهما الأعمال إلى الله وتمنح الجهاز الهضمي راحة دورية.", fontSize = 12.sp, color = textColor)
-                Text("• الأيام البيض (13، 14، 15 من كل شهر هجري): تعدل صيام الدهر كُله وتهدئ الدورة البيولوجية للجسم.", fontSize = 12.sp, color = textColor)
+                Text("• الأيام البيض (١٣، ١٤، ١٥ من كل شهر هجري): تعدل صيام الدهر كُله وتهدئ الدورة البيولوجية للجسم.", fontSize = 12.sp, color = textColor)
                 Text("• الفوائد الطبية المثبتة: تحفيز التهام الخلايا التالفة (Autophagy) وخفض مستويات الأنسولين ومقاومة الالتهابات.", fontSize = 12.sp, color = textColor.copy(alpha = 0.85f))
             }
         }
@@ -696,11 +696,11 @@ private fun FastingAndCalendarSection(
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("📅 المناسبات والشهور الإسلامية:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = primaryColor)
-                Text("• المولد النبوي الشريف: 12 ربيع الأول", fontSize = 12.sp, color = textColor)
-                Text("• ليلة الإسراء والمعراج: 27 رجب", fontSize = 12.sp, color = textColor)
-                Text("• بداية شهر رمضان المبارك: 1 رمضان", fontSize = 12.sp, color = textColor)
-                Text("• عيد الفطر المبارك: 1 شوال", fontSize = 12.sp, color = textColor)
-                Text("• يوم عرفة وعيد الأضحى: 9 و 10 ذو الحجة", fontSize = 12.sp, color = textColor)
+                Text("• المولد النبوي الشريف: ١٢ ربيع الأول", fontSize = 12.sp, color = textColor)
+                Text("• ليلة الإسراء والمعراج: ٢٧ رجب", fontSize = 12.sp, color = textColor)
+                Text("• بداية شهر رمضان المبارك: ١ رمضان", fontSize = 12.sp, color = textColor)
+                Text("• عيد الفطر المبارك: ١ شوال", fontSize = 12.sp, color = textColor)
+                Text("• يوم عرفة وعيد الأضحى: ٩ و ١٠ ذو الحجة", fontSize = 12.sp, color = textColor)
             }
         }
     }
@@ -882,7 +882,7 @@ private fun ToolsSection(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("حاسبة الزكاة الشرعية 🪙", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("حساب نصاب 85 جم ذهب والأموال وعروض التجارة", fontSize = 11.sp, color = textColor.copy(alpha = 0.7f))
+                    Text("حساب نصاب ٨٥ جم ذهب والأموال وعروض التجارة", fontSize = 11.sp, color = textColor.copy(alpha = 0.7f))
                 }
                 Icon(Icons.Default.ArrowForwardIos, contentDescription = null, modifier = Modifier.size(14.dp), tint = textColor.copy(alpha = 0.5f))
             }
