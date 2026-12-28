@@ -168,7 +168,7 @@ fun StudyRoomScreen(
                 // رجلين الكرسي بترتكز على خط الأرض (تحت السور بكتير)، والظل تحتها
                 // بيثبّتها. المقاس ~٤٧٪ من ارتفاع الشاشة، والصورة كاملة من غير قص
                 // (القص القديم كان بيقطع الرجلين والجزمة فكانت بتبان طايرة).
-                val feetLine = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
+                val feetLine = maxHeight * if (hasBackdropImage) 0.750f else 0.72f
                 val visibleH = maxHeight * 0.47f
                 val fullH = visibleH / 0.775f
                 val fullW = fullH * (900f / 1650f)
