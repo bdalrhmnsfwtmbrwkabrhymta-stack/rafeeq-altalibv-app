@@ -3260,8 +3260,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.onFailure { err ->
                 isAuthLoading.value = false
                 if (err is androidx.credentials.exceptions.GetCredentialCancellationException) {
-                    authErrorMessage.value = null
-                    onResult(false, "تم إلغاء اختيار حساب Google. يمكنك المحاولة مرة أخرى.")
+                    // مش كل «إلغاء» إلغاء من المستخدم: Credential Manager بيرمي
+                    // نفس الاستثناء لما إعدادات المشروع تبقى ناقصة (SHA-1 مش
+                    // مسجل في Firebase / client id غلط). بنطبع النوع الحقيقي
+                    // ونفرّق بين الحالتين بدل ما نقول للمستخدم «إنت لغيت».
+                    val credType = err.type.orEmpty()
+                    android.util.Log.w(
+                        "GoogleSignIn",
+                        "credential cancellation type=$credType detail=${err.errorMessage}"
+                    )
+                    if (credType.contains("CANCEL", ignoreCase = true)) {
+                        authErrorMessage.value = null
+                        onResult(false, "تم إلغاء اختيار حساب Google. يمكنك المحاولة مرة أخرى.")
+                    } else {
+                        val code = credType.substringAfterLast('.').take(48).ifBlank { "CONFIG" }
+                        val m = "تعذر الدخول بحساب Google — إعدادات التطبيق محتاجة مراجعة (كود $code)."
+                        authErrorMessage.value = m
+                        onResult(false, m)
+                    }
                 } else {
                     val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err)
                         ?: "تعذر تسجيل الدخول بحساب Google. تأكد من الاتصال بالإنترنت وحاول مرة أخرى."
