@@ -327,6 +327,24 @@ fun StudyRoomScreen(
                 }
             }
 
+            // تحدي القعدة: كارت فوق شريط الرياكشن، جوه العمود السفلي عشان ما يغطّيش
+            // شريط الغرفة اللي فوق. بيتحدّث مع الـpoll كل ٣ ثواني.
+            current?.quiz?.let { qz ->
+                RoomQuizCard(
+                    quiz = qz,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    nameOf = { uid ->
+                        current?.members?.firstOrNull { it.uid == uid }?.name?.takeIf { it.isNotBlank() }
+                            ?: "طالب"
+                    },
+                    onAnswer = { choice -> sendAction("quiz_answer", JSONObject().put("choice", choice)) },
+                    onReveal = { sendAction("quiz_reveal", JSONObject()) },
+                    onNext = { sendAction("quiz_next", JSONObject()) }
+                )
+            }
+
             // شريط الرياكشن ظاهر افتراضيًا فوق الشريط السفلي (زي المرجع)؛
             // X بيقفله للمستخدم اللي مش عايزه.
             if (showReactions) {
@@ -446,23 +464,6 @@ fun StudyRoomScreen(
                         }
                     }
                 }
-            }
-
-            // تحدي القعدة: كارت فوق الشريط السفلي، بيتحدّث مع الـpoll كل ٣ ثواني.
-            current?.quiz?.let { qz ->
-                RoomQuizCard(
-                    quiz = qz,
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(top = 64.dp, start = 10.dp, end = 10.dp),
-                    nameOf = { uid ->
-                        current?.members?.firstOrNull { it.uid == uid }?.name?.takeIf { it.isNotBlank() }
-                            ?: "طالب"
-                    },
-                    onAnswer = { choice -> sendAction("quiz_answer", JSONObject().put("choice", choice)) },
-                    onReveal = { sendAction("quiz_reveal", JSONObject()) },
-                    onNext = { sendAction("quiz_next", JSONObject()) }
-                )
             }
 
             if (panel != "NONE") {
