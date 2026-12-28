@@ -69,7 +69,10 @@ fun CreateBatchScreen(viewModel: DofaatiViewModel) {
     var batchName by remember { mutableStateOf("") }
     var newSubjectText by remember { mutableStateOf("") }
     val subjects = remember { mutableStateListOf<String>() }
-    var uploadPermission by remember { mutableStateOf(UploadPermissionMode.ADMIN_ONLY) }
+    // الافتراضي «أي عضو»: دفعة أصلها شات طلبة بيرفعوا فيه تسجيلات وملفات وصور.
+    // لما الافتراضي كان «أنا بس» كل أزرار الرفع عند الطالب كانت بتتقفل والسيرفر
+    // بيرفضهم، فالدفعة تبقى بلا معنى. الإعداد نفسه لسه موجود زي ما هو.
+    var uploadPermission by remember { mutableStateOf(UploadPermissionMode.ANY_MEMBER) }
     var batchImageBase64 by remember { mutableStateOf("") }
     val imageScope = rememberCoroutineScope()
     var cropSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
