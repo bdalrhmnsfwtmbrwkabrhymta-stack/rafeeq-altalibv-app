@@ -1,0 +1,41 @@
+name: apply-grade-bands
+
+# مؤقت: باندات الصف التلاتة (ابتدائي/إعدادي/ثانوي) + شيل الكود الميت،
+# بيمسح نفسه، وبعدين بيشغّل بناء المتجر.
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/apply-bands.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: play-store
+          fetch-depth: 0
+
+      - name: Apply the grade-bands patch
+        run: |
+          set -euo pipefail
+          git config user.name "ElectroTaqni"
+          git config user.email "bdalrhmnsfwtmbrwkabrhymta@gmail.com"
+          git apply --check .github/workflows/bands.patch
+          git apply .github/workflows/bands.patch
+          rm -f .github/workflows/apply-bands.yml .github/workflows/bands.patch
+          git add -A
+          git commit -m "fix(games): تلات باندات صف (ابتدائي/إعدادي/ثانوي) + شيل الكود الميت في forGrade"
+          git push origin HEAD:play-store
+          echo "new head: $(git rev-parse HEAD)"
+
+      - name: Start the store build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run store-release.yml --ref play-store -f version_code=992 -f version_name=3.9.4
