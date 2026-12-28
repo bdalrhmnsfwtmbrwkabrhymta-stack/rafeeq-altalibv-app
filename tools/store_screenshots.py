@@ -203,6 +203,23 @@ def login_explicit(email, pw):
     return True
 
 
+def clear_study_lock(nodes):
+    """شاشة «وقت الدراسة / القفل الصارم» اللي بتقف في وش الدخول.
+
+    بتحصل لما جلسة قديمة تفضل محفوظة على الجهاز: التطبيق بيفتح على المؤقت
+    الشغّال بدل الرئيسية، وسكربت اللقطات كان بيفشل في الدخول ويقول «الخانات
+    مش ظاهرة». بنوقف المؤقت ونرجع، وبعدها لو الرئيسية ظهرت يبقى إحنا داخلين.
+    """
+    if not has_any(nodes, "وقت الدراسة", "قفل التطبيقات الصارم", "ميزة الخلفية والقفل الصارم"):
+        return False
+    qb.note("شاشة وقت الدراسة واقفة قبل الدخول — بوقفها")
+    qb.tap_text("إيقاف", exact=True, optional=True, wait=1.5)
+    time.sleep(1.0)
+    qb.back()
+    time.sleep(1.2)
+    return True
+
+
 def login_robust(email, pw):
     """دخول حقيقي — بيتأكد إن الرئيسية ظهرت فعلًا، وبيحاول ٣ مرات.
 
@@ -216,6 +233,11 @@ def login_robust(email, pw):
         # فيه «Allow» خالص، فالقافل العام هو اللي بيتعامل معاه.
         qb.dismiss_system_dialogs()
         ensure_app()
+        if clear_study_lock(dump_retry(tries=2)):
+            home = dump_retry(tries=3)
+            if qb.find(home, "الرئيسية", "مركز الألعاب", "دفعات", "أفكار متعلم"):
+                qb.note("التطبيق كان داخل بالفعل — كمّلت بجلسة محفوظة")
+                return True
         if qb.tap_text("Allow", "السماح", "أثناء الاستخدام", "OK", "موافق", "Cancel", "إلغاء",
                        optional=True, wait=1.5):
             time.sleep(1.0)
@@ -399,7 +421,9 @@ def splash_shots():
         time.sleep(0.5)
         qb.sh("adb shell am start -n %s/com.example.MainActivity" % qb.PKG)
         t0 = time.time()
-        for name, at in (("00_splash", 0.7), ("00b_splash", 1.5), ("00c_splash", 2.6)):
+        # أول إطار على إميوليتر بارد بياخد ٢-٥ ثواني — اللقطات الأولى كانت سودة
+        for name, at in (("00_splash", 2.0), ("00b_splash", 3.5),
+                         ("00c_splash", 5.0), ("00d_splash", 7.0)):
             delta = at - (time.time() - t0)
             if delta > 0:
                 time.sleep(delta)
