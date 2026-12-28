@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.data.prayer.arabicDigits
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
@@ -224,7 +226,7 @@ fun AppWidgetsScreen(
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = "$doneToday/${todayTasks.size}",
+                                            text = arabicDigits("$doneToday/${todayTasks.size}"),
                                             fontSize = 22.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF0F172A)
@@ -294,7 +296,7 @@ fun AppWidgetsScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                         Text(
-                                            text = if (todayTasks.isEmpty()) "" else "$doneToday/${todayTasks.size}",
+                                            text = if (todayTasks.isEmpty()) "" else arabicDigits("$doneToday/${todayTasks.size}"),
                                             fontSize = 11.sp,
                                             color = Color(0xFF64748B)
                                         )
@@ -449,6 +451,7 @@ private fun WidgetCard(
                                 text = badge,
                                 fontSize = 9.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr),
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                             )
                         }

@@ -255,10 +255,12 @@ fun AppSoundScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            arabicVoices.take(2).forEach { voice ->
+                            val shownVoices = arabicVoices.take(2)
+                            val shownLabels = distinctVoiceLabels(shownVoices)
+                            shownVoices.forEachIndexed { vIndex, voice ->
                                 VoiceCard(
                                     modifier = Modifier.weight(1f),
-                                    title = voiceLabel(voice),
+                                    title = shownLabels.getOrElse(vIndex) { voiceLabel(voice) },
                                     hint = voiceHint(voice),
                                     selected = voice.name == selectedVoiceName,
                                     onClick = {
@@ -755,6 +757,31 @@ private fun voiceLabel(voice: Voice): String {
         else -> "عربي"
     }
     return "عربي — $country"
+}
+
+/** علامة الفرق الحقيقي بين صوتين (رجل/امرأة) لو الاسم بيقولها. */
+private fun voiceGenderHint(voice: Voice): String? {
+    val n = voice.name.lowercase(Locale.US)
+    return when {
+        n.contains("female") || n.contains("woman") || n.contains("_f0") || n.contains("-f-") -> "صوت امرأة"
+        n.contains("male") || n.contains("_m0") || n.contains("-m-") -> "صوت رجل"
+        else -> null
+    }
+}
+
+/** عناوين مضمونة الاختلاف — ممنوع خيارين بنفس الاسم في نفس الشاشة. */
+private fun distinctVoiceLabels(voices: List<Voice>): List<String> {
+    val base = voices.map { voice ->
+        val gender = voiceGenderHint(voice)
+        if (gender != null) "${voiceLabel(voice)} · $gender" else voiceLabel(voice)
+    }
+    val seen = mutableMapOf<String, Int>()
+    return base.map { label ->
+        val count = (seen[label] ?: 0) + 1
+        seen[label] = count
+        if (count == 1 && base.count { it == label } == 1) label
+        else "$label · صوت ${com.example.data.prayer.arabicDigits(count)}"
+    }
 }
 
 private fun voiceHint(voice: Voice): String {
