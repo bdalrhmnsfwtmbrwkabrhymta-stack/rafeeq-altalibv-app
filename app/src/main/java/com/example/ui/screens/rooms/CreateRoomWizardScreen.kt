@@ -56,7 +56,10 @@ private val GoldAccent = Color(0xFFD9A441)
 private val MutedText = Color(0xFF6B6B6B)
 
 private val WizardSteps = listOf("القعدة", "الصحاب", "شخصيتك", "الكود")
-private val CharacterTabs = listOf("أنا", "البشرة", "الشعر", "اللبس", "الساعة", "النظارة")
+// تبويبات الشخصية: «أنا» (كروت الأشكال) + «الساعة» + «النظارة».
+// البشرة/الشعر/اللبس اتشالوا لأنهم محتاجين أصول مرسومة (طبقات منفصلة) ومش
+// متاحين في الـassets — واختيار مش بيغيّر حاجة أسوأ من غيابه.
+private val CharacterTabs = listOf("أنا", "الساعة", "النظارة")
 
 /**
  * معالج «اعمل قعدة» — ٤ خطوات: القعدة، الصحاب، شخصيتك، الكود.
@@ -472,40 +475,7 @@ private fun StepCharacter(
                 }
             }
 
-            1 -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SkinTones.forEachIndexed { index, color ->
-                    ColorDot(color = color, selected = character.skin == index) {
-                        onChange(character.copy(skin = index))
-                    }
-                }
-            }
-
-            2 -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HairColors.forEachIndexed { index, color ->
-                    ColorDot(color = color, selected = character.hair == index) {
-                        onChange(character.copy(hair = index))
-                    }
-                }
-            }
-
-            3 -> Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HoodieColors.forEachIndexed { index, color ->
-                        ColorDot(color = color, selected = character.hoodieColor == index) {
-                            onChange(character.copy(hoodieColor = index))
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    "لون الهودي",
-                    fontFamily = ReadexProFontFamily,
-                    fontSize = 12.sp,
-                    color = MutedText
-                )
-            }
-
-            4 -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            1 -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(true to "بساعة", false to "من غير").forEach { (value, label) ->
                     SelectableCard(
                         selected = character.watch == value,

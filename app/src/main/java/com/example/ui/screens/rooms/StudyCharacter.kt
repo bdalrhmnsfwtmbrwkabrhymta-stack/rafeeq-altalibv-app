@@ -29,14 +29,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ReadexProFontFamily
 import org.json.JSONObject
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.Image
 
 /**
  * شخصية الطالب في القعدة — بتتخزن على السيرفر كـJSON في `character` وبتترسم من
@@ -48,12 +47,8 @@ import androidx.compose.foundation.Image
  */
 data class StudyCharacter(
     val style: String = "a",         // a = كيرلي | b = مفرود
-    val skin: Int = 2,               // 0..5 فهرس لون البشرة
-    val hair: Int = 0,               // 0..3
-    val outfit: Int = 0,             // 0..3
     val watch: Boolean = false,
-    val glasses: Int = 0,            // 0 مدورة | 1 نظارة | 2 من غير
-    val hoodieColor: Int = 0         // 0..7
+    val glasses: Int = 0             // 0 مدورة | 1 نظارة | 2 من غير
 ) {
     /**
      * مفتاح الشخصية في الـassets: `qaada_<key>_<pose>.png`.
@@ -65,12 +60,8 @@ data class StudyCharacter(
     fun toJson(): String = JSONObject()
         .put("style", style)
         .put("gender", if (style == "b") "GIRL" else "BOY")
-        .put("skin", skin)
-        .put("hair", hair)
-        .put("outfit", outfit)
         .put("watch", watch)
         .put("glasses", glasses)
-        .put("hoodie", hoodieColor)
         .toString()
 
     companion object {
@@ -82,12 +73,8 @@ data class StudyCharacter(
                     style = json.optString("style", "").ifBlank {
                         if (json.optString("gender", "BOY") == "GIRL") "b" else "a"
                     },
-                    skin = json.optInt("skin", 2),
-                    hair = json.optInt("hair", 0),
-                    outfit = json.optInt("outfit", 0),
                     watch = json.optBoolean("watch", false),
-                    glasses = json.optInt("glasses", 0),
-                    hoodieColor = json.optInt("hoodie", 0)
+                    glasses = json.optInt("glasses", 0)
                 )
             }.getOrDefault(StudyCharacter())
         }
@@ -97,21 +84,9 @@ data class StudyCharacter(
 /** أشكال الشخصية الموجودة فعلًا في الـassets — مفيش أكتر من الاتنين دول. */
 val CharacterStyles = listOf("a" to "كيرلي", "b" to "مفرود")
 
-val SkinTones = listOf(
-    Color(0xFFF6DCC6), Color(0xFFEFC7A6), Color(0xFFDDA87F),
-    Color(0xFFC98A5E), Color(0xFF9C6240), Color(0xFF6F4229)
-)
-
-val HoodieColors = listOf(
-    Color(0xFF5E35B1), Color(0xFF1E88E5), Color(0xFF00897B), Color(0xFFE53935),
-    Color(0xFFFB8C00), Color(0xFF8D6E63), Color(0xFF3949AB), Color(0xFF546E7A)
-)
-
-val HairColors = listOf(
-    Color(0xFF241C18), Color(0xFF4E342E), Color(0xFF6D4C41), Color(0xFF3E2723)
-)
-
 private val GoldAccent = Color(0xFFD9A441)
+private val GlassFrame = Color(0xFF23262B)
+private val WatchStrap = Color(0xFF3E2723)
 
 /**
  * معاينة الشخصية على مشهد السطوح.
@@ -130,14 +105,25 @@ fun CharacterPreview(
         RooftopSceneBackground()
         val sprite = rememberPoseBitmap(character.assetKey, POSE_SIT)
         if (sprite != null) {
-            Image(
-                bitmap = sprite,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
+            Canvas(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(vertical = 6.dp)
-            )
+            ) {
+                if (size.width <= 0f || size.height <= 0f) return@Canvas
+                val k = minOf(size.width / sprite.width, size.height / sprite.height)
+                val dstW = sprite.width * k
+                val dstH = sprite.height * k
+                val left = (size.width - dstW) / 2f
+                val top = (size.height - dstH) / 2f
+                drawImage(
+                    image = sprite,
+                    dstOffset = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(dstW.toInt(), dstH.toInt())
+                )
+                // الساعة والنظارة طبقة حقيقية فوق الصورة بنفس مقاسات الـsprite.
+                drawCharacterAccessories(character, left, top, k, k)
+            }
         } else {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCharacterFigure(
@@ -153,10 +139,10 @@ fun CharacterPreview(
 }
 
 /**
- * وش الشخصية مقصوص من نفس الـsprite — لكروت «ولد/بنت».
+ * وش الشخصية مقصوص من نفس الـsprite — لكروت أشكال الشخصية.
  *
  * قبل كده الكروت كانت بتعرض المشهد كامل فالشخصية كانت نقطة صغيرة، والاختيار
- * مش مفهوم من نظرة.
+ * مش مفهوم من نظرة. النظارة بتترسم فوق القصّة كمان عشان تبان في الكارت.
  */
 @Composable
 fun CharacterFace(
@@ -183,6 +169,76 @@ fun CharacterFace(
             srcSize = androidx.compose.ui.unit.IntSize(srcW.toInt().coerceAtLeast(1), safeH),
             dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())
         )
+        val kx = size.width / srcW
+        val ky = size.height / safeH.toFloat()
+        drawCharacterAccessories(character, -srcX * kx, -srcY * ky, kx, ky)
+    }
+}
+
+/**
+ * النظارة والساعة فوق الـsprite — إحداثياتها بمقاسات الصورة الأصلية (٩٠٠×١٦٥٠)
+ * عشان تشتغل في المعاينة الكبيرة وفي كارت الوش بنفس الكود.
+ *
+ * مواضع العينين (٣٩٥، ٤٩٤) و(٤٩٠، ٤٩٣) والرسغ عند (٥٦٠، ٩٩٠) اتقاست من
+ * `qaada_a_sit.png` بالبكسل مش بالتخمين.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCharacterAccessories(
+    character: StudyCharacter,
+    originX: Float,
+    originY: Float,
+    scaleX: Float,
+    scaleY: Float
+) {
+    fun px(v: Float) = originX + v * scaleX
+    fun py(v: Float) = originY + v * scaleY
+
+    val eyeY = py(494f)
+    val eyeL = px(395f)
+    val eyeR = px(490f)
+    val lens = 27f * scaleX
+    val stroke = (lens * 0.24f).coerceAtLeast(1f)
+
+    when (character.glasses) {
+        0 -> {
+            drawCircle(GlassFrame, lens, Offset(eyeL, eyeY), style = Stroke(stroke))
+            drawCircle(GlassFrame, lens, Offset(eyeR, eyeY), style = Stroke(stroke))
+            drawLine(GlassFrame, Offset(eyeL + lens, eyeY), Offset(eyeR - lens, eyeY), stroke)
+        }
+        1 -> {
+            val w = lens * 1.85f
+            val h = lens * 1.45f
+            val corner = androidx.compose.ui.geometry.CornerRadius(h * 0.34f, h * 0.34f)
+            drawRoundRect(
+                GlassFrame,
+                topLeft = Offset(eyeL - w / 2f, eyeY - h / 2f),
+                size = Size(w, h),
+                cornerRadius = corner,
+                style = Stroke(stroke)
+            )
+            drawRoundRect(
+                GlassFrame,
+                topLeft = Offset(eyeR - w / 2f, eyeY - h / 2f),
+                size = Size(w, h),
+                cornerRadius = corner,
+                style = Stroke(stroke)
+            )
+            drawLine(GlassFrame, Offset(eyeL + w / 2f, eyeY), Offset(eyeR - w / 2f, eyeY), stroke)
+        }
+        else -> Unit
+    }
+
+    if (character.watch) {
+        val wx = px(560f)
+        val wy = py(990f)
+        val ww = 64f * scaleX
+        val wh = 20f * scaleX
+        drawRoundRect(
+            WatchStrap,
+            topLeft = Offset(wx - ww / 2f, wy - wh / 2f),
+            size = Size(ww, wh),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(wh / 2f, wh / 2f)
+        )
+        drawCircle(GoldAccent, wh * 0.62f, Offset(wx, wy))
     }
 }
 
@@ -194,9 +250,11 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCharacterFigure(
     scale: Float,
     micOn: Boolean = true
 ) {
-    val skin = SkinTones.getOrElse(character.skin) { SkinTones[2] }
-    val hoodie = HoodieColors.getOrElse(character.hoodieColor) { HoodieColors[0] }
-    val hairColor = HairColors.getOrElse(character.hair) { HairColors[0] }
+    // الرسم بالكود fallback بس (لو الصورة مش موجودة) — ألوان ثابتة لأن التخصيص
+    // بالألوان محتاج أصول مرسومة، فمفيش اختيار للمستخدم هنا.
+    val skin = Color(0xFFDDA87F)
+    val hoodie = Color(0xFF1E88E5)
+    val hairColor = Color(0xFF241C18)
 
     val headR = 26f * scale
     val headY = baseY - 150f * scale
@@ -419,29 +477,6 @@ fun SelectableCard(
                 )
             }
         }
-    }
-}
-
-/** دائرة لون (بشرة أو هودي) مع حلقة ذهبية لو مختارة. */
-@Composable
-fun ColorDot(color: Color, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .background(
-                if (selected) GoldAccent else Color.Transparent,
-                CircleShape
-            )
-            .padding(if (selected) 3.dp else 0.dp)
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .background(color, CircleShape)
-                .border(1.dp, Color.Black.copy(alpha = 0.12f), CircleShape)
-        )
     }
 }
 
