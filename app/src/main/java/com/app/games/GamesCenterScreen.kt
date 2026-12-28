@@ -1,6 +1,7 @@
 package com.app.games
 
 import androidx.activity.compose.BackHandler
+import com.example.data.prayer.arabicDigits
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -115,7 +116,7 @@ private fun gradesWithBanksSummary(): String {
         val count = HighSchoolSubject.entries.count {
             HighSchoolCurriculumBank.hasVerifiedContent(grade, it)
         }
-        if (count == 0) null else "${grade.titleAr} ($count مادة)"
+        if (count == 0) null else "${grade.titleAr} (${arabicDigits(count)} مادة)"
     }
     return if (parts.isEmpty()) "" else "أسئلة متاحة لـ: " + parts.joinToString("، ")
 }
@@ -214,20 +215,6 @@ fun GamesCenterScreen(
                     onOpenMap = { activeTab = GamesHubTab.MAP }
                 )
             },
-            floatingActionButton = {
-                androidx.compose.material3.ExtendedFloatingActionButton(
-                    onClick = { viewModel.openFirstUnitPath() },
-                    containerColor = RoyalBlue,
-                    contentColor = Color.White,
-                    modifier = Modifier.testTag("games_unit_path_fab")
-                ) {
-                    Text(
-                        text = "مسار الوحدة",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                }
-            },
             bottomBar = {
                 NavigationBar(
                     containerColor = Color.White,
@@ -317,6 +304,7 @@ fun GamesCenterScreen(
                         onBuyOrEquip = viewModel::buyOrEquipCharacter,
                         onOpenFullStore = { activeTab = GamesHubTab.STORE },
                         onOpenMap = { activeTab = GamesHubTab.MAP },
+                        onOpenUnitPath = { viewModel.openFirstUnitPath() },
                         onOpenChess = onOpenChess,
                         onOpenBrainGames = onOpenBrainGames,
                         onOpenClassicGames = onOpenClassicGames
@@ -410,7 +398,7 @@ private fun GamesCenterTopBar(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "ركض المتفوقين • $unlockedStage / $TOTAL_GAME_STAGES مرحلة مفتوحة",
+                    text = "ركض المتفوقين • ${arabicDigits(unlockedStage)} / ${arabicDigits(TOTAL_GAME_STAGES)} مرحلة",
                     fontSize = 11.sp,
                     color = Color(0xFF64748B),
                     fontWeight = FontWeight.Medium
@@ -459,7 +447,7 @@ private fun GamesCenterTopBar(
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "$coins عملة",
+                        text = "${arabicDigits(coins)} عملة",
                         color = Color(0xFF92400E),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp
@@ -558,6 +546,7 @@ private fun GamesHomeTabContent(
     onBuyOrEquip: (GameCharacterId) -> Unit,
     onOpenFullStore: () -> Unit,
     onOpenMap: () -> Unit,
+    onOpenUnitPath: () -> Unit,
     onOpenChess: () -> Unit = {},
     onOpenBrainGames: () -> Unit = {},
     onOpenClassicGames: () -> Unit = {}
@@ -565,8 +554,7 @@ private fun GamesHomeTabContent(
     val activeStageSpec = StageThemeEngine.stageFor(uiState.selectedStageNumber)
 
     LazyColumn(
-        // مساحة سفلية كفاية إن الزرار العائم «مسار الوحدة» ما يغطّيش آخر الكروت
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 140.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
@@ -585,7 +573,7 @@ private fun GamesHomeTabContent(
                 ) {
                     AllGamesCard(
                         title = "ركض المتفوقين",
-                        subtitle = "20 مرحلة",
+                        subtitle = "٢٠ مرحلة",
                         icon = Icons.Default.PlayArrow,
                         tint = Color(0xFF1A6FE3),
                         onClick = onPlayNow,
@@ -703,6 +691,37 @@ private fun GamesHomeTabContent(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                                 )
                             }
+                            Spacer(Modifier.height(14.dp))
+                            Surface(
+                                onClick = onOpenUnitPath,
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.White,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("games_unit_path_fab")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Map,
+                                        contentDescription = null,
+                                        tint = RoyalBlue,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "مسار الوحدة — ابدأ من أول مرحلة",
+                                        color = RoyalBlue,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -749,7 +768,7 @@ private fun GamesHomeTabContent(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "🎯 نظام المراحل الـ $TOTAL_GAME_STAGES",
+                                text = "🎯 نظام المراحل الـ ${arabicDigits(TOTAL_GAME_STAGES)}",
                                 color = if (!uiState.isEndlessMode) Color.White else Color(0xFF0F172A),
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.sp
@@ -775,7 +794,7 @@ private fun GamesHomeTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "اختر المرحلة ($TOTAL_GAME_STAGES مرحلة) والمادة اللي عندنا لها أسئلة لصفك",
+                        text = "اختر المرحلة (${arabicDigits(TOTAL_GAME_STAGES)} مرحلة) والمادة اللي عندنا لها أسئلة لصفك",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF0F172A)
@@ -1101,7 +1120,7 @@ private fun CharacterShopCard(
                         }
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = "${character.price} عملة",
+                            text = "${arabicDigits(character.price)} عملة",
                             color = if (canAfford) Color(0xFF92400E) else Color(0xFF64748B),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
@@ -1131,7 +1150,7 @@ private fun StageProgressionMapTab(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "خريطة المراحل الـ $TOTAL_GAME_STAGES المتدرجة 🗺️",
+                        text = "خريطة المراحل الـ ${arabicDigits(TOTAL_GAME_STAGES)} المتدرجة 🗺️",
                         color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -1208,7 +1227,7 @@ private fun StageProgressionMapTab(
                     ) {
                         if (unlocked) {
                             Text(
-                                text = "${spec.number}",
+                                text = "${arabicDigits(spec.number)}",
                                 color = Color.White,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -1223,7 +1242,7 @@ private fun StageProgressionMapTab(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "المرحلة ${spec.number} • ${spec.nameAr}",
+                                text = "المرحلة ${arabicDigits(spec.number)} • ${spec.nameAr}",
                                 color = textColor,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -1249,7 +1268,7 @@ private fun StageProgressionMapTab(
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             StageStatChip("سرعة ${spec.speedMultiplier}x")
-                            StageStatChip("عملات ${spec.coinMultiplier}x")
+                            StageStatChip("عملات ×${arabicDigits(spec.coinMultiplier)}")
                             StageStatChip("+${spec.bossRewardCoins} 🪙")
                         }
                     }
@@ -1328,9 +1347,9 @@ private fun ChallengesAndStatsTab(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        MetricBox("أعلى نقاط", "${shopState.highScore}", RoyalBlue, Modifier.weight(1f))
-                        MetricBox("أعلى Combo", "x${shopState.bestCombo}", GoldAccent, Modifier.weight(1f))
-                        MetricBox("إجابات صحيحة", "${shopState.totalCorrectAnswers}", Color(0xFF10B981), Modifier.weight(1f))
+                        MetricBox("أعلى نقاط", arabicDigits(shopState.highScore), RoyalBlue, Modifier.weight(1f))
+                        MetricBox("أعلى كومبو", "×" + arabicDigits(shopState.bestCombo), GoldAccent, Modifier.weight(1f))
+                        MetricBox("إجابات صحيحة", arabicDigits(shopState.totalCorrectAnswers), Color(0xFF10B981), Modifier.weight(1f))
                     }
                 }
             }
@@ -1430,14 +1449,14 @@ private fun ChallengesAndStatsTab(
                                             fontSize = 13.sp
                                         )
                                         Text(
-                                            text = "الشعبة: ${uiState.studentBranch} • أعلى كومبو x${shopState.bestCombo}",
+                                            text = "الشعبة: ${uiState.studentBranch} • أعلى كومبو ×${arabicDigits(shopState.bestCombo)}",
                                             color = Color(0xFFCBD5E1),
                                             fontSize = 11.sp
                                         )
                                     }
                                 }
                                 Text(
-                                    text = "${shopState.highScore} نقطة",
+                                    text = "${arabicDigits(shopState.highScore)} نقطة",
                                     color = Color(0xFF4ADE80),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 13.sp
@@ -1474,7 +1493,7 @@ private fun ChallengesAndStatsTab(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "المرحلة ${spec.number}: ${spec.nameAr}",
+                            text = "المرحلة ${arabicDigits(spec.number)}: ${spec.nameAr}",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp,
                             color = Color(0xFF0F172A)
@@ -1485,7 +1504,7 @@ private fun ChallengesAndStatsTab(
                             color = Color(0xFF64748B)
                         )
                         Text(
-                            text = "مكافأة الصندوق: +${spec.bossRewardCoins} عملة ذهبية",
+                            text = "مكافأة الصندوق: +${arabicDigits(spec.bossRewardCoins)} عملة ذهبية",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = GoldAccent
@@ -1575,7 +1594,7 @@ private fun FullShopAndPowerUpsTab(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "معك الآن: ${shopState.hoverboardCount} زلاجات • انزلاق نفاث + جذب عملات + حماية كاملة من الاصطدام!",
+                            text = "معك الآن: ${arabicDigits(shopState.hoverboardCount)} زلاجات • انزلاق نفاث + جذب عملات + حماية كاملة من الاصطدام!",
                             color = Color(0xFFBAE6FD),
                             fontSize = 11.sp,
                             lineHeight = 16.sp
@@ -1591,7 +1610,7 @@ private fun FullShopAndPowerUpsTab(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Text(
-                            text = "+3 بـ 350 🪙",
+                            text = "+٣ بـ ٣٥٠ 🪙",
                             color = Color.White,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
@@ -1675,7 +1694,7 @@ private fun FullShopAndPowerUpsTab(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${powerUp.titleAr} • المستوى $level/${powerUp.maxLevel}",
+                            text = "${powerUp.titleAr} • المستوى ${arabicDigits(level)}/${arabicDigits(powerUp.maxLevel)}",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp,
                             color = Color(0xFF0F172A)
@@ -1709,7 +1728,7 @@ private fun FullShopAndPowerUpsTab(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            text = if (isMax) "أقصى مستوى" else "$cost 🪙",
+                            text = if (isMax) "أقصى مستوى" else "${arabicDigits(cost)} 🪙",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
                         )
@@ -1766,7 +1785,7 @@ private fun PreGameCurriculumAiSetupDialog(
                             color = Color(0xFF0F172A)
                         )
                         Text(
-                            text = "المرحلة ${stageSpec.number}: ${stageSpec.nameAr} • الشعبة: ${uiState.studentBranch} • زلاجاتك: $hoverboardCount 🛹",
+                            text = "المرحلة ${arabicDigits(stageSpec.number)}: ${stageSpec.nameAr} • الشعبة: ${uiState.studentBranch} • زلاجاتك: ${arabicDigits(hoverboardCount)} 🛹",
                             fontSize = 12.sp,
                             color = Color(0xFF64748B)
                         )
@@ -1820,7 +1839,7 @@ private fun PreGameCurriculumAiSetupDialog(
 
                 // 1. Grade selection (pre-filled from student's onboarding age)
                 Text(
-                    text = "1. حدد الصف الدراسي (تم تحديده تلقائيًا حسب سنك ${uiState.studentAge} سنة):",
+                    text = "١. حدد الصف الدراسي (تم تحديده تلقائيًا حسب سنك ${arabicDigits(uiState.studentAge)} سنة):",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
@@ -1863,7 +1882,7 @@ private fun PreGameCurriculumAiSetupDialog(
 
                 // 2. Subject selection (Arabic, English, Math, Science, Physics, Chemistry, Biology, etc.)
                 Text(
-                    text = "2. اختر المادة التي تريد اللعب عليها (عربي، إنجليزي، رياضة، علوم، فيزياء، كيمياء...):",
+                    text = "٢. اختر المادة التي تريد اللعب عليها (عربي، إنجليزي، رياضة، علوم، فيزياء، كيمياء...):",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E293B)
