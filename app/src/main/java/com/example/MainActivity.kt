@@ -581,7 +581,7 @@ fun MainAppContent(
     // بناء الدخان (CI): بيدخل وضع الضيف ويكمّل الإعداد من غير حساب حقيقي،
     // عشان نسخة الـrelease تتجرّب زي المستخدم بالظبط من غير ما نحتاج بيانات دخول.
     LaunchedEffect(Unit) {
-        if (com.example.BuildConfig.SCREENSHOT_MODE) {
+        if (com.example.BuildConfig.SCREENSHOT_MODE && !com.example.BuildConfig.STORE_BUILD) {
             runCatching {
                 if (mainViewModel.authAccountFlowState.value !is AuthAccountFlowState.DebugGuestMode) {
                     mainViewModel.enterDebugGuestMode()
@@ -643,7 +643,7 @@ fun MainAppContent(
     }
 
     LaunchedEffect(showSplash, firebaseUser?.uid, authFlowState, userSettings.isOnboardingCompleted) {
-        val debugGuest = (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) &&
+        val debugGuest = ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) &&
             authFlowState is AuthAccountFlowState.DebugGuestMode
         val decision = when {
             showSplash -> "Splash"
@@ -712,7 +712,7 @@ fun MainAppContent(
             onExit = { currentRoute = "home" }
         )
     } else if (currentRoute == "challenge_rooms_debug" &&
-        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE)
+        ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD)
     ) {
         // مسار تشخيصي: القعدة بحالة محلية من غير سيرفر. بيتفعّل في build نوعه
         // debug، أو في بناء اللقطات اللي بيتبني بـ`-Pscreenshots=true` (job
@@ -724,7 +724,7 @@ fun MainAppContent(
             startInDebugRoom = true
         )
     } else if (currentRoute == "video_player_debug" &&
-        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE)
+        ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD)
     ) {
         // مسار تشخيصي لمشغل الفيديو الموحّد: بيفتح اللي في VIDEO_SOURCE. بيتفعّل
         // في build نوعه debug أو في بناء اللقطات بس — زي مسار القعدة المحلية.
@@ -738,7 +738,7 @@ fun MainAppContent(
             onClose = { currentRoute = "home" }
         )
     } else if (currentRoute == "study_runner_debug" &&
-        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE)
+        ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD)
     ) {
         // مسار تشخيصي للعبة «ركض المتفوقين»: مرحلة ١ بأسئلة البنك الأوفلاين
         // اللي جوه التطبيق، من غير تسجيل دخول ولا سيرفر — عشان اللقطة والمقارنة.
@@ -746,17 +746,17 @@ fun MainAppContent(
             onNavigateBackToApp = { currentRoute = "home" },
             debugAutoStart = true
         )
-    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!(((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
     ) {
         GoogleAuthGateScreen(
             viewModel = mainViewModel
         )
-    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!(((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         authFlowState is AuthAccountFlowState.Checking
     ) {
         AuthCheckingLoadingScreen()
-    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!(((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         authFlowState is AuthAccountFlowState.CompleteGoogleProfile
     ) {
         val completionState = authFlowState as AuthAccountFlowState.CompleteGoogleProfile
@@ -764,7 +764,7 @@ fun MainAppContent(
             viewModel = mainViewModel,
             profile = completionState.profile
         )
-    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!(((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         authFlowState is AuthAccountFlowState.EmailVerificationPrompt
     ) {
         val promptState = authFlowState as AuthAccountFlowState.EmailVerificationPrompt
@@ -773,7 +773,7 @@ fun MainAppContent(
             profile = promptState.profile,
             verificationEmailSent = promptState.verificationEmailSent
         )
-    } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+    } else if (!(((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         !userSettings.isOnboardingCompleted
     ) {
         key(firebaseUser?.uid ?: "onboarding") {
@@ -791,7 +791,7 @@ fun MainAppContent(
             )
         }
     } else {
-        val isDebugGuest = (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && authFlowState is AuthAccountFlowState.DebugGuestMode
+        val isDebugGuest = ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) && authFlowState is AuthAccountFlowState.DebugGuestMode
         key(if (isDebugGuest) "debug_guest" else (firebaseUser?.uid ?: "authenticated")) {
         val localCtx = LocalContext.current
         // وضع المشي الآلي: بيتفعّل بـ adb am start --ez walk_mode true.
