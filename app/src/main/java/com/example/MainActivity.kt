@@ -712,10 +712,11 @@ fun MainAppContent(
             onExit = { currentRoute = "home" }
         )
     } else if (currentRoute == "challenge_rooms_debug" &&
-        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE)
+        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE)
     ) {
-        // مسار تشخيصي: القعدة بحالة محلية من غير سيرفر — نسخة الـdebug بس،
-        // وفي نسخة المتجر الشرط ده مستحيل يتحقق.
+        // مسار تشخيصي: القعدة بحالة محلية من غير سيرفر. بيتفعّل في build نوعه
+        // debug، أو في بناء اللقطات اللي بيتبني بـ`-Pscreenshots=true` (job
+        // اللقطات بس). بناء المتجر/الـAPK/الـqa مابيبعتوش الفلاج.
         com.example.ui.screens.rooms.ChallengeRoomsHost(
             myUid = firebaseUser?.uid.orEmpty(),
             userName = userSettings.userName,
@@ -723,10 +724,10 @@ fun MainAppContent(
             startInDebugRoom = true
         )
     } else if (currentRoute == "video_player_debug" &&
-        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE)
+        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE)
     ) {
-        // مسار تشخيصي لمشغل الفيديو الموحّد: بيفتح اللي في VIDEO_SOURCE — نسخة
-        // الـdebug/CI بس، وفي نسخة المتجر الشرط ده مستحيل يتحقق.
+        // مسار تشخيصي لمشغل الفيديو الموحّد: بيفتح اللي في VIDEO_SOURCE. بيتفعّل
+        // في build نوعه debug أو في بناء اللقطات بس — زي مسار القعدة المحلية.
         val debugActivity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
         val debugSource = debugActivity?.intent?.getStringExtra("VIDEO_SOURCE").orEmpty()
         com.example.ui.components.StudyVideoPlayerOverlay(
