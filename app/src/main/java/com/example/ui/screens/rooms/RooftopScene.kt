@@ -74,6 +74,17 @@ fun rememberRoomCharacterBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
 }
 
 /** هل الصورة الأصلية موجودة في الـassets؟ الشاشة بتستخدم ده لتحديد مكان الشخصية. */
+/** نفس صورة السطح كـbitmap — عشان تتحط هيرو جوّه كارت مش ملء الشاشة. */
+@Composable
+fun rememberRooftopBackdropBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = LocalContext.current
+    return remember {
+        runCatching {
+            context.assets.open(BACKDROP_ASSET).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }.getOrNull()
+    }
+}
+
 @Composable
 fun rememberRooftopHasImage(): Boolean {
     val context = LocalContext.current
