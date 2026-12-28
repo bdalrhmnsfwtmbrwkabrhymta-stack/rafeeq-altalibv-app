@@ -433,6 +433,23 @@ jobs:
           set -euo pipefail
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Print signing SHA-1
+        # بصمة مفتاح الرفع اللي بيوقّع بيه الـCI — محتاجة تكون مسجلة في
+        # Firebase (Project settings → Android app) وإلا الدخول بجوجل بيرجع
+        # DEVELOPER_ERROR. البصمة مش سر: هي نفسها اللي بتظهر في التوقيع.
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sha1-ks.jks"
+          keytool -list -v -keystore "$RUNNER_TEMP/sha1-ks.jks" \
+            -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > /tmp/cert.txt
+          grep -E 'SHA1:|SHA256:' /tmp/cert.txt || true
+          { echo "### Signing certificate"; echo '```'
+            grep -E 'Alias name:|SHA1:|SHA256:' /tmp/cert.txt || true
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Build the store APK
         env:
           STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
