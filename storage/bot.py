@@ -885,6 +885,32 @@ def _owner_usage_tick(moment):
     usage_state_save(state)
 
 
+def _admin_uid():
+    """uid حساب صاحب الجهاز من config.json (نفس الملف اللي السيرفر بيقراه)."""
+    try:
+        with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return ""
+    return str((data or {}).get("admin_uid") or "").strip()
+
+
+def claim_owner(chat_id, row):
+    """تسجيل شات صاحب الجهاز — بس لحساب الأدمن، من غير أي خطوة على اللابتوب."""
+    uid = (row["uid"] if row else None) or ""
+    admin = _admin_uid()
+    if not uid or not admin or uid != admin:
+        send(chat_id, "الأمر ده لحساب صاحب الجهاز بس.")
+        return
+    try:
+        with open(OWNER_CHAT_FILE, "w", encoding="utf-8") as handle:
+            handle.write(str(int(chat_id)))
+    except OSError as error:  # noqa: BLE001
+        send(chat_id, "مش قادر أسجل الشات: %s" % error)
+        return
+    send(chat_id, "تمام ✅ تقرير استهلاك اللابتوب هيوصلك هنا كل ساعة، وملخص آخر اليوم.")
+
+
 DEVICE_REPLIES = {
     "ram": device_ram_reply,
     "clock": device_clock_reply,
@@ -1498,6 +1524,8 @@ def handle_update(update):
         send(chat_id, content("muawwidhat.txt"))
     elif text.startswith("/friday"):
         send_friday(chat_id)
+    elif text.startswith("/owner"):
+        claim_owner(chat_id, row)
     elif text.startswith("/stop"):
         set_paused(chat_id, True)
         send(chat_id, "وقفت التذكيرات ⏸\nاكتب /resume لما تحب ترجعها.")
