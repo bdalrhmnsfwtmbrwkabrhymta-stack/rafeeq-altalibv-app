@@ -93,6 +93,8 @@ fun StudyRoomScreen(
     var showReactions by remember { mutableStateOf(true) }
     var panel by remember { mutableStateOf("NONE") }   // NONE | TOOLS | PAGE
     var focusChoice by remember { mutableStateOf(25) }
+    // شيت «ركزوا كام دقيقة؟» اللي بيفتح من شريحة «ابدأ تركيز».
+    var focusSheetOpen by remember { mutableStateOf(false) }
     var myMicOn by remember { mutableStateOf(true) }
     var lastEventId by remember { mutableStateOf(0L) }
     var flyingReaction by remember { mutableStateOf<String?>(null) }
@@ -124,7 +126,19 @@ fun StudyRoomScreen(
     }
 
     fun sendAction(action: String, body: JSONObject = JSONObject()) {
-        if (debugLocal) return
+        if (debugLocal) {
+            // القعدة التشخيصية محلية بالكامل: بننفّذ التركيز هنا عشان اللقطة
+            // تورّي المؤقت شغّال والمايكات مقفولة من غير سيرفر.
+            if (action == "focus") {
+                val minutes = body.optInt("minutes", focusChoice).coerceAtLeast(1)
+                room = room?.copy(
+                    focusMinutes = minutes,
+                    focusSecondsLeft = minutes * 60,
+                    micLocked = true
+                )
+            }
+            return
+        }
         scope.launch {
             repository.action(roomCode, action, body)
                 .onSuccess { applyRoom(it); error = null }
@@ -283,7 +297,7 @@ fun StudyRoomScreen(
                     (current?.pages?.size ?: 0) - 1,
                     current?.pages?.size ?: 0
                 ),
-                onStartFocus = { sendAction("focus", JSONObject().put("minutes", focusChoice)) }
+                onStartFocus = { focusSheetOpen = true }
             )
         }
 
@@ -341,6 +355,87 @@ fun StudyRoomScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(emoji, fontSize = 18.sp)
+                        }
+                    }
+                }
+            }
+
+            if (focusSheetOpen) {
+                // اختيار مدة التركيز (١٠ / ٢٥ / ٤٠) — من الشريحة نفسها زي المرجع.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .background(Color(0xF00B1020), RoundedCornerShape(18.dp))
+                        .padding(14.dp)
+                        .testTag("focus_sheet")
+                ) {
+                    Column {
+                        Text(
+                            "ركزوا كام دقيقة؟ (المايكات بتتقفل)",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = PanelText
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(10, 25, 40).forEach { minutes ->
+                                val selected = focusChoice == minutes
+                                Box(
+                                    modifier = Modifier
+                                        .background(
+                                            if (selected) GoldAccent else Color(0xFF1B2338),
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .clickable { focusChoice = minutes }
+                                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                                        .testTag("focus_sheet_$minutes"),
+                                ) {
+                                    Text(
+                                        arabicDigits(minutes),
+                                        fontFamily = ReadexProFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = if (selected) Color(0xFF1B1B1B) else PanelText
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .background(GoldAccent, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        sendAction("focus", JSONObject().put("minutes", focusChoice))
+                                        focusSheetOpen = false
+                                    }
+                                    .padding(horizontal = 20.dp, vertical = 9.dp)
+                                    .testTag("focus_start"),
+                            ) {
+                                Text(
+                                    "ابدأ التركيز",
+                                    fontFamily = ReadexProFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = Color(0xFF1B1B1B)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .background(Color(0xFF1B2338), RoundedCornerShape(12.dp))
+                                    .clickable { focusSheetOpen = false }
+                                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                                    .testTag("focus_cancel"),
+                            ) {
+                                Text(
+                                    "إلغاء",
+                                    fontFamily = ReadexProFontFamily,
+                                    fontSize = 13.sp,
+                                    color = PanelText
+                                )
+                            }
                         }
                     }
                 }
