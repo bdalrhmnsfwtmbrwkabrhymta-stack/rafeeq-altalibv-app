@@ -35,7 +35,14 @@ import java.util.UUID
 class ServerStorageClient(
     baseUrl: String,
     private val token: String,
-    private val firebaseIdTokenProvider: (suspend () -> String?)? = null
+    private val firebaseIdTokenProvider: (suspend () -> String?)? = null,
+    /**
+     * نفس الـprovider بس بـforceRefresh=true. بيتنادى مرة واحدة لما السيرفر يرد 401:
+     * التوكن المخزّن أو الجلسة بيبقوا منتهيين، والسيرفر بيرفضهم بنفس الرسالة.
+     */
+    private val firebaseIdTokenForceProvider: (suspend () -> String?)? = null,
+    /** بينضّف التوكن القديم المحفوظ لما السيرفر يرفض المصادقة (شفاء ذاتي). */
+    private val onUnauthorized: (suspend () -> Unit)? = null
 ) {
     private val root: String = baseUrl.trim().trimEnd('/')
 
@@ -189,7 +196,32 @@ class ServerStorageClient(
         longPollSec: Int = 0,
         bearerOnly: Boolean = false
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val bearer = if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
+        val first = getJsonOnce(path, query, longPollSec, bearerOnly, null)
+        if (!authFailure(first)) return@withContext first
+        val signedIn = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() != null
+        if (!signedIn) {
+            return@withContext Result.failure(
+                ServerStorageException(401, "مش مسجل دخول — سجّل دخول بحساب Google وجرّب تاني")
+            )
+        }
+        val retry = getJsonOnce(path, query, longPollSec, bearerOnly, freshBearer())
+        android.util.Log.w("ServerStorage", "GET $path -> 401 · إعادة بتوكن متجدد: ${retry.isSuccess}")
+        retry
+    }
+
+    private suspend fun getJsonOnce(
+        path: String,
+        query: Map<String, String>,
+        longPollSec: Int,
+        bearerOnly: Boolean,
+        forcedBearer: String?
+    ): Result<JSONObject> = withContext(Dispatchers.IO) {
+        val bearer = forcedBearer ?: if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
+        if (bearerOnly && bearer.isNullOrBlank()) {
+            return@withContext Result.failure(
+                ServerStorageException(401, "سجّل دخولك الأول — الدخول بحساب Google مطلوب")
+            )
+        }
         val qs = if (query.isEmpty()) "" else query.entries.joinToString("&") { (k, v) ->
             java.net.URLEncoder.encode(k, "UTF-8") + "=" + java.net.URLEncoder.encode(v, "UTF-8")
         }
@@ -219,7 +251,32 @@ class ServerStorageClient(
         longPollSec: Int = 0,
         bearerOnly: Boolean = false
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val bearer = if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
+        val first = postOnce(path, body, longPollSec, bearerOnly, null)
+        if (!authFailure(first)) return@withContext first
+        val signedIn = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() != null
+        if (!signedIn) {
+            return@withContext Result.failure(
+                ServerStorageException(401, "مش مسجل دخول — سجّل دخول بحساب Google وجرّب تاني")
+            )
+        }
+        val retry = postOnce(path, body, longPollSec, bearerOnly, freshBearer())
+        android.util.Log.w("ServerStorage", "POST $path -> 401 · إعادة بتوكن متجدد: ${retry.isSuccess}")
+        retry
+    }
+
+    private suspend fun postOnce(
+        path: String,
+        body: JSONObject,
+        longPollSec: Int,
+        bearerOnly: Boolean,
+        forcedBearer: String?
+    ): Result<JSONObject> = withContext(Dispatchers.IO) {
+        val bearer = forcedBearer ?: if (bearerOnly) requireBearer() else resolveBearerIfNeeded()
+        if (bearerOnly && bearer.isNullOrBlank()) {
+            return@withContext Result.failure(
+                ServerStorageException(401, "سجّل دخولك الأول — الدخول بحساب Google مطلوب")
+            )
+        }
         val target = "$root$path"
         val connection = (URL(target).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -386,10 +443,26 @@ class ServerStorageClient(
         }
     }
 
+    /** توكن جديد بعد 401: نمسح الجلسة المخزّنة ونجيب ID token متجدد بالإجبار. */
+    private suspend fun freshBearer(): String? {
+        ServerSessionStore.clear()
+        runCatching { onUnauthorized?.invoke() }
+        val forced = runCatching {
+            firebaseIdTokenForceProvider?.invoke()?.takeIf { it.isNotBlank() }
+        }.getOrNull()
+        if (forced != null) return forced
+        return requireBearer()
+    }
+
+    private fun authFailure(result: Result<JSONObject>): Boolean =
+        (result.exceptionOrNull() as? ServerStorageException)?.code == 401
+
     private suspend fun resolveBearerIfNeeded(): String? {
         ServerSessionStore.ensure(root) { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }?.let { return it }
-        if (token.isNotBlank()) return null
-        return runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()
+        // Firebase قبل التوكن القديم: وجود `server_token` قديم في الإعدادات كان بيرجّع
+        // null هنا، والطلب كان بيخرج عريان من غير أي هيدر والسيرفر يرد 401.
+        runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()?.let { return it }
+        return null
     }
 
     private suspend fun uploadStream(
@@ -762,18 +835,33 @@ data class StudyExamPayload(
  * constructor عن قصد: أي lambda جوّه تفويض الـconstructor بتحاول تلمس `this` قبل ما الكاين يتعمل.
  */
 suspend fun storageClientFor(context: Context): ServerStorageClient? = runCatching {
-    val settings = UserPreferencesRepository(context.applicationContext).userSettingsFlow.first()
+    val prefsRepo = UserPreferencesRepository(context.applicationContext)
+    val settings = prefsRepo.userSettingsFlow.first()
     val baseUrl = ServerEndpoint.resolve(context.applicationContext, settings.serverBaseUrl)
+    // نسخة المتجر بتتكلم مع السيرفر بتوكن Firebase بس. التوكن القديم المحفوظ من
+    // إعداد سيرفر قديم بيتمسح مرة واحدة هنا، ومش بيتقرا خالص بعد كده.
+    val storeBuild = com.example.BuildConfig.STORE_BUILD
+    if (storeBuild && settings.serverToken.isNotBlank()) {
+        runCatching { prefsRepo.updateServerToken("") }
+    }
     if (baseUrl.isBlank()) {
         null
     } else {
         ServerStorageClient(
             baseUrl = baseUrl,
-            token = settings.serverToken,
+            token = if (storeBuild) "" else settings.serverToken,
             firebaseIdTokenProvider = {
                 runCatching {
                     FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
                 }.getOrNull()
+            },
+            firebaseIdTokenForceProvider = {
+                runCatching {
+                    FirebaseAuth.getInstance().currentUser?.getIdToken(true)?.await()?.token
+                }.getOrNull()
+            },
+            onUnauthorized = {
+                runCatching { prefsRepo.updateServerToken("") }
             }
         )
     }
