@@ -444,11 +444,13 @@ private fun StepCharacter(
         Spacer(modifier = Modifier.height(12.dp))
 
         when (tab) {
+            // «أنا»: أشكال الشخصية الموجودة فعلًا في الـassets (مفيش اختيار ولد/بنت
+            // في المرجع المعتمد، والأصل المرسوم ليه ستايلين بس).
             0 -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("BOY" to "ولد", "GIRL" to "بنت").forEach { (value, label) ->
+                CharacterStyles.forEach { (key, label) ->
                     SelectableCard(
-                        selected = character.gender == value,
-                        onClick = { onChange(character.copy(gender = value)) },
+                        selected = character.style == key,
+                        onClick = { onChange(character.copy(style = key)) },
                         modifier = Modifier.weight(1f).height(120.dp)
                     ) {
                         Column(
@@ -457,7 +459,7 @@ private fun StepCharacter(
                             verticalArrangement = Arrangement.Center
                         ) {
                             CharacterFace(
-                                character = character.copy(gender = value),
+                                character = character.copy(style = key),
                                 modifier = Modifier
                                     .height(70.dp)
                                     .fillMaxWidth()

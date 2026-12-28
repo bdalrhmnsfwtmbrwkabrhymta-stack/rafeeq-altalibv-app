@@ -39,11 +39,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 
 /**
- * شخصية الطالب في القعدة — بتتخزن على السيرفر كـJSON في `character` وبتترسم هنا
- * بالكود (مفيش صور جاهزة، ومفيش بيانات افتراضية: كل حاجة من اختيار المستخدم).
+ * شخصية الطالب في القعدة — بتتخزن على السيرفر كـJSON في `character` وبتترسم من
+ * الـsprites الأصلية (`qaada_<key>_<pose>.png`)، ومفيش بيانات افتراضية مخترعة.
+ *
+ * `style` هو شكل الشخصية (الشعر)، ومفيش اختيار «ولد/بنت»: المرجع المعتمد مفيهوش
+ * الاختيار ده، والأصل المرسوم ليه ستايلين بس. الـ`gender` لسه بيتكتب في الـJSON
+ * عشان القعدات القديمة اللي على السيرفر تفضل تقرا صح.
  */
 data class StudyCharacter(
-    val gender: String = "BOY",      // BOY | GIRL
+    val style: String = "a",         // a = كيرلي | b = مفرود
     val skin: Int = 2,               // 0..5 فهرس لون البشرة
     val hair: Int = 0,               // 0..3
     val outfit: Int = 0,             // 0..3
@@ -53,13 +57,14 @@ data class StudyCharacter(
 ) {
     /**
      * مفتاح الشخصية في الـassets: `qaada_<key>_<pose>.png`.
-     * دلوقتي: الولد الأزرق = "a" والبنت = "b". لو المستخدم بعت شخصيات تانية،
-     * بيتضاف سطر هنا وبس (وباقي الشاشة مابتتغيرش).
+     * الموجود دلوقتي: "a" (شعر كيرلي) و"b" (شعر مفرود). أي ستايل جديد بيتضاف
+     * سطر هنا وفي `CharacterStyles` وبس (وباقي الشاشة مابتتغيرش).
      */
-    val assetKey: String get() = if (gender == "GIRL") "b" else "a"
+    val assetKey: String get() = if (style == "b") "b" else "a"
 
     fun toJson(): String = JSONObject()
-        .put("gender", gender)
+        .put("style", style)
+        .put("gender", if (style == "b") "GIRL" else "BOY")
         .put("skin", skin)
         .put("hair", hair)
         .put("outfit", outfit)
@@ -74,7 +79,9 @@ data class StudyCharacter(
             return runCatching {
                 val json = JSONObject(raw)
                 StudyCharacter(
-                    gender = json.optString("gender", "BOY"),
+                    style = json.optString("style", "").ifBlank {
+                        if (json.optString("gender", "BOY") == "GIRL") "b" else "a"
+                    },
                     skin = json.optInt("skin", 2),
                     hair = json.optInt("hair", 0),
                     outfit = json.optInt("outfit", 0),
@@ -86,6 +93,9 @@ data class StudyCharacter(
         }
     }
 }
+
+/** أشكال الشخصية الموجودة فعلًا في الـassets — مفيش أكتر من الاتنين دول. */
+val CharacterStyles = listOf("a" to "كيرلي", "b" to "مفرود")
 
 val SkinTones = listOf(
     Color(0xFFF6DCC6), Color(0xFFEFC7A6), Color(0xFFDDA87F),
@@ -231,7 +241,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCharacterFigure(
     drawCircle(color = skin, radius = headR, center = Offset(centerX, headY))
 
     // الشعر
-    if (character.gender == "GIRL") {
+    if (character.style == "b") {
         drawArc(
             color = hairColor,
             startAngle = 180f,
