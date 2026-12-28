@@ -22,6 +22,7 @@ llama.cpp. لو الخدمة مش شغالة، البوت بيرد «الخدم�
 """
 
 import json
+import glob
 import logging
 import logging.handlers
 import os
@@ -98,6 +99,8 @@ LLM_HEALTH = "http://127.0.0.1:9931/health"
 WATCHDOG_STATE = os.path.join(BASE_DIR, "watchdog-state.json")
 BOT_LOG = os.path.join(BASE_DIR, "bot.log")
 DEVICE_KEYWORDS = (
+    ("usage", ("الاستهلاك", "استهلاك", "بياكل", "مستهلك", "usage")),
+    ("cpu", ("المعالج", "البروسيسور", "cpu", "processor")),
     ("ram", ("الرام", "الذاكرة", "ميموري", "ram", "memory")),
     ("clock", ("الساعة", "الوقت", "التاريخ", "كام الساعة")),
     ("disk", ("المساحة", "الهارد", "القرص", "disk")),
@@ -629,6 +632,259 @@ def device_bot_reply():
     return text
 
 
+# ---------------- استهلاك اللابتوب ----------------
+OWNER_CHAT_FILE = os.environ.get("RAFIQ_OWNER_CHAT_FILE") or os.path.join(BASE_DIR, "owner-chat-id")
+USAGE_WATTS = float(os.environ.get("RAFIQ_USAGE_WATTS", "35"))
+USAGE_PRICE = float(os.environ.get("RAFIQ_USAGE_PRICE", "0.68"))
+USAGE_EVERY = int(os.environ.get("RAFIQ_USAGE_EVERY_MINUTES", "60"))
+USAGE_DAILY_AT = (23, 0)
+_CPU_LAST = {"at": 0.0, "total": 0, "idle": 0}
+
+
+def _cpu_counters():
+    """(total, idle) من أول سطر في /proc/stat، أو None لو مش مقروء."""
+    try:
+        with open("/proc/stat", "r", encoding="utf-8", errors="replace") as handle:
+            bits = handle.readline().split()
+    except OSError:
+        return None
+    if len(bits) < 5 or bits[0] != "cpu":
+        return None
+    try:
+        values = [int(value) for value in bits[1:9]]
+    except ValueError:
+        return None
+    idle = values[3] + (values[4] if len(values) > 4 else 0)
+    return sum(values), idle
+
+
+def _cpu_percent():
+    """نسبة استخدام المعالج من فرق عيّنتين. None لو مش قادر يقرا."""
+    first = _cpu_counters()
+    if first is None:
+        return None
+    previous = dict(_CPU_LAST)
+    stamp = time.time()
+    if previous["total"] and stamp - previous["at"] >= 1:
+        total_delta = first[0] - previous["total"]
+        idle_delta = first[1] - previous["idle"]
+        _CPU_LAST.update({"at": stamp, "total": first[0], "idle": first[1]})
+    else:
+        time.sleep(0.4)
+        second = _cpu_counters()
+        if second is None:
+            return None
+        total_delta = second[0] - first[0]
+        idle_delta = second[1] - first[1]
+        _CPU_LAST.update({"at": time.time(), "total": second[0], "idle": second[1]})
+    if total_delta <= 0:
+        return None
+    busy = 100.0 * (total_delta - idle_delta) / total_delta
+    return max(0.0, min(100.0, busy))
+
+
+def _temperature_c():
+    """أعلى قراءة حرارة متاحة، أو None لو الجهاز مش بيعرض حرارة."""
+    best = None
+    paths = (glob.glob("/sys/class/thermal/thermal_zone*/temp")
+             + glob.glob("/sys/class/hwmon/hwmon*/temp1_input"))
+    for path in paths:
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                value = int(handle.read().strip())
+        except (OSError, ValueError):
+            continue
+        if value <= 0:
+            continue
+        celsius = value / 1000.0 if value > 1000 else float(value)
+        if 0 < celsius < 130 and (best is None or celsius > best):
+            best = celsius
+    return best
+
+
+def _top_processes(count=3):
+    """[(الاسم, %معالج, %رام)] لأعلى العمليات حملًا، أو [] لو مش متاح."""
+    try:
+        done = subprocess.run(["ps", "-eo", "comm=,%cpu=,%mem=", "--sort=-%cpu"],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8)
+    except Exception:  # noqa: BLE001
+        return []
+    rows = []
+    for line in done.stdout.decode("utf-8", "replace").splitlines():
+        bits = line.split()
+        if len(bits) < 3:
+            continue
+        try:
+            cpu = float(bits[-2])
+            mem = float(bits[-1])
+        except ValueError:
+            continue
+        if cpu <= 0:
+            continue
+        rows.append((" ".join(bits[:-2]), cpu, mem))
+        if len(rows) >= count:
+            break
+    return rows
+
+
+def _owner_chat_id():
+    """شات صاحب الجهاز من ملف على القرص — مش من الكود، عشان ما يتبعتش لطالب."""
+    try:
+        with open(OWNER_CHAT_FILE, "r", encoding="utf-8", errors="replace") as handle:
+            raw = handle.read().strip()
+    except OSError:
+        return None
+    return int(raw) if raw.lstrip("-").isdigit() else None
+
+
+def _usage_cost(kwh):
+    return float(kwh) * USAGE_PRICE
+
+
+def usage_state_load():
+    raw = kv_get("usage_state", "")
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def usage_state_save(state):
+    try:
+        kv_set("usage_state", json.dumps(state, ensure_ascii=False))
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("usage state save failed: %s", error)
+
+
+def _temp_text():
+    temp = _temperature_c()
+    return ("الحرارة %d°" % int(round(temp))) if temp else ""
+
+
+def _disk_text():
+    try:
+        usage = shutil.disk_usage("/")
+    except OSError:
+        return ""
+    return "القرص فاضي %s جيجا" % _gb(usage.free)
+
+
+def _top_text(count=3):
+    rows = _top_processes(count)
+    if not rows:
+        return ""
+    return "أعلى العمليات: " + "، ".join(
+        "%s %d%%" % (name, int(round(cpu))) for name, cpu, _mem in rows)
+
+
+def device_cpu_reply():
+    cpu = _cpu_percent()
+    if cpu is None:
+        return "مش قادر أقرا حمل المعالج دلوقتي."
+    lines = ["المعالج: %d%% دلوقتي." % int(round(cpu))]
+    for part in (_top_text(), _temp_text()):
+        if part:
+            lines.append(part)
+    return "\n".join(lines)
+
+
+def device_usage_reply():
+    """صورة كاملة عن استهلاك الجهاز: معالج ورام وأعلى عمليات وحرارة وقرص."""
+    lines = []
+    cpu = _cpu_percent()
+    lines.append("المعالج: %d%%" % int(round(cpu)) if cpu is not None else "المعالج: مش مقروء")
+    info = _meminfo()
+    if info:
+        total, available = info
+        used = total - available
+        percent = int(round(used * 100.0 / total)) if total else 0
+        lines.append("الرام: %s من %s جيجا (%d%%)"
+                     % (_gb(used * 1024), _gb(total * 1024), percent))
+    for part in (_top_text(), " · ".join(bit for bit in (_temp_text(), _disk_text()) if bit)):
+        if part:
+            lines.append(part)
+    state = usage_state_load()
+    if state.get("day") == today_key():
+        kwh = float(state.get("kwh") or 0.0)
+        lines.append("النهاردة: %.2f ك.و.س ≈ %.2f جنيه" % (kwh, _usage_cost(kwh)))
+    lines.append("(تقدير على أساس %d وات و%.2f جنيه/ك.و.س)" % (int(USAGE_WATTS), USAGE_PRICE))
+    return "\n".join(lines)
+
+
+def usage_report(cpu, state):
+    moment = now()
+    hour = moment.hour % 12 or 12
+    part = "صباحًا" if moment.hour < 12 else "مساءً"
+    lines = ["⚙️ اللابتوب — %d:%02d %s" % (hour, moment.minute, part),
+             "المعالج: %d%%" % int(round(cpu))]
+    info = _meminfo()
+    if info:
+        total, available = info
+        used = total - available
+        percent = int(round(used * 100.0 / total)) if total else 0
+        lines.append("الرام: %s من %s جيجا (%d%%)"
+                     % (_gb(used * 1024), _gb(total * 1024), percent))
+    top = _top_text()
+    if top:
+        lines.append(top)
+    tail = " · ".join(bit for bit in (_temp_text(), _disk_text()) if bit)
+    if tail:
+        lines.append(tail)
+    kwh = float(state.get("kwh") or 0.0)
+    lines.append("النهاردة: %.2f ك.و.س ≈ %.2f جنيه" % (kwh, _usage_cost(kwh)))
+    lines.append("(تقدير على أساس %d وات و%.2f جنيه/ك.و.س)" % (int(USAGE_WATTS), USAGE_PRICE))
+    return "\n".join(lines)
+
+
+def usage_daily(state):
+    kwh = float(state.get("kwh") or 0.0)
+    samples = int(state.get("samples") or 0)
+    average = (float(state.get("cpu_sum") or 0.0) / samples) if samples else 0.0
+    peak = float(state.get("cpu_max") or 0.0)
+    return "\n".join([
+        "📊 ملخص اليوم — %s" % today_key(),
+        "الاستهلاك التقديري: %.2f ك.و.س ≈ %.2f جنيه" % (kwh, _usage_cost(kwh)),
+        "متوسط المعالج: %d%% · أعلى %d%%" % (int(round(average)), int(round(peak))),
+        "(تقدير على أساس %d وات و%.2f جنيه/ك.و.س — مش قراية عدّاد)"
+        % (int(USAGE_WATTS), USAGE_PRICE),
+    ])
+
+
+def _owner_usage_tick(moment):
+    """تقرير دوري لصاحب الجهاز + ملخص اليوم. بيتبعت لشات واحد بس من الملف."""
+    chat_id = _owner_chat_id()
+    if not chat_id:
+        return
+    stamp = time.time()
+    day = today_key(moment)
+    state = usage_state_load()
+    if state.get("day") != day:
+        state = {"day": day, "kwh": 0.0, "cpu_sum": 0.0, "cpu_max": 0.0,
+                 "samples": 0, "last_at": stamp, "last_sent": 0.0, "daily_sent": False}
+    last_at = float(state.get("last_at") or stamp)
+    elapsed = max(0.0, stamp - last_at)
+    if elapsed > 3 * 3600:      # البوت كان واقف: مانحسبش الفجوة كلها
+        elapsed = 0.0
+    cpu = _cpu_percent()
+    if cpu is None:
+        cpu = 0.0
+    state["kwh"] = float(state.get("kwh") or 0.0) + USAGE_WATTS * (elapsed / 3600.0) / 1000.0
+    state["cpu_sum"] = float(state.get("cpu_sum") or 0.0) + cpu
+    state["samples"] = int(state.get("samples") or 0) + 1
+    state["cpu_max"] = max(float(state.get("cpu_max") or 0.0), cpu)
+    state["last_at"] = stamp
+    if stamp - float(state.get("last_sent") or 0.0) >= USAGE_EVERY * 60:
+        send(chat_id, usage_report(cpu, state))
+        state["last_sent"] = stamp
+    if (moment.hour, moment.minute) >= USAGE_DAILY_AT and not state.get("daily_sent"):
+        send(chat_id, usage_daily(state))
+        state["daily_sent"] = True
+    usage_state_save(state)
+
+
 DEVICE_REPLIES = {
     "ram": device_ram_reply,
     "clock": device_clock_reply,
@@ -636,12 +892,21 @@ DEVICE_REPLIES = {
     "server": device_server_reply,
     "errors": device_errors_reply,
     "bot": device_bot_reply,
+    "cpu": device_cpu_reply,
+    "usage": device_usage_reply,
     "help": lambda: HELP,
 }
 
 
-def device_reply(text):
-    """رد حتمي لأسئلة الجهاز. None لو الرسالة مش من النوع ده (تروح للموديل)."""
+OWNER_ONLY_DEVICE = ("cpu", "usage")
+
+
+def device_reply(text, chat_id=None):
+    """رد حتمي لأسئلة الجهاز. None لو الرسالة مش من النوع ده (تروح للموديل).
+
+    ردود cpu/usage فيها تفاصيل الجهاز (أسماء العمليات والحمل)، فبتروح لصاحب
+    الجهاز بس — مش لأي طالب متكلم مع البوت.
+    """
     clean = (text or "").strip().lower()
     if not clean:
         return None
@@ -650,6 +915,8 @@ def device_reply(text):
         for keyword in keywords:
             key = keyword.lower()
             if key in clean and (short or clean.startswith(key)):
+                if name in OWNER_ONLY_DEVICE and chat_id != _owner_chat_id():
+                    continue
                 try:
                     return DEVICE_REPLIES[name]()
                 except Exception as error:  # noqa: BLE001 - الرد ميقعش البوت
@@ -681,7 +948,7 @@ def llm_reply(text):
 def answer_in_background(chat_id, text):
     """رد الموديل في ثريد لوحده عشان الـpolling ما يتوقفش."""
     # أسئلة الجهاز الأول: أرقام حقيقية ومفيش أي دور للموديل فيها
-    device = device_reply(text)
+    device = device_reply(text, chat_id)
     if device:
         send(chat_id, device)
         return
@@ -1353,6 +1620,11 @@ def tick():
                                    {"text": "بعد شوية ⏰", "callback_data": "later:" + nag["session"]}]])
         except Exception as error:  # noqa: BLE001
             LOG.warning("خطأ في شات %s: %s", chat_id, error)
+
+    try:
+        _owner_usage_tick(moment)
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("usage tick فشل: %s", error)
 
 
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
