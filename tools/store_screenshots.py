@@ -634,6 +634,20 @@ def main():
                 settle(2.0)
                 ensure_app()
                 snap("20_character_picker", "اختار شخصيتك — التبويبات وأشكال النظارة")
+                # البنت + نظارة + ساعة: بيتأكد إن طبقة النظارة والساعة بتقع صح
+                # على أصل البنت كمان (إحداثيات العين مختلفة).
+                if qb.tap_text("بنت", wait=1.8, optional=True):
+                    settle(1.2)
+                if qb.tap_text("النظارة", wait=1.8, optional=True):
+                    settle(1.0)
+                    qb.tap_text("نظارة", wait=1.4, optional=True)
+                    settle(1.0)
+                if qb.tap_text("الساعة", wait=1.8, optional=True):
+                    settle(1.0)
+                    qb.tap_text("بساعة", wait=1.4, optional=True)
+                    settle(1.4)
+                ensure_app()
+                snap("20b_character_girl", "شخصيتك — بنت + نظارة + ساعة")
     qb.back()
     settle()
 
