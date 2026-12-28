@@ -729,7 +729,9 @@ fun MainAppContent(
         // مسار تشخيصي لمشغل الفيديو الموحّد: بيفتح اللي في VIDEO_SOURCE. بيتفعّل
         // في build نوعه debug أو في بناء اللقطات بس — زي مسار القعدة المحلية.
         val debugActivity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-        val debugSource = debugActivity?.intent?.getStringExtra("VIDEO_SOURCE").orEmpty()
+        val rawSource = debugActivity?.intent?.getStringExtra("VIDEO_SOURCE").orEmpty()
+        // "sample" = فيديو صغير مدمج في الـassets: اللقطة بتشتغل من غير نت.
+        val debugSource = if (rawSource == "sample") "asset:///video_sample.mp4" else rawSource
         com.example.ui.components.StudyVideoPlayerOverlay(
             source = debugSource,
             title = "فيديو تجريبي",
