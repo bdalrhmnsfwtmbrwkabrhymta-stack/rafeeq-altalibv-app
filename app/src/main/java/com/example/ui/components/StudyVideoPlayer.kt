@@ -319,6 +319,7 @@ fun StudyVideoPlayerOverlay(
                         color = PlayerGold,
                         modifier = Modifier
                             .background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
+                            .testTag("video_speed_chip")
                             .clickable { speedMenuOpen = !speedMenuOpen }
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
