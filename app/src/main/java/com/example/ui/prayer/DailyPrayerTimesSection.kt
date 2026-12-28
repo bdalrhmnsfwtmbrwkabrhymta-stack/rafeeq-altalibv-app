@@ -59,6 +59,42 @@ fun DailyPrayerTimesSection(
     val clipboardManager = LocalClipboardManager.current
     val isDetectingLocation by viewModel.isDetectingLocation.collectAsState()
 
+    // نفس فحص الرئيسية: أرقام مستحيلة (ظهر ١:٠٦ ص) مش بتتعرض هنا كمان —
+    // تناقض إن الكارت يقول «مش متاحة» والشاشة الداخلية تعرض أرقام غلط.
+    val schedulePlausible = com.example.domain.prayer.PrayerTimePlausibility.check(
+        sunriseMs = dailySchedule.sunrise.timestampMs,
+        dhuhrMs = dailySchedule.dhuhr.timestampMs,
+        maghribMs = dailySchedule.maghrib.timestampMs
+    )
+    if (!schedulePlausible) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "المواقيت مش متاحة دلوقتي",
+                fontFamily = com.example.ui.theme.ReadexProFontFamily,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                fontSize = 18.sp,
+                color = com.example.hawas.study.dofaati.ui.theme.DofaatiColors.NavyInk
+            )
+            Text(
+                text = "موقعك والمنطقة الزمنية مش متطابقين، فالأرقام اللي بتتحسب مش مضبوطة. حدّد موقعك من جديد.",
+                fontFamily = com.example.ui.theme.ReadexProFontFamily,
+                fontSize = 13.sp,
+                color = com.example.hawas.study.dofaati.ui.theme.DofaatiColors.SlateMuted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            androidx.compose.material3.Button(onClick = onOpenSettings) {
+                Text("حدّد موقعي", fontFamily = com.example.ui.theme.ReadexProFontFamily)
+            }
+        }
+        return
+    }
+
     // Live countdown timer ticking every second
     var liveRemainingMs by remember { mutableLongStateOf(dailySchedule.timeRemainingMs) }
     LaunchedEffect(dailySchedule) {
