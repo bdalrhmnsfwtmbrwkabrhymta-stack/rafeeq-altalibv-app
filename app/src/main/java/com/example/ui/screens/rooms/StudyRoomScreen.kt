@@ -477,7 +477,7 @@ fun StudyRoomScreen(
                     sendAction("hand", JSONObject().put("up", true))
                 }
                 BottomBarItem(label = "عندي سؤال", tint = Color(0xFFBA68C8), tag = "bar_question") {
-                    panel = "PAGE"
+                    panel = "QUESTION"
                 }
                 BottomBarItem(label = "ضيف صفحة", tint = Color(0xFF4DB6AC), tag = "bar_page") {
                     panel = "PAGE"
@@ -557,7 +557,11 @@ private fun RoomPanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (panel == "TOOLS") "أدوات القعدة" else "صفحة المذاكرة",
+                when (panel) {
+                    "TOOLS" -> "أدوات القعدة"
+                    "QUESTION" -> "عندي سؤال"
+                    else -> "صفحة المذاكرة"
+                },
                 fontFamily = ReadexProFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
@@ -605,31 +609,17 @@ private fun RoomPanel(
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                "ضيف صفحة عشان تبدأ تحدي: جماعي، الكشاف، الجرس",
+                "ضيف صفحة المذاكرة اللي عايز تراجعوها مع بعض",
                 fontFamily = ReadexProFontFamily,
                 fontSize = 11.sp,
                 color = PanelMuted
             )
-        } else {
+        } else if (panel == "TOOLS") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PanelChip("صفحة المذاكرة", Icons.Default.Send, "chip_study_page") { onClose() }
                 PanelChip("كاميرا", Icons.Default.PhotoCamera, "chip_camera") { onClose() }
                 PanelChip("من الصور", Icons.Default.PhotoCamera, "chip_gallery") { onClose() }
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                "تحدي ⚡",
-                fontFamily = ReadexProFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = GoldAccent
-            )
-            Text(
-                "ضيف صفحة الأول عشان تبدأ تحدي: جماعي، الكشاف، الجرس",
-                fontFamily = ReadexProFontFamily,
-                fontSize = 11.sp,
-                color = PanelMuted
-            )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 "ركزوا كام دقيقة؟ (المايكات بتتقفل)",
@@ -682,6 +672,14 @@ private fun RoomPanel(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
+        } else {
+            Text(
+                "اكتب سؤالك وهيوصل لكل اللي في القعدة",
+                fontFamily = ReadexProFontFamily,
+                fontSize = 12.sp,
+                color = PanelMuted
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
