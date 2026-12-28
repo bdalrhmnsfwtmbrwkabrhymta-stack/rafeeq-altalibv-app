@@ -76,6 +76,9 @@ _LAST_SHOT_HASH = [""]
 
 def shot(name):
     SHOT_N[0] += 1
+    # المجلد ده كان بيتعمل في main() بس؛ لما السكربت يتنادى من هارنس تاني
+    # (زي qa_chat_server) كان shot() بيموت بـNo such file or directory.
+    os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
     rc, data, err = sh("adb exec-out screencap -p", binary=True)
     if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
