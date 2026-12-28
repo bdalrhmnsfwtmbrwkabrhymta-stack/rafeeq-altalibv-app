@@ -205,7 +205,11 @@ class DofaatiBatchesCloudRepository(
         displayName: String,
         approvalRequired: Boolean = true,
         subjectNames: List<String> = emptyList(),
-        imageBase64: String = ""
+        imageBase64: String = "",
+        // "ALL" أو "ADMIN_ONLY" — نفس القيمتين اللي السيرفر بيفهمهم (§20).
+        // قبل كده الدالة مكانتش بتاخد الصلاحية أصلاً، فاختيار المشرف في شاشة
+        // إنشاء الدفعة كان بيروح هدر والدفعة تفضل «المشرف بس».
+        uploadPermission: String = "ADMIN_ONLY"
     ): Result<CreatedBatch> = withContext(Dispatchers.IO) {
         val fs = firestore ?: return@withContext Result.failure(
             IllegalStateException("خدمة السحابة غير متاحة حاليًا.")
@@ -230,6 +234,7 @@ class DofaatiBatchesCloudRepository(
                 educationalStage = cleanStage,
                 gradeYear = cleanGrade,
                 approvalRequired = approvalRequired,
+                uploadPermission = uploadPermission,
                 clientOpId = newClientOpId()
             ).mapCatching { batchId ->
                 // السيرفر بيعمل الكود بنفسه؛ لازم نعرض كوده هو مش كود محلي.
@@ -278,6 +283,7 @@ class DofaatiBatchesCloudRepository(
             val withoutImage = cohortPayload + mapOf(
                 "code" to cleanCode,
                 "approvalRequired" to approvalRequired,
+                "uploadPermission" to uploadPermission,
                 "subjectNames" to subjectNames.take(20)
             )
             val extendedPayload = withoutImage +
