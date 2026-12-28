@@ -173,9 +173,16 @@ private fun joinAttachmentUrl(base: String, raw: String?): String? {
     if (v.isBlank() || v == "null") return null
     if (v.startsWith("http://") || v.startsWith("https://")) return v
     val b = base.trim().trimEnd('/')
-    if (b.isBlank()) return v
+    if (b.isBlank()) {
+        android.util.Log.w("ServerChat", "attachment base فاضي — الرابط هيفضل نسبي: $v")
+        return v
+    }
     val path = if (v.startsWith("/")) v else "/f/" + v
-    return b + path
+    val out = b + path
+    // ضمانة: أي رابط بيخرج من طبقة الشبكة لازم يكون مطلق، وإلا Coil/ExoPlayer
+    // بيرموا «no protocol» أو بيعرضوا شاشة سودة.
+    if (!out.startsWith("http")) android.util.Log.w("ServerChat", "رابط مرفق مش مطلق: $out")
+    return out
 }
 
 /** ردّ السيرفر -> `CloudCohortMessage` اللي الشاشة بتقراه، بنفس أسماء الحقول. */

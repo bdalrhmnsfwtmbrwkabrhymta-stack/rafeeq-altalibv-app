@@ -165,9 +165,12 @@ class ServerStorageClient(
 
     /** تنزيل أي رابط مرفق (attachmentUrl) على القرص لتشغيل الصوت أو فتح الملفات. */
     suspend fun downloadUrlToFile(fullUrl: String, target: File) {
+        // شبكة أمان: لو حد نادى بدالة بمسار نسبي («/f/…») نبني الرابط هنا كمان،
+        // بدل ما HttpURLConnection يرمي MalformedURLException: no protocol.
+        val safeUrl = if (fullUrl.startsWith("http")) fullUrl else root.trimEnd('/') + (if (fullUrl.startsWith("/")) fullUrl else "/f/" + fullUrl)
         withContext(Dispatchers.IO) {
-            val bearer = if (root.isNotBlank() && fullUrl.startsWith(root)) resolveBearerIfNeeded() else null
-            val connection = openGet(fullUrl, bearer)
+            val bearer = if (root.isNotBlank() && safeUrl.startsWith(root)) resolveBearerIfNeeded() else null
+            val connection = openGet(safeUrl, bearer)
             try {
                 val code = connection.responseCode
                 if (code != 200) throw ServerStorageException(code, friendly(code, readBody(connection, code)))
