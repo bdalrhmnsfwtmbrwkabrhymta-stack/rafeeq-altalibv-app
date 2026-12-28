@@ -681,6 +681,19 @@ def main():
     settle(3.0)
     ensure_app()
     snap("21_room_local", "القعدة — مشهد + شيت + شريط + مؤقت (وضع تشخيص محلي)")
+    # التحدي والمؤقت: الشريحة تفتح اختيار ١٠/٢٥/٤٠، وبعد «ابدأ التركيز» المؤقت
+    # بيمشي والمايكات بتتقفل — كله محلي في القعدة التشخيصية.
+    if qb.tap_tag("btn_start_focus", wait=1.2, optional=True):
+        settle(1.0)
+        snap("21b_focus_sheet", "القعدة — اختيار مدة التركيز ١٠/٢٥/٤٠")
+        qb.tap_tag("focus_sheet_10", wait=0.8, optional=True)
+        if qb.tap_tag("focus_start", wait=1.5, optional=True):
+            settle(3.0)
+            snap("21c_focus_timer", "القعدة — المؤقت شغّال والمايكات مقفولة")
+        else:
+            qb.note("مالقيتش «ابدأ التركيز» — 21c مأخدتش")
+    else:
+        qb.note("مالقيتش شريحة «ابدأ تركيز» — 21b/21c مأخدتش")
     qb.back()
     settle()
 
