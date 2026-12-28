@@ -69,20 +69,71 @@ def open_chat():
     return True
 
 
-def pick_image():
-    if not tap_tag("cloud_chat_attach_photo_btn", "صورة", wait=3):
-        return False
-    Q.tap_text("المعرض", "الصور", "Gallery", wait=3, optional=True)
-    time.sleep(2)
+def picker_open():
+    """بيكر ملفات النظام (DocumentsUI) هو اللي مفتوح؟"""
+    _rc, out, _ = Q.sh("adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")
+    return "documentsui" in (out or "").lower()
+
+
+def open_drawer():
+    sw, sh = Q.screen_size()
+    Q.sh("adb shell input tap %d %d" % (int(sw * 0.09), int(sh * 0.035)))
+    time.sleep(1.5)
+
+
+def tap_first_file():
     nodes = Q.dump_ui()
-    cand = [n for n in nodes if Q.is_real(n) and (n["clickable"] or n["cls"].endswith("ImageView"))
-            and n["cy"] > 300 and n["w"] > 100 and n["h"] > 100]
+    cand = [n for n in nodes if Q.is_real(n) and n["w"] > 100 and n["h"] > 60
+            and n["cy"] > 250 and (n["clickable"] or n["cls"].endswith("ImageView"))]
     if not cand:
         return False
     cand.sort(key=lambda n: (n["cy"], -n["w"]))
     Q.sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
     time.sleep(3)
     return True
+
+
+def pick_from_documents():
+    """البيكر بيفتح على «Recent» وده فاضي على الإيموليتر (الصورة مش في MediaStore)،
+    فبندوّر على الملف من جذر التخزين: درج → Images/Downloads → أول ملف.
+    """
+    if not picker_open():
+        return False
+    for label in ("Images", "صور", "Downloads", "التنزيلات", "Pictures", "صور الجهاز"):
+        if not picker_open():
+            break
+        if Q.find(Q.dump_ui(), label) is None:
+            open_drawer()
+        if not Q.tap_text(label, wait=2, optional=True):
+            continue
+        note("البيكر: دخلت «%s»" % label)
+        time.sleep(2)
+        if tap_first_file() and not picker_open():
+            return True
+    if picker_open():
+        # آخر محاولة: جذر الجهاز نفسه
+        open_drawer()
+        nodes = Q.dump_ui()
+        roots = [n for n in nodes if Q.is_real(n) and n["clickable"] and n["cy"] > 200
+                 and ("sdk" in (n.get("txt") or "").lower() or "Internal" in (n.get("txt") or "")
+                      or "الذاكرة" in (n.get("txt") or ""))]
+        if roots:
+            Q.sh("adb shell input tap %d %d" % (roots[0]["cx"], roots[0]["cy"]))
+            time.sleep(2)
+            if Q.tap_text("Pictures", "صور", wait=2, optional=True):
+                time.sleep(2)
+                tap_first_file()
+    return not picker_open()
+
+
+def pick_image():
+    if not tap_tag("cloud_chat_attach_photo_btn", "صورة", wait=3):
+        return False
+    time.sleep(2)
+    picked = pick_from_documents()
+    time.sleep(2)
+    note("صورة: البيكر قفل=%s · التطبيق في المقدمة=%s" % (not picker_open(), Q.app_in_foreground()))
+    return picked and Q.app_in_foreground()
 
 
 def seed_legacy_server_token():
@@ -139,7 +190,8 @@ def main():
     rc, out, _ = Q.sh("adb devices")
     note("الأجهزة: %s" % (out or "").strip().replace("\n", " | ")[:200])
     Q.sh("adb install -r %s" % args.apk, timeout=300)
-    for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"):
+    for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS",
+                 "RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"):
         Q.sh("adb shell pm grant %s android.permission.%s" % (Q.PKG, perm))
     Q.sh("adb shell settings put system accelerometer_rotation 0")
     Q.ensure_gallery_image()
@@ -257,15 +309,7 @@ def main():
     time.sleep(3)
     shot("07_file_picker")
     if file_ok:
-        Q.tap_text("qa_seed", "Downloads", "التنزيلات", "صور", "Pictures", wait=3, optional=True)
-        time.sleep(2)
-        nodes = Q.dump_ui()
-        cand = [n for n in nodes if Q.is_real(n) and (n["clickable"] or n["cls"].endswith("ImageView"))
-                and n["cy"] > 300 and n["w"] > 100 and n["h"] > 60]
-        if cand:
-            cand.sort(key=lambda n: (n["cy"], -n["w"]))
-            Q.sh("adb shell input tap %d %d" % (cand[0]["cx"], cand[0]["cy"]))
-            time.sleep(3)
+        pick_from_documents()
         shot("08_file_picked")
         send_file = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
     else:
@@ -285,6 +329,21 @@ def main():
     note("صوت: rec=%s sent=%s" % (rec_ok, send_voice))
     time.sleep(10)
     shot("10_after_voice")
+
+    # ٤) رسالة نص — للتأكد إن الشات نفسه شغال، مش المرفقات بس.
+    text_msg = "QA-text-1234"
+    node = Q.find_tag(Q.dump_ui(), "cloud_chat_message_input")
+    txt_sent = False
+    if node is not None:
+        Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+        time.sleep(1.2)
+        Q.type_text(text_msg)
+        time.sleep(1.0)
+        Q.hide_keyboard_soft()
+        txt_sent = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
+    note("رسالة نص: sent=%s" % txt_sent)
+    time.sleep(6)
+    shot("11_after_text")
 
     # ---- الشاهد: السيرفر
     c, msgs = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
@@ -315,6 +374,25 @@ def main():
                 ev += " · GET /f → %s" % fc
                 ok = fc == 200
         record("%s: وصلت للسيرفر بمسار نضيف" % label, ok, ev)
+
+    text_hits = [m for m in items if (m.get("text") or "").strip() == text_msg]
+    record("الرسالة النصية وصلت للسيرفر", bool(text_hits), "count=%d" % len(text_hits))
+
+    # ---- شاشة B: نفس الجهاز بحساب B — دليل إن الطالب التاني شاف الرسايل
+    try:
+        Q.logout()
+        Q.login(acc["B"]["email"], pw)
+        Q.open_batches()
+        opened = Q.tap_text(BATCH, wait=4, optional=True)
+        if opened:
+            Q.tap_text("شات", "الشات", "المحادثة", wait=4, optional=True)
+            time.sleep(5)
+        shot("12_b_side")
+        b_txt = Q.screen_texts() or ""
+        record("B شاف الرسالة النصية على الشاشة", text_msg in b_txt,
+               "شاشة B: %s" % ("فيها الرسالة" if text_msg in b_txt else "مفيش الرسالة"))
+    except Exception as exc:  # noqa: BLE001
+        note("لقطة B وقعت: %s" % exc)
 
     write_report()
     return 0
