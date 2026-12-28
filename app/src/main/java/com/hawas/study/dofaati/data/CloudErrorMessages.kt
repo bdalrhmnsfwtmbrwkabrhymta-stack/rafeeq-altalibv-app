@@ -85,6 +85,21 @@ object CloudErrorMessages {
         if (offline) return OFFLINE
         val ssl = chain.any { it is javax.net.ssl.SSLException }
         if (ssl) return OFFLINE
+        // أخطاء Google Sign-In / Firebase Auth بتوصل كـ ApiException برسالة زي
+        // «10: DEVELOPER_ERROR» أو «12500». الرسالة العامة «حصلت مشكلة غير
+        // متوقعة» بتخلي المستخدم مش عارف السبب، فبنطلّع الكود الرقمي نفسه
+        // (رقم، مش نص إنجليزي خام) عشان صورة واحدة تكفي للتشخيص.
+        val gms = chain.firstOrNull {
+            it.javaClass.name == "com.google.android.gms.common.api.ApiException" ||
+                it.javaClass.name == "com.google.firebase.auth.FirebaseAuthException"
+        }
+        if (gms != null) {
+            val rawGms = gms.message.orEmpty()
+            val code = Regex("(\\d{1,5})\\s*:").find(rawGms)?.groupValues?.get(1)
+                ?: Regex("ERROR_([A-Z_]+)").find(rawGms)?.groupValues?.get(1)
+                ?: "غير معروف"
+            return "مشكلة في إعدادات الدخول — كود $code. جرّب تدخل برقم الموبايل، وابعت الصورة دي للدعم."
+        }
         // رسالة عربي جاهزة (زي رسايل Firebase المترجمة: «البريد أو كلمة المرور
         // غير صحيحة») بترجع زي ما هي — قبل كده كانت بتتحوّل لـ«حصلت مشكلة غير
         // متوقعة»، فأي غلط في كلمة السر كان بيطلع رسالة عامة.
