@@ -79,6 +79,19 @@ jobs:
           set -o pipefail
           gradle :app:bundleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
 
+      - name: Assert STORE_BUILD=true in the delivered build
+        # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
+        # -PstoreBuild=false أو أي فلاج بالغلط، الـjob بيفشل هنا بدل ما نسيبها للحظ.
+        run: |
+          set -euo pipefail
+          FILES=$(find app/build/generated -name BuildConfig.java -path '*store*' | sort)
+          echo "$FILES"
+          test -n "$FILES" || { echo "::error::مفيش BuildConfig.java لبناء المتجر"; exit 1; }
+          for f in $FILES; do
+            grep -q 'STORE_BUILD = true' "$f" || { echo "::error::STORE_BUILD مش true في $f"; exit 1; }
+          done
+          echo "::notice::STORE_BUILD=true مؤكد في $FILES"
+
       - name: Unit tests for the Hijri date
         # اختبارات JVM بس للكلاس اللي بنثق فيه (التاريخ الهجري). باقي ملفات الاختبار
         # في المشروع قديمة/محتاجة روبوlectric ومش جزء من ده.
@@ -181,6 +194,19 @@ jobs:
           set -o pipefail
           gradle :app:assembleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/store-apk.log
           ls -la app/build/outputs/apk/store/ || true
+      - name: Assert STORE_BUILD=true in the delivered build
+        # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
+        # -PstoreBuild=false أو أي فلاج بالغلط، الـjob بيفشل هنا بدل ما نسيبها للحظ.
+        run: |
+          set -euo pipefail
+          FILES=$(find app/build/generated -name BuildConfig.java -path '*store*' | sort)
+          echo "$FILES"
+          test -n "$FILES" || { echo "::error::مفيش BuildConfig.java لبناء المتجر"; exit 1; }
+          for f in $FILES; do
+            grep -q 'STORE_BUILD = true' "$f" || { echo "::error::STORE_BUILD مش true في $f"; exit 1; }
+          done
+          echo "::notice::STORE_BUILD=true مؤكد في $FILES"
+
       - name: Report Kotlin errors to the summary
         if: failure()
         run: |
@@ -409,6 +435,19 @@ jobs:
           set -o pipefail
           gradle :app:assembleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/store-apk.log
           ls -la app/build/outputs/apk/store/
+      - name: Assert STORE_BUILD=true in the delivered build
+        # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
+        # -PstoreBuild=false أو أي فلاج بالغلط، الـjob بيفشل هنا بدل ما نسيبها للحظ.
+        run: |
+          set -euo pipefail
+          FILES=$(find app/build/generated -name BuildConfig.java -path '*store*' | sort)
+          echo "$FILES"
+          test -n "$FILES" || { echo "::error::مفيش BuildConfig.java لبناء المتجر"; exit 1; }
+          for f in $FILES; do
+            grep -q 'STORE_BUILD = true' "$f" || { echo "::error::STORE_BUILD مش true في $f"; exit 1; }
+          done
+          echo "::notice::STORE_BUILD=true مؤكد في $FILES"
+
       - name: Publish the store APK as its own release
         env:
           GH_TOKEN: ${{ github.token }}
