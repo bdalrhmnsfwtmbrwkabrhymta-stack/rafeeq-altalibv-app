@@ -1,0 +1,413 @@
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt b/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
+index b90754a..cd96381 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
+@@ -56,6 +56,7 @@ fun ChallengeRoomsHost(
+             repository = repository,
+             roomCode = roomCode,
+             myUid = myUid,
++            myName = userName,
+             myCharacter = character,
+             onExit = { screen = "hub" }
+         )
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/RoomChrome.kt b/app/src/main/java/com/example/ui/screens/rooms/RoomChrome.kt
+new file mode 100644
+index 0000000..9dd6a6b
+--- /dev/null
++++ b/app/src/main/java/com/example/ui/screens/rooms/RoomChrome.kt
+@@ -0,0 +1,218 @@
++package com.example.ui.screens.rooms
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.statusBarsPadding
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.CallEnd
++import androidx.compose.material.icons.outlined.Face
++import androidx.compose.material3.Icon
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.testTag
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import com.example.data.prayer.arabicDigits
++import com.example.ui.theme.ReadexProFontFamily
++
++/**
++ * «كروم» قاعة التحديات — كل عناصر الواجهة اللي فوق الشاشة (اسم اللي في القعدة،
++ * كبسولة الكود، شرايح الحالة، المؤقت) في ملف واحد، عشان أي تعديل تصميم يبقى في
++ * مكان واحد ومش متفرّق في شاشة القعدة.
++ *
++ * المرجع البصري: صور المستخدم (٢٤ ديسمبر) — القعدة والمايك و«ابدأ تركيز» و«١ من ٥».
++ */
++object RoomChrome {
++    val Gold = Color(0xFFD9A441)
++    val GoldText = Color(0xFFF3B94A)
++    val PanelBg = Color(0xCC0B1020)
++    val Border = Color(0xFF2A3450)
++    val Text = Color(0xFFEDEFF7)
++    val Muted = Color(0xFF9EB0D6)
++    val Red = Color(0xFFE53935)
++    val OnGold = Color(0xFF1B1B1B)
++}
++
++/** الاسم الافتراضي لو مفيش اسم حساب (وضع الزائر). */
++const val ROOM_GUEST_NAME = "ضيف"
++
++/**
++ * اسم اللي في القعدة: من الحساب المسجّل، مقصوص بـ«…» لو طويل، و«ضيف» لو فاضي.
++ *
++ * ممنوع نص ثابت زي «لي» اللي كان مكتوب في الشاشة قبل كده.
++ */
++fun roomDisplayName(raw: String?, maxChars: Int = 14): String {
++    val clean = raw?.trim().orEmpty()
++    if (clean.isEmpty()) return ROOM_GUEST_NAME
++    if (clean.length <= maxChars) return clean
++    return clean.take(maxChars).trimEnd() + "…"
++}
++
++/**
++ * شريحة عدد الصفحات: «١ من ٥» = الصفحة الحالية من إجمالي صفحات المذاكرة.
++ * لو مفيش صفحات مضافة بترجّع null (الشريحة تختفي) — ممنوع رقم مخترع.
++ */
++fun roomPagesLabel(currentIndex: Int, total: Int): String? {
++    if (total <= 0) return null
++    val shown = currentIndex.coerceIn(0, total - 1) + 1
++    return "${arabicDigits(shown)} من ${arabicDigits(total)}"
++}
++
++/** مؤقت التركيز بصيغة mm:ss بأرقام عربية. */
++fun roomFocusLabel(secondsLeft: Int): String {
++    val safe = secondsLeft.coerceAtLeast(0)
++    val m = safe / 60
++    val s = safe % 60
++    return arabicDigits("%02d:%02d".format(m, s))
++}
++
++/**
++ * الشريط العلوي: زر خروج + اسم اللي في القعدة + كبسولة «ادعي صاحبك · الكود».
++ *
++ * `code` بيتعرض زي ما هو (أرقام لاتينية) لأنه كود بيكتبه صاحبه، مش عدّاد.
++ */
++@Composable
++fun RoomTopBar(
++    displayName: String,
++    code: String,
++    onExit: () -> Unit,
++    modifier: Modifier = Modifier
++) {
++    Row(
++        modifier = modifier
++            .fillMaxWidth()
++            .statusBarsPadding()
++            .padding(horizontal = 10.dp, vertical = 8.dp),
++        verticalAlignment = Alignment.CenterVertically
++    ) {
++        Box(
++            modifier = Modifier
++                .size(38.dp)
++                .background(RoomChrome.PanelBg, CircleShape)
++                .border(1.dp, RoomChrome.Border, CircleShape)
++                .clickable { onExit() }
++                .testTag("btn_room_exit"),
++            contentAlignment = Alignment.Center
++        ) {
++            Icon(
++                Icons.Default.CallEnd,
++                contentDescription = "خروج",
++                tint = RoomChrome.Red,
++                modifier = Modifier.size(18.dp)
++            )
++        }
++
++        Spacer(modifier = Modifier.width(8.dp))
++
++        Text(
++            text = displayName,
++            fontFamily = ReadexProFontFamily,
++            fontSize = 14.sp,
++            fontWeight = FontWeight.Bold,
++            color = RoomChrome.Text,
++            maxLines = 1,
++            overflow = TextOverflow.Ellipsis,
++            modifier = Modifier
++                .weight(1f, fill = false)
++                .testTag("txt_room_name")
++        )
++
++        Spacer(modifier = Modifier.width(8.dp))
++
++        Row(
++            modifier = Modifier
++                .background(RoomChrome.PanelBg, RoundedCornerShape(20.dp))
++                .border(1.dp, RoomChrome.Border, RoundedCornerShape(20.dp))
++                .padding(horizontal = 12.dp, vertical = 8.dp)
++                .testTag("capsule_invite"),
++            verticalAlignment = Alignment.CenterVertically
++        ) {
++            Icon(
++                Icons.Outlined.Face,
++                contentDescription = null,
++                tint = RoomChrome.Gold,
++                modifier = Modifier.size(16.dp)
++            )
++            Spacer(modifier = Modifier.width(6.dp))
++            Text(
++                "ادعي صحابك · $code",
++                fontFamily = ReadexProFontFamily,
++                fontSize = 13.sp,
++                fontWeight = FontWeight.Bold,
++                color = RoomChrome.Text
++            )
++        }
++    }
++}
++
++/**
++ * شرايح الحالة تحت الشريط: مؤقت التركيز (أو «ابدأ تركيز») وشريحة الصفحات.
++ *
++ * شريحة الصفحات مش بتترسم لو `pagesLabel` فاضي (مفيش صفحات مضافة).
++ */
++@Composable
++fun RoomStatusChips(
++    focusSecondsLeft: Int,
++    pagesLabel: String?,
++    onStartFocus: () -> Unit,
++    modifier: Modifier = Modifier
++) {
++    Row(
++        modifier = modifier
++            .fillMaxWidth()
++            .padding(horizontal = 12.dp),
++        horizontalArrangement = Arrangement.Center,
++        verticalAlignment = Alignment.CenterVertically
++    ) {
++        Box(
++            modifier = Modifier
++                .background(RoomChrome.PanelBg, RoundedCornerShape(14.dp))
++                .border(1.dp, RoomChrome.Border, RoundedCornerShape(14.dp))
++                .clickable { onStartFocus() }
++                .padding(horizontal = 12.dp, vertical = 6.dp)
++                .testTag("btn_start_focus")
++        ) {
++            Text(
++                if (focusSecondsLeft > 0) roomFocusLabel(focusSecondsLeft) else "ابدأ تركيز",
++                fontFamily = ReadexProFontFamily,
++                fontSize = 12.sp,
++                fontWeight = FontWeight.Bold,
++                color = if (focusSecondsLeft > 0) RoomChrome.GoldText else RoomChrome.Text
++            )
++        }
++
++        if (pagesLabel != null) {
++            Spacer(modifier = Modifier.width(8.dp))
++            Box(
++                modifier = Modifier
++                    .background(RoomChrome.PanelBg, RoundedCornerShape(14.dp))
++                    .border(1.dp, RoomChrome.Border, RoundedCornerShape(14.dp))
++                    .padding(horizontal = 12.dp, vertical = 6.dp)
++                    .testTag("chip_pages")
++            ) {
++                Text(
++                    pagesLabel,
++                    fontFamily = ReadexProFontFamily,
++                    fontSize = 12.sp,
++                    color = RoomChrome.Text
++                )
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt b/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
+index cef550b..901b5af 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
+@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.launch
+ import org.json.JSONObject
+ import com.hawas.study.dofaati.data.CloudErrorMessages
++import com.example.data.prayer.arabicDigits
+ 
+ private val GoldAccent = Color(0xFFD9A441)
+ private val PanelBg = Color(0xFF141A2B)
+@@ -83,6 +84,7 @@ fun StudyRoomScreen(
+     repository: RoomRepository,
+     roomCode: String,
+     myUid: String,
++    myName: String,
+     myCharacter: StudyCharacter,
+     onExit: () -> Unit
+ ) {
+@@ -123,10 +125,21 @@ fun StudyRoomScreen(
+     }
+ 
+     val current = room
+-    val memberCount = current?.members?.size ?: 1
+-    val focusLeft = current?.focusSecondsLeft ?: 0
++
++    // المؤقت: قيمة السيرفر هي المرجع، وبنعدّ محليًا كل ثانية عشان العرض يبقى
++    // سلس ومايتجمّدش لو الـpoll اتأخر أو السيرفر وقع.
++    var focusTicking by remember { mutableStateOf(0) }
++    LaunchedEffect(current?.focusSecondsLeft) {
++        focusTicking = current?.focusSecondsLeft ?: 0
++        while (focusTicking > 0) {
++            delay(1000)
++            focusTicking -= 1
++        }
++    }
++    val focusLeft = focusTicking
+     val micLocked = current?.micLocked == true || focusLeft > 0
+ 
++
+     val hasBackdropImage = rememberRooftopHasImage()
+ 
+     Box(modifier = Modifier.fillMaxSize()) {
+@@ -220,90 +233,27 @@ fun StudyRoomScreen(
+             }
+         }
+ 
+-        // ---------------- فوق: كبسولة الدعوة + أدوات يمين
+-        Row(
+-            modifier = Modifier
+-                .fillMaxWidth()
+-                .statusBarsPadding()
+-                .padding(horizontal = 10.dp, vertical = 8.dp),
+-            verticalAlignment = Alignment.CenterVertically
+-        ) {
+-            Row(
+-                modifier = Modifier
+-                    .background(Color(0xCC0B1020), RoundedCornerShape(20.dp))
+-                    .border(1.dp, PanelBorder, RoundedCornerShape(20.dp))
+-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+-                    .testTag("capsule_invite"),
+-                verticalAlignment = Alignment.CenterVertically
+-            ) {
+-                Icon(
+-                    imageVector = Icons.Outlined.Face,
+-                    contentDescription = null,
+-                    tint = GoldAccent,
+-                    modifier = Modifier.size(16.dp)
+-                )
+-                Spacer(modifier = Modifier.width(6.dp))
+-                Text(
+-                    "ادعي صحابك · ${current?.code ?: roomCode}",
+-                    fontFamily = ReadexProFontFamily,
+-                    fontSize = 13.sp,
+-                    fontWeight = FontWeight.Bold,
+-                    color = PanelText
+-                )
+-            }
+-            Spacer(modifier = Modifier.weight(1f))
+-            Text(
+-                "لي",
+-                fontFamily = ReadexProFontFamily,
+-                fontSize = 14.sp,
+-                fontWeight = FontWeight.Bold,
+-                color = PanelText,
+-                modifier = Modifier.padding(horizontal = 6.dp)
++        // ---------------- فوق: الشريط العلوي + شرايح الحالة
++        Column(modifier = Modifier.fillMaxWidth()) {
++            RoomTopBar(
++                displayName = roomDisplayName(
++                    myName.ifBlank {
++                        current?.members?.firstOrNull { it.uid == myUid }?.name.orEmpty()
++                    }
++                ),
++                code = current?.code ?: roomCode,
++                onExit = onExit
++            )
++            RoomStatusChips(
++                focusSecondsLeft = focusLeft,
++                // آخر صفحة اتضافت هي اللي بتتعرض في القعدة، فالشريحة بتقول
++                // «آخر صفحة من إجمالي الصفحات» — ومفيش رقم مخترع لو مفيش صفحات.
++                pagesLabel = roomPagesLabel(
++                    (current?.pages?.size ?: 0) - 1,
++                    current?.pages?.size ?: 0
++                ),
++                onStartFocus = { sendAction("focus", JSONObject().put("minutes", focusChoice)) }
+             )
+-            Row(
+-                modifier = Modifier
+-                    .background(Color(0xCC0B1020), RoundedCornerShape(16.dp))
+-                    .border(1.dp, PanelBorder, RoundedCornerShape(16.dp))
+-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+-                verticalAlignment = Alignment.CenterVertically
+-            ) {
+-                Text(
+-                    // عدد الكراسي الحقيقي من السيرفر؛ لو السيرفر مابعتش عدد، بنعرض
+-                    // عدد الموجودين بس بدل ما نخترع «من ٥».
+-                    if ((current?.seats ?: 0) > 0) "$memberCount من ${current?.seats}" else "$memberCount",
+-                    fontFamily = ReadexProFontFamily,
+-                    fontSize = 12.sp,
+-                    color = PanelText
+-                )
+-                Spacer(modifier = Modifier.width(8.dp))
+-                Box(
+-                    modifier = Modifier
+-                        .background(GoldAccent, RoundedCornerShape(12.dp))
+-                        .clickable { sendAction("focus", JSONObject().put("minutes", focusChoice)) }
+-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+-                        .testTag("btn_start_focus"),
+-                ) {
+-                    Text(
+-                        if (focusLeft > 0) formatFocus(focusLeft) else "ابدأ تركيز",
+-                        fontFamily = ReadexProFontFamily,
+-                        fontSize = 12.sp,
+-                        fontWeight = FontWeight.Bold,
+-                        color = Color(0xFF1B1B1B)
+-                    )
+-                }
+-            }
+-            Spacer(modifier = Modifier.width(8.dp))
+-            Box(
+-                modifier = Modifier
+-                    .size(38.dp)
+-                    .background(Color(0xCC0B1020), CircleShape)
+-                    .border(1.dp, PanelBorder, CircleShape)
+-                    .clickable { onExit() }
+-                    .testTag("btn_room_exit"),
+-                contentAlignment = Alignment.Center
+-            ) {
+-                Icon(Icons.Default.CallEnd, contentDescription = "خروج", tint = RedClose, modifier = Modifier.size(18.dp))
+-            }
+         }
+ 
+         // ---------------- تحت: الأدوات + الرياكشن + الشريط
+@@ -414,12 +364,6 @@ fun StudyRoomScreen(
+     }
+ }
+ 
+-private fun formatFocus(seconds: Int): String {
+-    val m = seconds / 60
+-    val s = seconds % 60
+-    return "%02d:%02d".format(m, s)
+-}
+-
+ @Composable
+ private fun BottomBarItem(
+     label: String,
+@@ -582,7 +526,7 @@ private fun RoomPanel(
+                             .testTag("focus_$minutes"),
+                     ) {
+                         Text(
+-                            "$minutes",
++                            arabicDigits(minutes),
+                             fontFamily = ReadexProFontFamily,
+                             fontWeight = FontWeight.Bold,
+                             fontSize = 14.sp,
