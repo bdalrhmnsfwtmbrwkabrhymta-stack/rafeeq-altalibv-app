@@ -1267,8 +1267,8 @@ private fun StageProgressionMapTab(
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StageStatChip("سرعة ${spec.speedMultiplier}x")
-                            StageStatChip("عملات ×${arabicDigits(spec.coinMultiplier)}")
+                            StageStatChip("سرعة ×${arabicMultiplier(spec.speedMultiplier)}")
+                            StageStatChip("عملات ×${arabicMultiplier(spec.coinMultiplier)}")
                             StageStatChip("+${spec.bossRewardCoins} 🪙")
                         }
                     }
@@ -1295,6 +1295,10 @@ private fun StageProgressionMapTab(
 }
 
 @Composable
+// مضاعفات المرحلة Float — بنطبعها بأرقام عربية من غير كسر عشري فاضي (2 بدل 2.0).
+private fun arabicMultiplier(value: Float): String =
+    arabicDigits(if (value == value.toInt().toFloat()) value.toInt().toString() else value.toString())
+
 private fun StageStatChip(text: String) {
     Surface(
         shape = RoundedCornerShape(8.dp),
