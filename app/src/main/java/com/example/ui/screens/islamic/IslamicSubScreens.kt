@@ -234,10 +234,11 @@ fun PrayerTimesDetailSubScreen(
             // أوقات افتراضية ممنوعة: الكود ده كان بيحط «٠٤:٤٥ ص» لو الوقت مش
             // موجود، ويعرض مواقيت مخترعة كأنها حقيقية. دلوقتي لو الوقت مش موجود
             // أو المواقيت نفسها مش منطقية، القايمة مش بتظهر أصلًا.
-            val prayersPlausible = prayerTimes != null && com.example.domain.prayer.PrayerTimePlausibility.check(
-                sunriseMs = prayerTimes.sunrise.timestampMillis,
-                dhuhrMs = prayerTimes.dhuhr.timestampMillis,
-                maghribMs = prayerTimes.maghrib.timestampMillis
+            val pt = prayerTimes
+            val prayersPlausible = pt != null && com.example.domain.prayer.PrayerTimePlausibility.check(
+                sunriseMs = pt.sunrise.timestampMillis,
+                dhuhrMs = pt.dhuhr.timestampMillis,
+                maghribMs = pt.maghrib.timestampMillis
             )
             val prayersList = if (prayersPlausible) listOfNotNull(
                 prayerTimes?.fajr?.timeString?.let { Triple("الفجر", it, Icons.Default.WbTwilight) },
