@@ -1,0 +1,37 @@
+name: apply-hub
+
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/apply-hub.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: play-store
+          fetch-depth: 0
+      - name: Apply hub patch
+        run: |
+          set -euo pipefail
+          git config user.name "ElectroTaqni"
+          git config user.email "bdalrhmnsfwtmbrwkabrhymta@gmail.com"
+          git apply --check .github/workflows/hub.patch
+          git apply .github/workflows/hub.patch
+          rm -f .github/workflows/apply-hub.yml .github/workflows/hub.patch
+          git add -A
+          git commit -m "feat(rooms): هَب قاعة التحديات — هيرو بمشهد السطح، شيل الكارتين المكررين، كارت «إزاي تعمل قعدة»"
+          git push origin HEAD:play-store
+          echo "new head: $(git rev-parse HEAD)"
+      - name: Start the store build + screenshots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run store-release.yml --ref play-store -f version_code=992 -f version_name=3.9.4
