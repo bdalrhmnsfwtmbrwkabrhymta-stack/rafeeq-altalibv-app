@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.ui.components.StudyVideoPlayerOverlay
+import com.example.ui.components.isVideoSource
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -394,6 +396,9 @@ private fun SignedInCloudCohortChatContent(
     var viewerBytes by remember { mutableStateOf<ByteArray?>(null) }
     var viewerName by remember { mutableStateOf("") }
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
+    // مشغل الفيديو الموحّد: (المصدر، الاسم). بيشتغل للفيديوهات المرفوعة في الشات
+    // بدل ما تفتح في تطبيق تاني بـIntent خارجي.
+    var studyVideo by remember { mutableStateOf<Pair<String, String?>?>(null) }
     var isDownloadingAttachmentId by remember { mutableStateOf<String?>(null) }
     var isSending by remember { mutableStateOf(false) }
     // فشل الإرسال بيبان كسطر ثابت فوق مربع الكتابة مع زر «جرّب تاني»،
@@ -942,6 +947,10 @@ private fun SignedInCloudCohortChatContent(
             fullScreenImageUrl = url
             return
         }
+        if (msg.attachmentType == "VIDEO" || isVideoSource(msg.attachmentName ?: url)) {
+            studyVideo = url to (msg.attachmentName ?: "فيديو")
+            return
+        }
         val isOurServer = userSettings.serverBaseUrl.isNotBlank() &&
             url.startsWith(userSettings.serverBaseUrl.trim().trimEnd('/'))
         if (!isOurServer) {
@@ -967,6 +976,10 @@ private fun SignedInCloudCohortChatContent(
             isDownloadingAttachmentId = null
             downloaded.onSuccess { file ->
                 val ext = file.extension.lowercase()
+                if (isVideoSource(file.name, MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext))) {
+                    studyVideo = url to (msg.attachmentName ?: file.name)
+                    return@onSuccess
+                }
                 val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
                 val opened = runCatching {
                     val contentUri = FileProvider.getUriForFile(
@@ -1150,6 +1163,14 @@ private fun SignedInCloudCohortChatContent(
             bytes = bytes,
             fileName = viewerName,
             onClose = { viewerBytes = null }
+        )
+    }
+
+    studyVideo?.let { (videoSource, videoTitle) ->
+        StudyVideoPlayerOverlay(
+            source = videoSource,
+            title = videoTitle,
+            onClose = { studyVideo = null }
         )
     }
 
