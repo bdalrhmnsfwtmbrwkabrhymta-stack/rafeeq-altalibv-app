@@ -28,6 +28,13 @@ android {
     val ciSmoke = (project.findProperty("ciSmoke") as String?)?.toBoolean() ?: false
     buildConfigField("boolean", "CI_SMOKE", ciSmoke.toString())
 
+    // وضع اللقطات: بيفتح المسارات التشخيصية (قعدة محلية + مشغل) في بناء اللقطات
+    // بس. الفلاج بيتحسب من `-Pscreenshots=true`، والـjob الوحيد اللي بيبعته هو job
+    // اللقطات — بناء الـbundle والـAPK اللي بيروح للمستخدم والـqa مابيبعتوش أي فلاج،
+    // فالشرط في نسخة المتجر مستحيل يتحقق.
+    val screenshotsMode = (project.findProperty("screenshots") as String?)?.toBoolean() ?: false
+    buildConfigField("boolean", "SCREENSHOT_MODE", screenshotsMode.toString())
+
     val serverStorageEnabled = (project.findProperty("serverStorageEnabled") as String?)?.toBoolean()
       ?: System.getenv("MUTAALIM_SERVER_STORAGE_ENABLED")?.toBoolean()
       ?: true
