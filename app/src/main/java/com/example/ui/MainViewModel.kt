@@ -1934,7 +1934,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     isUser = false,
                     text = com.example.domain.ai.FirebaseAiLogicClient.formatArabicError(e),
                     isError = true,
-                    errorDetails = e.localizedMessage.orEmpty(),
+                    errorDetails = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(e),
                     retryPrompt = trimmed
                 )
                 fahimMessages.value = fahimMessages.value + errorReply
@@ -2492,7 +2492,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 syncDailyPrayerTimes(forceReschedule = true)
                 onResult(true, "${loc.cityName}، ${loc.countryName}")
             } else {
-                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "فشل تحديد الموقع تلقائيًا")
+                onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(res.exceptionOrNull()))
             }
         }
     }
@@ -2832,7 +2832,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 onResult(true, "أهلًا بعودتك يا $savedName! تم تسجيل الدخول بنجاح")
             }.onFailure { err ->
                 isAuthLoading.value = false
-                val msg = err.localizedMessage?.takeIf { it.isNotBlank() }
+                val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err)
                     ?: "تعذر تسجيل الدخول. تحقق من البيانات وحاول مرة أخرى."
                 authErrorMessage.value = msg
                 onResult(false, msg)
@@ -2868,7 +2868,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 phoneValidation.isFailure -> {
-                    val msg = phoneValidation.exceptionOrNull()?.localizedMessage
+                    val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(phoneValidation.exceptionOrNull())
                         ?: "صيغة رقم الموبايل غير صحيحة."
                     authErrorMessage.value = msg
                     onResult(false, msg)
@@ -2979,7 +2979,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 onResult(true, successMsg)
             }.onFailure { err ->
                 isAuthLoading.value = false
-                val msg = err.localizedMessage?.takeIf { it.isNotBlank() }
+                val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err)
                     ?: "تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى."
                 authErrorMessage.value = msg
                 onResult(false, msg)
@@ -3005,7 +3005,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 phoneValidation.isFailure -> {
-                    val msg = phoneValidation.exceptionOrNull()?.localizedMessage
+                    val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(phoneValidation.exceptionOrNull())
                         ?: "صيغة رقم الموبايل غير صحيحة."
                     authErrorMessage.value = msg
                     onResult(false, msg)
@@ -3156,7 +3156,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             res.onSuccess { sentEmail ->
                 onResult(true, "تم إرسال رابط إعادة تعيين كلمة المرور إلى $sentEmail")
             }.onFailure { err ->
-                val msg = err.localizedMessage?.takeIf { it.isNotBlank() }
+                val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err)
                     ?: "تعذر إرسال رابط إعادة تعيين كلمة المرور."
                 onResult(false, msg)
             }
@@ -3171,7 +3171,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             res.onSuccess {
                 onResult(true, "تم إعادة إرسال رابط التحقق إلى بريدك الإلكتروني بنجاح")
             }.onFailure { err ->
-                onResult(false, err.localizedMessage ?: "تعذر إعادة إرسال رابط التحقق حاليًا.")
+                onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err))
             }
         }
     }
@@ -3194,7 +3194,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     onResult(false, "لم يتم تفعيل الرابط بعد. افتح رسالة الخدمة السحابية في بريدك واضغط على الرابط ثم أعد المحاولة.")
                 }
             }.onFailure { err ->
-                onResult(false, err.localizedMessage ?: "تعذر التحقق من حالة البريد حاليًا.")
+                onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err))
             }
         }
     }
@@ -3260,7 +3260,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     authErrorMessage.value = null
                     onResult(false, "تم إلغاء اختيار حساب Google. يمكنك المحاولة مرة أخرى.")
                 } else {
-                    val msg = err.localizedMessage?.takeIf { it.isNotBlank() }
+                    val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err)
                         ?: "تعذر تسجيل الدخول بحساب Google. تأكد من الاتصال بالإنترنت وحاول مرة أخرى."
                     authErrorMessage.value = msg
                     onResult(false, msg)
@@ -3423,9 +3423,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.onFailure { err ->
                 firestoreSyncState.value = firestoreSyncState.value.copy(
                     isSyncing = false,
-                    error = err.localizedMessage
+                    error = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err)
                 )
-                onResult(false, err.localizedMessage ?: "تعذرت المزامنة مع السحابة")
+                onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err))
             }
         }
     }
@@ -3455,9 +3455,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }.onFailure { err ->
                 firestoreSyncState.value = firestoreSyncState.value.copy(
                     isSyncing = false,
-                    error = err.localizedMessage
+                    error = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err)
                 )
-                onResult(false, err.localizedMessage ?: "تعذر استرجاع البيانات من السحابة")
+                onResult(false, com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(err))
             }
         }
     }
