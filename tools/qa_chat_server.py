@@ -199,6 +199,8 @@ def main():
     global OUT
     OUT = args.out
     os.makedirs(OUT, exist_ok=True)
+    # qa_batches بيحفظ لقطاته في مجلده هو؛ من غيره shot() جواه بيموت.
+    os.makedirs(Q.OUT, exist_ok=True)
 
     note("السيرفر: %s" % Q.SERVER_BASE)
     code, body = Q.http_json(Q.SERVER_BASE + "/health")
