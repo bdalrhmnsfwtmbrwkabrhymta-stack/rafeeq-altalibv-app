@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 private val GoldAccent = Color(0xFFD9A441)
 private val PanelBg = Color(0xFF141A2B)
@@ -83,6 +84,7 @@ fun StudyRoomScreen(
     repository: RoomRepository,
     roomCode: String,
     myUid: String,
+    myName: String,
     myCharacter: StudyCharacter,
     onExit: () -> Unit
 ) {
@@ -123,9 +125,20 @@ fun StudyRoomScreen(
     }
 
     val current = room
-    val memberCount = current?.members?.size ?: 1
-    val focusLeft = current?.focusSecondsLeft ?: 0
+
+    // المؤقت: قيمة السيرفر هي المرجع، وبنعدّ محليًا كل ثانية عشان العرض يبقى
+    // سلس ومايتجمّدش لو الـpoll اتأخر أو السيرفر وقع.
+    var focusTicking by remember { mutableStateOf(0) }
+    LaunchedEffect(current?.focusSecondsLeft) {
+        focusTicking = current?.focusSecondsLeft ?: 0
+        while (focusTicking > 0) {
+            delay(1000)
+            focusTicking -= 1
+        }
+    }
+    val focusLeft = focusTicking
     val micLocked = current?.micLocked == true || focusLeft > 0
+
 
     val hasBackdropImage = rememberRooftopHasImage()
 
@@ -220,90 +233,27 @@ fun StudyRoomScreen(
             }
         }
 
-        // ---------------- فوق: كبسولة الدعوة + أدوات يمين
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier
-                    .background(Color(0xCC0B1020), RoundedCornerShape(20.dp))
-                    .border(1.dp, PanelBorder, RoundedCornerShape(20.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                    .testTag("capsule_invite"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Face,
-                    contentDescription = null,
-                    tint = GoldAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    "ادعي صحابك · ${current?.code ?: roomCode}",
-                    fontFamily = ReadexProFontFamily,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PanelText
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                "لي",
-                fontFamily = ReadexProFontFamily,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = PanelText,
-                modifier = Modifier.padding(horizontal = 6.dp)
+        // ---------------- فوق: الشريط العلوي + شرايح الحالة
+        Column(modifier = Modifier.fillMaxWidth()) {
+            RoomTopBar(
+                displayName = roomDisplayName(
+                    myName.ifBlank {
+                        current?.members?.firstOrNull { it.uid == myUid }?.name.orEmpty()
+                    }
+                ),
+                code = current?.code ?: roomCode,
+                onExit = onExit
             )
-            Row(
-                modifier = Modifier
-                    .background(Color(0xCC0B1020), RoundedCornerShape(16.dp))
-                    .border(1.dp, PanelBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    // عدد الكراسي الحقيقي من السيرفر؛ لو السيرفر مابعتش عدد، بنعرض
-                    // عدد الموجودين بس بدل ما نخترع «من ٥».
-                    if ((current?.seats ?: 0) > 0) "$memberCount من ${current?.seats}" else "$memberCount",
-                    fontFamily = ReadexProFontFamily,
-                    fontSize = 12.sp,
-                    color = PanelText
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .background(GoldAccent, RoundedCornerShape(12.dp))
-                        .clickable { sendAction("focus", JSONObject().put("minutes", focusChoice)) }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                        .testTag("btn_start_focus"),
-                ) {
-                    Text(
-                        if (focusLeft > 0) formatFocus(focusLeft) else "ابدأ تركيز",
-                        fontFamily = ReadexProFontFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1B1B1B)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(Color(0xCC0B1020), CircleShape)
-                    .border(1.dp, PanelBorder, CircleShape)
-                    .clickable { onExit() }
-                    .testTag("btn_room_exit"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.CallEnd, contentDescription = "خروج", tint = RedClose, modifier = Modifier.size(18.dp))
-            }
+            RoomStatusChips(
+                focusSecondsLeft = focusLeft,
+                // آخر صفحة اتضافت هي اللي بتتعرض في القعدة، فالشريحة بتقول
+                // «آخر صفحة من إجمالي الصفحات» — ومفيش رقم مخترع لو مفيش صفحات.
+                pagesLabel = roomPagesLabel(
+                    (current?.pages?.size ?: 0) - 1,
+                    current?.pages?.size ?: 0
+                ),
+                onStartFocus = { sendAction("focus", JSONObject().put("minutes", focusChoice)) }
+            )
         }
 
         // ---------------- تحت: الأدوات + الرياكشن + الشريط
@@ -412,12 +362,6 @@ fun StudyRoomScreen(
             }
         }
     }
-}
-
-private fun formatFocus(seconds: Int): String {
-    val m = seconds / 60
-    val s = seconds % 60
-    return "%02d:%02d".format(m, s)
 }
 
 @Composable
@@ -582,7 +526,7 @@ private fun RoomPanel(
                             .testTag("focus_$minutes"),
                     ) {
                         Text(
-                            "$minutes",
+                            arabicDigits(minutes),
                             fontFamily = ReadexProFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,

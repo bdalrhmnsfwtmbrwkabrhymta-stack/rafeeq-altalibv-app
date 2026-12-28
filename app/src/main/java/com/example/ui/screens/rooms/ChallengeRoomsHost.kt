@@ -56,6 +56,7 @@ fun ChallengeRoomsHost(
             repository = repository,
             roomCode = roomCode,
             myUid = myUid,
+            myName = userName,
             myCharacter = character,
             onExit = { screen = "hub" }
         )
