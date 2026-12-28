@@ -303,7 +303,7 @@ def guest_pass():
             settle(1.2)
 
     # كل المسارات التشخيصية (قعدة، ألعاب، مشغل، ودجتس/شكل/صوت) — مش محتاجة حساب.
-    extra_debug_shots()
+    extra_debug_shots(snap)
 
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات الشاشات اللي مش محتاجة حساب (الدخول مكمّلش)\n\n")
@@ -313,7 +313,7 @@ def guest_pass():
     return 0 if shots else 1
 
 
-def extra_debug_shots():
+def extra_debug_shots(snap):
     """لقطات المسارات التشخيصية: مش محتاجة حساب ولا سيرفر.
 
     بتتنفّذ في الفلو الأساسي وفي فلو الضيف — عشان الرن اللي الدخول فيه
@@ -734,7 +734,7 @@ def main():
     qb.back()
     settle()
 
-    extra_debug_shots()
+    extra_debug_shots(snap)
 
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات نسخة المتجر\n\n")
