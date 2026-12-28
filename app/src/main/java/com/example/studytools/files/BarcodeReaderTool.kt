@@ -357,7 +357,7 @@ internal fun BarcodeReaderToolScreen(
                     }
                 }
             }.onFailure { err ->
-                imageScanErrorText = err.localizedMessage?.takeIf { it.isNotBlank() }
+                imageScanErrorText = "مش قادر أقرأ الباركود من الصورة"
                     ?: "لم يتم العثور على أي باركود في الصورة المختارة."
             }
         }

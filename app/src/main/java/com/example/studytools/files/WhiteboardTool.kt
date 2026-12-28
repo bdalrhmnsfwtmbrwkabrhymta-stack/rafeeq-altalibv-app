@@ -470,7 +470,7 @@ internal fun WhiteboardToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("WhiteboardTool", "Save failed", err)
-                                        errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                                        errorMessage = "حصل خطأ في حفظ السبورة"
                                             ?: "فشل حفظ الملف في مجلد رسالة."
                                     }
                                 }

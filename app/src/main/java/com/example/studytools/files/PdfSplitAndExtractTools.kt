@@ -337,7 +337,7 @@ internal fun SplitPdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("SplitPdfTool", "Split PDF failed", err)
-                                errorMessage = err.localizedMessage
+                                errorMessage = "حصل خطأ في تقسيم الملف"
                                     ?: "حدث خطأ أثناء تقسيم ملف PDF."
                             }
                         }
@@ -1130,7 +1130,7 @@ internal fun ExtractPagesPdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("ExtractPagesPdfTool", "Extract pages failed", err)
-                                errorMessage = err.localizedMessage
+                                errorMessage = "حصل خطأ في تقسيم الملف"
                                     ?: "حدث خطأ أثناء استخراج الصفحات من ملف PDF."
                             }
                         }

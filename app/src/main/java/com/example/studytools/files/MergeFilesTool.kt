@@ -252,7 +252,7 @@ internal fun MergeFilesToolScreen(
                 loadedItems.add(item)
             }.onFailure { err ->
                 if (firstError == null) {
-                    firstError = err.localizedMessage?.takeIf { it.isNotBlank() }
+                    firstError = "حصل خطأ في دمج الملفات"
                 }
             }
         }
@@ -415,7 +415,7 @@ internal fun MergeFilesToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("MergeFilesTool", "Merge failed", err)
-                                        errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                                        errorMessage = "حصل خطأ في دمج الملفات"
                                             ?: "حدث خطأ أثناء دمج الصور وملفات PDF."
                                     }
                                 }

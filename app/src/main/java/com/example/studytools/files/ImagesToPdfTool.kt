@@ -279,7 +279,7 @@ internal fun ImagesToPdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("ImagesToPdfTool", "Conversion failed", err)
-                                errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                                errorMessage = "حصل خطأ في إنشاء الـPDF"
                                     ?: "حدث خطأ أثناء تحويل الصور إلى ملف PDF."
                             }
                         }
@@ -1262,7 +1262,7 @@ private fun convertImagesToPdfWithPdfBox(
     } catch (t: Throwable) {
         Result.failure(
             IOException(
-                t.localizedMessage?.takeIf { it.isNotBlank() }
+                "حصل خطأ في إنشاء الـPDF"
                     ?: "حدث خطأ أثناء تحويل الصور إلى ملف PDF. تأكد من صلاحية الصور المختارة.",
                 t
             )

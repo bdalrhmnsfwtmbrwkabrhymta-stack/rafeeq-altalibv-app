@@ -259,7 +259,7 @@ internal fun BackgroundRemovalToolScreen(
                 suitabilityWarning = outcome.warningMessageAr
             }.onFailure { err ->
                 if (err !is CancellationException) {
-                    errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                    errorMessage = "حصل خطأ في إزالة الخلفية"
                 }
             }
         }
@@ -383,7 +383,7 @@ internal fun BackgroundRemovalToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("BackgroundRemovalTool", "Save failed", err)
-                                        errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                                        errorMessage = "حصل خطأ في إزالة الخلفية"
                                             ?: "فشل حفظ الصورة الشفافة في مجلد رسالة."
                                     }
                                 }

@@ -271,7 +271,7 @@ internal fun BarcodeToolScreen(
             liveGenerationError = null
         }.onFailure { err ->
             livePreviewBitmap = null
-            liveGenerationError = err.localizedMessage?.takeIf { it.isNotBlank() }
+            liveGenerationError = "حصل خطأ في إنشاء الباركود"
                 ?: "تعذر توليد الباركود للنص المدخل."
         }
     }
@@ -309,7 +309,7 @@ internal fun BarcodeToolScreen(
                 ).show()
             }.onFailure { err ->
                 android.util.Log.e("BarcodeTool", "Barcode save failed", err)
-                saveErrorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                saveErrorMessage = "حصل خطأ في إنشاء الباركود"
                     ?: "فشل حفظ ملف الباركود في مجلد رسالة."
             }
         }

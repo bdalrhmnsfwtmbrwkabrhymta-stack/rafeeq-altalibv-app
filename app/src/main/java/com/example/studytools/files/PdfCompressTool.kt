@@ -269,7 +269,7 @@ internal fun CompressPdfToolScreen(
                                 }
                             }.onFailure { err ->
                                 android.util.Log.e("PdfCompressTool", "Compression failed", err)
-                                errorMessage = err.localizedMessage
+                                errorMessage = "حصل خطأ في ضغط الملف"
                                     ?: "تعذر ضغط ملف PDF. تأكد من أن الملف غير مشفر وصالح للقراءة."
                             }
                         }

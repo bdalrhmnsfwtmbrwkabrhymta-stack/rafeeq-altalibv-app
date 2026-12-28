@@ -248,7 +248,7 @@ internal fun PdfToImagesToolScreen(
             }.onFailure { err ->
                 totalPages = 0
                 firstPagePreviewBitmap = null
-                errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                errorMessage = "حصل خطأ في تحويل الصفحات لصور"
                     ?: "الملف المختار تالف أو ليس ملف PDF صالحًا."
             }
         }
@@ -404,7 +404,7 @@ internal fun PdfToImagesToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("PdfToImagesTool", "Conversion failed", err)
-                                        errorMessage = err.localizedMessage?.takeIf { it.isNotBlank() }
+                                        errorMessage = "حصل خطأ في تحويل الصفحات لصور"
                                             ?: "فشل تصيير صفحات ملف PDF إلى صور."
                                     }
                                 }

@@ -1031,7 +1031,7 @@ private fun MergePdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("MergePdfTool", "Merge PDF failed", err)
-                                errorMessage = err.localizedMessage
+                                errorMessage = "مش قادر أفتح الملف"
                                     ?: "تعذر دمج ملفات PDF. تأكد من أن الملفات صالحة وغير محمية بكلمة مرور."
                             }
                         }
