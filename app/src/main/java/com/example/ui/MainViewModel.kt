@@ -2730,6 +2730,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         authErrorMessage.value = null
         isGuestMode.value = true
         authAccountFlowState.value = AuthAccountFlowState.DebugGuestMode
+        // وضع الضيف مالهوش هوية: بنمسح أي اسم/رقم/إيميل/صورة حساب قديم على الجهاز،
+        // وإلا شاشة «حسابي» بتعرض بيانات حد تاني.
+        viewModelScope.launch { prefsRepo.completeGuestLogin() }
     }
 
     fun getRememberMeInitialState(): Boolean = firebaseAuthRepo.isRememberMeEnabled()
