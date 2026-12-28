@@ -896,7 +896,15 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun completeGuestLogin() {
         context.dataStore.edit { prefs ->
+            // وضع الضيف: مفيش هوية. أي بيانات حساب قديم (اسم/رقم/إيميل/صورة)
+            // لازم تتمسح — وإلا الضيف يشوف بيانات حد تاني مسجل قبل كده.
             prefs[KEY_USER_NAME] = "ضيف"
+            prefs[KEY_PHONE_NUMBER] = ""
+            prefs[KEY_WHATSAPP_NUMBER] = ""
+            prefs[KEY_USER_GMAIL] = ""
+            prefs[KEY_PHOTO_URL] = ""
+            prefs[KEY_SAVED_LOGIN_PHONE] = ""
+            prefs[KEY_SAVED_LOGIN_PIN] = ""
             prefs[KEY_IS_ONBOARDING_COMPLETED] = true
             prefs[KEY_IS_SETUP_COMPLETED] = true
         }
