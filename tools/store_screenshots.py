@@ -689,19 +689,14 @@ def main():
     settle(3.0)
     ensure_app()
     snap("22_games_hub", "مركز الألعاب التعليمية")
-    if qb.tap_tag("games_instant_play_button", wait=3.5, optional=True):
-        settle(3.0)
-        # الزرار بيفتح شاشة إعداد المنهج: مادة + «ابدأ اللعب فورًا».
-        if qb.tap_text("الفيزياء", wait=1.8, optional=True):
-            settle(1.0)
-        if qb.tap_text("ابدأ اللعب فورًا", wait=4.0, optional=True):
-            settle(7.0)
-            ensure_app()
-            snap("23_study_runner", "ركض المتفوقين — شاشة اللعب")
-        else:
-            qb.note("مالقيتش «ابدأ اللعب فورًا» — 23 مأخدتش")
-    else:
-        qb.note("مالقيتش زرار «العب فورًا» في مركز الألعاب — 23 مأخدتش")
+    qb.back()
+    settle()
+    # اللعبة نفسها من مسار تشخيصي: مرحلة ١ بأسئلة البنك الأوفلاين، من غير
+    # تسجيل دخول ولا سيرفر (زي القعدة المحلية ومشغل الفيديو).
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO study_runner_debug" % qb.PKG)
+    settle(9.0)
+    ensure_app()
+    snap("23_study_runner", "ركض المتفوقين — شاشة اللعب (وضع تشخيصي)")
     qb.back()
     settle()
 
