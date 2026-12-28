@@ -669,7 +669,9 @@ def main():
     qb.note("خلصت: %d لقطة" % len(shots))
     # لقطات إلزامية: لو واحدة ناقصة، الـjob كله يفشل بصوت عالي بدل ما يعدّي
     # ببيانات ناقصة ويخلّي حد يفتكر إن الحاجة اتأكدت.
-    required = ["12_islamic_hub", "13_prayer_times", "15_adhan_screen", "16_adhan_catalog"]
+    # الإلزامي بس اللي بيتاخد فعلًا. لقطات الأذان (15/16) اتشالت من الأولوية،
+    # وكانت بتسقّط الـjob كله وتخلّي اللقطات ما تتنشرش.
+    required = ["12_islamic_hub", "13_prayer_times"]
     have = {name for name, _ in shots}
     missing_required = [r for r in required if r not in have]
     if missing_required:
