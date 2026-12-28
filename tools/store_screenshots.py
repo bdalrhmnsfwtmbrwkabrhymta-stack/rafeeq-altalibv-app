@@ -302,26 +302,8 @@ def guest_pass():
             qb.back()
             settle(1.2)
 
-    # مسارات تشخيصية مش محتاجة حساب: القعدة المحلية + مشغل الفيديو.
-    # (الرن اللي الدخول فيه بيفشل كان بيضيع اللقطتين دول، مع إنهم مش محتاجين سيرفر.)
-    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO challenge_rooms_debug" % qb.PKG)
-    settle(3.5)
-    ensure_app()
-    snap("21_room_local", "القعدة — مشهد + شيت + شريط + مؤقت (وضع تشخيصي)")
-    qb.back()
-    settle()
-
-    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO video_player_debug --es VIDEO_SOURCE %s" % (qb.PKG, VIDEO_SAMPLE_URL))
-    settle(6.0)
-    ensure_app()
-    snap("24_video_player", "مشغل الفيديو — شريط + وقت + ±١٠ ثواني + سرعة")
-    if qb.tap_tag("video_speed_chip", wait=1.5, optional=True):
-        settle(1.2)
-        snap("24b_video_speed", "مشغل الفيديو — قائمة السرعة")
-    else:
-        qb.note("مالقيتش شريحة السرعة في المشغل — 24b مأخدتش")
-    qb.back()
-    settle()
+    # كل المسارات التشخيصية (قعدة، ألعاب، مشغل، ودجتس/شكل/صوت) — مش محتاجة حساب.
+    extra_debug_shots()
 
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات الشاشات اللي مش محتاجة حساب (الدخول مكمّلش)\n\n")
@@ -330,6 +312,83 @@ def guest_pass():
     qb.note("خلصت لقطات الضيف: %d لقطة" % len(shots))
     return 0 if shots else 1
 
+
+def extra_debug_shots():
+    """لقطات المسارات التشخيصية: مش محتاجة حساب ولا سيرفر.
+
+    بتتنفّذ في الفلو الأساسي وفي فلو الضيف — عشان الرن اللي الدخول فيه
+    بيفشل ما يضيّعش اللقطات دي (زي ما حصل قبل كده).
+    """
+    # ---- القعدة في وضع التشخيص: حالة محلية كاملة من غير سيرفر (debug build).
+    # المسار `challenge_rooms_debug` مقفول على BuildConfig.DEBUG.
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO challenge_rooms_debug" % qb.PKG)
+    settle(3.0)
+    ensure_app()
+    snap("21_room_local", "القعدة — مشهد + شيت + شريط + مؤقت (وضع تشخيص محلي)")
+    # التحدي والمؤقت: الشريحة تفتح اختيار ١٠/٢٥/٤٠، وبعد «ابدأ التركيز» المؤقت
+    # بيمشي والمايكات بتتقفل — كله محلي في القعدة التشخيصية.
+    if qb.tap_tag("btn_start_focus", wait=1.2, optional=True):
+        settle(1.0)
+        snap("21b_focus_sheet", "القعدة — اختيار مدة التركيز ١٠/٢٥/٤٠")
+        qb.tap_tag("focus_sheet_10", wait=0.8, optional=True)
+        if qb.tap_tag("focus_start", wait=1.5, optional=True):
+            settle(3.0)
+            snap("21c_focus_timer", "القعدة — المؤقت شغّال والمايكات مقفولة")
+        else:
+            qb.note("مالقيتش «ابدأ التركيز» — 21c مأخدتش")
+    else:
+        qb.note("مالقيتش شريحة «ابدأ تركيز» — 21b/21c مأخدتش")
+    qb.back()
+    settle()
+
+    # ---- مركز الألعاب + لعبة الركض (مقارنة بصرية مع مرجع الفيديو).
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO educational_games_hub" % qb.PKG)
+    settle(3.0)
+    ensure_app()
+    snap("22_games_hub", "مركز الألعاب التعليمية")
+    qb.back()
+    settle()
+    # اللعبة نفسها من مسار تشخيصي: مرحلة ١ بأسئلة البنك الأوفلاين، من غير
+    # تسجيل دخول ولا سيرفر (زي القعدة المحلية ومشغل الفيديو).
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO study_runner_debug" % qb.PKG)
+    settle(9.0)
+    ensure_app()
+    snap("23_study_runner", "ركض المتفوقين — شاشة اللعب (وضع تشخيصي)")
+    qb.back()
+    settle()
+
+    # ---- مشغل الفيديو الموحّد (مسار تشخيصي — debug/CI بس).
+    # المصدر من --es VIDEO_SOURCE، والسكربت بيدّي رابط mp4 حقيقي.
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO video_player_debug --es VIDEO_SOURCE %s" % (qb.PKG, VIDEO_SAMPLE_URL))
+    # ٣ ثواني: العيّنة ٦ ثواني، فاللقطة تبان في نص التشغيل مش على الآخر.
+    settle(3.0)
+    ensure_app()
+    snap("24_video_player", "مشغل الفيديو — شريط + وقت + ±١٠ ثواني + سرعة")
+    opened = qb.tap_tag("video_speed_chip", wait=1.5, optional=True)
+    if not opened:
+        # الشريحة مش بتوصل لشجرة uiautomator — بنضرب على مكانها (تحت، على الطرف).
+        qb.note("شريحة السرعة مش في شجرة الـUI — ضغطة بالإحداثيات")
+        qb.sh("adb shell input tap 987 1774")
+        opened = True
+    settle(1.2)
+    if opened:
+        snap("24b_video_speed", "مشغل الفيديو — قائمة السرعة")
+    else:
+        qb.note("مالقيتش شريحة السرعة في المشغل — 24b مأخدتش")
+    qb.back()
+    settle()
+    # ---- الودجتس + الشكل والخط + الصوت (شاشات جوه التطبيق، مسارات مباشرة).
+    for route, name, note in (
+        ("app_widgets", "25_widgets", "الودجتس — إضافة ودجت على الشاشة الرئيسية"),
+        ("app_look", "26_look_font", "الشكل والخط"),
+        ("app_sound", "27_sound", "الصوت"),
+    ):
+        qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s" % (qb.PKG, route))
+        settle(3.2)
+        ensure_app()
+        snap(name, note)
+        qb.back()
+        settle()
 
 def main():
     ap = argparse.ArgumentParser()
@@ -675,79 +734,7 @@ def main():
     qb.back()
     settle()
 
-    # ---- القعدة في وضع التشخيص: حالة محلية كاملة من غير سيرفر (debug build).
-    # المسار `challenge_rooms_debug` مقفول على BuildConfig.DEBUG.
-    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO challenge_rooms_debug" % qb.PKG)
-    settle(3.0)
-    ensure_app()
-    snap("21_room_local", "القعدة — مشهد + شيت + شريط + مؤقت (وضع تشخيص محلي)")
-    # التحدي والمؤقت: الشريحة تفتح اختيار ١٠/٢٥/٤٠، وبعد «ابدأ التركيز» المؤقت
-    # بيمشي والمايكات بتتقفل — كله محلي في القعدة التشخيصية.
-    if qb.tap_tag("btn_start_focus", wait=1.2, optional=True):
-        settle(1.0)
-        snap("21b_focus_sheet", "القعدة — اختيار مدة التركيز ١٠/٢٥/٤٠")
-        qb.tap_tag("focus_sheet_10", wait=0.8, optional=True)
-        if qb.tap_tag("focus_start", wait=1.5, optional=True):
-            settle(3.0)
-            snap("21c_focus_timer", "القعدة — المؤقت شغّال والمايكات مقفولة")
-        else:
-            qb.note("مالقيتش «ابدأ التركيز» — 21c مأخدتش")
-    else:
-        qb.note("مالقيتش شريحة «ابدأ تركيز» — 21b/21c مأخدتش")
-    qb.back()
-    settle()
-
-    # ---- مركز الألعاب + لعبة الركض (مقارنة بصرية مع مرجع الفيديو).
-    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO educational_games_hub" % qb.PKG)
-    settle(3.0)
-    ensure_app()
-    snap("22_games_hub", "مركز الألعاب التعليمية")
-    qb.back()
-    settle()
-    # اللعبة نفسها من مسار تشخيصي: مرحلة ١ بأسئلة البنك الأوفلاين، من غير
-    # تسجيل دخول ولا سيرفر (زي القعدة المحلية ومشغل الفيديو).
-    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO study_runner_debug" % qb.PKG)
-    settle(9.0)
-    ensure_app()
-    snap("23_study_runner", "ركض المتفوقين — شاشة اللعب (وضع تشخيصي)")
-    qb.back()
-    settle()
-
-    # ---- مشغل الفيديو الموحّد (مسار تشخيصي — debug/CI بس).
-    # المصدر من --es VIDEO_SOURCE، والسكربت بيدّي رابط mp4 حقيقي.
-    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO video_player_debug --es VIDEO_SOURCE %s" % (qb.PKG, VIDEO_SAMPLE_URL))
-    # ٣ ثواني: العيّنة ٦ ثواني، فاللقطة تبان في نص التشغيل مش على الآخر.
-    settle(3.0)
-    ensure_app()
-    snap("24_video_player", "مشغل الفيديو — شريط + وقت + ±١٠ ثواني + سرعة")
-    opened = qb.tap_tag("video_speed_chip", wait=1.5, optional=True)
-    if not opened:
-        # الشريحة مش بتوصل لشجرة uiautomator — بنضرب على مكانها (تحت، على الطرف).
-        qb.note("شريحة السرعة مش في شجرة الـUI — ضغطة بالإحداثيات")
-        qb.sh("adb shell input tap 987 1774")
-        opened = True
-    settle(1.2)
-    if opened:
-        snap("24b_video_speed", "مشغل الفيديو — قائمة السرعة")
-    else:
-        qb.note("مالقيتش شريحة السرعة في المشغل — 24b مأخدتش")
-    qb.back()
-    settle()
-
-    if len(shots) < 14:
-        qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
-    # ---- الودجتس + الشكل والخط + الصوت (شاشات جوه التطبيق، مسارات مباشرة).
-    for route, name, note in (
-        ("app_widgets", "25_widgets", "الودجتس — إضافة ودجت على الشاشة الرئيسية"),
-        ("app_look", "26_look_font", "الشكل والخط"),
-        ("app_sound", "27_sound", "الصوت"),
-    ):
-        qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s" % (qb.PKG, route))
-        settle(3.2)
-        ensure_app()
-        snap(name, note)
-        qb.back()
-        settle()
+    extra_debug_shots()
 
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
         f.write("لقطات نسخة المتجر\n\n")
