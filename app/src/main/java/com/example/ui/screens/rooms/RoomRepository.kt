@@ -41,6 +41,22 @@ data class StudyRoomEvent(
     val createdAt: Long
 )
 
+/** تحدي القعدة: سؤال واحد شغال في اللحظة، والإجابة بتتخفي لحد الكشف. */
+data class StudyRoomQuiz(
+    val idx: Int,
+    val total: Int,
+    val question: String,
+    val options: List<String>,
+    val seconds: Int,
+    val secondsLeft: Int,
+    val answered: List<String>,
+    val revealed: Boolean,
+    val answer: Int?,
+    val myChoice: Int?,
+    val scores: Map<String, Int>,
+    val isOwner: Boolean
+)
+
 data class StudyRoom(
     val code: String,
     val status: String,
@@ -54,7 +70,8 @@ data class StudyRoom(
     val micLocked: Boolean,
     val members: List<StudyRoomMember>,
     val pages: List<StudyRoomPage>,
-    val events: List<StudyRoomEvent>
+    val events: List<StudyRoomEvent>,
+    val quiz: StudyRoomQuiz? = null
 ) {
     val closed: Boolean get() = status != "OPEN"
 }
@@ -162,6 +179,27 @@ class RoomRepository(private val context: Context) {
                         imageUrl = it.optString("image_url")
                     )
                 }
+            },
+            quiz = json.optJSONObject("quiz")?.let { q ->
+                val opts = q.optJSONArray("options") ?: JSONArray()
+                val answeredArr = q.optJSONArray("answered") ?: JSONArray()
+                val scoresObj = q.optJSONObject("scores")
+                StudyRoomQuiz(
+                    idx = q.optInt("idx"),
+                    total = q.optInt("total"),
+                    question = q.optString("question"),
+                    options = (0 until opts.length()).map { i -> opts.optString(i) },
+                    seconds = q.optInt("seconds"),
+                    secondsLeft = q.optInt("seconds_left"),
+                    answered = (0 until answeredArr.length()).map { i -> answeredArr.optString(i) },
+                    revealed = q.optBoolean("revealed"),
+                    answer = if (q.has("answer") && !q.isNull("answer")) q.optInt("answer") else null,
+                    myChoice = if (q.has("my_choice") && !q.isNull("my_choice")) q.optInt("my_choice") else null,
+                    scores = scoresObj?.let { o ->
+                        o.keys().asSequence().associateWith { key -> o.optInt(key) }
+                    } ?: emptyMap(),
+                    isOwner = q.optBoolean("is_owner")
+                )
             },
             events = (0 until eventsArr.length()).mapNotNull { i ->
                 eventsArr.optJSONObject(i)?.let {

@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import com.hawas.study.dofaati.data.CloudErrorMessages
 import com.example.data.prayer.arabicDigits
@@ -99,6 +101,11 @@ fun StudyRoomScreen(
     var lastEventId by remember { mutableStateOf(0L) }
     var flyingReaction by remember { mutableStateOf<String?>(null) }
     var questionText by remember { mutableStateOf("") }
+    // باني التحدي (لصاحب القعدة): سؤال + اختيارات + تحديد الصح
+    var quizQuestion by remember { mutableStateOf("") }
+    var quizOptions by remember { mutableStateOf(listOf("", "", "", "")) }
+    var quizCorrect by remember { mutableStateOf(0) }
+    val quizDraft = remember { mutableStateListOf<JSONObject>() }
 
     fun applyRoom(updated: StudyRoom) {
         room = updated
@@ -441,6 +448,24 @@ fun StudyRoomScreen(
                 }
             }
 
+            // تحدي القعدة: كارت فوق الشريط السفلي، بيتحدّث مع الـpoll كل ٣ ثواني.
+            current?.quiz?.let { qz ->
+                RoomQuizCard(
+                    quiz = qz,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 64.dp, start = 10.dp, end = 10.dp),
+                    nameOf = { uid ->
+                        current?.members?.firstOrNull { it.uid == uid }?.name?.takeIf { it.isNotBlank() }
+                            ?: "طالب"
+                    },
+                    onAnswer = { choice -> sendAction("quiz_answer", JSONObject().put("choice", choice)) },
+                    onReveal = { sendAction("quiz_reveal", JSONObject()) },
+                    onNext = { sendAction("quiz_next", JSONObject()) }
+                )
+            }
+
             if (panel != "NONE") {
                 RoomPanel(
                     panel = panel,
@@ -450,6 +475,14 @@ fun StudyRoomScreen(
                     questionText = questionText,
                     onQuestion = { questionText = it },
                     onAction = { action, body -> sendAction(action, body) },
+                    onPanel = { panel = it },
+                    quizQuestion = quizQuestion,
+                    onQuizQuestion = { quizQuestion = it },
+                    quizOptions = quizOptions,
+                    onQuizOptions = { quizOptions = it },
+                    quizCorrect = quizCorrect,
+                    onQuizCorrect = { quizCorrect = it },
+                    quizDraft = quizDraft,
                     onClose = { panel = "NONE" }
                 )
             }
@@ -545,6 +578,14 @@ private fun RoomPanel(
     questionText: String,
     onQuestion: (String) -> Unit,
     onAction: (String, JSONObject) -> Unit,
+    onPanel: (String) -> Unit,
+    quizQuestion: String,
+    onQuizQuestion: (String) -> Unit,
+    quizOptions: List<String>,
+    onQuizOptions: (List<String>) -> Unit,
+    quizCorrect: Int,
+    onQuizCorrect: (Int) -> Unit,
+    quizDraft: MutableList<JSONObject>,
     onClose: () -> Unit
 ) {
     Column(
@@ -560,6 +601,7 @@ private fun RoomPanel(
                 when (panel) {
                     "TOOLS" -> "أدوات القعدة"
                     "QUESTION" -> "عندي سؤال"
+                    "QUIZ" -> "تحدي القعدة"
                     else -> "صفحة المذاكرة"
                 },
                 fontFamily = ReadexProFontFamily,
@@ -615,6 +657,26 @@ private fun RoomPanel(
                 color = PanelMuted
             )
         } else if (panel == "TOOLS") {
+            if (room?.isOwner == true) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(GoldAccent, RoundedCornerShape(14.dp))
+                        .clickable { onPanel("QUIZ") }
+                        .padding(vertical = 11.dp)
+                        .testTag("btn_start_quiz"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "تحدي ⚡ — اسأل صحابك",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = Color(0xFF1B1B1B)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PanelChip("صفحة المذاكرة", Icons.Default.Send, "chip_study_page") { onClose() }
                 PanelChip("كاميرا", Icons.Default.PhotoCamera, "chip_camera") { onClose() }
@@ -672,6 +734,24 @@ private fun RoomPanel(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
+        } else if (panel == "QUIZ") {
+            QuizBuilder(
+                question = quizQuestion,
+                onQuestion = onQuizQuestion,
+                options = quizOptions,
+                onOptions = onQuizOptions,
+                correct = quizCorrect,
+                onCorrect = onQuizCorrect,
+                draft = quizDraft,
+                onStart = { seconds ->
+                    if (quizDraft.isNotEmpty()) {
+                        onAction("quiz_start", JSONObject()
+                            .put("questions", JSONArray(quizDraft.toList()))
+                            .put("seconds", seconds))
+                        quizDraft.clear()
+                    }
+                }
+            )
         } else {
             Text(
                 "اكتب سؤالك وهيوصل لكل اللي في القعدة",
@@ -734,5 +814,281 @@ private fun PanelChip(
         Icon(icon, contentDescription = null, tint = GoldAccent, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(label, fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = PanelText)
+    }
+}
+
+/** كارت التحدي اللي بيظهر فوق الشريط السفلي لكل اللي في القعدة. */
+@Composable
+private fun RoomQuizCard(
+    quiz: StudyRoomQuiz,
+    nameOf: (String) -> String,
+    modifier: Modifier = Modifier,
+    onAnswer: (Int) -> Unit,
+    onReveal: () -> Unit,
+    onNext: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color(0xF00B1020), RoundedCornerShape(20.dp))
+            .border(1.dp, GoldAccent, RoundedCornerShape(20.dp))
+            .padding(14.dp)
+            .testTag("room_quiz_card")
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "تحدي · سؤال ${arabicDigits(quiz.idx + 1)} من ${arabicDigits(quiz.total)}",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = GoldAccent,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "${arabicDigits(quiz.secondsLeft)}ث",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = if (quiz.secondsLeft <= 5) Color(0xFFF87171) else PanelText
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            quiz.question,
+            fontFamily = ReadexProFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 15.sp,
+            color = PanelText
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        quiz.options.forEachIndexed { index, option ->
+            val isAnswer = quiz.revealed && quiz.answer == index
+            val isMine = quiz.myChoice == index
+            val bg = when {
+                isAnswer -> Color(0xFF14532D)
+                quiz.revealed && isMine -> Color(0xFF7F1D1D)
+                isMine -> Color(0xFF1E3A8A)
+                else -> Color(0xFF1B2338)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp)
+                    .background(bg, RoundedCornerShape(12.dp))
+                    .clickable(enabled = !quiz.revealed && quiz.myChoice == null && quiz.secondsLeft > 0) {
+                        onAnswer(index)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .testTag("quiz_option_$index")
+            ) {
+                Text(
+                    option,
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 13.5.sp,
+                    color = PanelText
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            if (quiz.myChoice != null) "جاوبت — مستنيين الباقي (${arabicDigits(quiz.answered.size)})"
+            else "اللي جاوبوا: ${arabicDigits(quiz.answered.size)}",
+            fontFamily = ReadexProFontFamily,
+            fontSize = 11.sp,
+            color = PanelMuted
+        )
+        if (quiz.revealed && quiz.scores.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                quiz.scores.entries.sortedByDescending { it.value }.take(5)
+                    .joinToString(" · ") { "${nameOf(it.key)} ${arabicDigits(it.value)}" },
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = GoldAccent
+            )
+        }
+        if (quiz.isOwner) {
+            Spacer(modifier = Modifier.height(10.dp))
+            if (!quiz.revealed) {
+                Box(
+                    modifier = Modifier
+                        .background(GoldAccent, RoundedCornerShape(12.dp))
+                        .clickable { onReveal() }
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                        .testTag("quiz_reveal_btn")
+                ) {
+                    Text(
+                        "اكشف الإجابة",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = Color(0xFF1B1B1B)
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .background(Color(0xFF1B2338), RoundedCornerShape(12.dp))
+                        .clickable { onNext() }
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                        .testTag("quiz_next_btn")
+                ) {
+                    Text(
+                        if (quiz.idx + 1 >= quiz.total) "خلّص التحدي" else "السؤال اللي بعده",
+                        fontFamily = ReadexProFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = PanelText
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** باني التحدي لصاحب القعدة: سؤال + اختيارات + تحديد الصح، وبعدين ابدأ. */
+@Composable
+private fun QuizBuilder(
+    question: String,
+    onQuestion: (String) -> Unit,
+    options: List<String>,
+    onOptions: (List<String>) -> Unit,
+    correct: Int,
+    onCorrect: (Int) -> Unit,
+    draft: MutableList<JSONObject>,
+    onStart: (Int) -> Unit
+) {
+    var msg by remember { mutableStateOf<String?>(null) }
+    Text(
+        "اكتب سؤال واختار الإجابة الصح. جاهز عندك: ${arabicDigits(draft.size)} سؤال",
+        fontFamily = ReadexProFontFamily,
+        fontSize = 12.sp,
+        color = PanelMuted
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    androidx.compose.material3.OutlinedTextField(
+        value = question,
+        onValueChange = onQuestion,
+        placeholder = {
+            Text("السؤال", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = PanelMuted)
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().testTag("quiz_input_q")
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    options.forEachIndexed { index, option ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .background(
+                        if (correct == index) GoldAccent else Color(0xFF2A3450),
+                        CircleShape
+                    )
+                    .clickable { onCorrect(index) }
+                    .testTag("quiz_correct_$index"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (correct == index) "✓" else "",
+                    fontSize = 12.sp,
+                    color = Color(0xFF1B1B1B)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            androidx.compose.material3.OutlinedTextField(
+                value = option,
+                onValueChange = { value ->
+                    onOptions(options.toMutableList().also { it[index] = value })
+                },
+                placeholder = {
+                    Text(
+                        "اختيار ${arabicDigits(index + 1)}",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = PanelMuted
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("quiz_input_$index")
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+    }
+    msg?.let { text ->
+        Text(
+            text,
+            fontFamily = ReadexProFontFamily,
+            fontSize = 11.sp,
+            color = Color(0xFFFCA5A5)
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            modifier = Modifier
+                .background(Color(0xFF1B2338), RoundedCornerShape(12.dp))
+                .clickable {
+                    val trimmed = options.map { it.trim() }
+                    if (question.trim().isEmpty()) {
+                        msg = "اكتب السؤال الأول"
+                    } else {
+                        val kept = mutableListOf<String>()
+                        var newCorrect = -1
+                        trimmed.forEachIndexed { index, value ->
+                            if (value.isNotEmpty()) {
+                                if (index == correct) newCorrect = kept.size
+                                kept.add(value)
+                            }
+                        }
+                        if (kept.size < 2) {
+                            msg = "محتاج اختيارين على الأقل"
+                        } else {
+                            if (newCorrect < 0) newCorrect = 0
+                            draft.add(
+                                JSONObject()
+                                    .put("q", question.trim())
+                                    .put("options", JSONArray(kept))
+                                    .put("answer", newCorrect)
+                            )
+                            onQuestion("")
+                            onOptions(listOf("", "", "", ""))
+                            onCorrect(0)
+                            msg = null
+                        }
+                    }
+                }
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .testTag("quiz_add_btn")
+        ) {
+            Text(
+                "أضف السؤال",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.5.sp,
+                color = PanelText
+            )
+        }
+        Box(
+            modifier = Modifier
+                .background(
+                    if (draft.isEmpty()) Color(0xFF2A3450) else GoldAccent,
+                    RoundedCornerShape(12.dp)
+                )
+                .clickable(enabled = draft.isNotEmpty()) { onStart(20) }
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .testTag("quiz_start_btn")
+        ) {
+            Text(
+                "ابدأ التحدي",
+                fontFamily = ReadexProFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.5.sp,
+                color = if (draft.isEmpty()) PanelMuted else Color(0xFF1B1B1B)
+            )
+        }
     }
 }
