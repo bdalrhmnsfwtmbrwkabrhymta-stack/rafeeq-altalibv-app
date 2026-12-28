@@ -708,11 +708,18 @@ def main():
     # ---- مشغل الفيديو الموحّد (مسار تشخيصي — debug/CI بس).
     # المصدر من --es VIDEO_SOURCE، والسكربت بيدّي رابط mp4 حقيقي.
     qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO video_player_debug --es VIDEO_SOURCE %s" % (qb.PKG, VIDEO_SAMPLE_URL))
-    settle(6.0)
+    # ٣ ثواني: العيّنة ٦ ثواني، فاللقطة تبان في نص التشغيل مش على الآخر.
+    settle(3.0)
     ensure_app()
     snap("24_video_player", "مشغل الفيديو — شريط + وقت + ±١٠ ثواني + سرعة")
-    if qb.tap_tag("video_speed_chip", wait=1.5, optional=True):
-        settle(1.2)
+    opened = qb.tap_tag("video_speed_chip", wait=1.5, optional=True)
+    if not opened:
+        # الشريحة مش بتوصل لشجرة uiautomator — بنضرب على مكانها (تحت، على الطرف).
+        qb.note("شريحة السرعة مش في شجرة الـUI — ضغطة بالإحداثيات")
+        qb.sh("adb shell input tap 987 1774")
+        opened = True
+    settle(1.2)
+    if opened:
         snap("24b_video_speed", "مشغل الفيديو — قائمة السرعة")
     else:
         qb.note("مالقيتش شريحة السرعة في المشغل — 24b مأخدتش")
