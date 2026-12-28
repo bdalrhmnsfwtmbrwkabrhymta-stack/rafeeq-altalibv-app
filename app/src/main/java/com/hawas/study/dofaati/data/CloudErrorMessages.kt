@@ -85,6 +85,11 @@ object CloudErrorMessages {
         if (offline) return OFFLINE
         val ssl = chain.any { it is javax.net.ssl.SSLException }
         if (ssl) return OFFLINE
-        return fromRaw(t?.message, true)
+        // رسالة عربي جاهزة (زي رسايل Firebase المترجمة: «البريد أو كلمة المرور
+        // غير صحيحة») بترجع زي ما هي — قبل كده كانت بتتحوّل لـ«حصلت مشكلة غير
+        // متوقعة»، فأي غلط في كلمة السر كان بيطلع رسالة عامة.
+        val raw = t?.message.orEmpty()
+        if (raw.any { it in '\u0600'..'\u06FF' }) return raw
+        return fromRaw(raw, true)
     }
 }
