@@ -42,7 +42,7 @@ class UnitQuestionService(
                 message = "محتوى الوحدة لسه بيتجهز. جرّب وحدة تانية أو استخدم وضع الاختبار العادي."
             )
         }
-        val band = GradeBand.forGrade(unit.gradeId, unit.subjectId)
+        val band = GradeBand.forGrade(unit.gradeId)
         val used = store.usedPrompts(unit.unitId)
         val need = kind.questionCount
 
@@ -114,7 +114,7 @@ class UnitQuestionService(
         val hasText = scope != null && (scope.textExcerpt.isNotBlank() || scope.sentences.isNotEmpty())
         val fromText = if (scope != null && hasText) {
             val raw = OfflineTextQuestions.build(scope, kind, target)
-            val band = GradeBand.forGrade(unit.gradeId, unit.subjectId)
+            val band = GradeBand.forGrade(unit.gradeId)
             DeterministicQc.filterBatch(
                 items = raw,
                 band = band,

@@ -9,6 +9,18 @@ enum class GradeBand(
     val applyShare: Double,
     val allowTranslationHint: Boolean
 ) {
+    /**
+     * الابتدائي (١-٦): سؤال قصير جدًا واختيارين تلاتة، وأغلب الأسئلة تذكّر مباشر.
+     * قبل كده كان الابتدائي بياخد باند الثانوي (٢٢ كلمة و٤ اختيارات) — صعب على طفل ٦ سنين.
+     */
+    PRIMARY(
+        maxPromptWords = 8,
+        maxOptionWords = 3,
+        recallShare = 0.80,
+        understandShare = 0.15,
+        applyShare = 0.05,
+        allowTranslationHint = true
+    ),
     PREP(
         maxPromptWords = 12,
         maxOptionWords = 3,
@@ -27,15 +39,18 @@ enum class GradeBand(
     );
 
     companion object {
-        fun forGrade(gradeId: String): GradeBand =
-            if (gradeId.startsWith("prep")) PREP else SEC
-
-        fun forGrade(gradeId: String, subjectId: String): GradeBand {
-            val base = forGrade(gradeId)
-            // الإنجليزي/الفرنساوي في الإعدادي: سؤال قصير بدعم ترجمة، حتى لو كان الصف إعداديًا.
-            return if (subjectId == "ENGLISH" || subjectId == "FRENCH") {
-                if (base == PREP) PREP else SEC
-            } else base
+        /**
+         * الصف → باند الصعوبة. تلات باندات: ابتدائي / إعدادي / ثانوي.
+         *
+         * كان فيه فرع تاني للـsubject بيرجّع نفس القيمة في الحالتين (كود ميت)،
+         * واتشال: الإنجليزي/الفرنساوي في الإعدادي أصلاً بياخدوا باند PREP.
+         */
+        fun forGrade(gradeId: String): GradeBand = when {
+            // أكواد الصفوف الحقيقية: prim1..prim6 / prep1..3 / sec1..3
+            // (شوف GamesHubViewModel.curriculumGradeIdFor) — "prim" بيغطي الاتنين.
+            gradeId.lowercase().startsWith("prim") -> PRIMARY
+            gradeId.lowercase().startsWith("prep") -> PREP
+            else -> SEC
         }
     }
 }
