@@ -1,0 +1,143 @@
+diff --git a/app/src/main/java/com/example/MainActivity.kt b/app/src/main/java/com/example/MainActivity.kt
+index 288e3fd..2e55c86 100644
+--- a/app/src/main/java/com/example/MainActivity.kt
++++ b/app/src/main/java/com/example/MainActivity.kt
+@@ -711,6 +711,15 @@ fun MainAppContent(
+             userName = userSettings.userName,
+             onExit = { currentRoute = "home" }
+         )
++    } else if (currentRoute == "challenge_rooms_debug" && com.example.BuildConfig.DEBUG) {
++        // مسار تشخيصي: القعدة بحالة محلية من غير سيرفر — نسخة الـdebug بس،
++        // وفي نسخة المتجر الشرط ده مستحيل يتحقق.
++        com.example.ui.screens.rooms.ChallengeRoomsHost(
++            myUid = firebaseUser?.uid.orEmpty(),
++            userName = userSettings.userName,
++            onExit = { currentRoute = "home" },
++            startInDebugRoom = true
++        )
+     } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
+         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
+     ) {
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt b/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
+index cd96381..73ddc75 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
+@@ -18,13 +18,18 @@ import androidx.compose.ui.platform.LocalContext
+ fun ChallengeRoomsHost(
+     myUid: String,
+     userName: String,
+-    onExit: () -> Unit
++    onExit: () -> Unit,
++    startInDebugRoom: Boolean = false
+ ) {
+     val context = LocalContext.current
+     val repository = remember { RoomRepository(context.applicationContext) }
+ 
+-    var screen by rememberSaveable { mutableStateOf("hub") }   // hub | wizard | room
+-    var roomCode by rememberSaveable { mutableStateOf("") }
++    // مسار التشخيص بيفتح القعدة على طول بحالة محلية — debug بس.
++    val debugRoom = startInDebugRoom && com.example.BuildConfig.DEBUG
++    var screen by rememberSaveable { mutableStateOf(if (debugRoom) "room" else "hub") }   // hub | wizard | room
++    var roomCode by rememberSaveable {
++        mutableStateOf(if (debugRoom) DEBUG_LOCAL_ROOM_CODE else "")
++    }
+     var character by remember {
+         mutableStateOf(
+             StudyCharacter.fromJson(
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/RoomChrome.kt b/app/src/main/java/com/example/ui/screens/rooms/RoomChrome.kt
+index 9dd6a6b..b48f3ce 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/RoomChrome.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/RoomChrome.kt
+@@ -74,6 +74,45 @@ fun roomPagesLabel(currentIndex: Int, total: Int): String? {
+     return "${arabicDigits(shown)} من ${arabicDigits(total)}"
+ }
+ 
++/**
++ * كود القعدة التشخيصية: بيفتح شاشة القعدة بحالة محلية كاملة من غير سيرفر،
++ * عشان نقدر نشوفها ونصوّرها. **نسخة الـdebug بس** — في نسخة المتجر
++ * `BuildConfig.DEBUG = false` فالفرع ده مستحيل يشتغل.
++ */
++const val DEBUG_LOCAL_ROOM_CODE = "DEBUGLOCAL"
++
++/**
++ * قعدة محلية للتشخيص: العضو الوحيد هو المستخدم نفسه (مفيش طلاب وهميين)،
++ * صفحة واحدة عشان شريحة الصفحات تترسم من بيانات حقيقية الشكل، ومؤقت ٢٥ دقيقة.
++ */
++fun debugLocalRoom(
++    uid: String,
++    name: String,
++    character: StudyCharacter
++): StudyRoom = StudyRoom(
++    code = "123456",
++    status = "OPEN",
++    title = "قعدة تشخيص",
++    subject = "",
++    seats = 1,
++    ownerUid = uid,
++    isOwner = true,
++    focusMinutes = 25,
++    focusSecondsLeft = 25 * 60,
++    micLocked = false,
++    members = listOf(
++        StudyRoomMember(
++            uid = uid,
++            name = roomDisplayName(name),
++            character = character.toJson(),
++            mic = true,
++            hand = false
++        )
++    ),
++    pages = listOf(StudyRoomPage(id = 1, uid = uid, imagePath = "", imageUrl = "")),
++    events = emptyList()
++)
++
+ /** مؤقت التركيز بصيغة mm:ss بأرقام عربية. */
+ fun roomFocusLabel(secondsLeft: Int): String {
+     val safe = secondsLeft.coerceAtLeast(0)
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt b/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
+index 901b5af..c40e6ab 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
+@@ -107,7 +107,14 @@ fun StudyRoomScreen(
+         myMicOn = updated.members.firstOrNull { it.uid == myUid }?.mic ?: myMicOn
+     }
+ 
++    // وضع التشخيص (debug بس): قعدة محلية بالكامل بدل الـpoll على السيرفر.
++    val debugLocal = com.example.BuildConfig.DEBUG && roomCode == DEBUG_LOCAL_ROOM_CODE
++
+     LaunchedEffect(roomCode) {
++        if (debugLocal) {
++            applyRoom(debugLocalRoom(myUid, myName, myCharacter))
++            return@LaunchedEffect
++        }
+         while (true) {
+             repository.room(roomCode, lastEventId)
+                 .onSuccess { applyRoom(it); error = null }
+@@ -117,6 +124,7 @@ fun StudyRoomScreen(
+     }
+ 
+     fun sendAction(action: String, body: JSONObject = JSONObject()) {
++        if (debugLocal) return
+         scope.launch {
+             repository.action(roomCode, action, body)
+                 .onSuccess { applyRoom(it); error = null }
+diff --git a/tools/store_screenshots.py b/tools/store_screenshots.py
+index db53d20..dbb8e57 100644
+--- a/tools/store_screenshots.py
++++ b/tools/store_screenshots.py
+@@ -635,6 +635,15 @@ def main():
+     qb.back()
+     settle()
+ 
++    # ---- القعدة في وضع التشخيص: حالة محلية كاملة من غير سيرفر (debug build).
++    # المسار `challenge_rooms_debug` مقفول على BuildConfig.DEBUG.
++    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO challenge_rooms_debug" % qb.PKG)
++    settle(3.0)
++    ensure_app()
++    snap("21_room_local", "القعدة — مشهد + شيت + شريط + مؤقت (وضع تشخيص محلي)")
++    qb.back()
++    settle()
++
+     if len(shots) < 14:
+         qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
+     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
