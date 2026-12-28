@@ -250,7 +250,7 @@ jobs:
             # لأن الجاليري النضيف فاضي. بنحط صورة من أصول التطبيق ونعمل لها scan.
             adb push app/src/main/assets/qaada_character.png /sdcard/Pictures/qa_pick.png
             adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa_pick.png
-            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 -u tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1; QA_RC=$?; echo "===== QA LOG (tail 200) ====="; tail -200 qa-batches.log; echo "===== QA REPORT ====="; cat qa-batches/batches_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== END QA (rc=$QA_RC) ====="; if [ "$QA_RC" -ne 0 ]; then echo "::error::QA_INCOMPLETE — qa_batches خرج بكود $QA_RC، مش كل البنود اتنفذت أو فيه بند فاشل"; fi; AVD_NAME=qaavd bash tools/run_call_qa.sh; CALL_RC=$?; if [ "$CALL_RC" -ne 0 ]; then echo "::error::CALL_FAILED — مكالمة الإيموليترين خرجت بكود $CALL_RC"; fi; if [ "$QA_RC" -ne 0 ] || [ "$CALL_RC" -ne 0 ]; then exit 1; fi
+            timeout 1200 bash tools/run_chat_qa.sh; RC=$?; echo "===== CHAT (rc=$RC) ====="; tail -140 qa-chat.log 2>/dev/null; cat qa-chat/chat_report.txt 2>/dev/null || echo "NO CHAT REPORT"; if [ "$RC" -ne 0 ]; then echo "::error::CHAT_TEST_FAILED — شات الإميوليترين خرج بكود $RC"; exit 1; fi
       - name: Upload the store QA evidence
         if: always()
         uses: actions/upload-artifact@v4
