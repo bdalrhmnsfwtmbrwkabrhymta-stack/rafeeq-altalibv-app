@@ -646,6 +646,20 @@ def main():
     qb.back()
     settle()
 
+    # ---- مركز الألعاب + لعبة الركض (مقارنة بصرية مع مرجع الفيديو).
+    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO educational_games_hub" % qb.PKG)
+    settle(3.0)
+    ensure_app()
+    snap("22_games_hub", "مركز الألعاب التعليمية")
+    if qb.tap_tag("games_instant_play_button", wait=3.5, optional=True):
+        settle(5.0)
+        ensure_app()
+        snap("23_study_runner", "ركض المتفوقين — شاشة اللعب")
+    else:
+        qb.note("مالقيتش زرار «العب فورًا» في مركز الألعاب — 23 مأخدتش")
+    qb.back()
+    settle()
+
     if len(shots) < 14:
         qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
