@@ -386,6 +386,16 @@ private fun handleIncomingPdfIntent(context: Context, intent: Intent?, viewModel
     }
 
     if (uri != null) {
+        // الملف جاي من تطبيق تاني (content://): بناخد صلاحية قراءة دائمة لو
+        // الـprovider بيسمح، عشان العارض يفضل قادر يقرا الملف بعد ما العملية تتقفل.
+        if (uri.scheme == "content") {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
         val fileName = getPdfFileName(context, uri) ?: "مستند_مستلم.pdf"
         viewModel.openPdfDocument(uri = uri.toString(), title = fileName)
     }
