@@ -21,7 +21,7 @@ import qa_batches as qb  # noqa: E402
 OUT = "store-shots"
 
 # فيديو عيّنة للمشغل (مسار التشخيص في CI بس).
-VIDEO_SAMPLE_URL = "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+VIDEO_SAMPLE_URL = "sample"  # فيديو صغير مدمج في الـassets (asset:///video_sample.mp4)
 
 
 def texts():
