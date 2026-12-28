@@ -40,7 +40,6 @@ jobs:
       MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
       MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
       # نسخة المتجر بتشتغل على Firestore فقط: سيرفر المالك (Tailscale) مش متاح لمستخدمي Play.
-      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
       MUTAALIM_BATCH_BACKEND: 'server'
     steps:
       - uses: actions/checkout@v4
@@ -162,7 +161,6 @@ jobs:
     env:
       MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
       MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
-      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
       MUTAALIM_BATCH_BACKEND: 'server'
       # اختبار الدفعات بيتحقق من نفس المسار اللي البناء بيستخدمه.
       QA_BATCH_BACKEND: 'server'
@@ -303,7 +301,6 @@ jobs:
     env:
       MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
       MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
-      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
       MUTAALIM_BATCH_BACKEND: 'server'
     steps:
       - uses: actions/checkout@v4
@@ -418,7 +415,6 @@ jobs:
     env:
       MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
       MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
-      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
       MUTAALIM_BATCH_BACKEND: 'server'
     steps:
       - uses: actions/checkout@v4
