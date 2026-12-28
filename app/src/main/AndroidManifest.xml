@@ -87,6 +87,21 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- «افتح بـ متعلم»: أي PDF على الموبايل يفتح جوه عارض/محرر الـPDF.
+                 content:// من تطبيق تاني، وfile:// من مدير الملفات. -->
+            <intent-filter android:label="متعلم — عارض PDF">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" android:mimeType="application/pdf" />
+                <data android:scheme="file" android:mimeType="application/pdf" />
+            </intent-filter>
+            <!-- مديري الملفات اللي بيبعتوا file:// من غير mimeType -->
+            <intent-filter android:label="متعلم — عارض PDF">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\.pdf" />
+            </intent-filter>
         </activity>
 
         <!-- Fullscreen Adhan Activity for Lockscreen / Screen Wakeup -->
