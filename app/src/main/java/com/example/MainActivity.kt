@@ -722,6 +722,18 @@ fun MainAppContent(
             onExit = { currentRoute = "home" },
             startInDebugRoom = true
         )
+    } else if (currentRoute == "video_player_debug" &&
+        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE)
+    ) {
+        // مسار تشخيصي لمشغل الفيديو الموحّد: بيفتح اللي في VIDEO_SOURCE — نسخة
+        // الـdebug/CI بس، وفي نسخة المتجر الشرط ده مستحيل يتحقق.
+        val debugActivity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+        val debugSource = debugActivity?.intent?.getStringExtra("VIDEO_SOURCE").orEmpty()
+        com.example.ui.components.StudyVideoPlayerOverlay(
+            source = debugSource,
+            title = "فيديو تجريبي",
+            onClose = { currentRoute = "home" }
+        )
     } else if (!((com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
     ) {
