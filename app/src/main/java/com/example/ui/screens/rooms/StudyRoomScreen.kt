@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.Image
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -49,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -165,10 +164,16 @@ fun StudyRoomScreen(
         if (characterImage != null) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val n = memberList.size.coerceAtLeast(1)
-                val tableLine = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
-                val visibleH = maxHeight * 0.315f
-                val fullH = visibleH / 0.715f
+                // الشخصية قاعدة على الأرضية الخشبية اللي فيها الطبلية، مش على السور:
+                // رجلين الكرسي بترتكز على خط الأرض (تحت السور بكتير)، والظل تحتها
+                // بيثبّتها. المقاس ~٤٧٪ من ارتفاع الشاشة، والصورة كاملة من غير قص
+                // (القص القديم كان بيقطع الرجلين والجزمة فكانت بتبان طايرة).
+                val feetLine = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
+                val visibleH = maxHeight * 0.47f
+                val fullH = visibleH / 0.775f
                 val fullW = fullH * (900f / 1650f)
+                // الصورة فيها هوامش شفافة: الشخصية بتبدأ عند ١٨.٧٪ وتنتهي عند ٩٦.٣٪
+                val imageTop = feetLine - 0.963f * fullH
                 val now = System.currentTimeMillis()
                 memberList.forEachIndexed { index, member ->
                     val isMe = member.uid == myUid
@@ -181,11 +186,32 @@ fun StudyRoomScreen(
                         else -> POSE_SIT
                     }
                     val cx = maxWidth * ((index + 1f) / (n + 1f))
+                    // ظل تلامس ناعم تحت الكرسي — من غيره الشخصية بتبان طايرة.
+                    val shadowW = fullW * 0.66f
+                    val shadowH = fullH * 0.060f
                     Box(
                         modifier = Modifier
-                            .offset(x = cx - fullW / 2f, y = tableLine - visibleH)
-                            .size(fullW, visibleH)
-                            .clipToBounds()
+                            .offset(x = cx - shadowW / 2f, y = feetLine - shadowH / 2f)
+                            .size(shadowW, shadowH)
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawOval(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.42f),
+                                        Color.Black.copy(alpha = 0.16f),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(size.width / 2f, size.height / 2f),
+                                    radius = size.width / 2f
+                                )
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .offset(x = cx - fullW / 2f, y = imageTop)
+                            .size(fullW, fullH)
                             .testTag("character_slot_$index")
                     ) {
                         Crossfade(
@@ -195,16 +221,12 @@ fun StudyRoomScreen(
                         ) { activePose ->
                             val bitmap = rememberPoseBitmap(character.assetKey, activePose)
                             if (bitmap != null) {
-                                Box(modifier = Modifier.fillMaxSize()) {
-                                    Image(
-                                        bitmap = bitmap,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier
-                                            .align(Alignment.TopCenter)
-                                            .requiredSize(fullW, fullH)
-                                    )
-                                }
+                                Image(
+                                    bitmap = bitmap,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
                         }
                     }

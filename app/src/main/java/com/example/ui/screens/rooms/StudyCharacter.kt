@@ -48,7 +48,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 data class StudyCharacter(
     val style: String = "a",         // a = كيرلي | b = مفرود
     val watch: Boolean = false,
-    val glasses: Int = 0             // 0 مدورة | 1 نظارة | 2 من غير
+    val glasses: Int = 2             // 0 مدورة | 1 نظارة | 2 من غير (الافتراضي)
 ) {
     /**
      * مفتاح الشخصية في الـassets: `qaada_<key>_<pose>.png`.
@@ -75,7 +75,7 @@ data class StudyCharacter(
                         if (json.optString("gender", "BOY") == "GIRL") "g" else "a"
                     }.let { if (it == "b") "g" else it },
                     watch = json.optBoolean("watch", false),
-                    glasses = json.optInt("glasses", 0)
+                    glasses = json.optInt("glasses", 2)
                 )
             }.getOrDefault(StudyCharacter())
         }
