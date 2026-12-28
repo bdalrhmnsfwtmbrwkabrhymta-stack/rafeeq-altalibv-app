@@ -393,7 +393,13 @@ def extra_debug_shots(snap):
     # اللعبة نفسها من مسار تشخيصي: مرحلة ١ بأسئلة البنك الأوفلاين، من غير
     # تسجيل دخول ولا سيرفر (زي القعدة المحلية ومشغل الفيديو).
     qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO study_runner_debug" % qb.PKG)
-    settle(9.0)
+    # فقاعة «اسحب لفوق للقفز» بتظهر أول ٣.٢ ثانية من الجولة — لازم نلقط بدري.
+    settle(3.5)
+    ensure_app()
+    snap("23b_runner_hint", "ركض المتفوقين — أول الجولة + فقاعة اسحب لفوق للقفز")
+    settle(2.0)
+    snap("23c_runner_hint2", "ركض المتفوقين — محاولة تانية للفقاعة")
+    settle(4.0)
     ensure_app()
     snap("23_study_runner", "ركض المتفوقين — شاشة اللعب (وضع تشخيصي)")
     qb.back()
@@ -442,8 +448,9 @@ def splash_shots():
         # أول إطار على إميوليتر بارد بياخد ٢-٥ ثواني — اللقطات الأولى كانت سودة
         # الإميوليتر البارد مابيرسمش أول إطار قبل ~٦ ثواني، وفريم الشاشة
         # البداية ضيق — بنعمل burst كل ٠.٦ ثانية من ٥ لـ٨ ثواني.
-        for name, at in (("00_splash", 5.0), ("00b_splash", 5.6), ("00c_splash", 6.2),
-                         ("00d_splash", 6.8), ("00e_splash", 7.4), ("00f_splash", 8.0)):
+        for name, at in (("00_splash", 5.0), ("00b_splash", 5.4), ("00c_splash", 5.8),
+                         ("00d_splash", 6.2), ("00e_splash", 6.6), ("00f_splash", 7.0),
+                         ("00g_splash", 7.4), ("00h_splash", 7.8)):
             delta = at - (time.time() - t0)
             if delta > 0:
                 time.sleep(delta)
