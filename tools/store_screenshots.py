@@ -213,6 +213,8 @@ def clear_overlay_settings(nodes):
     if "display over other apps" not in blob and "الظهور فوق التطبيقات" not in blob:
         return False
     qb.note("شاشة إذن «الظهور فوق التطبيقات» واقفة فوق التطبيق — بقفل الإعدادات")
+    # الحل الجذري: منح الإذن نفسه بـappops عشان التطبيق ما يطلبوش تاني
+    qb.sh("adb shell appops set %s SYSTEM_ALERT_WINDOW allow" % qb.PKG)
     qb.sh("adb shell am force-stop com.android.settings")
     time.sleep(1.0)
     ensure_app()
@@ -244,6 +246,9 @@ def login_robust(email, pw):
     أو إعدادات مفتوحة فوق التطبيق) لازم نكمّل بلقطات الشاشات اللي مش محتاجة
     حساب، مش نخرج بـrc=1 ولوج فاضي.
     """
+    # منح إذن «الظهور فوق التطبيقات» من الأول — الشاشة دي كانت بتقف فوق
+    # الدخول ومابيتقفلش بالـBACK.
+    qb.sh("adb shell appops set %s SYSTEM_ALERT_WINDOW allow" % qb.PKG)
     for attempt in (1, 2, 3):
         # حوارات النظام (المنبهات / Do Not Disturb) بتقف فوق شاشة الدخول.
         # الحوار اللي وقّف اللقطات تلات مرات كان زرايره «Cancel | OK» — مفيش
@@ -393,10 +398,18 @@ def extra_debug_shots(snap):
     # اللعبة نفسها من مسار تشخيصي: مرحلة ١ بأسئلة البنك الأوفلاين، من غير
     # تسجيل دخول ولا سيرفر (زي القعدة المحلية ومشغل الفيديو).
     qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO study_runner_debug" % qb.PKG)
-    # فقاعة «اسحب لفوق للقفز» بتظهر أول ٣.٢ ثانية من الجولة — لازم نلقط بدري.
-    settle(3.5)
-    ensure_app()
-    snap("23b_runner_hint", "ركض المتفوقين — أول الجولة + فقاعة اسحب لفوق للقفز")
+    # فقاعة «اسحب لفوق للقفز» بتظهر أول ٣.٢ ثانية من الجولة — بنستنى ظهور
+    # زرار «اقفز» (أول لحظة اللعب) ونصوّر على طول، بدل ما نخمّن ثانية.
+    hint_taken = False
+    for _ in range(24):
+        nodes = qb.dump_ui()
+        if nodes and has_any(nodes, "اقفز", "انزلق"):
+            snap("23b_runner_hint", "ركض المتفوقين — أول الجولة + فقاعة اسحب لفوق للقفز")
+            hint_taken = True
+            break
+        time.sleep(0.4)
+    if not hint_taken:
+        qb.note("مشفتش شاشة اللعب في الوقت — 23b مأخدتش")
     settle(2.0)
     snap("23c_runner_hint2", "ركض المتفوقين — محاولة تانية للفقاعة")
     settle(4.0)
