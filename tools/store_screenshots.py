@@ -400,16 +400,15 @@ def extra_debug_shots(snap):
     qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO study_runner_debug" % qb.PKG)
     # فقاعة «اسحب لفوق للقفز» بتظهر أول ٣.٢ ثانية من الجولة — بنستنى ظهور
     # زرار «اقفز» (أول لحظة اللعب) ونصوّر على طول، بدل ما نخمّن ثانية.
-    hint_taken = False
-    for _ in range(24):
-        nodes = qb.dump_ui()
-        if nodes and has_any(nodes, "اقفز", "انزلق"):
-            snap("23b_runner_hint", "ركض المتفوقين — أول الجولة + فقاعة اسحب لفوق للقفز")
-            hint_taken = True
-            break
-        time.sleep(0.4)
-    if not hint_taken:
-        qb.note("مشفتش شاشة اللعب في الوقت — 23b مأخدتش")
+    # burst سريع (screencap بس، من غير dump_ui) عشان نمسك الفقاعة اللي
+    # بتعيش ٣.٢ ثانية من بداية الجولة. dump_ui نفسه بياخد ثانية، فبيضيّعها.
+    time.sleep(2.0)
+    for i, gap in enumerate((0.0, 0.8, 0.8, 0.8, 0.8)):
+        if gap:
+            time.sleep(gap)
+        name = "23b_runner_hint" if i == 0 else "23b%d_runner_hint" % i
+        qb.sh("adb exec-out screencap -p > %s/%s.png" % (OUT, name))
+        qb.note("SHOT %s — ركض المتفوقين (burst الفقاعة)" % name)
     settle(2.0)
     snap("23c_runner_hint2", "ركض المتفوقين — محاولة تانية للفقاعة")
     settle(4.0)
