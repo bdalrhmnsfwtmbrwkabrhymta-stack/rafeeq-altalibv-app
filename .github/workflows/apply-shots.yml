@@ -1,0 +1,41 @@
+name: apply-shots-patch
+
+# مؤقت: بيضيف لقطتي قاعة التحديات لهارنس اللقطات، بيمسح نفسه، وبعدين بيشغّل
+# بناء المتجر (اللي فيه job اللقطات).
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/apply-shots.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: play-store
+          fetch-depth: 0
+
+      - name: Apply the shots patch
+        run: |
+          set -euo pipefail
+          git config user.name "ElectroTaqni"
+          git config user.email "bdalrhmnsfwtmbrwkabrhymta@gmail.com"
+          git apply --check .github/workflows/shots.patch
+          git apply .github/workflows/shots.patch
+          rm -f .github/workflows/apply-shots.yml .github/workflows/shots.patch
+          git add -A
+          git commit -m "test(shots): لقطتين لقاعة التحديات (الهَب + اختار شخصيتك) في هارنس لقطات المتجر"
+          git push origin HEAD:play-store
+          echo "new head: $(git rev-parse HEAD)"
+
+      - name: Start the store build + screenshots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run store-release.yml --ref play-store -f version_code=992 -f version_name=3.9.4

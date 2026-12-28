@@ -1,0 +1,34 @@
+diff --git a/tools/store_screenshots.py b/tools/store_screenshots.py
+index c175be2..db53d20 100644
+--- a/tools/store_screenshots.py
++++ b/tools/store_screenshots.py
+@@ -612,6 +612,29 @@ def main():
+         qb.back()
+         settle()
+ 
++    # ---- قاعة التحديات: الهَب + شاشة «اختار شخصيتك».
++    # الشاشتين بترندروا محليًا (مش محتاجين سيرفر) — الشاشة اللي بعدها (القعدة)
++    # محتاجة كود قعدة من السيرفر، فمش بنصوّرها هنا.
++    qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO challenge_rooms" % qb.PKG)
++    settle(2.8)
++    ensure_app()
++    snap("19_rooms_hub", "قاعة التحديات — الهَب")
++    if qb.tap_text("اعمل قعدة", wait=2.4, optional=True):
++        settle(1.8)
++        # adb بيكتب لاتيني بس — اسم قصير للاختبار، والشاشة المصوّرة هي شاشة الشخصية
++        if qb.tap_text("اسم القعدة", wait=1.4, optional=True):
++            qb.sh("adb shell input text Study")
++            settle(1.0)
++        if qb.tap_text("التالي", wait=2.2, optional=True):
++            settle(1.6)
++            qb.tap_text("٤", wait=1.6, optional=True)
++            if qb.tap_text("التالي", wait=2.6, optional=True):
++                settle(2.0)
++                ensure_app()
++                snap("20_character_picker", "اختار شخصيتك — التبويبات وأشكال النظارة")
++    qb.back()
++    settle()
++
+     if len(shots) < 14:
+         qb.note("ناقص: %d لقطة بس — الرحلة مكمّلتش" % len(shots))
+     with open(os.path.join(OUT, "shots_report.txt"), "w", encoding="utf-8") as f:
