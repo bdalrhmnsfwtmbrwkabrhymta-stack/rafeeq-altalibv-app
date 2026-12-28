@@ -37,6 +37,9 @@ fun GamesHubNavigation(
     onOpenClassicGames: () -> Unit = {},
     autoLaunch: com.app.games.curriculum.FahimGameLaunch? = null,
     onAutoLaunchConsumed: () -> Unit = {},
+    // مسار تشخيصي للقطات: يبدأ مرحلة ١ على طول من البنك الأوفلاين، من غير
+    // تسجيل دخول ولا سيرفر. بيتفعّل من MainActivity تحت DEBUG/SCREENSHOT_MODE بس.
+    debugAutoStart: Boolean = false,
     gamesViewModel: GamesHubViewModel = gamesHubViewModel()
 ) {
     // طلب من فهيم: «عايز ألعب الدرس الأول» → مسار الوحدة والمرحلة على طول
@@ -49,6 +52,13 @@ fun GamesHubNavigation(
 
     val shopState by gamesViewModel.shopState.collectAsStateWithLifecycle()
     val uiState by gamesViewModel.uiState.collectAsStateWithLifecycle()
+
+    // مسار تشخيصي للقطات: مرحلة ١ على طول من البنك الأوفلاين (من غير سيرفر).
+    LaunchedEffect(debugAutoStart) {
+        if (debugAutoStart && uiState.activeRunStageNumber == null) {
+            gamesViewModel.startStage(1)
+        }
+    }
 
     val activeStage = uiState.activeRunStageNumber
     val unitProgress by gamesViewModel.unitProgress.collectAsStateWithLifecycle()
