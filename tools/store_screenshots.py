@@ -334,6 +334,8 @@ def extra_debug_shots(snap):
         if qb.tap_tag("focus_start", wait=1.5, optional=True):
             settle(3.0)
             snap("21c_focus_timer", "القعدة — المؤقت شغّال والمايكات مقفولة")
+            # نص الشاشة نفسه (مش الصورة) — عشان قيمة العدّاد تبقى مؤكدة مش مخمّنة
+            qb.note("نص شاشة 21c: %s" % (qb.screen_texts() or "")[:400])
         else:
             qb.note("مالقيتش «ابدأ التركيز» — 21c مأخدتش")
     else:
@@ -390,6 +392,23 @@ def extra_debug_shots(snap):
         qb.back()
         settle()
 
+def splash_shots():
+    """شاشة البداية: لقطات من أول ما التطبيق يفتح، قبل أي دخول."""
+    try:
+        qb.sh("adb shell am force-stop %s" % qb.PKG)
+        time.sleep(0.5)
+        qb.sh("adb shell am start -n %s/com.example.MainActivity" % qb.PKG)
+        t0 = time.time()
+        for name, at in (("00_splash", 0.7), ("00b_splash", 1.5), ("00c_splash", 2.6)):
+            delta = at - (time.time() - t0)
+            if delta > 0:
+                time.sleep(delta)
+            qb.sh("adb exec-out screencap -p > %s/%s.png" % (OUT, name))
+            qb.note("SHOT %s — شاشة البداية" % name)
+    except Exception as exc:  # noqa: BLE001
+        qb.note("لقطات شاشة البداية فشلت: %s" % exc)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="store-shots")
@@ -418,6 +437,9 @@ def main():
     uid, token = body["localId"], body["idToken"]
     qb.seed_user_profile(api_key, token, uid, "أحمد محمود", "01012345678",
                          args.project, args.database)
+
+    # شاشة البداية — لازم قبل أي دخول، والتطبيق بيتقفل ويتفتح من جديد عشان تبان.
+    splash_shots()
 
     # ملاحظة: مفيش pm clear. qa_batches بيدخل بنجاح من غير مسح، والمسح كان
     # بيسيب التطبيق على شاشة دخول فاضية في كل رن.
