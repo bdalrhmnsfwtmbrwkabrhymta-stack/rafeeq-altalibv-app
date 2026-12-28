@@ -453,7 +453,6 @@ fun StudyRoomScreen(
                 RoomQuizCard(
                     quiz = qz,
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
                         .statusBarsPadding()
                         .padding(top = 64.dp, start = 10.dp, end = 10.dp),
                     nameOf = { uid ->
