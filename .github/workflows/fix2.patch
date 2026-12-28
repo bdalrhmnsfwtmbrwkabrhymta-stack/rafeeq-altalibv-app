@@ -1,0 +1,109 @@
+diff --git a/app/src/main/java/com/app/games/curriculum/GradeBands.kt b/app/src/main/java/com/app/games/curriculum/GradeBands.kt
+index 937613a..760dc9b 100644
+--- a/app/src/main/java/com/app/games/curriculum/GradeBands.kt
++++ b/app/src/main/java/com/app/games/curriculum/GradeBands.kt
+@@ -13,6 +13,18 @@ enum class GradeBand(
+      * الابتدائي (١-٦): سؤال قصير جدًا واختيارين تلاتة، وأغلب الأسئلة تذكّر مباشر.
+      * قبل كده كان الابتدائي بياخد باند الثانوي (٢٢ كلمة و٤ اختيارات) — صعب على طفل ٦ سنين.
+      */
++    /**
++     * ابتدائي ١-٣: أقصر سؤال وأصغر اختيارات، وتذكّر مباشر تقريبًا بالكامل.
++     * الفرق بين طفل ٦ سنين وطفل ١١ سنة كبير، فالباندين مش تكرار.
++     */
++    PRIMARY_EARLY(
++        maxPromptWords = 6,
++        maxOptionWords = 2,
++        recallShare = 0.90,
++        understandShare = 0.10,
++        applyShare = 0.00,
++        allowTranslationHint = true
++    ),
+     PRIMARY(
+         maxPromptWords = 8,
+         maxOptionWords = 3,
+@@ -48,6 +60,7 @@ enum class GradeBand(
+         fun forGrade(gradeId: String): GradeBand = when {
+             // أكواد الصفوف الحقيقية: prim1..prim6 / prep1..3 / sec1..3
+             // (شوف GamesHubViewModel.curriculumGradeIdFor) — "prim" بيغطي الاتنين.
++            gradeId.lowercase() in setOf("prim1", "prim2", "prim3") -> PRIMARY_EARLY
+             gradeId.lowercase().startsWith("prim") -> PRIMARY
+             gradeId.lowercase().startsWith("prep") -> PREP
+             else -> SEC
+diff --git a/app/src/main/java/com/example/MainActivity.kt b/app/src/main/java/com/example/MainActivity.kt
+index 2e55c86..e56e3f6 100644
+--- a/app/src/main/java/com/example/MainActivity.kt
++++ b/app/src/main/java/com/example/MainActivity.kt
+@@ -711,7 +711,9 @@ fun MainAppContent(
+             userName = userSettings.userName,
+             onExit = { currentRoute = "home" }
+         )
+-    } else if (currentRoute == "challenge_rooms_debug" && com.example.BuildConfig.DEBUG) {
++    } else if (currentRoute == "challenge_rooms_debug" &&
++        (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE)
++    ) {
+         // مسار تشخيصي: القعدة بحالة محلية من غير سيرفر — نسخة الـdebug بس،
+         // وفي نسخة المتجر الشرط ده مستحيل يتحقق.
+         com.example.ui.screens.rooms.ChallengeRoomsHost(
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt b/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
+index 73ddc75..fba59c6 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/ChallengeRoomsHost.kt
+@@ -25,7 +25,7 @@ fun ChallengeRoomsHost(
+     val repository = remember { RoomRepository(context.applicationContext) }
+ 
+     // مسار التشخيص بيفتح القعدة على طول بحالة محلية — debug بس.
+-    val debugRoom = startInDebugRoom && com.example.BuildConfig.DEBUG
++    val debugRoom = startInDebugRoom && (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE)
+     var screen by rememberSaveable { mutableStateOf(if (debugRoom) "room" else "hub") }   // hub | wizard | room
+     var roomCode by rememberSaveable {
+         mutableStateOf(if (debugRoom) DEBUG_LOCAL_ROOM_CODE else "")
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/StudyCharacter.kt b/app/src/main/java/com/example/ui/screens/rooms/StudyCharacter.kt
+index fb2f822..a519f05 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/StudyCharacter.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/StudyCharacter.kt
+@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import com.example.ui.theme.ReadexProFontFamily
+ import org.json.JSONObject
++import androidx.compose.foundation.layout.statusBarsPadding
+ 
+ /**
+  * شخصية الطالب في القعدة — بتتخزن على السيرفر كـJSON في `character` وبتترسم هنا
+@@ -276,6 +277,8 @@ fun RoomHeader(title: String, subtitle: String? = null, onBack: () -> Unit) {
+     Row(
+         modifier = Modifier
+             .fillMaxWidth()
++            // العنوان كان بيتغطى بساعة النظام في الهَب والمعالج (اللقطة 19 و20).
++            .statusBarsPadding()
+             .padding(horizontal = 12.dp, vertical = 10.dp),
+         verticalAlignment = Alignment.CenterVertically
+     ) {
+diff --git a/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt b/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
+index c40e6ab..bf84393 100644
+--- a/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/rooms/StudyRoomScreen.kt
+@@ -108,7 +108,8 @@ fun StudyRoomScreen(
+     }
+ 
+     // وضع التشخيص (debug بس): قعدة محلية بالكامل بدل الـpoll على السيرفر.
+-    val debugLocal = com.example.BuildConfig.DEBUG && roomCode == DEBUG_LOCAL_ROOM_CODE
++    val debugLocal = (com.example.BuildConfig.DEBUG || com.example.BuildConfig.CI_SMOKE) &&
++        roomCode == DEBUG_LOCAL_ROOM_CODE
+ 
+     LaunchedEffect(roomCode) {
+         if (debugLocal) {
+diff --git a/tools/store_screenshots.py b/tools/store_screenshots.py
+index dbb8e57..6d06c5f 100644
+--- a/tools/store_screenshots.py
++++ b/tools/store_screenshots.py
+@@ -627,7 +627,9 @@ def main():
+             settle(1.0)
+         if qb.tap_text("التالي", wait=2.2, optional=True):
+             settle(1.6)
+-            qb.tap_text("٤", wait=1.6, optional=True)
++            # الكراسي بالـtestTag مش بالنص: النص «٤» موجود كمان في مؤشر
++            # الخطوات فوق، فالضغط بالنص كان بياخد المؤشر ويسيب الكراسي صفر.
++            qb.tap_tag("seat_4", wait=1.8, optional=True)
+             if qb.tap_text("التالي", wait=2.6, optional=True):
+                 settle(2.0)
+                 ensure_app()
