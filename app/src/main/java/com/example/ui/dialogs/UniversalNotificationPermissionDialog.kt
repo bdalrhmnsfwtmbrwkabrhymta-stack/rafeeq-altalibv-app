@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -73,14 +72,6 @@ fun UniversalNotificationPermissionDialog(
         }
     }
 
-    fun checkOverlay(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            Settings.canDrawOverlays(context)
-        } else {
-            true
-        }
-    }
-
     fun checkPostNotifications(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
@@ -115,16 +106,13 @@ fun UniversalNotificationPermissionDialog(
     var isFullScreenIntentGranted by remember {
         mutableStateOf(NotificationReliabilityManager.canUseFullScreenIntent(context))
     }
-    var isOverlayGranted by remember { mutableStateOf(checkOverlay()) }
     var isPostNotificationsGranted by remember { mutableStateOf(checkPostNotifications()) }
     var isBatteryIgnored by remember { mutableStateOf(checkBatteryOptimization()) }
     var isDndGranted by remember { mutableStateOf(checkDndAccess()) }
-    var showRestrictedOverlayGuide by remember { mutableStateOf(false) }
 
     fun refreshAllStates() {
         isExactAlarmsGranted = checkExactAlarms()
         isFullScreenIntentGranted = NotificationReliabilityManager.canUseFullScreenIntent(context)
-        isOverlayGranted = checkOverlay()
         isPostNotificationsGranted = checkPostNotifications()
         isBatteryIgnored = checkBatteryOptimization()
         isDndGranted = checkDndAccess()
@@ -154,11 +142,13 @@ fun UniversalNotificationPermissionDialog(
 
     // في نسخة المتجر إذن الظهور فوق التطبيقات وتحسين البطارية مش موجودين في
     // المانيفست أصلًا، فمينفعش نحسبهم شرط — وإلا الشيت يفضل يرجع للأبد.
+    // إذن «الظهور فوق التطبيقات» مش جزء من أول تشغيل خالص: بيتطلب لحظة ما
+    // المستخدم يشغّل الحاجة اللي محتاجاه (قفل التركيز/المؤقت العائم).
     val isAllFullyConfigured = isExactAlarmsGranted &&
             isFullScreenIntentGranted &&
             isPostNotificationsGranted &&
             isDndGranted &&
-            (com.example.BuildConfig.STORE_BUILD || (isOverlayGranted && isBatteryIgnored))
+            (com.example.BuildConfig.STORE_BUILD || isBatteryIgnored)
 
     fun grantNextMissingPermission() {
         when {
@@ -167,9 +157,6 @@ fun UniversalNotificationPermissionDialog(
             }
             !isFullScreenIntentGranted -> {
                 NotificationReliabilityManager.openFullScreenIntentSettings(context)
-            }
-            !isOverlayGranted && !com.example.BuildConfig.STORE_BUILD -> {
-                NotificationReliabilityManager.openOverlaySettings(context)
             }
             !isPostNotificationsGranted -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -289,22 +276,6 @@ fun UniversalNotificationPermissionDialog(
                         }
                     }
 
-                    // Item 3: Display over other apps (focus-lock shield)
-                    // نسخة المتجر: SYSTEM_ALERT_WINDOW متشال من المانيفست، فمفيش
-                    // فايدة إننا نعرض صف بيطلب إذن مش موجود — المستخدم كان بيضغط
-                    // «منح» والشيت يرجعله تاني للأبد.
-                    if (!com.example.BuildConfig.STORE_BUILD) item {
-                        PermissionItemCard(
-                            title = "درع قفل التركيز والشاشة الكاملة الفوري",
-                            subtitle = "يفتح شاشة قفل التركيز فورًا وقت الأذان — اضغط لمنح «الظهور فوق التطبيقات»",
-                            icon = Icons.Default.Layers,
-                            isGranted = isOverlayGranted,
-                            onClick = {
-                                NotificationReliabilityManager.openOverlaySettings(context)
-                            }
-                        )
-                    }
-
                     // Item 3: Post Notifications
                     item {
                         PermissionItemCard(
@@ -413,16 +384,6 @@ fun UniversalNotificationPermissionDialog(
                 }
             }
         }
-    }
-
-    if (showRestrictedOverlayGuide) {
-        RestrictedOverlayGuideDialog(
-            context = context,
-            onDismiss = {
-                showRestrictedOverlayGuide = false
-                refreshAllStates()
-            }
-        )
     }
 }
 
