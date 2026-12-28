@@ -283,6 +283,34 @@ def safe_rel_path(raw):
     return cleaned
 
 
+def strip_path_query(raw):
+    """بيشيل ?query أو #fragment من آخر مقطع في المسار بس.
+
+    بيرجّع (المسار, None) لو مفيش حاجة اتشالت، أو (المسار بعد التنضيف, العلامة)
+    لو فيه query في المقطع الأخير. العلامات اللي في مقاطع أعلى بتتساب زي ما هي.
+    """
+    if not isinstance(raw, str) or not raw:
+        return raw, None
+    start = raw.rfind("/") + 1
+    marks = [pos for pos in (raw.find("?", start), raw.find("#", start)) if pos != -1]
+    if not marks:
+        return raw, None
+    cut = min(marks)
+    return raw[:cut], raw[cut]
+
+
+def redact_path_query(raw):
+    """نسخة آمنة للّوج: بتشيل قيمة الـquery (ممكن تكون توكن) وبتسيب علامتها وطولها."""
+    if not isinstance(raw, str) or not raw:
+        return raw
+    start = raw.rfind("/") + 1
+    marks = [pos for pos in (raw.find("?", start), raw.find("#", start)) if pos != -1]
+    if not marks:
+        return raw
+    cut = min(marks)
+    return "%s%s***%d" % (raw[:cut], raw[cut], len(raw) - cut - 1)
+
+
 CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, X-Token, Authorization",
@@ -3359,7 +3387,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-27.6"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-28.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 def build_fingerprint():
@@ -11059,6 +11087,12 @@ class Handler(BaseHTTPRequestHandler):
         attachment = None
         if kind != "text":
             raw_path = pick_field(data, "attachmentPath", "attachment_path", "file_path")
+            if isinstance(raw_path, str):
+                cleaned_path, stripped_mark = strip_path_query(raw_path)
+                if stripped_mark is not None:
+                    LOG.warning("attachmentPath query stripped: %s -> %s",
+                                redact_path_query(raw_path), cleaned_path)
+                raw_path = cleaned_path
             relative = safe_rel_path(raw_path if isinstance(raw_path, str) else "")
             if relative is None:
                 self._reject(400, "attachmentPath مرفوض")
