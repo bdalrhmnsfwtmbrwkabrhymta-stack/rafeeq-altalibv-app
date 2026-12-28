@@ -885,21 +885,32 @@ def _owner_usage_tick(moment):
     usage_state_save(state)
 
 
-def _admin_uid():
-    """uid حساب صاحب الجهاز من config.json (نفس الملف اللي السيرفر بيقراه)."""
+def _admin_identity():
+    """(uid, phone) صاحب الجهاز من config.json (نفس الملف اللي السيرفر بيقراه)."""
     try:
         with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, ValueError):
-        return ""
-    return str((data or {}).get("admin_uid") or "").strip()
+        return "", ""
+    data = data or {}
+    return (str(data.get("admin_uid") or "").strip(),
+            str(data.get("admin_phone") or "").strip())
+
+
+def _phone_tail(value):
+    digits = "".join(char for char in str(value or "") if char.isdigit())
+    return digits[-10:]
 
 
 def claim_owner(chat_id, row):
     """تسجيل شات صاحب الجهاز — بس لحساب الأدمن، من غير أي خطوة على اللابتوب."""
+    admin_uid, admin_phone = _admin_identity()
     uid = (row["uid"] if row else None) or ""
-    admin = _admin_uid()
-    if not uid or not admin or uid != admin:
+    phone = (row["phone"] if row else None) or ""
+    allowed = bool(uid and admin_uid and uid == admin_uid)
+    if not allowed and admin_phone and phone:
+        allowed = _phone_tail(phone) == _phone_tail(admin_phone)
+    if not allowed:
         send(chat_id, "الأمر ده لحساب صاحب الجهاز بس.")
         return
     try:
