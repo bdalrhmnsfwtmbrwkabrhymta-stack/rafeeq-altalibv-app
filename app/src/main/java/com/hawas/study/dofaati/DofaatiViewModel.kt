@@ -1132,7 +1132,10 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                     displayName = _currentUserName.value,
                     approvalRequired = requireApproval,
                     subjectNames = subjectNames,
-                    imageBase64 = imageBase64
+                    imageBase64 = imageBase64,
+                    // السيرفر بيفهم "ALL"/"ADMIN_ONLY"؛ "ANY_MEMBER" كان بيترمي
+                    // ويرجع ADMIN_ONLY فيفضل الرفع على المشرف بس.
+                    uploadPermission = if (uploadPermission == UploadPermissionMode.ANY_MEMBER) "ALL" else "ADMIN_ONLY"
                 )
             }.getOrElse { Result.failure(it) }
             val createdRef = res.getOrNull()
