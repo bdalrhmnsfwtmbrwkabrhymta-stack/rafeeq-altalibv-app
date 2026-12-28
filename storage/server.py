@@ -8334,7 +8334,8 @@ class Handler(BaseHTTPRequestHandler):
         """كائن التحدي اللي بيروح للتطبيق: الإجابة والاختيارات الصح بتتخفي لحد الكشف."""
         state = self._room_quiz_state(room)
         questions = state.get("questions") or []
-        if not questions:
+        if not questions or state.get("ended"):
+            # خلص التحدي → الكارت يختفي من عند الكل بدل ما يفضل معلّق.
             return None
         idx = max(0, min(int(state.get("idx") or 0), len(questions) - 1))
         current = questions[idx] or {}
@@ -8674,6 +8675,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 if qidx + 1 >= len(questions):
                     state["started_at"] = 0
+                    state["ended"] = True
                     conn.execute("UPDATE study_rooms SET quiz_json = ? WHERE id = ?",
                                  (json.dumps(state, ensure_ascii=False), room_id))
                     self._room_event(conn, room_id, uid, "quiz_end", str(qidx))
