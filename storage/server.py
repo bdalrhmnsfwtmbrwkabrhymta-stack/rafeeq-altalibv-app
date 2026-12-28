@@ -3944,6 +3944,20 @@ SCHEMA = (
     """
     CREATE INDEX IF NOT EXISTS study_room_events_room ON study_room_events (room_id, id)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS room_quiz_answers (
+        id     INTEGER PRIMARY KEY AUTOINCREMENT,
+        code   TEXT    NOT NULL,
+        idx    INTEGER NOT NULL,
+        uid    TEXT    NOT NULL,
+        choice INTEGER NOT NULL,
+        at     INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(code, idx, uid)
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS room_quiz_answers_room ON room_quiz_answers (code, idx)
+    """,
 )
 
 # أعمدة اتضافت بعد أول نسخة — بتتضاف لوحدها لو القاعدة قديمة
@@ -3957,6 +3971,7 @@ MIGRATIONS = (
     ("messages", "forwarded_room", "TEXT"),
     ("study_rooms", "subject", "TEXT NOT NULL DEFAULT ''"),
     ("study_rooms", "seats", "INTEGER NOT NULL DEFAULT 0"),
+    ("study_rooms", "quiz_json", "TEXT NOT NULL DEFAULT ''"),
 )
 
 
@@ -8244,7 +8259,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------------------------------------------------------------- قاعة التحديات
 
-    ROOM_ACTIONS = ("reaction", "hand", "mic", "question", "page", "focus", "close", "leave")
+    ROOM_ACTIONS = ("reaction", "hand", "mic", "question", "page", "focus", "close", "leave",
+                    "quiz_start", "quiz_answer", "quiz_reveal", "quiz_next")
 
     def _room_code(self, conn):
         for _ in range(40):
@@ -8297,6 +8313,62 @@ class Handler(BaseHTTPRequestHandler):
                 "id": e["id"], "uid": e["uid"], "kind": e["kind"],
                 "payload": e["payload"], "created_at": e["created_at"],
             } for e in events],
+            "quiz": self._room_quiz_json(conn, room, uid),
+        }
+
+    def _room_quiz_state(self, room):
+        """تحدي القعدة المخزّن كـdict — {} لو مفيش تحدي."""
+        try:
+            raw = room["quiz_json"]
+        except (IndexError, KeyError):
+            return {}
+        if not raw:
+            return {}
+        try:
+            state = json.loads(raw)
+        except (TypeError, ValueError):
+            return {}
+        return state if isinstance(state, dict) else {}
+
+    def _room_quiz_json(self, conn, room, uid):
+        """كائن التحدي اللي بيروح للتطبيق: الإجابة والاختيارات الصح بتتخفي لحد الكشف."""
+        state = self._room_quiz_state(room)
+        questions = state.get("questions") or []
+        if not questions:
+            return None
+        idx = max(0, min(int(state.get("idx") or 0), len(questions) - 1))
+        current = questions[idx] or {}
+        seconds = int(state.get("seconds") or 20)
+        started = int(state.get("started_at") or 0)
+        ends_at = started + seconds * 1000 if started else 0
+        revealed = bool(state.get("revealed"))
+        rows = conn.execute(
+            "SELECT uid, choice FROM room_quiz_answers WHERE code = ? AND idx = ?",
+            (room["code"], idx)).fetchall()
+        scores = {}
+        for row in conn.execute(
+                "SELECT idx, uid, choice FROM room_quiz_answers WHERE code = ?",
+                (room["code"],)).fetchall():
+            pos = int(row["idx"])
+            if pos < 0 or pos >= len(questions):
+                continue
+            if int((questions[pos] or {}).get("answer", -1)) == int(row["choice"]):
+                scores[row["uid"]] = scores.get(row["uid"], 0) + 1
+        return {
+            "active": True,
+            "idx": idx,
+            "total": len(questions),
+            "question": current.get("q") or "",
+            "options": current.get("options") or [],
+            "seconds": seconds,
+            "ends_at": ends_at,
+            "seconds_left": max(0, int((ends_at - int(time.time() * 1000)) / 1000)) if ends_at else 0,
+            "answered": [r["uid"] for r in rows],
+            "revealed": revealed,
+            "answer": current.get("answer") if revealed else None,
+            "my_choice": next((int(r["choice"]) for r in rows if r["uid"] == uid), None),
+            "scores": scores,
+            "is_owner": room["owner_uid"] == uid,
         }
 
     def handle_room_create(self, query):
@@ -8500,6 +8572,118 @@ class Handler(BaseHTTPRequestHandler):
                     "INSERT INTO study_room_pages (room_id, uid, image_path, created_at) VALUES (?,?,?,?)",
                     (room_id, uid, image_path, stamp))
                 self._room_event(conn, room_id, uid, "page", image_path)
+            elif action == "quiz_start":
+                # صاحب القعدة بس. بنخزّن الأسئلة على القعدة نفسها، والإجابات في جدول لوحده.
+                if not is_owner:
+                    self._reject(403, "صاحب القعدة بس اللي يبدأ التحدي")
+                    return
+                questions = data.get("questions")
+                if not isinstance(questions, list) or not (1 <= len(questions) <= 20):
+                    self._reject(400, "التحدي من سؤال لـ٢٠ سؤال")
+                    return
+                clean = []
+                for item in questions:
+                    if not isinstance(item, dict):
+                        self._reject(400, "سؤال غير صالح")
+                        return
+                    text = str(item.get("q") or "").strip()[:300]
+                    options = item.get("options")
+                    if not text or not isinstance(options, list) or not (2 <= len(options) <= 4):
+                        self._reject(400, "كل سؤال محتاج نص و٢-٤ اختيارات")
+                        return
+                    opts = [str(o).strip()[:120] for o in options]
+                    try:
+                        answer = int(item.get("answer"))
+                    except (TypeError, ValueError):
+                        self._reject(400, "حدد الإجابة الصح لكل سؤال")
+                        return
+                    if answer < 0 or answer >= len(opts):
+                        self._reject(400, "الإجابة الصح بره الاختيارات")
+                        return
+                    clean.append({"q": text, "options": opts, "answer": answer})
+                try:
+                    seconds = int(data.get("seconds") or 20)
+                except (TypeError, ValueError):
+                    seconds = 20
+                seconds = max(10, min(seconds, 120))
+                state = {"questions": clean, "seconds": seconds, "idx": 0,
+                         "started_at": stamp, "revealed": False}
+                conn.execute("UPDATE study_rooms SET quiz_json = ? WHERE id = ?",
+                             (json.dumps(state, ensure_ascii=False), room_id))
+                conn.execute("DELETE FROM room_quiz_answers WHERE code = ?", (code,))
+                self._room_event(conn, room_id, uid, "quiz", "0")
+            elif action == "quiz_answer":
+                if not member:
+                    self._reject(403, "لازم تكون في القعدة")
+                    return
+                state = self._room_quiz_state(room)
+                questions = state.get("questions") or []
+                if not questions:
+                    self._reject(409, "مفيش تحدي شغال")
+                    return
+                qidx = max(0, min(int(state.get("idx") or 0), len(questions) - 1))
+                if state.get("revealed"):
+                    self._reject(409, "السؤال اتكشف — استنى اللي بعده")
+                    return
+                try:
+                    choice = int(data.get("choice"))
+                except (TypeError, ValueError):
+                    self._reject(400, "اختار إجابة")
+                    return
+                options = (questions[qidx] or {}).get("options") or []
+                if choice < 0 or choice >= len(options):
+                    self._reject(400, "اختيار غير صالح")
+                    return
+                ends_at = int(state.get("started_at") or 0) + int(state.get("seconds") or 20) * 1000
+                if ends_at and stamp > ends_at + 2000:
+                    self._reject(409, "الوقت خلص")
+                    return
+                try:
+                    conn.execute(
+                        "INSERT INTO room_quiz_answers (code, idx, uid, choice, at) VALUES (?,?,?,?,?)",
+                        (code, qidx, uid, choice, stamp))
+                except sqlite3.IntegrityError:
+                    # UNIQUE(code, idx, uid) — عضو ما يجاوبش مرتين على نفس السؤال.
+                    self._reject(409, "جاوبت على السؤال ده قبل كده")
+                    return
+                self._room_event(conn, room_id, uid, "quiz_answer", str(qidx))
+            elif action == "quiz_reveal":
+                if not is_owner:
+                    self._reject(403, "صاحب القعدة بس اللي يكشف الإجابة")
+                    return
+                state = self._room_quiz_state(room)
+                if not state.get("questions"):
+                    self._reject(409, "مفيش تحدي شغال")
+                    return
+                state["revealed"] = True
+                conn.execute("UPDATE study_rooms SET quiz_json = ? WHERE id = ?",
+                             (json.dumps(state, ensure_ascii=False), room_id))
+                self._room_event(conn, room_id, uid, "quiz_reveal", str(int(state.get("idx") or 0)))
+            elif action == "quiz_next":
+                if not is_owner:
+                    self._reject(403, "صاحب القعدة بس اللي ينقل للسؤال اللي بعده")
+                    return
+                state = self._room_quiz_state(room)
+                questions = state.get("questions") or []
+                if not questions:
+                    self._reject(409, "مفيش تحدي شغال")
+                    return
+                qidx = int(state.get("idx") or 0)
+                if not state.get("revealed"):
+                    self._reject(409, "اكشف إجابة السؤال الأول")
+                    return
+                if qidx + 1 >= len(questions):
+                    state["started_at"] = 0
+                    conn.execute("UPDATE study_rooms SET quiz_json = ? WHERE id = ?",
+                                 (json.dumps(state, ensure_ascii=False), room_id))
+                    self._room_event(conn, room_id, uid, "quiz_end", str(qidx))
+                else:
+                    state["idx"] = qidx + 1
+                    state["started_at"] = stamp
+                    state["revealed"] = False
+                    conn.execute("UPDATE study_rooms SET quiz_json = ? WHERE id = ?",
+                                 (json.dumps(state, ensure_ascii=False), room_id))
+                    self._room_event(conn, room_id, uid, "quiz", str(qidx + 1))
             payload = self._room_json(conn, self._room_row(conn, code), uid)
         human_json(self, {"ok": True, "room": payload})
 
