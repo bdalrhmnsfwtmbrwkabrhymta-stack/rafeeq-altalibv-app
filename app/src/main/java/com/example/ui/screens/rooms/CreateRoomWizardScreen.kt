@@ -56,7 +56,7 @@ private val GoldAccent = Color(0xFFD9A441)
 private val MutedText = Color(0xFF6B6B6B)
 
 private val WizardSteps = listOf("القعدة", "الصحاب", "شخصيتك", "الكود")
-// تبويبات الشخصية: «أنا» (كروت الأشكال) + «الساعة» + «النظارة».
+// تبويبات الشخصية: «أنا» (كروت ولد/بنت) + «الساعة» + «النظارة».
 // البشرة/الشعر/اللبس اتشالوا لأنهم محتاجين أصول مرسومة (طبقات منفصلة) ومش
 // متاحين في الـassets — واختيار مش بيغيّر حاجة أسوأ من غيابه.
 private val CharacterTabs = listOf("أنا", "الساعة", "النظارة")
@@ -447,8 +447,8 @@ private fun StepCharacter(
         Spacer(modifier = Modifier.height(12.dp))
 
         when (tab) {
-            // «أنا»: أشكال الشخصية الموجودة فعلًا في الـassets (مفيش اختيار ولد/بنت
-            // في المرجع المعتمد، والأصل المرسوم ليه ستايلين بس).
+            // «أنا»: ولد (qaada_a_sit) وبنت (qaada_g_sit) — الاتنين أصول مرسومة
+            // بنفس الأسلوب، وكارت الوش بيوريهم على طول.
             0 -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CharacterStyles.forEach { (key, label) ->
                     SelectableCard(

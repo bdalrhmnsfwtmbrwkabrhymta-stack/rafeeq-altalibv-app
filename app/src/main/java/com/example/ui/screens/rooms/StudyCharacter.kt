@@ -52,14 +52,14 @@ data class StudyCharacter(
 ) {
     /**
      * مفتاح الشخصية في الـassets: `qaada_<key>_<pose>.png`.
-     * الموجود دلوقتي: "a" (شعر كيرلي) و"b" (شعر مفرود). أي ستايل جديد بيتضاف
-     * سطر هنا وفي `CharacterStyles` وبس (وباقي الشاشة مابتتغيرش).
+     * الموجود دلوقتي: "a" (ولد) و"g" (بنت). أي شخصية جديدة بيتضاف سطر هنا وفي
+     * `CharacterStyles` وبس (وباقي الشاشة مابتتغيرش).
      */
-    val assetKey: String get() = if (style == "b") "b" else "a"
+    val assetKey: String get() = if (style == "g") "g" else "a"
 
     fun toJson(): String = JSONObject()
         .put("style", style)
-        .put("gender", if (style == "b") "GIRL" else "BOY")
+        .put("gender", if (style == "g") "GIRL" else "BOY")
         .put("watch", watch)
         .put("glasses", glasses)
         .toString()
@@ -70,9 +70,10 @@ data class StudyCharacter(
             return runCatching {
                 val json = JSONObject(raw)
                 StudyCharacter(
+                    // القعدات القديمة كانت بتخزّن "b" (بنت) — بقت "g".
                     style = json.optString("style", "").ifBlank {
-                        if (json.optString("gender", "BOY") == "GIRL") "b" else "a"
-                    },
+                        if (json.optString("gender", "BOY") == "GIRL") "g" else "a"
+                    }.let { if (it == "b") "g" else it },
                     watch = json.optBoolean("watch", false),
                     glasses = json.optInt("glasses", 0)
                 )
@@ -81,8 +82,8 @@ data class StudyCharacter(
     }
 }
 
-/** أشكال الشخصية الموجودة فعلًا في الـassets — مفيش أكتر من الاتنين دول. */
-val CharacterStyles = listOf("a" to "كيرلي", "b" to "مفرود")
+/** الشخصيات الموجودة فعلًا في الـassets: ولد (a) وبنت (g). */
+val CharacterStyles = listOf("a" to "ولد", "g" to "بنت")
 
 private val GoldAccent = Color(0xFFD9A441)
 private val GlassFrame = Color(0xFF23262B)
@@ -176,11 +177,16 @@ fun CharacterFace(
 }
 
 /**
- * النظارة والساعة فوق الـsprite — إحداثياتها بمقاسات الصورة الأصلية (٩٠٠×١٦٥٠)
- * عشان تشتغل في المعاينة الكبيرة وفي كارت الوش بنفس الكود.
- *
- * مواضع العينين (٣٩٥، ٤٩٤) و(٤٩٠، ٤٩٣) والرسغ عند (٥٦٠، ٩٩٠) اتقاست من
- * `qaada_a_sit.png` بالبكسل مش بالتخمين.
+ * مواضع عينين كل شخصية بمقاسات الصورة الأصلية (٩٠٠×١٦٥٠) — اتقاست بالبكسل من
+ * `qaada_a_sit.png` و`qaada_g_sit.png` (مراكز بياض العين) مش بالتخمين.
+ * الرسغ عند (٥٦٥، ٩٩٥) في الاتنين تقريبًا.
+ */
+private fun faceAnchors(style: String): Triple<Float, Float, Float> =
+    if (style == "g") Triple(382f, 504f, 502f) else Triple(395f, 490f, 494f)
+
+/**
+ * النظارة والساعة فوق الـsprite — نفس الكود بيشتغل في المعاينة الكبيرة وفي
+ * كارت الوش.
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCharacterAccessories(
     character: StudyCharacter,
@@ -192,9 +198,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCharacterAccess
     fun px(v: Float) = originX + v * scaleX
     fun py(v: Float) = originY + v * scaleY
 
-    val eyeY = py(494f)
-    val eyeL = px(395f)
-    val eyeR = px(490f)
+    val (eyeLx, eyeRx, eyeYy) = faceAnchors(character.assetKey)
+    val eyeY = py(eyeYy)
+    val eyeL = px(eyeLx)
+    val eyeR = px(eyeRx)
     val lens = 27f * scaleX
     val stroke = (lens * 0.24f).coerceAtLeast(1f)
 
@@ -228,8 +235,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCharacterAccess
     }
 
     if (character.watch) {
-        val wx = px(560f)
-        val wy = py(990f)
+        val wx = px(565f)
+        val wy = py(995f)
         val ww = 64f * scaleX
         val wh = 20f * scaleX
         drawRoundRect(
@@ -299,7 +306,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCharacterFigure(
     drawCircle(color = skin, radius = headR, center = Offset(centerX, headY))
 
     // الشعر
-    if (character.style == "b") {
+    if (character.style == "g") {
         drawArc(
             color = hairColor,
             startAngle = 180f,
