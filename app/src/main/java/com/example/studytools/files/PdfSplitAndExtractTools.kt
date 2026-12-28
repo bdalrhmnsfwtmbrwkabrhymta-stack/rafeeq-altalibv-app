@@ -52,6 +52,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class PdfSplitMode(val labelAr: String) {
     CUSTOM_RANGES("نطاقات مخصصة"),
@@ -337,8 +338,7 @@ internal fun SplitPdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("SplitPdfTool", "Split PDF failed", err)
-                                errorMessage = "حصل خطأ في تقسيم الملف"
-                                    ?: "حدث خطأ أثناء تقسيم ملف PDF."
+                                errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء تقسيم ملف PDF.")
                             }
                         }
                     },
@@ -1130,8 +1130,7 @@ internal fun ExtractPagesPdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("ExtractPagesPdfTool", "Extract pages failed", err)
-                                errorMessage = "حصل خطأ في تقسيم الملف"
-                                    ?: "حدث خطأ أثناء استخراج الصفحات من ملف PDF."
+                                errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء استخراج الصفحات من ملف PDF.")
                             }
                         }
                     },

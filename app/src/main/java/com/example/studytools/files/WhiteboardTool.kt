@@ -69,6 +69,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class WhiteboardEnhanceLevel(
     val titleAr: String,
@@ -470,8 +471,7 @@ internal fun WhiteboardToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("WhiteboardTool", "Save failed", err)
-                                        errorMessage = "حصل خطأ في حفظ السبورة"
-                                            ?: "فشل حفظ الملف في مجلد رسالة."
+                                        errorMessage = CloudErrorMessages.forLocalFile(err, "فشل حفظ الملف في مجلد رسالة.")
                                     }
                                 }
                             }

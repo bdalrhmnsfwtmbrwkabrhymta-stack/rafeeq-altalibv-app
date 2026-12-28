@@ -64,6 +64,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class WatermarkPositionOption(
     val labelAr: String,
@@ -336,8 +337,7 @@ internal fun WatermarkPdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("PdfWatermarkTool", "Watermark apply failed", err)
-                                errorMessage = "حصل خطأ في إضافة العلامة المائية"
-                                    ?: "تعذر إضافة العلامة المائية للملف. تأكد أن الملف صالح وغير محمي بكلمة مرور."
+                                errorMessage = CloudErrorMessages.forLocalFile(err, "تعذر إضافة العلامة المائية للملف. تأكد أن الملف صالح وغير محمي بكلمة مرور.")
                             }
                         }
                     },

@@ -59,6 +59,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 private data class LoadedBgRemovalSource(
     val displayName: String,
@@ -259,7 +260,7 @@ internal fun BackgroundRemovalToolScreen(
                 suitabilityWarning = outcome.warningMessageAr
             }.onFailure { err ->
                 if (err !is CancellationException) {
-                    errorMessage = "حصل خطأ في إزالة الخلفية"
+                    errorMessage = CloudErrorMessages.forLocalFile(err, "حصل خطأ في إزالة الخلفية")
                 }
             }
         }
@@ -383,8 +384,7 @@ internal fun BackgroundRemovalToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("BackgroundRemovalTool", "Save failed", err)
-                                        errorMessage = "حصل خطأ في إزالة الخلفية"
-                                            ?: "فشل حفظ الصورة الشفافة في مجلد رسالة."
+                                        errorMessage = CloudErrorMessages.forLocalFile(err, "فشل حفظ الصورة الشفافة في مجلد رسالة.")
                                     }
                                 }
                             }

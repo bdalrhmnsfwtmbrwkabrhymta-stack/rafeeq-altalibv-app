@@ -60,6 +60,7 @@ import java.util.UUID
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class ImagePdfPageSizeMode(
     val titleAr: String,
@@ -279,8 +280,7 @@ internal fun ImagesToPdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("ImagesToPdfTool", "Conversion failed", err)
-                                errorMessage = "حصل خطأ في إنشاء الـPDF"
-                                    ?: "حدث خطأ أثناء تحويل الصور إلى ملف PDF."
+                                errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء تحويل الصور إلى ملف PDF.")
                             }
                         }
                     },

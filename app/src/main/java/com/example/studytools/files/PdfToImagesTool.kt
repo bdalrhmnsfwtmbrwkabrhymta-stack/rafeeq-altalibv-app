@@ -67,6 +67,7 @@ import java.util.Locale
 import kotlin.coroutines.coroutineContext
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class PdfToImagesRangeMode(
     val titleAr: String,
@@ -248,8 +249,7 @@ internal fun PdfToImagesToolScreen(
             }.onFailure { err ->
                 totalPages = 0
                 firstPagePreviewBitmap = null
-                errorMessage = "حصل خطأ في تحويل الصفحات لصور"
-                    ?: "الملف المختار تالف أو ليس ملف PDF صالحًا."
+                errorMessage = CloudErrorMessages.forLocalFile(err, "الملف المختار تالف أو ليس ملف PDF صالحًا.")
             }
         }
     }
@@ -404,8 +404,7 @@ internal fun PdfToImagesToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("PdfToImagesTool", "Conversion failed", err)
-                                        errorMessage = "حصل خطأ في تحويل الصفحات لصور"
-                                            ?: "فشل تصيير صفحات ملف PDF إلى صور."
+                                        errorMessage = CloudErrorMessages.forLocalFile(err, "فشل تصيير صفحات ملف PDF إلى صور.")
                                     }
                                 }
                             }

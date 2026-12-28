@@ -66,6 +66,7 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class BarcodeFormatOption(
     val titleAr: String,
@@ -271,8 +272,7 @@ internal fun BarcodeToolScreen(
             liveGenerationError = null
         }.onFailure { err ->
             livePreviewBitmap = null
-            liveGenerationError = "حصل خطأ في إنشاء الباركود"
-                ?: "تعذر توليد الباركود للنص المدخل."
+            liveGenerationError = CloudErrorMessages.forLocalFile(err, "تعذر توليد الباركود للنص المدخل.")
         }
     }
 
@@ -309,8 +309,7 @@ internal fun BarcodeToolScreen(
                 ).show()
             }.onFailure { err ->
                 android.util.Log.e("BarcodeTool", "Barcode save failed", err)
-                saveErrorMessage = "حصل خطأ في إنشاء الباركود"
-                    ?: "فشل حفظ ملف الباركود في مجلد رسالة."
+                saveErrorMessage = CloudErrorMessages.forLocalFile(err, "فشل حفظ ملف الباركود في مجلد رسالة.")
             }
         }
     }

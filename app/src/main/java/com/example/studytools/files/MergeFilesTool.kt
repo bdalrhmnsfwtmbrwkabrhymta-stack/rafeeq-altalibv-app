@@ -65,6 +65,7 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class MixedMergeItemKind(val badgeAr: String) {
     IMAGE("صورة"),
@@ -252,7 +253,7 @@ internal fun MergeFilesToolScreen(
                 loadedItems.add(item)
             }.onFailure { err ->
                 if (firstError == null) {
-                    firstError = "حصل خطأ في دمج الملفات"
+                    firstError = CloudErrorMessages.forLocalFile(err, "حصل خطأ في دمج الملفات")
                 }
             }
         }
@@ -415,8 +416,7 @@ internal fun MergeFilesToolScreen(
                                 }.onFailure { err ->
                                     if (err !is CancellationException) {
                                         android.util.Log.e("MergeFilesTool", "Merge failed", err)
-                                        errorMessage = "حصل خطأ في دمج الملفات"
-                                            ?: "حدث خطأ أثناء دمج الصور وملفات PDF."
+                                        errorMessage = CloudErrorMessages.forLocalFile(err, "حدث خطأ أثناء دمج الصور وملفات PDF.")
                                     }
                                 }
                             }

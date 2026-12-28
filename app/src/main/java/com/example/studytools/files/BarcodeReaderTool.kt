@@ -95,6 +95,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class BarcodeScanSource(val labelAr: String) {
     CAMERA("من الكاميرا"),
@@ -357,8 +358,7 @@ internal fun BarcodeReaderToolScreen(
                     }
                 }
             }.onFailure { err ->
-                imageScanErrorText = "مش قادر أقرأ الباركود من الصورة"
-                    ?: "لم يتم العثور على أي باركود في الصورة المختارة."
+                imageScanErrorText = CloudErrorMessages.forLocalFile(err, "لم يتم العثور على أي باركود في الصورة المختارة.")
             }
         }
     }

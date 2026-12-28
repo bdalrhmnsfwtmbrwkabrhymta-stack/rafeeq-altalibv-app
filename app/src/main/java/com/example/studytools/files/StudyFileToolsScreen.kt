@@ -82,6 +82,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
 import java.util.UUID
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class FileToolSection(
     val titleAr: String,
@@ -1031,8 +1032,7 @@ private fun MergePdfToolScreen(
                                 ).show()
                             }.onFailure { err ->
                                 android.util.Log.e("MergePdfTool", "Merge PDF failed", err)
-                                errorMessage = "مش قادر أفتح الملف"
-                                    ?: "تعذر دمج ملفات PDF. تأكد من أن الملفات صالحة وغير محمية بكلمة مرور."
+                                errorMessage = CloudErrorMessages.forLocalFile(err, "تعذر دمج ملفات PDF. تأكد من أن الملفات صالحة وغير محمية بكلمة مرور.")
                             }
                         }
                     },

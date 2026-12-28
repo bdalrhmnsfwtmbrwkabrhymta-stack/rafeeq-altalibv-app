@@ -51,6 +51,7 @@ import java.io.IOException
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.hawas.study.dofaati.data.CloudErrorMessages
 
 enum class PdfCompressLevel(
     val titleAr: String,
@@ -269,8 +270,7 @@ internal fun CompressPdfToolScreen(
                                 }
                             }.onFailure { err ->
                                 android.util.Log.e("PdfCompressTool", "Compression failed", err)
-                                errorMessage = "حصل خطأ في ضغط الملف"
-                                    ?: "تعذر ضغط ملف PDF. تأكد من أن الملف غير مشفر وصالح للقراءة."
+                                errorMessage = CloudErrorMessages.forLocalFile(err, "تعذر ضغط ملف PDF. تأكد من أن الملف غير مشفر وصالح للقراءة.")
                             }
                         }
                     },
