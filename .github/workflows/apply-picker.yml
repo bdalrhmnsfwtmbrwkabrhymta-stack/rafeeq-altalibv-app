@@ -1,0 +1,41 @@
+name: apply-picker
+
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/apply-picker.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: play-store
+          fetch-depth: 0
+      - name: Apply picker patch
+        run: |
+          set -euo pipefail
+          git config user.name "ElectroTaqni"
+          git config user.email "bdalrhmnsfwtmbrwkabrhymta@gmail.com"
+          git apply --check .github/workflows/picker.patch
+          git apply .github/workflows/picker.patch
+          rm -f .github/workflows/apply-picker.yml .github/workflows/picker.patch
+          git add -A
+          git commit -m "fix(rooms): الشخصية بالـsprite الأصلي + وش مقصوص في كروت ولد/بنت + الزرار دهبي + لقطات: الإلزامي 12/13 وciSmoke في بناء اللقطات"
+          for i in 1 2 3; do
+            if git push origin HEAD:play-store; then echo pushed; break; fi
+            git pull --rebase origin play-store || true
+            sleep 3
+          done
+          echo "new head: $(git rev-parse HEAD)"
+      - name: Start the store build + screenshots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run store-release.yml --ref play-store -f version_code=992 -f version_name=3.9.4
