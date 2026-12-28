@@ -48,6 +48,7 @@ import com.hawas.study.dofaati.data.CloudErrorMessages
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 
 private val HubGold = Color(0xFFD9A441)
 private val HubBlue = Color(0xFF1A63E8)
@@ -223,6 +224,7 @@ fun ChallengeRoomsHubScreen(
                     )
                 }
             }
+        }
         }
     }
 
