@@ -1,5 +1,7 @@
 package com.example.ui.screens.onboarding
 
+import com.example.data.prayer.arabicDigits
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -264,7 +266,7 @@ private fun LegacyRafeeqSetupFlowScreen(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         ) {
                             Text(
-                                text = "$currentStep / $totalSteps",
+                                text = arabicDigits("$currentStep / $totalSteps"),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
