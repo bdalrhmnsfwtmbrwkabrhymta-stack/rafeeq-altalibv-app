@@ -229,6 +229,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # اسم ثابت: الإيموليتر التاني (المكالمة) بيقلع من نفس الـAVD بـ-read-only
+          avd-name: qaavd
           disable-animations: false
           script: |
             set +e
@@ -250,7 +252,7 @@ jobs:
             # لأن الجاليري النضيف فاضي. بنحط صورة من أصول التطبيق ونعمل لها scan.
             adb push app/src/main/assets/qaada_character.png /sdcard/Pictures/qa_pick.png
             adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa_pick.png
-            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 -u tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1; QA_RC=$?; echo "===== QA LOG (tail 200) ====="; tail -200 qa-batches.log; echo "===== QA REPORT ====="; cat qa-batches/batches_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== END QA (rc=$QA_RC) ====="; if [ "$QA_RC" -ne 0 ]; then echo "::error::QA_INCOMPLETE — qa_batches خرج بكود $QA_RC، مش كل البنود اتنفذت أو فيه بند فاشل"; exit "$QA_RC"; fi
+            APK_PATH=app/build/outputs/apk/store/app-store.apk timeout 2000 python3 -u tools/qa_batches.py --out qa-batches > qa-batches.log 2>&1; QA_RC=$?; echo "===== QA LOG (tail 200) ====="; tail -200 qa-batches.log; echo "===== QA REPORT ====="; cat qa-batches/batches_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== END QA (rc=$QA_RC) ====="; if [ "$QA_RC" -ne 0 ]; then echo "::error::QA_INCOMPLETE — qa_batches خرج بكود $QA_RC، مش كل البنود اتنفذت أو فيه بند فاشل"; fi; AVD_NAME=qaavd bash tools/run_call_qa.sh; CALL_RC=$?; if [ "$CALL_RC" -ne 0 ]; then echo "::error::CALL_FAILED — مكالمة الإيموليترين خرجت بكود $CALL_RC"; fi; if [ "$QA_RC" -ne 0 ] || [ "$CALL_RC" -ne 0 ]; then exit 1; fi
       - name: Upload the store QA evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -259,6 +261,8 @@ jobs:
           path: |
             qa-batches
             qa-batches.log
+            qa-call
+            qa-call.log
           if-no-files-found: warn
 
       # فرع qa-evidence: تحميل الـartifact محتاج توكن أو خدمة خارجية (nightly.link
@@ -274,6 +278,9 @@ jobs:
           rm -rf /tmp/qa-ev && mkdir -p /tmp/qa-ev/qa-batches
           cp -r qa-batches/. /tmp/qa-ev/qa-batches/ 2>/dev/null || true
           cp qa-batches.log /tmp/qa-ev/ 2>/dev/null || true
+          mkdir -p /tmp/qa-ev/qa-call
+          cp -r qa-call/. /tmp/qa-ev/qa-call/ 2>/dev/null || true
+          cp qa-call.log /tmp/qa-ev/ 2>/dev/null || true
           cd /tmp/qa-ev
           git init -q
           git checkout -q -b qa-evidence
