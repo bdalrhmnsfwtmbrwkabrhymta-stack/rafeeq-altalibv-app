@@ -1,0 +1,37 @@
+name: apply-hubfix
+
+on:
+  push:
+    branches: [play-store]
+    paths:
+      - '.github/workflows/apply-hubfix.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: play-store
+          fetch-depth: 0
+      - name: Apply hubfix
+        run: |
+          set -euo pipefail
+          git config user.name "ElectroTaqni"
+          git config user.email "bdalrhmnsfwtmbrwkabrhymta@gmail.com"
+          git apply --check .github/workflows/hubfix.patch
+          git apply .github/workflows/hubfix.patch
+          rm -f .github/workflows/apply-hubfix.yml .github/workflows/hubfix.patch
+          git add -A
+          git commit -m "fix(rooms): قوس ناقص + import border في هَب قاعة التحديات (كومبايل)"
+          git push origin HEAD:play-store
+          echo "new head: $(git rev-parse HEAD)"
+      - name: Start the store build + screenshots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run store-release.yml --ref play-store -f version_code=992 -f version_name=3.9.4
