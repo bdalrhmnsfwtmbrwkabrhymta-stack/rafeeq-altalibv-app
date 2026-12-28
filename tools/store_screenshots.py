@@ -454,6 +454,9 @@ def extra_debug_shots(snap):
 def splash_shots():
     """شاشة البداية: لقطات من أول ما التطبيق يفتح، قبل أي دخول."""
     try:
+        # الإذن ده لازم يكون ممنوح قبل أول تشغيل، وإلا التطبيق بيفتح شاشة
+        # «Allow display over other apps» وبتفضل فوق شاشة الدخول.
+        qb.sh("adb shell appops set %s SYSTEM_ALERT_WINDOW allow" % qb.PKG)
         qb.sh("adb shell am force-stop %s" % qb.PKG)
         time.sleep(0.5)
         qb.sh("adb shell am start -n %s/com.example.MainActivity" % qb.PKG)
