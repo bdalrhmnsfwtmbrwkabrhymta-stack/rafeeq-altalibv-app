@@ -168,7 +168,7 @@ fun StudyRoomScreen(
                 // رجلين الكرسي بترتكز على خط الأرض (تحت السور بكتير)، والظل تحتها
                 // بيثبّتها. المقاس ~٤٧٪ من ارتفاع الشاشة، والصورة كاملة من غير قص
                 // (القص القديم كان بيقطع الرجلين والجزمة فكانت بتبان طايرة).
-                val feetLine = maxHeight * if (hasBackdropImage) 0.745f else 0.72f
+                val feetLine = maxHeight * if (hasBackdropImage) 0.760f else 0.72f
                 val visibleH = maxHeight * 0.47f
                 val fullH = visibleH / 0.775f
                 val fullW = fullH * (900f / 1650f)
@@ -187,7 +187,7 @@ fun StudyRoomScreen(
                     }
                     val cx = maxWidth * ((index + 1f) / (n + 1f))
                     // ظل تلامس ناعم تحت الكرسي — من غيره الشخصية بتبان طايرة.
-                    val shadowW = fullW * 0.66f
+                    val shadowW = fullW * 0.90f
                     val shadowH = fullH * 0.060f
                     Box(
                         modifier = Modifier
@@ -249,6 +249,20 @@ fun StudyRoomScreen(
                     baseY = size.height * if (hasBackdropImage) 0.745f else 0.70f,
                     scale = size.width * if (hasBackdropImage) 0.00130f else 0.00115f,
                     micOn = if (isMe) myMicOn else member.mic
+                )
+            }
+        }
+
+        // الطربيزة قدّام الشخصية: طبقة من نفس صورة السطح (الطربيزة + الصينية +
+        // الشاي + الكتب) بترسم فوق الشخصية، فالكرسي والجزمة بيبانوا **ورا**
+        // الطربيزة مش طايرين فوقها في الهوا.
+        if (characterImage != null && hasBackdropImage) {
+            rememberRooftopForegroundBitmap()?.let { fg ->
+                Image(
+                    bitmap = fg,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }

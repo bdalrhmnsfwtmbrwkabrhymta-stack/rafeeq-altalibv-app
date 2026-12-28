@@ -85,6 +85,20 @@ fun rememberRooftopBackdropBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
     }
 }
 
+/**
+ * طبقة قدّامية من نفس صورة السطح: الطربيزة والصينية والشاي والكتب بس (الباقي شفاف).
+ * بترسم فوق الشخصية عشان تبان قاعد **ورا** الطربيزة، مش طايرة فوقها.
+ */
+@Composable
+fun rememberRooftopForegroundBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = LocalContext.current
+    return remember {
+        runCatching {
+            context.assets.open("qaada_rooftop_fg.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }.getOrNull()
+    }
+}
+
 @Composable
 fun rememberRooftopHasImage(): Boolean {
     val context = LocalContext.current
