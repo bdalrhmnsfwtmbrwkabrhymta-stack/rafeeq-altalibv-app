@@ -1,5 +1,6 @@
 package com.app.games
 
+import com.example.data.prayer.arabicDigits
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
@@ -49,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -1345,32 +1347,6 @@ fun StudyRunnerGameScreen(
                             }
                         }
 
-                        // Sound Mute/Unmute Toggle Button
-                        Surface(
-                            onClick = { isSoundMuted = !isSoundMuted },
-                            shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.56f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSoundMuted) Color(0xFFF87171) else Color(0xFF38BDF8)
-                            ),
-                            modifier = Modifier
-                                .size(38.dp)
-                                .testTag("game_sound_toggle_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (isSoundMuted) {
-                                        Icons.AutoMirrored.Filled.VolumeOff
-                                    } else {
-                                        Icons.AutoMirrored.Filled.VolumeUp
-                                    },
-                                    contentDescription = if (isSoundMuted) "تشغيل الصوت" else "كتم الصوت",
-                                    tint = if (isSoundMuted) Color(0xFFFCA5A5) else Color(0xFF7DD3FC),
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                        }
                     }
 
                     // 3 Red Hearts
@@ -1394,123 +1370,34 @@ fun StudyRunnerGameScreen(
                         }
                     }
 
-                    // Stage Badge (Shows active dynamic 3D world theme + endless badge)
+                    // Score pill — the one number the player watches (Arabic-Indic digits)
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = palette.hudBadgeBg,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                        modifier = Modifier.weight(1f, fill = false)
+                        color = Color.Black.copy(alpha = 0.58f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.32f))
                     ) {
-                        Text(
-                            text = if (endlessActive) {
-                                "♾️ ${activeThemeSpec.nameAr}"
-                            } else {
-                                "م${stageSpec.number} • ${stageSpec.nameAr}"
-                            },
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                        )
-                    }
-
-                    // Live Gold Coins (persisted immediately to wallet!)
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = Color(0xDD451A03),
-                        border = BorderStroke(1.dp, Color(0xFFFACC15))
-                    ) {
-                        Text(
-                            text = "${shopState.coins} 🪙 (+$trackCoinsEarned)",
-                            color = Color(0xFFFEF08A),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-
-                // Compact Single-Line Metrics Strip (Combo + Distance + Non-Blocking Wave Pill!)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (combo >= 4) Color(0xFFD97706) else Color.Black.copy(alpha = 0.54f),
-                            border = BorderStroke(1.dp, Color(0xFFFDE047))
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "COMBO x$combo",
-                                color = Color(0xFFFEF08A),
-                                fontSize = 11.sp,
+                                text = "${arabicDigits(score)} نقطة",
+                                color = Color.White,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                softWrap = false
                             )
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.Black.copy(alpha = 0.54f),
-                            border = BorderStroke(1.dp, zoneAtmosphere.trackAccent.copy(alpha = 0.72f))
-                        ) {
-                            Text(
-                                text = "${distanceMeters.toInt()}م",
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-
-                    // Compact Wave Progress Pill during Sprint (ZERO obstruction of the 3D track!)
-                    if (runPhase == RunPhase.OBSTACLE_SPRINT) {
-                        val clearedCount = wavesClearedInCycle.coerceIn(0, OBSTACLE_WAVES_PER_QUESTION)
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color(0xB80F172A),
-                            border = BorderStroke(1.dp, zoneAtmosphere.trackAccent)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
+                            if (combo >= 2) {
                                 Text(
-                                    text = "موجة $clearedCount/$OBSTACLE_WAVES_PER_QUESTION",
-                                    color = Color(0xFFFEF08A),
+                                    text = "x${arabicDigits(combo)}",
+                                    color = Color(0xFFFDE047),
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                     softWrap = false
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    for (dot in 1..OBSTACLE_WAVES_PER_QUESTION) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (dot <= clearedCount) Color(0xFF4ADE80)
-                                                    else Color.White.copy(alpha = 0.30f)
-                                                )
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -1723,24 +1610,36 @@ fun StudyRunnerGameScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Brief, non-blocking 1-line gesture hint ONLY in first 3.5 seconds of run, then vanishes completely!
-                if (runTimeSec < 3.5f && runPhase == RunPhase.OBSTACLE_SPRINT) {
-                    val hintAlpha = ((3.5f - runTimeSec) / 1.0f).coerceIn(0f, 0.90f)
+                if (runTimeSec < 3.2f && runPhase == RunPhase.OBSTACLE_SPRINT) {
+                    val hintAlpha = ((3.2f - runTimeSec) / 0.8f).coerceIn(0f, 1f)
                     Surface(
-                        shape = RoundedCornerShape(50),
-                        color = Color.Black.copy(alpha = 0.50f * hintAlpha),
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.Black.copy(alpha = 0.64f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .graphicsLayer { alpha = hintAlpha }
+                            .testTag("runner_swipe_hint")
                     ) {
-                        Text(
-                            text = "اسحب للأعلى للقفز ⬆️ • للأسفل للانزلاق ⬇️ • يمين/يسار للمناورة",
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowUpward,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "اسحب لفوق للقفز",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
 
@@ -1753,40 +1652,42 @@ fun StudyRunnerGameScreen(
                     Surface(
                         onClick = { triggerJump() },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (playerHeightNorm > 0.02f) Color(0xFF16A34A) else Color(0xCC0F172A),
-                        border = BorderStroke(1.5.dp, Color(0xFF4ADE80)),
+                        color = if (playerHeightNorm > 0.02f) Color(0xFF16A34A) else Color.Black.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, Color(0xFF4ADE80).copy(alpha = 0.75f)),
                         modifier = Modifier.testTag("runner_jump_button")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.ArrowUpward, contentDescription = "اقفز", tint = Color(0xFF4ADE80), modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("اقفز", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Icon(Icons.Default.ArrowUpward, contentDescription = "اقفز", tint = Color(0xFF4ADE80), modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("اقفز", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     Surface(
                         onClick = { triggerSlide() },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSlidingNow) Color(0xFF0284C7) else Color(0xCC0F172A),
-                        border = BorderStroke(1.5.dp, Color(0xFF38BDF8)),
+                        color = if (isSlidingNow) Color(0xFF0284C7) else Color.Black.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.75f)),
                         modifier = Modifier.testTag("runner_slide_button")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.ArrowDownward, contentDescription = "انزلق", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("انزلق", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                            Icon(Icons.Default.ArrowDownward, contentDescription = "انزلق", tint = Color(0xFF38BDF8), modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("انزلق", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
-                // 4 Power-Up Action Buttons (including Hoverboard / زلاجة 🛹)
-                Row(
+                // Power-Up Buttons — appear only when the player actually has one to use or active
+                val anyPowerUp = hoverboardCharges > 0 || magnetCharges > 0 || shieldCharges > 0 || detectorCharges > 0 ||
+                    hoverboardRemainingSec > 0f || magnetRemainingSec > 0f || shieldActive || detectorActiveForGate
+                if (anyPowerUp) Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -1901,6 +1802,22 @@ fun StudyRunnerGameScreen(
                                 color = Color(0xFF64748B),
                                 textAlign = TextAlign.Center
                             )
+                            TextButton(
+                                onClick = { isSoundMuted = !isSoundMuted },
+                                modifier = Modifier.testTag("game_sound_toggle_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (isSoundMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                    contentDescription = null,
+                                    tint = Color(0xFF1A6FE3)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = if (isSoundMuted) "الصوت مكتوم — شغّله" else "الصوت شغال — اكتمه",
+                                    color = Color(0xFF1A6FE3),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                             Button(
                                 onClick = { isPaused = false },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A6FE3)),
@@ -2025,48 +1942,34 @@ private fun GoldenStageProgressBar(
     isBossActive: Boolean
 ) {
     val progress = ((gatesCleared.toFloat() + if (isBossActive) 0.5f else 0f) / (totalStandardGates + 1f)).coerceIn(0f, 1f)
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = Color(0xCC1E1405),
-        border = BorderStroke(1.5.dp, Color(0xFFF59E0B)),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .weight(1f)
+                .height(4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.22f))
         ) {
-            Text(
-                text = "البوابات $gatesCleared/$totalStandardGates",
-                color = Color(0xFFFEF08A),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Spacer(Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(10.dp)
+                    .fillMaxWidth(progress)
+                    .height(4.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.16f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progress)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFF59E0B), Color(0xFFFEF08A))))
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            Icon(
-                imageVector = Icons.Default.EmojiEvents,
-                contentDescription = "بوابة الزعيم وصندوق الكنز",
-                tint = if (isBossActive) Color(0xFFFACC15) else Color(0xFFD97706),
-                modifier = Modifier.size(20.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFF59E0B), Color(0xFFFEF08A))))
             )
         }
+        Spacer(Modifier.width(6.dp))
+        Icon(
+            imageVector = Icons.Default.EmojiEvents,
+            contentDescription = "بوابة الزعيم وصندوق الكنز",
+            tint = if (isBossActive) Color(0xFFFACC15) else Color.White.copy(alpha = 0.55f),
+            modifier = Modifier.size(13.dp)
+        )
     }
 }
 
