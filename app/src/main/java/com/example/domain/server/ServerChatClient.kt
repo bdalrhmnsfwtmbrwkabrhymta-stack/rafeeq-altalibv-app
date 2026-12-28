@@ -48,7 +48,7 @@ class ServerChatClient(private val storage: ServerStorageClient) {
             if (beforeId != null && beforeId > 0) put("before_id", beforeId.toString())
         }
         return storage.getJson("/batch/$batchId/messages", query = query, bearerOnly = true)
-            .mapCatching { it.toPage() }
+            .mapCatching { it.toPage(storage.attachmentBase) }
     }
 
     /**
@@ -71,7 +71,7 @@ class ServerChatClient(private val storage: ServerStorageClient) {
             query = query,
             longPollSec = waitSec,
             bearerOnly = true
-        ).mapCatching { it.toPage() }
+        ).mapCatching { it.toPage(storage.attachmentBase) }
     }
 
     /** إرسال رسالة. `clientId` ثابت لكل رسالة عشان إعادة المحاولة ما تعملش نسخة تانية. */
@@ -144,9 +144,9 @@ class ServerChatClient(private val storage: ServerStorageClient) {
         storage.deleteJson("/batch/$batchId/messages/$messageId", bearerOnly = true).toUnit()
 }
 
-private fun JSONObject.toPage(): ServerChatClient.Page {
+private fun JSONObject.toPage(attachmentBase: String): ServerChatClient.Page {
     val arr = optJSONArray("messages") ?: JSONArray()
-    val list = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.toCloudMessage() }
+    val list = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.toCloudMessage(attachmentBase) }
     val typingArr = optJSONArray("typing") ?: JSONArray()
     val typing = (0 until typingArr.length()).mapNotNull { i ->
         val o = typingArr.optJSONObject(i) ?: return@mapNotNull null
@@ -167,8 +167,19 @@ private fun JSONObject.toPage(): ServerChatClient.Page {
     )
 }
 
+/** مسار مرفق من الـAPI → رابط كامل. بيرجّع null لو مفيش قيمة. */
+private fun joinAttachmentUrl(base: String, raw: String?): String? {
+    val v = raw?.trim().orEmpty()
+    if (v.isBlank() || v == "null") return null
+    if (v.startsWith("http://") || v.startsWith("https://")) return v
+    val b = base.trim().trimEnd('/')
+    if (b.isBlank()) return v
+    val path = if (v.startsWith("/")) v else "/f/" + v
+    return b + path
+}
+
 /** ردّ السيرفر -> `CloudCohortMessage` اللي الشاشة بتقراه، بنفس أسماء الحقول. */
-private fun JSONObject.toCloudMessage(): CloudCohortMessage {
+private fun JSONObject.toCloudMessage(attachmentBase: String): CloudCohortMessage {
     val created = optLong("createdAt", 0L)
     val updated = optLong("updatedAt", created)
     return CloudCohortMessage(
@@ -183,7 +194,9 @@ private fun JSONObject.toCloudMessage(): CloudCohortMessage {
         attachmentType = optString("attachmentType", "NONE"),
         attachmentName = optString("attachmentName").takeIf { it.isNotBlank() && it != "null" },
         attachmentPreviewBase64 = null,
-        attachmentUrl = optString("attachmentUrl").takeIf { it.isNotBlank() && it != "null" },
+        // السيرفر بيرجّع المسار نسبي («/f/batches/…»)، ولازم يتقدّم بعنوان
+        // السيرفر قبل أي فتح/تشغيل/تنزيل — غير كده «no protocol».
+        attachmentUrl = joinAttachmentUrl(attachmentBase, optString("attachmentUrl")),
         audioDurationSec = optInt("audioDurationSec"),
         reactions = optJSONObject("reactions").toReactionMap(),
         deleted = optBoolean("deleted", false),

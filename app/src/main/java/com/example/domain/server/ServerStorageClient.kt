@@ -133,6 +133,9 @@ class ServerStorageClient(
     }
 
     /** الرابط اللي يتحفظ في الرسالة (attachmentUrl) — بيشتغل من غير هيدرز لما التوكن يكون موجود. */
+    /** عنوان السيرفر — بيتقدّم على أي مسار مرفق نسبي بيرجع من الـAPI. */
+    val attachmentBase: String get() = root
+
     fun downloadUrl(path: String): String {
         val base = root + "/f/" + encodePath(path)
         return if (token.isNotBlank()) {
