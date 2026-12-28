@@ -26,4 +26,12 @@ echo "===== CALL LOG (tail 160) ====="; tail -160 qa-call.log
 echo "===== CALL REPORT ====="; cat qa-call/call_report.txt 2>/dev/null || echo "NO CALL REPORT"
 echo "===== EMU2 LOG (tail 40) ====="; tail -40 /tmp/emu2.log
 echo "===== END CALL (rc=$RC) ====="
+
+# ---- شات الدفعة بين الجهازين: نص + صورة + صوت + ملف، ولقطات من شاشة B.
+python3 -u tools/qa_chat.py --apk app/build/outputs/apk/store/app-store.apk --out qa-chat > qa-chat.log 2>&1
+CHAT_RC=$?
+echo "===== CHAT LOG (tail 140) ====="; tail -140 qa-chat.log
+echo "===== CHAT REPORT ====="; cat qa-chat/chat_report.txt 2>/dev/null || echo "NO CHAT REPORT"
+echo "===== END CHAT (rc=$CHAT_RC) ====="
+if [ "$CHAT_RC" -ne 0 ]; then echo "::error::CHAT_TEST_FAILED — شات الدفعة بين الإيميوليترين خرج بكود $CHAT_RC"; fi
 exit $RC
