@@ -82,11 +82,30 @@ class RoomCallController(
         }
     }
 
-    /** يبدأ قعدة جماعية في الدفعة دي ويرن على كل الأعضاء. */
+    /**
+     * أي عطل في القعدة الجماعية (class ناقص في الـartifact، مكتبة native مش
+     * موجودة، أي حاجة) بيتحوّل لحالة خطأ — **مش استثناء بيوصل للمستخدم**.
+     * القعدة الجماعية لسه تحت التجربة، وممنوع تسقّط التطبيق بسببها.
+     */
     fun start(roomId: String) {
         if (_state.value.active) return
         _state.value = State(roomId = roomId, active = true, status = "starting")
         scope.launch {
+          try {
+            startInner(roomId)
+          } catch (t: Throwable) {
+            Log.e(TAG, "startRoomCall وقع", t)
+            _state.value = _state.value.copy(
+                active = false,
+                status = "failed",
+                error = "القعدة الجماعية لسه تحت التجربة — جرّب تاني بعدين"
+            )
+          }
+        }
+    }
+
+    private suspend fun startInner(roomId: String) {
+        run {
             val ice = signaling.fetchIceServers().getOrNull().orEmpty()
             iceServers = ice
             val res = signaling.startRoomCall(roomId, myUid)
@@ -98,9 +117,9 @@ class RoomCallController(
                     status = "failed",
                     error = res.exceptionOrNull()?.message ?: "مش قادر أبدأ القعدة"
                 )
-                return@launch
+                return
             }
-            engine.prepare()
+            runCatching { engine.prepare() }
             val members = started.members.ifEmpty {
                 listOf(RoomMember(uid = myUid, name = myName, state = "CONNECTED"))
             }
@@ -123,13 +142,28 @@ class RoomCallController(
         if (_state.value.active) return
         _state.value = State(callId = callId, roomId = roomId, active = true, status = "joining")
         scope.launch {
+          try {
+            joinInner(callId, roomId)
+          } catch (t: Throwable) {
+            Log.e(TAG, "joinRoomCall وقع", t)
+            _state.value = _state.value.copy(
+                active = false,
+                status = "failed",
+                error = "مش قادر أنضم للقعدة — جرّب تاني بعدين"
+            )
+          }
+        }
+    }
+
+    private suspend fun joinInner(callId: String, roomId: String) {
+        run {
             iceServers = signaling.fetchIceServers().getOrNull().orEmpty()
             val poll = signaling.joinRoomCall(callId, myUid).getOrNull()
             if (poll == null) {
                 _state.value = _state.value.copy(active = false, status = "failed", error = "مش قادر أنضم للقعدة")
-                return@launch
+                return
             }
-            engine.prepare()
+            runCatching { engine.prepare() }
             _state.value = _state.value.copy(
                 status = poll.state.ifBlank { "connected" },
                 participants = poll.members.map {
