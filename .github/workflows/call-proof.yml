@@ -18,12 +18,6 @@ on:
       ref:
         description: الفرع اللي بيتشحن منه سكربتات الاختبار
         default: 'play-store'
-      apk_url:
-        description: رابط الـAPK اللي بيتجرّب
-        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-617325d5-993/mutaalim-store-993-617325d5.apk'
-      apk_sha256:
-        description: sha256 المتوقع للـAPK
-        default: '5f43fbea13c9f9c92c2ee1190c89c16c2b0cfac01b0b6d973778263dfbeeb246'
 
 jobs:
   call:
@@ -39,17 +33,48 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.inputs.ref || 'play-store' }}
 
-      - name: Download the published APK
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          URL="${{ github.event.inputs.apk_url }}"
-          WANT="${{ github.event.inputs.apk_sha256 }}"
-          curl -sSL -o /tmp/app.apk "$URL"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Build the store APK from the branch under test
+        # البناء هنا مش من الريلز: الإصلاحات الجديدة (قفل الدفعة + إعادة المحاولة
+        # على 502) مش منشورة، والاختبار لازم يجرّب نفس الكود اللي بنسلّمه.
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
+          cp app/build/outputs/apk/store/app-store.apk /tmp/app.apk
           ls -l /tmp/app.apk
-          GOT=$(sha256sum /tmp/app.apk | cut -d' ' -f1)
-          echo "sha256=$GOT"
-          if [ "$GOT" != "$WANT" ]; then echo "::error::sha256 مش مطابق: $GOT"; exit 1; fi
-          echo "::notice::APK sha256 مطابق ($GOT)"
+          sha256sum /tmp/app.apk
+          echo "::notice::APK size=$(stat -c %s /tmp/app.apk) sha256=$(sha256sum /tmp/app.apk | cut -d' ' -f1)"
+
+      - name: Report Kotlin errors
+        if: failure()
+        run: |
+          set +e
+          { echo "### Store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/call-apk.log | head -20
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/call-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
 
       - name: Enable KVM
         run: |
