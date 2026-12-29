@@ -80,7 +80,7 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
-            bash -c 'nohup $ANDROID_SDK_ROOT/emulator/emulator -avd qaavd -read-only -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 & adb -s emulator-5556 wait-for-device; i=0; while [ $i -lt 90 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"'
+            bash -c 'echo "SDK=$ANDROID_SDK_ROOT HOME=$HOME"; ls -1 $HOME/.android/avd; EMU=$(command -v emulator || true); [ -n "$EMU" ] || EMU=$ANDROID_SDK_ROOT/emulator/emulator; echo "EMU=$EMU"; ls -l "$EMU"; nohup "$EMU" -avd qaavd -read-only -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -verbose > /tmp/emB.log 2>&1 & timeout 240 adb -s emulator-5556 wait-for-device; echo "wait-for-device rc=$?"; i=0; while [ $i -lt 60 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"; tail -30 /tmp/emB.log'
             echo "=== both emulators ==="
             adb devices
             timeout 2400 python3 -u tools/qa_call.py --apk /tmp/app.apk --out qa-call > qa-call.log 2>&1; RC=$?
