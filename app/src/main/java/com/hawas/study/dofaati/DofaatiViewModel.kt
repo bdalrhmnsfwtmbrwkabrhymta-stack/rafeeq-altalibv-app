@@ -38,6 +38,7 @@ import com.hawas.study.dofaati.models.QuestionType
 import com.hawas.study.dofaati.models.UploadPermissionMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import com.example.domain.server.BatchGoneBus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -815,11 +816,48 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         unreadWatcher = viewModelScope.launch(Dispatchers.IO) {
             while (isActive) {
                 runCatching {
-                    cloud.unreadCounts()?.let { com.hawas.study.dofaati.data.DofaatiUnread.setAll(it) }
+                    val counts = cloud.unreadCounts()
+                    if (counts != null) {
+                        com.hawas.study.dofaati.data.DofaatiUnread.setAll(counts)
+                        // نفس الرد بيقول إيه الدفعات اللي لسه موجودة ليّا على السيرفر.
+                        // أي دفعة مش موجودة فيه (صاحبها مسحها، أو أنا اتشلت منها) لازم
+                        // تختفي من عندي — قبل كده كانت بتفضل في القايمة للأبد.
+                        dropBatchesMissingOnServer(counts.keys)
+                    }
                 }
                 delay(60_000)
             }
         }
+    }
+
+    /**
+     * يشيل من الجهاز أي دفعة السيرفر مابقاش بيرجّعها ليّا.
+     *
+     * السيرفر لما صاحب الدفعة يمسحها بيمسح الصفوف كلها و`GET /batch` مابيرجّعهاش
+     * (اتأكد بالـAPI: count=0 بعد الحذف)، لكن القايمة عند الأعضاء كانت بتتبني من
+     * النسخة المحلية مرة واحدة عند الدخول، فكانت بتفضل ظاهرة عند أي حد لحد restart.
+     * الـwatcher ده بيشغّل كل ٦٠ ثانية، فبقى هو المكان اللي بيطبّق الحذف.
+     *
+     * مش بنلمس الدفعة المفتوحة دلوقتي: شاتها هيرد ٤٠٣ ورسالته للمستخدم واضحة،
+     * ولما يخرج هتتشال في الدورة اللي بعدها.
+     */
+    private suspend fun dropBatchesMissingOnServer(aliveIds: Set<String>) {
+        val local = allBatches.value
+        if (local.isEmpty()) return
+        val left = runCatching { prefsRepo.leftCohortsFlow().first() }.getOrDefault(emptySet())
+        local.filter { it.id !in aliveIds && it.id !in left }
+            .forEach { stale ->
+                // لو دي الدفعة المفتوحة: نرجّع المستخدم للقايمة قبل ما نشيلها.
+                if (_activeBatchId.value == stale.id) _activeBatchId.value = null
+                runCatching {
+                    localStore.deleteBatch(stale.id)
+                    localStore.deleteBatchMember("mem_cloud_${stale.id}")
+                    localStore.deleteBatchMember("mem_owner_${stale.id}")
+                    localStore.deleteBatchMember("mem_admin_${stale.id}")
+                    localStore.deleteJoinRequest("req_cloud_${stale.id}")
+                }
+                android.util.Log.i("Dofaati", "دفعة اتشالت من السيرفر — اتشالت من الجهاز: ${stale.id}")
+            }
     }
 
     private val _batchChatPreview = MutableStateFlow<List<Pair<String, String>>>(emptyList())
@@ -943,6 +981,16 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
                 val settings = prefsRepo.userSettingsFlow.first()
                 if (settings.userName.isNotBlank()) {
                     _currentUserName.value = settings.userName
+                }
+            }
+        }
+        // أي ٤٠٣ على دفعة: نسأل السيرفر عن قايمتي الحالية فورًا (نداء قراية واحد)
+        // ونشيل أي دفعة مابقاش بيرجّعها. كده الدفعة الممسوحة تختفي في اللحظة اللي
+        // حد يحاول يفتحها فيها، مش بعد دورة الـ٦٠ ثانية.
+        BatchGoneBus.listen { _ ->
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching {
+                    cloud.unreadCounts()?.let { dropBatchesMissingOnServer(it.keys) }
                 }
             }
         }
@@ -2449,4 +2497,3 @@ class DofaatiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 }
-
