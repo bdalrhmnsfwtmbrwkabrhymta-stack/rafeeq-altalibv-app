@@ -14,6 +14,9 @@ import com.example.domain.server.ServerStorageClient
 import com.example.domain.server.BatchGoneBus
 import com.example.domain.server.isBatchForbidden
 import com.example.domain.server.isServerUnreachable
+import com.example.domain.server.isSessionRejected
+import com.example.domain.server.PollBackoff
+import com.example.domain.server.ServerSessionStore
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -29,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
@@ -828,18 +832,48 @@ class DofaatiBatchesCloudRepository(
             emitAll(firestoreMyRequest(batchId))
             return@flow
         }
+        emitAll(sharedMyRequest(server, batchId))
+    }
+
+    private val myRequestFeeds =
+        java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.flow.SharedFlow<CloudJoinRequest?>>()
+    private val batchFeedScopes =
+        java.util.concurrent.ConcurrentHashMap<String, CoroutineScope>()
+
+    /** بولر واحد لكل دفعة مهما كان عدد اللي بيسمعوا (شاشة الانتظار + الـViewModel). */
+    @Synchronized
+    private fun sharedMyRequest(
+        server: ServerBatchClient,
+        batchId: String
+    ): kotlinx.coroutines.flow.SharedFlow<CloudJoinRequest?> {
+        myRequestFeeds[batchId]?.let { return it }
+        val scope = batchFeedScopes.getOrPut(batchId) { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
+        val feed = myRequestStream(server, batchId)
+            .shareIn(scope, replay = 1, started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000))
+        myRequestFeeds[batchId] = feed
+        return feed
+    }
+
+    private fun myRequestStream(server: ServerBatchClient, batchId: String): Flow<CloudJoinRequest?> = flow {
         var lastEmitted: CloudJoinRequest? = null
         var firstCall = true
+        val backoff = PollBackoff()
         while (true) {
+            // دفعة مش متحققة في الجلسة: منضربهاش على السيرفر أصلاً.
+            if (!ServerSessionStore.isVerified(batchId)) { delay(10_000); continue }
             val result = server.myRequest(batchId, if (firstCall) 0 else 20)
             firstCall = false
             val failure = result.exceptionOrNull()
             if (failure != null) {
                 // 403 = الدفعة مش موجودة أو مش متاحة — الشاشة تقفل، مفيش إعادة محاولة.
                 if (failure.isBatchForbidden()) { BatchGoneBus.emit(batchId); throw failure }
-                delay(5_000)
+                // ٤٠١ = الجلسة مرفوضة. العميل جرّب يعيد بناءها مرة واحدة جواه؛ لو
+                // لسه ٤٠١ يبقى نوقف الدفعة بدل ما نضرب السيرفر كل ٣ ثواني.
+                if (failure.isSessionRejected()) { BatchGoneBus.emit(batchId); throw failure }
+                delay(backoff.next())
                 continue
             }
+            backoff.reset()
             val mine = result.getOrNull() ?: continue
             // §17: APPROVED ومش عضو = ننادي /join تاني، وهيدخل فورًا.
             if (mine.state == "APPROVED") {
@@ -876,18 +910,54 @@ class DofaatiBatchesCloudRepository(
             emitAll(firestoreJoinRequests(batchId))
             return@flow
         }
-        // long-poll واحد لكل شاشة (BATCH-API.md §12): نجيب الطلبات، ونستنى أي حدث في الدفعة.
+        emitAll(sharedJoinRequests(server, batchId))
+    }
+
+    private val joinRequestFeeds =
+        java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.flow.SharedFlow<List<CloudJoinRequest>>>()
+
+    /**
+     * بولر واحد لكل دفعة.
+     *
+     * قبل كده: `DofaatiViewModel.watchSupervisedBatchRequests` بيفتح بولر لكل دفعة
+     * أنا مشرف عليها (٥ دفعات = ٥ بولرات)، وشاشة الطلبات بتفتح بولر سادس لنفس
+     * الدفعة. لوج السيرفر (٢٩ ديسمبر) بيوري كل طلب مكرر **مرتين في نفس المللي
+     * ثانية**، و٥ دفعات × ٢ طلب كل ٣ ثواني = ٢١٥ طلب في الدقيقة → السيرفر يتخنق
+     * ويرد ٥٠٢ → التطبيق يعيد → حلقة.
+     */
+    @Synchronized
+    private fun sharedJoinRequests(
+        server: ServerBatchClient,
+        batchId: String
+    ): kotlinx.coroutines.flow.SharedFlow<List<CloudJoinRequest>> {
+        joinRequestFeeds[batchId]?.let { return it }
+        val scope = batchFeedScopes.getOrPut(batchId) { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
+        val feed = joinRequestsStream(server, batchId)
+            .shareIn(scope, replay = 1, started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000))
+        joinRequestFeeds[batchId] = feed
+        return feed
+    }
+
+    private fun joinRequestsStream(
+        server: ServerBatchClient,
+        batchId: String
+    ): Flow<List<CloudJoinRequest>> = flow {
+        // long-poll واحد لكل دفعة (BATCH-API.md §12): نجيب الطلبات، ونستنى أي حدث في الدفعة.
         var since = 0L
         var lastSignature: List<String>? = null
+        val backoff = PollBackoff()
         while (true) {
+            if (!ServerSessionStore.isVerified(batchId)) { delay(10_000); continue }
             val result = server.listRequests(batchId)
             val failure = result.exceptionOrNull()
             if (failure != null) {
                 // 403 مش مشكلة نت: يعني مش مشرف/عضو، والشاشة تقفل.
                 if (failure.isBatchForbidden()) { BatchGoneBus.emit(batchId); throw failure }
-                delay(5_000)
+                if (failure.isSessionRejected()) { BatchGoneBus.emit(batchId); throw failure }
+                delay(backoff.next())
                 continue
             }
+            backoff.reset()
             val requests = result.getOrNull().orEmpty()
             val signature = requests.map { "${it.uid}:${it.status}" }
             if (signature != lastSignature) {
@@ -1680,13 +1750,23 @@ class DofaatiBatchesCloudRepository(
         val feed = flow {
             emit(0L)
             var since = 0L
+            val backoff = PollBackoff()
             while (true) {
-                val events = server.pollEvents(batchId, since).getOrNull()
+                if (!ServerSessionStore.isVerified(batchId)) { delay(10_000); continue }
+                val polled = server.pollEvents(batchId, since)
+                val events = polled.getOrNull()
                 if (events == null) {
-                    // مفيش اتصال (أو 403): نستنى شوية ونجرب تاني بدل ما نلف في حلقة فاضية.
-                    delay(3_000)
+                    val failure = polled.exceptionOrNull()
+                    // ٤٠٣/٤٠١: الدفعة خلصت — نقفل البث بدل ما نلف على الفاضي.
+                    if (failure != null && (failure.isBatchForbidden() || failure.isSessionRejected())) {
+                        BatchGoneBus.emit(batchId)
+                        break
+                    }
+                    // مفيش اتصال: نستنى شوية ونجرب تاني بدل ما نلف في حلقة فاضية.
+                    delay(backoff.next())
                     continue
                 }
+                backoff.reset()
                 if (events.lastId > since) {
                     since = events.lastId
                     emit(since)
