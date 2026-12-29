@@ -272,10 +272,16 @@ class ServerStorageClient(
                 ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
             Result.success(json)
         } catch (e: Exception) {
+            // فشل الشبكة: اقفل الاتصال (مش هينفع نعيد استخدامه).
+            runCatching { connection.disconnect() }
             Result.failure(ServerStorageException(0, e.message ?: "no connection"))
-        } finally {
-            connection.disconnect()
         }
+        // ملاحظة مقصودة: **مفيش** `disconnect()` بعد رد ناجح.
+        // `disconnect()` بيقفل السوكيت، فالـkeep-alive بيموت، وكل طلب بيدفع
+        // TLS handshake من جديد (~0.44 ثانية مقاسة على سيرفر المستخدم:
+        // 0.72s لطلب على اتصال جديد مقابل 0.21s على اتصال مفتوح).
+        // فتح الشات كان بيعمل كذا طلب ورا بعض = إحساس بلاج.
+        // Body مقروء بالكامل فوق، فالسوكيت بيرجع للـpool لوحده.
     }
 
     suspend fun postJson(
@@ -347,10 +353,11 @@ class ServerStorageClient(
             Result.success(json)
         } catch (e: Exception) {
             android.util.Log.w("ServerStorage", "POST $path threw ${e.javaClass.simpleName}: ${e.message}")
+            runCatching { connection.disconnect() }
             Result.failure(ServerStorageException(0, e.message ?: "no connection"))
-        } finally {
-            connection.disconnect()
         }
+        // مفيش disconnect بعد نجاح — عشان الاتصال يفضل مفتوح ويتعاد استخدامه
+        // (شوف التعليق في getJsonOnce: TLS لكل طلب = ~0.44 ثانية زيادة).
     }
 
     suspend fun deleteJson(
