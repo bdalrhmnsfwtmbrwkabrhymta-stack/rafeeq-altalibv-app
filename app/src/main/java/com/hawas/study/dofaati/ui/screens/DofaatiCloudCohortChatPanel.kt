@@ -297,10 +297,16 @@ private fun SignedInCloudCohortChatContent(
             FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
         }.getOrNull()
     }
-    val storageClient = remember(userSettings.serverBaseUrl, userSettings.serverToken, uid) {
+    // نسخة المتجر مابتستخدمش التوكن القديم خالص — نفس قاعدة storageClientFor
+    // بالحرف (if (storeBuild && …) updateServerToken("")). مسار شات الدفعة كان
+    // بيبني العميل بإيده هنا، فالشرط ده مكانش بيتطبق عليه: التوكن القديم كان
+    // بيتحط في روابط المرفقات (تسريب لكل عضو في الدفعة) وبيتجرّب قبل توكن
+    // Firebase في الرفع (وده اللي جاب 401 أول مرة).
+    val legacyServerToken = if (com.example.BuildConfig.STORE_BUILD) "" else userSettings.serverToken
+    val storageClient = remember(userSettings.serverBaseUrl, legacyServerToken, uid) {
         ServerStorageClient(
             baseUrl = userSettings.serverBaseUrl,
-            token = userSettings.serverToken,
+            token = legacyServerToken,
             firebaseIdTokenProvider = {
                 runCatching {
                     FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
@@ -1196,16 +1202,16 @@ private fun SignedInCloudCohortChatContent(
                     .wrapContentHeight()
             ) {
                 Box(modifier = Modifier.padding(10.dp)) {
-                    val req = remember(imgUrl, userSettings.serverToken, cachedFirebaseIdToken) {
+                    val req = remember(imgUrl, legacyServerToken, cachedFirebaseIdToken) {
                         ImageRequest.Builder(context)
                             .data(imgUrl)
                             .crossfade(true)
                             .apply {
                                 val base = userSettings.serverBaseUrl.trim().trimEnd('/')
                                 if (base.isNotBlank() && imgUrl.startsWith(base)) {
-                                    if (userSettings.serverToken.isNotBlank() && !imgUrl.contains("token=")) {
-                                        addHeader("X-Token", userSettings.serverToken)
-                                    } else if (userSettings.serverToken.isBlank() && !cachedFirebaseIdToken.isNullOrBlank()) {
+                                    if (legacyServerToken.isNotBlank() && !imgUrl.contains("token=")) {
+                                        addHeader("X-Token", legacyServerToken)
+                                    } else if (legacyServerToken.isBlank() && !cachedFirebaseIdToken.isNullOrBlank()) {
                                         addHeader("Authorization", "Bearer $cachedFirebaseIdToken")
                                     }
                                 }
@@ -1405,7 +1411,7 @@ private fun SignedInCloudCohortChatContent(
                             message = msg,
                             isMe = isMe,
                             serverBaseUrl = userSettings.serverBaseUrl,
-                            serverToken = userSettings.serverToken,
+                            serverToken = legacyServerToken,
                             firebaseIdToken = cachedFirebaseIdToken,
                             isPlayingAudio = isThisAudioActive && !isVoicePaused,
                             isAudioLoading = loadingVoiceId == msgAudioKey,
