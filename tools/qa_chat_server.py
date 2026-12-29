@@ -15,9 +15,31 @@ import argparse
 import os
 import sys
 import time
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qa_batches as Q  # noqa: E402
+
+
+def raw_download(url, token=None, max_bytes=8192):
+    """تنزيل بايتات فعلًا وإرجاع (code, bytes, reason).
+
+    ممنوع نستخدم http_json هنا: الملف الصوتي مش JSON، وقراءته كنص UTF-8
+    بترمي استثناء (`'utf-8' codec can't decode byte 0xe7`) فالصف كان بيطلع
+    «0» كأن السيرفر رفض — وده كان بيخفي نجاح حقيقي ويخلي الدليل كذّاب.
+    """
+    req = urllib.request.Request(url)
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=45) as r:
+            return r.status, r.read(max_bytes), ""
+    except urllib.error.HTTPError as e:
+        body = e.read(200) or b""
+        return e.code, b"", body.decode("utf-8", "replace")[:160]
+    except Exception as e:  # noqa: BLE001
+        return 0, b"", str(e)[:160]
 
 OUT = "qa-chat"
 REPORT = []
@@ -541,10 +563,17 @@ def main():
     def path_of(m):
         return m.get("attachmentPath") or ""
 
+    # نوع الهارنس مابعتهوش أصلًا (منتقي الإيموليتور فاضي) = «غير مُختبر»،
+    # مش FAIL — FAIL معناها إنه اتبعت وضاع.
+    sent_kinds = {"IMAGE": bool(send_img), "FILE": bool(send_file), "AUDIO": True}
     for wanted, label in (("IMAGE", "صورة"), ("FILE", "ملف"), ("AUDIO", "صوت")):
         found = [m for m in items if kind(m) == wanted]
         ok = False
         ev = "مفيش رسالة نوعها %s" % wanted
+        if not found and not sent_kinds.get(wanted, True):
+            record("%s: وصلت للسيرفر بمسار نضيف" % label, None,
+                   "غير مُختبر — الهارنس مابعتش %s أصلًا (المنتقي فاضي في الإيموليتور)" % wanted)
+            continue
         if found:
             m = found[-1]
             p = path_of(m)
@@ -558,12 +587,9 @@ def main():
                 signed = (m.get("attachmentUrl") or "").strip()
                 target = signed if signed.startswith("http") else Q.SERVER_BASE + (
                     signed if signed.startswith("/") else "/" + signed)
-                fc, fb = Q.http_json(target, token=acc["B"]["token"])
-                reason = ""
-                if isinstance(fb, dict):
-                    reason = str(fb.get("error") or fb.get("raw") or "")[:120]
-                ev += " · تنزيل B من الرابط الموقّع → %s %s" % (fc, reason)
-                ok = fc == 200
+                fc, fbytes, freason = raw_download(target, token=acc["B"]["token"])
+                ev += " · تنزيل B من الرابط الموقّع → %s bytes=%d %s" % (fc, len(fbytes), freason)
+                ok = fc == 200 and len(fbytes) > 0
         record("%s: وصلت للسيرفر بمسار نضيف" % label, ok, ev)
 
     text_hits = [m for m in items if (m.get("text") or "").strip() == text_msg]
