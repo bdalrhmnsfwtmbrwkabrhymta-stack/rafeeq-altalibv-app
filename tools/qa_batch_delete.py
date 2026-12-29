@@ -26,6 +26,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qa_batches as Q  # noqa: E402
+import qa_login  # noqa: E402
 
 BASE = os.environ.get("QA_SERVER_BASE_URL", "https://2009.tail8bfb3b.ts.net").rstrip("/")
 OUT = "qa-del"
@@ -148,8 +149,8 @@ def main():
         Q.sh("adb shell pm grant %s android.permission.%s" % (Q.PKG, perm))
     Q.sh("adb shell settings put system accelerometer_rotation 0")
 
-    logged = Q.login(acc["B"]["email"], "QaDelUi!%s" % stamp)
-    record("B داخل التطبيق (والشاشة الرئيسية ظهرت)", logged, "login()=True")
+    logged = qa_login.login_verified(acc["B"]["email"], "QaDelUi!%s" % stamp, note=note)
+    record("B داخل التطبيق (والشاشة الرئيسية ظهرت)", logged, "login_verified=%s" % logged)
     shot("01_logged_in")
     if not logged:
         write_report()
