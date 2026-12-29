@@ -47,7 +47,12 @@ def _edits():
 
 
 def _fill(node, value, label, masked=False, say=None):
-    """يكتب في خانة ويتأكد إن النص وصل — بـ٣ طرق مختلفة قبل ما يستسلم."""
+    """يفضّي الخانة ويكتب — ويتأكد إن النص وصل فعلًا.
+
+    الدرس من رن المسح #1: `input text` من غير تفريغ الخانة بيسيب نص قديم،
+    والدوس على «تسجيل الدخول» بيبعت بيانات غلط. وكمان لازم نتأكد من الشجرة
+    إن النص دخل قبل ما نكمّل.
+    """
     def fields():
         return [n.get("text") or "" for n in _edits()]
 
@@ -60,13 +65,13 @@ def _fill(node, value, label, masked=False, say=None):
     for attempt in range(1, 4):
         Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
         time.sleep(0.9)
-        Q.sh("adb shell input text '%s'" % value.replace(" ", "%s"))
-        time.sleep(0.7)
+        Q.clear_field()
+        Q.type_text(value)
+        time.sleep(0.6)
         if arrived():
             if say:
                 say("كتابة %s: وصلت (محاولة %d)" % (label, attempt))
             return True
-        # طريقة تانية: input keyboard text (بتشتغل على API 30 لما input text مابيوصلش)
         Q.sh("adb shell input keyboard text '%s'" % value.replace(" ", "%s"))
         time.sleep(0.7)
         if arrived():
@@ -80,7 +85,46 @@ def _fill(node, value, label, masked=False, say=None):
     return False
 
 
-def login_verified(email, password, tries=2, note=None):
+def auth_logcat():
+    """آخر سطور لوج التطبيق عن الدخول — التطبيق بيسجّل السبب الحقيقي.
+
+    FirebaseAuthRepository بيكتب `Email/Password sign-in failed` مع الاستثناء
+    تحت تاج «Auth»، ودي أوضح حاجة تشرح ليه الدخول مارجعش.
+    """
+    _rc, out, _ = Q.sh("adb logcat -d -s Auth:* FirebaseAuth:* | tail -30", timeout=60)
+    return (out or "").strip()
+
+
+def _setup_advance():
+    """يشيل شيتات أول تشغيل (تحديد الموقع / نظام إنذار) اللي بتغطي الرئيسية."""
+    return Q.tap_text("تخطي الآن والمتابعة", "تحديد الموقع الآن", "تخطي", "لاحقًا",
+                      "متابعة", "التالي", "تم", "Allow", "السماح", "أثناء الاستخدام",
+                      optional=True, wait=2.0)
+
+
+def walk_setup(timeout=45, say=None):
+    """بعد الدخول التطبيق بيعرض خطوات إعداد لمرة واحدة؛ بنمشيها ونشوف الرئيسية.
+
+    من غير دي، الدخول بينجح والفحص بيقول فاشل لأن الشيت واقف فوق الرئيسية.
+    """
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        nodes = Q.dump_ui()
+        if Q.find(nodes, *HOME_TEXTS):
+            return True
+        if Q.find(nodes, "تحديد الموقع", "نظام إنذار ذكي", "تثبيت الإشعارات",
+                  "إذن جدولة التنبيهات", "Allow", "أثناء الاستخدام"):
+            if say:
+                say("دخول: شيت إعداد واقف — بشيله")
+            if not _setup_advance():
+                Q.back()
+            time.sleep(1.5)
+            continue
+        time.sleep(1.2)
+    return False
+
+
+def login_verified(email, password, tries=3, note=None):
     """دخول + تأكيد الشاشة + تأكيد إن الكتابة وصلت. note: دالة تسجيل اختيارية."""
     def say(msg):
         if note:
@@ -103,8 +147,8 @@ def login_verified(email, password, tries=2, note=None):
             continue
 
         edits = [n for n in nodes if "EditText" in n["cls"]]
-        email_node = next((n for n in edits if not n.get("pwd")), None) \
-            or Q.find(nodes, "اسم المستخدم أو البريد")
+        email_node = Q.find(nodes, "اسم المستخدم أو البريد") \
+            or next((n for n in edits if not n.get("pwd")), None)
         pwd_node = next((n for n in edits if n.get("pwd")), None)
         if pwd_node is None and len(edits) > 1:
             pwd_node = edits[1]
@@ -123,16 +167,20 @@ def login_verified(email, password, tries=2, note=None):
             time.sleep(2)
             continue
 
+        Q.sh("adb logcat -c")
         Q.hide_keyboard_soft()
+        time.sleep(0.6)
         Q.tap_text("تسجيل الدخول", wait=3)
-        if Q.find(Q.dump_ui(), "تسجيل الدخول") and not at_home(timeout=2):
-            Q.hide_keyboard_soft()
-            Q.tap_text("تسجيل الدخول", wait=3)
+        # اللي التطبيق بيقوله بعد الدوس — الخطأ لو موجود بيظهر هنا
+        time.sleep(3.5)
+        say("دخول: بعد الدوس — %s" % (" | ".join(
+            (t or "") for t in (Q.screen_texts() or "").split("|") if t)[:200]))
         Q.complete_profile_if_asked()
-        if at_home(timeout=45):
+        if walk_setup(timeout=40, say=say):
             say("دخول: الرئيسية ظهرت (محاولة %d)" % attempt)
             Q.CURRENT_EMAIL[0] = email
             return True
-        say("دخول: مارجعش للرئيسية — نص الشاشة: %s" % (Q.screen_texts() or "")[:160])
+        say("دخول: مارجعش للرئيسية (محاولة %d) — الشاشة: %s · لوج: %s"
+            % (attempt, (Q.screen_texts() or "")[:160], auth_logcat()[-600:]))
         time.sleep(2)
     return False
