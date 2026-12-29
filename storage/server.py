@@ -2017,6 +2017,24 @@ def batch_can_post_files(conn, row, role, uid):
     return batch_upload_permission(row) == "ALL"
 
 
+def drop_stored_file(relative):
+    """مسح ملف من التخزين بأمان — المسار جوّه DATA_DIR بس."""
+    try:
+        safe = safe_rel_path(relative)
+        if not safe:
+            return False
+        root = os.path.realpath(DATA_DIR)
+        target = os.path.realpath(os.path.join(root, safe))
+        if not target.startswith(root + os.sep):
+            return False
+        if os.path.isfile(target):
+            os.remove(target)
+            return True
+    except OSError:
+        return False
+    return False
+
+
 def batch_upload_allowed(uid, cohort_id):
     """(مسموح, سبب) — يقدر يرفع ملفات في الدفعة دي؟ نفس قاعدة مسار الرسايل."""
     if not uid:
@@ -8057,11 +8075,31 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(403, "مش مسموح تمسح الرسالة دي")
             return
         stamp = int(time.time() * 1000)
+        paths_to_remove = []
         with _DB_LOCK:
             conn = db()
             conn.execute("UPDATE messages SET deleted_at = ?, body = '' WHERE id = ?",
                          (stamp, message_id))
             bump_message_updated(conn, row["room"], message_id)
+            _rows = conn.execute(
+                "SELECT file_path, thumb_path FROM attachments WHERE message_id = ?",
+                (message_id,)).fetchall()
+            _cand = []
+            for _row in _rows:
+                for _key in ("file_path", "thumb_path"):
+                    if _row[_key]:
+                        _cand.append(_row[_key])
+            if row["file_path"]:
+                _cand.append(row["file_path"])
+            conn.execute("DELETE FROM attachments WHERE message_id = ?", (message_id,))
+            for _rel in _cand:
+                _still = conn.execute(
+                    "SELECT 1 FROM attachments WHERE file_path = ? LIMIT 1",
+                    (_rel,)).fetchone()
+                if _still is None:
+                    paths_to_remove.append(_rel)
+        for _rel in paths_to_remove:
+            drop_stored_file(_rel)
         human_json(self, {"ok": True, "id": str(message_id), "deleted": True})
 
     def handle_report(self, query):
@@ -11505,6 +11543,7 @@ class Handler(BaseHTTPRequestHandler):
             row, role = self._cohort_chat_member(uid, cohort_id)
             if row is None:
                 return
+        paths_to_remove = []
         with _DB_LOCK:
             conn = db()
             message = conn.execute(
@@ -11519,6 +11558,26 @@ class Handler(BaseHTTPRequestHandler):
                 conn.execute("UPDATE messages SET deleted_at = ? WHERE id = ?",
                              (int(time.time() * 1000), message_id))
                 bump_message_updated(conn, cohort_id, message_id)
+                # مسح الرسالة معناه مسح مرفقاتها كمان — مش تسييبها متاحة برابطها
+                _rows = conn.execute(
+                    "SELECT file_path, thumb_path FROM attachments WHERE message_id = ?",
+                    (message_id,)).fetchall()
+                _cand = []
+                for _row in _rows:
+                    for _key in ("file_path", "thumb_path"):
+                        if _row[_key]:
+                            _cand.append(_row[_key])
+                if message["file_path"]:
+                    _cand.append(message["file_path"])
+                conn.execute("DELETE FROM attachments WHERE message_id = ?", (message_id,))
+                for _rel in _cand:
+                    _still = conn.execute(
+                        "SELECT 1 FROM attachments WHERE file_path = ? LIMIT 1",
+                        (_rel,)).fetchone()
+                    if _still is None:
+                        paths_to_remove.append(_rel)
+        for _rel in paths_to_remove:
+            drop_stored_file(_rel)
         human_json(self, {"ok": True, "cohort": cohort_id, "deleted": str(message_id)})
 
     def handle_batch_messages_poll(self, query, cohort_id):
