@@ -121,8 +121,15 @@ fun BatchChatScreen(
     val context = LocalContext.current
     val batches by viewModel.batches.collectAsStateWithLifecycle()
     val activeBatchId by viewModel.activeBatchId.collectAsStateWithLifecycle()
+    // لما الدفعة المفتوحة تتشال من السيرفر، الـViewModel بيصفّر activeBatchId.
+    // الـfallback القديم (`?: batches.firstOrNull()`) كان بيفتح **أول دفعة في
+    // القايمة** بدل ما يقفل الشاشة — فالمستخدم يفضل «جوّه الدفعة» وهي اتشالت
+    // (FAIL في رن #7). دلوقتي: activeBatchId فاضي = أول دفعة (أول فتح)،
+    // وactiveBatchId مش فاضي ودفعته مش موجودة = الشاشة تقفل (batch = null).
     val batch = remember(batches, activeBatchId) {
-        batches.firstOrNull { it.id == activeBatchId } ?: batches.firstOrNull()
+        val active = activeBatchId.orEmpty()
+        if (active.isBlank()) batches.firstOrNull()
+        else batches.firstOrNull { it.id == active }
     }
     val allMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val messages = remember(allMessages, batch) {
