@@ -11,6 +11,7 @@ import com.example.domain.server.ServerBatchMyRequest
 import com.example.domain.server.ServerBatchRequest
 import com.example.domain.server.ServerBatchSummary
 import com.example.domain.server.ServerStorageClient
+import com.example.domain.server.BatchGoneBus
 import com.example.domain.server.isBatchForbidden
 import com.example.domain.server.isServerUnreachable
 import com.google.firebase.Firebase
@@ -835,7 +836,7 @@ class DofaatiBatchesCloudRepository(
             val failure = result.exceptionOrNull()
             if (failure != null) {
                 // 403 = الدفعة مش موجودة أو مش متاحة — الشاشة تقفل، مفيش إعادة محاولة.
-                if (failure.isBatchForbidden()) throw failure
+                if (failure.isBatchForbidden()) { BatchGoneBus.emit(batchId); throw failure }
                 delay(5_000)
                 continue
             }
@@ -883,7 +884,7 @@ class DofaatiBatchesCloudRepository(
             val failure = result.exceptionOrNull()
             if (failure != null) {
                 // 403 مش مشكلة نت: يعني مش مشرف/عضو، والشاشة تقفل.
-                if (failure.isBatchForbidden()) throw failure
+                if (failure.isBatchForbidden()) { BatchGoneBus.emit(batchId); throw failure }
                 delay(5_000)
                 continue
             }
@@ -1708,7 +1709,7 @@ class DofaatiBatchesCloudRepository(
             val failure = res.exceptionOrNull()
             if (failure != null) {
                 // 403 معناها مش عضو (أو محظور) — دي إجابة، مش مشكلة نت.
-                if (failure.isBatchForbidden()) emit(false)
+                if (failure.isBatchForbidden()) { BatchGoneBus.emit(batchId); emit(false) }
                 return@collect
             }
             emit(res.getOrNull()?.isMember == true)
@@ -1737,7 +1738,7 @@ class DofaatiBatchesCloudRepository(
             val failure = res.exceptionOrNull()
             if (failure != null) {
                 // 403: مش عضو/مش مشرف — الشاشة تقفل زي مسار الطلبات.
-                if (failure.isBatchForbidden()) throw failure
+                if (failure.isBatchForbidden()) { BatchGoneBus.emit(batchId); throw failure }
                 return@collect
             }
             emit(res.getOrNull()?.members.orEmpty().map { it.toCloudMember() })
