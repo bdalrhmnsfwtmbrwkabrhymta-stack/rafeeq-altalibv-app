@@ -111,6 +111,52 @@ def _focused_edit():
     return False
 
 
+PROFILE_SCREEN_TEXTS = ("استكمال بيانات الحساب",)
+
+
+def _profile_screen_visible():
+    return Q.find(Q.dump_ui(), *PROFILE_SCREEN_TEXTS) is not None
+
+
+def crash_logcat():
+    """لو التطبيق وقع: السبب الحقيقي في AndroidRuntime."""
+    _rc, out, _ = Q.sh("adb logcat -d -s AndroidRuntime:E | tail -40", timeout=60)
+    return (out or "").strip()
+
+
+def complete_profile_by_coords(say=None):
+    """شاشة «استكمال بيانات الحساب»: خاناتها مش EditText في شجرة uiautomator.
+
+    اللقطة (٢٩ ديسمبر) بتوري الشاشة على ٧٢٠×١٦٠٠: خانة الاسم عند ٠٫٣٢٥ من
+    الطول، الموبايل عند ٠٫٤٧٩، وزرار «تأكيد والمتابعة» عند ٠٫٧١٣ — بنستخدم
+    نسب من مقاس الشاشة الحقيقي (`wm size`) مش أرقام ثابتة.
+    """
+    if not _profile_screen_visible():
+        return False
+    w, h = Q.screen_size()
+    def say_(m):
+        if say:
+            say(m)
+    say_("استكمال البيانات: الشاشة ظاهرة — بكتب بالإحداثيات على %dx%d" % (w, h))
+    for label, frac, value in (("الاسم", 0.325, "QA Student"), ("رقم الموبايل", 0.479, "01000000099")):
+        Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * frac)))
+        time.sleep(1.0)
+        Q.clear_field()
+        Q.type_text(value)
+        time.sleep(0.6)
+        say_("استكمال البيانات: كتبت %s" % label)
+    Q.hide_keyboard_soft()
+    time.sleep(0.5)
+    Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * 0.713)))
+    time.sleep(3.0)
+    # العبور هو الشرط: لازم الرئيسية تظهر فعلًا
+    if Q.wait_for(*HOME_TEXTS, timeout=45) is not None:
+        say_("استكمال البيانات: عدّت والرئيسية ظهرت")
+        return True
+    say_("استكمال البيانات: لسه على الشاشة — %s" % (Q.screen_texts() or "")[:160])
+    return False
+
+
 def auth_logcat():
     """آخر سطور لوج التطبيق عن الدخول — التطبيق بيسجّل السبب الحقيقي.
 
@@ -201,12 +247,15 @@ def login_verified(email, password, tries=3, note=None):
         time.sleep(3.5)
         say("دخول: بعد الدوس — %s" % (" | ".join(
             (t or "") for t in (Q.screen_texts() or "").split("|") if t)[:200]))
-        Q.complete_profile_if_asked()
+        if _profile_screen_visible():
+            complete_profile_by_coords(say=say)
+        else:
+            Q.complete_profile_if_asked()
         if walk_setup(timeout=40, say=say):
             say("دخول: الرئيسية ظهرت (محاولة %d)" % attempt)
             Q.CURRENT_EMAIL[0] = email
             return True
-        say("دخول: مارجعش للرئيسية (محاولة %d) — الشاشة: %s · لوج: %s"
-            % (attempt, (Q.screen_texts() or "")[:160], auth_logcat()[-600:]))
+        say("دخول: مارجعش للرئيسية (محاولة %d) — الشاشة: %s · لوج: %s · كراش: %s"
+            % (attempt, (Q.screen_texts() or "")[:160], auth_logcat()[-600:], crash_logcat()[-400:]))
         time.sleep(2)
     return False
