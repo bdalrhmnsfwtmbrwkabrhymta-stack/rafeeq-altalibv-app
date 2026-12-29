@@ -679,6 +679,28 @@ def dismiss_adhan_alarm():
     return True
 
 
+def remember_me_on():
+    """يعلّم «تذكرني» على شاشة الدخول.
+
+    من غيرها الجلسة بتبقى مؤقتة، والتطبيق بيرجع شاشة الدخول بعد أي restart —
+    والهارنس كان بيسجّل «دخول: True» من غير ما يبص على الشاشة، فاللوج كان
+    بيقول داخل وهو مش داخل.
+    """
+    _rc, xml, _ = sh("adb shell uiautomator dump /sdcard/qa_ui.xml")
+    _rc, xml, _ = sh("adb shell cat /sdcard/qa_ui.xml")
+    if "checkbox_remember_me" not in (xml or ""):
+        return False
+    pos = xml.find("checkbox_remember_me")
+    if 'checked="true"' in (xml[pos:pos + 1600]):
+        return True
+    node = find_tag(dump_ui(), "checkbox_remember_me")
+    if node is None:
+        return False
+    sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+    time.sleep(0.8)
+    return True
+
+
 def login(email, password):
     if CURRENT_EMAIL[0] == email and app_in_foreground():
         # نفس الحساب ومسجل بالفعل — مفيش داعي نعمل حاجة.
@@ -718,12 +740,17 @@ def login(email, password):
         # ESC الأول وبعدين BACK بس لو الكيبورد لسه ظاهر فعلًا — BACK من غير
         # كيبورد بيقفل شاشة الدخول نفسها (وصلنا لصفحة App info بتاعة النظام).
         hide_keyboard_soft()
+        note("تذكرني: %s" % ("معلّم" if remember_me_on() else "مالقيتوش"))
         tap_text("تسجيل الدخول", wait=3)
         if find(dump_ui(), "تسجيل الدخول") and not find(dump_ui(), "الرئيسية", "مركز الألعاب"):
             hide_keyboard_soft()
             tap_text("تسجيل الدخول", wait=3)
         complete_profile_if_asked()
-        wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
+        # مش بنقول «داخل» غير لما الشاشة اللي بعد الدخول تظهر فعلًا.
+        home = wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
+        if home is None:
+            note("الدخول مارجعش للشاشة الرئيسية — نص الشاشة: %s" % screen_texts()[:180])
+            return False
         CURRENT_EMAIL[0] = email
         return True
     # ممكن يكون داخل بالفعل
@@ -995,6 +1022,10 @@ def create_batch(name):
             break
         sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.72), sw // 2, int(shh * 0.42)))
         time.sleep(1.1)
+    # لازم قبل الفرعين: القراءة في آخر الدالة كانت بتقع بـ
+    # «cannot access local variable 'server_down'» لو الزر مالوش نقطة ضغط.
+    landed = False
+    server_down = False
     if btn_pt is None:
         shot("create_submit_missing")
         note("زرار «اعمل الدفعة» مش موجود أو مالوش نقطة ضغط حقيقية — نص الشاشة: %s" % screen_texts()[:240])
