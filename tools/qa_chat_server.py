@@ -20,6 +20,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qa_batches as Q  # noqa: E402
+import qa_login  # noqa: E402  — دخول بيتأكد من الشاشة بدل ما يقول True
 
 
 def raw_download(url, token=None, max_bytes=8192):
@@ -337,7 +338,10 @@ def main():
                             "0100000002%s" % ("1" if tag == "A" else "2"),
                             args.project, args.database)
 
-    note("دخول A على الجهاز: %s" % Q.login(acc["A"]["email"], pw))
+    # الدخول بيتأكد من الشاشة (ويسجّل لوج Firebase لو فشل). `Q.login` القديم
+    # كان بيرجّع True من غير ما يبص على الشاشة — وده اللي كان بيخلّي كل اللي
+    # بعده يشتغل على شاشة دخول فاضية من غير أي تفسير في اللوج.
+    note("دخول A على الجهاز: %s" % qa_login.login_verified(acc["A"]["email"], pw, note=note))
     shot("01_login")
 
     Q.open_batches()
@@ -598,7 +602,7 @@ def main():
     # ---- شاشة B: نفس الجهاز بحساب B — دليل إن الطالب التاني شاف الرسايل
     try:
         Q.logout()
-        Q.login(acc["B"]["email"], pw)
+        note("دخول B على الجهاز: %s" % qa_login.login_verified(acc["B"]["email"], pw, note=note))
         Q.open_batches()
         opened = Q.tap_text(BATCH, wait=4, optional=True)
         if opened:
