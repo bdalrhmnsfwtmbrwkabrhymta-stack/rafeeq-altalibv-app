@@ -162,6 +162,35 @@ def is_real(n):
     return bool(n) and n.get("w", 0) > 0 and n.get("h", 0) > 0 and n.get("visible", True)
 
 
+def point_inside_button(nodes, n, max_h=420):
+    """نقطة الضغط الحقيقية للزر نفسه، مش للأب الكبير اللي حواليه.
+
+    الدرس: `resolve_point` بيرجع أول أب بحجم حقيقي، ولو الزر نفسه جه من شجرة
+    السيمانتكس بأبعاد صفرية، أول أب حقيقي ممكن يكون **القايمة كلها** — ومركزها
+    نص الشاشة. النتيجة إن `input tap` بيروح على نص الفورم (y≈1263 من ٢٤٠٠)
+    والزر تحت خالص عند ٢٣٤٠، فالضغطة مابتوصلش والطلب مابيتنفّذش، والرن يقول
+    «الضغطة مش واصلة للزر» وهو مش عارف إنه داس في المكان الغلط.
+    الحل: نمشي في السلسلة وناخد أول عنصر ارتفاعه بين ٤٠ وmax_h بكسل — الزر
+    ٥٢dp ≈ ١٣٠-٢٠٠ بكسل — وبنفضّل القابل للضغط.
+    """
+    if n is None:
+        return None
+    chain = []
+    cur, hops = n, 0
+    while cur is not None and hops < 12:
+        chain.append(cur)
+        p = cur.get("parent")
+        cur = nodes[p] if isinstance(p, int) and 0 <= p < len(nodes) else None
+        hops += 1
+    small = [c for c in chain if is_real(c) and 40 <= (c.get("h") or 0) <= max_h]
+    for c in small:
+        if c.get("clickable"):
+            return (c["cx"], c["cy"])
+    if small:
+        return (small[0]["cx"], small[0]["cy"])
+    return None
+
+
 def resolve_point(nodes, n):
     """(x, y, clickable) لأقرب عنصر بحجم حقيقي من n طالعًا للأب.
 
@@ -920,7 +949,7 @@ def create_batch(name):
     for _ in range(4):
         nodes_now = dump_ui()
         n_tag = find_tag(nodes_now, "btn_submit_create_batch")
-        tag_pt = resolve_point(nodes_now, n_tag)[:2] if n_tag is not None else None
+        tag_pt = point_inside_button(nodes_now, n_tag) if n_tag is not None else None
         if tag_pt and tag_pt[0] is not None and tag_pt[1] < shh - 200:
             break
         sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.72), sw // 2, int(shh * 0.42)))
@@ -946,9 +975,8 @@ def create_batch(name):
             fresh = None
             n_tag = find_tag(nodes_now, "btn_submit_create_batch")
             if n_tag is not None:
-                _x, _y, _c = resolve_point(nodes_now, n_tag)
-                if _x is not None:
-                    fresh = (_x, _y)
+                # الزر نفسه بالمساحة الحقيقية، مش مركز القايمة كلها.
+                fresh = point_inside_button(nodes_now, n_tag)
             if fresh is None:
                 fresh = tap_point_of(nodes_now, find(nodes_now, "اعمل الدفعة", "إنشاء الدفعة"))
             if fresh is None:
