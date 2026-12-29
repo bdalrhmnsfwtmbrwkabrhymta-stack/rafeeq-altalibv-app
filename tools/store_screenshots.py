@@ -86,6 +86,9 @@ def tap_xy(w, h, fx, fy):
 
 
 LOGIN_MARKERS = ("تسجيل الدخول", "اسم المستخدم أو البريد", "كلمة المرور")
+# آخر حساب اشتغل — عشان الشاشات اللي جوه الحساب تقدر تدخل تاني لو الجلسة وقعت
+# في نص الرن (ده اللي خلّى 25/26/27 يطلعوا كلهم شاشة الدخول).
+LAST_CREDS = {"email": None, "pw": None}
 HOME_MARKERS = ("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", "أفكار متعلم")
 
 
@@ -276,6 +279,7 @@ def login_robust(email, pw):
         walk_setup()
         nodes = dump_retry(tries=4)
         if qb.find(nodes, "الرئيسية", "مركز الألعاب", "دفعاتك", "دفعات", "أفكار متعلم"):
+            LAST_CREDS["email"], LAST_CREDS["pw"] = email, pw
             return True
         qb.note("محاولة دخول %d مكمّلتش — نص الشاشة: %s"
                 % (attempt, " | ".join(n["text"] for n in nodes if n["text"])[:400]))
@@ -283,6 +287,24 @@ def login_robust(email, pw):
         time.sleep(1.5)
     qb.note("تسجيل الدخول مكمّلش بعد ٣ محاولات — بكمل بلقطات الشاشات اللي مش محتاجة حساب")
     return False
+
+
+def ensure_account():
+    """لو التطبيق وقع على شاشة الدخول، ادخل تاني بنفس الحساب.
+
+    الشاشات اللي جوه الحساب (الودجتس/الشكل والخط/الصوت) كانت بتتصوّر وهي
+    شاشة دخول، والفرق بينها كان بيتقاس بالبصمة فيطلع «الضغطات مش واصلة» —
+    والسبب الحقيقي إننا أصلاً مش داخلين.
+    """
+    try:
+        if login_state() != "login":
+            return True
+    except Exception:  # noqa: BLE001
+        return False
+    if not LAST_CREDS.get("email"):
+        return False
+    qb.note("الشاشة على الدخول قبل لقطة محتاجة حساب — بحاول أدخل تاني")
+    return login_robust(LAST_CREDS["email"], LAST_CREDS["pw"])
 
 
 def settle(sec=1.6):
@@ -458,14 +480,26 @@ def extra_debug_shots(snap):
     qb.back()
     settle()
     # ---- الودجتس + الشكل والخط + الصوت (شاشات جوه التطبيق، مسارات مباشرة).
-    for route, name, note in (
-        ("app_widgets", "25_widgets", "الودجتس — إضافة ودجت على الشاشة الرئيسية"),
-        ("app_look", "26_look_font", "الشكل والخط"),
-        ("app_sound", "27_sound", "الصوت"),
+    for route, name, note, marker in (
+        ("app_widgets", "25_widgets", "الودجتس — إضافة ودجت على الشاشة الرئيسية", "الودجت"),
+        ("app_look", "26_look_font", "الشكل والخط", "الشكل والخط"),
+        ("app_sound", "27_sound", "الصوت", "الصوت"),
     ):
+        ensure_account()
         qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s" % (qb.PKG, route))
         settle(3.2)
         ensure_app()
+        if marker not in (qb.screen_texts() or ""):
+            # مش الشاشة المتوقعة: غالبًا شاشة الدخول. بنحاول تاني بعد دخول،
+            # ولو لسه، بنحفظ اللقطة باسمها الأصلي + سطر تحذير صريح — مفيش
+            # لقطة مضلّلة بتعدّي على إنها الشاشة المطلوبة.
+            ensure_account()
+            qb.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s" % (qb.PKG, route))
+            settle(3.2)
+            ensure_app()
+        if marker not in (qb.screen_texts() or ""):
+            qb.note("MISMATCH %s: الشاشة مش «%s» — نص الشاشة: %s"
+                    % (name, marker, (qb.screen_texts() or "")[:200]))
         snap(name, note)
         qb.back()
         settle()
@@ -539,6 +573,15 @@ def main():
     shots = []
 
     def snap(name, note, clear_overlays=True):
+        # قبل أي لقطة محتاجة حساب: لو التطبيق وقع على شاشة الدخول، ادخل تاني
+        # الأول. ده اللي منع إن لقطات «الودجتس/الشكل والخط/الصوت» تطلع شاشة
+        # دخول متطابقة ويقول الهارنس إن الضغطات مش واصلة.
+        try:
+            if login_state() == "login":
+                ensure_account()
+                settle(1.6)
+        except Exception:  # noqa: BLE001
+            pass
         ensure_app()
         if clear_overlays:
             dismiss_blocking_modals()
@@ -548,8 +591,13 @@ def main():
             prev = os.path.join(OUT, shots[-1][0] + ".png")
             try:
                 if os.path.getsize(prev) and open(prev, "rb").read() == open(path, "rb").read():
-                    qb.note("تحذير: %s مطابقة تمامًا لـ%s — الضغطات مش واصلة للتطبيق"
-                            % (name, shots[-1][0]))
+                    state = "unknown"
+                    try:
+                        state = login_state()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    qb.note("تحذير: %s مطابقة تمامًا لـ%s — login_state=%s (لو login يبقى الاتنين شاشة دخول، مش مشكلة ضغطات)"
+                            % (name, shots[-1][0], state))
             except OSError:
                 pass
         shots.append((name, note))
