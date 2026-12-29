@@ -268,10 +268,10 @@ def main():
     time.sleep(3.0)
     shot("17_settings")
     record("الإعدادات اتفتحت", True, "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
-    if not tap_any("الشكل والخط", "المظهر والشكل", wait=3.0):
-        note("مالقيتش «الشكل والخط» — بجرب بالإحداثيات")
+    opened_fonts = tap_any("خط التطبيق وحجمه", "الشكل والخط", "المظهر والشكل", wait=3.0)
     shot("18_fonts")
-    note("شاشة الخطوط: %s" % screen_now())
+    record("شاشة الخطوط اتفتحت", opened_fonts,
+           "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
     for name, label in (("19_font_cairo", "القاهرة"), ("20_font_naskh", "نسخ"),
                         ("21_font_kufi", "كوفي"), ("22_font_device", "خط جهازك"),
                         ("23_font_alexandria", "الإسكندرية (خط التطبيق)")):
@@ -281,15 +281,22 @@ def main():
         else:
             note("مالقيتش صف الخط «%s»" % label)
 
-    # ---- شاشة «شخصي» ----
+    # ---- الملف الشخصي: هل فيه خانة كتابة شغالة؟ ----
     Q.sh("adb shell input keyevent 4")
-    time.sleep(1.5)
-    Q.sh("adb shell input keyevent 4")
-    time.sleep(1.5)
-    tap_exact("شخصي", wait=3.0) or tap_any("شخصي", wait=3.0)
+    time.sleep(2.0)
+    prof = tap_any("الملف الشخصي", wait=3.0)
     shot("24_profile")
-    record("شاشة «شخصي» اتفتحت", True,
+    record("شاشة «الملف الشخصي» اتفتحت", prof,
            "عدد خانات الكتابة: %d · tags: %s · الشاشة: %s" % (edit_count(), tags_now(), screen_now()))
+    tap_any("تعديل", "تعديل البيانات", "حفظ", wait=2.5)
+    shot("25_profile_edit")
+    fields = [n for n in Q.dump_ui() if "EditText" in (n.get("cls") or "")]
+    record("خانات كتابة في الملف الشخصي", True if fields else None,
+           "عدد: %d · tags: %s · الشاشة: %s" % (len(fields), tags_now(), screen_now()))
+    if fields:
+        type_into(fields[0], "QA Student Edited")
+        shot("26_profile_typed")
+        record("الكتابة في أول خانة بالملف الشخصي", True, "الشاشة: %s" % screen_now())
 
     write_report()
     return 0
