@@ -182,17 +182,30 @@ else
     nohup /usr/bin/python3 "$APP/bot.py" >> "$APP/bot.log" 2>&1 &
     say "الخدمة مش active — شغّلت البوت بـnohup"
   fi
-  sleep 5
   BOT_ALREADY=0
 fi
 
 # البوت مالوش /health، فبنشوف العملية نفسها شغالة على الملف الصح.
+# بنستنى لحد ٢٥ ثانية: systemd بيرجع بعد ما يبدأ العملية، والبايثون محتاج وقت.
+bot_pid_now() {
+  local p first
+  for p in $(pgrep -f "$APP/bot.py" 2>/dev/null); do
+    [ "$p" = "$$" ] && continue
+    first=$(tr '\0' '\n' < "/proc/$p/cmdline" 2>/dev/null | head -n 1)
+    case "$(basename "${first:-}")" in
+      python3|python|python3.*) echo "$p"; return 0 ;;
+    esac
+  done
+  return 1
+}
+
 BOT_PID=""
-for p in $(pgrep -f "$APP/bot.py" 2>/dev/null); do
-  first=$(tr '\0' '\n' < "/proc/$p/cmdline" 2>/dev/null | head -n 1)
-  case "$(basename "${first:-}")" in
-    python3|python|python3.*) BOT_PID="$p"; break ;;
-  esac
+i=0
+while [ "$i" -lt 25 ]; do
+  BOT_PID=$(bot_pid_now) && [ -n "$BOT_PID" ] && break
+  BOT_PID=""
+  sleep 1
+  i=$((i + 1))
 done
 BOT_STATE=$(service_active "$BOT_UNIT")
 
@@ -209,7 +222,9 @@ HEALTH_LIVE=bad
 health_ok && HEALTH_LIVE=ok
 
 echo "SERVER_OK sha=${SERVER_FINAL_SHA:0:16} size=$SERVER_FINAL_SIZE active=${STORAGE_STATE:-unknown} health=$HEALTH_LIVE quiz=$QUIZ_LIVE already=$SERVER_ALREADY"
-echo "BOT_OK    sha=${BOT_FINAL_SHA:0:16} size=$BOT_FINAL_SIZE active=${BOT_STATE:-unknown} pid=${BOT_PID:-none} already=$BOT_ALREADY"
+if [ -n "$BOT_PID" ]; then
+  echo "BOT_OK    sha=${BOT_FINAL_SHA:0:16} size=$BOT_FINAL_SIZE active=${BOT_STATE:-unknown} pid=$BOT_PID already=$BOT_ALREADY"
+fi
 
 RC=0
 [ "$HEALTH_LIVE" = "ok" ] || { echo "SERVER_FAIL /health مش بيرد على 127.0.0.1:$PORT"; RC=1; }
