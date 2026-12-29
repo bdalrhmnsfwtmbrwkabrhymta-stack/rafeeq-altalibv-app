@@ -195,7 +195,9 @@ private fun JSONObject.toCloudMessage(attachmentBase: String): CloudCohortMessag
         senderUid = optString("senderUid"),
         senderName = optString("senderName"),
         senderInitial = optString("senderInitial").ifBlank { "ط" },
-        text = optString("text"),
+        // السيرفر بيحط سجلات المكالمات كنص JSON في رسايل الدفعة — بنحوّلها
+        // لسطر مفهوم قبل العرض (شوف ChatTextSanitizer).
+        text = ChatTextSanitizer.display(optString("text")),
         replyToId = optString("replyToId").takeIf { it.isNotBlank() && it != "null" },
         replyToPreview = optString("replyToPreview").takeIf { it.isNotBlank() && it != "null" },
         attachmentType = optString("attachmentType", "NONE"),
