@@ -159,6 +159,10 @@ def pick_from_documents():
         if Q.tap_text("Downloads", "التنزيلات", wait=2, optional=True):
             note("البيكر: دخلت Downloads")
             time.sleep(2)
+    # تبويب «Images» الأول لو ظاهر — الصورة في /sdcard/Pictures ومابتبانش
+    # في «Recent» ولا في «Downloads».
+    Q.tap_text("Images", wait=2, optional=True)
+    time.sleep(1.5)
     if Q.tap_text("Pictures", "صور", wait=2, optional=True):
         note("البيكر: دخلت Pictures")
         time.sleep(2.5)
@@ -169,14 +173,19 @@ def pick_from_documents():
         if Q.is_real(n) and ("qa_pick" in t or "qa_seed" in t or t.endswith(".png") or t.endswith(".jpg")):
             target = n
             break
-    if target is not None:
-        Q.sh("adb shell input tap %d %d" % (target["cx"], target["cy"]))
-        note("البيكر: دوس على %s" % (target.get("txt") or ""))
-        time.sleep(3)
-    else:
-        note("البيكر: مفيش ملف ظاهر — نص الشاشة: %s" % (Q.screen_texts() or "")[:160])
-        tap_first_file()
-    return not picker_open()
+    if target is None:
+        # ممنوع ندوس على أي عنصر عشوائي: ده اللي كان بيعمل picked=True على
+        # شاشة فاضية ويطلع PASS كاذب. نفشل صريح.
+        note("البيكر: مفيش ملف ظاهر خالص — بنفشل بدل ما ندوس عشوائي. نص الشاشة: %s"
+             % (Q.screen_texts() or "")[:200])
+        return False
+    Q.sh("adb shell input tap %d %d" % (target["cx"], target["cy"]))
+    note("البيكر: دوس على %s" % (target.get("txt") or ""))
+    time.sleep(3)
+    if picker_open():
+        note("البيكر: لسه مفتوح بعد الضغط — الاختيار ماحصلش")
+        return False
+    return True
 
 
 def pick_image():
