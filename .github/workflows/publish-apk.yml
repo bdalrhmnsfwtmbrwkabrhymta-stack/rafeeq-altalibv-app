@@ -1,0 +1,62 @@
+name: Publish store APK release
+
+# بينشر الـAPK نفسه اللي اتجرّب في رن معيّن — مش بيبني من جديد.
+# السبب: إعادة البناء بتطلع بايتات مختلفة (توقيتات جوه الـAPK)، واللي
+# المستخدم هيستلمه لازم يكون بنفس الـsha256 اللي اتقال له بالحرف.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: رقم الرن اللي فيه الـartifact (batch-delete-evidence)
+        required: true
+      expected_sha256:
+        description: sha256 المتوقع للـAPK (لازم يطابق وإلا الـjob يفشل)
+        required: true
+      tag:
+        description: اسم الـrelease
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the tested APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: batch-delete-evidence
+          path: dl
+          run-id: ${{ github.event.inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Find, verify and stage the APK
+        run: |
+          set -euo pipefail
+          APK=$(find dl -name 'app-store.apk' | head -1)
+          test -n "$APK" || { echo "::error::مفيش app-store.apk جوه الـartifact"; ls -R dl | head -40; exit 1; }
+          cp "$APK" /tmp/app-store.apk
+          SIZE=$(stat -c %s /tmp/app-store.apk)
+          SHA=$(sha256sum /tmp/app-store.apk | cut -d' ' -f1)
+          echo "size=$SIZE sha256=$SHA"
+          if [ "$SHA" != "${{ github.event.inputs.expected_sha256 }}" ]; then
+            echo "::error::sha256 مختلف عن المتوقع: $SHA"
+            exit 1
+          fi
+          echo "::notice::APK size=$SIZE sha256=$SHA"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag }}"
+          cp /tmp/app-store.apk "/tmp/mutaalim-store-${TAG}.apk"
+          gh release create "$TAG" "/tmp/mutaalim-store-${TAG}.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "متعلم — $TAG" \
+            --notes "نسخة تجريبية للاختبار. نفس البايتات اللي اتجرّبت في رن #${{ github.event.inputs.run_id }} (sha256 ${{ github.event.inputs.expected_sha256 }})."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets
