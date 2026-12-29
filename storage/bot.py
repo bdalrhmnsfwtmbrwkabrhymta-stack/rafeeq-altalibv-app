@@ -26,6 +26,7 @@ import glob
 import logging
 import logging.handlers
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -211,6 +212,13 @@ SCHEMA = (
         subject_id TEXT,
         subject    TEXT,
         asked      INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS owner_msgs (
+        id   INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts   INTEGER NOT NULL,
+        text TEXT    NOT NULL
     )
     """,
 )
@@ -907,13 +915,7 @@ def _phone_tail(value):
 
 def claim_owner(chat_id, row):
     """تسجيل شات صاحب الجهاز — بس لحساب الأدمن، من غير أي خطوة على اللابتوب."""
-    admin_uid, admin_phone = _admin_identity()
-    uid = (row["uid"] if row else None) or ""
-    phone = (row["phone"] if row else None) or ""
-    allowed = bool(uid and admin_uid and uid == admin_uid)
-    if not allowed and admin_phone and phone:
-        allowed = _phone_tail(phone) == _phone_tail(admin_phone)
-    if not allowed:
+    if not _is_owner_chat(chat_id, row):
         send(chat_id, "الأمر ده لحساب صاحب الجهاز بس.")
         return
     try:
@@ -923,6 +925,193 @@ def claim_owner(chat_id, row):
         send(chat_id, "مش قادر أسجل الشات: %s" % error)
         return
     send(chat_id, "تمام ✅ تقرير استهلاك اللابتوب هيوصلك هنا كل ساعة، وملخص آخر اليوم.")
+
+
+# ---------------- التعلم من أسلوب صاحب الجهاز ----------------
+OWNER_STYLE_FILE = os.environ.get("RAFIQ_OWNER_STYLE_FILE") or os.path.join(BASE_DIR, "owner-style.md")
+OWNER_STYLE_MAX = int(os.environ.get("RAFIQ_OWNER_STYLE_MAX", "800"))
+OWNER_STYLE_REFRESH = int(os.environ.get("RAFIQ_OWNER_STYLE_REFRESH", "60"))
+OWNER_MSGS_MAX = 400
+OWNER_MSGS_MAX_BYTES = 120 * 1024
+OWNER_STYLE_EVERY = 20
+OWNER_STYLE_AT = (4, 0)
+OWNER_LEARN_NOTICE = (
+    "من دلوقتي هحفظ رسايلك هنا على اللابتوب عشان أتعلم أسلوبك وأرد عليك بطريقتك. "
+    "الحفظ على جهازك بس ومابيخرجش منه، ومش بيتحفظ أي سر أو رقم أو إيميل. "
+    "واللي فات مش هتعلّم منه — البداية من هنا."
+)
+_SECRET_PATTERNS = (
+    re.compile(r"s1\.[A-Za-z0-9._-]{10,}"),
+    re.compile(r"\b[A-Fa-f0-9]{32,}\b"),
+    re.compile(r"\b(?:sk|pk|AIza)[A-Za-z0-9_\-]{10,}"),
+    re.compile(r"\b\d{8,}\b"),
+    re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}"),
+)
+_SECRET_WORDS = ("باسورد", "كلمة السر", "توكن", "token", "password", "api key")
+_STYLE_STOPWORDS = frozenset(
+    "من في على عن الى إلى ان أن إن انا أنا انت إنت هو هي احنا إحنا ده دي كده كان كانت مش ما لا و يا "
+    "ازاي إزاي ليه عشان بس كمان تاني جدا خالص ايه إيه فيه فيها عليه عليها اللي اللى".split()
+)
+_DIALECT_MARKERS = ("عايز", "مش", "خالص", "كده", "ازاي", "إزاي", "ليه", "بص", "يعني", "خلاص", "بقى")
+_STYLE_CACHE = {"text": None, "at": 0.0}
+
+
+def _looks_secret(text):
+    """حاجة تشبه سر أو رقم شخصي — متتخزنش ولا تتكتب في أي ملف."""
+    lowered = (text or "").lower()
+    for word in _SECRET_WORDS:
+        if word in lowered:
+            return True
+    return any(pattern.search(text or "") for pattern in _SECRET_PATTERNS)
+
+
+def _is_owner_chat(chat_id, row=None):
+    """الشات ده بتاع صاحب الجهاز؟ (ملف المالك، أو uid/رقم الأدمن في config.json)."""
+    owner = _owner_chat_id()
+    if owner and int(chat_id) == owner:
+        return True
+    if row is None:
+        row = get_chat(chat_id)
+    admin_uid, admin_phone = _admin_identity()
+    uid = (row["uid"] if row else None) or ""
+    phone = (row["phone"] if row else None) or ""
+    if uid and admin_uid and uid == admin_uid:
+        return True
+    return bool(admin_phone and phone and _phone_tail(phone) == _phone_tail(admin_phone))
+
+
+def owner_note_message(chat_id, row, text):
+    """بيحفظ رسالة صاحب الجهاز بعد تنقية الأسرار — التنقية قبل أي كتابة على القرص."""
+    clean = " ".join((text or "").split())[:1000]
+    if not clean or clean.startswith("/") or _looks_secret(clean):
+        return False
+    if not _is_owner_chat(chat_id, row):
+        return False
+    with _DB_LOCK:
+        conn = db()
+        conn.execute("INSERT INTO owner_msgs (ts, text) VALUES (?, ?)", (int(time.time()), clean))
+        conn.execute(
+            "DELETE FROM owner_msgs WHERE id NOT IN"
+            " (SELECT id FROM owner_msgs ORDER BY id DESC LIMIT ?)", (OWNER_MSGS_MAX,))
+        total = conn.execute(
+            "SELECT COALESCE(SUM(LENGTH(text)), 0) AS n FROM owner_msgs").fetchone()["n"]
+        while total > OWNER_MSGS_MAX_BYTES:
+            oldest = conn.execute(
+                "SELECT id, LENGTH(text) AS n FROM owner_msgs ORDER BY id ASC LIMIT 1").fetchone()
+            if oldest is None:
+                break
+            conn.execute("DELETE FROM owner_msgs WHERE id = ?", (oldest["id"],))
+            total -= int(oldest["n"])
+    return True
+
+
+def _owner_style_text():
+    """إحصاء محلي لأسلوب صاحب الجهاز من رسايله هو بس — مفيش أي نداء موديل."""
+    rows = [row["text"] for row in db().execute(
+        "SELECT text FROM owner_msgs ORDER BY id DESC LIMIT ?", (OWNER_MSGS_MAX,))]
+    if len(rows) < 5:
+        return ""
+    words = {}
+    dialect = 0
+    emoji = 0
+    total_chars = 0
+    for line in rows:
+        total_chars += len(line)
+        if any(marker in line for marker in _DIALECT_MARKERS):
+            dialect += 1
+        if any(ord(char) > 0x2100 for char in line):
+            emoji += 1
+        for word in re.findall(r"[^\W\d_]{3,}", line):
+            if word in _STYLE_STOPWORDS:
+                continue
+            words[word] = words.get(word, 0) + 1
+    top = [word for word, count in sorted(words.items(), key=lambda item: (-item[1], item[0]))[:12]
+           if count > 1]
+    facts = []
+    fact_patterns = (
+        ("الاسم", re.compile(r"(?:اسمي|أنا اسمي|انا اسمي)\s+([^\n،.؟!]{2,25})")),
+        ("الشغل", re.compile(r"(?:بشتغل|أنا بشتغل|انا بشتغل)\s+([^\n،.؟!]{3,40})")),
+        ("بيحب", re.compile(r"(?:بحب|أنا بحب|انا بحب)\s+([^\n،.؟!]{3,40})")),
+    )
+    for line in rows:
+        for label, pattern in fact_patterns:
+            for match in pattern.findall(line):
+                value = " ".join(str(match).split())
+                value = re.sub(r"^(?:في|فى)\s+", "", value)
+                value = " ".join(value.split()[:4])[:40]
+                entry = "- %s: %s" % (label, value)
+                if value and not _looks_secret(value) and entry not in facts:
+                    facts.append(entry)
+        if len(facts) >= 5:
+            break
+    lines = ["# أسلوب صاحب البوت",
+             "- رسائل: %d · متوسط الطول: %d حرف" % (len(rows), total_chars // max(1, len(rows)))]
+    if top:
+        lines.append("- كلمات بيستخدمها: " + "، ".join(top))
+    lines.append("- اللهجة: %s" % ("عامية مصرية" if dialect * 2 >= len(rows) else "مختلطة"))
+    lines.append("- إيموجي: %s" % ("كتير" if emoji * 2 >= len(rows) else ("أحيانًا" if emoji else "قليل")))
+    if facts:
+        lines.append("# حقائق عنه")
+        lines.extend(facts[:5])
+    return "\n".join(lines)[:OWNER_STYLE_MAX]
+
+
+def build_owner_style():
+    """بيكتب ملف الأسلوب ذرّيًا (temp ثم rename). مفيش شبكة ومفيش لوج بالمحتوى."""
+    try:
+        text = _owner_style_text()
+    except Exception as error:  # noqa: BLE001
+        LOG.warning("owner style build failed: %s", error)
+        return ""
+    if not text:
+        return ""
+    tmp = OWNER_STYLE_FILE + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, OWNER_STYLE_FILE)
+    except OSError as error:  # noqa: BLE001
+        LOG.warning("owner style write failed: %s", error)
+        return ""
+    LOG.info("owner style rebuilt: %d chars", len(text))
+    _STYLE_CACHE.update({"text": None, "at": 0.0})
+    return text
+
+
+def owner_style_block():
+    """البلوك اللي بيتحط في الـsystem prompt — بس 800 حرف وبكاش دقيقة."""
+    cached = _STYLE_CACHE
+    if cached["text"] is not None and time.time() - cached["at"] < OWNER_STYLE_REFRESH:
+        return cached["text"]
+    text = ""
+    try:
+        if os.path.getsize(OWNER_STYLE_FILE) <= 4096:
+            with open(OWNER_STYLE_FILE, "r", encoding="utf-8", errors="replace") as handle:
+                text = handle.read(OWNER_STYLE_MAX)
+    except Exception:  # noqa: BLE001 - ملف مش موجود أو تالف: نكمل عادي
+        text = ""
+    text = " ".join(text.split())[:OWNER_STYLE_MAX]
+    cached.update({"text": text, "at": time.time()})
+    return text
+
+
+def _owner_style_tick(moment):
+    """إعادة بناء الملف لما ييجي 20 رسالة جديدة أو الساعة 4 الفجر."""
+    try:
+        newest = int(db().execute(
+            "SELECT COALESCE(MAX(id), 0) AS m FROM owner_msgs").fetchone()["m"] or 0)
+    except Exception:  # noqa: BLE001
+        return
+    seen = int(kv_get("owner_style_seen", "0") or 0)
+    day = today_key(moment)
+    due_count = newest - seen >= OWNER_STYLE_EVERY
+    due_day = (moment.hour, moment.minute) >= OWNER_STYLE_AT and kv_get("owner_style_day", "") != day
+    if not (due_count or due_day):
+        return
+    if build_owner_style():
+        kv_set("owner_style_seen", str(newest))
+        kv_set("owner_style_day", day)
 
 
 DEVICE_REPLIES = {
@@ -1005,9 +1194,13 @@ def _llm_post(payload):
 
 def llm_reply(text):
     """نداء الموديل المحلي. بيرمي exception لو الخدمة مش متاحة."""
+    system_text = LLM_SYSTEM
+    style = owner_style_block()
+    if style:
+        system_text += "\n\nده اللي بنعرفه عن صاحب البوت وأسلوبه، خليك على نفس نبرته:\n" + style
     payload = {
         "model": llm_model_id(),
-        "messages": [{"role": "system", "content": LLM_SYSTEM},
+        "messages": [{"role": "system", "content": system_text},
                      {"role": "user", "content": text[:1000]}],
         "max_tokens": LLM_MAX_TOKENS,
         "temperature": 0.6,
@@ -1567,6 +1760,14 @@ def handle_update(update):
         return
 
     row = get_chat(chat_id)
+    if text:
+        try:
+            if not kv_get("owner_learn_notice", "") and _is_owner_chat(chat_id, row):
+                kv_set("owner_learn_notice", str(int(time.time())))
+                send(chat_id, OWNER_LEARN_NOTICE)
+            owner_note_message(chat_id, row, text)
+        except Exception as error:  # noqa: BLE001
+            LOG.warning("owner note failed: %s", error)
     if text.startswith("/help"):
         send(chat_id, HELP)
     elif text.startswith("/today"):
@@ -1714,8 +1915,9 @@ def tick():
 
     try:
         _owner_usage_tick(moment)
+        _owner_style_tick(moment)
     except Exception as error:  # noqa: BLE001
-        LOG.warning("usage tick فشل: %s", error)
+        LOG.warning("owner tick فشل: %s", error)
 
 
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
