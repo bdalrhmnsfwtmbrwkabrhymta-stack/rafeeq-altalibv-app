@@ -798,11 +798,14 @@ private fun SignedInCloudCohortChatContent(
                 throw e
             } catch (e: Exception) {
                 android.util.Log.e("VoiceMsg", "voice send threw ${e.javaClass.simpleName}: ${e.message}", e)
-                Toast.makeText(
-                    context,
-                    e.message ?: "تعذّر رفع الرسالة الصوتية للسيرفر",
-                    Toast.LENGTH_LONG
-                ).show()
+                // رسالة مفهومة للمستخدم بدل نص الخطأ الخام، ومفيش أي ادعاء نجاح:
+                // الرسالة مش بتتبعت خالص لو الرفع فشل.
+                val friendly = if (e is com.example.domain.server.ServerStorageException) {
+                    "مش قادر أرفع التسجيل، جرّب تاني"
+                } else {
+                    "تعذّر رفع الرسالة الصوتية للسيرفر، جرّب تاني"
+                }
+                Toast.makeText(context, friendly, Toast.LENGTH_LONG).show()
             } finally {
                 runCatching { file.delete() }
                 isUploadingToServer = false
