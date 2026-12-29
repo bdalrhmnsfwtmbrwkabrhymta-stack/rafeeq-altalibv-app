@@ -441,10 +441,13 @@ def main():
                 send_voice = True
                 tail = app_log("بعد إرسال الصوت")
                 voice_tail = tail
-                voice_log_ok = any("att=AUDIO" in ln for ln in tail)
+                # الإشارة الحقيقية في البناء الحالي: «send attempt» عند الدوس،
+                # و«uploaded path=» بعد نجاح الرفع. «att=AUDIO» كان سطر لوج
+                # قديم خلاص مش موجود، فكان بيدّي «الإرسال مابدأش» وهو بدأ.
+                voice_log_ok = any(("send attempt" in ln or "uploaded path=" in ln) for ln in tail)
                 if not voice_log_ok:
-                    note("صوت: الدوس حصل بس اللوج مافيهوش «send tapped … att=AUDIO» — الإرسال مابدأش")
-        note("صوت: أزرار rec=%s stop=%s bar=%s send=%s logAttAUDIO=%s"
+                    note("صوت: الدوس حصل بس مفيش «send attempt» ولا «uploaded path=» في اللوج")
+        note("صوت: أزرار rec=%s stop=%s bar=%s send=%s logSend=%s"
              % (rec_ok, stop_ok, bar is not None, send_voice, voice_log_ok))
     note("صوت: rec=%s sent=%s log=%s" % (rec_ok, send_voice, voice_log_ok))
     time.sleep(10)
@@ -464,10 +467,10 @@ def main():
                "فشل تطبيق — %s" % voice_err[0].strip()[:220])
     elif voice_log_ok:
         record("صوت: الرسالة وصلت للسيرفر", False,
-               "الإرسال بدأ (att=AUDIO في اللوج) لكن مفيش رسالة AUDIO على السيرفر")
+               "الإرسال بدأ (send attempt / uploaded path في اللوج) لكن مفيش رسالة AUDIO على السيرفر")
     else:
         record("صوت: الرسالة وصلت للسيرفر", None,
-               "غير مُختبر — الإرسال مابدأش من الهارنس (مفيش att=AUDIO ولا استثناء في اللوج)")
+               "غير مُختبر — مفيش «send attempt» ولا «uploaded path=» ولا استثناء في اللوج")
 
     # ٣) صورة
     img_ok = pick_image()
@@ -550,8 +553,16 @@ def main():
             ok = clean and (size > 0)
             ev = "path=%s size=%s" % (p or "فاضي", size)
             if ok:
-                fc, fb = Q.http_json(Q.SERVER_BASE + "/f/" + p, token=acc["B"]["token"])
-                ev += " · GET /f → %s" % fc
+                # التنزيل الحقيقي اللي بيعمله الزميل: الرابط الموقّع اللي
+                # السيرفر بيرجّعه في الرسالة (?sig=&exp=&u=)، مش توكن المرفِّع.
+                signed = (m.get("attachmentUrl") or "").strip()
+                target = signed if signed.startswith("http") else Q.SERVER_BASE + (
+                    signed if signed.startswith("/") else "/" + signed)
+                fc, fb = Q.http_json(target, token=acc["B"]["token"])
+                reason = ""
+                if isinstance(fb, dict):
+                    reason = str(fb.get("error") or fb.get("raw") or "")[:120]
+                ev += " · تنزيل B من الرابط الموقّع → %s %s" % (fc, reason)
                 ok = fc == 200
         record("%s: وصلت للسيرفر بمسار نضيف" % label, ok, ev)
 
