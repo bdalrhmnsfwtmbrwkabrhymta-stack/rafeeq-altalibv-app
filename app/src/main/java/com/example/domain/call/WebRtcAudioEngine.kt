@@ -26,6 +26,7 @@ class WebRtcAudioEngine(private val appContext: Context) {
     private var previousSpeakerphone: Boolean = false
 
     private var factory: PeerConnectionFactory? = null
+    private var audioDeviceModule: org.webrtc.audio.JavaAudioDeviceModule? = null
     private var peerConnection: PeerConnection? = null
     private var audioSource: AudioSource? = null
     private var localAudioTrack: AudioTrack? = null
@@ -50,7 +51,18 @@ class WebRtcAudioEngine(private val appContext: Context) {
             audioManager?.isSpeakerphoneOn = false
         }
 
-        val pcFactory = PeerConnectionFactory.builder().createPeerConnectionFactory()
+        // لازم AudioDeviceModule صريح. المصنع الافتراضي على أندرويد حديث بيعمل
+        // مسار صوت فاضي: الـPeerConnection بيتصل، بس bytesSent بيفضل صفر —
+        // يعني «المكالمة شغالة» والطرف التاني مش سامع حاجة. ده اللي المستخدم
+        // قال عليه «الصوت مش بينتقل».
+        val adm = org.webrtc.audio.JavaAudioDeviceModule.builder(appContext.applicationContext)
+            .setUseHardwareAcousticEchoCanceler(true)
+            .setUseHardwareNoiseSuppressor(true)
+            .createAudioDeviceModule()
+        audioDeviceModule = adm
+        val pcFactory = PeerConnectionFactory.builder()
+            .setAudioDeviceModule(adm)
+            .createPeerConnectionFactory()
         factory = pcFactory
 
         val rtcIceServers = iceServers.mapNotNull { spec ->
