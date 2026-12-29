@@ -5,6 +5,7 @@ import android.net.Uri
 import com.example.data.preferences.UserPreferencesRepository
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -199,7 +200,9 @@ class ServerStorageClient(
         longPollSec: Int = 0,
         bearerOnly: Boolean = false
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val first = getJsonOnce(path, query, longPollSec, bearerOnly, null)
+        val first = withTransientRetry("GET $path") {
+            getJsonOnce(path, query, longPollSec, bearerOnly, null)
+        }
         if (!authFailure(first)) return@withContext first
         val signedIn = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() != null
         if (!signedIn) {
@@ -210,6 +213,33 @@ class ServerStorageClient(
         val retry = getJsonOnce(path, query, longPollSec, bearerOnly, freshBearer())
         android.util.Log.w("ServerStorage", "GET $path -> 401 · إعادة بتوكن متجدد: ${retry.isSuccess}")
         retry
+    }
+
+    /**
+     * ٥٠٢/٥٠٣/٥٠٤ والانقطاع المؤقت: السيرفر بيدّي ٥٠٢ متقطع وهو شغال، والمستخدم
+     * مكانش المفروض يشوف «السيرفر رد ٥٠٢» على أول مرة. بنعيد ٣ مرات بمهلة أطول
+     * وبفاصل بينهم، وبعد كده بس بنعرض الخطأ. ٤٠١ مالوش دعوة — ده بيتعامل معاه
+     * في getJson/postJson (توكن متجدد).
+     */
+    private suspend fun <T> withTransientRetry(label: String, attempt: suspend () -> Result<T>): Result<T> {
+        var last = attempt()
+        var tries = 0
+        while (tries < 2 && transient(last)) {
+            tries++
+            val waitMs = 1_500L * tries
+            android.util.Log.w(
+                "ServerStorage",
+                "$label -> فشل مؤقت (${last.exceptionOrNull()?.message}) · محاولة ${tries + 1} بعد ${waitMs}ms"
+            )
+            delay(waitMs)
+            last = attempt()
+        }
+        return last
+    }
+
+    private fun <T> transient(result: Result<T>): Boolean {
+        val err = result.exceptionOrNull() as? ServerStorageException ?: return result.isFailure
+        return err.code == 0 || err.code == 408 || err.code == 502 || err.code == 503 || err.code == 504
     }
 
     private suspend fun getJsonOnce(
@@ -230,7 +260,7 @@ class ServerStorageClient(
         }
         val target = if (qs.isBlank()) "$root$path" else "$root$path?$qs"
         val connection = openGet(target, bearer, bearerOnly).apply {
-            readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 30_000
+            readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 45_000
         }
         try {
             val statusCode = connection.responseCode
@@ -254,7 +284,9 @@ class ServerStorageClient(
         longPollSec: Int = 0,
         bearerOnly: Boolean = false
     ): Result<JSONObject> = withContext(Dispatchers.IO) {
-        val first = postOnce(path, body, longPollSec, bearerOnly, null)
+        val first = withTransientRetry("POST $path") {
+            postOnce(path, body, longPollSec, bearerOnly, null)
+        }
         if (!authFailure(first)) return@withContext first
         val signedIn = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() != null
         if (!signedIn) {
@@ -285,7 +317,7 @@ class ServerStorageClient(
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 15_000
-            readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 30_000
+            readTimeout = if (longPollSec > 0) (longPollSec + 15) * 1000 else 45_000
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (!bearerOnly && token.isNotBlank() && target.startsWith(root)) {
                 setRequestProperty("X-Token", token)
