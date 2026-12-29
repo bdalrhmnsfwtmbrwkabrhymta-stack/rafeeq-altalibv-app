@@ -1276,7 +1276,7 @@ def llm_reply(text):
     style = owner_style_block()
     if style:
         system_text += "\n\nده اللي بنعرفه عن صاحب البوت وأسلوبه، خليك على نفس نبرته:\n" + style
-    learned = rules_block()
+    learned = rules_block()[:250]  # السلوت المحلي ١٠٢٤ توكن — قواعد مختصرة بس
     if learned:
         system_text += "\n\nقواعد اتعلمتها من صاحب البوت — الزمها حرفيًا:\n" + learned
     payload = {
