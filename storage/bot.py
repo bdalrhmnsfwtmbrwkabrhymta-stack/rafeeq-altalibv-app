@@ -1547,7 +1547,7 @@ def web_search_context(query):
 
 MEMORY_FILE = os.environ.get("RAFIQ_BOT_MEMORY") or os.path.join(BASE_DIR, "bot-memory.json")
 MEMORY_MAX = int(os.environ.get("RAFIQ_BOT_MEMORY_MAX", "80"))
-MEMORY_STOP = {"ايه", "ايه", "هو", "هي", "من", "في", "على", "عن",
+MEMORY_STOP = {"ايه", "هو", "هي", "من", "في", "على", "عن",
                "اللي", "ده", "دي", "ممكن", "لو", "كان", "كام",
                "ازاي", "ليه", "ولا", "او", "the", "is", "what", "how", "a", "an"}
 _MEMORY_LOCK = threading.Lock()
@@ -1570,6 +1570,9 @@ def _memory_words(text):
 
 def memory_remember(question, answer):
     """يحفظ سؤال وجوابه المختصر — عشان لو اتكرر يبقى عنده الإجابة من غير بحث."""
+    # مفيش أسرار في الملف: باسورد، رقم، ايميل، توكن
+    if _looks_secret(question) or _looks_secret(answer):
+        return
     q = " ".join((question or "").split())[:200]
     a = " ".join((answer or "").split())[:400]
     if len(q) < 6 or len(a) < 10:
