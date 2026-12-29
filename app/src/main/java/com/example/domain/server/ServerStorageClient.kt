@@ -480,13 +480,27 @@ class ServerStorageClient(
 
     /** توكن جديد بعد 401: نمسح الجلسة المخزّنة ونجيب ID token متجدد بالإجبار. */
     private suspend fun freshBearer(): String? {
-        ServerSessionStore.clear()
+        // ملاحظة: مفيش `ServerSessionStore.clear()` هنا بقصد. المسح بيسيب الجلسة
+        // فاضية لحظة، فكل الطلبات المتزامنة كانت هتبني جلسة جديدة لوحدها. إعادة
+        // البناء تحت بتعمل المسح والبناء تحت قفل واحد وبحد زمني.
         runCatching { onUnauthorized?.invoke() }
         val forced = runCatching {
             firebaseIdTokenForceProvider?.invoke()?.takeIf { it.isNotBlank() }
         }.getOrNull()
+        // ١) جلسة جديدة من توكن متجدد بالإجبار — ده اللي بيصلّح «epoch قديم».
+        //    قبل كده كنا بنبعت توكن Firebase عريان، والسيرفر كان بيرفضه هو كمان
+        //    (٦٣ مرة في لوج ٢٩ ديسمبر) فالتطبيق يعيد كل ٣ ثواني.
+        if (root.isNotBlank()) {
+            val rebuilt = runCatching {
+                ServerSessionStore.rebuild(root) {
+                    forced ?: firebaseIdTokenForceProvider?.invoke()?.takeIf { it.isNotBlank() }
+                }
+            }.getOrNull()
+            if (!rebuilt.isNullOrBlank()) return rebuilt
+        }
+        // ٢) ماقدرناش نبني جلسة: توكن Firebase المتجدد أفضل من مفيش هيدر خالص.
         if (forced != null) return forced
-        return requireBearer()
+        return runCatching { firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() } }.getOrNull()
     }
 
     private fun authFailure(result: Result<JSONObject>): Boolean =
