@@ -62,8 +62,10 @@ SCHEDULE_TTL = 300
 
 # الموديل المحلي (llama.cpp على 127.0.0.1:9931، OpenAI-compatible)
 LLM_URL = os.environ.get("RAFIQ_LLM_URL", "http://127.0.0.1:9931/v1/chat/completions")
-LLM_MODEL = os.environ.get("RAFIQ_LLM_MODEL", "qwen2.5-0.5b-instruct")
-LLM_TIMEOUT = int(os.environ.get("RAFIQ_LLM_TIMEOUT", "30"))
+LLM_MODELS_URL = os.environ.get("RAFIQ_LLM_MODELS_URL", "http://127.0.0.1:9931/v1/models")
+LLM_MODEL = os.environ.get("RAFIQ_LLM_MODEL", "qwen2.5-0.5b-instruct")  # احتياطي بس
+LLM_MODEL_TTL = int(os.environ.get("RAFIQ_LLM_MODEL_TTL", "3600"))
+LLM_TIMEOUT = int(os.environ.get("RAFIQ_LLM_TIMEOUT", "60"))
 LLM_MAX_TOKENS = int(os.environ.get("RAFIQ_LLM_MAX_TOKENS", "120"))
 LLM_GAP_SECONDS = int(os.environ.get("RAFIQ_LLM_GAP", "2"))
 LLM_UNAVAILABLE = "معلش، الخدمة مش متاحة دلوقتي 🙏 جرّب تاني بعد شوية."
@@ -75,6 +77,7 @@ LLM_SYSTEM = (
 )
 _LLM_LOCK = threading.Lock()
 _LLM_LAST = {}
+_LLM_MODEL_CACHE = {"id": "", "source": "", "at": 0.0}
 
 # لو الطالب طلب حاجة البوت بيعملها بأمر، منسيبش الموديل يوعد بحاجة مش هتحصل
 LLM_GREETINGS = ("السلام عليكم", "سلام عليكم", "سلام", "ازيك", "إزيك", "عامل ايه",
@@ -962,21 +965,70 @@ def device_reply(text, chat_id=None):
     return None
 
 
+def llm_model_id(force=False):
+    """اسم الموديل اللي السيرفر شغال بيه فعلًا، من /v1/models.
+
+    الموديل بيتغيّر على اللابتوب من غير ما البوت يعرف (setup-llama.sh بيدوّر
+    على أحدث gguf)، فلو الاسم ثابت في الكود النداء بيرجع "model not found".
+    الاسم بيتحفظ في الرام ساعة، وأي فشل بيرجّع الاسم الاحتياطي — البوت ما بيقعش.
+    """
+    cached = _LLM_MODEL_CACHE
+    if not force and cached["id"] and time.time() - cached["at"] < LLM_MODEL_TTL:
+        return cached["id"]
+    model_id = ""
+    source = "fallback"
+    try:
+        with urllib.request.urlopen(LLM_MODELS_URL, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8", "replace"))
+        for item in ((data or {}).get("data") or []):
+            if isinstance(item, dict) and str(item.get("id") or "").strip():
+                model_id = str(item["id"]).strip()
+                source = "models"
+                break
+    except Exception as error:  # noqa: BLE001 - الاسم الاحتياطي بيكفي
+        LOG.warning("llm models list failed: %s", error)
+    if not model_id:
+        model_id = LLM_MODEL
+        source = "fallback"
+    cached.update({"id": model_id, "source": source, "at": time.time()})
+    LOG.info("llm model resolved: %s (source=%s)", model_id, source)
+    return model_id
+
+
+def _llm_post(payload):
+    request = urllib.request.Request(
+        LLM_URL, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(request, timeout=LLM_TIMEOUT) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 def llm_reply(text):
     """نداء الموديل المحلي. بيرمي exception لو الخدمة مش متاحة."""
     payload = {
-        "model": LLM_MODEL,
+        "model": llm_model_id(),
         "messages": [{"role": "system", "content": LLM_SYSTEM},
                      {"role": "user", "content": text[:1000]}],
         "max_tokens": LLM_MAX_TOKENS,
         "temperature": 0.6,
         "stream": False,
     }
-    request = urllib.request.Request(
-        LLM_URL, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(request, timeout=LLM_TIMEOUT) as response:
-        data = json.loads(response.read().decode("utf-8"))
+    try:
+        data = _llm_post(payload)
+    except urllib.error.HTTPError as error:
+        body = ""
+        try:
+            body = error.read(300).decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001
+            body = ""
+        # 400/404/422 مع كلمة model = الاسم مش موجود عند السيرفر.
+        # نقرا الاسم الصح من /v1/models ونجرب مرة واحدة بس.
+        if error.code in (400, 404, 422) and "model" in body.lower():
+            LOG.warning("llm model rejected (%s): %s", error.code, body[:160])
+            payload["model"] = llm_model_id(force=True)
+            data = _llm_post(payload)
+        else:
+            raise
     choices = data.get("choices") or []
     message = (choices[0].get("message") or {}) if choices else {}
     return (message.get("content") or "").strip()
