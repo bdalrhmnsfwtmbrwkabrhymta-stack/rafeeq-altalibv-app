@@ -47,6 +47,49 @@ def shot(name):
     return False
 
 
+LOG_TAGS = "DofaatiCloud ServerStorage ServerBatch VoiceMsg CloudChat"
+APP_LOG_PATH = None
+
+
+def app_log(label):
+    """لوج التطبيق بعد كل خطوة — الشاهد الوحيد على سبب الفشل.
+
+    قبل كده كنا بنقول «sent=True» من غير أي دليل، والتطبيق نفسه بيطبع
+    `DofaatiCloud: send tapped …` و`sendMessage ok …` و`VoiceMsg: uploaded …`
+    أو رسالة الفشل. من غير اللوج بنخمّن، والتخمين ضيّع وقت كتير.
+    """
+    _rc, out, _err = Q.sh("adb logcat -d -v time -s " + LOG_TAGS)
+    lines = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
+    tail = lines[-25:]
+    if APP_LOG_PATH:
+        try:
+            with open(APP_LOG_PATH, "a", encoding="utf-8") as fh:
+                fh.write("\n===== %s =====\n" % label)
+                fh.write("\n".join(lines[-120:]))
+                fh.write("\n")
+        except OSError:
+            pass
+    note("APP LOG [%s]: %s" % (label, " | ".join(tail)[-700:] if tail else "مفيش سطور"))
+    return tail
+
+
+def clear_app_log():
+    Q.sh("adb logcat -c")
+
+
+def ensure_gallery_image():
+    """صورة في معرض الإيموليتور — البيكر كان فاضي خالص («No items»)."""
+    src = os.path.join("app", "src", "main", "assets", "qaada_character.png")
+    if not os.path.exists(src):
+        note("مفيش صورة أصلية ندفعها للمعرض (%s)" % src)
+        return False
+    Q.sh("adb push %s /sdcard/Pictures/qa_pick.png" % src)
+    Q.sh("adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE "
+         "-d file:///sdcard/Pictures/qa_pick.png")
+    time.sleep(2)
+    return True
+
+
 def tap_tag(tag, *labels, wait=2.0):
     node = Q.find_tag(Q.dump_ui(), tag)
     if node is not None:
@@ -196,9 +239,10 @@ def main():
                     default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
     args = ap.parse_args()
 
-    global OUT
+    global OUT, APP_LOG_PATH
     OUT = args.out
     os.makedirs(OUT, exist_ok=True)
+    APP_LOG_PATH = os.path.join(OUT, "app_log.txt")
     # qa_batches بيحفظ لقطاته في مجلده هو؛ من غيره shot() جواه بيموت.
     os.makedirs(Q.OUT, exist_ok=True)
 
@@ -316,6 +360,8 @@ def main():
     shot("04_chat_open")
 
     # ١) رسالة نص — أول حاجة، عشان نعرف الشات شغال قبل أي منتقي.
+    ensure_gallery_image()
+    clear_app_log()
     text_msg = "QA-text-1234"
     node = Q.find_tag(Q.dump_ui(), "cloud_chat_message_input")
     txt_sent = False
@@ -329,18 +375,26 @@ def main():
     note("رسالة نص: sent=%s" % txt_sent)
     time.sleep(6)
     shot("11_after_text")
+    app_log("بعد النص")
 
     # ٢) صوت — من غير أي منتقي نظام، فده أقصر طريق لإثبات الرفع للسيرفر.
     rec_ok = tap_tag("cloud_chat_record_btn", "تسجيل", wait=2)
     send_voice = False
     if rec_ok:
         time.sleep(4)
-        tap_tag("cloud_chat_voice_stop_btn", "إيقاف", "وقف", wait=2)
+        stop_ok = tap_tag("cloud_chat_voice_stop_btn", "إيقاف", "وقف", wait=2)
         time.sleep(2)
         send_voice = tap_tag("cloud_chat_voice_send_btn", "إرسال", wait=5)
+        note("صوت: أزرار rec=%s stop=%s send=%s" % (rec_ok, stop_ok, send_voice))
     note("صوت: rec=%s sent=%s" % (rec_ok, send_voice))
     time.sleep(10)
     shot("10_after_voice")
+    app_log("بعد الصوت")
+    _c, _m = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
+    _has_audio = any((x.get("attachmentType") or "").upper() == "AUDIO"
+                     for x in ((_m or {}).get("messages") or []))
+    record("صوت: الرسالة وصلت للسيرفر بعد الإرسال", _has_audio,
+           "AUDIO في السيرفر=%s · tags: rec=%s stop=%s send=%s" % (_has_audio, rec_ok, "?", send_voice))
 
     # ٣) صورة
     img_ok = pick_image()
@@ -349,6 +403,12 @@ def main():
     note("صورة: picked=%s sent=%s" % (img_ok, send_img))
     time.sleep(8)
     shot("06_after_image")
+    app_log("بعد الصورة")
+    _c, _m = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
+    _has_img = any((x.get("attachmentType") or "").upper() == "IMAGE"
+                   for x in ((_m or {}).get("messages") or []))
+    record("صورة: الرسالة وصلت للسيرفر بعد الإرسال", _has_img,
+           "IMAGE في السيرفر=%s · picked=%s sent=%s" % (_has_img, img_ok, send_img))
 
     # ٤) ملف
     file_ok = tap_tag("cloud_chat_attach_file_btn", "ملف", wait=3)
@@ -363,6 +423,12 @@ def main():
     note("ملف: picked=%s sent=%s" % (file_ok, send_file))
     time.sleep(8)
     shot("09_after_file")
+    app_log("بعد الملف")
+    _c, _m = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
+    _has_file = any((x.get("attachmentType") or "").upper() == "FILE"
+                    for x in ((_m or {}).get("messages") or []))
+    record("ملف: الرسالة وصلت للسيرفر بعد الإرسال", _has_file,
+           "FILE في السيرفر=%s · picked=%s sent=%s" % (_has_file, file_ok, send_file))
 
     # ---- الشاهد: السيرفر
     c, msgs = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
