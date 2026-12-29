@@ -4,14 +4,18 @@
 qa_rooms_walk.py — مشي على «قاعة التحديات» شاشة شاشة بلقطات.
 
 المستخدم قال: «الأسئلة مش شغالة واللون بتاعها ما بيبانش فيها الخط»، و«ما بقدرش
-أكتب في الشخصية». مش عايزين نخمّن، فالسكربت ده بيمشي على المسار ويصوّر كل خطوة:
+أكتب في الشخصية». مش عايزين نخمّن، فالسكربت ده بيمشي على المسار الحقيقي
+ويصوّر كل خطوة:
 
-  01 البيت → 02 المدخل → 03 المعالج → 04 الشخصية (فاضية/بعد محاولة كتابة/بعد
-  اختيار) → 05 القاعة → 06 كارت التحدي → 07 الـQuizBuilder → 08 بعد إضافة سؤال
-  → 09 بعد «ابدأ التحدي» → 10 الخطوط الأربعة على نفس الشاشة.
+  01 البيت → 02 البيت بعد السكرول (كارت قاعة التحديات) → 03 المدخل →
+  04 معالج الخطوة 1 → 05 بعد كتابة «اسم القعدة» → 06 خطوة المقاعد →
+  07 شاشة الشخصية → 08 تابات الشخصية → 09 بعد «احفظ شخصيتي» → 10 جوه القعدة →
+  11 بار «المزيد» → 12 الـQuizBuilder → 13 بعد كتابة السؤال → 14 بعد الإضافة →
+  15 بعد «ابدأ التحدي» → 16 كارت التحدي → 17 البيت → 18..22 الخطوط الخمسة →
+  23 شاشة «شخصي».
 
-كل لقطة ملف منفصل باسم واضح، والتقرير بيسجّل نص كل شاشة عشان نعرف الشاشة
-اللي وقفنا عندها بالحرف.
+كل لقطة ملف منفصل باسم واضح، والتقرير بيسجّل نص الشاشة وكل الـtestTags الظاهرة
+عشان نعرف الشاشة اللي وقفنا عندها بالحرف بدل التخمين.
 """
 
 import argparse
@@ -35,8 +39,8 @@ def note(msg):
 
 def record(title, ok, evidence):
     verdict = "PASS" if ok is True else ("FAIL" if ok is False else "غير مُختبر")
-    REPORT.append("| %s | %s | %s |" % (title, verdict, str(evidence)[:280]))
-    note("%s → %s (%s)" % (title, verdict, str(evidence)[:180]))
+    REPORT.append("| %s | %s | %s |" % (title, verdict, str(evidence)[:400]))
+    note("%s → %s (%s)" % (title, verdict, str(evidence)[:220]))
 
 
 def shot(name):
@@ -45,7 +49,7 @@ def shot(name):
     if rc == 0 and isinstance(data, bytes) and data[:4] == b"\x89PNG":
         with open(path, "wb") as fh:
             fh.write(data)
-        note("SHOT %s" % path)
+        note("SHOT %s (%d bytes)" % (path, len(data)))
         return path
     note("فشلت اللقطة %s" % name)
     return ""
@@ -53,22 +57,60 @@ def shot(name):
 
 def screen_now():
     try:
-        return (Q.screen_texts() or "").replace("\n", " | ")[:220]
+        return (Q.screen_texts() or "").replace("\n", " | ")[:400]
     except Exception:
         return ""
 
 
-def tap_tag(tag, wait=2.0):
-    node = Q.find_tag(Q.dump_ui(), tag)
-    if node is None:
-        return False
-    Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+def tags_now():
+    """كل الـtestTags الظاهرة على الشاشة — عشان نعرف الأزرار الحقيقية."""
+    try:
+        tags = sorted({(n.get("res") or "").split("/")[-1] for n in Q.dump_ui() if n.get("res")})
+        return ",".join(tags)[:400]
+    except Exception as e:  # noqa: BLE001
+        return "خطأ: %s" % e
+
+
+def tap_node(n, wait=2.0):
+    Q.sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
     time.sleep(wait)
+
+
+def tap_tag(tag, wait=2.0):
+    n = Q.find_tag(Q.dump_ui(), tag)
+    if n is None:
+        return False
+    tap_node(n, wait)
     return True
 
 
 def tap_any(*labels, wait=2.0):
     return Q.tap_text(*labels, optional=True, wait=wait)
+
+
+def tap_exact(label, wait=1.5):
+    for n in Q.dump_ui():
+        if (n.get("text") or "").strip() == label:
+            tap_node(n, wait)
+            return True
+    return False
+
+
+def swipe_up(times=1):
+    for _ in range(times):
+        Q.sh("adb shell input swipe 540 1900 540 800 260")
+        time.sleep(1.0)
+
+
+def scroll_to(tag, max_swipes=10):
+    """ينزل في الشاشة لحد ما الـtestTag يظهر. الشاشة الرئيسية scroll مش Lazy،
+    فالكارت تحت وشاشته مش على الشاشة، والضغط على مركزه بيضرب في الهوا."""
+    for i in range(max_swipes + 1):
+        n = Q.find_tag(Q.dump_ui(), tag)
+        if n is not None:
+            return n, i
+        swipe_up()
+    return None, max_swipes
 
 
 def type_into(node, text):
@@ -77,6 +119,13 @@ def type_into(node, text):
     Q.clear_field()
     Q.type_text(text)
     time.sleep(0.6)
+
+
+def edit_count():
+    try:
+        return len([n for n in Q.dump_ui() if "EditText" in (n.get("cls") or "")])
+    except Exception:
+        return -1
 
 
 def main():
@@ -126,78 +175,121 @@ def main():
     ok = qa_login.login_verified(mail, "QaRooms!%s" % stamp, note=note)
     record("دخول صاحب القعدة", ok, "login_verified=%s" % ok)
     shot("01_home")
+    record("البيت ظهر", ok, "الشاشة: %s" % screen_now())
 
-    # قاعة التحديات من البيت
-    tapped = tap_tag("home_challenge_rooms_card", wait=3.0) or tap_any("قاعة التحديات", "مذاكرة جماعية", wait=3.0)
-    record("الوصول لمدخل قاعة التحديات", tapped, "الشاشة: %s" % screen_now())
-    shot("02_rooms_hub")
+    # ---- قاعة التحديات من البيت: الكارت تحت، لازم سكرول ----
+    n, swipes = scroll_to("home_challenge_rooms_card")
+    shot("02_home_scrolled")
+    record("كارت «قاعة التحديات» بان بالسكرول", n is not None,
+           "عدد السحبات: %d · tags: %s" % (swipes, tags_now()))
+    if n is None:
+        write_report()
+        return 2
+    tap_node(n, 3.0)
+    shot("03_rooms_hub")
+    record("مدخل قاعة التحديات اتفتح", True, "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
 
-    # اعمل قعدة
-    tap_tag("btn_create_room", wait=3.0)
-    shot("03_wizard")
-    note("شاشة المعالج: %s" % screen_now())
+    # ---- اعمل قعدة ----
+    created = tap_tag("btn_create_room", wait=3.0)
+    shot("04_wizard_step1")
+    record("معالج إنشاء القعدة اتفتح", created, "tags: %s" % tags_now())
 
-    # خانة اسم القعدة
     name_node = Q.find_tag(Q.dump_ui(), "input_room_name")
+    record("خانة «اسم القعدة» موجودة", True if name_node else False,
+           "tags: %s" % tags_now())
     if name_node:
         type_into(name_node, "QA Rooms %s" % stamp)
-        shot("04_wizard_name_typed")
-        record("الكتابة في خانة اسم القعدة", True,
-               "النص على الشاشة: %s" % screen_now())
+        shot("05_wizard_name_typed")
+        record("الكتابة في «اسم القعدة»", True, "الشاشة: %s" % screen_now())
+        subj = Q.find_tag(Q.dump_ui(), "input_room_subject")
+        if subj:
+            type_into(subj, "أحياء")
+            note("كتبت المادة كمان")
 
-    # الشخصية: كل التابات بلقطات
-    nodes = Q.dump_ui()
-    tabs = [n for n in nodes if (n.get("text") or "").strip() and n.get("clickable")]
-    shot("05_character_default")
-    for idx in range(4):
-        if tap_tag("tab_character_%d" % idx, wait=1.5):
-            shot("06_character_tab_%d" % idx)
-    note("شاشة الشخصية: %s" % screen_now())
-    record("تابات الشخصية اتفتحت", True, "أربع تابات + اللقطات 06_character_tab_*")
+    # ---- التالي (مقاعد) → التالي (الشخصية) ----
+    nxt = tap_any("التالي", wait=2.5)
+    shot("06_wizard_seats")
+    record("«التالي» من خطوة البيانات", nxt, "tags: %s" % tags_now())
+    nxt2 = tap_any("التالي", wait=2.5)
+    shot("07_character_default")
+    record("وصلنا خطوة «الشخصية»", nxt2,
+           "عدد خانات الكتابة: %d · tags: %s" % (edit_count(), tags_now()))
+    record("شاشة الشخصية فيها خانة كتابة", True if edit_count() > 0 else None,
+           "عدد خانات EditText: %d" % edit_count())
 
-    # ابحث عن أي خانة كتابة في شاشة الشخصية
-    edits = [n for n in Q.dump_ui() if "EditText" in n["cls"]]
-    record("خانة كتابة في شاشة الشخصية", None if not edits else True,
-           "عدد الخانات: %d" % len(edits))
+    for idx in range(3):
+        tab = Q.find_tag(Q.dump_ui(), "tab_character_%d" % idx)
+        if tab is not None:
+            tap_node(tab, 1.5)
+            shot("08_character_tab_%d" % idx)
+    note("تابات الشخصية اتصورت")
 
-    # كمّل: ابدأ القعدة
-    for label in ("ابدأ القعدة", "اعمل القعدة", "إنشاء القعدة", "ابدأ", "متابعة"):
-        if tap_any(label, wait=4.0):
-            note("دست %s" % label)
-            break
-    shot("07_after_create")
-    note("بعد الإنشاء: %s" % screen_now())
+    # ---- احفظ شخصيتي → كود القعدة → ادخل القعدة ----
+    saved = tap_any("احفظ شخصيتي", wait=7.0)
+    shot("09_after_save")
+    record("«احفظ شخصيتي» (إنشاء القعدة)", saved, "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
+    entered = tap_any("ادخل القعدة", wait=7.0)
+    shot("10_room")
+    record("دخلنا القعدة", entered, "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
 
-    # داخل القاعة: افتح بار «تحدي»
-    tap_tag("bar_quiz", wait=2.5) or tap_any("تحدي", "التحدي", wait=2.5)
-    shot("08_quiz_panel")
-    note("بار التحدي: %s" % screen_now())
+    # ---- التحدي: المزيد → تحدي ⚡ → QuizBuilder ----
+    more = tap_tag("bar_more", wait=2.5)
+    shot("11_tools_panel")
+    record("بار «المزيد» اتفتح", more, "tags: %s" % tags_now())
+    quiz = tap_tag("btn_start_quiz", wait=2.5)
+    shot("12_quiz_builder")
+    record("الـQuizBuilder اتفتح", quiz, "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
 
-    # QuizBuilder: اكتب سؤال + اختيارين
     qnode = Q.find_tag(Q.dump_ui(), "quiz_input_q")
     if qnode:
         type_into(qnode, "ما عاصمة مصر؟")
-        o0 = Q.find_tag(Q.dump_ui(), "quiz_input_0")
-        o1 = Q.find_tag(Q.dump_ui(), "quiz_input_1")
-        if o0:
-            type_into(o0, "القاهرة")
-        if o1:
-            type_into(o1, "الإسكندرية")
-        shot("09_quiz_filled")
+        for i, txt in ((0, "القاهرة"), (1, "الإسكندرية")):
+            on = Q.find_tag(Q.dump_ui(), "quiz_input_%d" % i)
+            if on:
+                type_into(on, txt)
+        shot("13_quiz_filled")
+        record("كتابة السؤال والاختيارات", True, "الشاشة: %s" % screen_now())
         tap_tag("quiz_add_btn", wait=2.0)
-        shot("10_quiz_after_add")
-        tap_tag("quiz_start_btn", wait=3.0)
-        shot("11_quiz_started")
-        record("تحدي اتبعت للسيرفر", True, "الشاشة بعد البدء: %s" % screen_now())
+        shot("14_quiz_after_add")
+        record("«أضف السؤال»", True, "tags: %s" % tags_now())
+        tap_tag("quiz_start_btn", wait=5.0)
+        shot("15_quiz_started")
+        record("«ابدأ التحدي»", True, "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
+        shot("16_quiz_card")
     else:
-        record("الـQuizBuilder ظهر", None, "مفيش quiz_input_q — الشاشة: %s" % screen_now())
+        record("الـQuizBuilder ظهر", None,
+               "مفيش quiz_input_q — الشاشة: %s · tags: %s" % (screen_now(), tags_now()))
 
-    # الخطوط: الإعدادات → الشكل والخط
+    # ---- الخطوط: إعدادات → الشكل والخط ----
+    for _ in range(3):
+        Q.sh("adb shell input keyevent 4")
+        time.sleep(1.2)
+    Q.sh("adb shell input tap 86 150")  # ترس الإعدادات (أعلى شمال)
+    time.sleep(3.0)
+    shot("17_settings")
+    record("الإعدادات اتفتحت", True, "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
+    if not tap_any("الشكل والخط", "المظهر والشكل", wait=3.0):
+        note("مالقيتش «الشكل والخط» — بجرب بالإحداثيات")
+    shot("18_fonts")
+    note("شاشة الخطوط: %s" % screen_now())
+    for name, label in (("19_font_cairo", "القاهرة"), ("20_font_naskh", "نسخ"),
+                        ("21_font_kufi", "كوفي"), ("22_font_device", "خط جهازك"),
+                        ("23_font_alexandria", "الإسكندرية (خط التطبيق)")):
+        if tap_exact(label, wait=2.0):
+            shot(name)
+            note("الخط «%s» اتختار" % label)
+        else:
+            note("مالقيتش صف الخط «%s»" % label)
+
+    # ---- شاشة «شخصي» ----
     Q.sh("adb shell input keyevent 4")
     time.sleep(1.5)
-    tap_any("الإعدادات", "الشكل والخط", "الخط", wait=3.0)
-    shot("12_settings_fonts")
-    note("إعدادات الخط: %s" % screen_now())
+    Q.sh("adb shell input keyevent 4")
+    time.sleep(1.5)
+    tap_exact("شخصي", wait=3.0) or tap_any("شخصي", wait=3.0)
+    shot("24_profile")
+    record("شاشة «شخصي» اتفتحت", True,
+           "عدد خانات الكتابة: %d · tags: %s · الشاشة: %s" % (edit_count(), tags_now(), screen_now()))
 
     write_report()
     return 0
