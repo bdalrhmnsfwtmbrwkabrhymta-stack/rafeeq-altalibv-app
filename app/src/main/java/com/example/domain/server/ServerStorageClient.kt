@@ -478,12 +478,17 @@ class ServerStorageClient(
         val first = runCatching { uploadOnce(length, contentType, pathHint, write, null) }
         val err = first.exceptionOrNull()
         if (err is ServerStorageException && err.code == 401) {
-            val signedIn = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() != null
-            if (signedIn) {
-                val retry = runCatching { uploadOnce(length, contentType, pathHint, write, freshBearer()) }
+            // مش بنشترط FirebaseAuth.currentUser: التطبيق بياخد التوكن من
+            // firebaseIdTokenProvider، والـcurrentUser ممكن يكون فاضي في لحظة
+            // الرفع فالإعادة ماتحصلش خالص. بنجرّب نجيب توكن متجدد، ولو رجع
+            // فاضي بنقولها في اللوج صريح بدل ما نسكت.
+            val fresh = runCatching { freshBearer() }.getOrNull()
+            if (!fresh.isNullOrBlank()) {
+                val retry = runCatching { uploadOnce(length, contentType, pathHint, write, fresh) }
                 android.util.Log.w("ServerStorage", "PUT /f -> 401 · إعادة بتوكن متجدد: ${retry.isSuccess}")
                 return@withContext retry.getOrThrow()
             }
+            android.util.Log.w("ServerStorage", "PUT /f -> 401 · مفيش توكن Firebase متاح لإعادة المحاولة")
         }
         first.getOrThrow()
     }
