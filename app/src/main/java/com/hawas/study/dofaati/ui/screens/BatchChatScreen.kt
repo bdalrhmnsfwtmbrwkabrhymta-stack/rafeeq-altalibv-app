@@ -198,10 +198,10 @@ fun BatchChatScreen(
             if (pendingJoinCall != null) {
                 val (cid, rid) = pendingJoinCall!!
                 pendingJoinCall = null
-                roomCallController?.join(cid, rid.ifBlank { batch?.id.orEmpty() })
+                joinRoomCallSafely(cid, rid.ifBlank { batch?.id.orEmpty() })
             } else if (pendingRoomStart) {
                 pendingRoomStart = false
-                batch?.let { b -> roomCallController?.start(b.id) }
+                batch?.let { b -> startRoomCallSafely(b.id) }
             } else if (pendingAcceptIncoming) {
                 pendingAcceptIncoming = false
                 callViewModel.acceptIncomingCall()
@@ -241,10 +241,40 @@ fun BatchChatScreen(
     fun joinRoomCallWithPermission(callId: String, roomId: String) {
         val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (hasPerm) {
-            roomCallController?.join(callId, roomId.ifBlank { batch?.id.orEmpty() })
+            joinRoomCallSafely(callId, roomId.ifBlank { batch?.id.orEmpty() })
         } else {
             pendingJoinCall = callId to roomId
             askCallAudioPermissionLauncher()
+        }
+    }
+
+    // القعدة الجماعية لسه تحت التجربة: أي عطل (class ناقص، مكتبة native، أي
+    // استثناء) بيظهر كرسالة، وممنوع يسقّط التطبيق.
+    fun startRoomCallSafely(batchId: String) {
+        try {
+            val controller = roomCallController
+            if (controller == null) {
+                android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                controller.start(batchId)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.e("RoomCall", "startRoomCall فشل", t)
+            android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun joinRoomCallSafely(callId: String, roomId: String) {
+        try {
+            val controller = roomCallController
+            if (controller == null) {
+                android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                controller.join(callId, roomId)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.e("RoomCall", "joinRoomCall فشل", t)
+            android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -252,7 +282,7 @@ fun BatchChatScreen(
         val b = batch ?: return
         val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (hasPerm) {
-            roomCallController?.start(b.id)
+            startRoomCallSafely(b.id)
         } else {
             pendingRoomStart = true
             askCallAudioPermissionLauncher()
