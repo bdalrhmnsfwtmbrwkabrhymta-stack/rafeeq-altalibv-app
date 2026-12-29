@@ -191,6 +191,36 @@ fun BatchChatScreen(
         onDispose { callViewModel.stopIncomingWatcher() }
     }
 
+    // القعدة الجماعية لسه تحت التجربة: أي عطل (class ناقص، مكتبة native، أي
+    // استثناء) بيظهر كرسالة، وممنوع يسقّط التطبيق.
+    fun startRoomCallSafely(batchId: String) {
+        try {
+            val controller = roomCallController
+            if (controller == null) {
+                android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                controller.start(batchId)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.e("RoomCall", "startRoomCall فشل", t)
+            android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun joinRoomCallSafely(callId: String, roomId: String) {
+        try {
+            val controller = roomCallController
+            if (controller == null) {
+                android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                controller.join(callId, roomId)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.e("RoomCall", "joinRoomCall فشل", t)
+            android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     val callAudioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -245,36 +275,6 @@ fun BatchChatScreen(
         } else {
             pendingJoinCall = callId to roomId
             askCallAudioPermissionLauncher()
-        }
-    }
-
-    // القعدة الجماعية لسه تحت التجربة: أي عطل (class ناقص، مكتبة native، أي
-    // استثناء) بيظهر كرسالة، وممنوع يسقّط التطبيق.
-    fun startRoomCallSafely(batchId: String) {
-        try {
-            val controller = roomCallController
-            if (controller == null) {
-                android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
-            } else {
-                controller.start(batchId)
-            }
-        } catch (t: Throwable) {
-            android.util.Log.e("RoomCall", "startRoomCall فشل", t)
-            android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    fun joinRoomCallSafely(callId: String, roomId: String) {
-        try {
-            val controller = roomCallController
-            if (controller == null) {
-                android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
-            } else {
-                controller.join(callId, roomId)
-            }
-        } catch (t: Throwable) {
-            android.util.Log.e("RoomCall", "joinRoomCall فشل", t)
-            android.widget.Toast.makeText(context, "القعدة الجماعية لسه تحت التجربة", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
