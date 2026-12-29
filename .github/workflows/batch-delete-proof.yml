@@ -1,0 +1,118 @@
+name: Batch delete proof (one emulator)
+
+# «الدفعة الممسوحة تفضل ظاهرة» — قياس سلوك التطبيق على جهاز حقيقي.
+# السيرفر نفسه اتأكد منه بالـAPI إنه بيمسح كل حاجة؛ اللي بنقيسه هنا إن القايمة
+# عند العضو بتتحدّث، والشاشة بتقفل لو الدفعة اتشالت وهو جوّاها.
+#
+# بيبني الـAPK من الفرع نفسه (مش من الريلز) لأن الإصلاح في كود التطبيق.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: الفرع اللي بيتبنى ويتجرّب
+        default: 'play-store'
+
+jobs:
+  delete-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MUTAALIM_BATCH_BACKEND: 'server'
+      QA_BATCH_BACKEND: 'server'
+      QA_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.inputs.ref || 'play-store' }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Build the store APK
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/del-apk.log
+          ls -la app/build/outputs/apk/store/
+
+      - name: Report Kotlin errors
+        if: failure()
+        run: |
+          set +e
+          { echo "### Store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/del-apk.log | head -20
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/del-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Batch delete on one emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: delavd
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb devices
+            timeout 1500 python3 -u tools/qa_batch_delete.py --apk app/build/outputs/apk/store/app-store.apk --out qa-del > qa-del.log 2>&1; RC=$?
+            echo "===== DELETE LOG (rc=$RC) ====="; tail -120 qa-del.log 2>/dev/null
+            echo "===== DELETE REPORT ====="; cat qa-del/del_report.txt 2>/dev/null || echo "NO REPORT"
+            if [ "$RC" -ne 0 ]; then echo "::error::BATCH_DELETE_PROOF rc=$RC"; exit 1; fi
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: batch-delete-evidence
+          path: |
+            qa-del
+            qa-del.log
+          if-no-files-found: warn
+
+      - name: Publish the evidence to the del-evidence branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "del-evidence"
+          git config --global user.email "del-evidence@users.noreply.github.com"
+          rm -rf /tmp/del-ev && mkdir -p /tmp/del-ev
+          cp -r qa-del /tmp/del-ev/ 2>/dev/null || true
+          cp qa-del.log /tmp/del-ev/ 2>/dev/null || true
+          cd /tmp/del-ev
+          git init -q
+          git checkout -q -b del-evidence
+          git add -A
+          git commit -q -m "delete evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" del-evidence && echo "pushed del-evidence"
