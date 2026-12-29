@@ -1545,6 +1545,71 @@ def web_search_context(query):
     return text
 
 
+MEMORY_FILE = os.environ.get("RAFIQ_BOT_MEMORY") or os.path.join(BASE_DIR, "bot-memory.json")
+MEMORY_MAX = int(os.environ.get("RAFIQ_BOT_MEMORY_MAX", "80"))
+MEMORY_STOP = {"ايه", "ايه", "هو", "هي", "من", "في", "على", "عن",
+               "اللي", "ده", "دي", "ممكن", "لو", "كان", "كام",
+               "ازاي", "ليه", "ولا", "او", "the", "is", "what", "how", "a", "an"}
+_MEMORY_LOCK = threading.Lock()
+
+
+def _memory_load():
+    try:
+        with open(MEMORY_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
+    except (OSError, ValueError):
+        pass
+    return []
+
+
+def _memory_words(text):
+    return set(re.findall(r"[\w\u0600-\u06FF]+", ar_fold((text or "").lower()))) - MEMORY_STOP
+
+
+def memory_remember(question, answer):
+    """يحفظ سؤال وجوابه المختصر — عشان لو اتكرر يبقى عنده الإجابة من غير بحث."""
+    q = " ".join((question or "").split())[:200]
+    a = " ".join((answer or "").split())[:400]
+    if len(q) < 6 or len(a) < 10:
+        return
+    with _MEMORY_LOCK:
+        items = _memory_load()
+        words = _memory_words(q)
+        items = [item for item in items
+                 if len(_memory_words(item.get("q", "")) & words) < 4]
+        items.append({"q": q, "a": a, "at": int(time.time())})
+        items = items[-MEMORY_MAX:]
+        try:
+            tmp = MEMORY_FILE + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as handle:
+                json.dump(items, handle, ensure_ascii=False)
+            os.replace(tmp, MEMORY_FILE)
+        except OSError as error:
+            LOG.warning("حفظ الذاكرة فشل: %s", error)
+
+
+def memory_recall(text):
+    """أقرب حاجتين محفوظين — من غير أي نداء شبكة."""
+    words = _memory_words(text)
+    if not words:
+        return ""
+    best = []
+    for item in _memory_load():
+        overlap = len(_memory_words(item.get("q", "")) & words)
+        if overlap >= 3 or (overlap >= 2 and overlap * 2 >= len(words)):
+            best.append((overlap, item))
+    if not best:
+        return ""
+    best.sort(key=lambda pair: (-pair[0], -int(pair[1].get("at") or 0)))
+    lines = []
+    for _score, item in best[:2]:
+        lines.append("من اللي اتعلمته قبل كده — سؤال: %s\nجواب: %s"
+                     % (item.get("q"), item.get("a")))
+    return "\n".join(lines)[:600]
+
+
 def needs_search(text):
     """الكشف: كلمة صريحة، أو علامة استفهام معاها كلام."""
     clean = (text or "").strip()
@@ -1598,9 +1663,15 @@ def answer_in_background(chat_id, text):
             stop = start_typing(chat_id)
             mode = (kv_get("llm_mode", "gemini") or "gemini").strip().lower()
             context = ""
+            # الذاكرة الأول: لو اتعلم حاجة قبل كده مافيش داعي نبحث تاني
+            if mode != "local":
+                _mem = memory_recall(text)
+                if _mem:
+                    context = _mem
+                    LOG.info("ذاكرة: %d حرف", len(_mem))
             # البحث للمسار السحابي بس: المحلي عنده ١٠٢٤ توكن ومش هيستحمل
             if mode != "local" and needs_search(text):
-                context = web_search_context(text)
+                context = (web_search_context(text) + "\n" + context).strip()[:SEARCH_MAX_CHARS]
                 LOG.info("بحث: %d حرف كونتكست", len(context))
             answer = ""
             if mode != "local":
@@ -1637,6 +1708,8 @@ def answer_in_background(chat_id, text):
                     return
                 answer = (local.get("answer") or "").strip()
             if answer:
+                if mode != "local" and context:
+                    memory_remember(text, answer)
                 send(chat_id, answer)
             else:
                 _note_path("none", 0, 0, False, len(context))
