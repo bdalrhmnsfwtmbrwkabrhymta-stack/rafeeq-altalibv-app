@@ -3573,13 +3573,17 @@ def record_call_message(conn, call_id, now_ms):
     duration = 0
     if row["answered_at"] and row["ended_at"]:
         duration = max(0, int((row["ended_at"] - row["answered_at"]) / 1000))
-    body = json.dumps({
-        "call_id": row["id"],
-        "status": row["ended_reason"] or "ended",
-        "duration": duration,
-        "caller": row["caller"],
-        "callee": row["callee"],
-    }, ensure_ascii=False)
+    # نص مقروء للمستخدم — التطبيق مايعرفش نوع 'call' فكان بيعرض JSON خام.
+    # البيانات المنظمة موجودة أصلاً في جدول calls، فمفيش حاجة بتضيع.
+    reason = str(row["ended_reason"] or "ended").strip().lower()
+    if reason in ("missed", "timeout", "no_answer", "no-answer"):
+        body = "\U0001F4DE مكالمة فائتة"
+    elif duration >= 60:
+        body = "\U0001F4DE مكالمة صوتية — %d دقيقة و%d ثانية" % (duration // 60, duration % 60)
+    elif duration > 0:
+        body = "\U0001F4DE مكالمة صوتية — %d ثانية" % duration
+    else:
+        body = "\U0001F4DE مكالمة صوتية"
     conn.execute(
         """
         INSERT OR IGNORE INTO messages
@@ -4433,6 +4437,12 @@ def init_chat_db():
     for statement in SCHEMA:
         conn.execute(statement)
     ensure_columns(conn)
+    # مرة واحدة: رسايل المكالمات القديمة كانت JSON خام — بنخليها نص مقروء
+    try:
+        conn.execute("UPDATE messages SET body = ? WHERE kind = 'call' AND body LIKE '{%'",
+                     ("\U0001F4DE مكالمة صوتية",))
+    except sqlite3.Error:
+        pass
     _DB_CONN = conn
     return conn
 
