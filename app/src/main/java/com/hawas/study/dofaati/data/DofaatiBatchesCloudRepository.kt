@@ -2083,6 +2083,17 @@ internal suspend fun batchServerClientOrNull(appContext: Context): ServerBatchCl
                                 ?.await()
                                 ?.token
                         }.getOrNull()
+                    },
+                    // ٤٠١ = الجلسة مرفوضة (epoch قديم). من غير التوكن المتجدد
+                    // بالإجبار ده، `freshBearer` كان بيرجع توكن عادي والسيرفر
+                    // يرفضه هو كمان، فالتطبيق يعيد كل ٣ ثواني على ٥ دفعات.
+                    firebaseIdTokenForceProvider = {
+                        runCatching {
+                            FirebaseAuth.getInstance().currentUser
+                                ?.getIdToken(true)
+                                ?.await()
+                                ?.token
+                        }.getOrNull()
                     }
                 )
             )
