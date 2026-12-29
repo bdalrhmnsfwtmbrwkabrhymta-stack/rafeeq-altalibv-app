@@ -28,6 +28,7 @@ class MeshAudioEngine(private val appContext: Context) {
 
     private val peers = mutableMapOf<String, PeerSession>()
     private var factory: PeerConnectionFactory? = null
+    private var audioDeviceModule: org.webrtc.audio.JavaAudioDeviceModule? = null
     private var audioSource: AudioSource? = null
     private var localTrack: AudioTrack? = null
     private var audioManager: AudioManager? = null
@@ -41,7 +42,15 @@ class MeshAudioEngine(private val appContext: Context) {
     fun prepare() {
         if (factory != null) return
         ensureFactoryInitialized()
-        val f = PeerConnectionFactory.builder().createPeerConnectionFactory()
+        // نفس السبب في ١:١: من غير AudioDeviceModule صريح مفيش التقاط ميك.
+        val adm = org.webrtc.audio.JavaAudioDeviceModule.builder(appContext.applicationContext)
+            .setUseHardwareAcousticEchoCanceler(true)
+            .setUseHardwareNoiseSuppressor(true)
+            .createAudioDeviceModule()
+        audioDeviceModule = adm
+        val f = PeerConnectionFactory.builder()
+            .setAudioDeviceModule(adm)
+            .createPeerConnectionFactory()
         factory = f
         val constraints = MediaConstraints().apply {
             mandatory.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
