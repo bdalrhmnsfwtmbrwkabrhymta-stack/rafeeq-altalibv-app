@@ -485,6 +485,30 @@ private fun <T> Result<T>.toUnit(): Result<Unit> =
 fun Throwable.isBatchForbidden(): Boolean =
     (this as? ServerStorageException)?.code == 403
 
+/**
+ * دفعة رجّع عنها السيرفر ٤٠٣ — يعني يا إما مش عضو، يا إما الدفعة اتشالت خلاص.
+ *
+ * الـAPI مابيفرّقش بينهم في الكود (الاتنين ٤٠٣)، فمش بنقرر هنا: بنبلّغ، واللي
+ * بيسمع بيسأل السيرفر «إيه الدفعات اللي ليّا دلوقتي؟» (نداء قراية واحد) ويشيل
+ * اللي مش موجود. من غير كده الدفعة كانت بتفضل في «دفعاتي» لحد restart.
+ */
+object BatchGoneBus {
+    private val listeners = java.util.concurrent.CopyOnWriteArrayList<(String) -> Unit>()
+
+    fun listen(listener: (String) -> Unit) {
+        if (!listeners.contains(listener)) listeners += listener
+    }
+
+    fun forget(listener: (String) -> Unit) {
+        listeners -= listener
+    }
+
+    fun emit(batchId: String) {
+        if (batchId.isBlank()) return
+        listeners.forEach { runCatching { it(batchId) } }
+    }
+}
+
 /** code = 0 = مفيش اتصال بالسيرفر (اللابتوب مقفول أو النت قطع). */
 fun Throwable.isServerUnreachable(): Boolean =
     (this as? ServerStorageException)?.code == 0
