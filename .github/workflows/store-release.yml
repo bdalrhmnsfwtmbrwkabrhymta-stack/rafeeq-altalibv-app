@@ -492,6 +492,7 @@ jobs:
           echo "::notice::store apk size=$SIZE sha256=$DIGEST"
           TAG="store-${SHA8}-${MUTAALIM_VERSION_CODE}"
           gh release create "$TAG" "$RUNNER_TEMP/$NAME" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
             --latest=false \
             --title "نسخة المتجر ${MUTAALIM_VERSION_NAME} (${MUTAALIM_VERSION_CODE}) — ${SHA8}" \
             --notes "نسخة المتجر للاختبار فقط — مش نسخة التوزيع.
@@ -502,3 +503,18 @@ jobs:
 
           دي اللي بتتبعت للمتجر. متستخدمهاش كنسخة توزيع، ومتخلطهاش مع أي نسخة توزيع."
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,tagName
+
+          # الفحص ده بيمنع الغلطة اللي حصلت في store-da76b5d8-992: الـtag اتعمل
+          # على آخر main مش على الـsha اللي البناء اشتغل عليه، والاسم والوصف
+          # فضلوا صح فمحدش لاحظ. لو الـtag مش على نفس الـsha، النشر بيفشل هنا.
+          TAG_SHA="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.sha')"
+          TAG_TYPE="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" --jq '.object.type')"
+          if [ "$TAG_TYPE" != "commit" ]; then
+            echo "::error::tag ${TAG} بيشاور على ${TAG_TYPE} مش على كوميت مباشرة"
+            exit 1
+          fi
+          if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::tag ${TAG} على ${TAG_SHA} مش على ${GITHUB_SHA} — النسخة في الريلز مش النسخة اللي اتبنت"
+            exit 1
+          fi
+          echo "::notice::tag ${TAG} على ${TAG_SHA} = GITHUB_SHA، والـAPK sha256=${DIGEST} size=${SIZE}"
