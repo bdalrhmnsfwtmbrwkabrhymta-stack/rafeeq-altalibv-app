@@ -8,10 +8,9 @@ qa_login.py — دخول مضمون للهارنسات.
 في رن المكالمة #10: اللوج بيقول «دخول A: True» وبعد دقيقتين الشاشة
 «أهلًا بعودتك — سجّل الدخول للمتابعة»، فكل اللي بعده وقع.
 
-الدالة هنا بتعمل ٣ حاجات زيادة:
-  ١) تعلّم «تذكرني» (checkbox_remember_me) قبل ما تدوس دخول.
-  ٢) تتأكد إن الشاشة اللي بعد الدخول (الرئيسية/دفعات) ظهرت فعلًا.
-  ٣) تعيد المحاولة مرة تانية لو ما ظهرتش.
+وفي رن المسح #1: الشاشة في اللقطة كانت **الخانات فاضية** — يعني الكتابة
+ماروحتش للخانة أصلًا، والهارنس كان بيدوس «تسجيل الدخول» على خانات فاضية.
+عشان كده الدالة هنا بتتأكد إن النص وصل فعلًا قبل ما تدوس.
 """
 
 import time
@@ -43,8 +42,46 @@ def at_home(timeout=3):
     return Q.wait_for(*HOME_TEXTS, timeout=timeout) is not None
 
 
+def _edits():
+    return [n for n in Q.dump_ui() if "EditText" in n["cls"]]
+
+
+def _fill(node, value, label, masked=False, say=None):
+    """يكتب في خانة ويتأكد إن النص وصل — بـ٣ طرق مختلفة قبل ما يستسلم."""
+    def fields():
+        return [n.get("text") or "" for n in _edits()]
+
+    def arrived():
+        got = fields()
+        if masked:
+            return any(g.strip() for g in got)
+        return any(value[:8] in g for g in got)
+
+    for attempt in range(1, 4):
+        Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+        time.sleep(0.9)
+        Q.sh("adb shell input text '%s'" % value.replace(" ", "%s"))
+        time.sleep(0.7)
+        if arrived():
+            if say:
+                say("كتابة %s: وصلت (محاولة %d)" % (label, attempt))
+            return True
+        # طريقة تانية: input keyboard text (بتشتغل على API 30 لما input text مابيوصلش)
+        Q.sh("adb shell input keyboard text '%s'" % value.replace(" ", "%s"))
+        time.sleep(0.7)
+        if arrived():
+            if say:
+                say("كتابة %s: وصلت بـinput keyboard (محاولة %d)" % (label, attempt))
+            return True
+        if say:
+            say("كتابة %s: مادخلتش — الخانات دلوقتي %s"
+                % (label, [g[:24] for g in fields()]))
+        time.sleep(0.8)
+    return False
+
+
 def login_verified(email, password, tries=2, note=None):
-    """دخول + تأكيد الشاشة. note: دالة تسجيل اختيارية (note(msg))."""
+    """دخول + تأكيد الشاشة + تأكيد إن الكتابة وصلت. note: دالة تسجيل اختيارية."""
     def say(msg):
         if note:
             note(msg)
@@ -64,25 +101,29 @@ def login_verified(email, password, tries=2, note=None):
             say("دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: %s" % (Q.screen_texts() or "")[:140])
             time.sleep(3)
             continue
-        f = next((n for n in nodes if "EditText" in n["cls"] and not n.get("pwd")), None)
-        if f is None:
-            f = Q.find(nodes, "اسم المستخدم أو البريد")
-        if f:
-            Q.sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
-            time.sleep(0.9)
-            Q.type_text(email)
-            time.sleep(0.6)
-        nodes = Q.dump_ui()
-        f = next((n for n in nodes if n.get("pwd")), None)
-        if f is None:
-            edits = [n for n in nodes if "EditText" in n["cls"]]
-            f = edits[1] if len(edits) > 1 else None
-        if f:
-            Q.sh("adb shell input tap %d %d" % (f["cx"], f["cy"]))
-            time.sleep(0.9)
-            Q.type_text(password)
+
+        edits = [n for n in nodes if "EditText" in n["cls"]]
+        email_node = next((n for n in edits if not n.get("pwd")), None) \
+            or Q.find(nodes, "اسم المستخدم أو البريد")
+        pwd_node = next((n for n in edits if n.get("pwd")), None)
+        if pwd_node is None and len(edits) > 1:
+            pwd_node = edits[1]
+        if email_node is None or pwd_node is None:
+            say("دخول: خانات الدخول مش في الشجرة (email=%s pwd=%s)"
+                % (email_node is not None, pwd_node is not None))
+            time.sleep(3)
+            continue
+
+        typed_mail = _fill(email_node, email, "الإيميل", say=say)
+        typed_pwd = _fill(pwd_node, password, "الباسورد", masked=True, say=say)
+        say("دخول: إيميل=%s باسورد=%s · تذكرني=%s"
+            % (typed_mail, typed_pwd, "معلّم" if remember_me_on() else "مالقيتوش"))
+        if not (typed_mail and typed_pwd):
+            Q.sh("adb shell input keyevent 4")
+            time.sleep(2)
+            continue
+
         Q.hide_keyboard_soft()
-        say("دخول: تذكرني = %s" % ("معلّم" if remember_me_on() else "مالقيتوش"))
         Q.tap_text("تسجيل الدخول", wait=3)
         if Q.find(Q.dump_ui(), "تسجيل الدخول") and not at_home(timeout=2):
             Q.hide_keyboard_soft()
