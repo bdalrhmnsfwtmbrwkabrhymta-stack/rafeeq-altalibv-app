@@ -7281,7 +7281,9 @@ class Handler(BaseHTTPRequestHandler):
             for ident in unknown:
                 if is_batch_member(self.id_token, self.uid, ident, enforce=True):
                     verified.append(ident)
-        token = session_token(self.uid, verified, ttl)
+        # حساب الأدمن لازم جلسته تحمل بصمة الباسورد الحالية، وإلا كل جلساته تترفض
+        _epoch = admin_token_epoch() if self.uid in self._admin_uids() else ""
+        token = session_token(self.uid, verified, ttl, _epoch)
         LOG.info("جلسة %s — %d دفعة متحققة من %d", self.uid, len(verified), len(declared))
         human_json(self, {
             "ok": True,
