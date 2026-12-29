@@ -128,6 +128,42 @@ def edit_count():
         return -1
 
 
+def fields_dump():
+    """كل خانة كتابة على الشاشة: الاسم والـhint والأبعاد — عشان نعرف بالحرف
+    أي خانة اللي المستخدم بيقول إنه مش قادر يكتب فيها."""
+    out = []
+    try:
+        for n in Q.dump_ui():
+            if "EditText" in (n.get("cls") or ""):
+                out.append("%s|hint=%s|val=%s|@%d,%d" % (
+                    n.get("res") or "-", (n.get("text") or "")[:40],
+                    (n.get("value") or "")[:20], n.get("cx", 0), n.get("cy", 0)))
+    except Exception as e:  # noqa: BLE001
+        out.append("خطأ: %s" % e)
+    return " ;; ".join(out)[:500] if out else "مفيش ولا خانة"
+
+
+def ime_state():
+    """هل الكيبورد طلع فعلاً؟ mInputShown=true معناها الكيبورد ظاهر."""
+    rc, out, _ = Q.sh("adb shell dumpsys input_method")
+    keep = []
+    for line in (out or "").splitlines():
+        st = line.strip()
+        if any(k in st for k in ("mInputShown", "mShowRequested", "mServedView",
+                                 "mCurFocusedWindow", "mServedInputConnection")):
+            keep.append(st[:90])
+    return " | ".join(keep)[:400] if keep else "مفيش بيانات input_method"
+
+
+def logcat_tail(tag="", n=25):
+    rc, out, _ = Q.sh("adb logcat -d -v time -t 400")
+    lines = []
+    for line in (out or "").splitlines():
+        if "aistudio" in line or "InputMethod" in line or "Keyboard" in line or "Compose" in line:
+            lines.append(line.strip()[:150])
+    return " ⏎ ".join(lines[-n:])[:800] if lines else "مفيش سطور مطابقة في اللوج"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apk", default="app/build/outputs/apk/store/app-store.apk")
@@ -281,22 +317,41 @@ def main():
         else:
             note("مالقيتش صف الخط «%s»" % label)
 
-    # ---- الملف الشخصي: هل فيه خانة كتابة شغالة؟ ----
+    # ---- «شخصي» من البار السفلي (المستخدم قال: مش قادر أكتب في الشخصية) ----
     Q.sh("adb shell input keyevent 4")
-    time.sleep(2.0)
-    prof = tap_any("الملف الشخصي", wait=3.0)
-    shot("24_profile")
-    record("شاشة «الملف الشخصي» اتفتحت", prof,
-           "عدد خانات الكتابة: %d · tags: %s · الشاشة: %s" % (edit_count(), tags_now(), screen_now()))
-    tap_any("تعديل", "تعديل البيانات", "حفظ", wait=2.5)
-    shot("25_profile_edit")
-    fields = [n for n in Q.dump_ui() if "EditText" in (n.get("cls") or "")]
-    record("خانات كتابة في الملف الشخصي", True if fields else None,
-           "عدد: %d · tags: %s · الشاشة: %s" % (len(fields), tags_now(), screen_now()))
-    if fields:
-        type_into(fields[0], "QA Student Edited")
-        shot("26_profile_typed")
-        record("الكتابة في أول خانة بالملف الشخصي", True, "الشاشة: %s" % screen_now())
+    time.sleep(2.0)          # من الخطوط → الإعدادات
+    Q.sh("adb shell input keyevent 4")
+    time.sleep(2.5)          # من الإعدادات → البيت
+    shot("24_back_home")
+    prof = tap_exact("شخصي", wait=3.5) or tap_any("شخصي", wait=3.5)
+    shot("25_profile_screen")
+    record("شاشة «شخصي» اتفتحت من البار السفلي", prof,
+           "tags: %s · الشاشة: %s" % (tags_now(), screen_now()))
+    record("خانات الكتابة في «شخصي»", None,
+           "عدد EditText: %d · %s" % (edit_count(), fields_dump()))
+
+    # محاولة كتابة حقيقية في خانة اسم العرض + قياس الكيبورد واللوج
+    name_field = Q.find_tag(Q.dump_ui(), "account_display_name_field")
+    record("خانة account_display_name_field موجودة", True if name_field else False,
+           "tags: %s" % tags_now())
+    if name_field is None:
+        cands = [n for n in Q.dump_ui() if "EditText" in (n.get("cls") or "")]
+        name_field = cands[0] if cands else None
+    if name_field is not None:
+        Q.sh("adb logcat -c")
+        Q.sh("adb shell input tap %d %d" % (name_field["cx"], name_field["cy"]))
+        time.sleep(1.8)
+        ime_before = ime_state()
+        shot("26_profile_field_tapped")
+        Q.type_text("QA Student Edited")
+        time.sleep(1.5)
+        shot("27_profile_after_typing")
+        record("محاولة كتابة في خانة «شخصي»", True,
+               "الكيبورد بعد الضغط: %s · الشاشة بعد الكتابة: %s" % (ime_before, screen_now()))
+        record("لوج لحظة الكتابة في «شخصي»", None, logcat_tail())
+        record("الخانة بعد الكتابة", None, fields_dump())
+    else:
+        record("محاولة كتابة في «شخصي»", None, "مفيش ولا خانة EditText على الشاشة")
 
     write_report()
     return 0
