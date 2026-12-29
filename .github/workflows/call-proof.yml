@@ -83,11 +83,15 @@ jobs:
             bash -c 'IMG=system-images;android-30;google_apis;x86_64; AVDM=$(command -v avdmanager || true); [ -n "$AVDM" ] || AVDM=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager; echo no | "$AVDM" create avd -n qaavd2 -k "$IMG" -d pixel_6 --force; "$AVDM" list avd; EMU=$(command -v emulator || true); [ -n "$EMU" ] || EMU=$ANDROID_SDK_ROOT/emulator/emulator; echo "EMU=$EMU"; nohup "$EMU" -avd qaavd2 -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -verbose > /tmp/emB.log 2>&1 & timeout 240 adb -s emulator-5556 wait-for-device; echo "wait-for-device rc=$?"; i=0; while [ $i -lt 60 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"; tail -20 /tmp/emB.log'
             echo "=== both emulators ==="
             adb devices
-            timeout 2400 python3 -u tools/qa_call.py --apk /tmp/app.apk --out qa-call > qa-call.log 2>&1; RC=$?
+            mkdir -p qa-call
+            { echo "adb devices:"; adb devices; echo; echo "emB tail:"; tail -25 /tmp/emB.log 2>/dev/null; echo; echo "boot props:"; adb -s emulator-5554 shell getprop sys.boot_completed; adb -s emulator-5556 shell getprop sys.boot_completed; } > qa-call/boot_report.txt
+            cat qa-call/boot_report.txt
+            bash -c 'cd /tmp && rm -rf bo && mkdir bo && cp -r "$GITHUB_WORKSPACE/qa-call" bo/ && cd bo && git init -q && git checkout -q -b call-evidence && git add -A && git -c user.email=ci@x -c user.name=ci commit -qm "boot evidence ${GITHUB_SHA::8}" && git push -q --force https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git call-evidence && echo BOOT_EVIDENCE_PUSHED'
+            timeout 1500 python3 -u tools/qa_call.py --apk /tmp/app.apk --out qa-call > qa-call.log 2>&1; RC=$?
             echo "===== CALL LOG (rc=$RC) ====="; tail -200 qa-call.log 2>/dev/null
             echo "===== CALL REPORT ====="; cat qa-call/call_report.txt 2>/dev/null || echo "NO CALL REPORT"
             echo "===== SECOND EMULATOR LOG ====="; tail -40 /tmp/emB.log 2>/dev/null
-            if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC — شوف اللوج فوق"; fi
+            if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC — شوف اللوج فوق"; exit 1; fi
 
       - name: Print diagnostics on failure
         if: failure()
