@@ -471,6 +471,30 @@ class ServerStorageClient(
         pathHint: String,
         write: (OutputStream) -> Unit
     ): String = withContext(Dispatchers.IO) {
+        // نفس منطق postJson: أول محاولة بالتوكن القديم (لو موجود)، ولو السيرفر
+        // رد 401 بنعيد مرة واحدة بتوكن Firebase متجدد. قبل كده الرفع كان بيرمي
+        // الاستثناء على أول 401، فالصوت والصورة والملف كانوا بيفشلوا عند أي
+        // جهاز فيه `server_token` قديم — والنص كان شغال لأنه مش بيرفع ملف.
+        val first = runCatching { uploadOnce(length, contentType, pathHint, write, null) }
+        val err = first.exceptionOrNull()
+        if (err is ServerStorageException && err.code == 401) {
+            val signedIn = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull() != null
+            if (signedIn) {
+                val retry = runCatching { uploadOnce(length, contentType, pathHint, write, freshBearer()) }
+                android.util.Log.w("ServerStorage", "PUT /f -> 401 · إعادة بتوكن متجدد: ${retry.isSuccess}")
+                return@withContext retry.getOrThrow()
+            }
+        }
+        first.getOrThrow()
+    }
+
+    private suspend fun uploadOnce(
+        length: Long,
+        contentType: String,
+        pathHint: String,
+        write: (OutputStream) -> Unit,
+        forcedBearer: String?
+    ): String = withContext(Dispatchers.IO) {
         if (root.isBlank()) {
             throw ServerStorageException(0, "عنوان السيرفر مش مضبوط في الإعدادات")
         }
@@ -478,14 +502,17 @@ class ServerStorageClient(
         if (length > MAX_BYTES) {
             throw ServerStorageException(413, "الملف أكبر من ٥٠٠ ميجا — قسّمه أو اضغطه")
         }
-        val bearer = resolveBearerIfNeeded()
+        val bearer = forcedBearer ?: resolveBearerIfNeeded()
         val path = normalize(pathHint)
         val connection = (URL(root + "/f/" + encodePath(path)).openConnection() as HttpURLConnection).apply {
             requestMethod = "PUT"
             doOutput = true
             connectTimeout = 15_000
             readTimeout = 600_000
-            if (token.isNotBlank()) {
+            if (!forcedBearer.isNullOrBlank()) {
+                // إعادة المحاولة بتوكن Firebase متجدد: الأولوية ليه على التوكن القديم.
+                setRequestProperty("Authorization", "Bearer $forcedBearer")
+            } else if (token.isNotBlank()) {
                 setRequestProperty("X-Token", token)
             } else if (!bearer.isNullOrBlank()) {
                 setRequestProperty("Authorization", "Bearer $bearer")
