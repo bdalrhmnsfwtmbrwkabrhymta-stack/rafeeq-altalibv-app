@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Campaign
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -152,6 +154,27 @@ fun BatchChatScreen(
     var pendingCallTarget by remember { mutableStateOf<CloudMember?>(null) }
     var pendingAcceptIncoming by remember { mutableStateOf(false) }
 
+    // القعدة الجماعية (٣–٦ أفراد) — mesh عبر مكالمات الغرف في السيرفر.
+    var roomCallController by remember { mutableStateOf<com.example.domain.call.RoomCallController?>(null) }
+    val roomCallFlow = remember { MutableStateFlow(com.example.domain.call.RoomCallController.State()) }
+    val roomCallState by roomCallFlow.collectAsStateWithLifecycle()
+    var pendingRoomStart by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val uid = viewModel.cloud.currentUid.orEmpty()
+        if (uid.isBlank()) return@LaunchedEffect
+        val client = runCatching {
+            com.example.domain.call.RoomCallController.signalingClient(context)
+        }.getOrNull() ?: return@LaunchedEffect
+        val controller = com.example.domain.call.RoomCallController(
+            appContext = context.applicationContext,
+            signaling = client,
+            myUid = uid,
+            myName = ""
+        )
+        roomCallController = controller
+        controller.state.collect { roomCallFlow.value = it }
+    }
+
     LaunchedEffect(batch?.id) {
         viewModel.watchCloudMembers(batch?.id)
         viewModel.watchPendingRequests(batch?.id)
@@ -170,7 +193,10 @@ fun BatchChatScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            if (pendingAcceptIncoming) {
+            if (pendingRoomStart) {
+                pendingRoomStart = false
+                batch?.let { b -> roomCallController?.start(b.id) }
+            } else if (pendingAcceptIncoming) {
                 pendingAcceptIncoming = false
                 callViewModel.acceptIncomingCall()
             } else {
@@ -188,6 +214,7 @@ fun BatchChatScreen(
         } else {
             pendingCallTarget = null
             pendingAcceptIncoming = false
+            pendingRoomStart = false
             viewModel.showMessage("صلاحية الميكروفون مطلوبة للمكالمة الصوتية")
         }
     }
@@ -200,6 +227,17 @@ fun BatchChatScreen(
             callViewModel.startCall(room = b.id, peerUid = target.uid, peerName = target.displayName)
         } else {
             pendingCallTarget = target
+            askCallAudioPermissionLauncher()
+        }
+    }
+
+    fun startRoomCallWithPermission() {
+        val b = batch ?: return
+        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            roomCallController?.start(b.id)
+        } else {
+            pendingRoomStart = true
             askCallAudioPermissionLauncher()
         }
     }
@@ -278,6 +316,20 @@ fun BatchChatScreen(
                         }
                     }
                     if (batch != null) {
+                        // القعدة الجماعية: زر مستقل جانب زر المكالمة ١:١ — الزر
+                        // القديم بيفتح اختيار عضو واحد، والده كان بيخلّي «القعدة
+                        // الجماعية» مفيش ليها أي مدخل في الواجهة خالص.
+                        IconButton(
+                            onClick = { startRoomCallWithPermission() },
+                            modifier = Modifier.testTag("btn_start_batch_room_call")
+                        ) {
+                            Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Default.Group,
+                                contentDescription = "قعدة جماعية",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         IconButton(
                             onClick = { showCallMemberPicker = true },
                             modifier = Modifier.testTag("btn_start_batch_call")
@@ -573,6 +625,15 @@ fun BatchChatScreen(
                 startCallWithPermission(member)
             },
             onDismiss = { showCallMemberPicker = false }
+        )
+    }
+
+    if (roomCallState.active || roomCallState.status == "ended") {
+        BatchRoomCallOverlay(
+            state = roomCallState,
+            onToggleMute = { roomCallController?.toggleMute() },
+            onToggleSpeaker = { roomCallController?.toggleSpeaker() },
+            onHangup = { roomCallController?.leave() }
         )
     }
 
