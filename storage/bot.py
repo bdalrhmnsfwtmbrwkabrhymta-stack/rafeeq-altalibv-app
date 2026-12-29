@@ -66,10 +66,12 @@ LLM_URL = os.environ.get("RAFIQ_LLM_URL", "http://127.0.0.1:9931/v1/chat/complet
 LLM_MODELS_URL = os.environ.get("RAFIQ_LLM_MODELS_URL", "http://127.0.0.1:9931/v1/models")
 LLM_MODEL = os.environ.get("RAFIQ_LLM_MODEL", "qwen2.5-0.5b-instruct")  # احتياطي بس
 LLM_MODEL_TTL = int(os.environ.get("RAFIQ_LLM_MODEL_TTL", "3600"))
-LLM_TIMEOUT = int(os.environ.get("RAFIQ_LLM_TIMEOUT", "60"))
-LLM_MAX_TOKENS = int(os.environ.get("RAFIQ_LLM_MAX_TOKENS", "120"))
+LLM_TIMEOUT = int(os.environ.get("RAFIQ_LLM_TIMEOUT", "120"))
+LLM_MAX_TOKENS = int(os.environ.get("RAFIQ_LLM_MAX_TOKENS", "110"))
+LLM_SLOW_SECONDS = int(os.environ.get("RAFIQ_LLM_SLOW", "90"))
+LLM_SLOW_REPLY = "سؤالك صعب عليّ شوية 🙏 جرّب تسألني أبسط أو أوضح."
 LLM_GAP_SECONDS = int(os.environ.get("RAFIQ_LLM_GAP", "2"))
-LLM_UNAVAILABLE = "معلش، الخدمة مش متاحة دلوقتي 🙏 جرّب تاني بعد شوية."
+LLM_UNAVAILABLE = "مش عارف أرد دلوقتي 🙏 جرّب تاني بعد لحظة."
 LLM_SYSTEM = (
     "انت «متعلم»، مساعد دراسي ودود لتلاميذ مصريين. "
     "اتكلم بالعامية المصرية وبس، وردودك قصيرة جدًا (سطر أو سطرين). "
@@ -929,7 +931,7 @@ def claim_owner(chat_id, row):
 
 # ---------------- التعلم من أسلوب صاحب الجهاز ----------------
 OWNER_STYLE_FILE = os.environ.get("RAFIQ_OWNER_STYLE_FILE") or os.path.join(BASE_DIR, "owner-style.md")
-OWNER_STYLE_MAX = int(os.environ.get("RAFIQ_OWNER_STYLE_MAX", "800"))
+OWNER_STYLE_MAX = int(os.environ.get("RAFIQ_OWNER_STYLE_MAX", "400"))
 OWNER_STYLE_REFRESH = int(os.environ.get("RAFIQ_OWNER_STYLE_REFRESH", "60"))
 OWNER_MSGS_MAX = 400
 OWNER_MSGS_MAX_BYTES = 120 * 1024
@@ -1201,7 +1203,7 @@ def llm_reply(text):
     payload = {
         "model": llm_model_id(),
         "messages": [{"role": "system", "content": system_text},
-                     {"role": "user", "content": text[:1000]}],
+                     {"role": "user", "content": text[:700]}],
         "max_tokens": LLM_MAX_TOKENS,
         "temperature": 0.6,
         "stream": False,
@@ -1249,12 +1251,26 @@ def answer_in_background(chat_id, text):
         _LLM_LAST[chat_id] = stamp
 
     def worker():
-        try:
-            answer = llm_reply(text)
-        except Exception as error:  # noqa: BLE001
-            LOG.warning("الموديل المحلي مش بيرد: %s", error)
-            answer = ""
-        send(chat_id, answer or LLM_UNAVAILABLE)
+        box = {}
+
+        def call():
+            try:
+                box["answer"] = llm_reply(text)
+            except Exception as error:  # noqa: BLE001
+                LOG.warning("الموديل المحلي مش بيرد: %s", error)
+                box["answer"] = ""
+
+        # الموديل على المكنة دي بيعمل ٢–٥ توكن/ثانية، فالرد الواحد ممكن ياخد
+        # دقيقة. بدل ما نسيب المستخدم يستنى للمهلة الكاملة، بنبعتله رسالة
+        # مفيدة عند ٩٠ ثانية والنتيجة اللي بتيجي بعد كده بتترمي.
+        runner = threading.Thread(target=call, name="llm-call-%s" % chat_id, daemon=True)
+        runner.start()
+        runner.join(LLM_SLOW_SECONDS)
+        if runner.is_alive():
+            LOG.info("llm slow: >%ds for chat %s", LLM_SLOW_SECONDS, chat_id)
+            send(chat_id, LLM_SLOW_REPLY)
+            return
+        send(chat_id, box.get("answer") or LLM_UNAVAILABLE)
 
     threading.Thread(target=worker, name="llm-%s" % chat_id, daemon=True).start()
 
