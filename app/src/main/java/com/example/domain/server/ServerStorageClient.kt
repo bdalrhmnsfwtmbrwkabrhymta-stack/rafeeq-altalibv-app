@@ -493,7 +493,9 @@ class ServerStorageClient(
         if (root.isNotBlank()) {
             val rebuilt = runCatching {
                 ServerSessionStore.rebuild(root) {
-                    forced ?: firebaseIdTokenForceProvider?.invoke()?.takeIf { it.isNotBlank() }
+                    forced
+                        ?: firebaseIdTokenForceProvider?.invoke()?.takeIf { it.isNotBlank() }
+                        ?: firebaseIdTokenProvider?.invoke()?.takeIf { it.isNotBlank() }
                 }
             }.getOrNull()
             if (!rebuilt.isNullOrBlank()) return rebuilt
