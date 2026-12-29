@@ -9030,7 +9030,8 @@ class Handler(BaseHTTPRequestHandler):
         if me is None:
             self._reject(400, "sender مطلوب")
             return
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -9051,7 +9052,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
 
         items = []
@@ -9575,7 +9576,8 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         wait = max(0, min(wait, CALL_WAIT_MAX))
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -9592,7 +9594,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         payload["wait"] = wait
         human_json(self, payload)
@@ -11106,7 +11108,8 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         wait = max(0, min(wait, CALL_WAIT_MAX))
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -11127,7 +11130,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         items = []
         for event in events:
@@ -11632,7 +11635,8 @@ class Handler(BaseHTTPRequestHandler):
         initial = since_id <= 0 and since_updated <= 0
         typing_seen = typing_snapshot(cohort_id, uid)
         typing_now = typing_seen
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -11658,7 +11662,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         last_id = since_id
         last_updated = since_updated
@@ -12206,7 +12210,8 @@ class Handler(BaseHTTPRequestHandler):
         if sender is None:
             self._reject(400, "sender مطلوب")
             return
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -12232,7 +12237,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
 
         items = []
@@ -12265,7 +12270,8 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         wait = max(0, min(wait, CALL_WAIT_MAX))
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -12290,7 +12296,7 @@ class Handler(BaseHTTPRequestHandler):
                         (callee,)
                     ).fetchone()
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         # peek مش pop: المكالمة بتفضل RINGING لحد ما تتقبل أو تتلغي أو تنتهي، فإعادة
         # النداء بترجّع نفس المكالمة (مفيش مكالمة بتضيع لو الرد اتقطع في الشبكة).
