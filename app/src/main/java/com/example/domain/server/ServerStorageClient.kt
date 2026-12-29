@@ -395,9 +395,9 @@ class ServerStorageClient(
                 ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
             Result.success(json)
         } catch (e: Exception) {
+            // الاتصال بيتقفل في مسار الفشل بس — النجاح بيسيبه مفتوح للـkeep-alive.
+            runCatching { connection.disconnect() }
             Result.failure(ServerStorageException(0, e.message ?: "no connection"))
-        } finally {
-            connection.disconnect()
         }
     }
 
@@ -437,9 +437,9 @@ class ServerStorageClient(
                 ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
             Result.success(json)
         } catch (e: Exception) {
+            // الاتصال بيتقفل في مسار الفشل بس — النجاح بيسيبه مفتوح للـkeep-alive.
+            runCatching { connection.disconnect() }
             Result.failure(ServerStorageException(0, e.message ?: "no connection"))
-        } finally {
-            connection.disconnect()
         }
     }
 
@@ -479,9 +479,9 @@ class ServerStorageClient(
                 ?: return@withContext Result.failure(ServerStorageException(statusCode, "bad json"))
             Result.success(json)
         } catch (e: Exception) {
+            // الاتصال بيتقفل في مسار الفشل بس — النجاح بيسيبه مفتوح للـkeep-alive.
+            runCatching { connection.disconnect() }
             Result.failure(ServerStorageException(0, e.message ?: "no connection"))
-        } finally {
-            connection.disconnect()
         }
     }
 
@@ -776,9 +776,9 @@ class ServerStorageClient(
                 )
             )
         } catch (e: Exception) {
+            // الاتصال بيتقفل في مسار الفشل بس — النجاح بيسيبه مفتوح للـkeep-alive.
+            runCatching { connection.disconnect() }
             Result.failure(ServerStorageException(0, e.message ?: "تعذّر الاتصال بالسيرفر لطلب كود تليجرام"))
-        } finally {
-            connection.disconnect()
         }
     }
 
@@ -825,9 +825,9 @@ class ServerStorageClient(
                 )
             )
         } catch (e: Exception) {
+            // الاتصال بيتقفل في مسار الفشل بس — النجاح بيسيبه مفتوح للـkeep-alive.
+            runCatching { connection.disconnect() }
             Result.failure(ServerStorageException(0, e.message ?: "خطأ شبكة"))
-        } finally {
-            connection.disconnect()
         }
     }
 
