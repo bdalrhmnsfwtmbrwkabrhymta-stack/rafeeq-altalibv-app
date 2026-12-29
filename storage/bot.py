@@ -1662,6 +1662,40 @@ def _json_write(path, items):
         return False
 
 
+def rule_add(text, source="owner"):
+    """يضيف قاعدة دائمة. مفيش أسرار، ومفيش تكرار."""
+    clean = " ".join((text or "").split())
+    if len(clean) < 4 or len(clean) > 300:
+        return False
+    if clean.startswith("/") or "http" in clean or _looks_secret(clean):
+        return False
+    with _RULES_LOCK:
+        items = _json_read(RULES_FILE)
+        words = _memory_words(clean)
+        for item in items:
+            if len(_memory_words(item.get("t", "")) & words) >= 4:
+                return False
+        items.append({"t": clean, "at": int(time.time()), "src": source})
+        items = items[-RULES_MAX:]
+        ok = _json_write(RULES_FILE, items)
+    _RULES_CACHE["at"] = 0.0
+    if ok:
+        LOG.info("قاعدة جديدة (%s) — المجموع %d", source, len(items))
+    return ok
+
+
+def rule_drop(index):
+    """يحذف القاعدة رقم index (من ١) ويرجّع نصها، أو None."""
+    with _RULES_LOCK:
+        items = _json_read(RULES_FILE)
+        if index < 1 or index > len(items):
+            return None
+        removed = items.pop(index - 1)
+        ok = _json_write(RULES_FILE, items)
+    _RULES_CACHE["at"] = 0.0
+    return (removed.get("t") or None) if ok else None
+
+
 def learn_from_owner(text):
     """رسالة من صاحب البوت فيها تصحيح أو تعليم → قاعدة دائمة."""
     clean = " ".join((text or "").split())
@@ -1672,19 +1706,7 @@ def learn_from_owner(text):
     folded = ar_fold(clean.lower())
     if not any(ar_fold(marker) in folded for marker in LEARN_MARKERS):
         return False
-    with _RULES_LOCK:
-        items = _json_read(RULES_FILE)
-        words = _memory_words(clean)
-        for item in items:
-            if len(_memory_words(item.get("t", "")) & words) >= 4:
-                return False
-        items.append({"t": clean, "at": int(time.time())})
-        items = items[-RULES_MAX:]
-        ok = _json_write(RULES_FILE, items)
-    _RULES_CACHE["at"] = 0.0
-    if ok:
-        LOG.info("قاعدة اتعلمتها من صاحب البوت (المجموع %d)", len(items))
-    return ok
+    return rule_add(clean, source="auto")
 
 
 def rules_block():
@@ -2145,6 +2167,9 @@ HELP = """📖 أوامر بوت متعلم
 /report — تقرير الأسبوع بالساعات
 /athkar — أذكار الصباح والمساء
 /friday — الكهف وآية الكرسي
+/rule — علّمني قاعدة دائمة (مثال: /rule ردودك سطرين بس)
+/rules — القواعد اللي اتعلمتها
+/forget — امسح قاعدة برقمها
 /stop — إيقاف التذكيرات مؤقتًا
 /resume — رجوع التذكيرات
 /help — القائمة دي
@@ -2389,6 +2414,44 @@ def handle_update(update):
         send(chat_id, content("muawwidhat.txt"))
     elif text.startswith("/friday"):
         send_friday(chat_id)
+    elif text.startswith("/rules"):
+        if not _is_owner_chat(chat_id, row):
+            send(chat_id, "الأمر ده لصاحب البوت بس.")
+            return
+        items = _json_read(RULES_FILE)
+        if not items:
+            send(chat_id, "لسه مفيش قواعد 🤷\nابعت /rule وأي حاجة عايزها تبقى قاعدة دائمة.")
+            return
+        lines = ["القواعد اللي اتعلمتها (%d):" % len(items)]
+        for index, item in enumerate(items, 1):
+            lines.append("%d. %s" % (index, item.get("t", "")))
+        lines.append("\nتمسح واحدة بـ/forget ورقمها.")
+        send_long(chat_id, "\n".join(lines))
+    elif text.startswith("/rule"):
+        if not _is_owner_chat(chat_id, row):
+            send(chat_id, "الأمر ده لصاحب البوت بس.")
+            return
+        body = text[6:].strip()
+        if len(body) < 4:
+            send(chat_id, "اكتب القاعدة بعد الأمر. مثال:\n/rule ردودك تبقى سطرين بالكتير")
+            return
+        if rule_add(body, source="cmd"):
+            send(chat_id, "اتعلمت ✅\n«%s»\nهفضل ملتزم بيها من هنا ورايح." % body)
+        else:
+            send(chat_id, "القاعدة دي موجودة عندي بالفعل.")
+    elif text.startswith("/forget"):
+        if not _is_owner_chat(chat_id, row):
+            send(chat_id, "الأمر ده لصاحب البوت بس.")
+            return
+        parts = text.split(maxsplit=1)
+        if len(parts) < 2 or not parts[1].strip().isdigit():
+            send(chat_id, "اكتب /forget ورقم القاعدة. شوف الأرقام بـ/rules.")
+            return
+        removed = rule_drop(int(parts[1].strip()))
+        if removed:
+            send(chat_id, "مسحت ✅ «%s»" % removed)
+        else:
+            send(chat_id, "مفيش قاعدة بالرقم ده. شوف الأرقام بـ/rules.")
     elif text.startswith("/owner"):
         claim_owner(chat_id, row)
     elif text.startswith("/stop"):
