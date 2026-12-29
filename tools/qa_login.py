@@ -65,6 +65,15 @@ def _fill(node, value, label, masked=False, say=None):
     for attempt in range(1, 4):
         Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
         time.sleep(0.9)
+        # محاولة واحدة للتأكد إن الخانة اتاخدت: الخانة لازم تبقى focused قبل الكتابة.
+        # قبل كده كنا بندوس وبنتأكد إن النص وصل بس — والدوسة كانت أحيانًا بتروح
+        # لخانة تانية أو مش بتوصل، فالكتابة تروح في الفراغ.
+        focus_now = _focused_edit()
+        if say:
+            say("تركيز %s: %s" % (label, "الخانة اتاخدت" if focus_now else "مش واخد التركيز"))
+        if not focus_now:
+            Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+            time.sleep(0.8)
         Q.clear_field()
         Q.type_text(value)
         time.sleep(0.6)
@@ -82,6 +91,23 @@ def _fill(node, value, label, masked=False, say=None):
             say("كتابة %s: مادخلتش — الخانات دلوقتي %s"
                 % (label, [g[:24] for g in fields()]))
         time.sleep(0.8)
+    return False
+
+
+def _focused_edit():
+    """هل فيه خانة كتابة واخدة التركيز دلوقتي؟
+
+    بنقرا الـXML بنفسنا بدل ما نعتمد على `dump_ui` في qa_batches — الملف ده
+    (~١٠٦ كيلو) مش بيترفع من محرر الويب، فمش عايزين نغيّره عشان خاصية واحدة.
+    """
+    Q.sh("adb shell uiautomator dump /sdcard/qa_focus.xml")
+    _rc, xml, _ = Q.sh("adb shell cat /sdcard/qa_focus.xml")
+    if not xml or "<node" not in xml:
+        return False
+    for node in xml.split("<node")[1:]:
+        tag = node[:1200]
+        if "EditText" in tag and 'focused="true"' in tag:
+            return True
     return False
 
 
