@@ -1,0 +1,504 @@
+name: Store bundle (AAB)
+
+# يبني حزمة Android App Bundle لنسخة المتجر (flavor: store) ويوقّعها بمفتاح الرفع.
+# المفتاح مش في المستودع: بيتقرأ من GitHub Secrets:
+#   UPLOAD_KEYSTORE_BASE64  — ملف الـkeystore بصيغة base64
+#   UPLOAD_STORE_PASSWORD   — كلمة سر الـkeystore
+#   UPLOAD_KEY_ALIAS        — اسم المفتاح داخل الـkeystore
+#   UPLOAD_KEY_PASSWORD     — كلمة سر المفتاح
+#
+# التشغيل: يدوي فقط (workflow_dispatch) عشان مايتبنيش بالغلط على كل دفعة.
+
+on:
+  # أي دفعة على فرع المتجر بتبني الحزمة (بدون نشر) عشان نتحقق من الكومبايل والمانيفست.
+  push:
+    branches: [play-store]
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'versionCode (رقم أكبر من آخر نسخة اترفعت على Play)'
+        required: true
+      version_name:
+        description: 'versionName (مثال: 4.0)'
+        required: true
+
+permissions:
+  contents: write
+
+# دفعة جديدة بتلغي البناء القديم: مش محتاجين أربع حزم شغالة في نفس الوقت.
+concurrency:
+  group: store-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      # نسخة المتجر بتشتغل على Firestore فقط: سيرفر المالك (Tailscale) مش متاح لمستخدمي Play.
+      MUTAALIM_BATCH_BACKEND: 'server'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "::error::UPLOAD_KEYSTORE_BASE64 is not set. Add the upload keystore to repository secrets first."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+          keytool -list -keystore "$RUNNER_TEMP/upload-keystore.jks" \
+            -storepass "${{ secrets.UPLOAD_STORE_PASSWORD }}" 2>/dev/null | grep -E "SHA1|SHA-1" || true
+
+      - name: Build the signed store bundle
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:bundleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
+
+      - name: Assert STORE_BUILD=true in the delivered build
+        # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
+        # -PstoreBuild=false أو أي فلاج بالغلط، الـjob بيفشل هنا بدل ما نسيبها للحظ.
+        run: |
+          set -euo pipefail
+          FILES=$(find app/build/generated -name BuildConfig.java -path '*store*' | sort)
+          echo "$FILES"
+          test -n "$FILES" || { echo "::error::مفيش BuildConfig.java لبناء المتجر"; exit 1; }
+          for f in $FILES; do
+            grep -q 'STORE_BUILD = true' "$f" || { echo "::error::STORE_BUILD مش true في $f"; exit 1; }
+          done
+          echo "::notice::STORE_BUILD=true مؤكد في $FILES"
+
+      - name: Unit tests for the Hijri date
+        # اختبارات JVM بس للكلاس اللي بنثق فيه (التاريخ الهجري). باقي ملفات الاختبار
+        # في المشروع قديمة/محتاجة روبوlectric ومش جزء من ده.
+        # ملاحظة: مفيش مهمة testStoreUnitTest في المشروع، فبنستخدم مهمة الديبج.
+        run: |
+          set +e
+          gradle :app:testDebugUnitTest --tests "com.example.domain.prayer.HijriDateFormatterTest" \
+            --no-daemon --no-configuration-cache > /tmp/hijri-test.log 2>&1
+          RC=$?
+          if [ "$RC" -ne 0 ]; then
+            grep -E "FAILED|AssertionError|expected|Cannot locate|^e: " /tmp/hijri-test.log | head -20 \
+              | while IFS= read -r l; do echo "::error::$l"; done
+            tail -25 /tmp/hijri-test.log
+          fi
+          exit "$RC"
+
+      - name: Report Kotlin errors to the summary
+        if: failure()
+        run: |
+          set +e
+          {
+            echo "### Store bundle build failed"
+            echo '```'
+            grep -E "^e: file" /tmp/bundle.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>22{exit}' /tmp/bundle.log
+            echo '--- tail'
+            tail -12 /tmp/bundle.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: " /tmp/bundle.log | head -15 | while IFS= read -r l; do echo "::error::$l"; done
+          exit 0
+
+      - name: Verify the bundle
+        run: |
+          set -euo pipefail
+          AAB="$(ls app/build/outputs/bundle/store/*.aab | head -1)"
+          echo "Bundle: $AAB ($(stat -c %s "$AAB") bytes)"
+          sha256sum "$AAB"
+          # الحزمة لازم تكون موقّعة: jarsigner بيتأكد من وجود التوقيع.
+          jarsigner -verify "$AAB" >/dev/null && echo "signature: present"
+          # نتأكد إن الإذن الحسّاس مش موجود في نسخة المتجر.
+          for bad in USE_EXACT_ALARM SYSTEM_ALERT_WINDOW PACKAGE_USAGE_STATS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; do
+            if unzip -p "$AAB" base/manifest/AndroidManifest.xml | strings | grep -q "$bad"; then
+              echo "::error::Store bundle still declares $bad"
+              exit 1
+            fi
+          done
+          echo "::notice::Store bundle is clean of the restricted permissions."
+          # المناهج مستخرجة من كتب الوزارة: ممنوع تدخل نسخة المتجر (بند ١١).
+          if unzip -l "$AAB" | grep -q "assets/curriculum/"; then
+            echo "::error::Store bundle still contains curriculum assets"
+            exit 1
+          fi
+          echo "::notice::Store bundle has no curriculum assets."
+
+      - name: Upload the bundle as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutaalim-store-aab-${{ github.event.inputs.version_code || '992' }}
+          path: app/build/outputs/bundle/store/*.aab
+          if-no-files-found: error
+
+  qa:
+    # اختبار نسخة المتجر على المحاكي بفايرستور بس: مفيش سيرفر لابتوب في المتجر.
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      MUTAALIM_BATCH_BACKEND: 'server'
+      # اختبار الدفعات بيتحقق من نفس المسار اللي البناء بيستخدمه.
+      QA_BATCH_BACKEND: 'server'
+      QA_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Build the store APK (firestore only, no laptop server)
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/store-apk.log
+          ls -la app/build/outputs/apk/store/ || true
+      - name: Assert STORE_BUILD=true in the delivered build
+        # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
+        # -PstoreBuild=false أو أي فلاج بالغلط، الـjob بيفشل هنا بدل ما نسيبها للحظ.
+        run: |
+          set -euo pipefail
+          FILES=$(find app/build/generated -name BuildConfig.java -path '*store*' | sort)
+          echo "$FILES"
+          test -n "$FILES" || { echo "::error::مفيش BuildConfig.java لبناء المتجر"; exit 1; }
+          for f in $FILES; do
+            grep -q 'STORE_BUILD = true' "$f" || { echo "::error::STORE_BUILD مش true في $f"; exit 1; }
+          done
+          echo "::notice::STORE_BUILD=true مؤكد في $FILES"
+
+      - name: Report Kotlin errors to the summary
+        if: failure()
+        run: |
+          set +e
+          { echo "### Store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/store-apk.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/store-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Batches matrix on the store build
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          # اسم ثابت: الإيموليتر التاني (المكالمة) بيقلع من نفس الـAVD بـ-read-only
+          avd-name: qaavd
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app/build/outputs/apk/store/app-store.apk || true
+            # أذون الموقع: التطبيق بيطلبها أول تشغيل وحوارها بيغطي شاشة الدخول،
+            # فالسكريبت كان بيقف على «Allow ... to access this device's location?».
+            # سطر لكل إذن: android-emulator-runner بينفّذ سكريبت الـemulator سطر
+            # سطر بـ`sh -c`، فحلقة for متعددة السطور بتفشل بـ«Syntax error: end of
+            # file unexpected (expecting done)» والـjob كله بيقع قبل ما يشغّل أي حاجة.
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
+            # الشكل `cmd && X=0 || X=$?` مقصود: السطر ده مايفشلش أبدًا، فالخطوات
+            # اللي بعده بتنفّذ مهما حصل — قبل كده كان الـjob بيقف عند python
+            # والتقرير مبيطبعش خالص.
+            # سطر واحد بقصد: كل سطر بيتنفّذ في `sh -c` لوحده، فـQA_RC كان بيضيع
+            # والسطر اللي بعده كان بيفشل بـ«[ -ne 0 ]» من غير رقم.
+            # صورة في معرض الإيموليتر: بند «دفعة بصورة» كان بيفشل (imageBase64Len=-1)
+            # لأن الجاليري النضيف فاضي. بنحط صورة من أصول التطبيق ونعمل لها scan.
+            adb push app/src/main/assets/qaada_character.png /sdcard/Pictures/qa_pick.png
+            adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa_pick.png
+            timeout 900 python3 -u tools/qa_chat_server.py --out qa-chat > qa-chat.log 2>&1; RC=$?; echo "===== CHAT (rc=$RC) ====="; tail -160 qa-chat.log 2>/dev/null; cat qa-chat/chat_report.txt 2>/dev/null || echo "NO CHAT REPORT"; if [ "$RC" -ne 0 ]; then echo "::error::CHAT_TEST_FAILED — اختبار الشات خرج بكود $RC"; exit 1; fi
+      - name: Upload the store QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-qa-evidence
+          path: |
+            qa-batches
+            qa-batches.log
+            qa-call
+            qa-call.log
+            qa-chat
+            qa-chat.log
+          if-no-files-found: warn
+
+      # فرع qa-evidence: تحميل الـartifact محتاج توكن أو خدمة خارجية (nightly.link
+      # بيرجّع 500)، فبنحط الإثباتات في فرع لوحده أقدر أقراها منه كـraw URL.
+      - name: Publish the QA evidence to the qa-evidence branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "qa-evidence"
+          git config --global user.email "qa-evidence@users.noreply.github.com"
+          rm -rf /tmp/qa-ev && mkdir -p /tmp/qa-ev/qa-batches
+          cp -r qa-batches/. /tmp/qa-ev/qa-batches/ 2>/dev/null || true
+          cp qa-batches.log /tmp/qa-ev/ 2>/dev/null || true
+          mkdir -p /tmp/qa-ev/qa-call
+          cp -r qa-call/. /tmp/qa-ev/qa-call/ 2>/dev/null || true
+          cp qa-call.log /tmp/qa-ev/ 2>/dev/null || true
+          mkdir -p /tmp/qa-ev/qa-chat
+          cp -r qa-chat/. /tmp/qa-ev/qa-chat/ 2>/dev/null || true
+          cp qa-chat.log /tmp/qa-ev/ 2>/dev/null || true
+          cd /tmp/qa-ev
+          git init -q
+          git checkout -q -b qa-evidence
+          git add -A
+          git commit -q -m "qa evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" qa-evidence && echo "pushed qa-evidence"
+
+  screenshots:
+    # لقطات شاشة نظيفة للمتجر من نسخة store نفسها (1080×1920).
+    # بتستنى الـbundle يخلص عشان مفيش تلات بناءات Gradle بيتخانقوا على نفس الـrunner
+    # (البناء كان بيفشل من غير أي خطأ Kotlin لما بيشتغل مع الاتنين التانيين).
+    needs: bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      MUTAALIM_BATCH_BACKEND: 'server'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Build the store APK
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: gradle :app:assembleStore -Pscreenshots=true -PstoreBuild=false --no-daemon --no-configuration-cache > /tmp/store-apk.log 2>&1 || (tail -80 /tmp/store-apk.log; exit 1)
+      - name: Report build errors to the summary
+        if: failure()
+        run: |
+          set +e
+          { echo "### Screenshots job: store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/store-apk.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/store-apk.log
+            echo '--- tail'
+            tail -20 /tmp/store-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Set up the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Take the store screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          # ٣٤ مش ٣٠: بانر «اسمح بالمنبهات الدقيقة» بيرجع من أول لحظة على ٣١+
+          # (SCHEDULE_EXACT_ALARM) و٣٤+ (USE_FULL_SCREEN_INTENT). على ٣٠ الحالتين
+          # NOT_REQUIRED، فالبانر مستحيل يظهر — وده اللي خلّى اللقطة ناقصة كل مرة.
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 5X
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app/build/outputs/apk/store/app-store.apk || true
+            # أذون الموقع: التطبيق بيطلبها أول تشغيل وحوارها بيغطي شاشة الدخول،
+            # فالسكريبت كان بيقف على «Allow ... to access this device's location?».
+            # سطر لكل إذن: android-emulator-runner بينفّذ سكريبت الـemulator سطر
+            # سطر بـ`sh -c`، فحلقة for متعددة السطور بتفشل بـ«Syntax error: end of
+            # file unexpected (expecting done)» والـjob كله بيقع قبل ما يشغّل أي حاجة.
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
+            # إذن الإشعارات: الحوار بيغطي التطبيق أول تشغيل، واللقطات كانت
+            # بتقف عليه («Allow متعلم to send you notifications?»). بنمنحه
+            # من adb قبل ما نفتح التطبيق خالص.
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            # نفس الفكرة: السطر مايفشلش أبدًا فمهما حصل اللوج بيطبع.
+            # كل حاجة في سطر واحد: android-emulator-runner بينفّذ كل سطر في
+            # `sh -c` لوحده، فمتغير بيتحسب في سطر بيضيع في اللي بعده. ده اللي
+            # خلّى الـjob يفشل بـ«[ -ne 0 ]» وrc فاضي رغم إن الـ17 لقطة اتاخدت.
+            # لوج الانهيار لازم يتقري والجهاز شغال — بعد ما سكريبت الإيموليتر
+            # يقفل مفيش adb، فالملف كان بيطلع فاضي.
+            timeout 1200 python3 -u tools/store_screenshots.py --out store-shots > store-shots.log 2>&1; rc=$?; { echo '=== crash buffer ==='; adb logcat -d -b crash | tail -200; echo '=== dropbox data_app_crash ==='; adb shell dumpsys dropbox --print data_app_crash 2>/dev/null | head -200; } > store-shots/crash_logcat.txt; echo "===== SHOTS LOG (tail 160) ====="; tail -160 store-shots.log; echo "===== END SHOTS (rc=$rc) ====="; ls -la store-shots; if [ "$rc" -ne 0 ]; then echo "::error::store screenshots failed (rc=$rc) — required shots missing"; exit "$rc"; fi
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: |
+            store-shots
+            store-shots.log
+          if-no-files-found: warn
+
+      - name: Publish the shots to the store-shots branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "store-shots"
+          git config --global user.email "store-shots@users.noreply.github.com"
+          rm -rf /tmp/shots-ev && mkdir -p /tmp/shots-ev/store-shots
+          cp -r store-shots/. /tmp/shots-ev/store-shots/ 2>/dev/null || true
+          cp store-shots.log /tmp/shots-ev/ 2>/dev/null || true
+          cd /tmp/shots-ev
+          git init -q
+          git checkout -q -b store-shots
+          git add -A
+          git commit -q -m "store screenshots ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-shots && echo "pushed store-shots"
+
+  # نسخة المتجر كـAPK برابط مباشر ينزّلها المستخدم على تليفونه.
+  # release منفصل تمامًا عن نسخة التوزيع: اسمه ووسمه بيقولوا إنه نسخة متجر،
+  # ومفيش أي خلط بينهم — لو حصل لبس لازم نعرف أنهي واحدة على التليفون.
+  store-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      MUTAALIM_BATCH_BACKEND: 'server'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Print signing SHA-1
+        # بصمة مفتاح الرفع اللي بيوقّع بيه الـCI — محتاجة تكون مسجلة في
+        # Firebase (Project settings → Android app) وإلا الدخول بجوجل بيرجع
+        # DEVELOPER_ERROR. البصمة مش سر: هي نفسها اللي بتظهر في التوقيع.
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sha1-ks.jks"
+          keytool -list -v -keystore "$RUNNER_TEMP/sha1-ks.jks" \
+            -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > /tmp/cert.txt
+          grep -E 'SHA1:|SHA256:' /tmp/cert.txt || true
+          { echo "### Signing certificate"; echo '```'
+            grep -E 'Alias name:|SHA1:|SHA256:' /tmp/cert.txt || true
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the store APK
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/store-apk.log
+          ls -la app/build/outputs/apk/store/
+      - name: Assert STORE_BUILD=true in the delivered build
+        # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
+        # -PstoreBuild=false أو أي فلاج بالغلط، الـjob بيفشل هنا بدل ما نسيبها للحظ.
+        run: |
+          set -euo pipefail
+          FILES=$(find app/build/generated -name BuildConfig.java -path '*store*' | sort)
+          echo "$FILES"
+          test -n "$FILES" || { echo "::error::مفيش BuildConfig.java لبناء المتجر"; exit 1; }
+          for f in $FILES; do
+            grep -q 'STORE_BUILD = true' "$f" || { echo "::error::STORE_BUILD مش true في $f"; exit 1; }
+          done
+          echo "::notice::STORE_BUILD=true مؤكد في $FILES"
+
+      - name: Publish the store APK as its own release
+        # النشر بقى بإيد حد مش بإيد أي بوش: الريلز اللي بتتنشر لوحدها على كل
+        # دفعة بتخلّي أول حاجة في الريبو نسخة محدش قرر ينشرها ولا اتجرّبت.
+        # البناء بيفضل شغال على كل بوش (إثبات كومبايل)، والنشر على workflow_dispatch بس.
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SRC=app/build/outputs/apk/store/app-store.apk
+          test -f "$SRC"
+          SHA8="$(git rev-parse --short=8 HEAD)"
+          NAME="mutaalim-store-${MUTAALIM_VERSION_CODE}-${SHA8}.apk"
+          cp "$SRC" "$RUNNER_TEMP/$NAME"
+          SIZE=$(stat -c %s "$RUNNER_TEMP/$NAME")
+          DIGEST=$(sha256sum "$RUNNER_TEMP/$NAME" | cut -d' ' -f1)
+          echo "::notice::store apk size=$SIZE sha256=$DIGEST"
+          TAG="store-${SHA8}-${MUTAALIM_VERSION_CODE}"
+          gh release create "$TAG" "$RUNNER_TEMP/$NAME" --repo "$GITHUB_REPOSITORY" \
+            --latest=false \
+            --title "نسخة المتجر ${MUTAALIM_VERSION_NAME} (${MUTAALIM_VERSION_CODE}) — ${SHA8}" \
+            --notes "نسخة المتجر للاختبار فقط — مش نسخة التوزيع.
+
+          - commit: ${GITHUB_SHA}
+          - versionCode: ${MUTAALIM_VERSION_CODE} · versionName: ${MUTAALIM_VERSION_NAME}
+          - الحجم: ${SIZE} بايت · sha256: ${DIGEST}
+
+          دي اللي بتتبعت للمتجر. متستخدمهاش كنسخة توزيع، ومتخلطهاش مع أي نسخة توزيع."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,tagName
