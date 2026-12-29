@@ -3450,19 +3450,33 @@ CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبق
 BUILD_TAG = "2026-12-28.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
+_BUILD_FP_CACHE = {}
+
+
 def build_fingerprint():
     """بصمة الملف اللي شغال فعلًا: sha256 كامل + الحجم + وقت التعديل.
 
     بتتغيّر لوحدها مع أي نشر من غير ما حد يفتكر يزوّد BUILD_TAG، فمقارنة
     build_hash بالـsha256 بتاع الملف في الكوميت بتثبت إن النشر وصل.
     """
+    # كاش على (mtime, size): الملف بيتقرا ويتهاش ٦٠٠ كيلو في كل نداء /health،
+    # وده كان بيخلي /health نفسه ياخد ٥ ثواني على الهارد القديم. المفتاح بيتغير
+    # لوحده مع أي نشر، فمفيش أي بصمة قديمة بتفضل ظاهرة.
+    global _BUILD_FP_CACHE
     try:
         path = os.path.abspath(__file__)
+        stat_info = os.stat(path)
+        key = (int(stat_info.st_mtime), stat_info.st_size)
+        cached = _BUILD_FP_CACHE
+        if cached.get("key") == key and cached.get("data"):
+            return cached["data"]
         with open(path, "rb") as handle:
             digest = hashlib.sha256(handle.read()).hexdigest()
-        return {"build_hash": digest,
-                "build_bytes": os.path.getsize(path),
-                "build_mtime": int(os.path.getmtime(path))}
+        data = {"build_hash": digest,
+                "build_bytes": stat_info.st_size,
+                "build_mtime": int(stat_info.st_mtime)}
+        _BUILD_FP_CACHE = {"key": key, "data": data}
+        return data
     except OSError:
         return {}
 CALL_WAIT_DEFAULT = 20
