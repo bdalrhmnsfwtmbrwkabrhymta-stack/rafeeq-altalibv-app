@@ -41,6 +41,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qa_batches as Q  # noqa: E402  — بنعيد استخدام نفس أدوات اللمس/القراءة
+import qa_login  # noqa: E402  — دخول بيتأكد من الشاشة وبيعلّم «تذكرني»
 
 OUT = "qa-call"
 REPORT = []
@@ -313,12 +314,17 @@ def main():
         Q.seed_user_profile(api_key, acc[tag]["token"], acc[tag]["uid"], nm, ph,
                             args.project, args.database)
 
+    logged = {}
     for serial, tag in ((serial_a, "A"), (serial_b, "B")):
         use(serial)
-        ok = Q.login(acc[tag]["email"], pw)
-        note("دخول %s: %s" % (tag, ok))
+        logged[tag] = qa_login.login_verified(acc[tag]["email"], pw, note=note)
+        note("دخول %s: %s" % (tag, logged[tag]))
         shot(serial, "%s_login" % tag)
-    record("الدخول على الجهازين", True, "A و B دخلوا بحسابين Firebase حقيقيين")
+    record("الدخول على الجهازين (والرئيسية ظهرت)", all(logged.values()),
+           "A=%s · B=%s" % (logged.get("A"), logged.get("B")))
+    if not all(logged.values()):
+        write_report()
+        return 2
 
     # ---------- ٢) دفعة: A يعملها، B ينضم بالكود، A يقبل ----------
     use(serial_a)
