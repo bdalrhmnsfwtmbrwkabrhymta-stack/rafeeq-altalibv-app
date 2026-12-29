@@ -1,0 +1,306 @@
+package com.example.domain.call
+
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import org.webrtc.SessionDescription
+
+/**
+ * القعدة الجماعية (٣–٦ أفراد) على مكالمات الغرف في السيرفر.
+ *
+ * الفكرة: mesh — كل جهاز بيفتح PeerConnection مع كل مشارك تاني (N-1)، وكل
+ * اتصال بيتفاوض لوحده عن طريق `/call/room/signal` بـ`target` = uid المشارك.
+ * السيرفر مش بيمرّر الصوت؛ هو بس بيوصّل الإشارات (offer/answer/ice).
+ *
+ * قاعدة تمنع التصادم: الطرف اللي `uid` بتاعه أصغر هو اللي يبعت الـoffer.
+ * من غير القاعدة دي، الاتنين بيبعتوا offer في نفس اللحظة وكل واحد بيرفض
+ * عرض التاني.
+ *
+ * مقصود إنه منفصل عن `CallViewModel` (اللي بيعمل ١:١): مسار ١:١ مستقر
+ * ومجرّب على جهازين، ومفيش داعي نلمسه عشان نضيف الغرفة.
+ */
+class RoomCallController(
+    private val appContext: Context,
+    private val signaling: CallSignalingClient,
+    private val myUid: String,
+    private val myName: String
+) {
+    data class Participant(
+        val uid: String,
+        val name: String,
+        val state: String,
+        val connected: Boolean
+    )
+
+    data class State(
+        val callId: String = "",
+        val roomId: String = "",
+        val active: Boolean = false,
+        val status: String = "idle",
+        val participants: List<Participant> = emptyList(),
+        val muted: Boolean = false,
+        val speaker: Boolean = false,
+        val error: String? = null
+    )
+
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val engine = MeshAudioEngine(appContext)
+    private var pollJob: Job? = null
+    private var iceServers: List<IceServerSpec> = emptyList()
+    private val peerState = mutableMapOf<String, Boolean>()
+
+    init {
+        engine.onLocalIceCandidate = { peerUid, candidate ->
+            val callId = _state.value.callId
+            if (callId.isNotBlank()) {
+                val payload = JSONObject()
+                    .put("candidate", candidate.sdp)
+                    .put("sdpMid", candidate.sdpMid ?: "")
+                    .put("sdpMLineIndex", candidate.sdpMLineIndex)
+                scope.launch {
+                    runCatching { signaling.sendRoomSignal(callId, myUid, peerUid, "ice", payload) }
+                }
+            }
+        }
+        engine.onPeerConnectionState = { peerUid, connectionState ->
+            peerState[peerUid] = connectionState == org.webrtc.PeerConnection.IceConnectionState.CONNECTED
+            publishParticipants(_state.value.participants)
+        }
+    }
+
+    /** يبدأ قعدة جماعية في الدفعة دي ويرن على كل الأعضاء. */
+    fun start(roomId: String) {
+        if (_state.value.active) return
+        _state.value = State(roomId = roomId, active = true, status = "starting")
+        scope.launch {
+            val ice = signaling.fetchIceServers().getOrNull().orEmpty()
+            iceServers = ice
+            val res = signaling.startRoomCall(roomId, myUid)
+            val started = res.getOrNull()
+            if (started == null) {
+                Log.w(TAG, "startRoomCall فشل: ${res.exceptionOrNull()?.message}")
+                _state.value = _state.value.copy(
+                    active = false,
+                    status = "failed",
+                    error = res.exceptionOrNull()?.message ?: "مش قادر أبدأ القعدة"
+                )
+                return@launch
+            }
+            engine.prepare()
+            val members = started.members.ifEmpty {
+                listOf(RoomMember(uid = myUid, name = myName, state = "CONNECTED"))
+            }
+            _state.value = _state.value.copy(
+                callId = started.callId,
+                status = "ringing",
+                participants = members.map {
+                    Participant(it.uid, it.name, it.state, it.uid == myUid)
+                }
+            )
+            members.map { it.uid }.filter { it != myUid }.forEach { peer ->
+                connectToPeer(peer, started.callId)
+            }
+            startPolling(started.callId)
+        }
+    }
+
+    /** عضو بينضم لقعدة شغالة (بعد ما يعرف الـcallId من السيرفر). */
+    fun join(callId: String, roomId: String) {
+        if (_state.value.active) return
+        _state.value = State(callId = callId, roomId = roomId, active = true, status = "joining")
+        scope.launch {
+            iceServers = signaling.fetchIceServers().getOrNull().orEmpty()
+            val poll = signaling.joinRoomCall(callId, myUid).getOrNull()
+            if (poll == null) {
+                _state.value = _state.value.copy(active = false, status = "failed", error = "مش قادر أنضم للقعدة")
+                return@launch
+            }
+            engine.prepare()
+            _state.value = _state.value.copy(
+                status = poll.state.ifBlank { "connected" },
+                participants = poll.members.map {
+                    Participant(it.uid, it.name, it.state, it.uid == myUid)
+                }
+            )
+            poll.members.map { it.uid }.filter { it != myUid }.forEach { peer ->
+                connectToPeer(peer, callId)
+            }
+            startPolling(callId)
+        }
+    }
+
+    fun toggleMute() {
+        val muted = !_state.value.muted
+        engine.setMuted(muted)
+        _state.value = _state.value.copy(muted = muted)
+    }
+
+    fun toggleSpeaker() {
+        val speaker = !_state.value.speaker
+        engine.setSpeakerphone(speaker)
+        _state.value = _state.value.copy(speaker = speaker)
+    }
+
+    fun leave() {
+        val callId = _state.value.callId
+        pollJob?.cancel()
+        pollJob = null
+        if (callId.isNotBlank()) {
+            scope.launch { runCatching { signaling.leaveRoomCall(callId, myUid) } }
+        }
+        runCatching { engine.dispose() }
+        _state.value = State(roomId = _state.value.roomId, status = "ended")
+    }
+
+    fun dispose() {
+        leave()
+        runCatching { scope.coroutineContext[Job]?.cancel() }
+    }
+
+    // ---------- داخلي ----------
+
+    /** الطرف صاحب الـuid الأصغر هو اللي يبعت الـoffer (منع تصادم). */
+    private fun connectToPeer(peerUid: String, callId: String) {
+        if (peerUid.isBlank() || peerUid == myUid) return
+        if (!engine.ensurePeer(peerUid, iceServers)) {
+            Log.w(TAG, "ensurePeer فشل مع $peerUid")
+            return
+        }
+        if (myUid > peerUid) return  // أنا اللي أستقبل الـoffer
+        engine.createOffer(peerUid, { sdp ->
+            val payload = JSONObject().put("type", "offer").put("sdp", sdp.description)
+            scope.launch { runCatching { signaling.sendRoomSignal(callId, myUid, peerUid, "offer", payload) } }
+        }, { err -> Log.w(TAG, "createOffer فشل مع $peerUid: $err") })
+    }
+
+    private fun startPolling(callId: String) {
+        pollJob?.cancel()
+        pollJob = scope.launch {
+            var since = 0L
+            var failures = 0
+            while (_state.value.active) {
+                val polled = signaling.pollRoom(callId, myUid, since, waitSec = 20)
+                val poll = polled.getOrNull()
+                if (poll == null) {
+                    failures++
+                    // ٤٠٤ = القعدة اتقفلت. غير كده نستنى بتباعد لحد ٣٠ ثانية.
+                    val code = (polled.exceptionOrNull() as? CallSignalingException)?.code
+                    if (code == 404) {
+                        _state.value = _state.value.copy(active = false, status = "ended")
+                        break
+                    }
+                    delay((1000L * failures).coerceAtMost(30_000L))
+                    continue
+                }
+                failures = 0
+                since = poll.lastId
+                if (poll.state.isNotBlank() && poll.state != _state.value.status) {
+                    _state.value = _state.value.copy(status = poll.state)
+                }
+                publishParticipants(
+                    poll.members.map {
+                        Participant(it.uid, it.name, it.state, peerState[it.uid] == true || it.uid == myUid)
+                    }
+                )
+                poll.signals.forEach { sig -> handleSignal(sig, callId) }
+                if (poll.state == "ended" || poll.state == "closed") {
+                    _state.value = _state.value.copy(active = false, status = "ended")
+                    break
+                }
+            }
+        }
+    }
+
+    private fun publishParticipants(list: List<Participant>) {
+        _state.value = _state.value.copy(
+            participants = list.map { it.copy(connected = peerState[it.uid] == true || it.uid == myUid) }
+        )
+    }
+
+    private fun handleSignal(sig: CallSignal, callId: String) {
+        if (sig.sender.isBlank() || sig.sender == myUid) return
+        when (sig.type) {
+            "offer" -> {
+                val sdp = sig.payload.optString("sdp")
+                if (sdp.isBlank()) return
+                engine.ensurePeer(sig.sender, iceServers)
+                engine.setRemoteDescription(
+                    sig.sender,
+                    SessionDescription.Type.OFFER,
+                    sdp,
+                    onSuccess = {
+                        engine.createAnswer(sig.sender, { answer ->
+                            val payload = JSONObject().put("type", "answer").put("sdp", answer.description)
+                            scope.launch {
+                                runCatching {
+                                    signaling.sendRoomSignal(callId, myUid, sig.sender, "answer", payload)
+                                }
+                            }
+                        }, { err -> Log.w(TAG, "createAnswer فشل: $err") })
+                    },
+                    onFailure = { err -> Log.w(TAG, "setRemote(offer) فشل: $err") }
+                )
+            }
+            "answer" -> {
+                val sdp = sig.payload.optString("sdp")
+                if (sdp.isNotBlank()) {
+                    engine.setRemoteDescription(sig.sender, SessionDescription.Type.ANSWER, sdp)
+                }
+            }
+            "ice" -> {
+                val candidate = sig.payload.optString("candidate")
+                if (candidate.isNotBlank()) {
+                    engine.addRemoteIceCandidate(
+                        sig.sender,
+                        sig.payload.optString("sdpMid"),
+                        sig.payload.optInt("sdpMLineIndex", 0),
+                        candidate
+                    )
+                }
+            }
+            "leave", "hangup", "reject" -> {
+                engine.removePeer(sig.sender)
+                peerState.remove(sig.sender)
+                publishParticipants(_state.value.participants)
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "RoomCall"
+
+        /** عميل إشارات بنفس إعدادات السيرفر اللي بيستخدمها مسار ١:١. */
+        suspend fun signalingClient(context: Context): CallSignalingClient {
+            val settings = runCatching {
+                com.example.data.preferences.UserPreferencesRepository(context)
+                    .userSettingsFlow.first()
+            }.getOrNull()
+            val baseUrl = settings?.serverBaseUrl?.takeIf { it.isNotBlank() }
+                ?: com.example.BuildConfig.SERVER_BASE_URL
+            return CallSignalingClient(
+                baseUrl = baseUrl,
+                token = settings?.serverToken.orEmpty(),
+                bearerProvider = {
+                    runCatching {
+                        com.google.firebase.auth.FirebaseAuth.getInstance()
+                            .currentUser?.getIdToken(false)?.await()?.token
+                    }.getOrNull()
+                }
+            )
+        }
+    }
+}
