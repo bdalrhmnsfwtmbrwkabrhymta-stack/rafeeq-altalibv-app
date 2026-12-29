@@ -77,17 +77,38 @@ def clear_app_log():
     Q.sh("adb logcat -c")
 
 
+def gallery_has_image():
+    """هل الصورة مسجّلة فعلًا في MediaStore؟ (المنتقي بيقرا من هناك مش من الملفات)"""
+    _rc, out, _err = Q.sh("adb shell content query --uri content://media/external/images/media "
+                          "--projection _data")
+    out = out or ""
+    return ("qa_pick" in out), out.strip()[:300]
+
+
 def ensure_gallery_image():
-    """صورة في معرض الإيموليتور — البيكر كان فاضي خالص («No items»)."""
+    """صورة في معرض الإيموليتور + إثبات إنها مسجّلة في MediaStore.
+
+    البيكر بيفضل فاضي («No items») لو الملف موجود على القرص بس مش مسجّل
+    في MediaStore. قبل كده كنا بندفع الملف وبنفترض إنه اتسجّل.
+    """
     src = os.path.join("app", "src", "main", "assets", "qaada_character.png")
     if not os.path.exists(src):
         note("مفيش صورة أصلية ندفعها للمعرض (%s)" % src)
         return False
     Q.sh("adb push %s /sdcard/Pictures/qa_pick.png" % src)
-    Q.sh("adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE "
-         "-d file:///sdcard/Pictures/qa_pick.png")
-    time.sleep(2)
-    return True
+    ok, ev = gallery_has_image()
+    note("MediaStore قبل السكان: مسجّلة=%s · %s" % (ok, ev))
+    for attempt in (1, 2, 3):
+        Q.sh("adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE "
+             "-d file:///sdcard/Pictures/qa_pick.png")
+        Q.sh("adb shell cmd media scan /sdcard/Pictures/qa_pick.png")
+        time.sleep(2)
+        ok, ev = gallery_has_image()
+        note("MediaStore بعد المحاولة %d: مسجّلة=%s · %s" % (attempt, ok, ev))
+        if ok:
+            return True
+    note("الصورة مش مسجّلة في MediaStore بعد ٣ محاولات — المنتقي هيفضل فاضي")
+    return False
 
 
 def tap_tag(tag, *labels, wait=2.0):
