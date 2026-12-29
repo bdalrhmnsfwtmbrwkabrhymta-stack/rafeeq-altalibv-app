@@ -21,6 +21,15 @@ object ServerSessionStore {
     @Volatile private var expiresAt: Long = 0L
     @Volatile private var cohorts: List<String> = emptyList()
 
+    /**
+     * آخر مرة بنينا الجلسة من جديد بسبب ٤٠١.
+     *
+     * من غير الحد الزمني ده، كل الطلبات اللي بترد ٤٠١ في نفس اللحظة (خمس دفعات
+     * بتـpoll في نفس الوقت) كانت هتعمل `/auth/session` خمس مرات ورا بعض.
+     */
+    @Volatile private var lastRebuildAt: Long = 0L
+    private const val REBUILD_COOLDOWN_MS = 60_000L
+
     val currentCohorts: List<String> get() = cohorts
     val active: Boolean
         get() = session != null && System.currentTimeMillis() < expiresAt - 60_000L
@@ -74,6 +83,42 @@ object ServerSessionStore {
         if (current != null && System.currentTimeMillis() < expiresAt - 60_000L) return@withLock current
         start(root, emptyList(), firebaseToken)
     }
+
+    /**
+     * الجلسة الحالية اترفضت (٤٠١): نبني واحدة جديدة بتوكن Firebase متجدد بالإجبار.
+     *
+     * ده الفرق الحقيقي عن اللي كان بيحصل: الكود القديم كان بيبعت توكن Firebase
+     * عريان بدل ما يبني جلسة، والسيرفر كان بيسجّل «admin session مرفوضة: epoch
+     * قديم» ٦٣ مرة في ساعة. توكن متجدد بالإجبار بياخد epoch جديد، والجلسة
+     * الجديدة بتتقبل.
+     *
+     * مرة واحدة كل [REBUILD_COOLDOWN_MS]: الطلبات المتزامنة بتستعمل نفس الجلسة
+     * الجديدة بدل ما كل واحد يعمل جلسة.
+     */
+    suspend fun rebuild(root: String, forceToken: suspend () -> String?): String? = lock.withLock {
+        if (root.isBlank()) return@withLock null
+        val now = System.currentTimeMillis()
+        // جلسة اتبنت من أقل من دقيقة: الطلبات المتزامنة كلها تاخدها بدل ما كل واحد
+        // يفتح /auth/session لوحده. (الطلب اللي ضرب ٤٠١ الأول هو اللي بناها.)
+        if (now - lastRebuildAt < REBUILD_COOLDOWN_MS) {
+            val recent = session
+            if (recent != null && now < expiresAt - 60_000L) return@withLock recent
+        }
+        lastRebuildAt = now
+        session = null
+        expiresAt = 0L
+        start(root, emptyList(), forceToken)
+    }
+
+    /**
+     * هل الدفعة متحققة في الجلسة الحالية؟
+     *
+     * السيرفر بيرجّع `cohorts` المتحققة مع الجلسة. لما تكون القايمة **فاضية**
+     * معناها «مش عارفين» (جلسة قديمة أو السيرفر مابيرجّعهاش)، وساعتها منمنعش
+     * حاجة — المنع بس لما نبقى عارفين إن الدفعة مش في القايمة.
+     */
+    fun isVerified(batchId: String): Boolean =
+        cohorts.isEmpty() || cohorts.contains(batchId)
 
     fun clear() {
         session = null
