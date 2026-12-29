@@ -159,6 +159,8 @@ fun BatchChatScreen(
     val roomCallFlow = remember { MutableStateFlow(com.example.domain.call.RoomCallController.State()) }
     val roomCallState by roomCallFlow.collectAsStateWithLifecycle()
     var pendingRoomStart by remember { mutableStateOf(false) }
+    var pendingJoinCall by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val groupRing by com.example.domain.call.GroupCallBus.ring.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         val uid = viewModel.cloud.currentUid.orEmpty()
         if (uid.isBlank()) return@LaunchedEffect
@@ -193,7 +195,11 @@ fun BatchChatScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            if (pendingRoomStart) {
+            if (pendingJoinCall != null) {
+                val (cid, rid) = pendingJoinCall!!
+                pendingJoinCall = null
+                roomCallController?.join(cid, rid.ifBlank { batch?.id.orEmpty() })
+            } else if (pendingRoomStart) {
                 pendingRoomStart = false
                 batch?.let { b -> roomCallController?.start(b.id) }
             } else if (pendingAcceptIncoming) {
@@ -215,6 +221,7 @@ fun BatchChatScreen(
             pendingCallTarget = null
             pendingAcceptIncoming = false
             pendingRoomStart = false
+            pendingJoinCall = null
             viewModel.showMessage("صلاحية الميكروفون مطلوبة للمكالمة الصوتية")
         }
     }
@@ -227,6 +234,16 @@ fun BatchChatScreen(
             callViewModel.startCall(room = b.id, peerUid = target.uid, peerName = target.displayName)
         } else {
             pendingCallTarget = target
+            askCallAudioPermissionLauncher()
+        }
+    }
+
+    fun joinRoomCallWithPermission(callId: String, roomId: String) {
+        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            roomCallController?.join(callId, roomId.ifBlank { batch?.id.orEmpty() })
+        } else {
+            pendingJoinCall = callId to roomId
             askCallAudioPermissionLauncher()
         }
     }
@@ -625,6 +642,47 @@ fun BatchChatScreen(
                 startCallWithPermission(member)
             },
             onDismiss = { showCallMemberPicker = false }
+        )
+    }
+
+    // «مكالمة جماعية جاية» من Push — بتظهر في الشات بتاع نفس الدفعة.
+    val incomingRing = groupRing
+    if (incomingRing != null && !roomCallState.active &&
+        (batch == null || incomingRing.batchId.isBlank() || incomingRing.batchId == batch?.id)
+    ) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { com.example.domain.call.GroupCallBus.clear() },
+            title = {
+                Text(
+                    text = "مكالمة جماعية",
+                    fontFamily = ReadexProFontFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "من " + incomingRing.fromName.ifBlank { "عضو في الدفعة" } +
+                        if (incomingRing.members > 0) " · ${incomingRing.members} مشاركين" else "",
+                    fontFamily = ReadexProFontFamily
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val cid = incomingRing.callId
+                        val rid = incomingRing.room
+                        com.example.domain.call.GroupCallBus.clear()
+                        joinRoomCallWithPermission(cid, rid)
+                    },
+                    modifier = Modifier.testTag("group_call_join")
+                ) { Text("انضم", fontFamily = ReadexProFontFamily) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { com.example.domain.call.GroupCallBus.clear() },
+                    modifier = Modifier.testTag("group_call_dismiss")
+                ) { Text("تجاهل", fontFamily = ReadexProFontFamily) }
+            }
         )
     }
 
