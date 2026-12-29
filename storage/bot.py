@@ -135,7 +135,9 @@ LLM_SYSTEM = (
     "رد على أي سؤال عادي (الوقت، التاريخ، معلومة عامة، نصيحة، سؤال عن نفسك) بشكل مباشر ومفيد. "
     "مترفضش سؤال ومتقولش «أنا ما بشتغلش غير في الدراسة». "
     "لو الطالب طلب حاجة من أوامر البوت (الجدول، الواجبات، المؤقت، الأذكار) قوله يكتب الأمر. "
-    "ولو السؤال محتاج شرح طويل، قوله يستخدم «فهيم» جوه التطبيق."
+    "ولو السؤال محتاج شرح طويل، قوله يستخدم «فهيم» جوه التطبيق. "
+    "لو الطالب طلب قايمة أو أسماء أو أرقام، اكتبها فعلًا من المعلومات اللي معاك أو من معرفتك، ومتقولش «ابحث في جوجل» ومتديهوش للطالب يدور بنفسه. "
+    "ومتكررش نفس الرد لو السؤال اتغير."
 )
 _LLM_LOCK = threading.Lock()
 _LLM_LAST = {}
@@ -1593,6 +1595,26 @@ def memory_remember(question, answer):
             LOG.warning("حفظ الذاكرة فشل: %s", error)
 
 
+def memory_exact(text):
+    """الجواب المحفوط لو السؤال نفسه تقريبًا (٨٠٪ تطابق على الأقل) — وإلا None."""
+    words = _memory_words(text)
+    if len(words) < 2:
+        return None
+    best = None
+    best_score = 0
+    for item in _memory_load():
+        old = _memory_words(item.get("q", ""))
+        if not old:
+            continue
+        overlap = len(old & words)
+        if overlap * 10 < len(words) * 8:
+            continue
+        if overlap > best_score:
+            best_score = overlap
+            best = item
+    return (best or {}).get("a") or None
+
+
 def memory_recall(text):
     """أقرب حاجتين محفوظين — من غير أي نداء شبكة."""
     words = _memory_words(text)
@@ -1646,6 +1668,12 @@ def answer_in_background(chat_id, text):
     if device:
         send(chat_id, device)
         return
+    # نفس السؤال بالحرف اتسأل قبل كده — بنرد من الذاكرة بدون موديل.
+    # مهم: الذاكرة ماتدخلش في الكونتكست خالص — جربناها وخلت البوت يردد جواب قديم في كل سؤال.
+    exact = memory_exact(text)
+    if exact:
+        send(chat_id, exact)
+        return
     if text.strip().strip("!؟?.") in LLM_GREETINGS:
         send(chat_id, LLM_GREETING_REPLY)
         return
@@ -1666,15 +1694,9 @@ def answer_in_background(chat_id, text):
             stop = start_typing(chat_id)
             mode = (kv_get("llm_mode", "gemini") or "gemini").strip().lower()
             context = ""
-            # الذاكرة الأول: لو اتعلم حاجة قبل كده مافيش داعي نبحث تاني
-            if mode != "local":
-                _mem = memory_recall(text)
-                if _mem:
-                    context = _mem
-                    LOG.info("ذاكرة: %d حرف", len(_mem))
             # البحث للمسار السحابي بس: المحلي عنده ١٠٢٤ توكن ومش هيستحمل
             if mode != "local" and needs_search(text):
-                context = (web_search_context(text) + "\n" + context).strip()[:SEARCH_MAX_CHARS]
+                context = web_search_context(text)
                 LOG.info("بحث: %d حرف كونتكست", len(context))
             answer = ""
             if mode != "local":
