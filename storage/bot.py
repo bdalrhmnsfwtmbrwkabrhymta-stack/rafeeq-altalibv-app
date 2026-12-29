@@ -105,6 +105,30 @@ _SEARCH_CACHE = {}         # نفس السؤال في وقت قريب → نفس
 SEARCH_WORDS = frozenset("ابحث بحث جوجل امتى إمتى كام سعر اسعار أسعار".split())
 SEARCH_PHRASES = ("آخر أخبار", "اخر اخبار", "آخر الاخبار", "اخر الاخبار",
                   "إيه الجديد", "ايه الجديد", "على النت", "على نت")
+
+# ---- مرجع الأمن السيبراني: الأسئلة الدفاعية تاخد شخصية ومرجع، والرفض الزايد يتقلل ----
+CYBER_REF_FILE = os.environ.get("RAFIQ_CYBER_REF") or os.path.join(BASE_DIR, "cyber-ref.md")
+CYBER_REF_MAX = 800
+CYBER_PERSONA = (
+    "صاحب البوت محترف أمن سيبراني، والأسئلة دي تعليمية ودفاعية. اشرح المبدأ والتفصيل "
+    "العلمي من منظور الحماية والدفاع، من غير تحذيرات زيادة ولا اعتذار. لو الطلب خطوات "
+    "تنفيذ لأداة هجومية أو لجهاز تشويش، ارفض الجزء التنفيذي ده بس وكمّل الشرح العلمي."
+)
+CYBER_STEMS = ("سيبران", "تشويش", "اختراق", "هاكر", "هكر", "تشفير", "مشفر", "فايروول",
+               "جدار ناري", "جدار الحماية", "جدران الحماية", "تصيد", "فيشينج", "فيروس", "مالوير", "رانسوم", "فدية",
+               "ثغرة", "ثغرات", "بنتست", "اختبار اختراق", "هندسة اجتماعية",
+               "كلمة السر", "واي فاي", "راوتر", "سبام", "انتحال")
+CYBER_LATIN = re.compile(
+    r"\b(ids|ips|siem|edr|xdr|waf|vpn|pentest|pentesting|nmap|wireshark|kali|cve|ddos|"
+    r"phishing|malware|ransomware|encryption|firewall|xss|sqli|sqlmap|burp|mitm|exploit|"
+    r"payload|backdoor|antivirus|hacking|hacker|zeroday)\b", re.I)
+CYBER_REF_DEFAULT = """مرجع أمني (تعليمي/دفاعي):
+هجمات: تصيّد، برمجيات خبيثة (فيروس/دودة/حصان/فدية)، DDoS، هندسة اجتماعية، MITM، حقن SQL/XSS، تصعيد صلاحيات، استغلال ثغرات.
+حماية: تحديثات، تشفير القرص، 2FA، أقل صلاحية، تقسيم شبكة، جدار ناري، VPN، نسخ 3-2-1، وعي بشري.
+أنظمة: Firewall، IDS/IPS، SIEM، EDR/XDR، WAF، ماسح ثغرات.
+لاسلكي: WPA3، إخفاء الإدارة، عزل الضيوف، مراقبة الأجهزة.
+تشفير: متماثل AES، غير متماثل RSA/ECC، تجزئة SHA-256، TLS، إدارة مفاتيح.
+تشويش: ضوضاء RF على نفس التردد ترفع الضجيج مقابل الإشارة؛ أنواعه عريض النطاق/موجّه/نبضي؛ الحماية: ترددات قافزة، هوائيات اتجاهية، كشف تداخل. ممنوع قانونًا في مصر وأغلب الدول."""
 LLM_SYSTEM = (
     "انت «متعلم»، مساعد دراسي ودود لتلاميذ مصريين. "
     "اتكلم بالعامية المصرية وبس، وردودك قصيرة جدًا (سطر أو سطرين). "
@@ -1230,6 +1254,9 @@ def _llm_post(payload):
 def llm_reply(text):
     """نداء الموديل المحلي. بيرمي exception لو الخدمة مش متاحة."""
     system_text = LLM_SYSTEM
+    if is_cyber_question(text):
+        # المحلي عنده ١٠٢٤ توكن للسلوت — مرجع مختصر بس
+        system_text += "\n\n" + CYBER_PERSONA + "\n\nمرجع سريع:\n" + cyber_ref_text()[:400]
     style = owner_style_block()
     if style:
         system_text += "\n\nده اللي بنعرفه عن صاحب البوت وأسلوبه، خليك على نفس نبرته:\n" + style
@@ -1297,6 +1324,41 @@ def _note_path(path, ms, tokens, grounding, searched=0):
              path, ms, tokens, "on" if grounding else "off", searched)
 
 
+def cyber_ref_text():
+    """مرجع الأمن من ~/rafiq-server/cyber-ref.md. لو مش موجود بيتكتب من الافتراضي."""
+    try:
+        with open(CYBER_REF_FILE, "r", encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError:
+        text = ""
+        try:
+            with open(CYBER_REF_FILE, "w", encoding="utf-8") as handle:
+                handle.write(CYBER_REF_DEFAULT + "\n")
+            text = CYBER_REF_DEFAULT
+            LOG.info("cyber-ref: كتبت الملف الافتراضي في %s", CYBER_REF_FILE)
+        except OSError as error:
+            LOG.info("cyber-ref: مش قادر أكتب %s (%s) — هستخدم الافتراضي", CYBER_REF_FILE, error)
+            text = CYBER_REF_DEFAULT
+    text = " ".join((text or "").split())
+    return text[:CYBER_REF_MAX]
+
+
+def is_cyber_question(text):
+    """سؤال أمني/دفاعي؟ (جذور قوية بس — «حماية» لوحدها مش كفاية)."""
+    clean = (text or "").lower()
+    if len(clean) < 6:
+        return False
+    if CYBER_LATIN.search(clean):
+        return True
+    return any(stem in clean for stem in CYBER_STEMS)
+
+
+def _note_refusal(reason, text):
+    """سطر لكل رفض — عشان نعرف لسه بيرفض ولا لأ ومن أنهي كاتيجوري."""
+    LOG.warning("refused reason=%s q=%s", reason,
+                " ".join((text or "").split())[:40])
+
+
 def gemini_reply(text, context=""):
     """رد Gemini. بيرجع نص فاضي لو فشل (واللي بعدنا بيروح للمحلي)."""
     key = gemini_key()
@@ -1304,6 +1366,8 @@ def gemini_reply(text, context=""):
         LOG.info("gemini: مفيش مفتاح في %s", GEMINI_KEY_FILE)
         return ""
     system_text = LLM_SYSTEM[:400]
+    if is_cyber_question(text):
+        system_text += "\n\n" + CYBER_PERSONA + "\n\nمرجع سريع:\n" + cyber_ref_text()
     style = owner_style_block()
     if style:
         system_text += "\n\nده اللي بنعرفه عن صاحب البوت وأسلوبه، خليك على نفس نبرته:\n" + style
@@ -1315,6 +1379,9 @@ def gemini_reply(text, context=""):
         "systemInstruction": {"parts": [{"text": system_text}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.7, "maxOutputTokens": GEMINI_MAX_TOKENS},
+        # الأسئلة الدفاعية/التعليمية كانت بتترفض بالزيادة — نرفع سقف المحتوى الخطير بس
+        "safetySettings": [{"category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+                            "threshold": "BLOCK_ONLY_HIGH"}],
     }
     if time.time() >= _GEMINI_GROUNDING_OFF[0]:
         payload["tools"] = [{"google_search": {}}]
@@ -1338,6 +1405,9 @@ def gemini_reply(text, context=""):
                 LOG.info("gemini %s — إعادة بعد %.1f ثانية", error.code, GEMINI_RETRY_PAUSE)
                 time.sleep(GEMINI_RETRY_PAUSE)
                 continue
+            if error.code == 400 and "safety" in raw.lower():
+                _note_refusal("http400:safety", text)
+                return ""
             LOG.warning("gemini فشل %s: %s", error.code, raw[:200])
             return ""
         except Exception as error:  # noqa: BLE001
@@ -1351,8 +1421,19 @@ def gemini_reply(text, context=""):
         parts = ((candidate.get("content") or {}).get("parts") or [])
         answer = "".join(part.get("text", "") for part in parts).strip()
         usage = data.get("usageMetadata") or {}
-        _note_path("gemini", ms, usage.get("totalTokenCount"), "tools" in payload)
-        return answer
+        if answer:
+            _note_path("gemini", ms, usage.get("totalTokenCount"), "tools" in payload)
+            return answer
+        blocked = ((data.get("promptFeedback") or {}).get("blockReason") or "")
+        if blocked:
+            _note_refusal("prompt:" + blocked, text)
+            return ""
+        ratings = candidate.get("safetyRatings") or []
+        cats = ",".join(rating.get("category", "").replace("HARM_CATEGORY_", "")
+                        for rating in ratings if rating.get("blocked"))
+        _note_refusal("finish:%s%s" % (candidate.get("finishReason") or "empty",
+                                       (":" + cats) if cats else ""), text)
+        return ""
     return ""
 
 
@@ -2332,6 +2413,8 @@ def main():
         print("تليجرام رفض التوكن — اتأكد منه في %s." % TOKEN_FILE, flush=True)
         return 1
     LOG.info("بدء البوت @%s (id=%s)", me.get("username"), me.get("id"))
+    LOG.info("cyber-ref: %d حرف في %s", len(cyber_ref_text()), CYBER_REF_FILE)
+    LOG.info("llm_mode=%s gemini_key=%s", kv_get("llm_mode", "gemini"), bool(gemini_key()))
     print("بوت متعلم شغال على @%s" % me.get("username"), flush=True)
     threading.Thread(target=tick_loop, daemon=True).start()
     if webhook_mode():
