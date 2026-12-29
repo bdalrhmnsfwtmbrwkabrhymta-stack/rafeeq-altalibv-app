@@ -210,6 +210,35 @@ class MutaalimMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val data = message.data
         val callKind = data["type"] ?: data["kind"]
+        // القعدة الجماعية: حمولة مستقلة (`groupCall:"1"`) ومسارات سيرفر مختلفة
+        // تمامًا عن ١:١ — لازم تتفرّق قبل معالجة call_ring العادية.
+        if (callKind == "call_ring" && data["groupCall"] == "1") {
+            val callId = data["callId"].orEmpty()
+            if (callId.isNotBlank()) {
+                com.example.domain.call.GroupCallBus.incoming(
+                    com.example.domain.call.GroupCallBus.Ring(
+                        callId = callId,
+                        batchId = data["batchId"].orEmpty(),
+                        room = data["room"].orEmpty(),
+                        fromUid = data["fromUid"].orEmpty(),
+                        fromName = data["fromName"].orEmpty(),
+                        members = data["members"]?.toIntOrNull() ?: 0
+                    )
+                )
+                val who = data["fromName"].orEmpty().ifBlank { "عضو في الدفعة" }
+                MutaalimPush.show(
+                    this,
+                    "مكالمة جماعية من $who",
+                    "مكالمة صوتية جماعية — افتح التطبيق للانضمام",
+                    data
+                )
+            }
+            return
+        }
+        if (callKind == "call_cancel" && data["groupCall"] == "1") {
+            com.example.domain.call.GroupCallBus.clear(data["callId"])
+            return
+        }
         if (callKind == "call_ring") {
             // the server told us who is calling: ring now, do not wait for the poll
             IncomingCallService.ringFromPush(
