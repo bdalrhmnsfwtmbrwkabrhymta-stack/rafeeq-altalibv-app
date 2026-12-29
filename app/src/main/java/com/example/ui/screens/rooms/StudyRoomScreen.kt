@@ -766,6 +766,15 @@ private fun RoomPanel(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     androidx.compose.material3.OutlinedTextField(
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = PanelText,
+                            unfocusedTextColor = PanelText,
+                            focusedContainerColor = PanelBg,
+                            unfocusedContainerColor = PanelBg,
+                            cursorColor = GoldAccent,
+                            focusedBorderColor = GoldAccent,
+                            unfocusedBorderColor = PanelMuted
+                        ),
                         value = questionText,
                         onValueChange = onQuestion,
                         placeholder = {
@@ -968,6 +977,15 @@ private fun QuizBuilder(
     )
     Spacer(modifier = Modifier.height(8.dp))
     androidx.compose.material3.OutlinedTextField(
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedTextColor = PanelText,
+            unfocusedTextColor = PanelText,
+            focusedContainerColor = PanelBg,
+            unfocusedContainerColor = PanelBg,
+            cursorColor = GoldAccent,
+            focusedBorderColor = GoldAccent,
+            unfocusedBorderColor = PanelMuted
+        ),
         value = question,
         onValueChange = onQuestion,
         placeholder = {
@@ -999,6 +1017,15 @@ private fun QuizBuilder(
             }
             Spacer(modifier = Modifier.width(8.dp))
             androidx.compose.material3.OutlinedTextField(
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = PanelText,
+                    unfocusedTextColor = PanelText,
+                    focusedContainerColor = PanelBg,
+                    unfocusedContainerColor = PanelBg,
+                    cursorColor = GoldAccent,
+                    focusedBorderColor = GoldAccent,
+                    unfocusedBorderColor = PanelMuted
+                ),
                 value = option,
                 onValueChange = { value ->
                     onOptions(options.toMutableList().also { it[index] = value })
