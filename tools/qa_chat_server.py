@@ -417,6 +417,7 @@ def main():
     rec_ok = tap_tag("cloud_chat_record_btn", wait=2)
     send_voice = False
     voice_log_ok = False
+    voice_tail = []
     if rec_ok:
         time.sleep(4)
         stop_ok = tap_tag("cloud_chat_voice_stop_btn", wait=2)
@@ -439,6 +440,7 @@ def main():
                 time.sleep(6)
                 send_voice = True
                 tail = app_log("بعد إرسال الصوت")
+                voice_tail = tail
                 voice_log_ok = any("att=AUDIO" in ln for ln in tail)
                 if not voice_log_ok:
                     note("صوت: الدوس حصل بس اللوج مافيهوش «send tapped … att=AUDIO» — الإرسال مابدأش")
@@ -451,28 +453,40 @@ def main():
     _c, _m = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
     _has_audio = any((x.get("attachmentType") or "").upper() == "AUDIO"
                      for x in ((_m or {}).get("messages") or []))
+    # تصنيف ثلاثي: نجاح / فشل تطبيق / غير مُختبر.
+    # وجود E/VoiceMsg أو ServerStorageException في اللوج = فشل تطبيق حقيقي،
+    # ومينفعش يتصنّف «غير مُختبر» — ده كان بيخفي عيب.
+    voice_err = [ln for ln in voice_tail if ("E/VoiceMsg" in ln or "ServerStorageException" in ln)]
     if _has_audio:
         record("صوت: الرسالة وصلت للسيرفر", True, "AUDIO في السيرفر=True")
+    elif voice_err:
+        record("صوت: الرسالة وصلت للسيرفر", False,
+               "فشل تطبيق — %s" % voice_err[0].strip()[:220])
     elif voice_log_ok:
         record("صوت: الرسالة وصلت للسيرفر", False,
                "الإرسال بدأ (att=AUDIO في اللوج) لكن مفيش رسالة AUDIO على السيرفر")
     else:
         record("صوت: الرسالة وصلت للسيرفر", None,
-               "غير مُختبر — الإرسال مابدأش من الهارنس (مفيش att=AUDIO في اللوج)")
+               "غير مُختبر — الإرسال مابدأش من الهارنس (مفيش att=AUDIO ولا استثناء في اللوج)")
 
     # ٣) صورة
     img_ok = pick_image()
+    img_tail = []
     shot("05_image_picked")
     send_img = tap_tag("cloud_chat_send_btn", "إرسال", wait=5)
     note("صورة: picked=%s sent=%s" % (img_ok, send_img))
     time.sleep(8)
     shot("06_after_image")
-    app_log("بعد الصورة")
+    img_tail = app_log("بعد الصورة")
     _c, _m = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
     _has_img = any((x.get("attachmentType") or "").upper() == "IMAGE"
                    for x in ((_m or {}).get("messages") or []))
+    img_err = [ln for ln in img_tail if ("E/" in ln and "ServerStorage" in ln) or "ServerStorageException" in ln]
     if _has_img:
         record("صورة: الرسالة وصلت للسيرفر", True, "IMAGE في السيرفر=True")
+    elif img_err:
+        record("صورة: الرسالة وصلت للسيرفر", False,
+               "فشل تطبيق — %s" % img_err[0].strip()[:220])
     elif img_ok:
         record("صورة: الرسالة وصلت للسيرفر", False,
                "الصورة اتاختارت واللوج بيقول الإرسال حصل لكن مفيش IMAGE على السيرفر")
@@ -481,6 +495,7 @@ def main():
                "غير مُختبر — المنتقي مالقاش صورة (مشكلة جهاز/MediaStore مش التطبيق)")
 
     # ٤) ملف
+    file_tail = []
     file_ok = tap_tag("cloud_chat_attach_file_btn", "ملف", wait=3)
     time.sleep(3)
     shot("07_file_picker")
@@ -493,12 +508,16 @@ def main():
     note("ملف: picked=%s sent=%s" % (file_ok, send_file))
     time.sleep(8)
     shot("09_after_file")
-    app_log("بعد الملف")
+    file_tail = app_log("بعد الملف")
     _c, _m = Q.srv_get("/batch/%s/messages?limit=50" % cohort_id, acc["B"]["token"])
     _has_file = any((x.get("attachmentType") or "").upper() == "FILE"
                     for x in ((_m or {}).get("messages") or []))
+    file_err = [ln for ln in file_tail if ("E/" in ln and "ServerStorage" in ln) or "ServerStorageException" in ln]
     if _has_file:
         record("ملف: الرسالة وصلت للسيرفر", True, "FILE في السيرفر=True")
+    elif file_err:
+        record("ملف: الرسالة وصلت للسيرفر", False,
+               "فشل تطبيق — %s" % file_err[0].strip()[:220])
     elif send_file:
         record("ملف: الرسالة وصلت للسيرفر", False,
                "الملف اتاختار واللوج بيقول الإرسال حصل لكن مفيش FILE على السيرفر")
