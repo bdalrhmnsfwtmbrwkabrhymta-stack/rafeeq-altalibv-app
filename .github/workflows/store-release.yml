@@ -474,6 +474,10 @@ jobs:
           echo "::notice::STORE_BUILD=true مؤكد في $FILES"
 
       - name: Publish the store APK as its own release
+        # النشر بقى بإيد حد مش بإيد أي بوش: الريلز اللي بتتنشر لوحدها على كل
+        # دفعة بتخلّي أول حاجة في الريبو نسخة محدش قرر ينشرها ولا اتجرّبت.
+        # البناء بيفضل شغال على كل بوش (إثبات كومبايل)، والنشر على workflow_dispatch بس.
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
