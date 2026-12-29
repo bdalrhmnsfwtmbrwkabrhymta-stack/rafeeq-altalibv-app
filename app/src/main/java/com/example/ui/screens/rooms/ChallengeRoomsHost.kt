@@ -26,9 +26,20 @@ fun ChallengeRoomsHost(
 
     // مسار التشخيص بيفتح القعدة على طول بحالة محلية — debug بس.
     val debugRoom = startInDebugRoom && ((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD)
-    var screen by rememberSaveable { mutableStateOf(if (debugRoom) "room" else "hub") }   // hub | wizard | room
+
+    // آخر قاعة: كانت بتضيع لما يخرج من التطبيق ويرجع (rememberSaveable بيعيش
+    // تغيير الإعدادات بس، مش قتل العملية). المستخدم قال بالحرف: «لو طلعت ودخلت
+    // من التطبيق القاعة بتختفي، ما بتنحفظش». بنحفظ الكود على الجهاز، والقاعة
+    // نفسها بترجع من السيرفر بالكود ده — فالحالة بترجع معاها.
+    val roomStatePrefs = remember {
+        context.applicationContext.getSharedPreferences("study_room_state", android.content.Context.MODE_PRIVATE)
+    }
+    val savedRoom = remember { roomStatePrefs.getString("last_room", "").orEmpty() }
+    var screen by rememberSaveable {
+        mutableStateOf(if (debugRoom || savedRoom.isNotBlank()) "room" else "hub")
+    }   // hub | wizard | room
     var roomCode by rememberSaveable {
-        mutableStateOf(if (debugRoom) DEBUG_LOCAL_ROOM_CODE else "")
+        mutableStateOf(if (debugRoom) DEBUG_LOCAL_ROOM_CODE else savedRoom)
     }
     var character by remember {
         mutableStateOf(
@@ -53,6 +64,7 @@ fun ChallengeRoomsHost(
             onRoomReady = { room, chosen ->
                 persistCharacter(chosen)
                 roomCode = room.code
+                roomStatePrefs.edit().putString("last_room", room.code).apply()
                 screen = "room"
             }
         )
@@ -63,7 +75,11 @@ fun ChallengeRoomsHost(
             myUid = myUid,
             myName = userName,
             myCharacter = character,
-            onExit = { screen = "hub" }
+            onExit = {
+                // خروج مقصود من القاعة: نمسح المحفوظ عشان مايفتحش عليها تاني.
+                roomStatePrefs.edit().remove("last_room").apply()
+                screen = "hub"
+            }
         )
 
         else -> ChallengeRoomsHubScreen(
@@ -74,6 +90,7 @@ fun ChallengeRoomsHost(
             onOpenWizard = { screen = "wizard" },
             onRoomJoined = { room ->
                 roomCode = room.code
+                roomStatePrefs.edit().putString("last_room", room.code).apply()
                 screen = "room"
             }
         )
