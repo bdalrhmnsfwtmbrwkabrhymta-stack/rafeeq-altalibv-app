@@ -708,9 +708,6 @@ private fun SignedInCloudCohortChatContent(
     }
 
     fun uploadAndSendVoiceFile(file: File, durationSec: Int) {
-        // شاهد على المسار: من غير السطر ده إحنا أعمى. قبل كده شفنا «recording
-        // stopped bytes=68620» وبعده مفيش أي حاجة، ومش عارفين دخلنا فرع
-        // السيرفر ولا فرع الـBase64 ولا رجعنا من isSending.
         android.util.Log.i("VoiceMsg", "send attempt bytes=${file.length()} sec=$durationSec " +
             "serverActive=$isServerStorageActive sending=$isSending")
         if (isSending) return
@@ -757,6 +754,7 @@ private fun SignedInCloudCohortChatContent(
                         audioDurationSec = durationSec.coerceIn(1, 600)
                     )
                     res.onFailure { err ->
+                        android.util.Log.e("VoiceMsg", "server branch send failed: ${err.javaClass.simpleName}: ${err.message}")
                         Toast.makeText(
                             context,
                             com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
@@ -788,6 +786,7 @@ private fun SignedInCloudCohortChatContent(
                         audioDurationSec = durationSec.coerceIn(1, 600)
                     )
                     res.onFailure { err ->
+                        android.util.Log.e("VoiceMsg", "base64 branch send failed: ${err.javaClass.simpleName}: ${err.message}")
                         Toast.makeText(
                             context,
                             com.hawas.study.dofaati.data.CloudErrorMessages.fromRaw(err.message, true),
@@ -798,6 +797,7 @@ private fun SignedInCloudCohortChatContent(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                android.util.Log.e("VoiceMsg", "voice send threw ${e.javaClass.simpleName}: ${e.message}", e)
                 Toast.makeText(
                     context,
                     e.message ?: "تعذّر رفع الرسالة الصوتية للسيرفر",
