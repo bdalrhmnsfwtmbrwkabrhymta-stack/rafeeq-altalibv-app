@@ -1,0 +1,89 @@
+20:41:34  السيرفر: https://2009.tail8bfb3b.ts.net
+20:41:35  السيرفر متاح → PASS (GET /health → 200)
+20:41:35  الأجهزة: List of devices attached | emulator-5554	device
+20:41:44  معرض الإيمولاتور: total 752
+-rw------- 1 u0_a166 u0_a166 756534 2026-12-29 20:30 qa_pick.png
+-rw------- 1 u0_a166 u0_a166    199 2026-12-29 20:41 qa_seed.png
+20:41:48  توكن سيرفر قديم محفوظ قبل التشغيل → PASS (total 8 | -rw-rw---- 1 u0_a167 u0_a167 35 2026-12-29 20:41 user_settings.preferences_pb)
+20:41:49  حساب A: 200
+20:41:50  حساب B: 200
+20:42:11  تركيز الإيميل: مش واخد التركيز
+20:42:27  كتابة الإيميل: وصلت (محاولة 1)
+20:42:30  تركيز الباسورد: الخانة اتاخدت
+20:42:42  كتابة الباسورد: وصلت (محاولة 1)
+20:42:43  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+20:42:59  دخول: بعد الدوس — استكمال بيانات الحساب  |  تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط  |  البريد الإلكتروني  |  qa.chat.a.204148@example.com  |  المرحلة الدراسية  |  الثانوية العامة  | 
+20:43:02  استكمال البيانات: الشاشة ظاهرة — بكتب بالإحداثيات على 1080x2400
+20:43:14  استكمال البيانات: كتبت الاسم
+20:43:25  استكمال البيانات: كتبت رقم الموبايل
+20:44:20  استكمال البيانات: لسه على الشاشة — تحديد الموقع | لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط | تثبيت الموقع تلقائيًا دائمًا | تحديد الموقع الآن | أو اختر مدينتك / محافظتك 
+20:44:22  دخول: شيت إعداد واقف — بشيله
+20:44:30  دخول: شيت إعداد واقف — بشيله
+20:44:38  دخول: الرئيسية ظهرت (محاولة 1)
+20:44:38  دخول A على الجهاز: True
+20:44:38  SHOT qa-chat/01_login.png
+20:45:17  زرار «اعمل الدفعة» عند y=2163 (ارتفاع الشاشة 2400)
+20:45:21  الضغطة رقم 1 على (540,2163)
+20:45:22  الطلب اتطلق — لوج: 12-29 20:45:20.993 I/BatchCreate( 5652): createBatch ok=true code=92671215 err=
+20:45:27  كود الدفعة: 92671215
+20:45:28  انضمام B: 200 {'ok': True, 'state': 'PENDING', 'cohort': '6lyxqhd36m8hRSBOoVZo', 'request': {'uid': 'dWxnj8d17oNEy6MZ945rIlTSz2p2', 'status': 'PENDING', 'requestedAt': 179857
+20:45:28  B بعت طلب انضمام → PASS (state=PENDING · cohort=6lyxqhd36m8hRSBOoVZo)
+20:45:54  SHOT qa-chat/02b_join_request.png
+20:45:59  قبول الطلب من زرار التطبيق → PASS (tag=اتلاقى · state بعد الموافقة=MEMBER)
+20:45:59  B عضو في الدفعة → PASS (state=MEMBER)
+20:46:25  SHOT qa-chat/04_chat_open.png
+20:46:25  MediaStore قبل السكان: مسجّلة=False · No result found.
+20:46:28  MediaStore بعد المحاولة 1: مسجّلة=False · No result found.
+20:46:31  MediaStore بعد المحاولة 2: مسجّلة=False · No result found.
+20:46:33  MediaStore بعد المحاولة 3: مسجّلة=False · No result found.
+20:46:33  الصورة مش مسجّلة في MediaStore بعد ٣ محاولات — المنتقي هيفضل فاضي
+20:46:48  رسالة نص: sent=True
+20:46:54  SHOT qa-chat/11_after_text.png
+20:46:54  APP LOG [بعد النص]: --------- beginning of main | --------- beginning of kernel | --------- beginning of system | 12-29 20:46:42.082 I/DofaatiCloud( 5652): send tapped len=12 att=NONE adminOnly=false | 12-29 20:46:42.886 I/DofaatiCloud( 5652): sendMessage ok len=12 att=NONE
+20:47:16  APP LOG [بعد إرسال الصوت]: --------- beginning of main | --------- beginning of system | 12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false | 12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a
+20:47:16  صوت: أزرار rec=True stop=True bar=True send=True logSend=True
+20:47:16  صوت: rec=True sent=True log=True
+20:47:27  SHOT qa-chat/10_after_voice.png
+20:47:27  APP LOG [بعد الصوت]: --------- beginning of main | --------- beginning of system | 12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false | 12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a | --------- beginning of kernel
+20:47:27  صوت: الرسالة وصلت للسيرفر → PASS (AUDIO في السيرفر=True)
+20:47:40  البيكر: مفيش جذر في الدرج — نص: Large files | This week | RECENT IMAGES | Recent | No items | Open from | Recent | Downloads | sdk_gphone_x86_64
+20:47:44  البيكر: دخلت Downloads
+20:47:54  البيكر: مفيش ملف ظاهر خالص — بنفشل بدل ما ندوس عشوائي. نص الشاشة: Downloads | Large files | This week | IMAGES IN DOWNLOADS | Downloads | No items
+20:47:59  صورة: البيكر قفل=True · التطبيق في المقدمة=True
+20:47:59  SHOT qa-chat/05_image_picked.png
+20:48:07  صورة: picked=False sent=True
+20:48:15  SHOT qa-chat/06_after_image.png
+20:48:15  APP LOG [بعد الصورة]: --------- beginning of main | --------- beginning of system | 12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false | 12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a | --------- beginning of kernel
+20:48:15  صورة: الرسالة وصلت للسيرفر → غير مُختبر (غير مُختبر — المنتقي مالقاش صورة (مشكلة جهاز/MediaStore مش التطبيق))
+20:48:24  SHOT qa-chat/07_file_picker.png
+20:48:29  البيكر: مفيش جذر في الدرج — نص: Images | Audio | Videos | Documents | BROWSE FILES IN OTHER APPS | Drive | Photos | RECENT FILES | Recent | No items | O
+20:48:33  البيكر: دخلت Downloads
+20:48:46  البيكر: مفيش ملف ظاهر خالص — بنفشل بدل ما ندوس عشوائي. نص الشاشة: Downloads | Images | Audio | Videos | Documents | FILES IN DOWNLOADS | Downloads | No matches in Downloads
+20:48:46  SHOT qa-chat/08_file_picked.png
+20:48:49  ملف: picked=True sent=False
+20:48:57  SHOT qa-chat/09_after_file.png
+20:48:57  APP LOG [بعد الملف]: --------- beginning of main | --------- beginning of system | 12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false | 12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a | --------- beginning of kernel
+20:48:58  ملف: الرسالة وصلت للسيرفر → غير مُختبر (غير مُختبر — الاختيار/الإرسال ماحصلش من الهارنس)
+20:48:58  السيرفر رجّع 2 رسالة (code=200)
+20:48:58  B يقدر يقرا رسايل الدفعة من السيرفر → PASS (count=2)
+20:48:58  صورة: وصلت للسيرفر بمسار نضيف → FAIL (مفيش رسالة نوعها IMAGE)
+20:48:58  ملف: وصلت للسيرفر بمسار نضيف → غير مُختبر (غير مُختبر — الهارنس مابعتش FILE أصلًا (المنتقي فاضي في الإيموليتور))
+20:48:59  صوت: وصلت للسيرفر بمسار نضيف → PASS (path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a size=68819 · تنزيل B من الرابط الموقّع → 200 bytes=8192 )
+20:48:59  الرسالة النصية وصلت للسيرفر → PASS (count=1)
+20:49:25  تركيز الإيميل: مش واخد التركيز
+20:49:39  كتابة الإيميل: وصلت (محاولة 1)
+20:49:42  تركيز الباسورد: الخانة اتاخدت
+20:49:53  كتابة الباسورد: وصلت (محاولة 1)
+20:49:55  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+20:50:09  دخول: بعد الدوس — استكمال بيانات الحساب  |  تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط  |  البريد الإلكتروني  |  qa.chat.b.204148@example.com  |  المرحلة الدراسية  |  الثانوية العامة  | 
+20:50:13  استكمال البيانات: الشاشة ظاهرة — بكتب بالإحداثيات على 1080x2400
+20:50:25  استكمال البيانات: كتبت الاسم
+20:50:36  استكمال البيانات: كتبت رقم الموبايل
+20:51:30  استكمال البيانات: لسه على الشاشة — تحديد الموقع | لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط | تثبيت الموقع تلقائيًا دائمًا | تحديد الموقع الآن | أو اختر مدينتك / محافظتك 
+20:51:32  دخول: شيت إعداد واقف — بشيله
+20:51:39  دخول: شيت إعداد واقف — بشيله
+20:51:47  دخول: الرئيسية ظهرت (محاولة 1)
+20:51:47  دخول B على الجهاز: True
+20:52:16  SHOT qa-chat/12_b_side.png
+20:52:17  B شاف الرسالة النصية على الشاشة → PASS (شاشة B: فيها الرسالة)
+20:52:17  التقرير: qa-chat/chat_report.txt

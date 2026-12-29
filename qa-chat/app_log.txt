@@ -1,0 +1,34 @@
+
+===== بعد النص =====
+--------- beginning of main
+--------- beginning of kernel
+--------- beginning of system
+12-29 20:46:42.082 I/DofaatiCloud( 5652): send tapped len=12 att=NONE adminOnly=false
+12-29 20:46:42.886 I/DofaatiCloud( 5652): sendMessage ok len=12 att=NONE
+
+===== بعد إرسال الصوت =====
+--------- beginning of main
+--------- beginning of system
+12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false
+12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a
+
+===== بعد الصوت =====
+--------- beginning of main
+--------- beginning of system
+12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false
+12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a
+--------- beginning of kernel
+
+===== بعد الصورة =====
+--------- beginning of main
+--------- beginning of system
+12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false
+12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a
+--------- beginning of kernel
+
+===== بعد الملف =====
+--------- beginning of main
+--------- beginning of system
+12-29 20:47:09.650 I/VoiceMsg( 5652): send attempt bytes=68819 sec=8 serverActive=true sending=false
+12-29 20:47:10.424 I/VoiceMsg( 5652): uploaded path=batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a url=https://2009.tail8bfb3b.ts.net/f/batches/6lyxqhd36m8hRSBOoVZo/voice/f9e83901-e842-4f36-bf53-4ab8b771101a.m4a
+--------- beginning of kernel
