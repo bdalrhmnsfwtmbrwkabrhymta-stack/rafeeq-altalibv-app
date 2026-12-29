@@ -5,7 +5,11 @@ import com.example.data.preferences.UserPreferencesRepository
 import com.hawas.study.dofaati.data.BatchBackend
 import com.example.domain.server.ServerChatClient
 import com.example.domain.server.ServerStorageClient
+import com.example.domain.server.BatchGoneBus
+import com.example.domain.server.PollBackoff
+import com.example.domain.server.ServerSessionStore
 import com.example.domain.server.isBatchForbidden
+import com.example.domain.server.isSessionRejected
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -23,12 +27,17 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -362,10 +371,38 @@ class DofaatiCohortFirestoreRepository(
     fun observeCohortMessages(rawCohortId: String): Flow<List<CloudCohortMessage>> = flow {
         val server = serverClient()
         if (server != null) {
-            emitAll(serverCohortMessages(server, rawCohortId))
+            emitAll(sharedServerMessages(server, sanitizeCohortId(rawCohortId)))
             return@flow
         }
         emitAll(firestoreCohortMessages(rawCohortId))
+    }
+
+    private val messageFeeds =
+        java.util.concurrent.ConcurrentHashMap<String, SharedFlow<List<CloudCohortMessage>>>()
+    private val messageFeedScopes =
+        java.util.concurrent.ConcurrentHashMap<String, CoroutineScope>()
+
+    /**
+     * بث واحد لكل دفعة، مهما كان عدد الشاشات اللي بتسمع.
+     *
+     * المشكلة اللي ده بيحلها: الشات مفتوح + `DofaatiViewModel` الاتنين بيجمعوا
+     * نفس الـflow، فكل واحد بيعمل long-poll لوحده على نفس الدفعة. لوج السيرفر
+     * (٢٩ ديسمبر) كان بيوري كل طلب مكرر **مرتين في نفس المللي ثانية** — يعني
+     * بولرين شغالين. هنا بقى فيه بولر واحد والاتنين بيسمعوا عليه.
+     */
+    @Synchronized
+    private fun sharedServerMessages(
+        server: ServerChatClient,
+        cohortId: String
+    ): SharedFlow<List<CloudCohortMessage>> {
+        messageFeeds[cohortId]?.let { return it }
+        val scope = messageFeedScopes.getOrPut(cohortId) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        }
+        val feed = serverCohortMessages(server, cohortId)
+            .shareIn(scope, replay = 1, started = SharingStarted.WhileSubscribed(5_000))
+        messageFeeds[cohortId] = feed
+        return feed
     }
 
     /**
@@ -382,6 +419,7 @@ class DofaatiCohortFirestoreRepository(
         val firstFailure = first.exceptionOrNull()
         if (firstFailure != null) {
             if (firstFailure.isBatchForbidden()) throw firstFailure
+            if (firstFailure.isSessionRejected()) { BatchGoneBus.emit(cohortId); throw firstFailure }
             emit(emptyList())
             return@flow
         }
@@ -390,14 +428,20 @@ class DofaatiCohortFirestoreRepository(
         emit(byId.values.toList())
         var sinceId = first.getOrNull()?.lastId ?: 0L
         var sinceUpdated = first.getOrNull()?.lastUpdated ?: 0L
+        val backoff = PollBackoff()
         while (true) {
+            if (!ServerSessionStore.isVerified(cohortId)) { delay(10_000); continue }
             val result = server.poll(cohortId, sinceId, sinceUpdated)
             val failure = result.exceptionOrNull()
             if (failure != null) {
                 if (failure.isBatchForbidden()) throw failure
-                delay(3_000)
+                // ٤٠١: العميل جرّب يعيد بناء الجلسة مرة واحدة. لسه مرفوضة؟ نوقف
+                // البث بدل إعادة كل ٣ ثواني (ده اللي كان بيخنق السيرفر).
+                if (failure.isSessionRejected()) { BatchGoneBus.emit(cohortId); throw failure }
+                delay(backoff.next())
                 continue
             }
+            backoff.reset()
             val page = result.getOrNull() ?: continue
             // الـlong-poll بيصحى على إشارة كتابة حتى لو مفيش رسالة جديدة
             // (`count=0` مع `typing` موجود) — فبنحدّث الإشارات قبل أي شرط.
