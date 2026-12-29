@@ -708,6 +708,11 @@ private fun SignedInCloudCohortChatContent(
     }
 
     fun uploadAndSendVoiceFile(file: File, durationSec: Int) {
+        // شاهد على المسار: من غير السطر ده إحنا أعمى. قبل كده شفنا «recording
+        // stopped bytes=68620» وبعده مفيش أي حاجة، ومش عارفين دخلنا فرع
+        // السيرفر ولا فرع الـBase64 ولا رجعنا من isSending.
+        android.util.Log.i("VoiceMsg", "send attempt bytes=${file.length()} sec=$durationSec " +
+            "serverActive=$isServerStorageActive sending=$isSending")
         if (isSending) return
         if (playingVoiceId == "voice_preview_local") {
             stopVoicePlayer()
@@ -770,6 +775,7 @@ private fun SignedInCloudCohortChatContent(
                     val b64 = withContext(Dispatchers.IO) {
                         Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
                     }
+                    android.util.Log.i("VoiceMsg", "base64 branch bytes=${b64.length}")
                     val res = cohortRepo.sendMessage(
                         rawCohortId = activeCohortId,
                         senderName = displayName,
