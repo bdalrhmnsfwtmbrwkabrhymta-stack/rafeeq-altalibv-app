@@ -22,7 +22,8 @@ import java.util.UUID
  * مطابق لـ storage/API.md:
  *   PUT  /f/<path>   بهيدر X-Token و Content-Length كامل والبايتات الخام (مش multipart)
  *                    → {"ok":true,"path":"...","size":123,"sha256":"..."}
- *   GET  /f/<path>?token=...   → الملف كـapplication/octet-stream
+ *   GET  /f/<path>              → الملف كـapplication/octet-stream
+ *        المصادقة: Authorization: Bearer، أو رابط موقّع ?sig=&exp=&u= (من السيرفر)
  *
  * الحدود الحقيقية على السيرفر: ٥٠٠ ميجا للملف، ومهلة سكون ١٢٠ ثانية
  * (يعني ممنوع يتوقف الإرسال أكتر من دقيقتين — التحميل المتصل عادي).
@@ -139,18 +140,20 @@ class ServerStorageClient(
         }
     }
 
-    /** الرابط اللي يتحفظ في الرسالة (attachmentUrl) — بيشتغل من غير هيدرز لما التوكن يكون موجود. */
+    /** جذر السيرفر — المسارات النسبية اللي بترجع من الـAPI بتتبني عليه. */
     /** عنوان السيرفر — بيتقدّم على أي مسار مرفق نسبي بيرجع من الـAPI. */
     val attachmentBase: String get() = root
 
-    fun downloadUrl(path: String): String {
-        val base = root + "/f/" + encodePath(path)
-        return if (token.isNotBlank()) {
-            base + "?token=" + URLEncoder.encode(token, "UTF-8")
-        } else {
-            base
-        }
-    }
+    /**
+     * رابط الملف اللي بيتحفظ في الرسالة (attachmentUrl) — **من غير أي توكن**.
+     *
+     * الدالة دي كانت بتضيف `?token=…`، والتوكن بيتخزن جوه الرسالة، يعني كل
+     * عضو في الدفعة بيشوفه: تسريب سر لكل الطلبة. والسيرفر أصلاً مابيقراش
+     * توكن من الكويري (`?token=` بيرجع 401)، فالتوكن في الرابط كان تسريب
+     * خالص من غير أي فايدة. التنزيل بيتم بالهيدر (Authorization: Bearer)
+     * أو بالرابط الموقّع (?sig=&exp=&u=) اللي السيرفر بيرجّعه في الرسالة.
+     */
+    fun downloadUrl(path: String): String = root + "/f/" + encodePath(path)
 
     /** تنزيل ملف صغير في الرام (صور مصغّرة). للملفات الكبيرة استخدم downloadToFile. */
     suspend fun download(path: String): ByteArray = withContext(Dispatchers.IO) {
