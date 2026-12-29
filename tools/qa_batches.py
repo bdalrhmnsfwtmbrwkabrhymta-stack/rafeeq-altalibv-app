@@ -225,6 +225,37 @@ def screen_texts():
     return " | ".join(n["text"] for n in dump_ui() if n["text"])
 
 
+# اللوج هو الشاهد الوحيد على إن الضغطة وصلت: بصمة الشاشة بتفضل زي ما هي
+# لو التطبيق طلع توست، فكان الرن بيقول «الضغطة مروّحتش» وهو غلط.
+LOG_TAGS = "BatchCreate ServerBatch ServerStorage DofaatiCloud DofaatiViewModel ServerEndpoint"
+LOG_TAP_SIGNS = ("BatchCreate", "POST /", "ConnectException", "UnknownHost", "SocketTimeout",
+                 "DofaatiCloud", "batchCreate")
+LOG_SERVER_DOWN = ("ConnectException", "UnknownHost", "SocketTimeout", "ECONNREFUSED",
+                   "Failed to connect", "failed to connect", "timeout", "Timeout")
+
+
+def logcat_clear():
+    sh("adb logcat -c")
+
+
+def logcat_since():
+    _rc, out, _err = sh("adb logcat -d -v time -s " + LOG_TAGS)
+    return out or ""
+
+
+def wait_for_log(seconds=5.0):
+    """(السطر، server_down) — أول لوج بيقول إن الطلب اتطلق، أو (None, False)."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        cur = logcat_since()
+        for line in cur.splitlines():
+            if any(sig in line for sig in LOG_TAP_SIGNS):
+                down = any(sig in line for sig in LOG_SERVER_DOWN)
+                return line.strip()[:220], down
+        time.sleep(0.5)
+    return None, False
+
+
 def find(nodes, *labels, exact=False):
     """أول عنصر نصّه فيه واحد من اللواقل — بترتيب أفضلية صريح:
 
@@ -970,7 +1001,14 @@ def create_batch(name):
     else:
         note("زرار «اعمل الدفعة» عند y=%d (ارتفاع الشاشة %d)" % (btn_pt[1], shh))
         landed = False
-        for attempt in range(2):
+        server_down = False
+        for attempt in range(3):
+            if attempt == 2:
+                # المحاولة الأخيرة: انزل لآخر الفورم الأول (الزر آخر عنصر) وبعدين دوس.
+                for _ in range(2):
+                    sh("adb shell input swipe %d %d %d %d 300" % (sw // 2, int(shh * 0.75), sw // 2, int(shh * 0.35)))
+                    time.sleep(0.8)
+                note("المحاولة ٣: نزلت لآخر الفورم قبل الضغط")
             nodes_now = dump_ui()
             fresh = None
             n_tag = find_tag(nodes_now, "btn_submit_create_batch")
@@ -980,23 +1018,38 @@ def create_batch(name):
             if fresh is None:
                 fresh = tap_point_of(nodes_now, find(nodes_now, "اعمل الدفعة", "إنشاء الدفعة"))
             if fresh is None:
+                note("المحاولة %d: مفيش نقطة ضغط للزر خالص" % (attempt + 1))
                 break
-            dy = 0 if attempt == 0 else -36   # المحاولة التانية أعلى شوية جوه الزر
+            dy = 0 if attempt == 0 else -36   # المحاولات اللي بعدها أعلى شوية جوه الزر
             before = screen_texts()
+            logcat_clear()
             sh("adb shell input tap %d %d" % (fresh[0], fresh[1] + dy))
-            # ١٠ ثواني: نجاح، أو ديالوج، أو توست خطأ — أي حاجة بتغيّر النص
-            if wait_for("تم إنشاء الدفعة", "تم إنشاء", timeout=10) is not None:
+            note("الضغطة رقم %d على (%d,%d)" % (attempt + 1, fresh[0], fresh[1] + dy))
+            # ١) الشاهد الأول: اللوج. ضغطة وصلت = طلب اتطلق = سطر في اللوج.
+            log_line, down = wait_for_log(5.0)
+            if log_line:
+                landed = True
+                server_down = down
+                if down:
+                    note("الطلب اتطلق لكن الاتصال بالسيرفر فشل (دي مشكلة سيرفر مش تطبيق): %s" % log_line)
+                else:
+                    note("الطلب اتطلق — لوج: %s" % log_line)
+                break
+            # ٢) لو مفيش لوج، يمكن الشاشة اتغيّرت (نجاح أو ديالوج) من غير لوج.
+            if wait_for("تم إنشاء الدفعة", "تم إنشاء", timeout=4) is not None:
                 landed = True
                 break
             if screen_texts() != before:
                 landed = True
                 break
-            note("الضغطة رقم %d على «اعمل الدفعة» ماغيّرتش الشاشة خالص — بجرب تاني أعلى شوية"
+            note("الضغطة رقم %d مطلقتش أي طلب (مفيش سطر لوج في ٥ ثواني) ولا غيّرت الشاشة"
                  % (attempt + 1))
             time.sleep(1.0)
         if not landed:
             shot("create_tap_dead")
-            note("الضغط على «اعمل الدفعة» مأثّرش على الشاشة — الضغطة مش واصلة للزر")
+            note("الضغط على «اعمل الدفعة» مأثّرش — الضغطة مش واصلة للزر بعد ٣ محاولات")
+        elif server_down:
+            note("الدفعة ماتعملتش لأن السيرفر مش متاح — التيست ده لاغي مش فشل تطبيق")
         time.sleep(1.5)
 
     # ٣) لازم نص نجاح صريح. «تم» لوحدها مش كفاية.
@@ -1004,7 +1057,10 @@ def create_batch(name):
     txt = screen_texts()
     if ok is None:
         shot("create_no_success")
-        note("مفيش رسالة نجاح بعد الضغط — نص الشاشة: %s" % txt[:240])
+        if server_down:
+            note("مفيش رسالة نجاح — السبب: السيرفر مش متاح (ConnectException في اللوج)، مش التطبيق")
+        else:
+            note("مفيش رسالة نجاح بعد الضغط — نص الشاشة: %s" % txt[:240])
         # من غير اللوج ده إحنا بنخمّن: «الضغطة مش وصلت» ولا «السيرفر رفض»
         # ولا «الطلب علّق». بنطبع سطور التطبيق اللي بتقول السبب.
         _rc, _logs, _ = sh("adb logcat -d -v time -s BatchCreate ServerEndpoint ServerStorage ServerBatch")
