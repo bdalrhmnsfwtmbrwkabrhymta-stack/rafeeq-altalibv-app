@@ -53,6 +53,17 @@ jobs:
           gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/del-apk.log
           ls -la app/build/outputs/apk/store/
 
+      - name: Print the APK identity
+        # المسار + الحجم + sha256 للنسخة اللي اتجرّبت — عشان اللي يستلمها يعرف
+        # بالظبط هي أنهي بايتات، مش «آخر بناء».
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/store/app-store.apk
+          ls -l "$APK"
+          stat -c 'Size: %s bytes' "$APK"
+          sha256sum "$APK"
+          echo "::notice::APK size=$(stat -c %s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+
       - name: Report Kotlin errors
         if: failure()
         run: |
@@ -97,6 +108,7 @@ jobs:
           path: |
             qa-del
             qa-del.log
+            app/build/outputs/apk/store/app-store.apk
           if-no-files-found: warn
 
       - name: Publish the evidence to the del-evidence branch
