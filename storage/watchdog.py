@@ -39,12 +39,17 @@ MEM_MIN_KB = 120 * 1024                       # alert below 120 MB available
 BACKUP_MAX_AGE_SEC = 30 * 60 * 60             # newest backup must be < 30 hours
 LOG_MAX_AGE_SEC = 7 * 24 * 60 * 60            # delete *.log older than 7 days
 TMP_MAX_AGE_SEC = 24 * 60 * 60                # delete /tmp/rafiq-* older than 1 day
-MAX_ATTEMPTS_PER_HOUR = 3
+MAX_ATTEMPTS_PER_HOUR = 6
+FAILS_BEFORE_ACTION = 3          # 3 دورات فاشلة ورا بعض قبل أي لمس
+RESTART_VERIFY_SECONDS = 15      # بعد الريستارت: نقيس تاني قبل ما نقول نجح
+STUCK_ALERT_EVERY = 900          # لو لسه واقع: تنبيه كل ١٥ دقيقة، مش سكوت
+MODEL_SUMMARY_TIMEOUT = 20       # الموديل المحلي ملخص تجميلي — ميعطلش الحارس
 KEEP_ACTIONS = 20
 KEEP_ALERTS = 20
 
 PROBLEMS = {
     "storage_down": "storage server /health is not answering",
+    "storage_stuck": "storage server is up but not answering /health after a restart",
     "llm_down": "local model on 9931 is not answering",
     "bot_down": "mutaalim-bot service is not active",
     "disk_low": "free space on / is under 2 GB",
@@ -260,7 +265,7 @@ def ask_model(problem, tail):
     request = urllib.request.Request(LLM_CHAT, data=payload,
                                      headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=90) as response:
+        with urllib.request.urlopen(request, timeout=MODEL_SUMMARY_TIMEOUT) as response:
             body = json.loads(response.read().decode("utf-8", "replace"))
         text = body["choices"][0]["message"]["content"].strip()
         return text[:600] or None
@@ -368,8 +373,9 @@ def run_action(state, problem, key):
     return ok, detail
 
 
-def add_alert(state, problem, detail):
-    tail = tail_of(problem_log(problem), 40)
+def add_alert(state, problem, detail, skip_model=False):
+    # وقت عطل التخزين منسألش الموديل: الرد بياخد وقت والحارس بيقفل الـlock بيه
+    tail = "" if skip_model else tail_of(problem_log(problem), 40)
     summary = ask_model(PROBLEMS.get(problem, problem), tail) if tail else None
     alert = {"at": now(), "problem": problem, "detail": detail, "summary": summary}
     state["alerts"].append(alert)
@@ -420,26 +426,53 @@ def main():
                        "bytes": media["bytes"], "exists": media["exists"]}
 
     # a check has to fail twice in a row before anything is touched
-    previous = state.get("checks") or {}
     state["checks"] = checks
     state["checked_at"] = now()
+    fails = state.setdefault("fails", {})
+    # الحفظ قبل أي إجراء: لو الحارس نفسه وقع في نص الدورة، العدّاد ما يضيعش
+    save_state(state)
 
-    def failed_twice(name, flag="ok"):
-        was = previous.get(name) or {}
-        return (checks[name].get(flag) is False) and (was.get(flag) is False)
+    def fail_count(name, flag="ok"):
+        """عدد الدورات الفاشلة ورا بعض. بيترجع لصفر أول ما يبقى سليم."""
+        if checks[name].get(flag) is False:
+            fails[name] = int(fails.get(name) or 0) + 1
+        else:
+            fails[name] = 0
+        return fails[name]
 
-    if not storage_ok and failed_twice("storage"):
+    # العدّاد بيتحسب مرة واحدة كل دورة — لو سيبناه جوه الشرط، النجاح مش بيصفّره
+    n_storage = fail_count("storage")
+    n_llm = fail_count("llm")
+    n_bot = fail_count("bot")
+
+    if not storage_ok and n_storage >= FAILS_BEFORE_ACTION:
         ok, detail = run_action(state, "storage_down", "storage_down")
-        if not ok:
-            add_alert(state, "storage_down", detail)
-    if not llm_ok and failed_twice("llm"):
+        # الريستارت مش دليل على الشفاء: نقيس بنفسنا بعد ١٥ ثانية
+        time.sleep(RESTART_VERIFY_SECONDS)
+        back, back_detail = http_ok(STORAGE_HEALTH)
+        log("post-restart storage=%s %s" % ("ok" if back else "fail", back_detail))
+        if back:
+            fails["storage"] = 0
+            checks["storage"] = {"ok": True, "detail": "recovered by restart"}
+        else:
+            if should_alert(state, "storage_down", STUCK_ALERT_EVERY):
+                add_alert(state, "storage_down",
+                          "restart did not fix it (action=%s %s) health=%s"
+                          % ("ok" if ok else "fail", detail, back_detail),
+                          skip_model=True)
+            if should_alert(state, "storage_stuck", STUCK_ALERT_EVERY):
+                add_alert(state, "storage_stuck",
+                          "still not answering after restart; needs a human "
+                          "(action=%s %s)" % ("ok" if ok else "fail", detail),
+                          skip_model=True)
+    if not llm_ok and n_llm >= FAILS_BEFORE_ACTION:
         # One supervisor only. llm/run-llama.sh from cron owns the model: it has the
         # memory cap, the same -c 1024 and a 2-minute cadence, which is faster than
         # this loop anyway. A second llama-server started from here used -c 2048 with
         # no cap, and the two used to kill each other. So: record it and let cron fix it.
         add_alert(state, "llm_down",
                   "health on %s failed; the cron wrapper owns the restart" % LLM_HEALTH)
-    if checks["bot"]["ok"] is False and failed_twice("bot"):
+    if checks["bot"]["ok"] is False and n_bot >= FAILS_BEFORE_ACTION:
         ok, detail = run_action(state, "bot_down", "bot_down")
         if not ok:
             add_alert(state, "bot_down", detail)
