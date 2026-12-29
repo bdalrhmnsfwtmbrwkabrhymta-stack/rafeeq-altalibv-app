@@ -3,70 +3,53 @@ name: Call proof (two emulators)
 # دليل مكالمة صوتية حقيقية بين جهازين — بيتشغّل بالإيد مش مع كل push.
 # المكالمة محتاجة إيموليترين شغالين في نفس اللحظة، وده تقيل، فمش عايزينه
 # يشتغل مع كل كوميت.
+#
+# نسخة ٢ (29 ديسمبر): الإقلاع بقى بـreactivecircus/android-emulator-runner —
+# نفس الطريقة اللي شغالة في store-release.yml وطلعت منها إثباتات الشات.
+# النسخة القديمة كانت بتعمل الـAVD بالإيد، وكل رناته الخمسة وقعت عند
+# `avdmanager create` (الـlicenses مش مقبولة → الـsystem image مش متسطّب →
+# `ERROR | Unknown AVD name [devA]`) فالمكالمة عمرها ما اتجرّبت.
+#
+# كمان: الـAPK بيتنزّل من الريلز المنشور (نفس البايتات اللي المستخدم بينزّلها)
+# بدل ما يتبني هنا — توفير ١٠ دقايق وإزالة احتمال فشل بناء مالوش علاقة بالمكالمة.
 on:
   workflow_dispatch:
     inputs:
-      version_code:
-        description: versionCode للبناء
-        default: '993'
       ref:
-        description: الفرع اللي بيتبنى ويتجرّب
+        description: الفرع اللي بيتشحن منه سكربتات الاختبار
         default: 'play-store'
+      apk_url:
+        description: رابط الـAPK اللي بيتجرّب
+        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-617325d5-993/mutaalim-store-993-617325d5.apk'
+      apk_sha256:
+        description: sha256 المتوقع للـAPK
+        default: '5f43fbea13c9f9c92c2ee1190c89c16c2b0cfac01b0b6d973778263dfbeeb246'
 
 jobs:
   call:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 90
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '993' }}
-      MUTAALIM_VERSION_NAME: '3.9.5-callproof'
-      MUTAALIM_SERVER_STORAGE_ENABLED: 'false'
       MUTAALIM_BATCH_BACKEND: 'server'
+      QA_BATCH_BACKEND: 'server'
+      QA_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          # الفرع اللي بيتجرّب. الـworkflow نفسه لازم يكون على الفرع الافتراضي
-          # عشان زرار «Run workflow» يظهر، فالفرع بيتحدّد من الـinput مش من الـref.
           ref: ${{ github.event.inputs.ref || 'play-store' }}
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.3.1'
-
-      - name: Restore the upload keystore
-        env:
-          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+      - name: Download the published APK
         run: |
           set -euo pipefail
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
-          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
-
-      - name: Build the store APK
-        env:
-          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: |
-          set -o pipefail
-          gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
-          ls -la app/build/outputs/apk/store/
-
-      - name: Report Kotlin errors
-        if: failure()
-        run: |
-          set +e
-          { echo "### Store APK build failed"; echo '```'
-            grep -E "^e: file" /tmp/call-apk.log | head -15
-            echo '---'
-            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/call-apk.log
-            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit 0
+          URL="${{ github.event.inputs.apk_url }}"
+          WANT="${{ github.event.inputs.apk_sha256 }}"
+          curl -sSL -o /tmp/app.apk "$URL"
+          ls -l /tmp/app.apk
+          GOT=$(sha256sum /tmp/app.apk | cut -d' ' -f1)
+          echo "sha256=$GOT"
+          if [ "$GOT" != "$WANT" ]; then echo "::error::sha256 مش مطابق: $GOT"; exit 1; fi
+          echo "::notice::APK sha256 مطابق ($GOT)"
 
       - name: Enable KVM
         run: |
@@ -75,74 +58,44 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
-      - name: Boot two emulators
-        run: |
-          set -x
-          mkdir -p qa-call
-          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          SDK="$ANDROID_HOME"
-          echo "SDK=$SDK"
-          ls "$SDK" || true
-          which adb emulator avdmanager sdkmanager || true
-          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          AVDM="$SDK/cmdline-tools/latest/bin/avdmanager"
-          EMU="$SDK/emulator/emulator"
-          [ -x "$SDKM" ] || SDKM=$(command -v sdkmanager || true)
-          [ -x "$AVDM" ] || AVDM=$(command -v avdmanager || true)
-          [ -x "$EMU" ] || EMU=$(command -v emulator || true)
-          echo "sdkmanager=$SDKM avdmanager=$AVDM emulator=$EMU"
-          yes | "$SDKM" --licenses > /tmp/sdk.log 2>&1 || true
-          "$SDKM" "platform-tools" "platforms;android-30" "system-images;android-30;google_apis;x86_64" "emulator" >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          echo no | "$AVDM" create avd -n devA -k "system-images;android-30;google_apis;x86_64" --force >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          echo no | "$AVDM" create avd -n devB -k "system-images;android-30;google_apis;x86_64" --force >> /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          "$AVDM" list avd || true
-          adb kill-server || true
-          nohup "$EMU" -avd devA -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emA.log 2>&1 &
-          nohup "$EMU" -avd devB -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 &
-          adb start-server
-          ok=1
-          for port in 5554 5556; do
-            echo "== waiting for emulator-$port"
-            if ! timeout 480 adb -s emulator-$port wait-for-device; then
-              echo "emulator-$port did not come up"
-              ok=0
-              break
-            fi
-            for i in $(seq 1 96); do
-              boot=$(adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-              [ "$boot" = "1" ] && break
-              sleep 5
-            done
-            adb -s emulator-$port shell settings put global window_animation_scale 0 || true
-            adb -s emulator-$port shell settings put global transition_animation_scale 0 || true
-            adb -s emulator-$port shell settings put global animator_duration_scale 0 || true
-          done
-          adb devices
-          # نسخة من اللوجات بتتحط في مجلد الإثباتات عشان تتقرا من الفرع من غير توكن
-          cp /tmp/sdk.log /tmp/emA.log /tmp/emB.log qa-call/ 2>/dev/null || true
-          { echo "=== adb devices"; adb devices;
-            echo "=== emA tail"; tail -25 /tmp/emA.log 2>/dev/null;
-            echo "=== emB tail"; tail -25 /tmp/emB.log 2>/dev/null;
-            echo "=== sdk tail"; tail -15 /tmp/sdk.log 2>/dev/null; } > qa-call/boot_diagnostics.txt
-          if [ "$ok" != "1" ]; then
-            # أسطر ::error:: بتظهر كـannotations على الـcheck-run، ودي الحاجة
-            # الوحيدة اللي أقدر أقراها من غير توكن.
-            echo "::error::emulator boot failed"
-            tail -6 /tmp/emA.log 2>/dev/null | while read -r l; do echo "::error::emA: ${l:0:180}"; done
-            tail -6 /tmp/emB.log 2>/dev/null | while read -r l; do echo "::error::emB: ${l:0:180}"; done
-            tail -6 /tmp/sdk.log 2>/dev/null | while read -r l; do echo "::error::sdk: ${l:0:180}"; done
-            exit 1
-          fi
+      - name: Call between two emulators
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: qaavd
+          disable-animations: false
+          # صوت مفتوح (من غير -noaudio): WebRTC محتاج AudioRecord، وبدونه
+          # bytesSent بيفضل صفر والاختبار بيفشل لسبب مش بتاع التطبيق.
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: |
+            set +e
+            adb wait-for-device
+            echo "=== first emulator ==="
+            adb devices
+            adb -s emulator-5554 shell getprop ro.build.version.sdk
+            adb install -r /tmp/app.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
+            bash -c 'nohup $ANDROID_SDK_ROOT/emulator/emulator -avd qaavd -read-only -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 & adb -s emulator-5556 wait-for-device; i=0; while [ $i -lt 90 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"'
+            echo "=== both emulators ==="
+            adb devices
+            timeout 2400 python3 -u tools/qa_call.py --apk /tmp/app.apk --out qa-call > qa-call.log 2>&1; RC=$?
+            echo "===== CALL LOG (rc=$RC) ====="; tail -200 qa-call.log 2>/dev/null
+            echo "===== CALL REPORT ====="; cat qa-call/call_report.txt 2>/dev/null || echo "NO CALL REPORT"
+            echo "===== SECOND EMULATOR LOG ====="; tail -40 /tmp/emB.log 2>/dev/null
+            if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC — شوف اللوج فوق"; fi
 
-      - name: Run the call proof
+      - name: Print diagnostics on failure
+        if: failure()
         run: |
           set +e
-          timeout 2400 python3 -u tools/qa_call.py --apk app/build/outputs/apk/store/app-store.apk --out qa-call > qa-call.log 2>&1
-          RC=$?
-          echo "===== CALL LOG ====="; tail -120 qa-call.log
-          echo "===== REPORT ====="; cat qa-call/call_report.txt 2>/dev/null || echo "NO REPORT"
-          echo "===== EMULATOR LOGS ====="; tail -20 /tmp/emA.log /tmp/emB.log 2>/dev/null
-          if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC"; fi
+          adb devices
+          tail -40 /tmp/emB.log 2>/dev/null | while read -r l; do echo "::error::emB: ${l:0:180}"; done
+          tail -40 qa-call.log 2>/dev/null | while read -r l; do echo "::error::call: ${l:0:180}"; done
 
       - name: Upload the call evidence
         if: always()
@@ -165,7 +118,8 @@ jobs:
           rm -rf /tmp/call-ev && mkdir -p /tmp/call-ev
           cp -r qa-call /tmp/call-ev/ 2>/dev/null || true
           cp qa-call.log /tmp/call-ev/ 2>/dev/null || true
-          ls -la /tmp/call-ev/qa-call 2>/dev/null | head -20 > /tmp/call-ev/index.txt || true
+          cp /tmp/emB.log /tmp/call-ev/ 2>/dev/null || true
+          ls -la /tmp/call-ev/qa-call 2>/dev/null | head -30 > /tmp/call-ev/index.txt || true
           cd /tmp/call-ev
           git init -q
           git checkout -q -b call-evidence
