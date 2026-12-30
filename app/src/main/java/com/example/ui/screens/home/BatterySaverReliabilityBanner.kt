@@ -37,12 +37,15 @@ fun BatterySaverReliabilityBanner(
         mutableStateOf(NotificationReliabilityManager.isBatteryOptimizationIgnored(context))
     }
     var isDismissed by remember { mutableStateOf(false) }
+    // إذن الإشعارات: لو مقفول، التنبيهات مش هتوصل أصلًا — فالبانر بيتكلم عن ده قبل البطارية.
+    var notifDenied by remember { mutableStateOf(notificationsDenied(context)) }
 
     // Re-check whenever returning to app from system settings
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 isIgnored = NotificationReliabilityManager.isBatteryOptimizationIgnored(context)
+                notifDenied = notificationsDenied(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -52,11 +55,18 @@ fun BatterySaverReliabilityBanner(
     }
 
     AnimatedVisibility(
-        visible = !isIgnored && !isDismissed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M,
+        visible = (!isIgnored || notifDenied) && !isDismissed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M,
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically()
     ) {
-        val titleText = AppLanguageManager.getText(
+        val titleText = if (notifDenied) AppLanguageManager.getText(
+            lang = lang,
+            ar = "الإشعارات مقفولة — التنبيهات مش هتوصل 🔔",
+            en = "Notifications are off — alerts will not arrive 🔔",
+            fr = "Notifications désactivées — les alertes n'arriveront pas 🔔",
+            de = "Benachrichtigungen aus — Alarme kommen nicht an 🔔",
+            es = "Notificaciones desactivadas — las alertas no llegarán 🔔"
+        ) else AppLanguageManager.getText(
             lang = lang,
             ar = "استقرار التنبيهات وتوفير الطاقة ⚡",
             en = "Alarms Reliability & Battery ⚡",
@@ -64,7 +74,14 @@ fun BatterySaverReliabilityBanner(
             de = "Zuverlässigkeit & Energiesparmodus ⚡",
             es = "Fiabilidad & Ahorro de Batería ⚡"
         )
-        val descText = AppLanguageManager.getText(
+        val descText = if (notifDenied) AppLanguageManager.getText(
+            lang = lang,
+            ar = "مفيش إذن إشعارات للتطبيق، فتنبيهات المذاكرة والأذان مش هتظهر خالص. اسمح بالإشعارات من إعدادات النظام.",
+            en = "The app has no notification permission, so study and prayer alerts cannot appear. Allow notifications in system settings.",
+            fr = "L'application n'a pas la permission de notifier : les alertes ne peuvent pas s'afficher. Autorisez les notifications.",
+            de = "Der App fehlt die Benachrichtigungs-Erlaubnis. Erlaube Benachrichtigungen in den Systemeinstellungen.",
+            es = "La app no tiene permiso de notificaciones. Permítelas en los ajustes del sistema."
+        ) else AppLanguageManager.getText(
             lang = lang,
             ar = "وضع توفير الطاقة بهاتفك قد يوقف الأذان والتنبيهات عند إغلاق التطبيق. يرجى استثناء التطبيق لضمان وصول التنبيهات دائمًا دون تأخير.",
             en = "Battery saver mode may suppress prayer alarms when the app is closed. Please grant exemption to guarantee alerts always ring on time.",
@@ -72,7 +89,14 @@ fun BatterySaverReliabilityBanner(
             de = "Der Energiesparmodus kann Alarme verzögern. Bitte Ausnahme erlauben für zuverlässige Benachrichtigungen.",
             es = "El ahorro de batería puede retrasar alarmas. Concede la excepción para que las alertas funcionen siempre."
         )
-        val fixBtnText = AppLanguageManager.getText(
+        val fixBtnText = if (notifDenied) AppLanguageManager.getText(
+            lang = lang,
+            ar = "السماح بالإشعارات 🔔",
+            en = "Allow notifications 🔔",
+            fr = "Autoriser les notifications 🔔",
+            de = "Benachrichtigungen erlauben 🔔",
+            es = "Permitir notificaciones 🔔"
+        ) else AppLanguageManager.getText(
             lang = lang,
             ar = "استثناء التطبيق من توفير الطاقة ⚡",
             en = "Bypass Battery Restrictions ⚡",
@@ -149,7 +173,11 @@ fun BatterySaverReliabilityBanner(
                 ) {
                     Button(
                         onClick = {
-                            NotificationReliabilityManager.requestIgnoreBatteryOptimizations(context)
+                            if (notifDenied) {
+                                NotificationReliabilityManager.openNotificationSettings(context)
+                            } else {
+                                NotificationReliabilityManager.requestIgnoreBatteryOptimizations(context)
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error
@@ -201,3 +229,11 @@ fun BatterySaverReliabilityBanner(
         }
     }
 }
+
+/** إذن الإشعارات مقفول؟ (أندرويد ١٣+ بس بيطلب الإذن ده). */
+private fun notificationsDenied(context: android.content.Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.POST_NOTIFICATIONS
+        ) != android.content.pm.PackageManager.PERMISSION_GRANTED
