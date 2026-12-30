@@ -29,6 +29,9 @@ import qa_login  # noqa: E402
 
 OUT = "qa-room-call"
 REPORT = []
+# أي صف FAIL = الرن فاشل. قبل كده الرن رجع ٠ وهو فاشل، وده أخطر من الفشل
+# نفسه لأنه بيخلينا نصدّق إننا جربنا.
+FAILS = 0
 
 
 def note(msg):
@@ -38,6 +41,9 @@ def note(msg):
 
 
 def record(title, ok, evidence):
+    global FAILS
+    if ok is False:
+        FAILS += 1
     verdict = "PASS" if ok is True else ("FAIL" if ok is False else "غير مُختبر")
     REPORT.append("| %s | %s | %s |" % (title, verdict, str(evidence)[:400]))
     note("%s → %s (%s)" % (title, verdict, str(evidence)[:220]))
@@ -84,17 +90,67 @@ def account(serial, tag, stamp, apk, key):
     return {"email": mail, "pw": pw, "uid": body["localId"], "ok": ok}
 
 
-def open_rooms_hub(serial):
+def visible_tags(serial):
     C.use(serial)
-    for _ in range(8):
-        n = Q.find_tag(Q.dump_ui(), "home_challenge_rooms_card")
-        if n is not None:
-            Q.tap_point_of(Q.dump_ui(), n)
-            time.sleep(3.0)
+    out = []
+    for n in Q.dump_ui():
+        res = n.get("res") or ""
+        if res:
+            out.append(res.split("/")[-1])
+    return sorted(set(out))
+
+
+def ensure_home(serial, tries=6):
+    """بيوصل للرئيسية بعد الدخول.
+
+    عيب حقيقي في التطبيق (اتشاف في لوج رن #17): بعد الدخول بيفضل واقف بين
+    شيت تحديد الموقع وشيت إذن الإشعارات — «مارجعش للرئيسية». الهارنس بيحاول
+    يقفلهم (لاحقًا/تخطي/بعدين) أو يضغط رجوع، وبيتحقق بظهور كارت القاعات.
+    """
+    C.use(serial)
+    for _ in range(tries):
+        nodes = Q.dump_ui()
+        # البار السفلي بيبان دايمًا في الرئيسية، والكارت ممكن يكون تحت الشاشة
+        # فمش دليل موثوق على إننا في الرئيسية.
+        if Q.find(nodes, "الرئيسية") is not None and Q.find(nodes, "أفكار متعلم") is not None:
             return True
+        for label in ("لاحقًا", "لاحقا", "تخطي", "بعدين", "مش دلوقتي", "ليس الآن", "تحديد الموقع الآن"):
+            n = Q.find(nodes, label)
+            if n is not None and Q.is_real(n):
+                Q.tap_point_of(nodes, n)
+                time.sleep(2.0)
+                break
+        else:
+            Q.back()
+            time.sleep(1.5)
+    nodes = Q.dump_ui()
+    return Q.find(nodes, "الرئيسية") is not None and Q.find(nodes, "أفكار متعلم") is not None
+
+
+def open_rooms_hub(serial):
+    """بيفتح مدخل «قاعة التحديات» — والنجاح بيتقاس بظهور `btn_create_room`.
+
+    النسخة القديمة كانت بترجع True بمجرد ما تدوس الكارت، فسجّلت PASS والـhub
+    مش مفتوح، وبعدها `btn_create_room` ما اتلقاش. النجاح هنا = الشاشة نفسها.
+    """
+    C.use(serial)
+    for _ in range(10):
+        nodes = Q.dump_ui()
+        if Q.find_tag(nodes, "btn_create_room") is not None:
+            return True
+        card = Q.find_tag(nodes, "home_challenge_rooms_card")
+        if card is not None and Q.is_real(card):
+            Q.tap_point_of(nodes, card)
+            time.sleep(3.0)
+            continue
+        label = Q.find(nodes, "قاعة التحديات")
+        if label is not None and Q.is_real(label):
+            Q.tap_point_of(nodes, label)
+            time.sleep(3.0)
+            continue
         Q.swipe(540, 1600, 540, 700, 300)
         time.sleep(1.2)
-    return tap_text(serial, "قاعة التحديات", wait=3.0)
+    return Q.find_tag(Q.dump_ui(), "btn_create_room") is not None
 
 
 def create_room(serial, stamp):
@@ -216,9 +272,16 @@ def main():
         return 2
 
     # ---- A يعمل القاعة ----
+    home_a = ensure_home(a)
+    record("A: وصل للرئيسية", home_a, "الشاشة: %s" % screen_now(a))
     hub_a = open_rooms_hub(a)
     record("A: مدخل قاعة التحديات", hub_a, "الشاشة: %s" % screen_now(a))
-    code = create_room(a, stamp) if hub_a else None
+    if hub_a:
+        code = create_room(a, stamp)
+    else:
+        note("tags الظاهرة على شاشة A: %s" % visible_tags(a))
+        note("الشاشة: %s" % screen_now(a))
+        code = None
     record("A: القعدة اتعملت", bool(code), "كود القعدة: %s · الشاشة: %s" % (code, screen_now(a)))
     if not code:
         write_report()
@@ -226,6 +289,8 @@ def main():
     C.shot(a, "01_room_owner")
 
     # ---- B ينضم ----
+    home_b = ensure_home(b)
+    record("B: وصل للرئيسية", home_b, "الشاشة: %s" % screen_now(b))
     hub_b = open_rooms_hub(b)
     record("B: مدخل قاعة التحديات", hub_b, "الشاشة: %s" % screen_now(b))
     joined = join_room(b, code) if hub_b else False
@@ -280,8 +345,14 @@ def main():
         except Exception as exc:  # noqa: BLE001
             note("مسح حساب %s فشل: %s" % (tag, exc))
 
+    if FAILS:
+        note("الرن فاشل: %d صف FAIL" % FAILS)
+        return 1
     ok = sent_a and recv_a and sent_b and recv_b
-    return 0 if ok else 1
+    if not ok:
+        note("الأرقام مش مكتملة في الاتجاهين — مسار أحادي أو مش قياس")
+        return 1
+    return 0
 
 
 def write_report():
