@@ -113,6 +113,16 @@ fun LibraryScreen(
                 countBadge = "تكرار متباعد"
             ),
             LibraryCategory(
+                id = "memory_book",
+                title = "كتاب الذاكرة",
+                desc = "كيف تتذكر كل ما تذاكره — فصول وبطاقات مراجعة جاهزة",
+                icon = Icons.Default.Psychology,
+                route = "memory_book",
+                bgPastel = PastelPurple,
+                accentColor = NavPurple,
+                countBadge = "ذاكرة أقوى"
+            ),
+            LibraryCategory(
                 id = "notes",
                 title = "المذكرات والملاحظات",
                 desc = "تدوين ملخصات الدروس وأفكار المحاضرات واستخراج النصوص",
