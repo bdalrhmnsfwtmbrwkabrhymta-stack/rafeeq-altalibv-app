@@ -9386,7 +9386,8 @@ class Handler(BaseHTTPRequestHandler):
             if not ok:
                 self._reject(403, "مش عضو في القاعة دي")
                 return
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -9408,7 +9409,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         items = []
         for signal in signals:
