@@ -165,6 +165,10 @@ class RoomCallController(
                     Participant(it.uid, it.name, it.state, it.uid == myUid)
                 }
             )
+            // سطر صريح عند بدء المكالمة. قبل كده مفيش أي لوج على المسار
+            // الناجح — فغيابه في اللوج كان ممكن يكون «بدأت بصمت» أو «ما بدأتش»،
+            // ومفيش طريقة نعرف.
+            Log.i(TAG, "المكالمة بدأت call_id=${started.callId} room=$roomId members=${members.size}")
             members.map { it.uid }.filter { it != myUid }.forEach { peer ->
                 connectToPeer(peer, started.callId)
             }
