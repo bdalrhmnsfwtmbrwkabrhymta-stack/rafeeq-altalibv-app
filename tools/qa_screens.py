@@ -73,8 +73,13 @@ def walk_rooms(rows):
             return False
         clean = clear_blockers()
         path = Q.shot("screen_" + name + ("" if clean else "_BAD"))
+        post_ok, post_why = postprocess(path)
         same_text, same_img, streak = note_sig(name, path)
         shot_ok, shot_why = shot_status(path, same_text, same_img, streak)
+        if not post_ok:
+            shot_ok, shot_why = False, post_why
+            if not post_ok:
+                shot_ok, shot_why = False, post_why
         t = texts()
         note_txt = " | ".join(t[:5])[:140]
         if not clean:
@@ -222,6 +227,40 @@ def shot_status(path, same_text, same_img, streak):
     return True, ""
 
 
+SEEN_MD5 = {}
+
+
+def postprocess(path):
+    """قص شريط الحالة + منع الإيميل التجريبي + شيل المكرّر بايت ببايت."""
+    if not path or not os.path.exists(path):
+        return False, "مفيش صورة"
+    rc, sz, _ = Q.sh("identify -format '%%w %%h' %s 2>/dev/null" % path)
+    try:
+        w, h = [int(x) for x in (sz or "").split()]
+        cut = int(h * 0.06)
+        Q.sh("convert %s -crop %dx%d+0+%d +repage %s 2>/dev/null"
+             % (path, w, h - cut, cut, path))
+    except ValueError:
+        pass
+    if "example.com" in (Q.screen_texts() or ""):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return False, "فيها إيميل تجريبي — اتشالت"
+    rc, md5, _ = Q.sh("md5sum %s 2>/dev/null | cut -d' ' -f1" % path)
+    md5 = (md5 or "").strip()
+    if md5 and md5 in SEEN_MD5:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return False, "نسخة بايت ببايت من %s" % SEEN_MD5[md5]
+    if md5:
+        SEEN_MD5[md5] = os.path.basename(path)
+    return True, ""
+
+
 def blockers_in(nodes):
     hits = []
     for t in BLOCKERS:
@@ -339,6 +378,7 @@ def main():
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
             clean = clear_blockers()
             path = Q.shot("screen_" + shot_name + ("" if clean else "_BAD"))
+            post_ok, post_why = postprocess(path)
             same_text, same_img, streak = note_sig(route, path)
             shot_ok, shot_why = shot_status(path, same_text, same_img, streak)
             alive = Q.app_in_foreground()
