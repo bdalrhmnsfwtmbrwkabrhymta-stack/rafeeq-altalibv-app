@@ -189,7 +189,7 @@ class PomodoroService : Service() {
                             action = ACTION_RESTORE_SESSION
                         }
                         appCtx.startService(intent)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { Log.w(TAG, "فشل استرجاع جلسة المؤقت", e) }
                 }
             }
         }
@@ -327,7 +327,7 @@ class PomodoroService : Service() {
                             action = ACTION_RESUME
                         }
                         context.startService(intent)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { Log.w(TAG, "فشل استئناف جلسة المؤقت", e) }
                 }
             }
         }
@@ -371,7 +371,7 @@ class PomodoroService : Service() {
                 try {
                     val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
                     toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 300)
-                } catch (_: Exception) {}
+                } catch (e: Exception) { Log.w(TAG, "فشل نغمة تنبيه المؤقت في الخدمة", e) }
             }
         }
 
@@ -801,7 +801,7 @@ class PomodoroService : Service() {
             try {
                 val toneGen = ToneGenerator(AudioManager.STREAM_ALARM, 100)
                 toneGen.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 4000)
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "فشل نغمة الاحتياطي في الخدمة — مفيش صوت", e) }
         }
     }
 
@@ -818,7 +818,7 @@ class PomodoroService : Service() {
                 @Suppress("DEPRECATION")
                 vibrator?.vibrate(longArrayOf(0, 600, 300, 600, 300, 600), -1)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) { Log.w(TAG, "فشل هزاز الخدمة", e) }
     }
 
     private fun stopAlarmAudio() {
