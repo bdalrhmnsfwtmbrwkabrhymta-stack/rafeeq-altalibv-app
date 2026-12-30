@@ -114,7 +114,8 @@ def ensure_home(serial, tries=6):
         # فمش دليل موثوق على إننا في الرئيسية.
         if Q.find(nodes, "الرئيسية") is not None and Q.find(nodes, "أفكار متعلم") is not None:
             return True
-        for label in ("لاحقًا", "لاحقا", "تخطي", "بعدين", "مش دلوقتي", "ليس الآن", "تحديد الموقع الآن"):
+        for label in ("إغلاق", "لاحقًا", "لاحقا", "تخطي", "بعدين", "مش دلوقتي",
+                      "ليس الآن", "تحديد الموقع الآن"):
             n = Q.find(nodes, label)
             if n is not None and Q.is_real(n):
                 Q.tap_point_of(nodes, n)
