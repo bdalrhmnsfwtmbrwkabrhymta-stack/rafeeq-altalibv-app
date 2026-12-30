@@ -46,7 +46,7 @@ class FeedRepository(private val context: Context) {
     suspend fun posts(limit: Int = 20): Result<List<FeedPost>> = withContext(Dispatchers.IO) {
         val storage = client()
             ?: return@withContext Result.failure(IllegalStateException("سيرفر متعلم مش متظبط في الإعدادات"))
-        storage.getJson("/posts", query = mapOf("limit" to limit.toString()), bearerOnly = true)
+        storage.getJson("/posts", query = mapOf("limit" to limit.toString()), bearerOnly = false)
             .mapCatching { json ->
                 val arr = json.optJSONArray("posts") ?: JSONArray()
                 (0 until arr.length()).mapNotNull { index ->
@@ -66,7 +66,7 @@ class FeedRepository(private val context: Context) {
             .put("text", text.trim())
             .put("author_name", authorName.trim())
             .put("image_path", imagePath.trim())
-        storage.postJson("/posts", body, bearerOnly = true).mapCatching { json ->
+        storage.postJson("/posts", body, bearerOnly = false).mapCatching { json ->
             parsePost(json.getJSONObject("post"))
         }
     }
@@ -74,14 +74,14 @@ class FeedRepository(private val context: Context) {
     suspend fun toggleLike(postId: Long): Result<Pair<Boolean, Int>> = withContext(Dispatchers.IO) {
         val storage = client()
             ?: return@withContext Result.failure(IllegalStateException("سيرفر متعلم مش متظبط في الإعدادات"))
-        storage.postJson("/posts/$postId/like", JSONObject(), bearerOnly = true)
+        storage.postJson("/posts/$postId/like", JSONObject(), bearerOnly = false)
             .mapCatching { json -> json.optBoolean("liked") to json.optInt("likes") }
     }
 
     suspend fun comments(postId: Long): Result<List<FeedComment>> = withContext(Dispatchers.IO) {
         val storage = client()
             ?: return@withContext Result.failure(IllegalStateException("سيرفر متعلم مش متظبط في الإعدادات"))
-        storage.getJson("/posts/$postId/comments", bearerOnly = true).mapCatching { json ->
+        storage.getJson("/posts/$postId/comments", bearerOnly = false).mapCatching { json ->
             val arr = json.optJSONArray("comments") ?: JSONArray()
             (0 until arr.length()).mapNotNull { index ->
                 arr.optJSONObject(index)?.let { parseComment(it) }
@@ -97,7 +97,7 @@ class FeedRepository(private val context: Context) {
         val storage = client()
             ?: return@withContext Result.failure(IllegalStateException("سيرفر متعلم مش متظبط في الإعدادات"))
         val body = JSONObject().put("text", text.trim()).put("author_name", authorName.trim())
-        storage.postJson("/posts/$postId/comments", body, bearerOnly = true).mapCatching { json ->
+        storage.postJson("/posts/$postId/comments", body, bearerOnly = false).mapCatching { json ->
             parseComment(json.getJSONObject("comment"))
         }
     }
