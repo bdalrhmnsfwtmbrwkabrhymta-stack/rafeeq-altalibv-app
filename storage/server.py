@@ -6172,6 +6172,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/call/room/poll":
             self.handle_room_poll(query)
             return
+        if path == "/call/sr/poll":
+            self.handle_sr_poll(query)
+            return
         if path in ("/batch", "/batch/"):
             self.handle_batch_list(query)
             return
@@ -7260,6 +7263,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/call/room/leave":
             self.handle_room_leave(query)
+            return
+        # مكالمة قاعة التحديات (study room) — مسار مستقل تمامًا عن الدفعات.
+        if path == "/call/sr/start":
+            self.handle_sr_start(query)
+            return
+        if path == "/call/sr/join":
+            self.handle_sr_join(query)
+            return
+        if path == "/call/sr/signal":
+            self.handle_sr_signal(query)
+            return
+        if path == "/call/sr/leave":
+            self.handle_sr_leave(query)
             return
         if path == "/call/start":
             self.handle_call_start(query)
@@ -9118,6 +9134,338 @@ class Handler(BaseHTTPRequestHandler):
         if ended and notify:
             threading.Thread(target=notify_room_end,
                              args=(notify, call_id, reason), daemon=True).start()
+
+    # ---------- مكالمة قاعة التحديات (study room) — إضافة بحتة ----------
+    # نفس جداول room_calls / room_members / room_signals، بس المفتاح
+    # "sr:<code>" والتصريح من study_room_members. مسار الدفعات ما بيتلمسش،
+    # ومفيش أي تعديل على /call/room/*.
+
+    def _sr_code_for_call(self, conn, call_id):
+        """كود القاعة من صف المكالمة — None لو دي مش مكالمة قاعة."""
+        row = conn.execute("SELECT room FROM room_calls WHERE id = ?", (call_id,)).fetchone()
+        if row is None:
+            return None
+        room = str(row["room"] or "")
+        return room[3:] if room.startswith("sr:") else None
+
+    def _sr_member(self, conn, code, uid):
+        """(صف القاعة، عضو؟) — العضو يعني مالك القاعة أو داخل فيها والقاعة مفتوحة."""
+        if not code or not uid:
+            return None, False
+        row = conn.execute("SELECT * FROM study_rooms WHERE code = ?",
+                           (str(code).strip(),)).fetchone()
+        if row is None:
+            return None, False
+        if row["status"] != "OPEN":
+            return row, False
+        if row["owner_uid"] == uid:
+            return row, True
+        mine = conn.execute(
+            "SELECT 1 FROM study_room_members WHERE room_id = ? AND uid = ? AND left_at IS NULL",
+            (row["id"], uid)).fetchone()
+        return row, mine is not None
+
+    def _sr_room_uids(self, conn, room_row):
+        """أعضاء القاعة الحاليين (المالك الأول) بحد أقصى ROOM_MAX_PARTICIPANTS."""
+        uids = [item["uid"] for item in conn.execute(
+            "SELECT uid FROM study_room_members WHERE room_id = ? AND left_at IS NULL"
+            " ORDER BY joined_at ASC", (room_row["id"],)).fetchall()]
+        owner = room_row["owner_uid"] or ""
+        if owner and owner not in uids:
+            uids.insert(0, owner)
+        return [uid for uid in uids if uid][:ROOM_MAX_PARTICIPANTS]
+
+    def _sr_refresh_ring(self, conn, call_id, now):
+        """قاعة مستنية حد تاني: بنمدد نافذة الرنين عشان ما تتقفلش وهي شغالة."""
+        conn.execute(
+            "UPDATE room_calls SET created_at = ?"
+            " WHERE id = ? AND room LIKE 'sr:%' AND state = 'RINGING'", (now, call_id))
+
+    def handle_sr_start(self, query):
+        """POST /call/sr/start — بدء مكالمة قاعة التحديات (mesh، من غير رنين push)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        code = self._clean_id(data.get("room"))
+        me = self._call_party(data)
+        if code is None or me is None:
+            self._reject(400, "room و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        room_key = "sr:" + code
+        with _DB_LOCK:
+            conn = db()
+            room_row, ok = self._sr_member(conn, code, me)
+            if room_row is None:
+                self._reject(404, "القاعة مش موجودة")
+                return
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            expire_room_calls(conn, now)
+            live = conn.execute(
+                "SELECT * FROM room_calls WHERE room = ? AND state IN ('RINGING','ACTIVE')"
+                " ORDER BY id DESC LIMIT 1", (room_key,)).fetchone()
+            if live is not None:
+                if live["host"] == me:
+                    row, rows = room_call_state(conn, live["id"], now)
+                    human_json(self, {"ok": True, "call_id": live["id"], "duplicate": True,
+                                      "call": room_call_dict(row),
+                                      "members": room_members_named(rows), "ringing": []})
+                    return
+                self._reject(409, "فيه مكالمة شغالة في القاعة",
+                             extra={"busy": True, "call_id": live["id"]})
+                return
+            invited = [uid for uid in self._sr_room_uids(conn, room_row) if uid != me]
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                cursor = conn.execute(
+                    "INSERT INTO room_calls (room, host, state, created_at, client_id)"
+                    " VALUES (?, ?, 'RINGING', ?, NULL)", (room_key, me, now))
+                call_id = cursor.lastrowid
+                conn.execute(
+                    "INSERT INTO room_members (call_id, uid, state, joined_at)"
+                    " VALUES (?, ?, 'JOINED', ?)", (call_id, me, now))
+                for uid in invited:
+                    conn.execute("INSERT OR IGNORE INTO room_members (call_id, uid, state)"
+                                 " VALUES (?, ?, 'INVITED')", (call_id, uid))
+                conn.execute("COMMIT")
+            except Exception as error:  # noqa: BLE001
+                conn.execute("ROLLBACK")
+                LOG.warning("بدء مكالمة قاعة فشل: %s", error)
+                self._reject(500, "فشل بدء مكالمة القاعة")
+                return
+            row, rows = room_call_state(conn, call_id, now)
+        LOG.info("مكالمة قاعة %d في %s: %s → %d مدعو", call_id, code, me, len(invited))
+        human_json(self, {"ok": True, "call_id": call_id, "duplicate": False,
+                          "call": room_call_dict(row), "members": room_members_named(rows),
+                          "ringing": []})
+
+    def handle_sr_join(self, query):
+        """POST /call/sr/join — عضو قاعة ينضم لمكالمتها."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        if not call_id or me is None:
+            self._reject(400, "call_id و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            self._sr_refresh_ring(conn, call_id, now)
+            row, rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None:
+                conn.execute("INSERT INTO room_members (call_id, uid, state, joined_at)"
+                             " VALUES (?, ?, 'JOINED', ?)", (call_id, me, now))
+            elif row["state"] != "ENDED" and mine["state"] in ("INVITED", "BUSY"):
+                conn.execute(
+                    "UPDATE room_members SET state = 'JOINED', joined_at = ?, left_at = NULL"
+                    " WHERE call_id = ? AND uid = ?", (now, call_id, me))
+            if room_joined_count(conn, call_id) >= 2:
+                conn.execute(
+                    "UPDATE room_calls SET state = 'ACTIVE' WHERE id = ? AND state = 'RINGING'",
+                    (call_id,))
+            row, rows = room_call_state(conn, call_id, now)
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows)})
+
+    def handle_sr_signal(self, query):
+        """POST /call/sr/signal — إشارة موجّهة (offer/answer/ice/hangup) جوّه مكالمة قاعة."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        target = self._clean_id(data.get("target"))
+        raw_type = data.get("type")
+        kind = raw_type.strip().lower() if isinstance(raw_type, str) else ""
+        if not call_id or me is None or target is None:
+            self._reject(400, "call_id و sender و target مطلوبين")
+            return
+        if kind not in CALL_TYPES:
+            self._reject(400, "type لازم يكون واحد من: " + ", ".join(CALL_TYPES))
+            return
+        if target == me:
+            self._reject(400, "مينفعش تبعت إشارة لنفسك")
+            return
+        payload = data.get("payload")
+        payload_text = None
+        if payload is not None:
+            try:
+                payload_text = json.dumps(payload, ensure_ascii=False)
+            except (TypeError, ValueError):
+                self._reject(400, "payload مش JSON صالح")
+                return
+            if len(payload_text) > 32 * 1024:
+                self._reject(400, "payload أكبر من 32 كيلو")
+                return
+        allowed, wait = rate_check("srsig:" + me, 400)
+        if not allowed:
+            self._reject(429, "إشارات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            self._sr_refresh_ring(conn, call_id, now)
+            row, _rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            if row["state"] == "ENDED":
+                human_json(self, {"ok": True, "closed": True, "signal_id": None})
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None or mine["state"] != "JOINED":
+                self._reject(403, "مش في المكالمة")
+                return
+            theirs = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                  (call_id, target)).fetchone()
+            if theirs is None:
+                self._reject(404, "الطرف التاني مش في المكالمة")
+                return
+            cursor = conn.execute(
+                "INSERT INTO room_signals (call_id, sender, target, type, payload, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)", (call_id, me, target, kind, payload_text, now))
+            signal_id = cursor.lastrowid
+        human_json(self, {"ok": True, "closed": False, "signal_id": signal_id})
+
+    def handle_sr_poll(self, query):
+        """GET /call/sr/poll — long-poll: إشاراتي + أعضاء المكالمة + حالتها."""
+        call_id, error = self._int_param(query, "call_id", None)
+        if error or not call_id:
+            self._reject(400, "call_id مطلوب")
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        me = self.uid if self.uid is not None else self._clean_id(query.get("sender", [""])[0])
+        if me is None:
+            self._reject(400, "sender مطلوب")
+            return
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+        if not self._wait_slot():
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            row = None
+            rows = []
+            signals = []
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    self._sr_refresh_ring(conn, call_id, int(time.time() * 1000))
+                    row, rows = room_call_state(conn, call_id, int(time.time() * 1000))
+                    if row is None:
+                        self._reject(404, "المكالمة مش موجودة")
+                        return
+                    signals = conn.execute(
+                        "SELECT * FROM room_signals WHERE call_id = ? AND target = ? AND id > ?"
+                        " ORDER BY id ASC LIMIT 50", (call_id, me, since_id)).fetchall()
+                if signals or row["state"] == "ENDED" or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if wait > 0:
+                self._wait_release()
+        items = []
+        for signal in signals:
+            try:
+                body = json.loads(signal["payload"]) if signal["payload"] else None
+            except (TypeError, ValueError):
+                body = None
+            items.append({
+                "id": signal["id"], "sender": signal["sender"], "type": signal["type"],
+                "payload": body, "created_at": signal["created_at"],
+            })
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows),
+                          "signals": items,
+                          "last_id": items[-1]["id"] if items else since_id})
+
+    def handle_sr_leave(self, query):
+        """POST /call/sr/leave — الخروج من مكالمة القاعة؛ فضل واحد = خلصت."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        if not call_id or me is None:
+            self._reject(400, "call_id و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            row, rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None:
+                self._reject(403, "مش في المكالمة")
+                return
+            if row["state"] != "ENDED" and mine["state"] != "LEFT":
+                conn.execute("UPDATE room_members SET state = 'LEFT', left_at = ?"
+                             " WHERE call_id = ? AND uid = ?", (now, call_id, me))
+                if room_joined_count(conn, call_id) < 2:
+                    conn.execute(
+                        "UPDATE room_calls SET state = 'ENDED', ended_at = ?, ended_reason = 'left'"
+                        " WHERE id = ?", (now, call_id))
+            row, rows = room_call_state(conn, call_id, now)
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows)})
 
     # ---------- بيانات الدفعات (المرحلة 1: قراية) ----------
     def _batch_uid(self, query):
