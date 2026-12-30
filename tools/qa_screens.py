@@ -50,6 +50,68 @@ def texts():
     return [n["text"] for n in Q.dump_ui() if n["text"]]
 
 
+def _tap_node(nodes, n, wait=1.5):
+    pt = Q.tap_point_of(nodes, n)
+    if not pt:
+        return False
+    Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+    time.sleep(wait)
+    return True
+
+
+def walk_rooms(rows):
+    """القاعة: الهَب + الأربع خطوات + جوّه القاعة.
+
+    المسار `challenge_rooms` بيفتح الهَب بس. المعالج والقاعة حالة داخلية في
+    ChallengeRoomsHost مش routes، فبندخل بالدوس زي المستخدم — عشان الصورة
+    تكون للشاشة الحقيقية مش لشاشة مقطوعة.
+    """
+    def snap(name):
+        Q.shot("screen_" + name)
+        t = texts()
+        rows.append((name, "OK", " | ".join(t[:5])[:140]))
+        Q.note("شاشة %s → %s" % (name, " | ".join(t[:5])[:140]))
+
+    open_route("challenge_rooms", wait=4.0)
+    snap("rooms_hub")
+
+    if not Q.tap_text("اعمل قعدة", wait=3.0):
+        rows.append(("rooms_wizard", "NOT_OPEN", "مالقيتش زر «اعمل قعدة»"))
+        return
+    snap("rooms_wizard_1_name")
+
+    nodes = Q.dump_ui()
+    node = Q.find_tag(nodes, "input_room_name")
+    if node is not None:
+        _tap_node(nodes, node, 1.0)
+        Q.type_text("QA Screens Room")
+        time.sleep(1.0)
+        snap("rooms_wizard_1_typed")
+    Q.tap_text("التالي", wait=2.5)
+    snap("rooms_wizard_2_seats")
+
+    seat = Q.find_tag(Q.dump_ui(), "seat_2")
+    if seat is not None:
+        _tap_node(Q.dump_ui(), seat, 1.5)
+    snap("rooms_wizard_2_selected")
+    Q.tap_text("التالي", wait=2.5)
+    snap("rooms_wizard_3_character")
+
+    Q.tap_text("احفظ شخصيتي", wait=10.0)
+    snap("rooms_wizard_4_code")
+    Q.tap_text("ادخل القعدة", wait=8.0)
+    time.sleep(6.0)
+    snap("rooms_inside")
+
+    # لوحة الشات: الشريط الرفيع بيفتح اللوحة
+    Q.tap_text("الشات", wait=2.5, optional=True)
+    snap("rooms_inside_chat")
+    # رفع الإيد + التفاعلات — عشان تبان في الصورة مش في الكود
+    Q.tap_text("ارفع إيدك", wait=2.0, optional=True)
+    Q.tap_text("✋", "👏", "❤️", wait=1.5, optional=True)
+    snap("rooms_inside_hand")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="screens")
@@ -98,6 +160,11 @@ def main():
             note = " | ".join(t[:4])[:120]
             rows.append((route, status, note))
             Q.note("شاشة %s → %s %s" % (route, status, note))
+        try:
+            walk_rooms(rows)
+        except Exception as exc:  # noqa: BLE001
+            rows.append(("rooms_walk", "CRASH", str(exc)[:140]))
+            Q.note("مسار القاعة وقع: %s" % exc)
     finally:
         Q.fs_delete_doc(api_key, token, args.project, args.database, "users/" + uid)
         Q.delete_account(api_key, token)
