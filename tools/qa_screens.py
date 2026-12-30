@@ -170,6 +170,11 @@ def note_sig(route):
         STALL[0] = (route, " / ".join(x for x in sig.split("|")[:3])[:120])
         Q.note("توقّف: نفس نص الشاشة %d مرات ورا بعض عند %s — الهارنس واقف"
                % (SIG_STREAK[0], route))
+        # سبب التوقف الحقيقي غالبًا في اللوج: كراش، أو التطبيق خرج لللانشر.
+        _rc, fg, _ = Q.sh("adb shell dumpsys activity activities | grep -m2 mResumedActivity")
+        Q.note("التطبيق في المقدمة؟ %s" % (fg or "").strip()[:160])
+        _rc, crash, _ = Q.sh("adb logcat -d -s AndroidRuntime:E | tail -40", timeout=60)
+        Q.note("كراش (AndroidRuntime): %s" % ((crash or "").strip()[-800:] or "مفيش"))
     return sig, SIG_STREAK[0]
 
 
