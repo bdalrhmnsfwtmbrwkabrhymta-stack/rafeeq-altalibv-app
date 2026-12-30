@@ -196,6 +196,7 @@ def main():
         write_report()
         return 2
     uid = b["localId"]
+    id_token = b["idToken"]
     Q.seed_user_profile(key, b["idToken"], uid, "Feed QA",
                         "01000000088", "gen-lang-client-0819404609",
                         "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
@@ -276,6 +277,15 @@ def main():
         record("حذف البوست التجريبي", None, "مفيش زر قائمة بوست — البوست بيفضل PENDING ومش بيظهر لحد غير صاحبه")
 
     record("نص الشاشة الأخير", None, screen_now())
+
+    # تنضيف: حساب الاختبار بيتمسح في الآخر — مش عايزين مستخدمين وهميين ولا
+    # بوستات تجريبية تفضل على السيرفر الحقيقي.
+    try:
+        rc_del, _ = Q.delete_account(key, id_token)
+        note("مسح حساب الاختبار: rc=%s" % rc_del)
+    except Exception as exc:  # noqa: BLE001
+        note("مسح حساب الاختبار فشل: %s" % exc)
+
     write_report()
     return 0
 
