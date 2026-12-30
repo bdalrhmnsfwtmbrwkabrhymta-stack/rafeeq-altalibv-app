@@ -388,7 +388,9 @@ class FirebaseAuthRepository(private val context: Context) {
         val fbAuth = auth ?: return Result.failure(IllegalStateException("خدمة تسجيل الدخول غير مهيأة."))
         val clientId = resolveDefaultWebClientId()
         if (clientId.isBlank()) {
-            return Result.failure(IllegalStateException("معرّف عميل Google (default_web_client_id) غير متاح."))
+            // التفصيل الفني في اللوج بس — الطالب مش هيفهم «default_web_client_id».
+            Log.e(AUTH_TAG, "Google sign-in blocked: default_web_client_id is missing from the build")
+            return Result.failure(IllegalStateException("تسجيل الدخول بحساب Google مش متاح دلوقتي. جرّب تسجيل الدخول بالإيميل."))
         }
         return try {
             val targetContext = (activityContext as? Activity) ?: activityContext
@@ -437,8 +439,9 @@ class FirebaseAuthRepository(private val context: Context) {
             ?: return Result.failure(IllegalStateException("خدمة تسجيل الدخول غير مهيأة حاليًا."))
         val resolvedClientId = resolveDefaultWebClientId().ifBlank { serverClientIdOverride.trim() }
         if (resolvedClientId.isBlank()) {
+            Log.e(AUTH_TAG, "Google sign-in blocked: no web client id resolved (default_web_client_id / override empty)")
             return Result.failure(
-                IllegalStateException("إعدادات تسجيل الدخول بحساب Google غير مكتملة (default_web_client_id مفقود).")
+                IllegalStateException("تسجيل الدخول بحساب Google مش متاح دلوقتي. جرّب تسجيل الدخول بالإيميل.")
             )
         }
 
