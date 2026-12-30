@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.util.Log
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -63,6 +65,8 @@ import com.example.ui.MainViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private const val TAG = "PomodoroScreen"
 
 private const val POMODORO_CHANNEL_ID = "pomodoro_timer_channel"
 private const val NOTIFICATION_ID_FOCUS = 1001
@@ -266,7 +270,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         vibrator?.vibrate(longArrayOf(0, 500, 200, 500, 200, 500), -1)
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "فشل الهزاز في تنبيه المؤقت", e) }
 
             var played = false
 
@@ -349,7 +353,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     val stream = if (isAlarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION
                     val toneGen = ToneGenerator(stream, 100)
                     toneGen.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 2000)
-                } catch (_: Exception) {}
+                } catch (e: Exception) { Log.w(TAG, "فشل توليد نغمة التنبيه", e) }
             }
 
             // Auto stop preview / alarm after duration
@@ -362,7 +366,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
             try {
                 val toneGen = ToneGenerator(AudioManager.STREAM_ALARM, 100)
                 toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 1200)
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "فشل نغمة الاحتياطي كمان — مفيش صوت", e) }
         }
     }
 
@@ -376,7 +380,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     pickedUri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "فشل حفظ إذن قراءة ملف النغمة المخصصة", e) }
 
             var displayName = "ملف نغمة مخصص من الهاتف 🎵"
             try {
@@ -387,7 +391,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                         if (!name.isNullOrBlank()) displayName = name
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "فشل قراءة اسم النغمة المختارة", e) }
 
             val uriStr = pickedUri.toString()
             customSoundUri = uriStr
@@ -400,7 +404,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                     .putString("pomodoro_finish_sound_custom", uriStr)
                     .putString("pomodoro_finish_sound_name", displayName)
                     .apply()
-            } catch (_: Exception) {}
+            } catch (e: Exception) { Log.w(TAG, "فشل حفظ إعداد صوت المؤقت", e) }
 
             Toast.makeText(context, "تم اختيار النغمة بنجاح: $displayName", Toast.LENGTH_SHORT).show()
             playAudioAlert(uriStr, isAlarm = true)
@@ -1703,7 +1707,7 @@ fun PomodoroScreen(viewModel: MainViewModel) {
                             .putString("pomodoro_break_sound", breakSound)
                             .putString("pomodoro_finish_sound_name", customSoundName)
                             .apply()
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { Log.w(TAG, "فشل حفظ إعداد صوت المؤقت (مسار تاني)", e) }
 
                     viewModel.updatePomodoroSounds(startSound, finishSound, breakSound, customSoundName)
                     Toast.makeText(context, "تم حفظ إعدادات النغمات بنجاح ✅", Toast.LENGTH_SHORT).show()
@@ -1840,4 +1844,3 @@ fun ClockDialTimer(
         }
     }
 }
-
