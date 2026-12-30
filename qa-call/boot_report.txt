@@ -1,0 +1,36 @@
+adb devices:
+List of devices attached
+emulator-5554	device
+emulator-5556	device
+
+
+emB tail:
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+ERROR        | Failed to create EGL fence sync: 12288
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+ERROR        | Failed to create EGL fence sync: 12288
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+ERROR        | Failed to create EGL fence sync: 12288
+DEBUG   | ColorBuffer 64, 1080x63, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 276480, type: 0, props: 15 / 1]
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+ERROR        | Failed to create EGL fence sync: 12288
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+/buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v30_imp.cpp:internal_glFenceSync:465 error invalid GLESv2 context version
+ERROR        | Failed to create EGL fence sync: 12288
+DEBUG   | Waiting for exit signal RenderThread @0x5567dc8ae5a0
+DEBUG   | Waiting for exit signal RenderThread @0x5567dc8ae960
+DEBUG   | ColorBuffer 65, 1080x63, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 276480, type: 0, props: 15 / 1]
+DEBUG   | ColorBuffer 66, 76x82, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 24928, type: 0, props: 15 / 1]
+DEBUG   | ColorBuffer 67, 76x82, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 24928, type: 0, props: 15 / 1]
+DEBUG   | ColorBuffer 68, 76x82, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 24928, type: 0, props: 15 / 1]
+DEBUG   | ColorBuffer 69, 76x82, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 24928, type: 0, props: 15 / 1]
+DEBUG   | ColorBuffer 70, 76x82, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 24928, type: 0, props: 15 / 1]
+DEBUG   | ColorBuffer 71, 76x82, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 24928, type: 0, props: 15 / 1]
+DEBUG   | ColorBuffer 72, 1080x126, VK_FORMAT_R8G8B8A8_UNORM, Memory [size: 544320, type: 0, props: 15 / 1]
+
+boot props:
+1
+1
