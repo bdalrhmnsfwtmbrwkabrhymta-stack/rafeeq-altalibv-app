@@ -94,21 +94,16 @@ jobs:
             screens.log
           if-no-files-found: warn
 
-      - name: Publish the screens to the qa-evidence branch
-        # الأرتيفاكت محتاج توكن لتنزيله، فالفرع هو اللي بيخلي الصور تتقرا.
-        # الخطوة دي **لازم تفشل** لو مفيش صور — النسخة اللي قبل كده كانت
-        # continue-on-error وطبع success وهي مش ناشرة حاجة، وده أسوأ من الفشل.
+      - name: Publish the screens and the log to qa-evidence
+        # بننشر الأول وبعدين نبوّب. النسخة اللي قبل كده كانت بتبوّب قبل النشر،
+        # فرن فاشل ما كانش بيسيب ولا لوج — وده اللي خلانا مش عارفين نقرا رن ١٠.
         if: always()
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           N=$(ls screens/*.png 2>/dev/null | wc -l | tr -d ' ')
           echo "لقطات محلية: $N"
-          if [ "$N" -lt 40 ]; then
-            echo "::error::مفيش لقطات كفاية ($N) — مش هننشر فرع فاضي"
-            exit 1
-          fi
           BRANCH=qa-evidence
           URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git config --global user.name "qa-screens"
@@ -119,10 +114,11 @@ jobs:
           else
             echo "الفرع $BRANCH مش موجود — بنعمله"
             rm -rf /tmp/ev && git clone -q --depth 1 "$URL" /tmp/ev
-            cd /tmp/ev && git checkout -q --orphan "$BRANCH" && git rm -rq --cached . || true
+            ( cd /tmp/ev && git checkout -q --orphan "$BRANCH" && git rm -rq --cached . ) || true
           fi
-          rm -rf /tmp/ev/screens
-          cp -r screens /tmp/ev/screens
+          rm -rf /tmp/ev/screens && mkdir -p /tmp/ev/screens
+          cp screens/*.png /tmp/ev/screens/ 2>/dev/null || true
+          cp screens/screens_report.txt /tmp/ev/screens/ 2>/dev/null || true
           cp screens.log /tmp/ev/screens.log 2>/dev/null || true
           cd /tmp/ev
           git add -f screens screens.log
@@ -130,8 +126,9 @@ jobs:
           git push -q origin "HEAD:$BRANCH"
           git fetch -q origin "$BRANCH"
           CHECK=$(git ls-tree -r --name-only FETCH_HEAD | grep -c '^screens/.*\.png$' || true)
-          echo "على الريموت: $CHECK صورة في $BRANCH/screens/"
-          if [ "$CHECK" -lt 40 ]; then
-            echo "::error::الفرع اترفع بس فيه $CHECK صورة — مش دليل"
+          LOGOK=$(git ls-tree -r --name-only FETCH_HEAD | grep -c 'screens.log' || true)
+          echo "على الريموت: $CHECK صورة · لوج=$LOGOK"
+          if [ "$N" -lt 40 ] || [ "$CHECK" -lt 40 ] || [ "$LOGOK" -lt 1 ]; then
+            echo "::error::مفيش دليل كفاية — محلي=$N ريموت=$CHECK لوج=$LOGOK"
             exit 1
           fi
