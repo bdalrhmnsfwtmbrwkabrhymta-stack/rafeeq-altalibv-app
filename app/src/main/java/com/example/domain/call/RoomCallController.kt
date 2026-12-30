@@ -74,6 +74,9 @@ class RoomCallController(
 
     init {
         engine.onLocalIceCandidate = { peerUid, candidate ->
+            // عدد مرشّحي الـICE المتبادلين هو دليل إن المسار مفتوح فعلًا —
+            // الهارنس بيعدّ السطور دي على الجهازين.
+            Log.d(TAG, "ice-out peer=$peerUid")
             val callId = _state.value.callId
             if (callId.isNotBlank()) {
                 val payload = JSONObject()
@@ -375,6 +378,7 @@ class RoomCallController(
                 }
             }
             "ice" -> {
+                Log.d(TAG, "ice-in from=${sig.sender}")
                 val candidate = sig.payload.optString("candidate")
                 if (candidate.isNotBlank()) {
                     engine.addRemoteIceCandidate(
