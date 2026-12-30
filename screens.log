@@ -1,89 +1,35 @@
-/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:367: SyntaxWarning: 'return' in a 'finally' block
-  return 1
-22:43:21  حساب الشاشات: 200 GtZKbaVZhzPG5pj4m9a0hmL0g3f1
-22:43:54  تركيز الإيميل: مش واخد التركيز
-22:44:06  كتابة الإيميل: وصلت (محاولة 1)
-22:44:10  تركيز الباسورد: الخانة اتاخدت
-22:44:16  كتابة الباسورد: وصلت (محاولة 1)
-22:44:18  دخول: إيميل=True باسورد=True · تذكرني=معلّم
-22:44:34  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.screens.224321@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  جاري تسجيل الدخول...  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حس
-22:44:40  استكمال البيانات: الشاشة ظاهرة على 1080x1920 — بكتب من الشجرة
-22:44:48  استكمال البيانات: الاسم من الشجرة
-22:44:57  استكمال البيانات: رقم الموبايل من الشجرة
-22:45:05  استكمال البيانات: المرحلة الدراسية = الثانوية العامة
-22:45:14  استكمال البيانات: الصف الدراسي = الصف الثالث الثانوي
-22:46:49  استكمال البيانات: لسه على الشاشة — استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | 01000000099yyvv | البريد الإلكتروني | qa.screens.224321@exa
-22:47:33  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | 01000000099yyvv | البريد الإلكتروني | qa.screens.224321@exa · لوج: VZhzPG5pj4m9a0hmL0g3f1 ).
-12-30 22:44:32.045  4449  4499 D FirebaseAuth: Notifying auth state listeners about user ( GtZKbaVZhzPG5pj4m9a0hmL0g3f1 ).
-12-30 22:44:50.716  5492  6559 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
-12-30 22:44:50.716  5492  6559 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
-12-30 22:44:50.716  5492  6559 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity · كراش: 
-22:48:34  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني | qa.screens.224321@e
-22:49:35  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني | qa.screens.224321@e
-22:49:38  دخول الشاشات: False
-22:49:51  فشل: شاشة استكمال البيانات ما اتعدهتش
-22:49:51  الشيتات: لسه ظاهرة
-22:49:58  SHOT screens/01_screen_home.png
-22:50:00  شاشة home → OK استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني |
-22:50:07  SHOT screens/02_screen_library.png
-22:50:10  شاشة library → DUPLICATE نفس نص الشاشة اللي قبلها · استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني |
-22:50:16  توقّف: نفس نص الشاشة 3 مرات ورا بعض عند shantaty — الهارنس واقف
-22:50:16  التطبيق في المقدمة؟ 
-22:50:16  كراش (AndroidRuntime): مفيش
-22:50:17  SHOT screens/03_screen_shantaty.png
-22:50:19  شاشة shantaty → STALL نفس نص الشاشة اللي قبلها · استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني |
-22:50:19  بوقف المشوار: الهارنس واقف على استكمال بيانات الحساب / تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط / البريد الإلكتروني
-22:50:27  SHOT screens/04_screen_rooms_hub.png
-22:50:29  شاشة rooms_hub → قاعة التحديات | مذاكرة جماعية على السطوح | قاعة التحديات | ذاكر مع صحابك بالصوت على سطوح واحد | اعمل قعدة
-22:50:39  SHOT screens/05_screen_rooms_wizard_1_name.png
-22:50:41  شاشة rooms_wizard_1_name → اعمل قعدة | خطوة 1 من ٤ | 4 | الكود | 3
-22:50:51  SHOT screens/06_screen_rooms_wizard_1_typed.png
-22:50:53  شاشة rooms_wizard_1_typed → اعمل قعدة | خطوة 1 من ٤ | 4 | الكود | 3
-22:51:02  SHOT screens/07_screen_rooms_wizard_2_seats.png
-22:51:04  شاشة rooms_wizard_2_seats → اعمل قعدة | خطوة 2 من ٤ | 4 | الكود | 3
-22:51:14  SHOT screens/08_screen_rooms_wizard_2_selected.png
-22:51:16  شاشة rooms_wizard_2_selected → اعمل قعدة | خطوة 2 من ٤ | 4 | الكود | 3
-22:51:25  SHOT screens/09_screen_rooms_wizard_3_character.png
-22:51:27  شاشة rooms_wizard_3_character → اعمل قعدة | خطوة 3 من ٤ | 4 | الكود | 3
-22:51:44  SHOT screens/10_screen_rooms_wizard_4_code.png
-22:51:46  شاشة rooms_wizard_4_code → اعمل قعدة | خطوة 3 من ٤ | 4 | الكود | 3
-22:51:48  مالقيتش زر: ادخل القعدة
-22:51:59  SHOT DUPLICATE screen_rooms_inside — نفس الشاشة اللي قبلها
-22:51:59  SHOT screens/11_screen_rooms_inside_DUPLICATE.png
-22:52:01  شاشة rooms_inside → اعمل قعدة | خطوة 3 من ٤ | 4 | الكود | 3
-22:52:07  SHOT screens/12_screen_rooms_inside_chat.png
-22:52:09  شاشة rooms_inside_chat → اعمل قعدة | خطوة 3 من ٤ | 4 | الكود | 3
-22:52:20  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
-22:52:20  SHOT screens/13_screen_rooms_inside_hand_DUPLICATE.png
-22:52:22  شاشة rooms_inside_hand → اعمل قعدة | خطوة 3 من ٤ | 4 | الكود | 3
-22:52:23  التقرير: screens/screens_report.txt
-22:52:23  | الشاشة | الحالة | ملاحظة |
-22:52:23  |---|---|---|
-22:52:23  | first_run_sheets | BAD | الشيتات لسه فوق الشاشة |
-22:52:23  | home | OK | استكمال بيانات الحساب / تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط / البريد الإلكتروني / |
-22:52:23  | library | DUPLICATE | نفس نص الشاشة اللي قبلها · استكمال بيانات الحساب / تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط / البريد الإلكتروني / |
-22:52:23  | shantaty | STALL | نفس نص الشاشة اللي قبلها · استكمال بيانات الحساب / تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط / البريد الإلكتروني / |
-22:52:23  | rooms_hub | STALL | نفس الشاشة |
-22:52:23  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
-22:52:23  | rooms_wizard_1_name | STALL | نفس الشاشة |
-22:52:23  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_wizard_1_typed | STALL | نفس الشاشة |
-22:52:23  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_wizard_2_seats | STALL | نفس الشاشة |
-22:52:23  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_wizard_2_selected | STALL | نفس الشاشة |
-22:52:23  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_wizard_3_character | STALL | نفس الشاشة |
-22:52:23  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_wizard_4_code | STALL | نفس الشاشة |
-22:52:23  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_inside | STALL | نسخة من اللي قبلها (هاش مطابق) |
-22:52:23  | rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_inside_chat | STALL | نفس نص الشاشة اللي قبلها |
-22:52:23  | rooms_inside_chat | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-22:52:23  | rooms_inside_hand | STALL | نسخة من اللي قبلها (هاش مطابق) |
-22:52:23  | rooms_inside_hand | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-22:52:23  
-22:52:23  الشاشات: 24 · سليمة: 11 · فيها مشكلة: 13
-22:52:23  فشل: الهارنس وقف على shantaty — الشاشة: استكمال بيانات الحساب / تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط / البريد الإلكتروني
-22:52:23  فشل: 13 من 24 صورة مش صالحة — BAD أو DUPLICATE (first_run_sheets, library, shantaty, rooms_hub, rooms_wizard_1_name, rooms_wizard_1_typed, rooms_wizard_2_seats, rooms_wizard_2_selected, rooms_wizard_3_character, rooms_wizard_4_code, rooms_inside, rooms_inside_chat)
+23:37:29  حساب الشاشات: 200 DwMQXNfLTBWpL69r0DEFHT20LzA2
+23:38:01  تركيز الإيميل: مش واخد التركيز
+23:38:17  كتابة الإيميل: وصلت (محاولة 1)
+23:38:21  تركيز الباسورد: الخانة اتاخدت
+23:38:29  كتابة الباسورد: وصلت (محاولة 1)
+23:38:32  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+23:38:49  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.screens.233729@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  جاري تسجيل الدخول...  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حس
+23:38:56  شاشة استكمال البيانات ظهرت — بنكملها
+23:38:57  SHOT screens/01_profile_completion.png
+23:39:01  عدد الخانات القابلة للكتابة 0 — مش لاقي خانة الاسم
+23:39:04  عدد الخانات القابلة للكتابة 0 — مش لاقي خانة رقم الموبايل
+23:39:06  تشخيص الخانات: []
+23:39:06  الخانات: [('الاسم', False), ('رقم الموبايل', False)]
+23:39:06  مفيش خانات قابلة للكتابة — بنستنى الشاشة تتحل لوحدها
+23:42:22  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: Wed, Dec 30 | Phone | Messages | متعلم | Chrome | Camera · لوج: 9:03.122  5806  6217 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-30 23:39:26.420  5780  6562 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-30 23:39:26.420  5780  6562 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-30 23:39:26.420  5780  6562 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity · كراش: 
+23:43:23  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني | qa.screens.233729@e
+23:44:26  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني | qa.screens.233729@e
+23:44:29  دخول الشاشات: False
+23:44:43  فشل: شاشة استكمال البيانات ما اتعدهتش
+23:44:43  الشيتات: لسه ظاهرة
+23:44:43  فشل قبل المشوار: شاشة أول التشغيل / استكمال البيانات ما اتعدهتش
+23:44:43  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
+23:44:43  تخطّي مسار القاعة: الهارنس واقف
+23:44:44  التقرير: screens/screens_report.txt
+23:44:44  | الشاشة | الحالة | ملاحظة |
+23:44:44  |---|---|---|
+23:44:44  | first_run_sheets | BAD | الشيتات لسه فوق الشاشة |
+23:44:44  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
+23:44:44  
+23:44:44  الصور: 1 · الصفوف: 2 · سليمة: 0 · فيها مشكلة: 2
+23:44:44  فشل: الهارنس وقف على first_run_sheets — الشاشة: شاشة أول التشغيل / استكمال البيانات ما اتعدهتش
+23:44:44  فشل: 1 من 2 صورة مش صالحة — BAD أو DUPLICATE (first_run_sheets)
