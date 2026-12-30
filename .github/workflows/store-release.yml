@@ -10,11 +10,9 @@ name: Store bundle (AAB)
 # التشغيل: يدوي فقط (workflow_dispatch) عشان مايتبنيش بالغلط على كل دفعة.
 
 on:
-  # أي دفعة على فرع المتجر بتبني الحزمة (بدون نشر) عشان نتحقق من الكومبايل والمانيفست.
-  push:
-    branches: [audit-15day, play-store]
-    paths-ignore:
-      - '**/*.md'
+  # تشغيل يدوي بس. كان فيه push trigger على فرعي المتجر، وكل دفع على
+  # audit-15day كان بيفتح بناء متجر كامل (١٢-١٥ دقيقة) ملوش لزوم وبيحرق
+  # دقائق Actions. بناء التسليم بقى في deliver-release.yml.
   workflow_dispatch:
     inputs:
       version_code:
