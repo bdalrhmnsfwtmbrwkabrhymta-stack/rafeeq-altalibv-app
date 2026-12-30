@@ -1,0 +1,7 @@
+total 40
+drwxr-xr-x  3 runner runner  4096 Dec 30 14:57 .
+drwxrwxrwt 16 root   root    4096 Dec 30 14:57 ..
+-rw-r--r--  1 runner runner 11783 Dec 30 14:57 emB.log
+-rw-r--r--  1 runner runner     0 Dec 30 14:57 index.txt
+drwxr-xr-x  2 runner runner  4096 Dec 30 14:57 qa-room-call
+-rw-r--r--  1 runner runner 13918 Dec 30 14:57 qa-room-call.log
