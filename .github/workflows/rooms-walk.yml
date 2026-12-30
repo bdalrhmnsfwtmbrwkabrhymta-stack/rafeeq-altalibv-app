@@ -8,6 +8,9 @@ on:
       ref:
         description: الفرع اللي بيتشحن منه السكربت
         default: 'play-store'
+      mode:
+        description: 'rooms = المشي على القاعات · feed = بوست واحد بصورة في أفكار'
+        default: 'rooms'
 
 jobs:
   rooms-walk:
@@ -81,6 +84,17 @@ jobs:
             set +e
             adb wait-for-device
             adb devices
+            MODE="${{ github.event.inputs.mode }}"
+            if [ "$MODE" = "feed" ]; then
+              # صورة مفهرسة في MediaStore (الـbroadcast مش شغال على API 30+)
+              adb push app/src/main/assets/qaada_character.png /sdcard/Pictures/qa_pick.png
+              adb shell content insert --uri content://media/external/images/media --bind _data:s:/sdcard/Pictures/qa_pick.png --bind mime_type:s:image/png
+              echo "===== MEDIASTORE ====="; adb shell content query --uri content://media/external/images/media | head -5
+              timeout 900 python3 -u tools/qa_feed_post.py --apk app/build/outputs/apk/store/app-store.apk --out qa-feed > qa-feed.log 2>&1; RC=$?
+              echo "===== FEED LOG (rc=$RC) ====="; tail -180 qa-feed.log 2>/dev/null
+              echo "===== FEED REPORT ====="; cat qa-feed/feed_report.txt 2>/dev/null || echo "NO FEED REPORT"
+              exit 0
+            fi
             timeout 1500 python3 -u tools/qa_rooms_walk.py --apk app/build/outputs/apk/store/app-store.apk --out qa-rooms > qa-rooms.log 2>&1; RC=$?
             echo "===== ROOMS LOG (rc=$RC) ====="; tail -160 qa-rooms.log 2>/dev/null
             echo "===== ROOMS REPORT ====="; cat qa-rooms/rooms_report.txt 2>/dev/null || echo "NO REPORT"
@@ -94,6 +108,8 @@ jobs:
           path: |
             qa-rooms
             qa-rooms.log
+            qa-feed
+            qa-feed.log
           if-no-files-found: warn
 
       - name: Publish the evidence to the rooms-evidence branch
@@ -107,6 +123,8 @@ jobs:
           rm -rf /tmp/rm-ev && mkdir -p /tmp/rm-ev
           cp -r qa-rooms /tmp/rm-ev/ 2>/dev/null || true
           cp qa-rooms.log /tmp/rm-ev/ 2>/dev/null || true
+          cp -r qa-feed /tmp/rm-ev/ 2>/dev/null || true
+          cp qa-feed.log /tmp/rm-ev/ 2>/dev/null || true
           cd /tmp/rm-ev
           git init -q
           git checkout -q -b rooms-evidence
