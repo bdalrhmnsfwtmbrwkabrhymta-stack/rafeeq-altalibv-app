@@ -147,20 +147,33 @@ def complete_profile_by_coords(say=None):
     w, h = Q.screen_size()
     say_("استكمال البيانات: الشاشة ظاهرة على %dx%d — بكتب من الشجرة" % (w, h))
 
-    def fill(label, value):
-        nodes = Q.dump_ui()
-        node = Q.find(nodes, label)
-        if node is not None and Q.is_real(node):
+    def has_exact(value):
+        """الخانة فيها القيمة بالظبط؟ (مش prefix — «01000000099yyvv» مش مطابقة)"""
+        return any((n.get("text") or "").strip() == value for n in Q.dump_ui())
+
+    def fill(label, value, tries=3):
+        """بيكتب ويتحقق من اللي اتكتب فعلًا. رن ١٢: الخانة طلعت
+        «01000000099yyvv» — الكتابة اتلخبطت والفحص كمّل كأنها نجحت."""
+        for attempt in range(1, tries + 1):
+            nodes = Q.dump_ui()
+            node = Q.find(nodes, label)
+            if node is None or not Q.is_real(node):
+                say_("استكمال البيانات: مالقيتش «%s» في الشجرة" % label)
+                return False
             pt = Q.tap_point_of(nodes, node)
-            if pt:
-                Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
-                time.sleep(1.0)
-                Q.clear_field()
-                Q.type_text(value)
-                time.sleep(0.6)
-                say_("استكمال البيانات: %s من الشجرة" % label)
+            if not pt:
+                return False
+            Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+            time.sleep(1.0)
+            Q.clear_field()
+            Q.type_text(value)
+            time.sleep(1.0)
+            if has_exact(value):
+                say_("استكمال البيانات: %s اتكتب صح (محاولة %d)" % (label, attempt))
                 return True
-        say_("استكمال البيانات: مالقيتش «%s» في الشجرة" % label)
+            got = [t for t in (Q.screen_texts() or "").split("|") if t.strip()][:6]
+            say_("استكمال البيانات: %s اتكتب غلط — %s (محاولة %d)"
+                 % (label, " / ".join(got)[:80], attempt))
         return False
 
     got_name = fill("الاسم", "QA Student")
