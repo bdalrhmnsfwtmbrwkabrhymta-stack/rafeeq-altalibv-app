@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -101,6 +102,46 @@ fun StudyRoomScreen(
     onExit: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val appContext = LocalContext.current
+    // ---- مكالمة القاعة (mesh، صوت فقط) ----
+    // كل حاجة ملفوفة بـrunCatching: أي عطل في الصوت (class ناقص، مكتبة native
+    // مش موجودة، شبكة) بيظهر كرسالة صغيرة — والقاعة نفسها تفضل شغالة.
+    var roomCall by remember { mutableStateOf<com.example.domain.call.RoomCallController?>(null) }
+    var callNotice by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(roomCode) {
+        var controller: com.example.domain.call.RoomCallController? = null
+        if (myUid.isNotBlank()) {
+            controller = runCatching {
+                com.example.domain.call.RoomCallController(
+                    appContext = appContext.applicationContext,
+                    signaling = com.example.domain.call.RoomCallController.signalingClient(appContext),
+                    myUid = myUid,
+                    myName = myName,
+                    path = "/call/sr"
+                )
+            }.getOrNull()
+            roomCall = controller
+            if (controller == null) {
+                callNotice = "الصوت مش متاح على الجهاز ده — القاعة شغالة عادي"
+            } else {
+                runCatching { controller.start(roomCode) }
+                    .onFailure { callNotice = "الصوت مش متاح دلوقتي — القاعة شغالة عادي" }
+            }
+        }
+        onDispose {
+            runCatching { controller?.leave() }
+            runCatching { controller?.dispose() }
+            roomCall = null
+        }
+    }
+    LaunchedEffect(callNotice) {
+        callNotice?.let {
+            runCatching {
+                android.widget.Toast.makeText(appContext, it, android.widget.Toast.LENGTH_SHORT).show()
+            }
+            callNotice = null
+        }
+    }
     var room by remember { mutableStateOf<StudyRoom?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showReactions by remember { mutableStateOf(true) }
@@ -763,7 +804,11 @@ fun StudyRoomScreen(
                 ) {
                     val next = !myMicOn
                     myMicOn = next
+                    // العلامة للسيرفر (عشان الباقي يشوف حالتك) + كتم المايك
+                    // الحقيقي في محرك الصوت. الاتنين مع بعض.
                     sendAction("mic", JSONObject().put("on", next))
+                    runCatching { roomCall?.toggleMute() }
+                        .onFailure { callNotice = "مش قادر أتحكم في المايك دلوقتي" }
                 }
                 BottomBarItem(
                     label = "ارفع إيدك",
