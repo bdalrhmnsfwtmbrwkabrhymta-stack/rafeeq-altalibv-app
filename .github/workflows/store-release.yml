@@ -80,7 +80,12 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          gradle :app:bundleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
+          # حزمة المتجر بتتبني من غير عنوان سيرفر المالك ومن غير تخزين السيرفر:
+          # عنوان Tailscale الخاص بيه ميبقاش مدفون في نسخة بتتنشر، ومستخدم Play
+          # مش هيقدر يوصل للسيرفر أصلًا. الـAPK اللي بيستخدمه هو (job store-apk)
+          # بيفضل فيه العنوان زي ما هو.
+          gradle :app:bundleStore -PserverBaseUrl= -PserverStorageEnabled=false \
+            --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
 
       - name: Assert STORE_BUILD=true in the delivered build
         # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
