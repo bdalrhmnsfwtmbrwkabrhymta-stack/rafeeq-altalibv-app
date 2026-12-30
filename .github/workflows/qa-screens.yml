@@ -69,6 +69,8 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
+            adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp SCHEDULE_EXACT_ALARM allow || true
+            adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp IGNORE_BATTERY_OPTIMIZATION allow || true
             timeout 4800 python3 -u tools/qa_screens.py --out screens --repo . > screens.log 2>&1 && rc=0 || rc=$?
             echo "===== SCREENS LOG (tail 250) ====="
             tail -250 screens.log || true
