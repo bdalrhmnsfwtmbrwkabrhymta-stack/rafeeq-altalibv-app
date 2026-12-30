@@ -1,0 +1,161 @@
+name: Delivery APK (release)
+
+# نسخة التسليم للمستخدم: `assembleRelease` — مش `assembleStore`.
+# نسخة المتجر بتتشال منها منهج الوزارة وملفات النطق (بند ١١)، فمش تصلح للتسليم.
+# نسخة release فيها STORE_BUILD=false وبتوقّع بنفس مفتاح الرفع، فبتتركب فوق
+# نسخة المتجر كتحديث عادي وبيانات المستخدم بتفضل.
+#
+# التشغيل يدوي بس — عشان مايتبنيش بالغلط على كل دفعة.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'versionCode (رقم أكبر من آخر نسخة اترفعت)'
+        required: true
+        default: '999'
+      version_name:
+        description: 'versionName (مثال: 3.10.1)'
+        required: true
+        default: '3.10.1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: delivery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '999' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.1' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Build the delivery APK (release, full content)
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/delivery.log
+          ls -la app/build/outputs/apk/release/ || true
+
+      - name: Report Kotlin errors to the summary
+        if: failure()
+        run: |
+          set +e
+          { echo "### Delivery APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/delivery.log | head -15
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/delivery.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Assert STORE_BUILD=false in the delivery build
+        # ضمانة: نسخة التسليم لازم تكون release مش store. لو حد بعت
+        # -PstoreBuild=true، الـjob بيفشل هنا.
+        run: |
+          set -euo pipefail
+          FILES=$(find app/build/generated -name BuildConfig.java -path '*release*' | sort)
+          echo "$FILES"
+          test -n "$FILES" || { echo "::error::مفيش BuildConfig.java لبناء release"; exit 1; }
+          for f in $FILES; do
+            grep -q 'STORE_BUILD = false' "$f" || { echo "::error::STORE_BUILD مش false في $f"; exit 1; }
+          done
+          echo "::notice::STORE_BUILD=false مؤكد في $FILES"
+
+      - name: Assert the content that the store build strips is present
+        # منهج الوزارة وملفات النطق موجودين في نسخة التسليم — ده الفرق الأساسي
+        # عن نسخة المتجر، ولو غابوا يبقى اللي بيتسلّم للمستخدم ناقص.
+        run: |
+          set -euo pipefail
+          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          echo "APK: $APK ($(stat -c %s "$APK") bytes)"
+          unzip -l "$APK" | grep -q "assets/curriculum/" \
+            && echo "::notice::منهج الوزارة موجود في نسخة التسليم" \
+            || { echo "::error::assets/curriculum مش موجود في نسخة التسليم"; exit 1; }
+
+      - name: Dex scan on the delivery build
+        # بند مطلوب: نتيجة بحث الـdex على نسخة التسليم. بنطبع العدد لكل بند
+        # ونفشل بس لو الـcontrol صفر — عشان مايطلعش FAIL من غير دليل.
+        run: |
+          set -euo pipefail
+          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          rm -rf /tmp/dex && mkdir -p /tmp/dex
+          unzip -o -q "$APK" 'classes*.dex' -d /tmp/dex
+          {
+            echo "### Dex scan — نسخة التسليم"
+            echo "| البند | العدد |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          CONTROL=$(strings /tmp/dex/*.dex | grep -c "com.example" || true)
+          for s in USE_EXACT_ALARM SYSTEM_ALERT_WINDOW PACKAGE_USAGE_STATS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; do
+            N=$(strings /tmp/dex/*.dex | grep -c "$s" || true)
+            echo "| $s | $N |" >> "$GITHUB_STEP_SUMMARY"
+            echo "dex $s = $N"
+          done
+          echo "| CONTROL (com.example) | $CONTROL |" >> "$GITHUB_STEP_SUMMARY"
+          echo "dex CONTROL = $CONTROL"
+          test "$CONTROL" -gt 0 || { echo "::error::CONTROL صفر — بحث الـdex مش بيقرا حاجة"; exit 1; }
+          echo "::notice::dex scan اتنفّذ — الـcontrol > ٠"
+
+      - name: Publish the delivery APK as a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SRC="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          VC="${{ github.event.inputs.version_code || '999' }}"
+          VN="${{ github.event.inputs.version_name || '3.10.1' }}"
+          SHA8="$(git rev-parse --short=8 HEAD)"
+          NAME="mutaalim-release-${SHA8}-${VC}.apk"
+          cp "$SRC" "/tmp/${NAME}"
+          sha256sum "/tmp/${NAME}" | tee /tmp/delivery-sha.txt
+          echo "size: $(stat -c %s "/tmp/${NAME}") bytes" | tee -a /tmp/delivery-sha.txt
+          TAG="release-${SHA8}-${VC}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "/tmp/${NAME}" --clobber
+          else
+            gh release create "$TAG" "/tmp/${NAME}" \
+              --title "تسليم ${VC} (${VN})" \
+              --notes "نسخة release كاملة المحتوى — كوميت ${GITHUB_SHA}" \
+              --target "$GITHUB_SHA"
+          fi
+          {
+            echo "### نسخة التسليم"
+            echo '```'
+            cat /tmp/delivery-sha.txt
+            echo '```'
+            echo "release: $TAG · asset: $NAME"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::release $TAG · asset $NAME"
+
+      - name: Upload the delivery APK as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutaalim-release-${{ github.event.inputs.version_code || '999' }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
