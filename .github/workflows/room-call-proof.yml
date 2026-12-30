@@ -1,0 +1,144 @@
+name: Room call proof (two emulators)
+
+# دليل مكالمة «قاعة التحديات» (mesh عبر /call/sr) بين جهازين.
+# بالإيد بس — مفيش push ولا schedule: كل رن بيسحب من نت وسيرفر حقيقيين.
+#
+# الدليل المطلوب: call_id واحد مشترك، bytesSent > 0 و bytesReceived > 0 على
+# الاتنين، وعدد مرشّحي ICE المتبادلين. الصوت نفسه مش بيتسمع في المحاكي
+# (مالوش audio input) — التقرير بيقول ده صريح.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: الفرع اللي بيتشحن منه السكربت (مش بيتنشر منه حاجة)
+        default: 'play-store'
+
+concurrency:
+  group: room-call-proof
+  cancel-in-progress: false
+
+jobs:
+  room-call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MUTAALIM_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
+      MUTAALIM_BATCH_BACKEND: 'server'
+      QA_BATCH_BACKEND: 'server'
+      QA_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.inputs.ref || 'play-store' }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Build the debug APK
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon --no-configuration-cache 2>&1 | tee /tmp/room-apk.log
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/app.apk
+          ls -l /tmp/app.apk
+          sha256sum /tmp/app.apk
+          echo "::notice::APK size=$(stat -c %s /tmp/app.apk) sha256=$(sha256sum /tmp/app.apk | cut -d' ' -f1)"
+
+      - name: Confirm the APK points at the real server (not localhost)
+        run: |
+          set +e
+          URL=$(grep -aoE 'https?://[a-zA-Z0-9.:_-]+' /tmp/app.apk 2>/dev/null | sort -u | head -20)
+          echo "URLs in APK:"; echo "$URL"
+          if echo "$URL" | grep -q 'tail8bfb3b'; then
+            echo "::notice::APK بيضرب على السيرفر الحقيقي"
+          else
+            echo "::error::APK مفيهوش عنوان السيرفر الحقيقي — مش هكمل"
+            exit 1
+          fi
+
+      - name: Report Kotlin errors
+        if: failure()
+        run: |
+          set +e
+          { echo "### Debug APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/room-apk.log | head -20
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/room-apk.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Room call between two emulators
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: qaavd
+          disable-animations: false
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
+          script: |
+            set +e
+            adb wait-for-device
+            adb devices
+            adb install -r /tmp/app.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
+            bash -c 'IMG="system-images;android-30;google_apis;x86_64"; AVDM=$(command -v avdmanager || true); [ -n "$AVDM" ] || AVDM=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager; echo no | "$AVDM" create avd -n qaavd2 -k "$IMG" -d pixel_6 --force; EMU=$(command -v emulator || true); [ -n "$EMU" ] || EMU=$ANDROID_SDK_ROOT/emulator/emulator; nohup "$EMU" -avd qaavd2 -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 & timeout 240 adb -s emulator-5556 wait-for-device; i=0; while [ $i -lt 60 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"'
+            adb devices
+            timeout 1500 python3 -u tools/qa_room_call.py --apk /tmp/app.apk --out qa-room-call > qa-room-call.log 2>&1; RC=$?
+            echo "===== ROOM CALL LOG (rc=$RC) ====="; tail -200 qa-room-call.log 2>/dev/null
+            echo "===== ROOM CALL REPORT ====="; cat qa-room-call/room_call_report.txt 2>/dev/null || echo "NO ROOM CALL REPORT"
+            if [ "$RC" -ne 0 ]; then echo "::error::ROOM_CALL_INCOMPLETE rc=$RC — شوف اللوج فوق"; exit 1; fi
+
+      - name: Upload the room call evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-call-proof
+          path: |
+            qa-room-call
+            qa-room-call.log
+          if-no-files-found: warn
+
+      - name: Publish the evidence to the room-call-evidence branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "room-call-evidence"
+          git config --global user.email "room-call-evidence@users.noreply.github.com"
+          rm -rf /tmp/room-ev && mkdir -p /tmp/room-ev
+          cp -r qa-room-call /tmp/room-ev/ 2>/dev/null || true
+          cp qa-room-call.log /tmp/room-ev/ 2>/dev/null || true
+          cd /tmp/room-ev
+          git init -q
+          git checkout -q -b room-call-evidence
+          git add -A
+          git commit -q -m "room call evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" room-call-evidence && echo "pushed room-call-evidence"
