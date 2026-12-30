@@ -1,17 +1,11 @@
 name: Call proof (two emulators)
 
 # دليل مكالمة صوتية حقيقية بين جهازين — بيتشغّل بالإيد مش مع كل push.
-# المكالمة محتاجة إيموليترين شغالين في نفس اللحظة، وده تقيل، فمش عايزينه
-# يشتغل مع كل كوميت.
 #
-# نسخة ٢ (29 ديسمبر): الإقلاع بقى بـreactivecircus/android-emulator-runner —
-# نفس الطريقة اللي شغالة في store-release.yml وطلعت منها إثباتات الشات.
-# النسخة القديمة كانت بتعمل الـAVD بالإيد، وكل رناته الخمسة وقعت عند
-# `avdmanager create` (الـlicenses مش مقبولة → الـsystem image مش متسطّب →
-# `ERROR | Unknown AVD name [devA]`) فالمكالمة عمرها ما اتجرّبت.
-#
-# كمان: الـAPK بيتنزّل من الريلز المنشور (نفس البايتات اللي المستخدم بينزّلها)
-# بدل ما يتبني هنا — توفير ١٠ دقايق وإزالة احتمال فشل بناء مالوش علاقة بالمكالمة.
+# نسخة ٣ (30 ديسمبر): البناء بقى **job لوحده** والإيموليتور `needs: build`.
+# السبب: رنّين اتجرّوا وفشلوا في البناء (import ناقص) بعد ما الإيموليتور
+# اتحجز — تكلفة ٢٠ دقيقة عشان سطر واحد. دلوقتي لو الكوتلن مش بيتبني،
+# الإيموليتور ما يشتغلش خالص، والخطأ بيبان في ~دقيقتين.
 on:
   workflow_dispatch:
     inputs:
@@ -22,14 +16,17 @@ on:
         description: 'call = مكالمة ١:١ · room = مكالمة قاعة التحديات (mesh)'
         default: 'call'
 
+concurrency:
+  group: call-proof-${{ github.event.inputs.mode || 'call' }}
+  cancel-in-progress: false
+
 jobs:
-  call:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
+      MUTAALIM_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
       MUTAALIM_BATCH_BACKEND: 'server'
-      QA_BATCH_BACKEND: 'server'
-      QA_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,9 +50,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
 
-      - name: Build the store APK from the branch under test
-        # البناء هنا مش من الريلز: الإصلاحات الجديدة (قفل الدفعة + إعادة المحاولة
-        # على 502) مش منشورة، والاختبار لازم يجرّب نفس الكود اللي بنسلّمه.
+      - name: Build the APK (بوابة الترجمة)
         env:
           STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
@@ -77,12 +72,52 @@ jobs:
         if: failure()
         run: |
           set +e
-          { echo "### Store APK build failed"; echo '```'
-            grep -E "^e: file" /tmp/call-apk.log | head -20
+          { echo "### فشل البناء"; echo '```'
+            grep -E "^e: file" /tmp/call-apk.log | head -30
             echo '---'
             awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/call-apk.log
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit 0
+
+      - name: Upload the APK for the emulator job
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: call-apk
+          path: /tmp/app.apk
+          if-no-files-found: error
+
+  call:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      MUTAALIM_BATCH_BACKEND: 'server'
+      QA_BATCH_BACKEND: 'server'
+      QA_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.inputs.ref || 'play-store' }}
+
+      - name: Download the APK built by the build job
+        uses: actions/download-artifact@v4
+        with:
+          name: call-apk
+          path: /tmp
+
+      - name: Confirm the APK points at the real server (not localhost)
+        run: |
+          set +e
+          URL=$(grep -aoE 'https?://[a-zA-Z0-9.:_-]+' /tmp/app.apk 2>/dev/null | sort -u | head -20)
+          echo "URLs in APK:"; echo "$URL"
+          if echo "$URL" | grep -q 'tail8bfb3b'; then
+            echo "::notice::APK بيضرب على السيرفر الحقيقي"
+          else
+            echo "::error::APK مفيهوش عنوان السيرفر الحقيقي — مش هكمل"
+            exit 1
+          fi
 
       - name: Enable KVM
         run: |
@@ -100,26 +135,19 @@ jobs:
           profile: pixel_6
           avd-name: qaavd
           disable-animations: false
-          # صوت مفتوح (من غير -noaudio): WebRTC محتاج AudioRecord، وبدونه
-          # bytesSent بيفضل صفر والاختبار بيفشل لسبب مش بتاع التطبيق.
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none
           script: |
             set +e
             adb wait-for-device
             echo "=== first emulator ==="
             adb devices
-            adb -s emulator-5554 shell getprop ro.build.version.sdk
             adb install -r /tmp/app.apk || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
-            bash -c 'IMG="system-images;android-30;google_apis;x86_64"; AVDM=$(command -v avdmanager || true); [ -n "$AVDM" ] || AVDM=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager; echo no | "$AVDM" create avd -n qaavd2 -k "$IMG" -d pixel_6 --force; "$AVDM" list avd; EMU=$(command -v emulator || true); [ -n "$EMU" ] || EMU=$ANDROID_SDK_ROOT/emulator/emulator; echo "EMU=$EMU"; nohup "$EMU" -avd qaavd2 -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -verbose > /tmp/emB.log 2>&1 & timeout 200 adb -s emulator-5556 wait-for-device; echo "wait-for-device rc=$?"; i=0; while [ $i -lt 60 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"; tail -20 /tmp/emB.log'
+            bash -c 'IMG="system-images;android-30;google_apis;x86_64"; AVDM=$(command -v avdmanager || true); [ -n "$AVDM" ] || AVDM=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager; echo no | "$AVDM" create avd -n qaavd2 -k "$IMG" -d pixel_6 --force; EMU=$(command -v emulator || true); [ -n "$EMU" ] || EMU=$ANDROID_SDK_ROOT/emulator/emulator; nohup "$EMU" -avd qaavd2 -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 & timeout 240 adb -s emulator-5556 wait-for-device; i=0; while [ $i -lt 60 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"'
             echo "=== both emulators ==="
             adb devices
-            mkdir -p qa-call
-            { echo "adb devices:"; adb devices; echo; echo "emB tail:"; tail -25 /tmp/emB.log 2>/dev/null; echo; echo "boot props:"; adb -s emulator-5554 shell getprop sys.boot_completed; adb -s emulator-5556 shell getprop sys.boot_completed; } > qa-call/boot_report.txt
-            cat qa-call/boot_report.txt
-            bash -c 'cd /tmp && rm -rf bo && mkdir bo && cp -r "$GITHUB_WORKSPACE/qa-call" bo/ && cd bo && git init -q && git checkout -q -b call-evidence && git add -A && git -c user.email=ci@x -c user.name=ci commit -qm "boot evidence ${GITHUB_SHA::8}" && git push -q --force https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git call-evidence && echo BOOT_EVIDENCE_PUSHED'
             sh tools/qa_mode_call.sh "${{ github.event.inputs.mode || 'call' }}" /tmp/app.apk; RC=$?
             echo "===== SECOND EMULATOR LOG ====="; tail -40 /tmp/emB.log 2>/dev/null
             if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC — شوف اللوج فوق"; exit 1; fi
@@ -131,6 +159,7 @@ jobs:
           adb devices
           tail -40 /tmp/emB.log 2>/dev/null | while read -r l; do echo "::error::emB: ${l:0:180}"; done
           tail -40 qa-call.log 2>/dev/null | while read -r l; do echo "::error::call: ${l:0:180}"; done
+          tail -40 qa-room-call.log 2>/dev/null | while read -r l; do echo "::error::room: ${l:0:180}"; done
 
       - name: Upload the call evidence
         if: always()
@@ -144,16 +173,16 @@ jobs:
             qa-room-call.log
           if-no-files-found: warn
 
-      - name: Publish the call evidence to the call-evidence branch
+      - name: Publish the evidence to the evidence branch
         if: always()
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          git config --global user.name "call-evidence"
-          git config --global user.email "call-evidence@users.noreply.github.com"
           BRANCH=call-evidence
           [ "${{ github.event.inputs.mode || 'call' }}" = "room" ] && BRANCH=room-call-evidence
+          git config --global user.name "call-evidence"
+          git config --global user.email "call-evidence@users.noreply.github.com"
           rm -rf /tmp/call-ev && mkdir -p /tmp/call-ev
           cp -r qa-call /tmp/call-ev/ 2>/dev/null || true
           cp qa-call.log /tmp/call-ev/ 2>/dev/null || true
