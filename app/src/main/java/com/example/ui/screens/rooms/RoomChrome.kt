@@ -131,6 +131,8 @@ fun RoomTopBar(
     displayName: String,
     code: String,
     onExit: () -> Unit,
+    /** أنا صاحب القعدة؟ بيظهر بادج جنب الاسم. */
+    isOwner: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -172,6 +174,25 @@ fun RoomTopBar(
                 .testTag("txt_room_name")
         )
 
+        if (isOwner) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .background(RoomChrome.Gold.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                    .border(1.dp, RoomChrome.Gold.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                    .testTag("badge_room_owner")
+            ) {
+                Text(
+                    "صاحب القعدة",
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RoomChrome.GoldText
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.width(8.dp))
 
         Row(
@@ -210,6 +231,10 @@ fun RoomStatusChips(
     focusSecondsLeft: Int,
     pagesLabel: String?,
     onStartFocus: () -> Unit,
+    /** صاحب القعدة بس اللي يشغّل المؤقت — السيرفر بيرفض غيره بـ٤٠٣. */
+    canStartFocus: Boolean = true,
+    /** اسم صاحب القعدة، عشان يبان مين المسؤول عن القاعة. */
+    ownerLabel: String? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -219,21 +244,52 @@ fun RoomStatusChips(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // المؤقت شغّال = عرض للكل. مش شغّال = الشريحة بتظهر لصاحب القعدة بس؛
+        // لغيره بتختفي خالص بدل ما يدوس وياخد ٤٠٣ من السيرفر.
+        val focusClickable = canStartFocus && focusSecondsLeft <= 0
+        if (focusSecondsLeft > 0 || canStartFocus) {
         Box(
             modifier = Modifier
                 .background(RoomChrome.PanelBg, RoundedCornerShape(14.dp))
                 .border(1.dp, RoomChrome.Border, RoundedCornerShape(14.dp))
-                .clickable { onStartFocus() }
+                .clickable(enabled = focusClickable) { onStartFocus() }
                 .padding(horizontal = 12.dp, vertical = 6.dp)
                 .testTag("btn_start_focus")
         ) {
             Text(
-                if (focusSecondsLeft > 0) roomFocusLabel(focusSecondsLeft) else "ابدأ تركيز",
+                when {
+                    focusSecondsLeft > 0 -> roomFocusLabel(focusSecondsLeft)
+                    canStartFocus -> "ابدأ تركيز"
+                    else -> "صاحب القعدة بس"
+                },
                 fontFamily = ReadexProFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (focusSecondsLeft > 0) RoomChrome.GoldText else RoomChrome.Text
+                color = when {
+                    focusSecondsLeft > 0 -> RoomChrome.GoldText
+                    canStartFocus -> RoomChrome.Text
+                    else -> RoomChrome.Muted
+                }
             )
+        }
+        }
+
+        if (ownerLabel != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .background(RoomChrome.PanelBg, RoundedCornerShape(14.dp))
+                    .border(1.dp, RoomChrome.Border, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .testTag("chip_room_owner")
+            ) {
+                Text(
+                    ownerLabel,
+                    fontFamily = ReadexProFontFamily,
+                    fontSize = 12.sp,
+                    color = RoomChrome.GoldText
+                )
+            }
         }
 
         if (pagesLabel != null) {
