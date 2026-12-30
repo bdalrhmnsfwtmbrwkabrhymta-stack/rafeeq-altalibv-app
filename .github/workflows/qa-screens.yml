@@ -76,6 +76,8 @@ jobs:
             cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"
             echo "===== END SCREENS (rc=$rc) ====="
             ls -la screens | head -20 || true
+            echo "===== SCREENS RC=$rc ====="
+            exit "$rc"
 
       - name: Upload the screenshots
         if: always()
