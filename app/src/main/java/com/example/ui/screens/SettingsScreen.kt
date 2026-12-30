@@ -257,8 +257,11 @@ fun SettingsScreen(
                 SettingsGroup(if (isEnglish) "About" else "عن التطبيق") {
                     SettingsIconRow(R.drawable.ic_settings_info, "عن متعلم والمطور",
                         "تطوير: عبد الرحمن صفوت عطا", onClick = { showAboutDialog = true })
+                    // F-018: السطر كان بيقول للمستخدم «اضغط ٧ مرات للأدوات» — دعوة صريحة
+                    // لبوابة الأدمن في واجهة عادية، وأثر تطوير ظاهر.
+                    // F-019: والرقم كان مكتوب بالإيد «٣.٩» بينما التطبيق ٣.٩.٧/٣.٩.٩.
                     SettingsIconRow(R.drawable.ic_settings_tag, "الإصدار",
-                        "٣.٩ · اضغط ٧ مرات للأدوات",
+                        com.example.BuildConfig.VERSION_NAME,
                         onClick = {
                             val now = System.currentTimeMillis()
                             if (now - lastVersionTapMs > 3000L) versionTapCount = 1 else versionTapCount += 1
