@@ -67,10 +67,10 @@ def walk_rooms(rows):
     تكون للشاشة الحقيقية مش لشاشة مقطوعة.
     """
     def snap(name):
-        clean = dismiss_dialogs()
-        Q.shot("screen_" + name + ("" if clean else "_DIALOG"))
+        clean = clear_blockers()
+        Q.shot("screen_" + name + ("" if clean else "_BAD"))
         if not clean:
-            rows.append((name, "DIALOG", "Dialog فوق الشاشة"))
+            rows.append((name, "BAD", "شيت فوق الشاشة"))
         t = texts()
         rows.append((name, "OK", " | ".join(t[:5])[:140]))
         Q.note("شاشة %s → %s" % (name, " | ".join(t[:5])[:140]))
@@ -115,46 +115,72 @@ def walk_rooms(rows):
     snap("rooms_inside_hand")
 
 
-# ---- شيت أول تشغيل: «نظام إنذار ذكي وتثبيت الإشعارات» ----
-# MainActivity بيظهره مرة واحدة أول تشغيل، وبيكتب البريف
-# smart_notification_dialog_seen_or_skipped = true **قبل** ما يعرضه. يعني
-# إعادة تشغيل التطبيق كفاية تقفله للأبد — مش محتاجين دوسة.
-# المشكلة في رن ٥: الشيت فضل مفتوح فوق كل الـroutes (am start مابيعيدش
-# تركيب الـactivity)، فكل الـ٨٣ صورة طلعت بنفس الشيت فوقها.
-DIALOG_TITLE = ("نظام إنذار ذكي", "تثبيت الإشعارات")
-DIALOG_BUTTONS = ("تخطي الآن والمتابعة", "تخطي الآن", "إغلاق", "متابعة",
-                  "لاحقًا", "لاحقا", "تخطي", "ليس الآن", "مش دلوقتي")
+# ---- الشيتات اللي بتغطي الشاشة قبل التصوير ----
+# رن ٥: شيت «نظام إنذار ذكي». رن ٦: قفلناه فطلع شيت «تحديد الموقع» — whack-a-mole.
+# الحل مش «دوس على أي Dialog»: قايمة نصوص معروفة، وأي واحدة فيها = الشاشة مش
+# نضيفة، والصورة تتحفظ _BAD ومتتحسبش ناجحة. وأي صورة BAD = الرن فاشل.
+BLOCKERS = ("تحديد الموقع", "تثبيت الموقع تلقائيًا", "نظام إنذار ذكي",
+            "منح الأذونات الآن", "تخطي الآن والمتابعة", "استكمال بيانات الحساب")
+DISMISS_TEXTS = ("تخطي الآن والمتابعة", "تخطي الآن", "تأكيد والمتابعة",
+                 "إغلاق", "متابعة", "لاحقًا", "لاحقا", "تخطي", "ليس الآن",
+                 "مش دلوقتي", "تم", "حسنًا", "موافق", "✕", "×")
 
 
-def dialog_present():
-    nodes = Q.dump_ui()
-    for t in DIALOG_TITLE:
-        if Q.find(nodes, t) is not None:
+def blockers_in(nodes):
+    hits = []
+    for t in BLOCKERS:
+        if Q.find(nodes, t) is None:
+            continue
+        # «تحديد الموقع» لوحدها مش دليل: شاشة المواقيت نفسها فيها زرار بالاسم
+        # ده. الشيت بيتميّز بجسمه «لتشغيل مواقيت الصلاة والأذان التلقائي».
+        if t == "تحديد الموقع" and Q.find(nodes, "لتشغيل مواقيت الصلاة") is None:
+            continue
+        hits.append(t)
+    return hits
+
+
+def screen_clean():
+    return not blockers_in(Q.dump_ui())
+
+
+def clear_blockers(rounds=4):
+    """يقفل أي شيت محجوب. True = نص الشاشة نضيف."""
+    for i in range(rounds):
+        nodes = Q.dump_ui()
+        hits = blockers_in(nodes)
+        if not hits:
             return True
-    return Q.find(nodes, "تخطي الآن والمتابعة") is not None
+        Q.note("محجوب بـ %s — محاولة %d" % (" / ".join(hits), i + 1))
+        # ١) زرار نصي (تخطي / تأكيد والمتابعة / إغلاق ...)
+        if Q.tap_text(*DISMISS_TEXTS, optional=True, wait=2.0):
+            continue
+        # ٢) زرار ✕ بالـcontentDescription «إغلاق» (شيت الموقع)
+        nodes = Q.dump_ui()
+        n = Q.find(nodes, "إغلاق")
+        if n is not None and Q.is_real(n):
+            pt = Q.tap_point_of(nodes, n)
+            if pt:
+                Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+                time.sleep(2.0)
+                continue
+        # ٣) رجوع — بيقفل الـModalBottomSheet ويثبت الإغلاق (onDismissRequest)
+        Q.back()
+        time.sleep(2.0)
+    return not blockers_in(Q.dump_ui())
 
 
-def dismiss_dialogs(tries=3):
-    """يقفل أي Dialog فوق الشاشة. True = الشاشة نضيفة."""
-    for _ in range(tries):
-        if not dialog_present():
-            return True
-        if not Q.tap_text(*DIALOG_BUTTONS, optional=True, wait=2.0):
-            break
-        time.sleep(1.0)
-    return not dialog_present()
-
-
-def clear_first_run_dialog():
-    """بيفتح الرئيسية مرة، يقفل الشيت، ولو لسه ظاهر بيعيد تشغيل التطبيق."""
-    open_route("home", wait=4.5)
-    if dismiss_dialogs():
-        return True
-    Q.note("الشيت لسه ظاهر — إعادة تشغيل التطبيق (البريف بيتحفظ أول ما يظهر)")
+def prepare_app():
+    """force-stop + تشغيل مرة واحدة + قفل كل الشيتات. True = نضيف."""
     Q.sh("adb shell am force-stop %s" % Q.PKG)
     time.sleep(2.0)
     open_route("home", wait=5.0)
-    return dismiss_dialogs()
+    if clear_blockers():
+        return True
+    Q.note("لسه محجوب — إعادة تشغيل تانية")
+    Q.sh("adb shell am force-stop %s" % Q.PKG)
+    time.sleep(2.0)
+    open_route("home", wait=5.0)
+    return clear_blockers()
 
 
 def main():
@@ -186,17 +212,17 @@ def main():
     rows = []
     try:
         Q.login(email, pw)
-        first_clean = clear_first_run_dialog()
-        rows.append(("first_run_dialog",
-                     "OK" if first_clean else "DIALOG",
-                     "شيت أول تشغيل اتقفل" if first_clean else "شيت أول تشغيل لسه فوق الشاشة"))
-        Q.note("شيت أول تشغيل: %s" % ("اتقفل" if first_clean else "لسه ظاهر"))
+        first_clean = prepare_app()
+        rows.append(("first_run_sheets",
+                     "OK" if first_clean else "BAD",
+                     "الشيتات اتقفلت" if first_clean else "الشيتات لسه فوق الشاشة"))
+        Q.note("الشيتات: %s" % ("اتقفلت" if first_clean else "لسه ظاهرة"))
         for route in ROUTES:
             Q.sh("adb logcat -c")
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
-            clean = dismiss_dialogs()
-            Q.shot("screen_" + shot_name + ("" if clean else "_DIALOG"))
+            clean = clear_blockers()
+            Q.shot("screen_" + shot_name + ("" if clean else "_BAD"))
             alive = Q.app_in_foreground()
             rc, crash, _ = Q.sh("adb logcat -d | grep -a 'FATAL EXCEPTION' -A4 | head -12")
             t = texts()
@@ -207,7 +233,7 @@ def main():
             elif not alive:
                 status = "NOT_OPEN"
             elif not clean:
-                status = "DIALOG"
+                status = "BAD"
             elif empty:
                 status = "EMPTY"
             note = " | ".join(t[:4])[:120]
@@ -225,8 +251,8 @@ def main():
         for r, s, n in rows:
             lines.append("| %s | %s | %s |" % (r, s, n.replace("|", "/")))
         bad = [r for r in rows if r[1] != "OK"]
-        dialogs = [r for r in rows if r[1] == "DIALOG"]
-        dialog_gate = bool(rows) and len(dialogs) * 10 > len(rows)
+        dialogs = [r for r in rows if r[1] in ("BAD", "DIALOG")]
+        dialog_gate = bool(dialogs)
         lines.append("")
         lines.append("الشاشات: %d · سليمة: %d · فيها مشكلة: %d"
                      % (len(rows), len(rows) - len(bad), len(bad)))
@@ -237,8 +263,8 @@ def main():
         for line in lines:
             Q.note(line)
         if dialog_gate:
-            Q.note("فشل: %d من %d صورة فيها Dialog فوقها (أكتر من ١٠٪)"
-                   % (len(dialogs), len(rows)))
+            Q.note("فشل: %d من %d صورة محجوبة بشيت (%s)"
+                   % (len(dialogs), len(rows), ", ".join(r[0] for r in dialogs[:12])))
             return 1
     return 0
 
