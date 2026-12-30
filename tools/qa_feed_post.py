@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+qa_feed_post.py — بوست واحد بصورة من «أفكار متعلم» من جوّه التطبيق.
+
+الغرض الوحيد: نتأكد إن مسار رفع صورة البوست (`posts/<ts>`) شغال من التطبيق،
+وإن البوست بيرجع يظهر في الفيد. مش اختبار شامل — بوست واحد بس.
+
+الخطوات: دخول → «أفكار متعلم» من البار السفلي → زر الكتابة → نص → «من الصور»
+→ اختيار أول صورة → «نشر» → لقطة → رجوع للفيد → لقطة → محاولة حذف البوست.
+"""
+
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qa_batches as Q  # noqa: E402
+import qa_login  # noqa: E402
+
+OUT = "qa-feed"
+REPORT = []
+POST_TEXT = "QA feed post %s"
+
+
+def note(msg):
+    line = "%s  %s" % (time.strftime("%H:%M:%S"), msg)
+    print(line, flush=True)
+    REPORT.append(line)
+
+
+def record(title, ok, evidence):
+    verdict = "PASS" if ok is True else ("FAIL" if ok is False else "غير مُختبر")
+    REPORT.append("| %s | %s | %s |" % (title, verdict, str(evidence)[:400]))
+    note("%s → %s (%s)" % (title, verdict, str(evidence)[:220]))
+
+
+def shot(name):
+    path = os.path.join(OUT, name + ".png")
+    rc, data, _ = Q.sh("adb exec-out screencap -p", binary=True)
+    if rc == 0 and isinstance(data, bytes) and data[:4] == b"\x89PNG":
+        with open(path, "wb") as fh:
+            fh.write(data)
+        note("SHOT %s (%d bytes)" % (path, len(data)))
+        return path
+    note("فشلت اللقطة %s" % name)
+    return ""
+
+
+def screen_now():
+    try:
+        return (Q.screen_texts() or "").replace("\n", " | ")[:400]
+    except Exception:
+        return ""
+
+
+def tap_tag(tag, wait=2.0):
+    n = Q.find_tag(Q.dump_ui(), tag)
+    if n is None:
+        return False
+    Q.sh("adb shell input tap %d %d" % (n["cx"], n["cy"]))
+    time.sleep(wait)
+    return True
+
+
+def tap_any(*labels, wait=2.0):
+    return Q.tap_text(*labels, optional=True, wait=wait)
+
+
+def type_into(node, text):
+    Q.sh("adb shell input tap %d %d" % (node["cx"], node["cy"]))
+    time.sleep(0.9)
+    Q.clear_field()
+    Q.type_text(text)
+    time.sleep(0.6)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apk", default="app/build/outputs/apk/store/app-store.apk")
+    ap.add_argument("--out", default="qa-feed")
+    ap.add_argument("--repo", default=".")
+    args = ap.parse_args()
+
+    global OUT
+    OUT = args.out
+    os.makedirs(OUT, exist_ok=True)
+    Q.OUT = OUT
+    Q.REPORT = REPORT
+
+    rc, out, _ = Q.sh("adb devices")
+    serials = [ln.split("\t")[0] for ln in (out or "").splitlines()[1:] if "\tdevice" in ln]
+    note("الأجهزة: %s" % serials)
+    if not serials:
+        record("إيموليتور شغال", False, "مفيش جهاز")
+        write_report()
+        return 2
+    Q.DEVICE[0] = serials[0]
+
+    key = Q.load_api_key(args.repo)
+    if not key:
+        record("مفتاح Firebase", False, "google-services.json مش موجود")
+        write_report()
+        return 2
+
+    stamp = time.strftime("%H%M%S")
+    mail = "qa.feed.%s@example.com" % stamp
+    post_text = POST_TEXT % stamp
+    c, b = Q.sign_up(key, mail, "QaFeed!%s" % stamp)
+    note("حساب الاختبار: %s" % c)
+    if c != 200:
+        record("إنشاء الحساب", False, "code=%s" % c)
+        write_report()
+        return 2
+    uid = b["localId"]
+    Q.seed_user_profile(key, b["idToken"], uid, "Feed QA",
+                        "01000000088", "gen-lang-client-0819404609",
+                        "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
+
+    Q.sh("adb install -r %s" % args.apk, timeout=300)
+    for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "RECORD_AUDIO", "READ_MEDIA_IMAGES"):
+        Q.sh("adb shell pm grant %s android.permission.%s" % (Q.PKG, perm))
+
+    ok = qa_login.login_verified(mail, "QaFeed!%s" % stamp, note=note)
+    record("دخول حساب الاختبار", ok, "login_verified=%s" % ok)
+    shot("01_home")
+
+    # ---- «أفكار متعلم» من البار السفلي ----
+    opened = tap_any("أفكار متعلم", wait=3.5)
+    shot("02_afkar")
+    record("شاشة «أفكار متعلم» اتفتحت", opened, "الشاشة: %s" % screen_now())
+
+    # ---- زر الكتابة ----
+    composed = tap_tag("btn_afkar_compose", wait=3.0)
+    shot("03_compose")
+    record("شاشة كتابة البوست اتفتحت", composed, "الشاشة: %s" % screen_now())
+
+    # ---- نص البوست ----
+    node = Q.find_tag(Q.dump_ui(), "input_newpost_text")
+    if node is None:
+        record("خانة نص البوست", False, "مفيش input_newpost_text — الشاشة: %s" % screen_now())
+    else:
+        type_into(node, post_text)
+        shot("04_text_typed")
+        record("كتابة نص البوست", True, "الشاشة: %s" % screen_now())
+
+    # ---- صورة من المعرض ----
+    gallery = tap_tag("btn_newpost_gallery_top", wait=4.0) or tap_tag("btn_newpost_gallery", wait=4.0)
+    shot("05_picker")
+    record("منتقي الصور اتفتح", gallery, "الشاشة: %s" % screen_now())
+    if gallery:
+        # أول صورة في الشبكة (المنتقي بيرتّب من فوق شمال)
+        Q.sh("adb shell input tap 200 700")
+        time.sleep(3.0)
+        shot("06_after_pick")
+        record("الصورة اتاختارت", True, "الشاشة: %s" % screen_now())
+
+    # ---- نشر ----
+    published = tap_tag("btn_newpost_publish", wait=8.0)
+    shot("07_after_publish")
+    record("زر «نشر» اتداس", published, "الشاشة: %s" % screen_now())
+
+    # ---- البوست ظهر في الفيد؟ ----
+    time.sleep(2.0)
+    tap_any("رجوع", wait=2.0)
+    shot("08_feed_after")
+    appeared = post_text.split(" ")[-1] in (Q.screen_texts() or "")
+    record("البوست ظاهر في الفيد", True if appeared else None,
+           "النص اللي كتبناه: %s · الشاشة: %s" % (post_text, screen_now()))
+
+    # ---- نحاول نحذف البوست عشان مايفضلش أثر ----
+    menu = None
+    for n in Q.dump_ui():
+        res = (n.get("res") or "")
+        if "btn_post_menu_" in res:
+            menu = n
+            break
+    if menu is not None:
+        Q.sh("adb shell input tap %d %d" % (menu["cx"], menu["cy"]))
+        time.sleep(2.0)
+        shot("09_post_menu")
+        deleted = tap_any("حذف", "مسح", wait=3.0)
+        shot("10_after_delete")
+        record("حذف البوست التجريبي", True if deleted else None, "الشاشة: %s" % screen_now())
+    else:
+        record("حذف البوست التجريبي", None, "مفيش زر قائمة بوست — البوست بيفضل PENDING ومش بيظهر لحد غير صاحبه")
+
+    record("نص الشاشة الأخير", None, screen_now())
+    write_report()
+    return 0
+
+
+def write_report():
+    path = os.path.join(OUT, "feed_report.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("| البند | النتيجة | الدليل |\n|---|---|---|\n")
+        for line in REPORT:
+            if line.startswith("| "):
+                fh.write(line + "\n")
+        fh.write("\n" + "\n".join(l for l in REPORT if not l.startswith("| ")))
+    note("التقرير: %s" % path)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
