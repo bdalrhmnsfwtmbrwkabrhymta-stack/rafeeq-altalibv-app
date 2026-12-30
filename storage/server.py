@@ -22,6 +22,12 @@
     DELETE /f/<path>        حذف
     GET    /list?prefix=    قايمة [{path,size,mtime}] — بس اللي الطالب مسموح له بيه
     GET    /health          {"ok":true,"uptime":...,"speedtest":{...}} — أرقام آخر قياس سرعة
+    GET    /tts             ?text=&voice=achird|salma|shakir&rate=0 → صوت جاهز
+                            achird = Gemini TTS (صوت Instinct) → WAV، وبعده edge-tts → MP3
+                            لو المحرك الأساسي فشل (429/حصة/نت) بننزل للبديل وX-TTS-Fallback بيقول
+                            التوليد بيتخزّن على القرص: نفس النص/الصوت/السرعة بيرجع من الكاش
+                            التفاصيل في storage/TTS-API.md
+    GET    /tts/voices      {"ok":true,"voices":[...],"max_chars":1000,"engines":{...}}
     GET    /admin/db-stats  نفس local_batch_stats() — توكن أدمن بس
     GET    /admin/build     {"build":...,"uptime":...} — توكن أدمن بس
     POST   /admin/import-firestore  {dry_run:true|false} → تقرير run_import_cli زي ما هو — توكن أدمن بس
@@ -31,11 +37,13 @@
     POST   /admin/deploy    {sha,sha256,confirm:"deploy"} → ينزّل storage/server.py من كوميت،
                             يتأكد من sha256، يعمل نسخة احتياطية، يستبدل، ويعيد تشغيل الخدمة — توكن أدمن بس
     POST   /admin/setup     {name:"model",sha:"<40 hex>",confirm:"run"} → ينزّل storage/setup-<name>.sh
+    POST   /admin/call-turn {confirm:"run", api_url, api_key} or {username, credential} -> writes TURN keys into config.json (600), never logged
                             من الكوميت ده ويشغّله في الخلفية — توكن أدمن بس
                             (الاسم من whitelist بس: model، model-small، bot. مفيش أي args ولا cmd من الريكوست)
                             الـsha بيوصل للسكربت كـRAFIQ_SETUP_SHA عشان ينزّل من الكوميت ده بالظبط
     GET    /admin/setup-status  آخر حالة تثبيت + آخر ٤٠ سطر من اللوج — توكن أدمن بس
     GET    /admin/llm-log?lines=120  آخر سطور llm/llm.log (١..٥٠٠) — توكن أدمن بس
+    GET    /admin/server-log?lines=120  آخر سطور server.log (١..٥٠٠) — توكن أدمن بس
     GET    /admin/sysinfo   موديل الجهاز والرام والمعالج (ملفات نظام ثابتة) — توكن أدمن بس
     GET    /admin/watchdog  محتوى watchdog-state.json زي ما هو — توكن أدمن بس
     GET    /admin/storage-inventory  جرد Firebase Storage (عدد/حجم/بادئات) — قراية بس — توكن أدمن بس
@@ -61,7 +69,7 @@
     POST   /call/start      {room,to,client_id} → {ok,call_id,call}
     POST   /call/signal     {call_id,type,payload} — accept/reject/busy/offer/answer/ice/hangup
     GET    /call/poll       ?call_id=&since_id=&wait=20 — long-poll (بيتمسك لحد ما يجي signal)
-    GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN مؤقت)
+    GET    /call/ice        → {ok,ice_servers:[{urls,username,credential}]} (STUN + TURN)
     POST   /link/code       {sender} → {ok,code,deep_link,expires_in}  (من التطبيق، موثّق)
     GET    /link/status     → {ok,linked,chat_id,linked_at} للحساب صاحب التوكن بس
     POST   /link/claim      {code,chat_id,phone?} → {ok,uid}          (داخلي — X-Internal)
@@ -88,7 +96,7 @@
     DELETE /notify/token    {token} → إلغاء تسجيل الجهاز
     GET    /notify/tokens   الأجهزة المسجلة (التوكن مقصوص) + عدد الحسابات الفريدة
     GET    /admin/accounts  قايمة حسابات Firebase Auth (قراءة، من غير أي هاش)
-    POST   /admin/accounts/purge  {"confirm":"delete"} → حذف حسابات example.com بس
+    POST   /admin/accounts/purge  {"confirm":"delete","emails":[...]|"uids":[...]|"all":true} → حذف حسابات example.com بس (dry_run=true للمعاينة)
                                   {"confirm":"delete","all":true} → حذف كل الحسابات (بموافقة صريحة)
     POST   /admin/firestore/wipe · /admin/files/wipe · /admin/chatdb/wipe  {"confirm":"wipe"} → مسح شامل
     POST   /notify/prune    تنضيف: توكنات حسابات محذوفة أو أقدم من notify_prune_days
@@ -157,6 +165,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -274,6 +283,34 @@ def safe_rel_path(raw):
     return cleaned
 
 
+def strip_path_query(raw):
+    """بيشيل ?query أو #fragment من آخر مقطع في المسار بس.
+
+    بيرجّع (المسار, None) لو مفيش حاجة اتشالت، أو (المسار بعد التنضيف, العلامة)
+    لو فيه query في المقطع الأخير. العلامات اللي في مقاطع أعلى بتتساب زي ما هي.
+    """
+    if not isinstance(raw, str) or not raw:
+        return raw, None
+    start = raw.rfind("/") + 1
+    marks = [pos for pos in (raw.find("?", start), raw.find("#", start)) if pos != -1]
+    if not marks:
+        return raw, None
+    cut = min(marks)
+    return raw[:cut], raw[cut]
+
+
+def redact_path_query(raw):
+    """نسخة آمنة للّوج: بتشيل قيمة الـquery (ممكن تكون توكن) وبتسيب علامتها وطولها."""
+    if not isinstance(raw, str) or not raw:
+        return raw
+    start = raw.rfind("/") + 1
+    marks = [pos for pos in (raw.find("?", start), raw.find("#", start)) if pos != -1]
+    if not marks:
+        return raw
+    cut = min(marks)
+    return "%s%s***%d" % (raw[:cut], raw[cut], len(raw) - cut - 1)
+
+
 CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, X-Token, Authorization",
@@ -299,6 +336,8 @@ def human_json(handler, payload, status=200, headers=None):
 # ---------------- الإعدادات ----------------
 DEFAULT_CONFIG = {
     "auth_mode": "shared",              # shared | firebase | both
+    "telegram_webhook_secret": "",       # سر مسار /bot/<secret> (فاضي = المسار مقفول)
+    "telegram_webhook_on": False,           # البوت بيقرا من الطابور المحلي بدل getUpdates
     "firebase_project_id": "gen-lang-client-0819404609",
     "firebase_project_number": "538453565193",
     "firestore_database_id": "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d",
@@ -323,9 +362,16 @@ DEFAULT_CONFIG = {
     "notify_shared_full": True,          # التوكن المشترك يبعت لأي حد (للتشخيص) — يتقفل في الإنتاج
     "purge_only_domain": "example.com",  # حذف الحسابات: النطاق المسموح بس (حاجز أمان)
     "ice_stun": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"],
-    "turn_url": "",                      # مثال: turn:relay.metered.ca:80
+    "turn_url": "",                      # مثال: turns:global.relay.metered.ca:443?transport=tcp
     "turn_secret": "",                   # سر TURN REST (مش بيتطبع ولا بيوصل للتطبيق)
     "turn_ttl": 3600,
+    # credentials ثابتة من مزوّد TURN (بدل TURN REST) — بتتبعت للتطبيق زي ما هي
+    "turn_username": "",
+    "turn_credential": "",
+    # أو مزوّد بيدّي credentials عبر API (Metered وغيرة): السيرفر بيجيبها ويحفظها كاش
+    "turn_api_url": "",                  # مثال: https://<app>.metered.live/api/v1/turn/credentials
+    "turn_api_key": "",                  # المفتاح (مش بيتطبع ولا بيوصل للتطبيق)
+    "turn_api_ttl": 600,                 # ثواني كاش الـcredentials من الـAPI
     "public_url": "https://2009.tail8bfb3b.ts.net",
     "bot_username": "motaaalim_helper_bot",
     "internal_secret": "",               # لو فاضي بيتولّد في ~/rafiq-server/internal.secret
@@ -423,6 +469,39 @@ GOOGLE_CERTS_URL = (
 RSA_OID = bytes.fromhex("2a864886f70d010101")
 SHA256_DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
 _CERTS = {"data": {}, "expires": 0.0}
+CERTS_CACHE_FILE = os.environ.get("RAFIQ_CERTS_CACHE") or os.path.join(DATA_DIR, "google-certs.json")
+
+
+def certs_cache_read():
+    """آخر مفاتيح اتخزنت على الديسك: (data, fetched_at) أو ({}, 0)."""
+    try:
+        with open(CERTS_CACHE_FILE, "r", encoding="utf-8") as handle:
+            saved = json.load(handle)
+    except (OSError, ValueError):
+        return {}, 0.0
+    if not isinstance(saved, dict):
+        return {}, 0.0
+    data = saved.get("data")
+    if not isinstance(data, dict) or not data:
+        return {}, 0.0
+    try:
+        fetched = float(saved.get("fetched_at") or 0)
+    except (TypeError, ValueError):
+        fetched = 0.0
+    return data, fetched
+
+
+def certs_cache_write(data):
+    """بيحفظ المفاتيح ٦٠٠ عشان النت لو قطع أو الخدمة قامت من جديد تفضل بتوثّق."""
+    temp = CERTS_CACHE_FILE + ".part"
+    try:
+        os.makedirs(os.path.dirname(CERTS_CACHE_FILE) or ".", exist_ok=True)
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump({"fetched_at": time.time(), "data": data}, handle, ensure_ascii=False)
+        os.chmod(temp, 0o600)
+        os.replace(temp, CERTS_CACHE_FILE)
+    except OSError as error:
+        LOG.warning("مش قادر أحفظ مفاتيح جوجل على الديسك: %s", error)
 
 
 def firebase_certs():
@@ -430,6 +509,15 @@ def firebase_certs():
     now = time.time()
     if _CERTS["data"] and now < _CERTS["expires"]:
         return _CERTS["data"]
+    # النت قطع أو جوجل مش بترد؟ بنستخدم آخر نسخة محفوظة على الديسك بدل ما نرفض كل توكن.
+    if not _CERTS["data"]:
+        saved, fetched = certs_cache_read()
+        if saved:
+            _CERTS["data"] = saved
+            _CERTS["expires"] = now + 300
+            LOG.warning("مفاتيح جوجل من الكاش المحلي (آخر تحديث %s) — الشبكة مش متاحة",
+                        time.strftime("%Y-%m-%d %H:%M", time.localtime(fetched)) if fetched else "مجهول")
+            return saved
     url = os.environ.get("RAFIQ_FIREBASE_CERTS_URL") or GOOGLE_CERTS_URL
     max_age = 3600
     if url.startswith("file://"):
@@ -448,6 +536,8 @@ def firebase_certs():
         raise ValueError("رد مفاتيح جوجل مش JSON object")
     _CERTS["data"] = data
     _CERTS["expires"] = now + max(60, min(max_age, 21600))
+    if not url.startswith("file://"):
+        certs_cache_write(data)
     return data
 
 
@@ -530,7 +620,12 @@ def verify_firebase_token(token):
     try:
         certs = firebase_certs()
     except Exception as error:  # noqa: BLE001
-        return None, "مش قادر أجيب مفاتيح جوجل: %s" % error
+        saved, _fetched = certs_cache_read()
+        if saved:
+            certs = saved
+            LOG.warning("توثيق بمفاتيح محفوظة بعد فشل جلبها: %s", error)
+        else:
+            return None, "مش قادر أجيب مفاتيح جوجل: %s" % error
     pem = certs.get(kid) if isinstance(certs, dict) else None
     if not pem:  # يمكن مفتاح جديد اتضاف — نجدد مرة واحدة
         _CERTS["expires"] = 0.0
@@ -1115,14 +1210,27 @@ class SetupBusy(RuntimeError):
     """فيه تثبيت شغال بالفعل — الرد 409 مش خطأ في الطلب."""
 
 
-SETUP_SCRIPTS = {"model": "setup-model.sh",
+SETUP_SCRIPTS = {"edge-tts": "setup-edge-tts.sh",
+                 "tts-selftest": "setup-tts-selftest.sh",
+                 "model": "setup-model.sh",
                  "model-small": "setup-model-small.sh",
+                 "model-1.7b": "setup-model-1.7b.sh",
                  "bot": "setup-bot.sh",
                  "watchdog": "setup-watchdog.sh",
                  "voice-probe": "voice-probe.sh",
                  "voice": "setup-voice.sh",
+                 "voice-tune": "setup-voice-tune.sh",
+                 "voice-off": "setup-voice-off.sh",
+                 "llama": "setup-llama.sh",
+                 "speedtest-off": "setup-speedtest-off.sh",
+                 "purge-orphans": "setup-purge-orphans.sh",
+                 "adhan-catalog": "setup-adhan-catalog.sh",
+                 "adhan-prune": "setup-adhan-prune.sh",
+                 "call-turn": "setup-call-turn.sh",
+                 "llama-diag": "setup-llama-diag.sh",
                  "maint": "setup-maint.sh",
-                 "phone": "setup-phone.sh"}
+                 "phone": "setup-phone.sh",
+                 "net-guard": "setup-net-guard.sh"}
 _SETUP_LOCK = threading.Lock()
 _SETUP_STATE = {"name": "", "state": "idle", "returncode": None,
                 "started_at": None, "ended_at": None}
@@ -1813,6 +1921,72 @@ def batch_member_row(conn, cohort_id, uid):
         "SELECT * FROM cohort_members WHERE cohort_id = ? AND uid = ?", (cohort_id, uid)).fetchone()
 
 
+# ---------------- fallback العضوية من Firestore ----------------
+# العضو ممكن يكون انضم وهو على Firestore (أو الاستيراد فاته)، وساعتها الشات كان
+# بيرجع 403 صامت لأن العضوية محلية بس. هنا بنسأل Firestore مرة كل ٦٠ ثانية، ولو
+# لقيناه بنكتب صفه محليًا فباقي الطلبات تبقى محلية.
+_MEMBER_FALLBACK = {}
+_MEMBER_FALLBACK_LOCK = threading.Lock()
+MEMBER_FALLBACK_TTL = 60
+# عدادات بسيطة تبان في /admin/db-stats عشان تتأكد من غير ما تفتح اللوج
+_MEMBER_FALLBACK_STATS = {"checks": 0, "adopted": 0, "misses": 0, "errors": 0}
+
+
+def adopt_cohort_member(cohort_id, uid, role, display_name="", joined_at=0):
+    """يكتب صف العضوية محليًا (أو يحدّث الدور/الاسم) — مفيش رجوع، مجرد تبنّي."""
+    role = "SUPERVISOR" if str(role or "").upper() == "SUPERVISOR" else "STUDENT"
+    name = str(display_name or "").strip()[:80]
+    with _DB_LOCK:
+        db().execute(
+            "INSERT INTO cohort_members (cohort_id, uid, role, display_name, grade_year,"
+            " joined_at) VALUES (?,?,?,?,?,?) ON CONFLICT(cohort_id, uid) DO UPDATE SET"
+            " role=excluded.role,"
+            " display_name=CASE WHEN excluded.display_name <> ''"
+            " THEN excluded.display_name ELSE cohort_members.display_name END",
+            (cohort_id, uid, role, name, 0, int(joined_at or time.time() * 1000)))
+
+
+def firestore_member_role(cohort_id, uid):
+    """دور العضو من Firestore ("" لو مش عضو أو Firestore مش متاح) — كاش ٦٠ ثانية."""
+    key = (cohort_id, uid)
+    now = time.time()
+    try:
+        ttl = int(current_config().get("membership_fallback_seconds") or MEMBER_FALLBACK_TTL)
+    except (TypeError, ValueError):
+        ttl = MEMBER_FALLBACK_TTL
+    with _MEMBER_FALLBACK_LOCK:
+        cached = _MEMBER_FALLBACK.get(key)
+        if cached is not None and now - cached[0] < ttl:
+            return cached[1]
+    role = ""
+    _MEMBER_FALLBACK_STATS["checks"] += 1
+    try:
+        status, fields = admin_get("cohorts/%s/members/%s" % (cohort_id, uid))
+    except Exception as error:  # noqa: BLE001 - الشات ما يقعش لو Firestore اتأخر
+        LOG.warning("membership fallback: قراءة Firestore وقعت %s/%s: %s",
+                    cohort_id, uid[:8], error)
+        status, fields = 0, None
+        _MEMBER_FALLBACK_STATS["errors"] += 1
+    if status == 200 and fields is not None:
+        role = "SUPERVISOR" if fs_string(fields, "role").upper() == "SUPERVISOR" else "STUDENT"
+        joined = parse_fs_ts((fields.get("joinedAt") or {}).get("timestampValue")) * 1000
+        adopt_cohort_member(cohort_id, uid, role, fs_string(fields, "displayName"), joined)
+        _MEMBER_FALLBACK_STATS["adopted"] += 1
+        LOG.info("membership fallback: %s عضو في %s (Firestore) — اتبنّى محليًا",
+                 uid[:8], cohort_id)
+    else:
+        _MEMBER_FALLBACK_STATS["misses"] += 1
+    with _MEMBER_FALLBACK_LOCK:
+        if len(_MEMBER_FALLBACK) > 5000:
+            _MEMBER_FALLBACK.clear()
+        _MEMBER_FALLBACK[key] = (now, role)
+    return role
+
+
+def role_from_member_row(member):
+    return "SUPERVISOR" if (member["role"] or "").upper() == "SUPERVISOR" else "STUDENT"
+
+
 def batch_role(conn, cohort_row, uid):
     """CREATOR | SUPERVISOR | STUDENT | "" (مش عضو)."""
     if not cohort_row or not uid:
@@ -1822,7 +1996,7 @@ def batch_role(conn, cohort_row, uid):
     member = batch_member_row(conn, cohort_row["id"], uid)
     if member is None:
         return ""
-    return "SUPERVISOR" if (member["role"] or "").upper() == "SUPERVISOR" else "STUDENT"
+    return role_from_member_row(member)
 
 
 UPLOAD_PERMISSIONS = ("ADMIN_ONLY", "ALL")
@@ -1843,6 +2017,41 @@ def batch_can_post_files(conn, row, role, uid):
     return batch_upload_permission(row) == "ALL"
 
 
+def drop_stored_file(relative):
+    """مسح ملف من التخزين بأمان — المسار جوّه DATA_DIR بس."""
+    try:
+        safe = safe_rel_path(relative)
+        if not safe:
+            return False
+        root = os.path.realpath(DATA_DIR)
+        target = os.path.realpath(os.path.join(root, safe))
+        if not target.startswith(root + os.sep):
+            return False
+        if os.path.isfile(target):
+            os.remove(target)
+            return True
+    except OSError:
+        return False
+    return False
+
+
+def batch_upload_allowed(uid, cohort_id):
+    """(مسموح, سبب) — يقدر يرفع ملفات في الدفعة دي؟ نفس قاعدة مسار الرسايل."""
+    if not uid:
+        return False, "مش مسجل دخول"
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        if row is None:
+            return True, ""
+        role = batch_role(conn, row, uid)
+        if not batch_can_view(role):
+            return False, "مش عضو في الدفعة دي"
+        if batch_can_post_files(conn, row, role, uid):
+            return True, ""
+        return False, "الرفع مقفول في الدفعة دي — المشرف بس"
+
+
 def cohort_is_banned(conn, cohort_id, uid):
     """محظور من الدفعة دي تحديدًا؟ (الحظر على مستوى الدفعة مش الحساب)."""
     if not uid:
@@ -1859,6 +2068,31 @@ def batch_is_banned(conn, uid):
     if row is None:
         return False
     return not (row["until"] and row["until"] < int(time.time()))
+
+
+def batch_file_delete_allowed(uid, cohort_id, relative):
+    """(مسموح, سبب) — مسح ملف: صاحبه أو مشرف/صاحب الدفعة بس."""
+    if not uid:
+        return False, "مش مسجل دخول"
+    with _DB_LOCK:
+        conn = db()
+        row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        if row is None:
+            return False, "الدفعة مش موجودة"
+        role = batch_role(conn, row, uid)
+        if role in ("CREATOR", "SUPERVISOR"):
+            return True, ""
+        mine = conn.execute(
+            "SELECT 1 FROM attachments a JOIN messages m ON m.id = a.message_id "
+            "WHERE a.file_path = ? AND m.sender = ? LIMIT 1", (relative, uid)).fetchone()
+        if mine is not None:
+            return True, ""
+        own = conn.execute(
+            "SELECT 1 FROM messages WHERE file_path = ? AND sender = ? LIMIT 1",
+            (relative, uid)).fetchone()
+        if own is not None:
+            return True, ""
+        return False, "تقدر تمسح ملفاتك بس"
 
 
 def batch_bump_rev(conn, cohort_id):
@@ -2046,6 +2280,45 @@ def list_auth_accounts(limit=5000):
 
 def account_domain(email):
     return (email or "").rsplit("@", 1)[-1].strip().lower() if "@" in (email or "") else ""
+
+
+def select_purge_targets(accounts, only_domain, uids, emails, wipe_all):
+    """(targets, refused, not_found) — اختيار حسابات المسح مع حاجز النطاق.
+
+    emails أقوى من uids: لو الاتنين موجودين، الإيميلات هي اللي تتطبّق.
+    أي حساب نطاقه مش only_domain بيرجع في refused ومش بيتمسح أبدًا.
+    """
+    refused = []
+    not_found = []
+    if wipe_all:
+        return list(accounts), refused, not_found
+    if emails is not None:
+        by_email = {(item.get("email") or "").strip().lower(): item for item in accounts}
+        targets = []
+        for raw in emails:
+            key = str(raw or "").strip().lower()
+            item = by_email.get(key)
+            if item is None:
+                not_found.append(key)
+            else:
+                targets.append(item)
+    elif uids is not None:
+        by_uid = {item.get("uid") or "": item for item in accounts}
+        targets = []
+        for raw in uids:
+            item = by_uid.get(str(raw or ""))
+            if item is None:
+                not_found.append(str(raw))
+            else:
+                targets.append(item)
+    else:
+        targets = [item for item in accounts
+                   if account_domain(item.get("email")) == only_domain]
+    refused = [item for item in targets
+               if account_domain(item.get("email")) != only_domain]
+    kept = [item for item in targets
+            if account_domain(item.get("email")) == only_domain]
+    return kept, refused, not_found
 
 
 # ---------------- إشعارات شات الدفعة (رسالة/ملف جديد) ----------------
@@ -3174,7 +3447,10 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-23.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2026-12-28.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+
+
+_BUILD_FP_CACHE = {}
 
 
 def build_fingerprint():
@@ -3183,20 +3459,31 @@ def build_fingerprint():
     بتتغيّر لوحدها مع أي نشر من غير ما حد يفتكر يزوّد BUILD_TAG، فمقارنة
     build_hash بالـsha256 بتاع الملف في الكوميت بتثبت إن النشر وصل.
     """
+    # كاش على (mtime, size): الملف بيتقرا ويتهاش ٦٠٠ كيلو في كل نداء /health،
+    # وده كان بيخلي /health نفسه ياخد ٥ ثواني على الهارد القديم. المفتاح بيتغير
+    # لوحده مع أي نشر، فمفيش أي بصمة قديمة بتفضل ظاهرة.
+    global _BUILD_FP_CACHE
     try:
         path = os.path.abspath(__file__)
+        stat_info = os.stat(path)
+        key = (int(stat_info.st_mtime), stat_info.st_size)
+        cached = _BUILD_FP_CACHE
+        if cached.get("key") == key and cached.get("data"):
+            return cached["data"]
         with open(path, "rb") as handle:
             digest = hashlib.sha256(handle.read()).hexdigest()
-        return {"build_hash": digest,
-                "build_bytes": os.path.getsize(path),
-                "build_mtime": int(os.path.getmtime(path))}
+        data = {"build_hash": digest,
+                "build_bytes": stat_info.st_size,
+                "build_mtime": int(stat_info.st_mtime)}
+        _BUILD_FP_CACHE = {"key": key, "data": data}
+        return data
     except OSError:
         return {}
 CALL_WAIT_DEFAULT = 20
 CALL_WAIT_MAX = 25
-CALL_POLL_STEP = 0.25
+CALL_POLL_STEP = 1.0
 ROOM_MAX_PARTICIPANTS = 6       # المايسترو + 5 (ميش: كل واحد بيتصل بكل واحد)
-MAX_WAITERS = 300
+MAX_WAITERS = 40
 _WAITERS = {"count": 0}
 _WAITERS_LOCK = threading.Lock()
 
@@ -3300,13 +3587,17 @@ def record_call_message(conn, call_id, now_ms):
     duration = 0
     if row["answered_at"] and row["ended_at"]:
         duration = max(0, int((row["ended_at"] - row["answered_at"]) / 1000))
-    body = json.dumps({
-        "call_id": row["id"],
-        "status": row["ended_reason"] or "ended",
-        "duration": duration,
-        "caller": row["caller"],
-        "callee": row["callee"],
-    }, ensure_ascii=False)
+    # نص مقروء للمستخدم — التطبيق مايعرفش نوع 'call' فكان بيعرض JSON خام.
+    # البيانات المنظمة موجودة أصلاً في جدول calls، فمفيش حاجة بتضيع.
+    reason = str(row["ended_reason"] or "ended").strip().lower()
+    if reason in ("missed", "timeout", "no_answer", "no-answer"):
+        body = "\U0001F4DE مكالمة فائتة"
+    elif duration >= 60:
+        body = "\U0001F4DE مكالمة صوتية — %d دقيقة و%d ثانية" % (duration // 60, duration % 60)
+    elif duration > 0:
+        body = "\U0001F4DE مكالمة صوتية — %d ثانية" % duration
+    else:
+        body = "\U0001F4DE مكالمة صوتية"
     conn.execute(
         """
         INSERT OR IGNORE INTO messages
@@ -3322,8 +3613,78 @@ def record_call_message(conn, call_id, now_ms):
 DEFAULT_STUN = ("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
 
 
+_TURN_API_CACHE = {"at": 0.0, "servers": None}
+
+
+def turn_api_credentials():
+    """iceServers من مزوّد TURN عبر API (زي Metered) — بكاش، ومن غير أي تسريب للمفتاح.
+
+    بيرجّع [] لو المشوّد مش متظبط. لو النداء فشل وبيرجّع آخر نسخة ناجحة لو موجودة،
+    عشان مكالمة شغالة ما تقعش لمجرد إن الـAPI اتأخر لحظة.
+    """
+    config = current_config()
+    url = str(config.get("turn_api_url") or "").strip()
+    key = str(config.get("turn_api_key") or "").strip()
+    if not url:
+        return []
+    if not key:
+        # ممكن اللينك نفسه يكون فيه apiKey= جاهز
+        if "apikey=" in url.lower():
+            key = ""
+        else:
+            return []
+    try:
+        ttl = int(config.get("turn_api_ttl") or 600)
+    except (TypeError, ValueError):
+        ttl = 600
+    now = time.time()
+    cached = _TURN_API_CACHE.get("servers")
+    if cached is not None and now - _TURN_API_CACHE.get("at", 0.0) < ttl:
+        return cached
+    target = url if not key else url + ("&" if "?" in url else "?") + urllib.parse.urlencode({"apiKey": key})
+    try:
+        with urllib.request.urlopen(target, timeout=8) as response:
+            payload = json.loads(response.read().decode("utf-8", "replace"))
+    except Exception as error:  # noqa: BLE001 - المكالمة ما تقعش عشان مزوّد خارجي
+        LOG.warning("turn api: جلب الـcredentials فشل (%s)", type(error).__name__)
+        return cached or []
+    if isinstance(payload, list):
+        items = payload
+    elif isinstance(payload, dict):
+        items = payload.get("iceServers") or payload.get("ice_servers") or []
+    else:
+        items = []
+    servers = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        urls = item.get("urls") or item.get("url")
+        if isinstance(urls, str):
+            urls = [urls]
+        if not urls:
+            continue
+        entry = {"urls": [str(u).strip() for u in urls if str(u).strip()]}
+        if not entry["urls"]:
+            continue
+        if item.get("username"):
+            entry["username"] = str(item["username"])
+        if item.get("credential"):
+            entry["credential"] = str(item["credential"])
+        servers.append(entry)
+    if servers:
+        _TURN_API_CACHE.update({"at": now, "servers": servers})
+        LOG.info("turn api: %d خادم TURN اتقرأ من المزوّد", len(servers))
+        return servers
+    LOG.warning("turn api: الرد مفيهوش أي خادم TURN")
+    return cached or []
+
+
 def ice_servers(uid):
-    """STUN (افتراضي مجاني) + TURN بصلاحية مؤقتة (TURN REST) لو متظبط في الإعدادات."""
+    """STUN + TURN. ثلاث طرق للـTURN، بأولوية: API المزوّد، ثم TURN REST، ثم credentials ثابتة.
+
+    كلهم بيخرجوا في نفس الشكل اللي التطبيق بيقراه (`urls` + `username` + `credential`)،
+    فتبديل المزوّد = تغيير في config.json بس، من غير أي كود جديد ولا تحديث للتطبيق.
+    """
     config = current_config()
     servers = []
     stun = [url for url in (config.get("ice_stun") or DEFAULT_STUN)
@@ -3331,16 +3692,31 @@ def ice_servers(uid):
     if stun:
         servers.append({"urls": [url.strip() for url in stun]})
     turn_url = str(config.get("turn_url") or "").strip()
+    turn_urls = [item.strip() for item in turn_url.split(",") if item.strip()]
+    api_servers = turn_api_credentials()
+    if api_servers:
+        # المزوّد بيرجّع عناوينه وcredentials بتاعته بنفسه
+        servers.extend(api_servers)
+        return servers
+    if not turn_urls:
+        return servers
     secret = str(config.get("turn_secret") or "").strip()
-    if turn_url and secret:
-        ttl = int(config.get("turn_ttl") or 3600)
+    static_user = str(config.get("turn_username") or "").strip()
+    static_pass = str(config.get("turn_credential") or "").strip()
+    if secret:
+        try:
+            ttl = int(config.get("turn_ttl") or 3600)
+        except (TypeError, ValueError):
+            ttl = 3600
         username = "%d:%s" % (int(time.time()) + ttl, uid or "guest")
         digest = hmac.new(secret.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()
-        servers.append({
-            "urls": [item.strip() for item in turn_url.split(",") if item.strip()],
-            "username": username,
-            "credential": base64.b64encode(digest).decode("ascii"),
-        })
+        servers.append({"urls": turn_urls, "username": username,
+                        "credential": base64.b64encode(digest).decode("ascii")})
+    elif static_user and static_pass:
+        servers.append({"urls": turn_urls, "username": static_user,
+                        "credential": static_pass})
+    else:
+        LOG.warning("turn_url متظبط من غير credentials (secret أو username/credential) — TURN اتخطى")
     return servers
 
 
@@ -3402,8 +3778,24 @@ def _bench(fn, label):
     return round(sum(samples) / len(samples), 2)
 
 
+SPEEDTEST_ENV = "RAFIQ_SPEEDTEST"
+
+
+def speedtest_allowed():
+    """القياس مش بيشتغل غير لما حد يطلبه صريح: RAFIQ_SPEEDTEST=1.
+
+    كل تشغيل بيسحب وينزّل ~٤٠ ميجا من cloudflare، والخط محدود. التايمر اليومي
+    بيفضل موجود لكنه بيخرج في جزء من الثانية من غير أي طلب شبكة.
+    """
+    value = str(os.environ.get(SPEEDTEST_ENV, "") or "").strip().lower()
+    return value in ("1", "true", "yes", "on")
+
+
 def run_speedtest():
     """بياخد الأرقام ويحفظها في speedtest.json (اللي /health بيرجّعه)."""
+    if not speedtest_allowed():
+        print("speedtest skipped (set %s=1 to run)" % SPEEDTEST_ENV, flush=True)
+        return 0
     started = int(time.time())
     result = {"at": started, "at_text": time.strftime("%Y-%m-%d %H:%M:%S")}
     result["line_down_mbps"] = _bench(
@@ -3487,6 +3879,51 @@ def run_backup(keep=BACKUP_KEEP):
 _DB_LOCK = threading.RLock()   # RLock: بعض المسارات بتنادي مساعدين بياخدوا القفل جوّه القفل
 _DB_CONN = None
 
+# ---------- مؤشر الكتابة (في الرام بس، بيختفي لوحده) ----------
+TYPING_TTL = 5.0          # ثواني: الإشارة تنتهي لوحدها
+TYPING_MAX = 20           # أقصى عدد إشارات في الرد
+TYPING_STATES = ("typing", "recording")
+_TYPING = {}              # (room, uid) -> (state, name, expires_at)
+_TYPING_LOCK = threading.Lock()
+
+
+def typing_set(room, uid, name, state):
+    """يسجّل إشارة كتابة/تسجيل، أو يشيلها لو state=stopped."""
+    now = time.time()
+    with _TYPING_LOCK:
+        if state == "stopped":
+            _TYPING.pop((room, uid), None)
+            return
+        _TYPING[(room, uid)] = (state, str(name or "")[:40], now + TYPING_TTL)
+
+
+def typing_snapshot(room, uid):
+    """إشارات الكتابة الحيّة في الدفعة، من غير صاحب الطلب، وبعد تنضيف المنتهي."""
+    now = time.time()
+    items = []
+    with _TYPING_LOCK:
+        for key in list(_TYPING.keys()):
+            state, name, expires = _TYPING[key]
+            if expires <= now:
+                _TYPING.pop(key, None)
+                continue
+            if key[0] != room or key[1] == uid:
+                continue
+            items.append({"uid": key[1], "name": name, "state": state,
+                          "expires_in": round(expires - now, 1)})
+    items.sort(key=lambda item: item["expires_in"])
+    return items[:TYPING_MAX]
+
+
+def batch_unread_count(conn, uid, cohort_id):
+    """عدد رسايل الدفعة اللي بعد آخر قراية ليّا، من غير رسايلي أنا."""
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM messages WHERE room = ? AND sender <> ?"
+        " AND id > COALESCE((SELECT last_id FROM reads WHERE room = ? AND sender = ?), 0)",
+        (cohort_id, uid, cohort_id, uid)).fetchone()
+    return int(row["n"] or 0) if row is not None else 0
+
+
 SCHEMA = (
     """
     CREATE TABLE IF NOT EXISTS messages (
@@ -3515,6 +3952,16 @@ SCHEMA = (
         PRIMARY KEY (room, sender)
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS message_reads (
+        message_id INTEGER NOT NULL,
+        uid        TEXT    NOT NULL,
+        room       TEXT    NOT NULL,
+        read_at    INTEGER NOT NULL,
+        PRIMARY KEY (message_id, uid)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_message_reads_room ON message_reads(room, uid)",
     """
     CREATE TABLE IF NOT EXISTS attachments (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3789,6 +4236,16 @@ SCHEMA = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_notify_state_status ON notify_state(status, notified_final)",
     """
+    CREATE TABLE IF NOT EXISTS bot_updates (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        update_id   INTEGER,
+        body        TEXT NOT NULL,
+        received_at INTEGER NOT NULL DEFAULT 0,
+        consumed_at INTEGER
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_bot_updates_pending ON bot_updates(consumed_at, id)",
+    """
     CREATE TABLE IF NOT EXISTS notify_log (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
         ts         INTEGER NOT NULL,
@@ -3994,6 +4451,12 @@ def init_chat_db():
     for statement in SCHEMA:
         conn.execute(statement)
     ensure_columns(conn)
+    # مرة واحدة: رسايل المكالمات القديمة كانت JSON خام — بنخليها نص مقروء
+    try:
+        conn.execute("UPDATE messages SET body = ? WHERE kind = 'call' AND body LIKE '{%'",
+                     ("\U0001F4DE مكالمة صوتية",))
+    except sqlite3.Error:
+        pass
     _DB_CONN = conn
     return conn
 
@@ -4339,6 +4802,804 @@ def rate_check(key, limit=RATE_COUNT, window=RATE_WINDOW):
         return True, 0
 
 
+# ---------------- media library (adhan etc): admin upload + public read ----------------
+MEDIA_DIR = os.environ.get("RAFIQ_MEDIA") or os.path.join(BASE_DIR, "media")
+MEDIA_MAX_BYTES = 50 * 1024 * 1024
+MEDIA_CACHE = "public, max-age=86400"
+MEDIA_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
+               ".ogg": "audio/ogg", ".opus": "audio/opus", ".json": "application/json; charset=utf-8",
+               ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+               ".txt": "text/plain; charset=utf-8"}
+MEDIA_SAFE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,180}$")
+# Public ids never start with "_" or ".": a stray _tmp/_probe file that gets uploaded
+# can never be served through the public routes below.
+MEDIA_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+_MEDIA_ETAG = {}
+
+
+def media_relative(raw):
+    """Safe relative path inside MEDIA_DIR, or None. Rejects .., absolute paths and odd chars."""
+    text = str(raw or "").strip().replace("\\", "/")
+    if not text or text.startswith("/") or "\x00" in text:
+        return None
+    if not MEDIA_SAFE_RE.match(text):
+        return None
+    parts = [part for part in text.split("/") if part]
+    if not parts or any(part in (".", "..") for part in parts):
+        return None
+    relative = "/".join(parts)
+    root = os.path.realpath(MEDIA_DIR)
+    absolute = os.path.realpath(os.path.join(root, relative))
+    if absolute != root and not absolute.startswith(root + os.sep):
+        return None
+    return relative
+
+
+def media_public_servable(relative):
+    """True when /media/... can actually serve this path (same rules as handle_media_get)."""
+    if relative == "adhan/catalog.json":
+        return True
+    if relative.startswith("adhan/"):
+        tail = relative[len("adhan/"):]
+        if tail.endswith(".mp3") and MEDIA_ID_RE.match(tail[:-len(".mp3")]):
+            return True
+        if tail.endswith("/orig") and MEDIA_ID_RE.match(tail[:-len("/orig")]):
+            return True
+    return False
+
+
+def media_content_type(path):
+    return MEDIA_TYPES.get(os.path.splitext(path)[1].lower(), "application/octet-stream")
+
+
+def media_etag(path):
+    """sha256 of the file, cached by (path, mtime, size) so Range requests do not re-hash."""
+    try:
+        info = os.stat(path)
+    except OSError:
+        return ""
+    key = (path, info.st_mtime_ns, info.st_size)
+    cached = _MEDIA_ETAG.get(path)
+    if cached and cached[0] == key:
+        return cached[1]
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as handle:
+            for chunk in iter(lambda: handle.read(256 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    value = digest.hexdigest()
+    if len(_MEDIA_ETAG) > 512:
+        _MEDIA_ETAG.clear()
+    _MEDIA_ETAG[path] = (key, value)
+    return value
+
+
+# ---------------- read-only system probes for /admin/sysinfo ----------------
+# Every command below is a fixed string chosen here in the code. Nothing from a request
+# ever reaches a shell, there are no arguments, and each call has a short timeout.
+PROBE_TIMEOUT = 6
+
+
+def probe_run(args, timeout=PROBE_TIMEOUT):
+    """Run a fixed argv (no shell) and return {ok, code, text}. Never raises."""
+    try:
+        done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "code": None, "text": "timeout"}
+    except (OSError, ValueError) as error:
+        return {"ok": False, "code": None, "text": str(error)[:200]}
+    text = done.stdout.decode("utf-8", "replace").strip()
+    return {"ok": done.returncode == 0, "code": done.returncode, "text": text[:2000]}
+
+
+def probe_units():
+    """systemctl state for the units that matter. Read-only."""
+    out = {}
+    for unit in ("mutaalim-storage", "mutaalim-bot", "llama", "tailscaled"):
+        out[unit] = {
+            "enabled": probe_run(["systemctl", "is-enabled", unit])["text"][:80],
+            "active": probe_run(["systemctl", "is-active", unit])["text"][:80],
+        }
+    return out
+
+
+def probe_sudo():
+    """Can the service user restart storage without a password? Uses sudo -n -l (no password)."""
+    listing = probe_run(["sudo", "-n", "-l"], timeout=5)
+    text = listing["text"]
+    return {"listing_ok": listing["ok"],
+            "can_restart_storage": "mutaalim-storage" in text,
+            "text": text[:800]}
+
+
+def probe_tailscale():
+    status = probe_run(["tailscale", "status"], timeout=6)
+    funnel = probe_run(["tailscale", "funnel", "status"], timeout=6)
+    lines = [line for line in status["text"].splitlines() if line.strip()]
+    return {"ok": status["ok"], "peers": max(0, len(lines) - 1),
+            "first": lines[0][:200] if lines else "",
+            "funnel": funnel["text"][:400]}
+
+
+def probe_cron():
+    listing = probe_run(["crontab", "-l"], timeout=5)
+    lines = [line for line in listing["text"].splitlines()
+             if line.strip() and not line.strip().startswith("#")]
+    return {"ok": listing["ok"], "count": len(lines), "lines": [line[:200] for line in lines[:40]]}
+
+
+def probe_timers():
+    listing = probe_run(["systemctl", "list-timers", "--all", "--no-pager"], timeout=6)
+    keep = [line.strip() for line in listing["text"].splitlines()
+            if "rafiq" in line or "mutaalim" in line or "speedtest" in line]
+    return {"ok": listing["ok"], "lines": [line[:200] for line in keep[:20]]}
+
+
+def probe_disk():
+    try:
+        usage = shutil.disk_usage("/")
+        return {"ok": True, "total_bytes": usage.total, "free_bytes": usage.free,
+                "used_bytes": usage.used}
+    except OSError as error:
+        return {"ok": False, "error": str(error)[:200]}
+
+
+def probe_model():
+    result = {"ok": False}
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:9931/health", timeout=4) as response:
+            result["ok"] = response.status == 200
+            result["text"] = response.read(200).decode("utf-8", "replace")
+    except Exception as error:  # noqa: BLE001
+        result["error"] = str(error)[:160]
+    return result
+
+
+def probe_media():
+    root = MEDIA_DIR
+    if not os.path.isdir(root):
+        return {"ok": False, "exists": False, "dir": root, "error": "media folder missing"}
+    count = 0
+    total = 0
+    for folder, _dirs, files in os.walk(root, followlinks=False):
+        for name in files:
+            absolute = os.path.join(folder, name)
+            if os.path.islink(absolute):
+                continue
+            try:
+                total += os.path.getsize(absolute)
+            except OSError:
+                continue
+            count += 1
+    return {"ok": count > 0, "exists": True, "dir": root, "files": count, "bytes": total}
+
+
+# ---------------- TTS: صوت عربي طبيعي من اللابتوب ----------------
+# صوت التطبيق بيتولّد هنا بدل ما يعتمد على محرك النطق الضعيف اللي في الجهاز.
+# السلسلة بالترتيب (كلها مجانية، ومن غير أي مفتاح مدفوع):
+#   1) Gemini TTS  — نفس صوت Instinct (Achird) باللهجة المصرية. المفتاح بيتقرا من
+#      ~/rafiq-server/voice/config.json وقت التشغيل (مش في الكود ولا في اللوج).
+#   2) edge-tts    — أصوات مايكروسوفت العصبية المصرية (سلمى/شاكر)، من غير مفتاح.
+#   3) الخدمة المحلية (sherpa-onnx من setup-tts.sh) — أوفلاين لما النت يقطع.
+# اللي بيتولّد بيتخزّن على القرص، فالتكرار بيرجع من الكاش في أجزاء من الثانية.
+TTS_DIR = os.environ.get("RAFIQ_TTS_DIR") or os.path.join(BASE_DIR, "tts")
+TTS_CACHE_DIR = os.path.join(TTS_DIR, "cache")
+TTS_TMP_DIR = os.path.join(TTS_DIR, "tmp")
+TTS_PY_FILE = os.path.join(TTS_DIR, "python")     # سطر واحد: مسار المفسّر اللي setup-edge-tts اتأكد إنه بيستورد edge_tts
+TTS_PYLIBS = os.path.join(TTS_DIR, "pylibs")      # تنصيب بديل (pip --target) لما الـvenv مش متاح
+TTS_STATS_FILE = os.path.join(TTS_DIR, "stats.json")   # عدادات التوليد/الكاش (بتفضل بعد restart)
+TTS_VOICE_CONFIG = os.path.join(BASE_DIR, "voice", "config.json")   # فيه gemini_key (صوت المساعد)
+TTS_MAX_CHARS = 1000                      # أقصى طول للنص في الطلب الواحد
+TTS_TIMEOUT = int(os.environ.get("RAFIQ_TTS_TIMEOUT", "45"))          # ثانية لأقصى انتظار لتوليد edge
+TTS_GEMINI_TIMEOUT = int(os.environ.get("RAFIQ_TTS_GEMINI_TIMEOUT", "90"))
+TTS_GEMINI_MODEL = os.environ.get("RAFIQ_TTS_GEMINI_MODEL", "gemini-2.5-flash-preview-tts")
+TTS_GEMINI_URL = ("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
+                  % TTS_GEMINI_MODEL)
+# تعليمات الأسلوب: بتخلّي القراءة مصرية وودّية زي كلام Instinct، والنموذج مبيقراهاش بصوت عالي.
+TTS_GEMINI_STYLE = ("اقرأ النص اللي بعد النقطتين بصوت مصري طبيعي، ودود ومباشر، "
+                    "كأنك بتتكلم مع طالب بتحبه وبتشرح له:\n")
+TTS_CACHE_MAX_BYTES = int(os.environ.get("RAFIQ_TTS_CACHE_MB", "256")) * 1024 * 1024
+TTS_RATE_COUNT = 60                       # توليد في الدقيقة للحساب الواحد (اللي من الكاش مش بيتحسب)
+TTS_LOCAL_URL = os.environ.get("RAFIQ_TTS_LOCAL_URL", "http://127.0.0.1:9932/tts")
+TTS_DEFAULT_VOICE = "achird"
+# المحركات الاحتياطية معطّلة افتراضيًا: صوت السيرفر = Gemini/Achird بس،
+# ولو مش متاح التطبيق يرجع لصوت الجهاز (503 + {"fallback":"device"}).
+# لو حبيت تجرب محرك تاني في المسار: RAFIQ_TTS_FALLBACKS=edge,local
+TTS_FALLBACKS = [item.strip().lower() for item in
+                 (os.environ.get("RAFIQ_TTS_FALLBACKS") or "").split(",") if item.strip()]
+# كل صوت: المحرك الأساسي بتاعه، والاسم اللي بيتنده بيه في المحرك ده، والصوت البديل لو فشل.
+TTS_VOICES = {
+    "achird": {"engine": "gemini", "id": "Achird", "fallback": "shakir",
+               "label": "أشيرد — صوت Instinct (مصري)", "gender": "male"},
+    "salma": {"engine": "edge", "id": "ar-EG-SalmaNeural", "fallback": None,
+              "label": "سلمى — مصرية (صوت بنت)", "gender": "female"},
+    "shakir": {"engine": "edge", "id": "ar-EG-ShakirNeural", "fallback": None,
+               "label": "شاكر — مصري (صوت ولد)", "gender": "male"},
+}
+_TTS_BY_ID = {item["id"].lower(): alias for alias, item in TTS_VOICES.items()}
+_TTS_STATE = {"edge": None, "edge_checked": 0.0, "hits": 0, "generated": 0, "misses": 0,
+              "bytes": 0, "hit_total": 0, "gen_total": 0, "by_engine": {}, "dirty": 0,
+              "loaded": False}
+_TTS_STATS_LOCK = threading.Lock()
+_TTS_GEMINI_DOWN = {"until": 0.0, "code": 0}
+_TTS_LOCKS = {}
+_TTS_LOCKS_GUARD = threading.Lock()
+_TTS_PY_CACHE = {}          # مسار المفسّر → (بيستورد edge_tts؟, وقت الفحص)
+_TTS_KEY_CACHE = {"mtime": None, "key": ""}
+_TTS_RATE_RE = re.compile(r"^[+-]?\d{1,2}%?$")
+_TTS_PCM_RATE_RE = re.compile(r"rate=(\d+)")
+
+
+def tts_env():
+    """بيئة التشغيل: + PYTHONPATH لو فيه تنصيب بديل في tts/pylibs."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    if os.path.isdir(TTS_PYLIBS):
+        current = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = TTS_PYLIBS + (os.pathsep + current if current else "")
+    return env
+
+
+def tts_imports(python):
+    """المفسّر ده بيعرف يستورد edge_tts؟ (النتيجة بتتحفظ، مش فحص لكل طلب)."""
+    try:
+        result = subprocess.run([python, "-c", "import edge_tts"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, timeout=20, env=tts_env())
+        return result.returncode == 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def tts_python(refresh=False):
+    """المفسّر اللي فعلاً بيعرف يستورد edge_tts.
+
+    الترتيب: RAFIQ_TTS_PYTHON → الملف اللي setup-edge-tts كتبه → venv السيرفر → مفسّر الخدمة.
+    وجود الملف مش معناه إنه شغال: venv اتعمل من غير pip بيرجع "No module named pip"،
+    ولو سلمناه للتوليد هيخبّي تنصيب تاني شغال — عشان كده بنفحص الاستيراد مش وجود الملف.
+    """
+    candidates = []
+    override = (os.environ.get("RAFIQ_TTS_PYTHON") or "").strip()
+    if override:
+        candidates.append(override)
+    try:
+        with open(TTS_PY_FILE, "r", encoding="utf-8") as handle:
+            recorded = handle.read().strip()
+    except OSError:
+        recorded = ""
+    if recorded:
+        candidates.append(recorded)
+    candidates.append(os.path.join(TTS_DIR, "venv", "bin", "python3"))
+    candidates.append(sys.executable)
+    now = time.time()
+    for candidate in candidates:
+        if not (os.path.isfile(candidate) and os.access(candidate, os.X_OK)):
+            continue
+        cached = _TTS_PY_CACHE.get(candidate)
+        if cached and not refresh:
+            ttl = 300 if cached[0] else 30
+            if now - cached[1] < ttl:
+                if cached[0]:
+                    return candidate
+                continue
+        ok = tts_imports(candidate)
+        _TTS_PY_CACHE[candidate] = (ok, now)
+        if ok:
+            return candidate
+    return sys.executable
+
+
+def tts_status(refresh=True, probe=True):
+    """حالة محركات الصوت من مكان واحد.
+
+    /health و/tts/voices كانوا بيحسبوا نفس الحاجة بطريقتين، فـ/health كان بيقول
+    edge_ready=true (متسطّب) و/tts/voices كان بيقول engines.edge=false (متقفل في
+    الإعدادات). هنا بنرجّع الحالتين صريحين: edge_installed (متسطّب؟) وedge_enabled
+    (مسموح في الإعدادات؟)، وengines.edge هو الناتج الفعلي — والاتنين بيقروا من هنا.
+    """
+    if probe:
+        edge_installed = bool(tts_edge_ready(refresh=refresh))
+    else:
+        # من غير أي فحص جديد: /health بيتنادى كل دقيقة، ما يصحّش يشغّل subprocess
+        cached = _TTS_STATE["edge"]
+        edge_installed = bool(cached) if cached is not None else False
+    edge_enabled = bool(tts_engine_enabled("edge"))
+    local_enabled = bool(tts_engine_enabled("local"))
+    gemini_ready = bool(tts_gemini_key())
+    edge_usable = edge_installed and edge_enabled
+    if gemini_ready:
+        engine = "gemini"
+    elif edge_usable:
+        engine = "edge-tts"
+    else:
+        # آخر احتمال دايمًا "local": التطبيق بيعتبر أي قيمة تانية محرك سيرفر،
+        # ولو مفيش محرك شغال هو بيرجع للجهاز بنفسه (fallback=device).
+        engine = "local"
+    return {"engine": engine,
+            "gemini_ready": gemini_ready,
+            "gemini_model": TTS_GEMINI_MODEL,
+            "edge_installed": edge_installed,
+            "edge_enabled": edge_enabled,
+            "engines": {"gemini": gemini_ready, "edge": edge_usable,
+                        "local": local_enabled}}
+
+
+def tts_health_payload():
+    """نفس حقول /tts/voices في /health — من غير فحص جديد (بيستخدم الكاش)."""
+    status = tts_status(refresh=False, probe=False)
+    return {"engine": status["engine"],
+            "gemini_key": status["gemini_ready"],
+            "gemini_model": status["gemini_model"],
+            "edge_ready": status["edge_installed"],
+            "edge_enabled": status["edge_enabled"],
+            "engines": status["engines"],
+            "voices": [alias for alias, _item in tts_public_voices()],
+            "cache": tts_cache_stats()}
+
+
+def tts_edge_ready(refresh=False):
+    """edge-tts متسطّب؟ الفحص بيتم مرة ويفضل محفوظ (عشان تنصيب جديد يبان من غير restart)."""
+    now = time.time()
+    cached = _TTS_STATE["edge"]
+    if cached is not None and not refresh:
+        # السلبية بتتفحص تاني بسرعة (لو حد لسه مسطّب edge-tts)، والموجبة كل ٥ دقايق
+        ttl = 300 if cached else 30
+        if now - _TTS_STATE["edge_checked"] < ttl:
+            return cached
+    ok = False
+    try:
+        result = subprocess.run([tts_python(refresh=refresh), "-c", "import edge_tts"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, timeout=20, env=tts_env())
+        ok = result.returncode == 0
+    except Exception:  # noqa: BLE001
+        ok = False
+    _TTS_STATE["edge"] = ok
+    _TTS_STATE["edge_checked"] = now
+    return ok
+
+
+def tts_gemini_key():
+    """مفتاح Gemini من ~/rafiq-server/voice/config.json (أو من env للتجربة).
+
+    المفتاح بيتقرا وقت التشغيل عشان تغييره ما يحتاجش restart، وعمره ما بيتطبع ولا بيتكتب في اللوج.
+    """
+    override = (os.environ.get("RAFIQ_TTS_GEMINI_KEY") or "").strip()
+    if override:
+        return override
+    try:
+        stat = os.stat(TTS_VOICE_CONFIG)
+    except OSError:
+        return ""
+    if _TTS_KEY_CACHE["mtime"] == stat.st_mtime:
+        return _TTS_KEY_CACHE["key"]
+    key = ""
+    try:
+        with open(TTS_VOICE_CONFIG, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, dict):
+            key = str(data.get("gemini_key") or "").strip()
+    except (OSError, ValueError):
+        key = ""
+    _TTS_KEY_CACHE.update({"mtime": stat.st_mtime, "key": key})
+    return key
+
+
+def tts_resolve_voice(raw):
+    """alias أو الاسم الكامل (ar-EG-SalmaNeural / Achird) → (alias, spec) أو (None, None)."""
+    name = (raw or "").strip()
+    if not name:
+        name = TTS_DEFAULT_VOICE
+    low = name.lower()
+    if low in TTS_VOICES:
+        return low, TTS_VOICES[low]
+    if low in _TTS_BY_ID:
+        alias = _TTS_BY_ID[low]
+        return alias, TTS_VOICES[alias]
+    return None, None
+
+
+def tts_resolve_rate(raw):
+    """سرعة القراءة: من -50% لـ+50% (بعلامة % أو من غيرها) → ("+0%", None) أو (None, خطأ)."""
+    text = (raw or "").strip()
+    if not text:
+        return "+0%", None
+    if not _TTS_RATE_RE.match(text):
+        return None, "rate لازم يكون زي -20% أو +10 (من -50% لـ+50%)"
+    number = int(text.rstrip("%"))
+    if number < -50 or number > 50:
+        return None, "rate لازم يكون بين -50% و+50%"
+    return ("+%d%%" % number if number >= 0 else "%d%%" % number), None
+
+
+def tts_engine_enabled(engine):
+    """المحرك شغال في المسار؟ Gemini دايمًا، والباقي بالفلاج بس (معطّل افتراضيًا)."""
+    if engine == "gemini":
+        return True
+    return engine in TTS_FALLBACKS
+
+
+def tts_public_voices():
+    """الأصوات اللي تتعلن للتطبيق — اللي محركها شغال بس."""
+    return [(alias, item) for alias, item in TTS_VOICES.items()
+            if tts_engine_enabled(item["engine"])]
+
+
+def tts_attempts(spec):
+    """ترتيب المحاولات لصوت معيّن: المحرك الأساسي، وبعده الاحتياط المسموح بيه بس."""
+    chain = [(spec["engine"], spec["id"])]
+    fallback = spec.get("fallback")
+    if fallback and fallback in TTS_VOICES:
+        item = TTS_VOICES[fallback]
+        if tts_engine_enabled(item["engine"]):
+            chain.append((item["engine"], item["id"]))
+    if tts_engine_enabled("local"):
+        chain.append(("local", ""))
+    return chain
+
+
+def tts_cache_key(alias, rate, text, slot="primary"):
+    """بصمة الطلب. slot="fallback" بيخلي صوت الاحتياط ما يلوّثش مكان الأساسي."""
+    payload = "v2|%s|%s|%s" % (alias, rate, text)
+    if slot != "primary":
+        payload += "|" + slot
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def tts_cache_paths(key, ext):
+    folder = os.path.join(TTS_CACHE_DIR, key[:2])
+    return folder, os.path.join(folder, "%s.%s" % (key, ext))
+
+
+def tts_cache_lookup(key):
+    """(path, content_type, engine) لأي نسخة موجودة في الكاش، أو (None, None, None)."""
+    for ext, content_type in (("mp3", "audio/mpeg"), ("wav", "audio/wav")):
+        _folder, path = tts_cache_paths(key, ext)
+        try:
+            if os.path.getsize(path) > 1024:
+                engine = ""
+                try:
+                    with open(os.path.join(os.path.dirname(path), key + ".json"),
+                              "r", encoding="utf-8") as handle:
+                        engine = str(json.load(handle).get("engine") or "")
+                except (OSError, ValueError):
+                    engine = ""
+                return path, content_type, engine or ("edge" if ext == "mp3" else "local")
+        except OSError:
+            continue
+    return None, None, None
+
+
+def tts_valid_audio(path, ext):
+    """الملف صوت صالح فعلاً؟ (مش ملف فاضي ولا صفحة خطأ اتخزنت بالغلط)."""
+    try:
+        size = os.path.getsize(path)
+        if size < 1024:
+            return False
+        with open(path, "rb") as handle:
+            head = handle.read(4)
+    except OSError:
+        return False
+    if ext == "mp3":
+        return head[:3] == b"ID3" or (head[0] == 0xFF and (head[1] & 0xE0) == 0xE0)
+    if ext == "wav":
+        return head[:4] == b"RIFF"
+    return True
+
+
+def tts_short_error(detail, limit=200):
+    """رسالة خطأ قصيرة من رد جوجل — من غير أي مفتاح ولا جسم طويل في اللوج."""
+    text = (detail or "").strip()
+    try:
+        parsed = json.loads(text)
+        message = parsed.get("error", {}).get("message")
+        if message:
+            text = str(message)
+    except (ValueError, AttributeError):
+        pass
+    return " ".join(text.split())[:limit]
+
+
+def tts_generate_gemini(voice_name, text, target):
+    """Gemini TTS → PCM 24k mono → WAV. بيرجّع (ok, خطأ, كود HTTP)."""
+    key = tts_gemini_key()
+    if not key:
+        return False, "مفتاح Gemini مش موجود في %s" % TTS_VOICE_CONFIG, 0
+    body = json.dumps({
+        "contents": [{"parts": [{"text": TTS_GEMINI_STYLE + text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}}},
+        },
+    }, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(
+        TTS_GEMINI_URL, data=body, method="POST",
+        headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(request, timeout=TTS_GEMINI_TIMEOUT) as response:
+            payload = response.read()
+    except urllib.error.HTTPError as error:
+        try:
+            detail = error.read().decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001
+            detail = ""
+        return False, "Gemini رجع %s: %s" % (error.code, tts_short_error(detail) or "من غير تفاصيل"), error.code
+    except Exception as error:  # noqa: BLE001
+        return False, "Gemini مش متاح: %s" % error, 0
+    try:
+        data = json.loads(payload.decode("utf-8"))
+    except ValueError:
+        return False, "رد Gemini مش JSON", 0
+    if isinstance(data, dict) and data.get("error"):
+        return False, "Gemini: %s" % tts_short_error(json.dumps(data["error"], ensure_ascii=False)), 0
+    candidates = (data or {}).get("candidates") or []
+    if not candidates:
+        return False, "Gemini رجع من غير صوت (يمكن المحتوى اترفض)", 0
+    parts = ((candidates[0].get("content") or {}).get("parts")) or []
+    audio = None
+    mime = ""
+    for part in parts:
+        inline = part.get("inlineData") or part.get("inline_data")
+        if inline and inline.get("data"):
+            audio = inline["data"]
+            mime = str(inline.get("mimeType") or inline.get("mime_type") or "")
+            break
+        if part.get("text"):
+            return False, "Gemini رجّع نص بدل صوت: %s" % tts_short_error(part["text"], 120), 0
+    if not audio:
+        return False, "Gemini رجع من غير بيانات صوت", 0
+    try:
+        pcm = base64.b64decode(audio)
+    except Exception:  # noqa: BLE001
+        return False, "صوت Gemini مش base64 صالح", 0
+    if len(pcm) < 2048:
+        return False, "صوت Gemini قصير أوي (%d بايت)" % len(pcm), 0
+    temp = target + ".part"
+    # الموديلات الأحدث بترجّع WAV جاهز (audio/wav) مش PCM خام — بنمرّره زي ما هو
+    if "wav" in mime.lower():
+        try:
+            with open(temp, "wb") as handle:
+                handle.write(pcm)
+            os.replace(temp, target)
+        except OSError as error:
+            return False, "مش قادر أكتب WAV: %s" % error, 0
+        return True, "", 200
+    rate = 24000
+    match = _TTS_PCM_RATE_RE.search(mime)
+    if match:
+        try:
+            rate = int(match.group(1))
+        except ValueError:
+            rate = 24000
+    try:
+        with wave.open(temp, "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(rate)
+            handle.writeframes(pcm)
+        os.replace(temp, target)
+    except (OSError, wave.Error) as error:
+        return False, "مش قادر أكتب WAV: %s" % error, 0
+    return True, "", 200
+
+
+def tts_generate_edge(voice_id, rate, text, target):
+    """توليد MP3 بـedge-tts (subprocess عشان السيرفر يفضل stdlib). بيرجّع (ok, خطأ, محرك).
+
+    النص بيتبعت كـargv (--text) مش في ملف: مفيش أي نص مستخدم بيتكتب على القرص.
+    """
+    os.makedirs(TTS_TMP_DIR, exist_ok=True)
+    stem = os.path.join(TTS_TMP_DIR, "tts-%d-%s" % (int(time.time() * 1000), secrets.token_hex(4)))
+    media_path = stem + ".mp3"
+    try:
+        # --rate=-10% بصيغة "قيمة في نفس الوسيط": argparse بيعتبر -10% لوحده اختيار مش قيمة
+        command = [tts_python(), "-m", "edge_tts", "--voice", voice_id, "--rate=" + rate,
+                   "--text", text, "--write-media", media_path, "--no-progress"]
+        try:
+            result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.PIPE, timeout=TTS_TIMEOUT, env=tts_env())
+        except subprocess.TimeoutExpired:
+            return False, "التوليد خد أكتر من %d ثانية" % TTS_TIMEOUT, "edge"
+        except OSError as error:
+            return False, "مش قادر أشغّل edge-tts: %s" % error, "edge"
+        detail = " | ".join(
+            (result.stderr or b"").decode("utf-8", "replace").strip().splitlines()[-3:])[:300]
+        if result.returncode != 0:
+            return False, "edge-tts رجع %d: %s" % (result.returncode, detail or "من غير رسالة"), "edge"
+        if not tts_valid_audio(media_path, "mp3"):
+            return False, "الملف اللي طلع مش صوت صالح: %s" % (detail or "فاضي"), "edge"
+        os.replace(media_path, target)
+        return True, "", "edge"
+    except OSError as error:
+        return False, "مشكلة في ملفات الكاش: %s" % error, "edge"
+    finally:
+        try:
+            os.remove(media_path)
+        except OSError:
+            pass
+
+
+def tts_generate_local(text, target):
+    """الخدمة المحلية (sherpa-onnx من setup-tts.sh) — بديل offline لما كل حاجة تفشل."""
+    url = TTS_LOCAL_URL + "?" + urllib.parse.urlencode({"text": text})
+    try:
+        with urllib.request.urlopen(url, timeout=min(TTS_TIMEOUT, 30)) as response:
+            payload = response.read()
+    except Exception as error:  # noqa: BLE001
+        return False, "الخدمة المحلية مش شغالة: %s" % error
+    if len(payload) < 1024 or payload[:4] != b"RIFF":
+        return False, "الخدمة المحلية رجّعت ملف مش صالح (%d بايت)" % len(payload)
+    temp = target + ".part"
+    try:
+        with open(temp, "wb") as handle:
+            handle.write(payload)
+        os.replace(temp, target)
+    except OSError as error:
+        return False, "مش قادر أكتب الملف المحلي: %s" % error
+    return True, ""
+
+
+def tts_write_meta(key, voice_id, rate, text, engine):
+    """ملف صغير جانب الصوت: إيه اللي اتولّد وإمتى — للتنضيف والفحص."""
+    folder, _unused = tts_cache_paths(key, "mp3")
+    # من غير أي نص: المفتاح (sha256) + عدد الحروف كفاية للرجوع والتشخيص
+    meta = {"key": key, "voice": voice_id, "rate": rate, "chars": len(text),
+            "engine": engine, "created_at": int(time.time())}
+    try:
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, key + ".json"), "w", encoding="utf-8") as handle:
+            json.dump(meta, handle, ensure_ascii=False)
+    except OSError:
+        pass
+
+
+def tts_prune_cache():
+    """بيخلّي مجلد الكاش تحت الحد — بيشيل الأقدم استخدامًا. بيرجّع عدد الملفات اللي اتشالت."""
+    try:
+        entries = []
+        total = 0
+        for folder in glob.glob(os.path.join(TTS_CACHE_DIR, "*")):
+            if not os.path.isdir(folder):
+                continue
+            for name in os.listdir(folder):
+                if not name.endswith((".mp3", ".wav")):
+                    continue
+                path = os.path.join(folder, name)
+                try:
+                    stat = os.stat(path)
+                except OSError:
+                    continue
+                total += stat.st_size
+                entries.append((stat.st_mtime, stat.st_size, path))
+        if total <= TTS_CACHE_MAX_BYTES:
+            return 0
+        target = int(TTS_CACHE_MAX_BYTES * 0.8)
+        entries.sort()
+        removed = 0
+        for _mtime, size, path in entries:
+            if total <= target:
+                break
+            try:
+                os.remove(path)
+                os.remove(path.rsplit(".", 1)[0] + ".json")
+            except OSError:
+                pass
+            total -= size
+            removed += 1
+        return removed
+    except OSError:
+        return 0
+
+
+def tts_key_lock(key):
+    """قفل لكل مفتاح: طلبين لنفس النص في نفس اللحظة ما يولدوش مرتين."""
+    with _TTS_LOCKS_GUARD:
+        lock = _TTS_LOCKS.get(key)
+        if lock is None:
+            if len(_TTS_LOCKS) > 512:
+                for stale in [item for item, value in _TTS_LOCKS.items() if not value.locked()]:
+                    _TTS_LOCKS.pop(stale, None)
+            lock = threading.Lock()
+            _TTS_LOCKS[key] = lock
+        return lock
+
+
+def tts_stats_load():
+    """بيقرا عدادات التوليد/الكاش المحفوظة على القرص (مرة واحدة في عمر العملية).
+
+    العدادات في الرام بتتصفّر مع كل restart (زي كل deploy)، والملفات على القرص لأ —
+    فمن غير الحفظ ده كان /health بيقول generated=1 وفيه ملفين متولّدين فعلاً.
+    """
+    with _TTS_STATS_LOCK:
+        if _TTS_STATE["loaded"]:
+            return
+        _TTS_STATE["loaded"] = True
+    data = {}
+    try:
+        with open(TTS_STATS_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle) or {}
+    except (OSError, ValueError):
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    with _TTS_STATS_LOCK:
+        _TTS_STATE["gen_total"] = int(data.get("generated") or 0)
+        _TTS_STATE["hit_total"] = int(data.get("hits") or 0)
+        engines = data.get("by_engine")
+        if isinstance(engines, dict):
+            _TTS_STATE["by_engine"] = {str(name): int(count or 0) for name, count in engines.items()}
+
+
+def tts_stats_save():
+    """بيكتب العدادات (totals + لكل محرك) — كتابة ذرّية لملف صغير."""
+    with _TTS_STATS_LOCK:
+        data = {"generated": _TTS_STATE["gen_total"], "hits": _TTS_STATE["hit_total"],
+                "by_engine": dict(_TTS_STATE["by_engine"]), "updated_at": int(time.time())}
+    try:
+        os.makedirs(TTS_DIR, exist_ok=True)
+        temp = TTS_STATS_FILE + ".part"
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False)
+        os.replace(temp, TTS_STATS_FILE)
+    except OSError:
+        pass
+
+
+def tts_stats_bump(kind, engine=None):
+    """kind = "hit" أو "generated".
+
+    "generated" بيتزوّد في كل توليد ناجح (gemini/edge/local) وبس — مش في الكاش هيت
+    ومش في الطلبات الفاشلة. "hit" بيتزوّد لما الصوت ييجي من الكاش.
+    """
+    tts_stats_load()
+    save = False
+    with _TTS_STATS_LOCK:
+        if kind == "hit":
+            _TTS_STATE["hits"] += 1
+            _TTS_STATE["hit_total"] += 1
+            _TTS_STATE["dirty"] += 1
+            save = True   # ملف صغير (~120 بايت) — بنكتب مع كل هيت عشان العدّاد ما يغلطش
+        else:
+            _TTS_STATE["generated"] += 1
+            _TTS_STATE["misses"] += 1
+            _TTS_STATE["gen_total"] += 1
+            if engine:
+                _TTS_STATE["by_engine"][engine] = _TTS_STATE["by_engine"].get(engine, 0) + 1
+            _TTS_STATE["dirty"] = 0
+            save = True
+    if save:
+        tts_stats_save()
+
+
+def tts_cache_stats():
+    """حجم الكاش وعدد ملفاته — لأرقام /health و/tts/voices (قراية خفيفة)."""
+    files = 0
+    total = 0
+    try:
+        for folder in glob.glob(os.path.join(TTS_CACHE_DIR, "*")):
+            if not os.path.isdir(folder):
+                continue
+            for name in os.listdir(folder):
+                if name.endswith((".mp3", ".wav")):
+                    try:
+                        total += os.path.getsize(os.path.join(folder, name))
+                        files += 1
+                    except OSError:
+                        continue
+    except OSError:
+        pass
+    tts_stats_load()
+    return {"files": files, "mb": round(total / (1024.0 * 1024.0), 1),
+            "max_mb": int(TTS_CACHE_MAX_BYTES / (1024 * 1024)),
+            # الإجمالي المحفوظ (ما بيتصفّرش مع restart) + اللي من بداية التشغيل ده
+            "hits": _TTS_STATE["hit_total"], "generated": _TTS_STATE["gen_total"],
+            "hits_since_start": _TTS_STATE["hits"],
+            "generated_since_start": _TTS_STATE["generated"],
+            "by_engine": dict(_TTS_STATE["by_engine"])}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "RafiqStorage/1.1"
@@ -4346,6 +5607,24 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- أدوات ----------
     def log_message(self, fmt, *args):  # اللوج بتاعنا بدل stderr
         LOG.info("%s - %s", self.address_string(), fmt % args)
+
+    def log_request(self, code="-", size="-"):
+        """سطر الوصول: المسار من غير الـquery — قيم البارامترات ما تتكتبش في اللوج.
+
+        الـquery بيروح للسيرفر فيه نص المستخدم (بحث باسم طالب، سؤال، نص صوت)،
+        واللوج بيتحفظ على القرص. بنسجّل أسماء البارامترات بس عشان التشخيص.
+        """
+        parts = urllib.parse.urlsplit(getattr(self, "path", ""))
+        names = ""
+        if parts.query:
+            try:
+                keys = sorted(urllib.parse.parse_qs(parts.query, keep_blank_values=True).keys())
+            except ValueError:
+                keys = []
+            if keys:
+                names = " [params: %s]" % ",".join(keys)
+        self.log_message('"%s %s%s" %s %s', getattr(self, "command", ""), parts.path,
+                         names, str(code), str(size))
 
     def _split(self):
         self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
@@ -4412,6 +5691,12 @@ class Handler(BaseHTTPRequestHandler):
             "cohorts": (self.session or {}).get("cohorts") or [],
             "id_token": self.id_token,
         }
+
+    def _is_real_user(self):
+        """مستخدم حقيقي (مش التوكن المشترك ولا السيرفر)."""
+        if (self.auth_kind or "") == "shared" or self.shared_token:
+            return False
+        return bool(self.uid)
 
     def _allow_file(self, relative):
         """عزل الملفات: كل طالب في دفعته بس."""
@@ -4532,9 +5817,192 @@ class Handler(BaseHTTPRequestHandler):
             return None, "المعامل %s لازم يكون موجب" % name
         return value, None
 
+    # ---------- الصوت (TTS) ----------
+    def handle_tts_voices(self, query):
+        """الأصوات المتاحة + المحركات + أقصى طول نص — للتطبيق عشان يعمل اختيار صوت."""
+        # refresh=True: الفحص من جديد كل مرة — عشان تنصيب edge-tts يبان فورًا من غير restart
+        # كل حقول المحركات بتيجي من tts_status عشان /health و/tts/voices ما يتناقضوش
+        status = tts_status(refresh=True)
+        human_json(self, {
+            "ok": True,
+            "default": TTS_DEFAULT_VOICE,
+            "max_chars": TTS_MAX_CHARS,
+            "engine": status["engine"],
+            "engines": status["engines"],
+            "gemini": {"ready": status["gemini_ready"], "model": status["gemini_model"]},
+            "edge_ready": status["edge_installed"],
+            "edge_enabled": status["edge_enabled"],
+            "cache": tts_cache_stats(),
+            "fallback": "device",
+            "fallbacks": TTS_FALLBACKS,
+            "voices": [
+                {"alias": alias, "id": item["id"], "engine": item["engine"],
+                 "label": item["label"], "gender": item["gender"], "lang": "ar-EG"}
+                for alias, item in tts_public_voices()
+            ],
+        })
+
+    def _send_tts(self, path, content_type, spec, rate, key, cache_state, started, engine):
+        """بيبعت ملف الصوت نفسه (streaming على قطع) مع هيدرات توضّح إيه اللي حصل."""
+        try:
+            size = os.path.getsize(path)
+            handle = open(path, "rb")
+        except OSError as error:
+            self._reject(500, "ملف الصوت مش موجود: %s" % error)
+            return
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", "public, max-age=604800")
+            self.send_header("X-TTS-Voice", spec["id"])
+            self.send_header("X-TTS-Alias", next((alias for alias, item in TTS_VOICES.items()
+                                                 if item is spec), ""))
+            self.send_header("X-TTS-Rate", rate)
+            self.send_header("X-TTS-Key", key)
+            self.send_header("X-TTS-Cache", cache_state)
+            self.send_header("X-TTS-Engine", engine)
+            if engine != spec["engine"]:
+                # الصوت اللي رجع مش المحرك الأساسي: نقول ده صريح للتطبيق
+                self.send_header("X-TTS-Fallback", engine)
+                self.send_header("X-TTS-Primary-Engine", spec["engine"])
+            self.send_header("X-TTS-Ms", str(int((time.time() - started) * 1000)))
+            for name, value in CORS_HEADERS.items():
+                self.send_header(name, value)
+            self.end_headers()
+            with handle:
+                shutil.copyfileobj(handle, self.wfile, CHUNK)  # مش بنقرا الملف كله في الرام
+        except (BrokenPipeError, ConnectionResetError):
+            LOG.info("نزول الصوت اتقطع: %s", key[:12])
+
+    def handle_tts(self, query):
+        """GET /tts?text=&voice=&rate= → ملف صوت.
+
+        الترتيب: Gemini TTS (صوت Achird) → edge-tts → الخدمة المحلية. أي محرك يفشل
+        (429/حصة/نت) بننزل للي بعده وبنرجّع صوت برضه، والهيدر X-TTS-Fallback بيقول كده.
+        """
+        text = " ".join((query.get("text", [""])[0] or "").split())
+        if not text:
+            self._reject(400, "text مطلوب (النص اللي يتقري)")
+            return
+        if len(text) > TTS_MAX_CHARS:
+            self._reject(400, "text أطول من %d حرف (الطلب %d حرف)" % (TTS_MAX_CHARS, len(text)))
+            return
+        alias, spec = tts_resolve_voice(query.get("voice", [""])[0])
+        if not spec or not tts_engine_enabled(spec["engine"]):
+            self._reject(400, "voice مش معروف — المتاح: "
+                         + ", ".join(alias for alias, _item in tts_public_voices()))
+            return
+        rate, rate_error = tts_resolve_rate(query.get("rate", [""])[0])
+        if rate is None:
+            self._reject(400, rate_error)
+            return
+        primary_key = tts_cache_key(alias, rate, text)
+        fallback_key = tts_cache_key(alias, rate, text, "fallback")
+        started = time.time()
+        # كاش الأساسي؟ يرجّع على طول — مفيش rate limit على الكاش لأنه مش بيكلّف توليد
+        path, content_type, engine = tts_cache_lookup(primary_key)
+        if path:
+            tts_stats_bump("hit")
+            self._send_tts(path, content_type, spec, rate, primary_key, "hit", started, engine)
+            return
+        allowed, wait = rate_check("tts:" + (self.uid or "shared"), TTS_RATE_COUNT)
+        if not allowed:
+            LOG.warning("rate limit /tts %s -> 429", self.address_string())
+            self._reject(429, "طلبات صوت كتير — استنى %d ثانية" % wait, extra={"retry_after": wait})
+            return
+        with tts_key_lock(primary_key):
+            # ممكن طلب تاني كان بيولّد نفس النص وخلص واحنا مستنيين على القفل
+            path, content_type, engine = tts_cache_lookup(primary_key)
+            if path:
+                tts_stats_bump("hit")
+                self._send_tts(path, content_type, spec, rate, primary_key, "hit", started, engine)
+                return
+            errors = []
+            for index, (engine_name, voice_id) in enumerate(tts_attempts(spec)):
+                slot_key = primary_key if index == 0 else fallback_key
+                if engine_name == "gemini":
+                    if not tts_gemini_key():
+                        errors.append("Gemini: مفتاح مش موجود في %s" % TTS_VOICE_CONFIG)
+                        continue
+                    if _TTS_GEMINI_DOWN["until"] > time.time():
+                        errors.append("Gemini: محاولة تانية بعد %d ثانية (كود %s)"
+                                      % (int(_TTS_GEMINI_DOWN["until"] - time.time()) + 1,
+                                         _TTS_GEMINI_DOWN["code"] or "؟"))
+                        continue
+                if engine_name == "edge" and not tts_edge_ready():
+                    errors.append("edge-tts: مش متسطّب — شغّل storage/setup-edge-tts.sh")
+                    continue
+                if index > 0:
+                    # نسخة احتياطية متخزّنة قبل كده لنفس النص؟ بنستخدمها بدل توليد جديد
+                    path, content_type, engine = tts_cache_lookup(slot_key)
+                    if path:
+                        tts_stats_bump("hit")
+                        self._send_tts(path, content_type, spec, rate, slot_key, "hit",
+                                       started, engine)
+                        return
+                ext = "wav" if engine_name in ("gemini", "local") else "mp3"
+                folder, target = tts_cache_paths(slot_key, ext)
+                try:
+                    os.makedirs(folder, exist_ok=True)
+                except OSError as error:
+                    errors.append("مش قادر أعمل مجلد الكاش: %s" % error)
+                    continue
+                ok = False
+                if engine_name == "gemini":
+                    ok, error, code = tts_generate_gemini(voice_id, text, target)
+                    if ok:
+                        _TTS_GEMINI_DOWN.update({"until": 0.0, "code": 0})
+                    else:
+                        # 403 (مفتاح/صلاحية) → قاطع ٥ دقايق، و429 (حد المعدل أو الحصة) → ٩٠ ثانية،
+                        # وأي فشل تاني دقيقة. الطلب نفسه ما بيفشلش: بننزل للمحرك اللي بعده.
+                        cool = 300 if code == 403 else (90 if code == 429 else 60)
+                        _TTS_GEMINI_DOWN.update({"until": time.time() + cool, "code": code})
+                        errors.append(error)
+                        LOG.warning("tts: Gemini فشل (كود %s): %s", code or "؟", error)
+                elif engine_name == "edge":
+                    ok, error, _unused = tts_generate_edge(voice_id, rate, text, target)
+                    if not ok:
+                        errors.append(error)
+                        LOG.warning("tts: edge-tts فشل (%s): %s", voice_id, error)
+                else:
+                    ok, error = tts_generate_local(text, target)
+                    if not ok:
+                        errors.append(error)
+                if not ok:
+                    continue
+                tts_stats_bump("generated", engine_name)
+                tts_write_meta(slot_key, voice_id or "local", rate, text, engine_name)
+                content_type = "audio/mpeg" if ext == "mp3" else "audio/wav"
+                # تنضيف الكاش بعد كل ٣٢ ميجا توليد جديد (مش بنلف على المجلد في كل طلب)
+                try:
+                    _TTS_STATE["bytes"] = _TTS_STATE.get("bytes", 0) + os.path.getsize(target)
+                except OSError:
+                    pass
+                if _TTS_STATE["bytes"] >= 32 * 1024 * 1024:
+                    removed = tts_prune_cache()
+                    _TTS_STATE["bytes"] = 0
+                    if removed:
+                        LOG.info("tts cache: شال %d ملف قديم", removed)
+                if engine_name != spec["engine"]:
+                    LOG.info("tts: %s اتولّد من البديل %s (الأساسي %s فشل)",
+                             alias, engine_name, spec["engine"])
+                self._send_tts(target, content_type, spec, rate, slot_key, "miss",
+                               started, engine_name)
+                return
+            # مفيش صوت من السيرفر: التطبيق يستخدم صوت الجهاز (مش خطأ في الطلب نفسه)
+            retry = 0
+            if _TTS_GEMINI_DOWN["until"] > time.time():
+                retry = int(_TTS_GEMINI_DOWN["until"] - time.time()) + 1
+            self._reject(503, "صوت السيرفر مش متاح دلوقتي — استخدم صوت الجهاز",
+                         extra={"fallback": "device", "retry_after": retry,
+                                "detail": " | ".join(errors)[:400],
+                                "engines": [item[0] for item in tts_attempts(spec)]})
+
     # ---------- GET ----------
     def do_GET(self):
         path, query = self._split()
+        self._reset_auth()          # uid موجود دايمًا — مسارات الأدمن مش بتعدي على _auth
         if path == "/posts":
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
@@ -4565,12 +6033,16 @@ class Handler(BaseHTTPRequestHandler):
             self.handle_videos_get(query)
             return
         if path in ("/admin/db-stats", "/admin/build", "/admin/cohorts", "/admin/setup-status",
-                    "/admin/llm-log", "/admin/sysinfo", "/admin/watchdog",
-                    "/admin/storage-inventory", "/admin/alerts"):
+                    "/admin/llm-log", "/admin/server-log", "/admin/sysinfo", "/admin/watchdog",
+                    "/admin/storage-inventory", "/admin/alerts", "/admin/bot-queue",
+                    "/admin/media/list"):
             if not self._admin_gate(path):
                 return
             if path == "/admin/llm-log":
                 self.handle_admin_llm_log(query)
+                return
+            if path == "/admin/server-log":
+                self.handle_admin_server_log(query)
                 return
             if path == "/admin/sysinfo":
                 self.handle_admin_sysinfo()
@@ -4581,6 +6053,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/admin/alerts":
                 self.handle_admin_alerts(query)
                 return
+            if path == "/admin/bot-queue":
+                self.handle_admin_bot_queue()
+                return
+            if path == "/admin/media/list":
+                self.handle_admin_media_list(query)
+                return
             if path == "/admin/storage-inventory":
                 self.handle_admin_storage_inventory()
                 return
@@ -4589,34 +6067,19 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/admin/cohorts":
                 human_json(self, {"ok": True, "cohorts": admin_cohorts_list()})
             elif path == "/admin/db-stats":
-                human_json(self, {"ok": True, "stats": local_batch_stats()})
+                human_json(self, {"ok": True, "stats": local_batch_stats(),
+                                  "membership_fallback": dict(_MEMBER_FALLBACK_STATS)})
             else:
                 human_json(self, {"ok": True, "build": BUILD_TAG,
                                   "uptime": round(time.time() - STARTED_AT, 1)})
             LOG.info("admin %s from %s -> 200", path, self.address_string())
             return
         if path == "/health":
-            payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
-                       # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
-                       "build": BUILD_TAG,
-                       "features": ["files", "chat", "calls", "study", "sessions", "notify",
-                                    "batch", "batch-chat"],
-                       "notify": {"ready": fcm_ready(),
-                                  "watch": bool(current_config().get("notify_watch", True))}}
-            payload.update(build_fingerprint())
-            speed = last_speedtest()
-            if speed:
-                payload["speedtest"] = {
-                    "at": speed.get("at"),
-                    "line_down_mbps": speed.get("line_down_mbps"),
-                    "line_up_mbps": speed.get("line_up_mbps"),
-                    "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
-                    "relayed_calls_estimate_kbps": 80,
-                    "relayed_calls_comfort": speed.get("relayed_calls_comfort"),
-                    "relayed_calls_comfort_kbps": 150,
-                    "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
-                }
-            human_json(self, payload)
+            human_json(self, self.health_payload())
+            return
+        # media library: public read, no token (the app downloads from here)
+        if path.startswith("/media/"):
+            self.handle_media_get(path, query, head_only=False)
             return
         # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
         if path in ("/link/lookup", "/schedule", "/study") and self._internal_ok():
@@ -4635,8 +6098,20 @@ class Handler(BaseHTTPRequestHandler):
             self._reset_auth()
             self.handle_download(path[3:], query)
             return
+        if path == "/admin/accounts":
+            # توكن الأدمن بس — زي باقي /admin/* (قبل بوابة توثيق المستخدم)
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_accounts(query)
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
+            return
+        if path == "/tts":
+            self.handle_tts(query)
+            return
+        if path == "/tts/voices":
+            self.handle_tts_voices(query)
             return
         if path == "/whoami":
             session = self.session or {}
@@ -4697,6 +6172,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/call/room/poll":
             self.handle_room_poll(query)
             return
+        if path == "/call/sr/poll":
+            self.handle_sr_poll(query)
+            return
         if path in ("/batch", "/batch/"):
             self.handle_batch_list(query)
             return
@@ -4753,9 +6231,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/notify/token":
             self.handle_notify_token_register(query)
-            return
-        if path == "/admin/accounts":
-            self.handle_admin_accounts(query)
             return
         if path.startswith("/f/"):
             self.handle_download(path[3:])
@@ -4963,9 +6438,462 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             LOG.info("التنزيل اتقطع: %s", relative)
 
+    # ---------- media library ----------
+    def health_payload(self):
+        """نفس جسم /health — مستخدم في GET وHEAD عشان ما يختلفوش."""
+        payload = {"ok": True, "uptime": round(time.time() - STARTED_AT, 1),
+                   # علامة الإصدار + اللي السيرفر بيعرفه (بيستخدمها التطبيق والمراقبة)
+                   "build": BUILD_TAG,
+                   "features": ["files", "chat", "calls", "study", "sessions", "notify",
+                                "batch", "batch-chat", "tts"],
+                   "tts": tts_health_payload(),
+                   "notify": {"ready": fcm_ready(),
+                              "watch": bool(current_config().get("notify_watch", True))}}
+        payload.update(build_fingerprint())
+        speed = last_speedtest()
+        if speed:
+            payload["speedtest"] = {
+                "at": speed.get("at"),
+                "line_down_mbps": speed.get("line_down_mbps"),
+                "line_up_mbps": speed.get("line_up_mbps"),
+                "relayed_calls_estimate": speed.get("relayed_calls_estimate"),
+                "relayed_calls_estimate_kbps": 80,
+                "relayed_calls_comfort": speed.get("relayed_calls_comfort"),
+                "relayed_calls_comfort_kbps": 150,
+                "relayed_calls_assumption": "٦٠٪ من سرعة الرفع للمكالمات، من غير فيديو",
+            }
+        return payload
+
+    def do_HEAD(self):
+        path, query = self._split()
+        self._reset_auth()
+        if path == "/health":
+            # HEAD زي GET بالظبط: نفس الهيدرات وطول الجسم، من غير جسم
+            body = json.dumps(self.health_payload(), ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            for name, value in CORS_HEADERS.items():
+                self.send_header(name, value)
+            self.end_headers()
+            return
+        if path.startswith("/media/"):
+            self.handle_media_get(path, query, head_only=True)
+            return
+        self.send_response(501)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def handle_media_get(self, path, query, head_only=False):
+        """GET/HEAD /media/... - public read, refuses anything outside media/."""
+        if path == "/media/adhan/catalog.json":
+            relative = "adhan/catalog.json"
+        elif path.startswith("/media/adhan/") and path.endswith("/orig"):
+            room = path[len("/media/adhan/"):-len("/orig")].strip("/")
+            if not MEDIA_ID_RE.match(room):
+                self._reject(404, "not found")
+                return
+            relative = "adhan/%s/orig" % room
+        elif path.startswith("/media/adhan/") and path.endswith(".mp3"):
+            name = path[len("/media/adhan/"):-len(".mp3")].strip("/")
+            if not MEDIA_ID_RE.match(name):
+                self._reject(404, "not found")
+                return
+            relative = "adhan/%s.mp3" % name
+        else:
+            self._reject(404, "not found")
+            return
+        safe = media_relative(relative)
+        if not safe:
+            self._reject(404, "not found")
+            return
+        absolute = os.path.join(MEDIA_DIR, safe)
+        if not os.path.isfile(absolute):
+            self._reject(404, "not found")
+            return
+        if safe == "adhan/catalog.json":
+            self._send_adhan_catalog(absolute, head_only=head_only)
+            return
+        self._media_send(absolute, head_only=head_only)
+
+    def _public_base(self):
+        """أصل العنوان اللي التطبيق بيوصل منه، من الهيدرز (funnel بيبعت X-Forwarded-*)."""
+        host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").strip()
+        scheme = (self.headers.get("X-Forwarded-Proto") or "").strip().lower()
+        if scheme not in ("http", "https"):
+            scheme = "https"
+        if not host:
+            return ""
+        return "%s://%s" % (scheme, host.split(",")[0].strip())
+
+    def _send_adhan_catalog(self, absolute, head_only=False):
+        """GET /media/adhan/catalog.json — نفس الملف + url وurl_fallback لكل عنصر.
+
+        التطبيق بيرمي أي عنصر url بتاعه فاضي، وكانت الملفات على القرص من غير الحقلين
+        خالص، فالكتالوج كان بيرجع صفر عنصر. الحقلين بيتحسبوا وقت الطلب من الـid،
+        فالملف على القرص ما بيتغيّرش وأي إضافة جديدة بتشتغل تلقائي.
+        """
+        try:
+            with open(absolute, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError) as error:
+            LOG.warning("catalog: مش قادر أقرا %s: %s", absolute, error)
+            self._reject(500, "catalog مش مقروء")
+            return
+        if isinstance(data, list):
+            items = data
+        elif isinstance(data, dict) and isinstance(data.get("items"), list):
+            items = data["items"]
+        else:
+            self._reject(500, "catalog مش بالشكل المتوقع")
+            return
+        base = self._public_base()
+        filled = 0
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            ident = str(item.get("id") or "").strip()
+            if not ident or not MEDIA_ID_RE.match(ident):
+                continue
+            mp3 = "%s/media/adhan/%s.mp3" % (base, ident)
+            if not str(item.get("url") or "").strip():
+                item["url"] = mp3
+                filled += 1
+            if not str(item.get("url_fallback") or "").strip():
+                # مفيش نسخة orig على السيرفر لأي عنصر دلوقتي (كلهم orig=null)، فلو
+                # حطينا /orig هيرجع 404؛ بنخلي الاحتياطي نفس الـmp3.
+                if item.get("orig"):
+                    item["url_fallback"] = "%s/media/adhan/%s/orig" % (base, ident)
+                else:
+                    item["url_fallback"] = mp3
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        etag = '"%s"' % hashlib.sha256(body).hexdigest()[:32]
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "public, max-age=300")
+            self.send_header("X-Catalog-Items", str(len(items)))
+            self.send_header("X-Catalog-Url-Filled", str(filled))
+            for name, value in CORS_HEADERS.items():
+                self.send_header(name, value)
+            self.end_headers()
+            if not head_only:
+                self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            LOG.info("catalog: العميل قطع الاتصال")
+        if filled:
+            LOG.info("catalog: اتضاف url لـ%d عنصر من %d", filled, len(items))
+
+    def _media_send(self, absolute, head_only=False):
+        try:
+            size = os.path.getsize(absolute)
+        except OSError:
+            self._reject(404, "not found")
+            return
+        etag = media_etag(absolute)
+        tag = '"%s"' % etag if etag else ""
+        if tag:
+            incoming = str(self.headers.get("If-None-Match") or "").strip()
+            if incoming and incoming in (tag, etag, "W/" + tag):
+                self.send_response(304)
+                self.send_header("ETag", tag)
+                self.send_header("Cache-Control", MEDIA_CACHE)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+        start, end, status = 0, max(0, size - 1), 200
+        header = str(self.headers.get("Range") or "").strip()
+        if header.lower().startswith("bytes=") and size > 0:
+            spec = header[6:].split(",")[0].strip()
+            bad = False
+            if "-" in spec:
+                left, right = [part.strip() for part in spec.split("-", 1)]
+                if left == "" and right.isdigit():
+                    wanted = int(right)
+                    if wanted <= 0:
+                        bad = True
+                    else:
+                        start = max(0, size - wanted)
+                        end = size - 1
+                elif left.isdigit() and right == "":
+                    start = int(left)
+                    end = size - 1
+                elif left.isdigit() and right.isdigit():
+                    start = int(left)
+                    end = min(int(right), size - 1)
+                else:
+                    bad = True
+            else:
+                bad = True
+            if not bad and (start > end or start >= size):
+                bad = True
+            if bad:
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % size)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            status = 206
+        length = end - start + 1 if size > 0 else 0
+        self.send_response(status)
+        self.send_header("Content-Type", media_content_type(absolute))
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", MEDIA_CACHE)
+        if tag:
+            self.send_header("ETag", tag)
+        if status == 206:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+        self.end_headers()
+        if head_only or length <= 0:
+            return
+        try:
+            with open(absolute, "rb") as handle:
+                handle.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = handle.read(min(CHUNK, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            LOG.info("media download cut: %s", os.path.basename(absolute))
+
+    def handle_admin_call_turn(self, data):
+        """POST /admin/call-turn — TURN في config.json من غير ما السر يعدي أي ملف أو لوج.
+
+        Body: {"confirm":"run",
+               "api_url":"https://<app>.metered.live/api/v1/turn/credentials",
+               "api_key":"...",                       # وضع مزوّد الـAPI
+               "urls":"turns:...:443?transport=tcp,turn:...:443",
+               "username":"...", "credential":"..."}  # وضع credentials ثابتة
+        كل الحقول اختيارية ما عدا confirm، ولازم ييجي وضع كامل:
+        (api_url + api_key) أو (username + credential). المفتاح والباسورد
+        بيتكتبوا في config.json بس — الرد فيه بوليانز وأطوال، مش القيم.
+        """
+        if str(data.get("confirm") or "") != "run":
+            LOG.info("admin /admin/call-turn -> 400 (مفيش confirm)")
+            self._reject(400, "محتاج تأكيد صريح: confirm=run")
+            return
+        updates = {}
+        api_url = str(data.get("api_url") or "").strip()
+        api_key = str(data.get("api_key") or "").strip()
+        urls = str(data.get("urls") or "").strip()
+        username = str(data.get("username") or "").strip()
+        credential = str(data.get("credential") or "").strip()
+        if api_url:
+            parsed = urllib.parse.urlparse(api_url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                LOG.info("admin /admin/call-turn -> 400 (api_url مش https)")
+                self._reject(400, "api_url لازم يكون https")
+                return
+            updates["turn_api_url"] = api_url
+        if api_key:
+            updates["turn_api_key"] = api_key
+        if urls:
+            updates["turn_url"] = urls
+        if username:
+            updates["turn_username"] = username
+        if credential:
+            updates["turn_credential"] = credential
+        has_api = bool(updates.get("turn_api_url")) and bool(updates.get("turn_api_key"))
+        has_static = bool(updates.get("turn_username")) and bool(updates.get("turn_credential"))
+        if not has_api and not has_static:
+            LOG.info("admin /admin/call-turn -> 400 (مفيش وضع كامل)")
+            self._reject(400, "محتاج (api_url + api_key) أو (username + credential)")
+            return
+        ok, error = write_config_keys(updates)
+        if not ok:
+            LOG.error("admin /admin/call-turn: كتابة config.json فشلت")
+            self._reject(500, error)
+            return
+        try:
+            os.chmod(CONFIG_FILE, 0o600)
+        except OSError:
+            pass
+        _TURN_API_CACHE.update({"at": 0.0, "servers": None})
+        config = current_config()
+        modes = {
+            "api": bool(str(config.get("turn_api_url") or "").strip())
+                   and bool(str(config.get("turn_api_key") or "").strip()),
+            "rest": bool(str(config.get("turn_secret") or "").strip()),
+            "static": bool(str(config.get("turn_username") or "").strip())
+                      and bool(str(config.get("turn_credential") or "").strip()),
+            "urls": [item.strip() for item in str(config.get("turn_url") or "").split(",")
+                     if item.strip()],
+            "api_key_len": len(str(config.get("turn_api_key") or "").strip()),
+        }
+        LOG.warning("admin /admin/call-turn: اتظبط (api=%s rest=%s static=%s urls=%d key_len=%d)",
+                    modes["api"], modes["rest"], modes["static"],
+                    len(modes["urls"]), modes["api_key_len"])
+        LOG.info("admin /admin/call-turn -> 200")
+        human_json(self, {"ok": True, "modes": modes})
+        return
+
+    def handle_admin_media_upload(self, query):
+        """POST /admin/media/upload?path=adhan/fajr.mp3 - raw body, 50 MB cap."""
+        raw = str((query or {}).get("path", [""])[0] or "").strip()
+        if not raw:
+            raw = str(self.headers.get("X-Media-Path") or "").strip()
+        relative = media_relative(raw)
+        if not relative:
+            self._reject(400, "bad path")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "") or 0)
+        except (TypeError, ValueError):
+            length = 0
+        if length <= 0:
+            self._reject(411, "Content-Length required")
+            return
+        if length > MEDIA_MAX_BYTES:
+            self._reject(413, "file larger than 50 MB")
+            return
+        absolute = os.path.join(MEDIA_DIR, relative)
+        folder = os.path.dirname(absolute)
+        try:
+            os.makedirs(folder or MEDIA_DIR, exist_ok=True)
+        except OSError as error:
+            self._reject(500, "cannot create folder: %s" % error)
+            return
+        temp = absolute + ".part"
+        digest = hashlib.sha256()
+        written = 0
+        try:
+            with open(temp, "wb") as handle:
+                remaining = length
+                while remaining > 0:
+                    chunk = self.rfile.read(min(CHUNK, remaining))
+                    if not chunk:
+                        break
+                    handle.write(chunk)
+                    digest.update(chunk)
+                    written += len(chunk)
+                    remaining -= len(chunk)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except OSError as error:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+            self._reject(500, "write failed: %s" % error)
+            return
+        self._body_read = True
+        if written != length:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+            self._reject(400, "short upload (%d of %d bytes)" % (written, length))
+            return
+        try:
+            os.replace(temp, absolute)
+        except OSError as error:
+            self._reject(500, "cannot move file into place: %s" % error)
+            return
+        servable = media_public_servable(relative)
+        LOG.info("media upload %s (%d bytes, servable=%s) from %s",
+                 relative, written, servable, self.address_string())
+        payload = {"ok": True, "path": relative, "bytes": written,
+                   "sha256": digest.hexdigest(), "servable": servable}
+        if not servable:
+            payload["note"] = "stored, but no public route serves this path"
+        human_json(self, payload)
+
+    def handle_admin_media_list(self, query):
+        """GET /admin/media/list - كل ملفات المكتبة بأحجامها وبصمتها.
+
+        قراية بس. بيقف عند ٥٠٠٠ ملف عشان ما يعلّقش، وما بيتبعش أي symlink.
+        """
+        try:
+            limit = int((query or {}).get("limit", ["5000"])[0] or 5000)
+        except (TypeError, ValueError):
+            limit = 5000
+        limit = max(1, min(limit, 5000))
+        root = os.path.realpath(MEDIA_DIR)
+        items = []
+        total = 0
+        truncated = False
+        if os.path.isdir(root):
+            for folder, dirs, files in os.walk(root, followlinks=False):
+                dirs[:] = sorted(name for name in dirs
+                                 if not os.path.islink(os.path.join(folder, name)))
+                for name in sorted(files):
+                    absolute = os.path.join(folder, name)
+                    if os.path.islink(absolute) or not os.path.isfile(absolute):
+                        continue
+                    relative = os.path.relpath(absolute, root).replace(os.sep, "/")
+                    if not media_relative(relative):
+                        continue
+                    if len(items) >= limit:
+                        truncated = True
+                        break
+                    try:
+                        size = os.path.getsize(absolute)
+                    except OSError:
+                        continue
+                    total += size
+                    items.append({"path": relative, "bytes": size,
+                                  "sha256": media_etag(absolute),
+                                  "servable": media_public_servable(relative)})
+                if truncated:
+                    break
+        items.sort(key=lambda item: item["path"])
+        human_json(self, {"ok": True, "dir": root, "count": len(items),
+                          "total_bytes": total, "truncated": truncated, "files": items})
+
+    def handle_admin_media_delete(self, query):
+        """POST /admin/media/delete?path=adhan/x.mp3 (or {"path": "..."}) - removes one file.
+
+        Same path rules as the upload. Idempotent: a missing file answers ok with
+        existed=false, so a cleanup script can run twice. Never deletes a directory:
+        empty folders above the file are pruned, nothing else is touched.
+        """
+        raw = str((query or {}).get("path", [""])[0] or "").strip()
+        if not raw:
+            data, error = self._read_json()
+            if error:
+                self._reject(400, error)
+                return
+            raw = str((data or {}).get("path") or "").strip()
+        relative = media_relative(raw)
+        if not relative:
+            self._reject(400, "bad path")
+            return
+        absolute = os.path.join(MEDIA_DIR, relative)
+        if os.path.isdir(absolute):
+            self._reject(400, "path is a directory")
+            return
+        existed = os.path.isfile(absolute)
+        if existed:
+            try:
+                os.remove(absolute)
+            except OSError as error:
+                self._reject(500, "delete failed: %s" % error)
+                return
+        folder = os.path.dirname(absolute)
+        root = os.path.realpath(MEDIA_DIR)
+        while True:
+            real = os.path.realpath(folder)
+            if real == root or not real.startswith(root + os.sep):
+                break
+            try:
+                os.rmdir(folder)
+            except OSError:
+                break
+            folder = os.path.dirname(folder)
+        LOG.info("media delete %s existed=%s from %s", relative, existed, self.address_string())
+        human_json(self, {"ok": True, "path": relative, "existed": existed})
+
     # ---------- POST ----------
     def do_POST(self):
         path, query = self._split()
+        self._reset_auth()          # uid موجود دايمًا — مسارات الأدمن مش بتعدي على _auth
         if path == "/auth/session":
             # ٢٠ طلب في الدقيقة لكل IP — قبل أي توثيق عشان الطوفان مايوصلش للتحقق
             allowed, wait = rate_check("auth_session:" + self.address_string(), 20, 60)
@@ -5034,12 +6962,25 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.handle_videos_put(query)
             return
+        if path.startswith("/bot/"):
+            self.handle_bot_webhook(path)
+            return
         if path == "/admin/set-secret":
             # مش ورا X-Admin-Token: بيتحمى بكود الإعداد لمرة واحدة
             self.handle_admin_set_secret()
             return
         if path == "/admin/login":
             self.handle_admin_login()
+            return
+        if path == "/admin/media/delete":
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_media_delete(query)
+            return
+        if path == "/admin/media/upload":
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_media_upload(query)
             return
         if path == "/admin/setup":
             if not self._admin_gate(path):
@@ -5115,6 +7056,16 @@ class Handler(BaseHTTPRequestHandler):
             human_json(self, {"ok": True, "key_len": len(key), "online": bool(key),
                               "restarted": restarted})
             return
+        if path == "/admin/call-turn":
+            if not self._admin_gate(path):
+                return
+            data, error = self._read_json()
+            if error:
+                LOG.info("admin %s from %s -> 400", path, self.address_string())
+                self._reject(400, error)
+                return
+            self.handle_admin_call_turn(data)
+            return
         if path == "/admin/deploy":
             if not self._admin_gate(path):
                 return
@@ -5180,6 +7131,18 @@ class Handler(BaseHTTPRequestHandler):
             self.claims = None
             self.handle_link_claim(query)
             return
+        if path == "/admin/accounts/purge":
+            # توكن الأدمن بس — زي باقي /admin/* (قبل بوابة توثيق المستخدم)
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_accounts_purge(query)
+            return
+        if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
+            # توكن الأدمن بس — كانت بعد بوابة توثيق المستخدم، يعني أي حساب مسجل يقدر ينفّذها
+            if not self._admin_gate(path):
+                return
+            self.handle_admin_wipe(query, path.split("/")[2])
+            return
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -5203,12 +7166,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/notify/prune":
             self.handle_notify_prune(query)
-            return
-        if path == "/admin/accounts/purge":
-            self.handle_admin_accounts_purge(query)
-            return
-        if path in ("/admin/firestore/wipe", "/admin/files/wipe", "/admin/chatdb/wipe"):
-            self.handle_admin_wipe(query, path.split("/")[2])
             return
         if path == "/report":
             self.handle_report(query)
@@ -5275,6 +7232,19 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) == 3 and parts[2] == "messages":
                 self.handle_batch_message_send(query, cohort_id)
                 return
+            if len(parts) == 3 and parts[2] == "typing":
+                self.handle_batch_typing(query, cohort_id)
+                return
+            if len(parts) == 3 and parts[2] == "read-all":
+                self.handle_batch_read_all(query, cohort_id)
+                return
+            if len(parts) == 5 and parts[2] == "messages" and parts[4] == "read":
+                message_id = int_or_none(parts[3])
+                if not message_id:
+                    self._reject(400, "معرّف رسالة غير صالح")
+                    return
+                self.handle_batch_message_read(query, cohort_id, message_id)
+                return
             if len(parts) == 5 and parts[2] == "messages" and parts[4] == "react":
                 message_id = int_or_none(parts[3])
                 if not message_id:
@@ -5293,6 +7263,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/call/room/leave":
             self.handle_room_leave(query)
+            return
+        # مكالمة قاعة التحديات (study room) — مسار مستقل تمامًا عن الدفعات.
+        if path == "/call/sr/start":
+            self.handle_sr_start(query)
+            return
+        if path == "/call/sr/join":
+            self.handle_sr_join(query)
+            return
+        if path == "/call/sr/signal":
+            self.handle_sr_signal(query)
+            return
+        if path == "/call/sr/leave":
+            self.handle_sr_leave(query)
             return
         if path == "/call/start":
             self.handle_call_start(query)
@@ -5338,7 +7321,9 @@ class Handler(BaseHTTPRequestHandler):
             for ident in unknown:
                 if is_batch_member(self.id_token, self.uid, ident, enforce=True):
                     verified.append(ident)
-        token = session_token(self.uid, verified, ttl)
+        # حساب الأدمن لازم جلسته تحمل بصمة الباسورد الحالية، وإلا كل جلساته تترفض
+        _epoch = admin_token_epoch() if self.uid in self._admin_uids() else ""
+        token = session_token(self.uid, verified, ttl, _epoch)
         LOG.info("جلسة %s — %d دفعة متحققة من %d", self.uid, len(verified), len(declared))
         human_json(self, {
             "ok": True,
@@ -5421,13 +7406,22 @@ class Handler(BaseHTTPRequestHandler):
         shared = self.uid is None
         if not shared:
             status, fields = admin_get("cohorts/%s" % cohort)
-            if status != 200 or fields is None:
-                self._reject(403, "الدفعة مش موجودة في Firestore — امسح الملفات قبل ما تمسح الدفعة")
+            creator = fs_string(fields, "creatorUid") if (status == 200 and fields) else ""
+            source = "firestore"
+            if not creator:
+                # مستند Firestore مش موجود (دفعة يتيمة أو حساب اتمسح): بنرجع للسجل المحلي.
+                # الرسالة القديمة كانت بتقول "امسح الملفات قبل ما تمسح الدفعة" وده كان مضلّل —
+                # الملفات هي اللي المفروض تتشال، والدفعة نفسها مالهاش مستند أصلاً.
+                creator = local_cohort_creator(cohort)
+                source = "local"
+            if not creator:
+                self._reject(403, "مش قادر أتأكد إنك صاحب الدفعة: مفيش مستند في Firestore"
+                                  " ومفيش سجل محلي للدفعة %s" % cohort)
                 return
-            creator = fs_string(fields, "creatorUid")
             if creator != self.uid:
                 self._reject(403, "صاحب الدفعة بس هو اللي يمسحها")
                 return
+            LOG.info("purge %s: الملكية اتأكدت من %s", cohort, source)
         count, total = batch_file_stats(cohort)
         if dry_run:
             human_json(self, {"ok": True, "cohort": cohort, "dry_run": True,
@@ -5701,7 +7695,7 @@ class Handler(BaseHTTPRequestHandler):
         if not dry_run and confirm != "wipe":
             self._reject(400, "محتاج تأكيد صريح: confirm=wipe (أو dry_run=true)")
             return
-        allowed, wait = rate_check("wipe:" + what + ":" + (self.uid or "shared"), 5, 120)
+        allowed, wait = rate_check("wipe:" + what + ":" + (getattr(self, "uid", None) or "shared"), 5, 120)
         if not allowed:
             self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
             return
@@ -5711,12 +7705,12 @@ class Handler(BaseHTTPRequestHandler):
             report = wipe_files(dry_run=dry_run)
         else:
             report = wipe_chatdb(dry_run=dry_run)
-        LOG.warning("طلب مسح %s (%s) من %s", what, "dry" if dry_run else "حقيقي", self.uid or "shared")
+        LOG.warning("طلب مسح %s (%s) من %s", what, "dry" if dry_run else "حقيقي", getattr(self, "uid", None) or "shared")
         human_json(self, report)
 
     def handle_admin_accounts(self, query):
         """GET /admin/accounts — قايمة حسابات Firebase Auth (قراءة بس، من غير أي هاش)."""
-        allowed, wait = rate_check("accounts:" + (self.uid or "shared"), 30, 300)
+        allowed, wait = rate_check("accounts:" + (getattr(self, "uid", None) or "shared"), 30, 300)
         if not allowed:
             self._reject(429, "استنى %d ثانية" % wait, extra={"retry_after": wait})
             return
@@ -5744,52 +7738,8 @@ class Handler(BaseHTTPRequestHandler):
             payload["accounts"] = rows
         human_json(self, payload)
 
-    def handle_admin_accounts_purge(self, query):
-        """POST /admin/accounts/purge — حذف حسابات نطاق معيّن (example.com بس).
-
-        حاجز أمان: بيرفض أي حساب نطاقه مش النطاق المسموح، حتى لو الـuid اتبعت صريح.
-        """
-        data, error = self._read_json()
-        if error:
-            self._reject(400, error)
-            return
-        data = data or {}
-        if str(data.get("confirm") or "") != "delete":
-            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
-            return
-        only_domain = str(current_config().get("purge_only_domain") or "example.com").strip().lower()
-        wanted = data.get("uids")
-        dry_run = bool(data.get("dry_run"))
-        wipe_all = bool(data.get("all"))
-        accounts, error = list_auth_accounts()
-        if error:
-            self._reject(503, "قراءة الحسابات فشلت: %s" % error)
-            return
-        if wipe_all:
-            targets = list(accounts)
-            only_domain = "*"
-        elif wanted is None:
-            targets = [item for item in accounts if account_domain(item["email"]) == only_domain]
-        else:
-            if not isinstance(wanted, list):
-                self._reject(400, "uids لازم قايمة")
-                return
-            by_uid = {item["uid"]: item for item in accounts}
-            targets = [by_uid[uid] for uid in wanted if uid in by_uid]
-        refused = []
-        if not wipe_all:
-            refused = [item for item in targets if account_domain(item["email"]) != only_domain]
-            targets = [item for item in targets if account_domain(item["email"]) == only_domain]
-        if dry_run:
-            human_json(self, {"ok": True, "dry_run": True, "only_domain": only_domain,
-                              "wipe_all": wipe_all, "would_delete": len(targets),
-                              "uids": [item["uid"] for item in targets][:500],
-                              "emails": [item["email"] for item in targets][:100],
-                              "refused_other_domain": [item["email"] for item in refused][:20]})
-            return
-        config = current_config()
-        project = str(config.get("firebase_project_id") or "").strip()
-        url = "%s/v1/projects/%s/accounts:batchDelete" % (IDENTITY_BASE.rstrip("/"), project)
+    def _purge_delete(self, targets, url):
+        """حذف الحسابات فعليًا + تنضيف توكناتها. (deleted, failed, tokens_removed)."""
         deleted = []
         failed = []
         for start in range(0, len(targets), 100):
@@ -5806,15 +7756,74 @@ class Handler(BaseHTTPRequestHandler):
             status, documents = admin_query("push_tokens", "uid", uid)
             if status != 200:
                 continue
-            for document in documents:
+            for document in (documents or []):
                 if admin_delete(short_fs_path(document["path"])) in (200, 204, 404):
                     tokens_removed += 1
+        return deleted, failed, tokens_removed
+
+    def handle_admin_accounts_purge(self, query):
+        """POST /admin/accounts/purge — حذف حسابات نطاق معيّن (example.com بس).
+
+        حاجز أمان: بيرفض أي حساب نطاقه مش النطاق المسموح، حتى لو الـuid اتبعت صريح.
+        """
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        data = data or {}
+        if str(data.get("confirm") or "") != "delete":
+            self._reject(400, "محتاج تأكيد صريح: confirm=delete")
+            return
+        only_domain = str(current_config().get("purge_only_domain") or "example.com").strip().lower()
+        wanted = data.get("uids")
+        wanted_emails = data.get("emails")
+        dry_run = bool(data.get("dry_run"))
+        wipe_all = bool(data.get("all"))
+        if wanted is not None and not isinstance(wanted, list):
+            self._reject(400, "uids لازم قايمة")
+            return
+        if wanted_emails is not None and not isinstance(wanted_emails, list):
+            self._reject(400, "emails لازم قايمة")
+            return
+        accounts, error = list_auth_accounts()
+        if error:
+            self._reject(503, "قراءة الحسابات فشلت: %s" % error)
+            return
+        if wipe_all:
+            only_domain = "*"
+        targets, refused, not_found = select_purge_targets(
+            accounts, only_domain, wanted, wanted_emails, wipe_all)
+        if dry_run:
+            human_json(self, {"ok": True, "dry_run": True, "only_domain": only_domain,
+                              "wipe_all": wipe_all, "would_delete": len(targets),
+                              "uids": [item["uid"] for item in targets][:500],
+                              "emails": [item["email"] for item in targets][:100],
+                              "sample": [{"email": item.get("email") or "",
+                                          "created_at": int(item.get("created_at") or 0),
+                                          "last_login_at": int(item.get("last_login_at") or 0)}
+                                         for item in targets[:20]],
+                              "not_found": not_found[:20],
+                              "refused_other_domain": [item["email"] for item in refused][:20]})
+            return
+        config = current_config()
+        project = str(config.get("firebase_project_id") or "").strip()
+        url = "%s/v1/projects/%s/accounts:batchDelete" % (IDENTITY_BASE.rstrip("/"), project)
+        # أي استثناء هنا كان بيوقّع الاتصال (502 من النفق) من غير أي رد — بقى رد JSON بالسبب
+        try:
+            deleted, failed, tokens_removed = self._purge_delete(targets, url)
+        except Exception as exc:  # noqa: BLE001
+            LOG.exception("admin purge: الحذف وقع")
+            human_json(self, {"ok": False, "stage": "delete", "dry_run": False,
+                              "error": "%s: %s" % (type(exc).__name__, str(exc)[:200]),
+                              "would_delete": len(targets)}, 500)
+            return
         LOG.warning("حذف حسابات %s: %d اتحذف، %d فشل، %d توكن اتشال — بواسطة %s",
-                    only_domain, len(deleted), len(failed), tokens_removed, self.uid or "shared")
+                    only_domain, len(deleted), len(failed), tokens_removed, getattr(self, "uid", None) or "shared")
         human_json(self, {"ok": True, "dry_run": False, "only_domain": only_domain,
                           "wipe_all": wipe_all,
                           "deleted": len(deleted), "failed": len(failed),
                           "refused_other_domain": [item["email"] for item in refused][:20],
+                          "not_found": not_found[:20],
                           "tokens_removed": tokens_removed,
                           "deleted_uids": deleted[:500]})
 
@@ -6108,11 +8117,31 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(403, "مش مسموح تمسح الرسالة دي")
             return
         stamp = int(time.time() * 1000)
+        paths_to_remove = []
         with _DB_LOCK:
             conn = db()
             conn.execute("UPDATE messages SET deleted_at = ?, body = '' WHERE id = ?",
                          (stamp, message_id))
             bump_message_updated(conn, row["room"], message_id)
+            _rows = conn.execute(
+                "SELECT file_path, thumb_path FROM attachments WHERE message_id = ?",
+                (message_id,)).fetchall()
+            _cand = []
+            for _row in _rows:
+                for _key in ("file_path", "thumb_path"):
+                    if _row[_key]:
+                        _cand.append(_row[_key])
+            if row["file_path"]:
+                _cand.append(row["file_path"])
+            conn.execute("DELETE FROM attachments WHERE message_id = ?", (message_id,))
+            for _rel in _cand:
+                _still = conn.execute(
+                    "SELECT 1 FROM attachments WHERE file_path = ? LIMIT 1",
+                    (_rel,)).fetchone()
+                if _still is None:
+                    paths_to_remove.append(_rel)
+        for _rel in paths_to_remove:
+            drop_stored_file(_rel)
         human_json(self, {"ok": True, "id": str(message_id), "deleted": True})
 
     def handle_report(self, query):
@@ -7017,7 +9046,8 @@ class Handler(BaseHTTPRequestHandler):
         if me is None:
             self._reject(400, "sender مطلوب")
             return
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -7038,7 +9068,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
 
         items = []
@@ -7105,6 +9135,339 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=notify_room_end,
                              args=(notify, call_id, reason), daemon=True).start()
 
+    # ---------- مكالمة قاعة التحديات (study room) — إضافة بحتة ----------
+    # نفس جداول room_calls / room_members / room_signals، بس المفتاح
+    # "sr:<code>" والتصريح من study_room_members. مسار الدفعات ما بيتلمسش،
+    # ومفيش أي تعديل على /call/room/*.
+
+    def _sr_code_for_call(self, conn, call_id):
+        """كود القاعة من صف المكالمة — None لو دي مش مكالمة قاعة."""
+        row = conn.execute("SELECT room FROM room_calls WHERE id = ?", (call_id,)).fetchone()
+        if row is None:
+            return None
+        room = str(row["room"] or "")
+        return room[3:] if room.startswith("sr:") else None
+
+    def _sr_member(self, conn, code, uid):
+        """(صف القاعة، عضو؟) — العضو يعني مالك القاعة أو داخل فيها والقاعة مفتوحة."""
+        if not code or not uid:
+            return None, False
+        row = conn.execute("SELECT * FROM study_rooms WHERE code = ?",
+                           (str(code).strip(),)).fetchone()
+        if row is None:
+            return None, False
+        if row["status"] != "OPEN":
+            return row, False
+        if row["owner_uid"] == uid:
+            return row, True
+        mine = conn.execute(
+            "SELECT 1 FROM study_room_members WHERE room_id = ? AND uid = ? AND left_at IS NULL",
+            (row["id"], uid)).fetchone()
+        return row, mine is not None
+
+    def _sr_room_uids(self, conn, room_row):
+        """أعضاء القاعة الحاليين (المالك الأول) بحد أقصى ROOM_MAX_PARTICIPANTS."""
+        uids = [item["uid"] for item in conn.execute(
+            "SELECT uid FROM study_room_members WHERE room_id = ? AND left_at IS NULL"
+            " ORDER BY joined_at ASC", (room_row["id"],)).fetchall()]
+        owner = room_row["owner_uid"] or ""
+        if owner and owner not in uids:
+            uids.insert(0, owner)
+        return [uid for uid in uids if uid][:ROOM_MAX_PARTICIPANTS]
+
+    def _sr_refresh_ring(self, conn, call_id, now):
+        """قاعة مستنية حد تاني: بنمدد نافذة الرنين عشان ما تتقفلش وهي شغالة."""
+        conn.execute(
+            "UPDATE room_calls SET created_at = ?"
+            " WHERE id = ? AND room LIKE 'sr:%' AND state = 'RINGING'", (now, call_id))
+
+    def handle_sr_start(self, query):
+        """POST /call/sr/start — بدء مكالمة قاعة التحديات (mesh، من غير رنين push)."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        code = self._clean_id(data.get("room"))
+        me = self._call_party(data)
+        if code is None or me is None:
+            self._reject(400, "room و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        room_key = "sr:" + code
+        with _DB_LOCK:
+            conn = db()
+            room_row, ok = self._sr_member(conn, code, me)
+            if room_row is None:
+                self._reject(404, "القاعة مش موجودة")
+                return
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            expire_room_calls(conn, now)
+            live = conn.execute(
+                "SELECT * FROM room_calls WHERE room = ? AND state IN ('RINGING','ACTIVE')"
+                " ORDER BY id DESC LIMIT 1", (room_key,)).fetchone()
+            if live is not None:
+                if live["host"] == me:
+                    row, rows = room_call_state(conn, live["id"], now)
+                    human_json(self, {"ok": True, "call_id": live["id"], "duplicate": True,
+                                      "call": room_call_dict(row),
+                                      "members": room_members_named(rows), "ringing": []})
+                    return
+                self._reject(409, "فيه مكالمة شغالة في القاعة",
+                             extra={"busy": True, "call_id": live["id"]})
+                return
+            invited = [uid for uid in self._sr_room_uids(conn, room_row) if uid != me]
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                cursor = conn.execute(
+                    "INSERT INTO room_calls (room, host, state, created_at, client_id)"
+                    " VALUES (?, ?, 'RINGING', ?, NULL)", (room_key, me, now))
+                call_id = cursor.lastrowid
+                conn.execute(
+                    "INSERT INTO room_members (call_id, uid, state, joined_at)"
+                    " VALUES (?, ?, 'JOINED', ?)", (call_id, me, now))
+                for uid in invited:
+                    conn.execute("INSERT OR IGNORE INTO room_members (call_id, uid, state)"
+                                 " VALUES (?, ?, 'INVITED')", (call_id, uid))
+                conn.execute("COMMIT")
+            except Exception as error:  # noqa: BLE001
+                conn.execute("ROLLBACK")
+                LOG.warning("بدء مكالمة قاعة فشل: %s", error)
+                self._reject(500, "فشل بدء مكالمة القاعة")
+                return
+            row, rows = room_call_state(conn, call_id, now)
+        LOG.info("مكالمة قاعة %d في %s: %s → %d مدعو", call_id, code, me, len(invited))
+        human_json(self, {"ok": True, "call_id": call_id, "duplicate": False,
+                          "call": room_call_dict(row), "members": room_members_named(rows),
+                          "ringing": []})
+
+    def handle_sr_join(self, query):
+        """POST /call/sr/join — عضو قاعة ينضم لمكالمتها."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        if not call_id or me is None:
+            self._reject(400, "call_id و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            self._sr_refresh_ring(conn, call_id, now)
+            row, rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None:
+                conn.execute("INSERT INTO room_members (call_id, uid, state, joined_at)"
+                             " VALUES (?, ?, 'JOINED', ?)", (call_id, me, now))
+            elif row["state"] != "ENDED" and mine["state"] in ("INVITED", "BUSY"):
+                conn.execute(
+                    "UPDATE room_members SET state = 'JOINED', joined_at = ?, left_at = NULL"
+                    " WHERE call_id = ? AND uid = ?", (now, call_id, me))
+            if room_joined_count(conn, call_id) >= 2:
+                conn.execute(
+                    "UPDATE room_calls SET state = 'ACTIVE' WHERE id = ? AND state = 'RINGING'",
+                    (call_id,))
+            row, rows = room_call_state(conn, call_id, now)
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows)})
+
+    def handle_sr_signal(self, query):
+        """POST /call/sr/signal — إشارة موجّهة (offer/answer/ice/hangup) جوّه مكالمة قاعة."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        target = self._clean_id(data.get("target"))
+        raw_type = data.get("type")
+        kind = raw_type.strip().lower() if isinstance(raw_type, str) else ""
+        if not call_id or me is None or target is None:
+            self._reject(400, "call_id و sender و target مطلوبين")
+            return
+        if kind not in CALL_TYPES:
+            self._reject(400, "type لازم يكون واحد من: " + ", ".join(CALL_TYPES))
+            return
+        if target == me:
+            self._reject(400, "مينفعش تبعت إشارة لنفسك")
+            return
+        payload = data.get("payload")
+        payload_text = None
+        if payload is not None:
+            try:
+                payload_text = json.dumps(payload, ensure_ascii=False)
+            except (TypeError, ValueError):
+                self._reject(400, "payload مش JSON صالح")
+                return
+            if len(payload_text) > 32 * 1024:
+                self._reject(400, "payload أكبر من 32 كيلو")
+                return
+        allowed, wait = rate_check("srsig:" + me, 400)
+        if not allowed:
+            self._reject(429, "إشارات كتير — استنى %d ثانية" % wait,
+                         extra={"retry_after": wait}, headers={"Retry-After": str(wait)})
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            self._sr_refresh_ring(conn, call_id, now)
+            row, _rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            if row["state"] == "ENDED":
+                human_json(self, {"ok": True, "closed": True, "signal_id": None})
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None or mine["state"] != "JOINED":
+                self._reject(403, "مش في المكالمة")
+                return
+            theirs = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                  (call_id, target)).fetchone()
+            if theirs is None:
+                self._reject(404, "الطرف التاني مش في المكالمة")
+                return
+            cursor = conn.execute(
+                "INSERT INTO room_signals (call_id, sender, target, type, payload, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)", (call_id, me, target, kind, payload_text, now))
+            signal_id = cursor.lastrowid
+        human_json(self, {"ok": True, "closed": False, "signal_id": signal_id})
+
+    def handle_sr_poll(self, query):
+        """GET /call/sr/poll — long-poll: إشاراتي + أعضاء المكالمة + حالتها."""
+        call_id, error = self._int_param(query, "call_id", None)
+        if error or not call_id:
+            self._reject(400, "call_id مطلوب")
+            return
+        since_id, error = self._int_param(query, "since_id", 0)
+        if error:
+            self._reject(400, error)
+            return
+        wait, error = self._int_param(query, "wait", CALL_WAIT_DEFAULT)
+        if error:
+            self._reject(400, error)
+            return
+        wait = max(0, min(wait, CALL_WAIT_MAX))
+        me = self.uid if self.uid is not None else self._clean_id(query.get("sender", [""])[0])
+        if me is None:
+            self._reject(400, "sender مطلوب")
+            return
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
+            wait = 0
+        try:
+            deadline = time.time() + wait
+            row = None
+            rows = []
+            signals = []
+            while True:
+                with _DB_LOCK:
+                    conn = db()
+                    self._sr_refresh_ring(conn, call_id, int(time.time() * 1000))
+                    row, rows = room_call_state(conn, call_id, int(time.time() * 1000))
+                    if row is None:
+                        self._reject(404, "المكالمة مش موجودة")
+                        return
+                    signals = conn.execute(
+                        "SELECT * FROM room_signals WHERE call_id = ? AND target = ? AND id > ?"
+                        " ORDER BY id ASC LIMIT 50", (call_id, me, since_id)).fetchall()
+                if signals or row["state"] == "ENDED" or time.time() >= deadline:
+                    break
+                time.sleep(CALL_POLL_STEP)
+        finally:
+            if _wait_slot_held:
+                self._wait_release()
+        items = []
+        for signal in signals:
+            try:
+                body = json.loads(signal["payload"]) if signal["payload"] else None
+            except (TypeError, ValueError):
+                body = None
+            items.append({
+                "id": signal["id"], "sender": signal["sender"], "type": signal["type"],
+                "payload": body, "created_at": signal["created_at"],
+            })
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows),
+                          "signals": items,
+                          "last_id": items[-1]["id"] if items else since_id})
+
+    def handle_sr_leave(self, query):
+        """POST /call/sr/leave — الخروج من مكالمة القاعة؛ فضل واحد = خلصت."""
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        call_id = int_or_none(data.get("call_id"))
+        me = self._call_party(data)
+        if not call_id or me is None:
+            self._reject(400, "call_id و sender مطلوبين")
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            code = self._sr_code_for_call(conn, call_id)
+            if code is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            _room_row, ok = self._sr_member(conn, code, me)
+            if not ok:
+                self._reject(403, "مش عضو في القاعة دي")
+                return
+            row, rows = room_call_state(conn, call_id, now)
+            if row is None:
+                self._reject(404, "المكالمة مش موجودة")
+                return
+            mine = conn.execute("SELECT * FROM room_members WHERE call_id = ? AND uid = ?",
+                                (call_id, me)).fetchone()
+            if mine is None:
+                self._reject(403, "مش في المكالمة")
+                return
+            if row["state"] != "ENDED" and mine["state"] != "LEFT":
+                conn.execute("UPDATE room_members SET state = 'LEFT', left_at = ?"
+                             " WHERE call_id = ? AND uid = ?", (now, call_id, me))
+                if room_joined_count(conn, call_id) < 2:
+                    conn.execute(
+                        "UPDATE room_calls SET state = 'ENDED', ended_at = ?, ended_reason = 'left'"
+                        " WHERE id = ?", (now, call_id))
+            row, rows = room_call_state(conn, call_id, now)
+        human_json(self, {"ok": True, "closed": row["state"] == "ENDED",
+                          "call": room_call_dict(row), "members": room_members_named(rows)})
+
     # ---------- بيانات الدفعات (المرحلة 1: قراية) ----------
     def _batch_uid(self, query):
         """صاحب الطلب — من التوكن، أو ?uid= للتوكن المشترك (داخلي/اختبار بس)."""
@@ -7120,13 +9483,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         conn = db()
         rows = conn.execute(
-            "SELECT c.*, m.role AS my_role FROM cohorts c"
+            "SELECT c.*, m.role AS my_role,"
+            " (SELECT COUNT(*) FROM messages x WHERE x.room = c.id AND x.sender <> ?"
+            "   AND x.id > COALESCE((SELECT r.last_id FROM reads r"
+            "                        WHERE r.room = c.id AND r.sender = ?), 0)) AS unread_count"
+            " FROM cohorts c"
             " LEFT JOIN cohort_members m ON m.cohort_id = c.id AND m.uid = ?"
             " WHERE c.creator_uid = ? OR m.uid IS NOT NULL"
-            " ORDER BY c.updated_at DESC LIMIT 200", (uid, uid)).fetchall()
+            " ORDER BY c.updated_at DESC LIMIT 200", (uid, uid, uid, uid)).fetchall()
         items = []
         for row in rows:
             item = batch_cohort_json(row)
+            item["unread"] = int(row["unread_count"] or 0)
             role = "CREATOR" if row["creator_uid"] == uid else (
                 "SUPERVISOR" if (row["my_role"] or "").upper() == "SUPERVISOR" else "STUDENT")
             item["role"] = role
@@ -7154,6 +9522,7 @@ class Handler(BaseHTTPRequestHandler):
             (cohort_id,)).fetchone()["n"]
         can_manage = role in ("CREATOR", "SUPERVISOR")
         cohort_item = batch_cohort_json(row)
+        cohort_item["unread"] = batch_unread_count(conn, uid, cohort_id)
         cohort_item["role"] = role
         if can_manage:
             cohort_item["code"] = row["code"] or ""
@@ -7556,7 +9925,8 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         wait = max(0, min(wait, CALL_WAIT_MAX))
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -7573,7 +9943,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         payload["wait"] = wait
         human_json(self, payload)
@@ -8861,6 +11231,73 @@ class Handler(BaseHTTPRequestHandler):
                           "state_present": bool(state)})
         LOG.info("admin /admin/alerts since=%s -> 200 (%d)", since, len(alerts))
 
+    def handle_admin_bot_queue(self):
+        """GET /admin/bot-queue — حالة طابور تحديثات البوت (قراية بس)."""
+        with _DB_LOCK:
+            conn = db()
+            pending = conn.execute(
+                "SELECT COUNT(*) AS n FROM bot_updates WHERE consumed_at IS NULL").fetchone()["n"]
+            total = conn.execute("SELECT COUNT(*) AS n FROM bot_updates").fetchone()["n"]
+            oldest = conn.execute(
+                "SELECT MIN(received_at) AS t FROM bot_updates WHERE consumed_at IS NULL").fetchone()["t"]
+            last = conn.execute(
+                "SELECT MAX(consumed_at) AS t FROM bot_updates").fetchone()["t"]
+        config = current_config()
+        human_json(self, {"ok": True, "pending": pending, "total": total,
+                          "oldest_pending_at": oldest, "last_consumed_at": last,
+                          "webhook_on": bool(config.get("telegram_webhook_on")),
+                          "secret_set": bool(str(config.get("telegram_webhook_secret") or ""))})
+
+    def handle_bot_webhook(self, path):
+        """POST /bot/<secret> — تليجرام بيبعت التحديث هنا، وبيتحفظ في طابور محلي.
+
+        مفيش أي تنفيذ هنا: بنخزّن الـupdate الخام والبوت بيقراه من الداتابيز.
+        الحماية: السر في المسار + هيدر X-Telegram-Bot-Api-Secret-Token.
+        """
+        config = current_config()
+        expected = str(config.get("telegram_webhook_secret") or "").strip()
+        if not expected:
+            self._reject(404, "مفيش webhook متظبط")
+            return
+        supplied = path[len("/bot/"):].strip("/")
+        if not supplied or not hmac.compare_digest(supplied, expected):
+            LOG.warning("bot webhook: سر المسار غلط من %s", self.address_string())
+            self._reject(403, "forbidden")
+            return
+        header = str(self.headers.get("X-Telegram-Bot-Api-Secret-Token") or "").strip()
+        if header and not hmac.compare_digest(header, expected):
+            LOG.warning("bot webhook: الهيدر غلط من %s", self.address_string())
+            self._reject(403, "forbidden")
+            return
+        data, error = self._read_json()
+        if error:
+            self._reject(400, error)
+            return
+        if not isinstance(data, dict) or not data:
+            self._reject(400, "جسم مش صالح")
+            return
+        update_id = int_or_none(data.get("update_id"))
+        stamp = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            if update_id is not None and conn.execute(
+                    "SELECT 1 FROM bot_updates WHERE update_id = ?", (update_id,)).fetchone():
+                human_json(self, {"ok": True, "duplicate": True})
+                return
+            conn.execute(
+                "INSERT INTO bot_updates (update_id, body, received_at) VALUES (?,?,?)",
+                (update_id, json.dumps(data, ensure_ascii=False), stamp))
+            # سقف صحة: نمسح المقروء الأقدم من يوم، ولو الطابور اتخنّ نقلّم الأقدم
+            conn.execute("DELETE FROM bot_updates WHERE consumed_at IS NOT NULL"
+                         " AND consumed_at < ?", (stamp - 86400000,))
+            pending = conn.execute(
+                "SELECT COUNT(*) AS n FROM bot_updates WHERE consumed_at IS NULL").fetchone()["n"]
+            if pending > 1000:
+                conn.execute("DELETE FROM bot_updates WHERE id IN ("
+                             " SELECT id FROM bot_updates WHERE consumed_at IS NULL"
+                             " ORDER BY id ASC LIMIT ?)", (pending - 1000,))
+        human_json(self, {"ok": True})
+
     def handle_admin_sysinfo(self):
         """GET /admin/sysinfo — موديل الجهاز والرام والمعالج.
 
@@ -8902,10 +11339,42 @@ class Handler(BaseHTTPRequestHandler):
             "cpu_count": cpu_count,
             "uname": uname,
             "mem_modules": dmi_memory_modules(),
+            "services": probe_units(),
+            "sudo": probe_sudo(),
+            "tailscale": probe_tailscale(),
+            "cron": probe_cron(),
+            "timers": probe_timers(),
+            "disk": probe_disk(),
+            "model_9931": probe_model(),
+            "media": probe_media(),
         }
         human_json(self, payload)
         LOG.info("admin /admin/sysinfo from %s -> 200 (%d modules)",
                  self.address_string(), len(payload["mem_modules"]))
+
+    def handle_admin_server_log(self, query):
+        """GET /admin/server-log?lines=120 — آخر سطور server.log (توكن الأدمن بس).
+
+        القراية من آخر ٦٤ كيلو بس، عشان اللوج بيكبر والملف بيتلفّل.
+        """
+        try:
+            lines = int((query.get("lines") or ["120"])[0])
+        except (TypeError, ValueError):
+            lines = 120
+        lines = max(1, min(lines, 500))
+        try:
+            size = os.path.getsize(LOG_FILE)
+            with open(LOG_FILE, "rb") as handle:
+                if size > 65536:
+                    handle.seek(size - 65536)
+                raw = handle.read()
+        except OSError as exc:
+            human_json(self, {"ok": False, "error": "مش قادر أقرا اللوج: %s" % exc}, 500)
+            return
+        text = raw.decode("utf-8", "replace")
+        tail = text.splitlines()[-lines:]
+        human_json(self, {"ok": True, "file": os.path.basename(LOG_FILE),
+                          "size": size, "lines": len(tail), "log": tail})
 
     def handle_admin_llm_log(self, query):
         """GET /admin/llm-log?lines=120 — آخر سطور لوج الموديل.
@@ -8988,7 +11457,8 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         wait = max(0, min(wait, CALL_WAIT_MAX))
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -9009,7 +11479,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         items = []
         for event in events:
@@ -9026,14 +11496,147 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------------- شات الدفعة (المرحلة ٤) ----------------
     def _cohort_chat_member(self, uid, cohort_id):
-        """(صف الدفعة, الدور) — أو يرفض 403 ويرجّع (None, "")."""
+        """(صف الدفعة, الدور) — أو يرفض 403 بسبب مفهوم في الـbody ويرجّع (None, "").
+
+        العضوية محلية أولًا؛ لو مش موجودة محليًا بنسأل Firestore مرة (كاش ٦٠ ثانية)
+        وبنتبنّى الصف — عشان عضو انضم من Firestore ما يتقفلش عليه الشات بـ403 صامت.
+        """
         conn = db()
         row = conn.execute("SELECT * FROM cohorts WHERE id = ?", (cohort_id,)).fetchone()
-        role = batch_role(conn, row, uid) if row is not None else ""
-        if row is None or not batch_can_view(role):
-            self._reject(403, "الدفعة مش متاحة للحساب ده")
+        if row is None:
+            self._reject(403, "الدفعة مش موجودة على السيرفر", extra={"reason": "no_batch"})
             return None, ""
+        role = batch_role(conn, row, uid)
+        if not batch_can_view(role):
+            role = firestore_member_role(cohort_id, uid)
+            if not batch_can_view(role):
+                self._reject(403, "الحساب مش عضو في الدفعة دي",
+                             extra={"reason": "not_member", "cohort": cohort_id})
+                return None, ""
         return row, role
+
+    def handle_batch_typing(self, query, cohort_id):
+        """POST /batch/<id>/typing — {state:"typing"|"recording"|"stopped"} في الرام، ٥ ثواني."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        data, error = self._read_json()
+        if error and error != "الطلب فاضي":
+            self._reject(400, error)
+            return
+        data = data or {}
+        state = str(data.get("state") or "typing").strip().lower()
+        if state in ("stop", "stoped", "idle", "none"):
+            state = "stopped"
+        if state != "stopped" and state not in TYPING_STATES:
+            self._reject(400, "state لازم يكون typing أو recording أو stopped")
+            return
+        conn = db()
+        name = ""
+        member = conn.execute(
+            "SELECT display_name FROM cohort_members WHERE cohort_id = ? AND uid = ?",
+            (cohort_id, uid)).fetchone()
+        if member is not None and member["display_name"]:
+            name = str(member["display_name"])
+        if not name:
+            name = str(data.get("name") or "")[:40]
+        typing_set(cohort_id, uid, name, state)
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "state": state,
+            "expires_in": TYPING_TTL if state != "stopped" else 0,
+        })
+
+    def handle_batch_message_read(self, query, cohort_id, message_id):
+        """POST /batch/<id>/messages/<mid>/read — قراية رسالة واحدة (مرة واحدة لكل مستخدم)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        now = int(time.time() * 1000)
+        with _DB_LOCK:
+            conn = db()
+            found = conn.execute(
+                "SELECT id FROM messages WHERE id = ? AND room = ?",
+                (message_id, cohort_id)).fetchone()
+            if found is None:
+                self._reject(404, "الرسالة مش في الدفعة دي")
+                return
+            before = conn.execute(
+                "SELECT 1 FROM message_reads WHERE message_id = ? AND uid = ?",
+                (message_id, uid)).fetchone()
+            if before is None:
+                conn.execute(
+                    "INSERT OR IGNORE INTO message_reads (message_id, uid, room, read_at)"
+                    " VALUES (?, ?, ?, ?)", (message_id, uid, cohort_id, now))
+            conn.execute(
+                """
+                INSERT INTO reads (room, sender, last_id, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(room, sender) DO UPDATE SET
+                    last_id = MAX(reads.last_id, excluded.last_id),
+                    updated_at = excluded.updated_at
+                """, (cohort_id, uid, message_id, now))
+            unread = batch_unread_count(conn, uid, cohort_id)
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "message_id": message_id,
+            "already": before is not None,
+            "unread": unread,
+        })
+
+    def handle_batch_read_all(self, query, cohort_id):
+        """POST /batch/<id>/read-all — قراية الدفعة كلها بضربة واحدة (marker + صفوف قراية)."""
+        uid = self._batch_uid(query)
+        if not uid:
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            return
+        row, role = self._cohort_chat_member(uid, cohort_id)
+        if row is None:
+            return
+        now = int(time.time() * 1000)
+        marked = 0
+        with _DB_LOCK:
+            conn = db()
+            last = conn.execute(
+                "SELECT MAX(id) AS m FROM messages WHERE room = ?", (cohort_id,)).fetchone()
+            last_id = int(last["m"] or 0) if last is not None else 0
+            marker = conn.execute(
+                "SELECT last_id FROM reads WHERE room = ? AND sender = ?",
+                (cohort_id, uid)).fetchone()
+            since = int(marker["last_id"] or 0) if marker is not None else 0
+            if last_id > since:
+                cur = conn.execute(
+                    "INSERT OR IGNORE INTO message_reads (message_id, uid, room, read_at)"
+                    " SELECT id, ?, ?, ? FROM messages WHERE room = ? AND id > ?"
+                    " AND sender <> ? ORDER BY id ASC LIMIT 5000",
+                    (uid, cohort_id, now, cohort_id, since, uid))
+                marked = int(cur.rowcount or 0)
+            conn.execute(
+                """
+                INSERT INTO reads (room, sender, last_id, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(room, sender) DO UPDATE SET
+                    last_id = MAX(reads.last_id, excluded.last_id),
+                    updated_at = excluded.updated_at
+                """, (cohort_id, uid, last_id, now))
+            unread = batch_unread_count(conn, uid, cohort_id)
+        human_json(self, {
+            "ok": True,
+            "cohort": cohort_id,
+            "last_id": last_id,
+            "marked": marked,
+            "unread": unread,
+        })
 
     def handle_batch_messages(self, query, cohort_id):
         """GET /batch/<id>/messages — صفحة رسايل + كورسورين (آخر id وآخر updated)."""
@@ -9097,14 +11700,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         uid = self._batch_uid_body(data)
         if not uid:
-            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)")
+            self._reject(401, "محتاج توثيق مستخدم (Firebase أو جلسة)",
+                         extra={"reason": "no_auth"})
             return
         row, role = self._cohort_chat_member(uid, cohort_id)
         if row is None:
             return
         conn = db()
         if batch_is_banned(conn, uid):
-            self._reject(403, "محظور")
+            self._reject(403, "محظور", extra={"reason": "banned"})
             return
 
         text = pick_field(data, "text", "body") or ""
@@ -9123,15 +11727,22 @@ class Handler(BaseHTTPRequestHandler):
             return
         kind = CHAT_KIND_BY_TYPE[atype]
         if kind == "text" and not text:
-            self._reject(400, "الرسالة فاضية")
+            self._reject(400, "الرسالة فاضية", extra={"reason": "empty_text"})
             return
 
         if kind != "text" and not batch_can_post_files(conn, row, role, uid):
-            self._reject(403, "الرفع مقفول في الدفعة دي — المشرف بس اللي يبعت ملفات")
+            self._reject(403, "الرفع مقفول في الدفعة دي — المشرف بس اللي يبعت ملفات",
+                         extra={"reason": "uploads_locked", "attachmentType": atype})
             return
         attachment = None
         if kind != "text":
             raw_path = pick_field(data, "attachmentPath", "attachment_path", "file_path")
+            if isinstance(raw_path, str):
+                cleaned_path, stripped_mark = strip_path_query(raw_path)
+                if stripped_mark is not None:
+                    LOG.warning("attachmentPath query stripped: %s -> %s",
+                                redact_path_query(raw_path), cleaned_path)
+                raw_path = cleaned_path
             relative = safe_rel_path(raw_path if isinstance(raw_path, str) else "")
             if relative is None:
                 self._reject(400, "attachmentPath مرفوض")
@@ -9310,6 +11921,7 @@ class Handler(BaseHTTPRequestHandler):
             row, role = self._cohort_chat_member(uid, cohort_id)
             if row is None:
                 return
+        paths_to_remove = []
         with _DB_LOCK:
             conn = db()
             message = conn.execute(
@@ -9324,6 +11936,26 @@ class Handler(BaseHTTPRequestHandler):
                 conn.execute("UPDATE messages SET deleted_at = ? WHERE id = ?",
                              (int(time.time() * 1000), message_id))
                 bump_message_updated(conn, cohort_id, message_id)
+                # مسح الرسالة معناه مسح مرفقاتها كمان — مش تسييبها متاحة برابطها
+                _rows = conn.execute(
+                    "SELECT file_path, thumb_path FROM attachments WHERE message_id = ?",
+                    (message_id,)).fetchall()
+                _cand = []
+                for _row in _rows:
+                    for _key in ("file_path", "thumb_path"):
+                        if _row[_key]:
+                            _cand.append(_row[_key])
+                if message["file_path"]:
+                    _cand.append(message["file_path"])
+                conn.execute("DELETE FROM attachments WHERE message_id = ?", (message_id,))
+                for _rel in _cand:
+                    _still = conn.execute(
+                        "SELECT 1 FROM attachments WHERE file_path = ? LIMIT 1",
+                        (_rel,)).fetchone()
+                    if _still is None:
+                        paths_to_remove.append(_rel)
+        for _rel in paths_to_remove:
+            drop_stored_file(_rel)
         human_json(self, {"ok": True, "cohort": cohort_id, "deleted": str(message_id)})
 
     def handle_batch_messages_poll(self, query, cohort_id):
@@ -9350,7 +11982,10 @@ class Handler(BaseHTTPRequestHandler):
         wait = max(0, min(wait, CALL_WAIT_MAX))
         limit = 100
         initial = since_id <= 0 and since_updated <= 0
-        if not self._wait_slot():
+        typing_seen = typing_snapshot(cohort_id, uid)
+        typing_now = typing_seen
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -9371,11 +12006,12 @@ class Handler(BaseHTTPRequestHandler):
                             (cohort_id, since_id, since_updated, limit),
                         ).fetchall()
                     messages = cohort_messages_json(conn, rows, cohort_id, uid, role)
-                if messages or time.time() >= deadline:
+                typing_now = typing_snapshot(cohort_id, uid)
+                if messages or typing_now != typing_seen or time.time() >= deadline:
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
         last_id = since_id
         last_updated = since_updated
@@ -9391,6 +12027,7 @@ class Handler(BaseHTTPRequestHandler):
             "last_updated": last_updated,
             "initial": initial,
             "wait": wait,
+            "typing": typing_now,
         })
 
     def handle_batch_import(self, query):
@@ -9922,7 +12559,8 @@ class Handler(BaseHTTPRequestHandler):
         if sender is None:
             self._reject(400, "sender مطلوب")
             return
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -9948,7 +12586,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 time.sleep(CALL_POLL_STEP)
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
 
         items = []
@@ -9981,7 +12619,8 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(400, error)
             return
         wait = max(0, min(wait, CALL_WAIT_MAX))
-        if not self._wait_slot():
+        _wait_slot_held = self._wait_slot()
+        if not _wait_slot_held:
             wait = 0
         try:
             deadline = time.time() + wait
@@ -9997,10 +12636,24 @@ class Handler(BaseHTTPRequestHandler):
                 if row is not None or time.time() >= deadline:
                     break
                 time.sleep(CALL_POLL_STEP)
+            last = None
+            if row is None:
+                with _DB_LOCK:
+                    conn = db()
+                    last = conn.execute(
+                        "SELECT * FROM calls WHERE callee = ? ORDER BY id DESC LIMIT 1",
+                        (callee,)
+                    ).fetchone()
         finally:
-            if wait > 0:
+            if _wait_slot_held:
                 self._wait_release()
-        human_json(self, {"ok": True, "call": call_dict(row) if row else None})
+        # peek مش pop: المكالمة بتفضل RINGING لحد ما تتقبل أو تتلغي أو تنتهي، فإعادة
+        # النداء بترجّع نفس المكالمة (مفيش مكالمة بتضيع لو الرد اتقطع في الشبكة).
+        # last_call بيقول للتطبيق إيه آخر مكالمة للرقم ده وحالتها، عشان null ما يبقاش ملتبس.
+        human_json(self, {"ok": True, "mode": "peek",
+                          "call": call_dict(row) if row else None,
+                          "last_call": call_dict(last) if last else None,
+                          "waited_ms": int((time.time() - (deadline - wait)) * 1000)})
 
     def handle_read(self, query):
         data, error = self._read_json()
@@ -10049,6 +12702,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- PUT ----------
     def do_PATCH(self):
         path, query = self._split()
+        self._reset_auth()
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -10086,6 +12740,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path, query = self._split()
+        self._reset_auth()
         if not self._auth(query):
             self._reject(401, "توكن غلط أو ناقص")
             return
@@ -10127,6 +12782,14 @@ class Handler(BaseHTTPRequestHandler):
         # العزل قبل قراءة أي بايت من الـbody
         if not self._allow_file(relative):
             return
+        # صلاحية الرفع: «المشرف بس» معناها ممنوع على الطلبة، حتى على PUT /f
+        if self._is_real_user():
+            _head, _ident = path_scope(relative)
+            if _head == "batches" and _ident:
+                _ok, _why = batch_upload_allowed(self.uid, _ident)
+                if not _ok:
+                    self._reject(403, _why)
+                    return
         # لو العميل ساب الرفع في النص، الاتصال يتقفل بدل ما يفضل ماسك thread
         try:
             self.connection.settimeout(UPLOAD_IDLE_TIMEOUT)
@@ -10179,6 +12842,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---------- DELETE ----------
     def do_DELETE(self):
         path, query = self._split()
+        self._reset_auth()
         if path.startswith("/videos/"):
             if not self._auth(query):
                 self._reject(401, "توكن غلط أو ناقص")
@@ -10279,6 +12943,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self._allow_file(relative):
             return
+        # ملكية الحذف: أي عضو كان يقدر يمسح ملفات أي حد
+        if self._is_real_user():
+            _head, _ident = path_scope(relative)
+            if _head == "batches" and _ident:
+                _ok, _why = batch_file_delete_allowed(self.uid, _ident, relative)
+                if not _ok:
+                    self._reject(403, _why)
+                    return
         absolute = os.path.join(DATA_DIR, relative)
         if not os.path.isfile(absolute):
             self._reject(404, "الملف مش موجود")
@@ -10386,6 +13058,23 @@ def run_import_cli(dry_run=False):
     if not dry_run:
         report["local"] = local_batch_stats()
     return report
+
+
+def local_cohort_creator(cohort):
+    """creator_uid من الداتابيز المحلية، أو "" لو الدفعة مش موجودة محليًا."""
+    try:
+        with _DB_LOCK:
+            row = db().execute("SELECT creator_uid FROM cohorts WHERE id = ?",
+                               (cohort,)).fetchone()
+    except Exception as error:  # noqa: BLE001 - القراءة المحلية ما تكسرش المسار
+        LOG.warning("local_cohort_creator(%s) failed: %s", cohort, error)
+        return ""
+    if row is None:
+        return ""
+    try:
+        return str(row["creator_uid"] or "")
+    except (IndexError, KeyError):
+        return ""
 
 
 def local_batch_stats():
@@ -10542,8 +13231,19 @@ def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     init_chat_db()
     internal_secret()  # عشان الملف يتولّد مع بدء الخدمة (البوت بيقراه)
+    LOG.info("tts: gemini %s | edge-tts %s",
+             "مفتاح موجود" if tts_gemini_key() else "مفتاح مش موجود — صوت Instinct مش هيشتغل",
+             "متسطّب" if tts_edge_ready() else "مش متسطّب — البديل المحلي بس")
     harden_files()     # chmod 600 على الملفات الحساسة
     start_notify_watcher()  # مراقبة طلبات الانضمام + إشعارات FCM (بتشتغل لما المفتاح يكون موجود)
+    media_report = probe_media()
+    if not media_report.get("ok"):
+        LOG.warning("MEDIA DIR missing or empty: %s exists=%s files=%s"
+                    " - media requests will 404",
+                    MEDIA_DIR, media_report.get("exists"), media_report.get("files"))
+    else:
+        LOG.info("media ready: %s files=%s bytes=%s", MEDIA_DIR,
+                 media_report.get("files"), media_report.get("bytes"))
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     server.daemon_threads = True
     LOG.info("بدء السيرفر على %s:%d — التخزين %s — الشات %s", HOST, PORT, DATA_DIR, CHAT_DB)
