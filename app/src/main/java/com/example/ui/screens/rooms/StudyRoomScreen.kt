@@ -248,7 +248,25 @@ fun StudyRoomScreen(
                 // رجلين الكرسي بترتكز على خط الأرض (تحت السور بكتير)، والظل تحتها
                 // بيثبّتها. المقاس ~٤٧٪ من ارتفاع الشاشة، والصورة كاملة من غير قص
                 // (القص القديم كان بيقطع الرجلين والجزمة فكانت بتبان طايرة).
-                val feetLine = maxHeight * if (hasBackdropImage) 0.750f else 0.72f
+                // خط الأرض محسوب من صورة المشهد نفسها مش رقم ثابت:
+                //   • أرضية الشرفة في الصورة بتبدأ عند 0.574 من ارتفاعها (مقيسة
+                //     بالبكسل: أقوى حافة أفقية في نص الصورة).
+                //   • الشخصية واقفة جوّه الشرفة، فقاعدة رجليها عند 0.780 من
+                //     ارتفاع الصورة.
+                //   • بنحوّل النسبة دي لإحداثي الشاشة بنفس رياضيات ContentScale.Crop
+                //     (نسبة واحدة بتحافظ على النسبة في كل مقاسات الشاشات).
+                // الرقم الثابت القديم (0.750) كان صح على مقاس واحد بس، وعلى
+                // غيره الشخصية بتطلع طايرة أو مدفونة.
+                val feetLine = if (!hasBackdropImage) {
+                    maxHeight * 0.72f
+                } else {
+                    val imgW = 1080f
+                    val imgH = 1920f
+                    val cropScale = maxOf(maxWidth.value / imgW, maxHeight.value / imgH)
+                    val drawnH = imgH * cropScale
+                    val offsetY = (maxHeight.value - drawnH) / 2f
+                    (offsetY + drawnH * 0.780f).dp
+                }
                 val visibleH = maxHeight * 0.47f
                 val fullH = visibleH / 0.775f
                 val fullW = fullH * (900f / 1650f)
