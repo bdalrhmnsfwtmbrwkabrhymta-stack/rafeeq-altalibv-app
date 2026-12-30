@@ -20,6 +20,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qa_batches as Q  # noqa: E402
+import qa_login  # noqa: E402
 
 ROUTES = [
     "home", "library", "shantaty", "lectures_section", "book_trainer", "games",
@@ -68,9 +69,12 @@ def walk_rooms(rows):
     """
     def snap(name):
         clean = clear_blockers()
-        Q.shot("screen_" + name + ("" if clean else "_BAD"))
+        path = Q.shot("screen_" + name + ("" if clean else "_BAD"))
+        shot_ok, shot_why = shot_status(path)
         if not clean:
             rows.append((name, "BAD", "شيت فوق الشاشة"))
+        elif not shot_ok:
+            rows.append((name, "DUPLICATE", shot_why))
         t = texts()
         rows.append((name, "OK", " | ".join(t[:5])[:140]))
         Q.note("شاشة %s → %s" % (name, " | ".join(t[:5])[:140]))
@@ -128,6 +132,33 @@ BLOCKERS = ("تحديد الموقع", "تثبيت الموقع تلقائيًا
 DISMISS_TEXTS = ("تخطي الآن والمتابعة", "تخطي الآن", "تأكيد والمتابعة",
                  "إغلاق", "متابعة", "لاحقًا", "لاحقا", "تخطي", "ليس الآن",
                  "مش دلوقتي", "تم", "حسنًا", "موافق", "✕", "×")
+
+
+# ---- حارِس التكرار ----
+# رن ٨: ٥٧ من ٨٥ صورة كانت نسخة من نفس شاشة «استكمال بيانات الحساب»، والتقرير
+# قال «٨٤ سليمة، ٠ مشاكل». صورة مكرّرة مش دليل على شاشة، ومش بتتحسب ناجحة.
+SEEN_SIZES = []          # (size, name) — الشاشة نفسها = نفس الحجم تقريبًا
+SEEN_HASHES = set()
+
+
+def shot_status(path):
+    """(ok, reason) لصورة اتاخدت. False = متحسبش ناجحة."""
+    if not path:
+        return False, "اللقطة نفسها فشلت"
+    base = os.path.basename(path)
+    if "_DUPLICATE" in base:
+        return False, "نسخة من اللي قبلها (هاش مطابق)"
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return True, ""
+    for s_, nm in SEEN_SIZES:
+        # شاشتين مختلفين بيختلفوا بكيلوبايتات. ٣٠٠ بايت = نفس الشاشة وفرق
+        # الساعة في شريط الحالة بس.
+        if abs(s_ - size) <= 300:
+            return False, "حجم %d قريب جدًا من %s — الشاشة هي هي" % (size, nm)
+    SEEN_SIZES.append((size, base))
+    return True, ""
 
 
 def blockers_in(nodes):
@@ -215,7 +246,11 @@ def main():
 
     rows = []
     try:
-        Q.login(email, pw)
+        # qa_login بيكمّل شاشة «استكمال بيانات الحساب» بالكتابة بالإحداثيات.
+        # Q.login كان بيحاول بالـEditText، الشاشة دي مفيهاش EditText في
+        # uiautomator dump، فكان بيستسلم والتطبيق يفضل واقف عليها (رن ٨).
+        logged = qa_login.login_verified(email, pw, note=Q.note)
+        Q.note("دخول الشاشات: %s" % logged)
         first_clean = prepare_app()
         rows.append(("first_run_sheets",
                      "OK" if first_clean else "BAD",
@@ -226,7 +261,8 @@ def main():
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
             clean = clear_blockers()
-            Q.shot("screen_" + shot_name + ("" if clean else "_BAD"))
+            path = Q.shot("screen_" + shot_name + ("" if clean else "_BAD"))
+            shot_ok, shot_why = shot_status(path)
             alive = Q.app_in_foreground()
             rc, crash, _ = Q.sh("adb logcat -d | grep -a 'FATAL EXCEPTION' -A4 | head -12")
             t = texts()
@@ -238,9 +274,13 @@ def main():
                 status = "NOT_OPEN"
             elif not clean:
                 status = "BAD"
+            elif not shot_ok:
+                status = "DUPLICATE"
             elif empty:
                 status = "EMPTY"
             note = " | ".join(t[:4])[:120]
+            if not shot_ok and shot_why:
+                note = shot_why + " · " + note
             rows.append((route, status, note))
             Q.note("شاشة %s → %s %s" % (route, status, note))
         try:
@@ -255,7 +295,7 @@ def main():
         for r, s, n in rows:
             lines.append("| %s | %s | %s |" % (r, s, n.replace("|", "/")))
         bad = [r for r in rows if r[1] != "OK"]
-        dialogs = [r for r in rows if r[1] in ("BAD", "DIALOG")]
+        dialogs = [r for r in rows if r[1] in ("BAD", "DIALOG", "DUPLICATE")]
         dialog_gate = bool(dialogs)
         lines.append("")
         lines.append("الشاشات: %d · سليمة: %d · فيها مشكلة: %d"
@@ -267,7 +307,7 @@ def main():
         for line in lines:
             Q.note(line)
         if dialog_gate:
-            Q.note("فشل: %d من %d صورة محجوبة بشيت (%s)"
+            Q.note("فشل: %d من %d صورة مش صالحة — BAD أو DUPLICATE (%s)"
                    % (len(dialogs), len(rows), ", ".join(r[0] for r in dialogs[:12])))
             return 1
     return 0
