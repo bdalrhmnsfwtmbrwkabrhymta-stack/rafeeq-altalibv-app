@@ -184,8 +184,15 @@ fun SettingsScreen(
                         onCheckedChange = { viewModel.setReduceMotion(it) })
                     SettingsIconRow(R.drawable.ic_settings_palette, "ألوان التطبيق",
                         "ألوان الواجهة", onClick = { onNavigate("app_theme") })
+                    // F-011: شاشة الويدجتس كانت مبنية وملوش أي طريق ليها (مفتاح app_widgets
+                    // مش مستخدم في أي مكان)، والكارت اللي كان المفروض يفتحها ملوش مستدعي.
+                    SettingsIconRow(R.drawable.ic_widget_cards, "ويدجتس الشاشة الرئيسية",
+                        "ودجتس التطبيق على شاشة الهاتف", onClick = { onNavigate("app_widgets") })
+                    // سطر صريح: الترجمة الكاملة لسه شغل، والأسطح الأساسية بس هي المترجمة.
+                    // المستخدم لازم يعرف قبل ما يختار، مش يختار ويلاقي التطبيق عربي.
                     SettingsIconRow(R.drawable.ic_settings_globe, "لغة التطبيق",
-                        if (isEnglish) "English" else "العربية",
+                        if (isEnglish) "English · some sections are still Arabic only"
+                        else "العربية · بعض الأقسام لسه بالعربي بس",
                         onClick = { showLanguageDialog = true })
                 }
             }
