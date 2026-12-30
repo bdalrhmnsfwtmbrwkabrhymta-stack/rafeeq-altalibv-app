@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -437,26 +440,6 @@ private fun StepCharacter(
                     .background(Color(0xFF0B1020), RoundedCornerShape(18.dp))
                     .testTag("character_preview")
             )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                listOf("😊", "✋", "⭐", "✨", "📖").forEachIndexed { index, emoji ->
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .background(
-                                if (index == 0) GoldAccent else Color.White,
-                                CircleShape
-                            )
-                            .clickable { onTab(0) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(emoji, fontSize = 16.sp)
-                    }
-                }
-            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -475,6 +458,10 @@ private fun StepCharacter(
                             RoundedCornerShape(12.dp)
                         )
                         .clickable { onTab(index) }
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Tab
+                            this.selected = selected
+                        }
                         .padding(vertical = 8.dp)
                         .testTag("tab_character_$index"),
                     contentAlignment = Alignment.Center
@@ -500,7 +487,8 @@ private fun StepCharacter(
                     SelectableCard(
                         selected = character.style == key,
                         onClick = { onChange(character.copy(style = key)) },
-                        modifier = Modifier.weight(1f).height(120.dp)
+                        modifier = Modifier.weight(1f).height(120.dp),
+                        label = label
                     ) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
@@ -526,7 +514,8 @@ private fun StepCharacter(
                     SelectableCard(
                         selected = character.watch == value,
                         onClick = { onChange(character.copy(watch = value)) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        label = "الساعة: $label"
                     ) {
                         Text(label, fontFamily = ReadexProFontFamily, fontSize = 13.sp, color = Color(0xFF333333))
                     }
@@ -538,7 +527,8 @@ private fun StepCharacter(
                     SelectableCard(
                         selected = character.glasses == value,
                         onClick = { onChange(character.copy(glasses = value)) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        label = "النظارة: $label"
                     ) {
                         Text(label, fontFamily = ReadexProFontFamily, fontSize = 13.sp, color = Color(0xFF333333))
                     }
