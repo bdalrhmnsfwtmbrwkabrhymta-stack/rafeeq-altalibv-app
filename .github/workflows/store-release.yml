@@ -41,8 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
-      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '996' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.7' }}
       # نسخة المتجر بتشتغل على Firestore فقط: سيرفر المالك (Tailscale) مش متاح لمستخدمي Play.
       MUTAALIM_BATCH_BACKEND: 'server'
     steps:
@@ -154,7 +154,7 @@ jobs:
       - name: Upload the bundle as an artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mutaalim-store-aab-${{ github.event.inputs.version_code || '992' }}
+          name: mutaalim-store-aab-${{ github.event.inputs.version_code || '996' }}
           path: app/build/outputs/bundle/store/*.aab
           if-no-files-found: error
 
@@ -168,8 +168,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
-      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '996' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.7' }}
       MUTAALIM_BATCH_BACKEND: 'server'
       # اختبار الدفعات بيتحقق من نفس المسار اللي البناء بيستخدمه.
       QA_BATCH_BACKEND: 'server'
@@ -310,8 +310,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
-      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '996' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.7' }}
       MUTAALIM_BATCH_BACKEND: 'server'
     steps:
       - uses: actions/checkout@v4
@@ -424,8 +424,8 @@ jobs:
     permissions:
       contents: write
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '992' }}
-      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.4' }}
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '996' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.9.7' }}
       MUTAALIM_BATCH_BACKEND: 'server'
     steps:
       - uses: actions/checkout@v4
