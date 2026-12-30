@@ -126,7 +126,6 @@ fun HomeScreen(
     var showAccentPickerBar by remember { mutableStateOf(false) }
     var showExamDialog by remember { mutableStateOf(false) }
     var showQuickFahimCommandDialog by remember { mutableStateOf(false) }
-    var showDevPinDialog by remember { mutableStateOf(false) }
     var showDevPanelDialog by remember { mutableStateOf(false) }
     var headerTapCount by remember { mutableIntStateOf(0) }
     var lastHeaderTapMs by remember { mutableLongStateOf(0L) }
@@ -259,7 +258,9 @@ fun HomeScreen(
                                         lastHeaderTapMs = now
                                         if (headerTapCount >= 5) {
                                             headerTapCount = 0
-                                            showDevPinDialog = true
+                                            if (com.example.domain.ai.DevToolsGate.enabled) {
+                                                showDevPanelDialog = true
+                                            }
                                         }
                                     }
                             ) {
@@ -1043,15 +1044,9 @@ fun HomeScreen(
             )
         }
 
-        // Secret Developer Panel triggered by 5 consecutive taps on "متعلم" (PIN: 2026)
+        // لوحة المطوّر: ٥ ضغطات على عنوان «متعلم» — في بناء التطوير بس (DevToolsGate).
         SecretDeveloperControlDialogs(
-            showPinDialog = showDevPinDialog,
-            onDismissPinDialog = { showDevPinDialog = false },
             showPanelDialog = showDevPanelDialog,
-            onPinVerifiedOpenPanel = {
-                showDevPinDialog = false
-                showDevPanelDialog = true
-            },
             onDismissPanelDialog = { showDevPanelDialog = false },
             userSettings = userSettings,
             viewModel = viewModel
