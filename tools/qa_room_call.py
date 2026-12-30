@@ -153,6 +153,14 @@ def mesh_lines(serial):
     return keep
 
 
+def ice_counts(lines, serial_tag):
+    """عدد مرشّحي ICE الطالعين والداخلين على الجهاز ده."""
+    out_ = sum(1 for l in lines if "ice-out" in l)
+    in_ = sum(1 for l in lines if "ice-in" in l)
+    note("%s: ICE out=%d in=%d" % (serial_tag, out_, in_))
+    return out_, in_
+
+
 def parse_mesh(lines):
     """آخر قراءة لكل peer: (call_id, {peer: (sent, recv)})"""
     call_id = None
@@ -250,10 +258,28 @@ def main():
     with open(os.path.join(OUT, "B.log"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lb))
 
+    ice_a = ice_counts(la, "A")
+    ice_b = ice_counts(lb, "B")
+    record("مرشّحي ICE (طالع/داخل)", bool(ice_a[0] and ice_b[0]),
+           "A out=%d in=%d · B out=%d in=%d" % (ice_a[0], ice_a[1], ice_b[0], ice_b[1]))
+
     record("الصوت نفسه مسموع", None,
            "المحاكي مالوش audio input — الدليل هنا على مستوى المسار (bytesSent/Received)")
 
+    record("حسابات الاختبار", None,
+           "A=%s · B=%s (بيتمسحوا في الآخر)" % (acc_a["email"], acc_b["email"]))
     write_report()
+
+    # تنضيف: مسح الحسابين عشان ما يفضلوش في قاعدة المستخدمين
+    for tag, acc in (("A", acc_a), ("B", acc_b)):
+        try:
+            c, _ = Q.sign_in(key, acc["email"], acc["pw"])
+            if c == 200:
+                rc_del, _ = Q.delete_account(key, _["idToken"])
+                note("مسح حساب %s: rc=%s" % (tag, rc_del))
+        except Exception as exc:  # noqa: BLE001
+            note("مسح حساب %s فشل: %s" % (tag, exc))
+
     ok = sent_a and recv_a and sent_b and recv_b
     return 0 if ok else 1
 
