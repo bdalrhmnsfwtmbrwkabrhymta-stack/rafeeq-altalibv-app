@@ -15,7 +15,7 @@ on:
         default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-c390db89-995/mutaalim-store-995-c390db89.apk'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: qa-screens
@@ -76,3 +76,24 @@ jobs:
             screens
             screens.log
           if-no-files-found: warn
+
+      - name: Publish the screens to an evidence branch
+        # الأرتيفاكت محتاج توكن لتنزيله. الفرع بيخلي الصور تتقرا من برّه
+        # (raw.githubusercontent) — نفس اللي بنعمله في call-evidence.
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH=screens-evidence
+          git config --global user.name "screens-evidence"
+          git config --global user.email "screens-evidence@users.noreply.github.com"
+          rm -rf /tmp/sc-ev && mkdir -p /tmp/sc-ev
+          cp -r screens /tmp/sc-ev/ 2>/dev/null || true
+          cp screens.log /tmp/sc-ev/ 2>/dev/null || true
+          cd /tmp/sc-ev
+          git init -q
+          git checkout -q -b "$BRANCH"
+          git add -A
+          git commit -q -m "screens ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" && echo "pushed $BRANCH"
