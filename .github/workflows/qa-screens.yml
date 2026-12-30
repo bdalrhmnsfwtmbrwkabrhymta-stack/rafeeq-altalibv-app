@@ -42,6 +42,16 @@ jobs:
           ls -la app-under-test.apk
           sha256sum app-under-test.apk
 
+      - name: Enable KVM
+        # من غيره الإيموليتور بيسقط على محاكاة برمجية وما بيقلعش في الوقت —
+        # ده اللي حصل في رن 52781700556: "Timeout waiting for emulator to boot"
+        # بعد 15m53s. نفس الخطوة موجودة في call-proof و store-release وشغالة.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
       - name: Walk every screen
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -50,7 +60,7 @@ jobs:
           arch: x86_64
           profile: Nexus 5X
           disable-animations: false
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           script: |
             set +e
             adb wait-for-device
@@ -77,23 +87,44 @@ jobs:
             screens.log
           if-no-files-found: warn
 
-      - name: Publish the screens to an evidence branch
-        # الأرتيفاكت محتاج توكن لتنزيله. الفرع بيخلي الصور تتقرا من برّه
-        # (raw.githubusercontent) — نفس اللي بنعمله في call-evidence.
+      - name: Publish the screens to the qa-evidence branch
+        # الأرتيفاكت محتاج توكن لتنزيله، فالفرع هو اللي بيخلي الصور تتقرا.
+        # الخطوة دي **لازم تفشل** لو مفيش صور — النسخة اللي قبل كده كانت
+        # continue-on-error وطبع success وهي مش ناشرة حاجة، وده أسوأ من الفشل.
         if: always()
-        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          BRANCH=screens-evidence
-          git config --global user.name "screens-evidence"
-          git config --global user.email "screens-evidence@users.noreply.github.com"
-          rm -rf /tmp/sc-ev && mkdir -p /tmp/sc-ev
-          cp -r screens /tmp/sc-ev/ 2>/dev/null || true
-          cp screens.log /tmp/sc-ev/ 2>/dev/null || true
-          cd /tmp/sc-ev
-          git init -q
-          git checkout -q -b "$BRANCH"
-          git add -A
-          git commit -q -m "screens ${GITHUB_SHA::8}" || echo "nothing to commit"
-          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" && echo "pushed $BRANCH"
+          set -euo pipefail
+          N=$(ls screens/*.png 2>/dev/null | wc -l | tr -d ' ')
+          echo "لقطات محلية: $N"
+          if [ "$N" -lt 40 ]; then
+            echo "::error::مفيش لقطات كفاية ($N) — مش هننشر فرع فاضي"
+            exit 1
+          fi
+          BRANCH=qa-evidence
+          URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config --global user.name "qa-screens"
+          git config --global user.email "qa-screens@users.noreply.github.com"
+          rm -rf /tmp/ev && mkdir -p /tmp/ev
+          if git clone -q --depth 1 -b "$BRANCH" "$URL" /tmp/ev; then
+            echo "clone $BRANCH ok"
+          else
+            echo "الفرع $BRANCH مش موجود — بنعمله"
+            rm -rf /tmp/ev && git clone -q --depth 1 "$URL" /tmp/ev
+            cd /tmp/ev && git checkout -q --orphan "$BRANCH" && git rm -rq --cached . || true
+          fi
+          rm -rf /tmp/ev/screens
+          cp -r screens /tmp/ev/screens
+          cp screens.log /tmp/ev/screens.log 2>/dev/null || true
+          cd /tmp/ev
+          git add -f screens screens.log
+          git commit -q -m "screens ${GITHUB_SHA::8} — ${N} صورة" || echo "nothing new to commit"
+          git push -q origin "HEAD:$BRANCH"
+          git fetch -q origin "$BRANCH"
+          CHECK=$(git ls-tree -r --name-only FETCH_HEAD | grep -c '^screens/.*\.png$' || true)
+          echo "على الريموت: $CHECK صورة في $BRANCH/screens/"
+          if [ "$CHECK" -lt 40 ]; then
+            echo "::error::الفرع اترفع بس فيه $CHECK صورة — مش دليل"
+            exit 1
+          fi
