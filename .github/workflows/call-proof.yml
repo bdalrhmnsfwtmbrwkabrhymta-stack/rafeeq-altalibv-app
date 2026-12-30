@@ -18,6 +18,9 @@ on:
       ref:
         description: الفرع اللي بيتشحن منه سكربتات الاختبار
         default: 'play-store'
+      mode:
+        description: 'call = مكالمة ١:١ · room = مكالمة قاعة التحديات (mesh)'
+        default: 'call'
 
 jobs:
   call:
@@ -59,8 +62,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
-          cp app/build/outputs/apk/store/app-store.apk /tmp/app.apk
+          if [ "${{ github.event.inputs.mode || 'call' }}" = "room" ]; then
+            gradle :app:assembleDebug --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
+            cp app/build/outputs/apk/debug/app-debug.apk /tmp/app.apk
+          else
+            gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
+            cp app/build/outputs/apk/store/app-store.apk /tmp/app.apk
+          fi
           ls -l /tmp/app.apk
           sha256sum /tmp/app.apk
           echo "::notice::APK size=$(stat -c %s /tmp/app.apk) sha256=$(sha256sum /tmp/app.apk | cut -d' ' -f1)"
@@ -112,9 +120,7 @@ jobs:
             { echo "adb devices:"; adb devices; echo; echo "emB tail:"; tail -25 /tmp/emB.log 2>/dev/null; echo; echo "boot props:"; adb -s emulator-5554 shell getprop sys.boot_completed; adb -s emulator-5556 shell getprop sys.boot_completed; } > qa-call/boot_report.txt
             cat qa-call/boot_report.txt
             bash -c 'cd /tmp && rm -rf bo && mkdir bo && cp -r "$GITHUB_WORKSPACE/qa-call" bo/ && cd bo && git init -q && git checkout -q -b call-evidence && git add -A && git -c user.email=ci@x -c user.name=ci commit -qm "boot evidence ${GITHUB_SHA::8}" && git push -q --force https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git call-evidence && echo BOOT_EVIDENCE_PUSHED'
-            timeout 1500 python3 -u tools/qa_call.py --apk /tmp/app.apk --out qa-call > qa-call.log 2>&1; RC=$?
-            echo "===== CALL LOG (rc=$RC) ====="; tail -200 qa-call.log 2>/dev/null
-            echo "===== CALL REPORT ====="; cat qa-call/call_report.txt 2>/dev/null || echo "NO CALL REPORT"
+            sh tools/qa_mode_call.sh "${{ github.event.inputs.mode || 'call' }}" /tmp/app.apk; RC=$?
             echo "===== SECOND EMULATOR LOG ====="; tail -40 /tmp/emB.log 2>/dev/null
             if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC — شوف اللوج فوق"; exit 1; fi
 
@@ -134,6 +140,8 @@ jobs:
           path: |
             qa-call
             qa-call.log
+            qa-room-call
+            qa-room-call.log
           if-no-files-found: warn
 
       - name: Publish the call evidence to the call-evidence branch
@@ -144,14 +152,18 @@ jobs:
         run: |
           git config --global user.name "call-evidence"
           git config --global user.email "call-evidence@users.noreply.github.com"
+          BRANCH=call-evidence
+          [ "${{ github.event.inputs.mode || 'call' }}" = "room" ] && BRANCH=room-call-evidence
           rm -rf /tmp/call-ev && mkdir -p /tmp/call-ev
           cp -r qa-call /tmp/call-ev/ 2>/dev/null || true
           cp qa-call.log /tmp/call-ev/ 2>/dev/null || true
+          cp -r qa-room-call /tmp/call-ev/ 2>/dev/null || true
+          cp qa-room-call.log /tmp/call-ev/ 2>/dev/null || true
           cp /tmp/emB.log /tmp/call-ev/ 2>/dev/null || true
-          ls -la /tmp/call-ev/qa-call 2>/dev/null | head -30 > /tmp/call-ev/index.txt || true
+          ls -la /tmp/call-ev 2>/dev/null | head -30 > /tmp/call-ev/index.txt || true
           cd /tmp/call-ev
           git init -q
-          git checkout -q -b call-evidence
+          git checkout -q -b "$BRANCH"
           git add -A
-          git commit -q -m "call evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
-          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" call-evidence && echo "pushed call-evidence"
+          git commit -q -m "call evidence ${GITHUB_SHA::8} ($BRANCH)" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH" && echo "pushed $BRANCH"
