@@ -163,7 +163,6 @@ fun AiScreen(
     var showStudyPlanDialog by remember { mutableStateOf(false) }
     var showComparisonTopicDialog by remember { mutableStateOf(false) }
     var comparisonTopicInput by remember { mutableStateOf("") }
-    var showDevPinDialog by remember { mutableStateOf(false) }
     var showDevPanelDialog by remember { mutableStateOf(false) }
     var isListeningVoice by remember { mutableStateOf(false) }
     var speakingMessageId by remember { mutableStateOf<String?>(null) }
@@ -765,15 +764,9 @@ fun AiScreen(
         )
     }
 
-    // Secret Developer Control Panel (PIN: 2026) — invisible to regular students
+    // لوحة المطوّر — في بناء التطوير بس (DevToolsGate). مش موجودة في نسخة المتجر.
     SecretDeveloperControlDialogs(
-        showPinDialog = showDevPinDialog,
-        onDismissPinDialog = { showDevPinDialog = false },
         showPanelDialog = showDevPanelDialog,
-        onPinVerifiedOpenPanel = {
-            showDevPinDialog = false
-            showDevPanelDialog = true
-        },
         onDismissPanelDialog = { showDevPanelDialog = false },
         userSettings = userSettings,
         viewModel = viewModel
@@ -863,7 +856,11 @@ fun AiScreen(
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     },
-                                    onLongClick = { showDevPinDialog = true }
+                                    onLongClick = {
+                                        if (com.example.domain.ai.DevToolsGate.enabled) {
+                                            showDevPanelDialog = true
+                                        }
+                                    }
                                 )
                             ) {
                                 Row(
