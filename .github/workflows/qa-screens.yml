@@ -36,6 +36,28 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: السيرفر متاح؟ (بيسجّل الحالة، مش بيوقف الرن)
+        # القاعدة: أي رن بيرجع نتيجة كاذبة أسوأ من رن بيقول إنه مش قادر.
+        # بس ٧٠ شاشة من الـ٧٤ **مش محتاجة سيرفر اللابتوب** — القاعة بس هي
+        # اللي بتتكلم معاه عبر Tailscale Funnel. فبدل ما نلغي الرن كله لو
+        # الراوتر مفصول، بنسجّل الحالة ونتخطى القاعة ونقولها بصراحة.
+        run: |
+          set -uo pipefail
+          URL="https://2009.tail8bfb3b.ts.net/health"
+          OK=false
+          for i in 1 2 3; do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL" || echo 000)
+            echo "محاولة $i: $URL → HTTP $CODE"
+            if [ "$CODE" = "200" ]; then OK=true; break; fi
+            sleep 10
+          done
+          echo "SERVER_OK=$OK" >> "$GITHUB_ENV"
+          if [ "$OK" = "true" ]; then
+            echo "::notice::السيرفر متاح — القاعة هتتصور"
+          else
+            echo "::warning::السيرفر مش متاح — القاعة هتتخطى (SKIP_SERVER) ومش هتتحسب فشل"
+          fi
+
       - name: Download the APK under test
         env:
           APK_URL: ${{ github.event.inputs.apk_url || 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-c390db89-995/mutaalim-store-995-c390db89.apk' }}
