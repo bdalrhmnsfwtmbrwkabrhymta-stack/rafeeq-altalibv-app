@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class FirestoreSyncUiState(
     val isSyncing: Boolean = false,
@@ -67,6 +68,14 @@ data class PrayerScheduleItem(
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+    companion object {
+        /**
+         * أقصى وقت بنستنى فيه السحابة قبل ما نكمل. المزامنة مش شرط للدخول:
+         * المحلي بيحفظ الأول، والنقلة بتحصل فورًا، والسحابة بتحصل في الخلفية.
+         */
+        private const val CLOUD_SYNC_TIMEOUT_MS = 8_000L
+    }
 
     val db: AppDatabase
         get() = AppDatabase.getInstance(getApplication(), com.example.domain.firebase.FirebaseSessionManager.currentUidOrAuthUid())
@@ -3090,7 +3099,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             // السحابة مش شرط للدخول: لو الكتابة على Firestore فشلت لأي سبب، بنحفظ على الجهاز ونكمّل،
             // وبنقول له بصراحة إن البيانات محفوظة على الموبايل وهتتزامن مع المزامنة.
-            val saveRes = firestoreRepo.saveStudentOnboardingProfile(cloudProfile)
+            val saveRes = withTimeoutOrNull(CLOUD_SYNC_TIMEOUT_MS) {
+                firestoreRepo.saveStudentOnboardingProfile(cloudProfile)
+            } ?: Result.failure(IllegalStateException("انتهت مهلة المزامنة — البيانات محفوظة على الجهاز"))
             val cloudSynced = saveRes.isSuccess
             if (!cloudSynced) {
                 android.util.Log.w(
@@ -3348,9 +3359,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 selectedCurriculumScope = selectedCurriculumScope
             )
             val uid = if (isGuestMode.value) null else firebaseAuthRepo.currentUidOrNull()
+            // F-014: النقلة مش مستنية الشبكة. الحفظ المحلي فوق خلص، فالمستخدم بيدخل
+            // فورًا، والمزامنة بتحصل بعده بمهلة. قبل كده كان `await` من غير مهلة
+            // بيوقف شاشة «خطتك جاهزة» لحد ما النت يرجع.
+            onComplete(true, "تم تجهيز خطتك الدراسية ✅")
             if (!uid.isNullOrBlank()) {
+                val cloudRes = withTimeoutOrNull(CLOUD_SYNC_TIMEOUT_MS) {
                 firebaseAuthRepo.updateDisplayName(displayName)
-                val cloudRes = firestoreRepo.saveStudentOnboardingProfile(
+                firestoreRepo.saveStudentOnboardingProfile(
                     com.example.domain.firebase.StudentCloudProfile(
                         userId = uid,
                         displayName = displayName,
@@ -3377,16 +3393,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         selectedCurriculumScope = selectedCurriculumScope,
                         onboardingCompleted = true
                     )
-                )
-                if (cloudRes.isSuccess) {
-                    val now = System.currentTimeMillis()
-                    prefsRepo.updateFirebaseLastSync(now)
-                    onComplete(true, "تم تجهيز خطتك الدراسية ومزامنتها على السحابة بنجاح ☁️")
-                } else {
-                    onComplete(true, "تم حفظ خطتك الدراسية على الجهاز بنجاح ✅")
+                    )
                 }
-            } else {
-                onComplete(true, "تم تجهيز خطتك الدراسية بنجاح ✅")
+                if (cloudRes?.isSuccess == true) {
+                    prefsRepo.updateFirebaseLastSync(System.currentTimeMillis())
+                } else {
+                    android.util.Log.w(
+                        "Onboarding",
+                        "cloud sync deferred: " + (cloudRes?.exceptionOrNull()?.message ?: "timeout")
+                    )
+                }
             }
         }
     }
