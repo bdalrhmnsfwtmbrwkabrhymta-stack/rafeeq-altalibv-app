@@ -8,6 +8,13 @@ name: Delivery APK (release)
 # التشغيل يدوي بس — عشان مايتبنيش بالغلط على كل دفعة.
 
 on:
+  # أي تعديل في الملف ده بيشغّل بناء تسليم بالنسخة الافتراضية (999 / 3.10.1).
+  # السبب: زرار «Run workflow» مش بيظهر لوركفلوز موجود على فرع مش الفرع الافتراضي،
+  # والـpush هو اللي بيشغّله — نفس حل qa-screens.
+  push:
+    branches: [audit-15day]
+    paths:
+      - '.github/workflows/deliver-release.yml'
   workflow_dispatch:
     inputs:
       version_code:
