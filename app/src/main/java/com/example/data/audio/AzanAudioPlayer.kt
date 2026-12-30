@@ -1,5 +1,7 @@
 package com.example.data.audio
 
+import android.util.Log
+
 import android.content.Context
 import android.content.res.AssetFileDescriptor
 import android.media.AudioAttributes
@@ -14,6 +16,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val TAG = "AzanAudioPlayer"
 
 class AzanAudioPlayer(private val context: Context) {
 
@@ -728,7 +732,7 @@ class AzanAudioPlayer(private val context: Context) {
                 }
                 return mp
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) { Log.w(TAG, "فشل إنشاء مشغل صوت الأذان من الملف", e) }
 
         var afd: AssetFileDescriptor? = null
         return try {
@@ -805,5 +809,4 @@ class AzanAudioPlayer(private val context: Context) {
         }
     }
 }
-
 
