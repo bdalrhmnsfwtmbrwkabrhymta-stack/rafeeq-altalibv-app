@@ -101,21 +101,40 @@ def push_sample_image(repo_root):
 
 
 def tap_first_picker_image():
-    """أول صورة في شبكة المنتقي — بالـUI الأول وبالإحداثيات كخطة أخيرة."""
+    """أول صورة في شبكة المنتقي.
+
+    رن #8 وقف هنا: الضغطة وقعت على أيقونة في شريط الأدوات، فقفلت المنتقي
+    وقفلت الـDialog معاها. الشرط بقى: صورة كبيرة (≥٢٠٠×٢٠٠) وتحت شريط
+    الأدوات (cy > ٤٠٠)، وبناخد اللي فوق-شمال — أول صورة في الشبكة.
+    """
     nodes = Q.dump_ui()
-    best = None
+    cands = []
     for n in nodes:
         cls = (n.get("cls") or "").lower()
         res = (n.get("res") or "").lower()
-        if ("imageview" in cls or "thumbnail" in res or "photo" in res) and Q.is_real(n):
-            if n.get("w", 0) > 40 and n.get("h", 0) > 40:
-                best = n
-                break
-    if best is not None:
+        if not ("imageview" in cls or "thumbnail" in res or "photo" in res):
+            continue
+        if not Q.is_real(n):
+            continue
+        if n.get("w", 0) < 200 or n.get("h", 0) < 200:
+            continue
+        if n.get("cy", 0) <= 400:
+            continue
+        cands.append(n)
+    if cands:
+        cands.sort(key=lambda n: (n["cy"], n["cx"]))
+        best = cands[0]
         Q.sh("adb shell input tap %d %d" % (best["cx"], best["cy"]))
-        return "ui:%s" % (best.get("res") or best.get("cls"))
-    Q.sh("adb shell input tap 200 700")
-    return "coords:200,700"
+        return "ui:%s @%d,%d" % (best.get("res") or best.get("cls"), best["cx"], best["cy"])
+    # خطة أخيرة: نص الشاشة تحت شريط الأدوات (الشبكة بتترتّب من فوق-شمال)
+    Q.sh("adb shell input tap 260 900")
+    return "coords:260,900"
+
+
+def composer_back():
+    """هل شاشة الكتابة لسه موجودة بعد اختيار الصورة؟"""
+    nodes = Q.dump_ui()
+    return find_edit(nodes) is not None
 
 
 def tap_tag(tag, wait=2.0):
@@ -220,9 +239,11 @@ def main():
     if gallery:
         where = tap_first_picker_image()
         note("ضغط أول صورة: %s" % where)
-        time.sleep(3.0)
+        time.sleep(3.5)
         shot("06_after_pick")
-        record("الصورة اتاختارت", True, "الشاشة: %s" % screen_now())
+        back = composer_back()
+        record("الصورة اتاختارت", True if back else False,
+               "ضغطنا: %s · شاشة الكتابة رجعت=%s · الشاشة: %s" % (where, back, screen_now()))
 
     # ---- نشر ----
     published = tap_tag("btn_newpost_publish", wait=8.0) or tap_dialog_text("نشر", wait=8.0)
