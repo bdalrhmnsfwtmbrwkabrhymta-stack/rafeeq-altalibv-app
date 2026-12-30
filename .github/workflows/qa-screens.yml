@@ -7,6 +7,9 @@ on:
     branches: [play-store]
     paths:
       - '.github/workflows/qa-screens.yml'
+      # أي تعديل في سكربت اللقطات نفسه لازم يشغّل الرن — وإلا بنعدّل
+      # السكربت ونفتكر إننا جربناه وهو ما اشتغلش.
+      - 'tools/qa_screens.py'
   workflow_dispatch:
     inputs:
       apk_url:
