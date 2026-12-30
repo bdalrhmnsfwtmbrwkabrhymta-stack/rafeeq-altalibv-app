@@ -67,7 +67,6 @@ enum class AppDestination {
     MEMORY_BOOK,
     IDEA_VAULT,
     IMAGE_OCR_SUMMARY,
-    ADDONS,
     NOTIFICATION_RELIABILITY_CHECK,
     APP_DIAGNOSTICS,
     SETTINGS,
@@ -150,7 +149,6 @@ object AppRouteRegistry {
             "memory_book" -> AppDestination.MEMORY_BOOK
             "idea_vault" -> AppDestination.IDEA_VAULT
             "image_ocr_summary" -> AppDestination.IMAGE_OCR_SUMMARY
-            "addons" -> AppDestination.ADDONS
             "notification_reliability_check" -> AppDestination.NOTIFICATION_RELIABILITY_CHECK
             "app_diagnostics" -> AppDestination.APP_DIAGNOSTICS
             "settings" -> AppDestination.SETTINGS
