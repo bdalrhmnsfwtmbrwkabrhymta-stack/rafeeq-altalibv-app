@@ -62,6 +62,44 @@ private val WizardSteps = listOf("القعدة", "الصحاب", "شخصيتك",
 private val CharacterTabs = listOf("أنا", "الساعة", "النظارة")
 
 /**
+ * F-021: مسودة القعدة بتتحفظ على الجهاز.
+ *
+ * الشخصية اللي اختارها المستخدم كانت بتضيع لو إنشاء القعدة فشل (السيرفر مش
+ * متاح مثلًا)، فيرجع يختار من الأول. دلوقتي الاختيار بيتحفظ محليًا ويرجع زي
+ * ما هو لما يعيد المحاولة.
+ */
+private const val ROOMS_DRAFT_PREFS = "rooms_wizard_draft"
+
+private fun loadDraftCharacter(context: Context): StudyCharacter = runCatching {
+    val prefs = context.getSharedPreferences(ROOMS_DRAFT_PREFS, Context.MODE_PRIVATE)
+    val raw = prefs.getString("character", null)
+    if (raw.isNullOrBlank()) StudyCharacter() else StudyCharacter.fromJson(raw)
+}.getOrDefault(StudyCharacter())
+
+/**
+ * رسالة فشل إنشاء القعدة.
+ *
+ * القاعة كلها على سيرفر متعلم — مش على الجهاز. لما السيرفر يكون مش متاح،
+ * الرسالة العامة «اتأكد من النت» مضلّلة: نت المستخدم سليم والسيرفر هو اللي
+ * مش موجود. فبنقولها بالنص عشان ما يفضلش يدوّر في جهازه.
+ */
+private fun roomErrorMessage(t: Throwable?): String {
+    val mapped = CloudErrorMessages.forThrowableOr(t, "مش قادر أعمل القعدة دلوقتي.")
+    return if (mapped == CloudErrorMessages.OFFLINE) {
+        "القاعة محتاجة سيرفر متعلم يكون متاح، والسيرفر مش متاح دلوقتي. جرّب تاني بعد شوية."
+    } else {
+        mapped
+    }
+}
+
+private fun saveDraftCharacter(context: Context, character: StudyCharacter) {
+    runCatching {
+        context.getSharedPreferences(ROOMS_DRAFT_PREFS, Context.MODE_PRIVATE)
+            .edit().putString("character", character.toJson()).apply()
+    }
+}
+
+/**
  * معالج «اعمل قعدة» — ٤ خطوات: القعدة، الصحاب، شخصيتك، الكود.
  *
  * الخطوة الأخيرة بتنشئ القعدة فعليًا على السيرفر (`POST /rooms`) وبتاخد كود ٦ أرقام.
@@ -75,16 +113,20 @@ fun CreateRoomWizardScreen(
     onRoomReady: (StudyRoom, StudyCharacter) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     var step by remember { mutableStateOf(0) }
     var roomName by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("") }
     var seats by remember { mutableStateOf(0) }
-    var character by remember { mutableStateOf(StudyCharacter()) }
+    var character by remember { mutableStateOf(loadDraftCharacter(context)) }
     var characterTab by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var createdRoom by remember { mutableStateOf<StudyRoom?>(null) }
+
+    // الاختيار بيتحفظ أول ما يتغيّر — مش بس لما القعدة تنجح.
+    androidx.compose.runtime.LaunchedEffect(character) { saveDraftCharacter(context, character) }
 
     fun createRoomNow() {
         if (busy) return
@@ -102,10 +144,10 @@ fun CreateRoomWizardScreen(
                     createdRoom = room
                     step = 3
                 }.onFailure { err ->
-                    error = CloudErrorMessages.forThrowableOr(err, "مش قادر أعمل القعدة دلوقتي.")
+                    error = roomErrorMessage(err)
                 }
             } catch (t: Throwable) {
-                error = CloudErrorMessages.forThrowableOr(t, "مش قادر أعمل القعدة دلوقتي.")
+                error = roomErrorMessage(t)
             } finally {
                 busy = false
             }
@@ -158,7 +200,11 @@ fun CreateRoomWizardScreen(
                 )
             }
 
-            error?.let {
+            // F-021: كان ممكن يتعرض مستطيل أحمر فاضي لو النص رجع فاضي — والرسالة
+            // الفاضية أسوأ من أي رسالة، لأن المستخدم مش هيفهم حاجة. النص دلوقتي
+            // مضمون: لو رجع فاضي بنكتب رسالة واضحة بنفسنا.
+            error?.takeIf { it.isNotBlank() }?.let { rawMessage ->
+                val message = rawMessage.ifBlank { "حصلت مشكلة ومقدرناش نعرف سببها. جرّب تاني." }
                 Spacer(modifier = Modifier.height(10.dp))
                 Box(
                     modifier = Modifier
@@ -167,7 +213,7 @@ fun CreateRoomWizardScreen(
                         .padding(12.dp)
                 ) {
                     Text(
-                        it,
+                        message,
                         fontFamily = ReadexProFontFamily,
                         fontSize = 13.sp,
                         color = Color(0xFFB71C1C)
