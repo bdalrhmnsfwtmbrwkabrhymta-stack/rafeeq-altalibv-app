@@ -67,7 +67,10 @@ def walk_rooms(rows):
     تكون للشاشة الحقيقية مش لشاشة مقطوعة.
     """
     def snap(name):
-        Q.shot("screen_" + name)
+        clean = dismiss_dialogs()
+        Q.shot("screen_" + name + ("" if clean else "_DIALOG"))
+        if not clean:
+            rows.append((name, "DIALOG", "Dialog فوق الشاشة"))
         t = texts()
         rows.append((name, "OK", " | ".join(t[:5])[:140]))
         Q.note("شاشة %s → %s" % (name, " | ".join(t[:5])[:140]))
@@ -112,6 +115,48 @@ def walk_rooms(rows):
     snap("rooms_inside_hand")
 
 
+# ---- شيت أول تشغيل: «نظام إنذار ذكي وتثبيت الإشعارات» ----
+# MainActivity بيظهره مرة واحدة أول تشغيل، وبيكتب البريف
+# smart_notification_dialog_seen_or_skipped = true **قبل** ما يعرضه. يعني
+# إعادة تشغيل التطبيق كفاية تقفله للأبد — مش محتاجين دوسة.
+# المشكلة في رن ٥: الشيت فضل مفتوح فوق كل الـroutes (am start مابيعيدش
+# تركيب الـactivity)، فكل الـ٨٣ صورة طلعت بنفس الشيت فوقها.
+DIALOG_TITLE = ("نظام إنذار ذكي", "تثبيت الإشعارات")
+DIALOG_BUTTONS = ("تخطي الآن والمتابعة", "تخطي الآن", "إغلاق", "متابعة",
+                  "لاحقًا", "لاحقا", "تخطي", "ليس الآن", "مش دلوقتي")
+
+
+def dialog_present():
+    nodes = Q.dump_ui()
+    for t in DIALOG_TITLE:
+        if Q.find(nodes, t) is not None:
+            return True
+    return Q.find(nodes, "تخطي الآن والمتابعة") is not None
+
+
+def dismiss_dialogs(tries=3):
+    """يقفل أي Dialog فوق الشاشة. True = الشاشة نضيفة."""
+    for _ in range(tries):
+        if not dialog_present():
+            return True
+        if not Q.tap_text(*DIALOG_BUTTONS, optional=True, wait=2.0):
+            break
+        time.sleep(1.0)
+    return not dialog_present()
+
+
+def clear_first_run_dialog():
+    """بيفتح الرئيسية مرة، يقفل الشيت، ولو لسه ظاهر بيعيد تشغيل التطبيق."""
+    open_route("home", wait=4.5)
+    if dismiss_dialogs():
+        return True
+    Q.note("الشيت لسه ظاهر — إعادة تشغيل التطبيق (البريف بيتحفظ أول ما يظهر)")
+    Q.sh("adb shell am force-stop %s" % Q.PKG)
+    time.sleep(2.0)
+    open_route("home", wait=5.0)
+    return dismiss_dialogs()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="screens")
@@ -141,11 +186,17 @@ def main():
     rows = []
     try:
         Q.login(email, pw)
+        first_clean = clear_first_run_dialog()
+        rows.append(("first_run_dialog",
+                     "OK" if first_clean else "DIALOG",
+                     "شيت أول تشغيل اتقفل" if first_clean else "شيت أول تشغيل لسه فوق الشاشة"))
+        Q.note("شيت أول تشغيل: %s" % ("اتقفل" if first_clean else "لسه ظاهر"))
         for route in ROUTES:
             Q.sh("adb logcat -c")
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
-            Q.shot("screen_" + shot_name)
+            clean = dismiss_dialogs()
+            Q.shot("screen_" + shot_name + ("" if clean else "_DIALOG"))
             alive = Q.app_in_foreground()
             rc, crash, _ = Q.sh("adb logcat -d | grep -a 'FATAL EXCEPTION' -A4 | head -12")
             t = texts()
@@ -155,6 +206,8 @@ def main():
                 status = "CRASH"
             elif not alive:
                 status = "NOT_OPEN"
+            elif not clean:
+                status = "DIALOG"
             elif empty:
                 status = "EMPTY"
             note = " | ".join(t[:4])[:120]
@@ -172,6 +225,8 @@ def main():
         for r, s, n in rows:
             lines.append("| %s | %s | %s |" % (r, s, n.replace("|", "/")))
         bad = [r for r in rows if r[1] != "OK"]
+        dialogs = [r for r in rows if r[1] == "DIALOG"]
+        dialog_gate = bool(rows) and len(dialogs) * 10 > len(rows)
         lines.append("")
         lines.append("الشاشات: %d · سليمة: %d · فيها مشكلة: %d"
                      % (len(rows), len(rows) - len(bad), len(bad)))
@@ -181,6 +236,10 @@ def main():
         Q.note("التقرير: %s" % p)
         for line in lines:
             Q.note(line)
+        if dialog_gate:
+            Q.note("فشل: %d من %d صورة فيها Dialog فوقها (أكتر من ١٠٪)"
+                   % (len(dialogs), len(rows)))
+            return 1
     return 0
 
 
