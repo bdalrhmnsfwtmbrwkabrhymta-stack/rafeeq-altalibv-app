@@ -1,0 +1,120 @@
+name: Feed post proof (one post, image)
+
+# بوست واحد بصورة من «أفكار متعلم» من جوّه التطبيق — للتأكد إن مسار رفع
+# الصورة (posts/<ts>) شغال وإن البوست بيرجع في الفيد.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: الفرع اللي بيتشحن منه السكربت
+        default: 'play-store'
+
+jobs:
+  feed-post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MUTAALIM_BATCH_BACKEND: 'server'
+      QA_BATCH_BACKEND: 'server'
+      QA_SERVER_BASE_URL: 'https://2009.tail8bfb3b.ts.net'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.inputs.ref || 'play-store' }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Build the store APK
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/rw-apk.log
+          APK=app/build/outputs/apk/store/app-store.apk
+          stat -c 'Size: %s bytes' "$APK"
+          sha256sum "$APK"
+          echo "::notice::APK size=$(stat -c %s "$APK") sha256=$(sha256sum "$APK" | cut -d' ' -f1)"
+
+      - name: Report Kotlin errors
+        if: failure()
+        run: |
+          set +e
+          { echo "### Store APK build failed"; echo '```'
+            grep -E "^e: file" /tmp/rw-apk.log | head -20
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Walk the rooms screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: feedavd
+          disable-animations: false
+          script: |
+            set +e
+            adb wait-for-device
+            adb devices
+            # صورة في معرض الإيموليتور: الـbroadcast بتاع MEDIA_SCANNER مش شغال على
+            # API 30+، فبنفهرسها بـcontent insert مباشرة في MediaStore.
+            adb push app/src/main/assets/qaada_character.png /sdcard/Pictures/qa_pick.png
+            adb shell content insert --uri content://media/external/images/media --bind _data:s:/sdcard/Pictures/qa_pick.png --bind mime_type:s:image/png
+            echo "===== MEDIASTORE ====="; adb shell content query --uri content://media/external/images/media | head -5
+            timeout 900 python3 -u tools/qa_feed_post.py --apk app/build/outputs/apk/store/app-store.apk --out qa-feed > qa-feed.log 2>&1; RC=$?
+            echo "===== FEED LOG (rc=$RC) ====="; tail -160 qa-feed.log 2>/dev/null
+            echo "===== FEED REPORT ====="; cat qa-feed/feed_report.txt 2>/dev/null || echo "NO REPORT"
+            exit 0
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feed-post-evidence
+          path: |
+            qa-feed
+            qa-feed.log
+          if-no-files-found: warn
+
+      - name: Publish the evidence to the feed-evidence branch
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config --global user.name "feed-evidence"
+          git config --global user.email "feed-evidence@users.noreply.github.com"
+          rm -rf /tmp/rm-ev && mkdir -p /tmp/rm-ev
+          cp -r qa-feed /tmp/rm-ev/ 2>/dev/null || true
+          cp qa-feed.log /tmp/rm-ev/ 2>/dev/null || true
+          cd /tmp/rm-ev
+          git init -q
+          git checkout -q -b feed-evidence
+          git add -A
+          git commit -q -m "feed evidence ${GITHUB_SHA::8}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" feed-evidence && echo "pushed feed-evidence"
