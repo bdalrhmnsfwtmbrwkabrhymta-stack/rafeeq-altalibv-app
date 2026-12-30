@@ -29,6 +29,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -451,6 +456,7 @@ fun SelectableCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    label: String? = null,
     content: @Composable () -> Unit
 ) {
     Box(
@@ -465,6 +471,13 @@ fun SelectableCard(
                 shape = RoundedCornerShape(16.dp)
             )
             .clickable { onClick() }
+            // قارئ الشاشة لازم يسمع الخيار و«مختار ولا لأ» — من غير ده الكارت بيطلع
+            // عقدة من غير اسم في شجرة الـaccessibility (uiautomator بيشوف ٥ عناصر بس).
+            .semantics(mergeDescendants = true) {
+                role = Role.RadioButton
+                this.selected = selected
+                if (label != null) contentDescription = label
+            }
             .padding(10.dp)
     ) {
         content()
