@@ -160,7 +160,14 @@ fun NewPostScreen(
                     text = text,
                     authorName = authorName,
                     imagePath = imagePath
-                ).getOrElse { throw IllegalStateException(CloudErrorMessages.forThrowableOr(it, "تعذر نشر المنشور.")) }
+                ).getOrElse {
+                    throw IllegalStateException(
+                        CloudErrorMessages.forThrowableOr(
+                            it,
+                            "مش قادر أنشر دلوقتي — جرّب تدخل بحساب Google."
+                        )
+                    )
+                }
                 onPosted()
             } catch (t: Throwable) {
                 error = CloudErrorMessages.forThrowableOr(t, "حصلت مشكلة، جرب تاني.")
