@@ -127,31 +127,99 @@ def crash_logcat():
 def complete_profile_by_coords(say=None):
     """شاشة «استكمال بيانات الحساب»: خاناتها مش EditText في شجرة uiautomator.
 
-    اللقطة (٢٩ ديسمبر) بتوري الشاشة على ٧٢٠×١٦٠٠: خانة الاسم عند ٠٫٣٢٥ من
-    الطول، الموبايل عند ٠٫٤٧٩، وزرار «تأكيد والمتابعة» عند ٠٫٧١٣ — بنستخدم
-    نسب من مقاس الشاشة الحقيقي (`wm size`) مش أرقام ثابتة.
+    النسخة الأولى كانت بتدوس على نسب ثابتة من طول الشاشة (٠٫٣٢٥ / ٠٫٤٧٩ /
+    ٠٫٧١٣) مأخوذة من لقطة ٧٢٠×١٦٠٠. على بروفايل Nexus 5X (١٠٨٠×١٩٢٠) الحقول
+    أطرف من كده بكتير، فالضغطات كانت بتقع فوق الخانة — والنتيجة في رن ١١:
+    «شاشة استكمال البيانات ما اتعدهتش» والتطبيق واقف عليها ١٣ صورة.
+
+    دلوقتي: العنوان «الاسم» و«رقم الموبايل» **موجودين في الشجرة** كنصوص (شوف
+    اللوج: الخانات: [('الاسم', False), ('رقم الموبايل', False)]). فبندوس على
+    مركز النص نفسه — وهو جوه الصندوق — بدل أي رقم ثابت. والنسب القديمة بقت
+    احتياطي بس.
     """
     if not _profile_screen_visible():
         return False
-    w, h = Q.screen_size()
+
     def say_(m):
         if say:
             say(m)
-    say_("استكمال البيانات: الشاشة ظاهرة — بكتب بالإحداثيات على %dx%d" % (w, h))
-    for label, frac, value in (("الاسم", 0.325, "QA Student"), ("رقم الموبايل", 0.479, "01000000099")):
-        Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * frac)))
+
+    w, h = Q.screen_size()
+    say_("استكمال البيانات: الشاشة ظاهرة على %dx%d — بكتب من الشجرة" % (w, h))
+
+    def fill(label, value):
+        nodes = Q.dump_ui()
+        node = Q.find(nodes, label)
+        if node is not None and Q.is_real(node):
+            pt = Q.tap_point_of(nodes, node)
+            if pt:
+                Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+                time.sleep(1.0)
+                Q.clear_field()
+                Q.type_text(value)
+                time.sleep(0.6)
+                say_("استكمال البيانات: %s من الشجرة" % label)
+                return True
+        say_("استكمال البيانات: مالقيتش «%s» في الشجرة" % label)
+        return False
+
+    got_name = fill("الاسم", "QA Student")
+    got_phone = fill("رقم الموبايل", "01000000099")
+
+    # المرحلة الدراسية: الشاشة بتطلبها. من غير اختيارها «تأكيد والمتابعة»
+    # بيرجع لنفس الشاشة (لوج رن ١٢: «لسه على الشاشة — التعليم الابتدائي |
+    # التعليم الإعدادي | الثانوية العامة | …»). ده اللي كان بيوقّف كل حاجة.
+    def pick(label, option, fallback):
+        nodes = Q.dump_ui()
+        node = Q.find(nodes, label)
+        if node is None or not Q.is_real(node):
+            say_("استكمال البيانات: مالقيتش «%s»" % label)
+            return False
+        pt = Q.tap_point_of(nodes, node)
+        if pt:
+            Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+            time.sleep(1.5)
+        if Q.tap_text(option, fallback, optional=True, wait=2.0):
+            say_("استكمال البيانات: %s = %s" % (label, option))
+            time.sleep(0.8)
+            return True
+        say_("استكمال البيانات: دوست %s بس مالقيتش «%s»" % (label, option))
+        Q.back()
+        time.sleep(0.8)
+        return False
+
+    pick("المرحلة الدراسية", "الثانوية العامة", "الثانوى العام")
+    pick("الصف الدراسي", "الصف الثالث الثانوي", "الثالث الثانوي")
+
+    # احتياطي: النسب القديمة، بس لو الشجرة ماساعدتش
+    if not got_name:
+        Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * 0.325)))
         time.sleep(1.0)
         Q.clear_field()
-        Q.type_text(value)
-        time.sleep(0.6)
-        say_("استكمال البيانات: كتبت %s" % label)
+        Q.type_text("QA Student")
+    if not got_phone:
+        Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * 0.479)))
+        time.sleep(1.0)
+        Q.clear_field()
+        Q.type_text("01000000099")
+
     Q.hide_keyboard_soft()
-    time.sleep(0.5)
-    Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * 0.713)))
-    time.sleep(3.0)
-    # العبور هو الشرط: لازم الرئيسية تظهر فعلًا
+    time.sleep(0.8)
+
+    # الزرار بالنص، ولو مش موجود بالنسب
+    if not Q.tap_text("تأكيد والمتابعة", "تأكيد", "متابعة", optional=True, wait=3.0):
+        Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * 0.713)))
+        time.sleep(3.0)
+
     if Q.wait_for(*HOME_TEXTS, timeout=45) is not None:
         say_("استكمال البيانات: عدّت والرئيسية ظهرت")
+        return True
+    # محاولة تانية: يمكن الكيبورد لسه مفتوح ومغطي الزرار
+    Q.hide_keyboard_soft()
+    time.sleep(1.0)
+    Q.tap_text("تأكيد والمتابعة", "تأكيد", optional=True, wait=3.0)
+    if Q.wait_for(*HOME_TEXTS, timeout=30) is not None:
+        say_("استكمال البيانات: عدّت في المحاولة التانية")
         return True
     say_("استكمال البيانات: لسه على الشاشة — %s" % (Q.screen_texts() or "")[:160])
     return False
