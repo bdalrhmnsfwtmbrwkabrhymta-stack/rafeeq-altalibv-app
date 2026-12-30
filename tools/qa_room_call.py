@@ -57,15 +57,29 @@ def screen_now(serial):
         return ""
 
 
+def tap_node(nodes, n, serial, wait=2.0):
+    """ضغطة حقيقية على مركز bounds بتاع العنصر.
+
+    `Q.tap_point_of` بيرجّع نقطة بس — **مش بيدوس**. الكود القديم كان بينادي
+    عليها وينسى النتيجة، فمفيش ضغطة بتحصل خالص. ده سبب «مالقيتش tag» في
+    رن #17/#18.
+    """
+    pt = Q.tap_point_of(nodes, n)
+    if not pt:
+        return False
+    C.use(serial)
+    Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+    time.sleep(wait)
+    return True
+
+
 def tap_text(serial, *labels, wait=2.0):
     C.use(serial)
     for label in labels:
         nodes = Q.dump_ui()
         n = Q.find(nodes, label)
         if n is not None and Q.is_real(n):
-            Q.tap_point_of(nodes, n)
-            time.sleep(wait)
-            return True
+            return tap_node(nodes, n, serial, wait)
     return False
 
 
@@ -118,8 +132,7 @@ def ensure_home(serial, tries=6):
                       "ليس الآن", "تحديد الموقع الآن"):
             n = Q.find(nodes, label)
             if n is not None and Q.is_real(n):
-                Q.tap_point_of(nodes, n)
-                time.sleep(2.0)
+                tap_node(nodes, n, serial, 2.0)
                 break
         else:
             Q.back()
@@ -135,22 +148,27 @@ def open_rooms_hub(serial):
     مش مفتوح، وبعدها `btn_create_room` ما اتلقاش. النجاح هنا = الشاشة نفسها.
     """
     C.use(serial)
-    for _ in range(10):
+    for attempt in range(10):
         nodes = Q.dump_ui()
         if Q.find_tag(nodes, "btn_create_room") is not None:
             return True
         card = Q.find_tag(nodes, "home_challenge_rooms_card")
-        if card is not None and Q.is_real(card):
-            Q.tap_point_of(nodes, card)
-            time.sleep(3.0)
-            continue
-        label = Q.find(nodes, "قاعة التحديات")
-        if label is not None and Q.is_real(label):
-            Q.tap_point_of(nodes, label)
-            time.sleep(3.0)
+        target = card if (card is not None and Q.is_real(card)) else Q.find(nodes, "قاعة التحديات")
+        if target is not None and Q.is_real(target):
+            pt = Q.tap_point_of(nodes, target)
+            note("محاولة %d: دوسة على (%s,%s)" % (attempt + 1, pt[0] if pt else None, pt[1] if pt else None))
+            if pt:
+                tap_node(nodes, target, serial, 3.0)
+            # استنى لحد ١٠ ثواني ظهور زر «اعمل قعدة»
+            deadline = time.time() + 10
+            while time.time() < deadline:
+                if Q.find_tag(Q.dump_ui(), "btn_create_room") is not None:
+                    return True
+                time.sleep(1.0)
             continue
         Q.swipe(540, 1600, 540, 700, 300)
         time.sleep(1.2)
+    note("شجرة الشاشة الأخيرة: %s" % visible_tags(serial))
     return Q.find_tag(Q.dump_ui(), "btn_create_room") is not None
 
 
@@ -159,10 +177,11 @@ def create_room(serial, stamp):
     C.use(serial)
     if not C.tap_tag(serial, "btn_create_room", wait=3.0):
         return None
-    node = Q.find_tag(Q.dump_ui(), "input_room_name")
+    nodes = Q.dump_ui()
+    node = Q.find_tag(nodes, "input_room_name")
     if node is None:
         return None
-    Q.tap_point_of(Q.dump_ui(), node)
+    tap_node(nodes, node, serial, 1.0)
     Q.type_text("QA Room %s" % stamp)
     time.sleep(1.0)
     tap_text(serial, "التالي", wait=2.5)
@@ -189,10 +208,11 @@ def join_room(serial, code):
     C.use(serial)
     if not C.tap_tag(serial, "btn_join_room", wait=3.0):
         tap_text(serial, "انضم بكود", "عندي كود", wait=3.0)
-    node = Q.find_tag(Q.dump_ui(), "input_join_code")
+    nodes = Q.dump_ui()
+    node = Q.find_tag(nodes, "input_join_code")
     if node is None:
         return False
-    Q.tap_point_of(Q.dump_ui(), node)
+    tap_node(nodes, node, serial, 1.0)
     Q.type_text(code)
     time.sleep(1.0)
     C.tap_tag(serial, "btn_join_confirm", wait=6.0)
