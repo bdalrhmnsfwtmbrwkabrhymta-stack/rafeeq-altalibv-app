@@ -3,6 +3,8 @@ package com.example.ui.screens.rooms
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,6 +19,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.ReadexProFontFamily
 import androidx.compose.ui.geometry.CornerRadius
 import kotlin.random.Random
 
@@ -119,6 +127,54 @@ fun RooftopSceneBackground(modifier: Modifier = Modifier) {
     }
     Canvas(modifier = modifier.fillMaxSize()) {
         drawRooftopScene()
+    }
+}
+
+
+/**
+ * عدّاد التركيز الدائري اللي بيقعد على الحيطة فوق رؤوس الشخصيات.
+ * الحلقة الرمادية = الوقت الكلي، والقوس الذهبي = الفاضل. لما الوقت يخلص بيبقى أحمر.
+ */
+@Composable
+fun RoomFocusRing(
+    secondsLeft: Int,
+    totalSeconds: Int,
+    modifier: Modifier = Modifier
+) {
+    val total = totalSeconds.coerceAtLeast(1)
+    val left = secondsLeft.coerceAtLeast(0)
+    val frac = (left.toFloat() / total).coerceIn(0f, 1f)
+    val done = left <= 0
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = size.minDimension * 0.11f
+            val r = size.minDimension / 2f - stroke / 2f
+            drawCircle(color = Color(0xFF2A3450), radius = r, style = Stroke(width = stroke))
+            drawArc(
+                color = if (done) Color(0xFFF87171) else Color(0xFFD9A441),
+                startAngle = -90f,
+                sweepAngle = 360f * frac,
+                useCenter = false,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+                topLeft = Offset(size.width / 2f - r, size.height / 2f - r),
+                size = Size(r * 2f, r * 2f)
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "%d:%02d".format(left / 60, left % 60),
+                color = Color(0xFFEDEFF7),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = ReadexProFontFamily
+            )
+            Text(
+                text = "تركيز",
+                color = Color(0xFF9EB0D6),
+                fontSize = 9.sp,
+                fontFamily = ReadexProFontFamily
+            )
+        }
     }
 }
 
