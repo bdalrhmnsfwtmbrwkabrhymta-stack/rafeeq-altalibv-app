@@ -19,11 +19,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,6 +78,9 @@ private val PanelText = Color(0xFFEDEFF7)
 private val PanelMuted = Color(0xFF9EB0D6)
 private val RedClose = Color(0xFFE53935)
 
+/** رسالة في شات القعدة — بتيجي من أحداث السيرفر (kind = question/chat). */
+private data class RoomChatMessage(val id: Long, val name: String, val text: String, val mine: Boolean)
+
 private val ReactionEmojis = listOf("❤️", "😂", "👏", "💪", "🔥")
 
 // ملاحظة للـCI: أي دفعة على كود التطبيق بتشغّل بيلد + محاكي (بدون نشر).
@@ -106,6 +114,12 @@ fun StudyRoomScreen(
     // يتحرك كل مرة، ولو جه اتنين في نفس الـpoll الاتنين يطلعوا.
     var flyingReactions by remember { mutableStateOf(listOf<Pair<Long, String>>()) }
     var questionText by remember { mutableStateOf("") }
+    // شات القعدة: مفتوح/مقفول + عدد غير المقروء + المسودة + لستة الرسايل.
+    var chatOpen by remember { mutableStateOf(false) }
+    var chatUnread by remember { mutableStateOf(0) }
+    var chatDraft by remember { mutableStateOf("") }
+    val chatMessages = remember { mutableStateListOf<RoomChatMessage>() }
+    val chatListState = rememberLazyListState()
     // باني التحدي (لصاحب القعدة): سؤال + اختيارات + تحديد الصح
     var quizQuestion by remember { mutableStateOf("") }
     var quizOptions by remember { mutableStateOf(listOf("", "", "", "")) }
@@ -117,6 +131,22 @@ fun StudyRoomScreen(
         val newest = updated.events.maxOfOrNull { it.id } ?: 0L
         // كل رياكشن جديد من آخر since — مش آخر واحد بس. المفتاح = id الحدث،
         // فتكرار نفس الإيموجي بيتحرك كل مرة، واتنين في نفس الـpoll بيطلعوا سوا.
+        // رسايل الشات: kind = question (الزر القديم) أو chat — بنجمعهم محليًا
+        // لأن رد السيرفر بيرجّع الأحداث الجديدة بس بعد أول تحميل.
+        val freshChat = updated.events.filter {
+            it.id > lastEventId && (it.kind == "question" || it.kind == "chat")
+        }
+        if (freshChat.isNotEmpty()) {
+            freshChat.forEach { ev ->
+                val txt = runCatching { JSONObject(ev.payload).optString("text") }.getOrDefault("").trim()
+                if (txt.isNotEmpty() && chatMessages.none { it.id == ev.id }) {
+                    val nm = updated.members.firstOrNull { it.uid == ev.uid }?.name?.takeIf { it.isNotBlank() }
+                        ?: "عضو"
+                    chatMessages.add(RoomChatMessage(ev.id, nm, txt, ev.uid == myUid))
+                }
+            }
+            if (!chatOpen) chatUnread += freshChat.size
+        }
         val freshReactions = updated.events.filter { it.id > lastEventId && it.kind == "reaction" }
         if (freshReactions.isNotEmpty()) {
             flyingReactions = (flyingReactions + freshReactions.map { it.id to it.payload }).takeLast(12)
@@ -192,6 +222,13 @@ fun StudyRoomScreen(
 
 
     val hasBackdropImage = rememberRooftopHasImage()
+
+    // الشات بينزل لآخر رسالة لوحده لما تيجي جديدة أو لما يتفتح
+    LaunchedEffect(chatMessages.size, chatOpen) {
+        if (chatOpen && chatMessages.isNotEmpty()) {
+            chatListState.animateScrollToItem(chatMessages.size - 1)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         RooftopSceneBackground()
@@ -358,6 +395,7 @@ fun StudyRoomScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
+                .imePadding()
                 .fillMaxWidth()
         ) {
             error?.let {
@@ -388,6 +426,149 @@ fun StudyRoomScreen(
                     onReveal = { sendAction("quiz_reveal", JSONObject()) },
                     onNext = { sendAction("quiz_next", JSONObject()) }
                 )
+            }
+
+            // ---- شات القعدة ----
+            // مقفول: شريط رفيع (آخر رسالة + عدد الجديد). مفتوح: بانل ~٤٠٪.
+            // لما الكيبورد يفتح، imePadding على العمود كله بترفع البانل فوقه.
+            if (chatOpen) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .background(PanelBg, RoundedCornerShape(18.dp))
+                        .border(1.dp, PanelBorder, RoundedCornerShape(18.dp))
+                        .padding(10.dp)
+                        .testTag("room_chat_panel")
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "شات القعدة",
+                            fontFamily = ReadexProFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = GoldAccent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .background(Color(0xFF2A3450), CircleShape)
+                                .clickable { chatOpen = false; chatUnread = 0 }
+                                .testTag("room_chat_close"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("✕", fontSize = 12.sp, color = PanelText)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LazyColumn(
+                        state = chatListState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp)
+                    ) {
+                        items(chatMessages) { msg ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp),
+                                horizontalArrangement = if (msg.mine) Arrangement.End else Arrangement.Start
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .background(
+                                            if (msg.mine) Color(0xFF1E3A8A) else Color(0xFF1B2338),
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        msg.text,
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 13.sp,
+                                        color = PanelText
+                                    )
+                                    Text(
+                                        msg.name,
+                                        fontFamily = ReadexProFontFamily,
+                                        fontSize = 10.sp,
+                                        color = PanelMuted
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.OutlinedTextField(
+                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = PanelText,
+                                unfocusedTextColor = PanelText,
+                                focusedContainerColor = Color(0xFF1B2338),
+                                unfocusedContainerColor = Color(0xFF1B2338),
+                                cursorColor = GoldAccent,
+                                focusedBorderColor = GoldAccent,
+                                unfocusedBorderColor = PanelMuted
+                            ),
+                            value = chatDraft,
+                            onValueChange = { chatDraft = it },
+                            placeholder = {
+                                Text("اكتب رسالة…", fontFamily = ReadexProFontFamily, fontSize = 12.sp, color = PanelMuted)
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).testTag("room_chat_input")
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .background(GoldAccent, RoundedCornerShape(14.dp))
+                                .clickable {
+                                    val txt = chatDraft.trim()
+                                    if (txt.isNotEmpty()) {
+                                        sendAction("question", JSONObject().put("text", txt))
+                                        chatDraft = ""
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                                .testTag("room_chat_send"),
+                        ) {
+                            Text("إرسال", fontFamily = ReadexProFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF1B1B1B))
+                        }
+                    }
+                }
+            } else {
+                val last = chatMessages.lastOrNull()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .background(PanelBg, RoundedCornerShape(16.dp))
+                        .border(1.dp, PanelBorder, RoundedCornerShape(16.dp))
+                        .clickable { chatOpen = true; chatUnread = 0 }
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
+                        .testTag("room_chat_bar"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        last?.let { "${it.name}: ${it.text}" } ?: "الشات — ابدأ الكلام مع اللي في القعدة",
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 12.sp,
+                        color = if (last != null) PanelText else PanelMuted,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (chatUnread > 0) {
+                        Box(
+                            modifier = Modifier
+                                .background(GoldAccent, CircleShape)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text("${arabicDigits(chatUnread)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1B1B1B))
+                        }
+                    }
+                }
             }
 
             // شريط الرياكشن ظاهر افتراضيًا فوق الشريط السفلي (زي المرجع)؛
