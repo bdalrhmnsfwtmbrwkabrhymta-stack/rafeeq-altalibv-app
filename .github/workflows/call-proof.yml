@@ -57,11 +57,12 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
+          SERVER="-PserverBaseUrl=https://2009.tail8bfb3b.ts.net"
           if [ "${{ github.event.inputs.mode || 'call' }}" = "room" ]; then
-            gradle :app:assembleDebug --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
+            gradle :app:assembleDebug $SERVER --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
             cp app/build/outputs/apk/debug/app-debug.apk /tmp/app.apk
           else
-            gradle :app:assembleStore --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
+            gradle :app:assembleStore $SERVER --no-daemon --no-configuration-cache 2>&1 | tee /tmp/call-apk.log
             cp app/build/outputs/apk/store/app-store.apk /tmp/app.apk
           fi
           ls -l /tmp/app.apk
@@ -108,14 +109,20 @@ jobs:
           path: /tmp
 
       - name: Confirm the APK points at the real server (not localhost)
+        # مهم: البحث لازم يكون جوه classes*.dex بعد فكّ الـAPK. `grep` على ملف
+        # الـAPK نفسه مش بيلاقي حاجة لأن الـdex مضغوط جوه الـzip — الجيت ده
+        # أعطى نتيجة سلبية كاذبة على APK سليم في رن #16.
         run: |
-          set +e
-          URL=$(grep -aoE 'https?://[a-zA-Z0-9.:_-]+' /tmp/app.apk 2>/dev/null | sort -u | head -20)
-          echo "URLs in APK:"; echo "$URL"
+          set -euo pipefail
+          rm -rf /tmp/apkx && mkdir -p /tmp/apkx
+          unzip -o -q /tmp/app.apk 'classes*.dex' -d /tmp/apkx
+          ls -l /tmp/apkx | head -10
+          URL=$(grep -ahoE 'https?://[a-zA-Z0-9.:_-]+' /tmp/apkx/classes*.dex 2>/dev/null | sort -u | head -20)
+          echo "URLs in dex:"; echo "$URL"
           if echo "$URL" | grep -q 'tail8bfb3b'; then
-            echo "::notice::APK بيضرب على السيرفر الحقيقي"
+            echo "::notice::APK بيضرب على السيرفر الحقيقي (اتأكد من classes*.dex)"
           else
-            echo "::error::APK مفيهوش عنوان السيرفر الحقيقي — مش هكمل"
+            echo "::error::APK مفيهوش عنوان السيرفر الحقيقي في الـdex — مش هكمل"
             exit 1
           fi
 
