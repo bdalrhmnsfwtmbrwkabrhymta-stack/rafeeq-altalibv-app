@@ -12,7 +12,7 @@ on:
       apk_url:
         description: 'رابط الـAPK'
         required: false
-        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-a39e7ab9/rafeeq-trial-a39e7ab9.apk'
+        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-c390db89-995/mutaalim-store-995-c390db89.apk'
 
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
 
       - name: Download the APK under test
         env:
-          APK_URL: ${{ github.event.inputs.apk_url || 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/trial-a39e7ab9/rafeeq-trial-a39e7ab9.apk' }}
+          APK_URL: ${{ github.event.inputs.apk_url || 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-c390db89-995/mutaalim-store-995-c390db89.apk' }}
         run: |
           set -euo pipefail
           curl -sSL -o app-under-test.apk "$APK_URL"
