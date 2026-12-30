@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 import org.webrtc.SessionDescription
 
 /**
@@ -60,8 +61,14 @@ class RoomCallController(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val engine = MeshAudioEngine(appContext)
     private var pollJob: Job? = null
+    private var statsThread: Thread? = null
     private var iceServers: List<IceServerSpec> = emptyList()
-    private val peerState = mutableMapOf<String, Boolean>()
+    private val peerState = ConcurrentHashMap<String, Boolean>()
+    // المشاركين اللي بدأنا معاهم الربط — عشان العضو اللي بينضم بعد بدء القعدة
+    // يتربط برضه (الربط القديم كان مرة واحدة وقت start/join بس).
+    private val knownPeers = ConcurrentHashMap.newKeySet<String>()
+    // عدد محاولات إعادة الاتصال لكل مشارك — بنسقّفها عشان ما نلفّش في حلقة.
+    private val retryAttempts = ConcurrentHashMap<String, Int>()
 
     init {
         engine.onLocalIceCandidate = { peerUid, candidate ->
@@ -77,7 +84,18 @@ class RoomCallController(
             }
         }
         engine.onPeerConnectionState = { peerUid, connectionState ->
-            peerState[peerUid] = connectionState == org.webrtc.PeerConnection.IceConnectionState.CONNECTED
+            val connected = connectionState == org.webrtc.PeerConnection.IceConnectionState.CONNECTED
+            peerState[peerUid] = connected
+            if (connected) {
+                // وصلنا — نصفّر العدّاد عشان أي قطع جاي يبدأ من أول وجديد.
+                retryAttempts[peerUid] = 0
+            } else if (
+                connectionState == org.webrtc.PeerConnection.IceConnectionState.FAILED ||
+                connectionState == org.webrtc.PeerConnection.IceConnectionState.DISCONNECTED
+            ) {
+                // قبل كده كنا بنسجّل boolean وخلاص، فالرجل اللي تفصل تفضل فاصلة للأبد.
+                scheduleReconnect(peerUid)
+            }
             publishParticipants(_state.value.participants)
         }
     }
@@ -120,6 +138,7 @@ class RoomCallController(
                 return
             }
             runCatching { engine.prepare() }
+            startStats()
             val members = started.members.ifEmpty {
                 listOf(RoomMember(uid = myUid, name = myName, state = "CONNECTED"))
             }
@@ -164,6 +183,7 @@ class RoomCallController(
                 return
             }
             runCatching { engine.prepare() }
+            startStats()
             _state.value = _state.value.copy(
                 status = poll.state.ifBlank { "connected" },
                 participants = poll.members.map {
@@ -196,7 +216,12 @@ class RoomCallController(
         if (callId.isNotBlank()) {
             scope.launch { runCatching { signaling.leaveRoomCall(callId, myUid) } }
         }
+        runCatching { statsThread?.interrupt() }
+        statsThread = null
         runCatching { engine.dispose() }
+        knownPeers.clear()
+        retryAttempts.clear()
+        peerState.clear()
         _state.value = State(roomId = _state.value.roomId, status = "ended")
     }
 
@@ -210,6 +235,7 @@ class RoomCallController(
     /** الطرف صاحب الـuid الأصغر هو اللي يبعت الـoffer (منع تصادم). */
     private fun connectToPeer(peerUid: String, callId: String) {
         if (peerUid.isBlank() || peerUid == myUid) return
+        knownPeers.add(peerUid)
         if (!engine.ensurePeer(peerUid, iceServers)) {
             Log.w(TAG, "ensurePeer فشل مع $peerUid")
             return
@@ -219,6 +245,38 @@ class RoomCallController(
             val payload = JSONObject().put("type", "offer").put("sdp", sdp.description)
             scope.launch { runCatching { signaling.sendRoomSignal(callId, myUid, peerUid, "offer", payload) } }
         }, { err -> Log.w(TAG, "createOffer فشل مع $peerUid: $err") })
+    }
+
+    /**
+     * إعادة اتصال بعد FAILED/DISCONNECTED: بنقفل الـPeerConnection القديم ونبني
+     * واحد جديد بنفس القاعدة (الـuid الأصغر هو اللي يبعت الـoffer). بمهلة متزايدة
+     * وبحد أقصى ٣ محاولات — بعدها بنسيبها ومش بنلفّ في حلقة.
+     */
+    private fun scheduleReconnect(peerUid: String) {
+        if (peerUid.isBlank() || peerUid == myUid) return
+        if (!_state.value.active) return
+        val attempt = (retryAttempts[peerUid] ?: 0) + 1
+        if (attempt > MAX_RECONNECT_ATTEMPTS) {
+            Log.w(TAG, "استسلمنا في إعادة الاتصال مع $peerUid بعد $MAX_RECONNECT_ATTEMPTS محاولات")
+            return
+        }
+        retryAttempts[peerUid] = attempt
+        val callId = _state.value.callId
+        if (callId.isBlank()) return
+        Log.i(TAG, "إعادة اتصال مع $peerUid — محاولة $attempt")
+        scope.launch {
+            delay(1200L * attempt)
+            if (!_state.value.active) return@launch
+            runCatching { engine.removePeer(peerUid) }
+            knownPeers.remove(peerUid)
+            connectToPeer(peerUid, callId)
+        }
+    }
+
+    /** لوج دوري لأرقام كل مشارك (bytesSent/bytesReceived) — الدليل على إن الصوت بيعدّي. */
+    private fun startStats() {
+        if (statsThread != null) return
+        statsThread = runCatching { engine.startStatsLogging() }.getOrNull()
     }
 
     private fun startPolling(callId: String) {
@@ -250,6 +308,14 @@ class RoomCallController(
                         Participant(it.uid, it.name, it.state, peerState[it.uid] == true || it.uid == myUid)
                     }
                 )
+                // أي عضو ظهر بعد ما القعدة بدأت لازم يتربط — قبل كده كان بيتعرض
+                // في القايمة بس من غير ما نفتح معاه PeerConnection، فالصوت ما
+                // كانش يوصل ولا بيوصل منه.
+                poll.members.forEach { member ->
+                    if (member.uid.isNotBlank() && member.uid != myUid && knownPeers.add(member.uid)) {
+                        connectToPeer(member.uid, callId)
+                    }
+                }
                 poll.signals.forEach { sig -> handleSignal(sig, callId) }
                 if (poll.state == "ended" || poll.state == "closed") {
                     _state.value = _state.value.copy(active = false, status = "ended")
@@ -316,6 +382,7 @@ class RoomCallController(
 
     companion object {
         private const val TAG = "RoomCall"
+        private const val MAX_RECONNECT_ATTEMPTS = 3
 
         /** عميل إشارات بنفس إعدادات السيرفر اللي بيستخدمها مسار ١:١. */
         suspend fun signalingClient(context: Context): CallSignalingClient {
