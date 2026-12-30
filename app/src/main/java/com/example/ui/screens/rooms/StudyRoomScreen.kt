@@ -111,8 +111,15 @@ fun StudyRoomScreen(
     var callNotice by remember { mutableStateOf<String?>(null) }
     // signalingClient دالة suspend، فلازم تتنادى من LaunchedEffect مش من
     // DisposableEffect — ده كان خطأ بناء في أول نسخة.
-    LaunchedEffect(roomCode) {
-        if (myUid.isBlank()) return@LaunchedEffect
+    // مفتاح الـeffect فيه `myUid` كمان: `myUid` جاي من `firebaseUser?.uid`
+    // اللي ممكن يكون لسه فاضي أول ما الشاشة تتركب. بالكود القديم كان الـeffect
+    // بيرجع بصمت، وما بيتنادىش تاني لما الـuid يوصل — فالكنترولر ما بيتعملش
+    // خالص. ده يفسر إن لوج رن #20 مالوش ولا سطر RoomCall.
+    LaunchedEffect(roomCode, myUid) {
+        if (myUid.isBlank()) {
+            android.util.Log.w("RoomCall", "الكنترولر ما اتعملش — myUid فاضي (roomCode=$roomCode)")
+            return@LaunchedEffect
+        }
         val controller = runCatching {
             com.example.domain.call.RoomCallController(
                 appContext = appContext.applicationContext,
@@ -123,11 +130,15 @@ fun StudyRoomScreen(
             )
         }.getOrNull()
         roomCall = controller
+        android.util.Log.i("RoomCall", "الكنترولر اتعمل roomCode=$roomCode myUid=$myUid ok=${controller != null}")
         if (controller == null) {
             callNotice = "الصوت مش متاح على الجهاز ده — القاعة شغالة عادي"
         } else {
             runCatching { controller.start(roomCode) }
-                .onFailure { callNotice = "الصوت مش متاح دلوقتي — القاعة شغالة عادي" }
+                .onFailure {
+                    android.util.Log.e("RoomCall", "controller.start وقع", it)
+                    callNotice = "الصوت مش متاح دلوقتي — القاعة شغالة عادي"
+                }
         }
     }
     DisposableEffect(roomCode) {
