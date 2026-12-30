@@ -402,15 +402,7 @@ fun AstraOnboardingFlowScreen(
                             selectedTheme = selectedTheme,
                             onSelectTheme = { selectedTheme = it }
                         )
-                        else -> StepBuildingStudyPlan(
-                            country = selectedCountry,
-                            displayName = displayName.ifBlank { "يا بطل" },
-                            gradeYear = selectedGrade,
-                            track = selectedTrack,
-                            focusSubject = focusSubject,
-                            dailyMinutes = dailyMinutes,
-                            preferredSlot = "${selectedTimeSlot.titleAr} (${selectedTimeSlot.rangeAr})",
-                            tutor = selectedTutor,
+                        else -> StepFinishingOnboarding(
                             onFinishedBuilding = {
                                 val finalName = displayName.trim().ifBlank { "طالب متعلم" }
                                 val cohortId = AstraOnboardingCatalog.buildCohortId(
@@ -1305,105 +1297,17 @@ private fun StepThemeSelection(
 }
 
 @Composable
-private fun StepBuildingStudyPlan(
-    country: AstraCountryOption,
-    displayName: String,
-    gradeYear: String,
-    track: String,
-    focusSubject: String,
-    dailyMinutes: Int,
-    preferredSlot: String,
-    tutor: AstraTutorPersona,
-    onFinishedBuilding: () -> Unit
-) {
-    var progressTarget by remember { mutableFloatStateOf(0.15f) }
-    var statusText by remember { mutableStateOf("نجهّز خطتك الدراسية في متعلم...") }
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressTarget,
-        animationSpec = tween(700),
-        label = "plan_progress"
+private fun StepFinishingOnboarding(onFinishedBuilding: () -> Unit) {
+    // F-015: كان هنا عرض مسرحي — أربع تأخيرات ثابتة ونصوص «بنطابق الكتب والألعاب…»
+    // و«بنربط المعلم…» من غير أي شغل بيحصل، والمستخدم بيستنى ٢.٥ ثانية على وهم.
+    // اتشال: الحفظ والنقلة بيحصلوا على طول. عرض المميزات الحقيقي (بصور من التطبيق)
+    // مكانه أول تشغيل في المرحلة ٣.
+    LaunchedEffect(Unit) { onFinishedBuilding() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
     )
-
-    LaunchedEffect(Unit) {
-        delay(500L)
-        progressTarget = 0.48f
-        statusText = "نطابق الكتب والألعاب مع $gradeYear..."
-        delay(750L)
-        progressTarget = 0.82f
-        statusText = "نربط المعلم ${tutor.nameAr} واختبارات $focusSubject..."
-        delay(750L)
-        progressTarget = 1f
-        statusText = "خطتك جاهزة في متعلم يا $displayName! 🚀"
-        delay(550L)
-        onFinishedBuilding()
-    }
-
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        AstraCircularFlagBadge(countryId = country.id, flagEmoji = country.flagEmoji)
-        Spacer(modifier = Modifier.height(18.dp))
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = OnboardingSelectedCardBg,
-            border = BorderStroke(1.dp, OnboardingPrimaryBlue.copy(alpha = 0.45f))
-        ) {
-            Text(
-                text = "خطتك في متعلم",
-                color = OnboardingPrimaryBlue,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = "خطة دراسية ذكية",
-            color = OnboardingDeepText,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Black
-        )
-        Spacer(modifier = Modifier.height(26.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.84f)
-                .height(8.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Color(0xFFE2E8F0))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(animatedProgress)
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        Brush.horizontalGradient(listOf(OnboardingPrimaryBlue, Color(0xFF4F46E5)))
-                    )
-            )
-        }
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = statusText,
-            color = OnboardingSubText,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(26.dp))
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = OnboardingCardBg,
-            border = BorderStroke(1.dp, OnboardingBorderColor),
-            modifier = Modifier.fillMaxWidth(0.92f)
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("📌 $gradeYear • $track", color = OnboardingDeepText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("🎯 التركيز: $focusSubject • $dailyMinutes دقيقة يوميًا", color = OnboardingPrimaryBlue, fontSize = 12.sp)
-                Text("🧑‍🚀 المعلم: ${tutor.nameAr} • $preferredSlot", color = OnboardingSubText, fontSize = 12.sp)
-            }
-        }
-    }
 }
 
 @Composable
