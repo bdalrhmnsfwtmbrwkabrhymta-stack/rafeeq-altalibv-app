@@ -12,7 +12,6 @@ object FahimConfig {
 
     const val PIPER_TTS_URL: String = ""
     const val COQUI_TTS_URL: String = ""
-    const val DEVELOPER_CONTROL_PIN: String = "2026"
 
     fun cleanApiKey(rawKey: String?): String =
         rawKey.orEmpty()
