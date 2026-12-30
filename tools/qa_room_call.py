@@ -251,20 +251,42 @@ def create_room(serial, stamp):
     return code
 
 
+def find_join_edit(nodes):
+    """خانة الكود جوه شيت «ادخل بكود».
+
+    الشيت `Dialog` بتاع Compose — نافذة منفصلة عن نافذة التطبيق، و
+    `testTagsAsResourceId` متظبّط على نافذة التطبيق بس، فـ`input_join_code`
+    و`btn_join_confirm` مش بيظهروا في `uiautomator dump` خالص. ده سبب فشل
+    «B: انضم للقاعة» في رن #20: `find_tag` رجّع None والهارنس خرج من غير ما
+    يكتب الكود ولا يدوس «دخول». نفس اللي عالجناه في `qa_feed_post.py`.
+    """
+    for n in nodes:
+        if "edittext" in (n.get("cls") or "").lower() and Q.is_real(n):
+            return n
+    return Q.find(nodes, "كود القعدة")
+
+
 def join_room(serial, code):
     """B: انضمام بالكود → دخول القاعة."""
     C.use(serial)
     if not C.tap_tag(serial, "btn_join_room", wait=3.0):
         tap_text(serial, "انضم بكود", "عندي كود", wait=3.0)
     nodes = Q.dump_ui()
-    node = Q.find_tag(nodes, "input_join_code")
+    node = Q.find_tag(nodes, "input_join_code") or find_join_edit(nodes)
     if node is None:
+        note("شيت «ادخل بكود»: مفيش EditText ولا input_join_code — الشاشة: %s" % screen_now(serial))
         return False
     tap_node(nodes, node, serial, 1.0)
     Q.type_text(code)
-    time.sleep(1.0)
-    C.tap_tag(serial, "btn_join_confirm", wait=6.0)
-    return tap_text(serial, "ادخل القعدة", wait=7.0)
+    time.sleep(1.2)
+    note("بعد كتابة الكود: %s" % screen_now(serial))
+    sent = C.tap_tag(serial, "btn_join_confirm", wait=4.0) or tap_text(serial, "دخول", wait=4.0)
+    note("دوسة «دخول»: %s · الشاشة: %s" % (sent, screen_now(serial)))
+    # لو الشيت لسه مفتوح، دوس «دخول» تاني — مش بنضغط رجوع عشان ما نقفلش الشيت.
+    if Q.find(Q.dump_ui(), "كود القعدة") is not None:
+        note("الشيت لسه مفتوح بعد الدوسة الأولى — محاولة تانية")
+        tap_text(serial, "دخول", wait=4.0)
+    return tap_text(serial, "ادخل القعدة", wait=8.0)
 
 
 def mesh_lines(serial):
