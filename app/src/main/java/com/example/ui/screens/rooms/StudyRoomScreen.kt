@@ -2,6 +2,7 @@ package com.example.ui.screens.rooms
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -99,7 +102,9 @@ fun StudyRoomScreen(
     var focusSheetOpen by remember { mutableStateOf(false) }
     var myMicOn by remember { mutableStateOf(true) }
     var lastEventId by remember { mutableStateOf(0L) }
-    var flyingReaction by remember { mutableStateOf<String?>(null) }
+    // رياكشنات طايرة: كل واحدة بمفتاح فريد (id الحدث) عشان نفس الإيموجي
+    // يتحرك كل مرة، ولو جه اتنين في نفس الـpoll الاتنين يطلعوا.
+    var flyingReactions by remember { mutableStateOf(listOf<Pair<Long, String>>()) }
     var questionText by remember { mutableStateOf("") }
     // باني التحدي (لصاحب القعدة): سؤال + اختيارات + تحديد الصح
     var quizQuestion by remember { mutableStateOf("") }
@@ -110,8 +115,13 @@ fun StudyRoomScreen(
     fun applyRoom(updated: StudyRoom) {
         room = updated
         val newest = updated.events.maxOfOrNull { it.id } ?: 0L
+        // كل رياكشن جديد من آخر since — مش آخر واحد بس. المفتاح = id الحدث،
+        // فتكرار نفس الإيموجي بيتحرك كل مرة، واتنين في نفس الـpoll بيطلعوا سوا.
+        val freshReactions = updated.events.filter { it.id > lastEventId && it.kind == "reaction" }
+        if (freshReactions.isNotEmpty()) {
+            flyingReactions = (flyingReactions + freshReactions.map { it.id to it.payload }).takeLast(12)
+        }
         if (newest > lastEventId) lastEventId = newest
-        updated.events.lastOrNull { it.kind == "reaction" }?.let { flyingReaction = it.payload }
         myMicOn = updated.members.firstOrNull { it.uid == myUid }?.mic ?: myMicOn
     }
 
@@ -154,6 +164,8 @@ fun StudyRoomScreen(
     }
 
     val current = room
+    // الإيد المرفوعة بتيجي من القعدة نفسها (السيرفر بيبعت hand مع كل عضو)
+    val myHandUp = current?.members?.firstOrNull { it.uid == myUid }?.hand == true
 
     // المؤقت: قيمة السيرفر هي المرجع، وبنعدّ محليًا كل ثانية عشان العرض يبقى
     // سلس ومايتجمّدش لو الـpoll اتأخر أو السيرفر وقع.
@@ -167,6 +179,16 @@ fun StudyRoomScreen(
     }
     val focusLeft = focusTicking
     val micLocked = current?.micLocked == true || focusLeft > 0
+
+    // لما وقت التركيز يخلص بننزّل الإيد لوحده — الميكات بتتقفل وساعتها الإيد
+    // المرفوعة مالهاش معنى. بنشتغل على الحرف (من >0 لـ0) مش على القيمة.
+    var prevFocusLeft by remember { mutableStateOf(0) }
+    LaunchedEffect(focusLeft) {
+        if (prevFocusLeft > 0 && focusLeft == 0 && myHandUp) {
+            sendAction("hand", JSONObject().put("up", false))
+        }
+        prevFocusLeft = focusLeft
+    }
 
 
     val hasBackdropImage = rememberRooftopHasImage()
@@ -274,14 +296,37 @@ fun StudyRoomScreen(
             }
         }
 
-        // رياكشن طاير فوق الشخصية
-        flyingReaction?.let { emoji ->
-            Box(
+        // رياكشنات طايرة فوق الشخصية: كل واحدة بتطلع لفوق وتختفي في ~1.1 ثانية،
+        // ومفتاحها id الحدث فالتكرار بيشتغل.
+        if (flyingReactions.isNotEmpty()) {
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 150.dp)
+                    .padding(top = 140.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(emoji, fontSize = 34.sp)
+                flyingReactions.forEach { item ->
+                    key(item.first) {
+                        var started by remember { mutableStateOf(false) }
+                        val rise by animateFloatAsState(
+                            targetValue = if (started) 1f else 0f,
+                            animationSpec = tween(1100),
+                            label = "reactionRise"
+                        )
+                        LaunchedEffect(item.first) {
+                            started = true
+                            delay(1150)
+                            flyingReactions = flyingReactions.filterNot { it.first == item.first }
+                        }
+                        Text(
+                            item.second,
+                            fontSize = 34.sp,
+                            modifier = Modifier
+                                .offset(y = (-40f * rise).dp)
+                                .alpha(1f - rise * 0.55f)
+                        )
+                    }
+                }
             }
         }
 
@@ -374,7 +419,6 @@ fun StudyRoomScreen(
                                 .background(Color(0xFF1B2338), CircleShape)
                                 .clickable {
                                     sendAction("reaction", JSONObject().put("emoji", emoji))
-                                    flyingReaction = emoji
                                 }
                                 .testTag("reaction_$emoji"),
                             contentAlignment = Alignment.Center
@@ -506,8 +550,13 @@ fun StudyRoomScreen(
                     myMicOn = next
                     sendAction("mic", JSONObject().put("on", next))
                 }
-                BottomBarItem(label = "ارفع إيدك", tint = Color(0xFF64B5F6), tag = "bar_hand") {
-                    sendAction("hand", JSONObject().put("up", true))
+                BottomBarItem(
+                    label = "ارفع إيدك",
+                    tint = if (myHandUp) GoldAccent else Color(0xFF64B5F6),
+                    tag = "bar_hand"
+                ) {
+                    // toggle حقيقي: رفع → تنزيل. قبل كده كان بيبعت up=true دايمًا.
+                    sendAction("hand", JSONObject().put("up", !myHandUp))
                 }
                 BottomBarItem(label = "عندي سؤال", tint = Color(0xFFBA68C8), tag = "bar_question") {
                     panel = "QUESTION"
