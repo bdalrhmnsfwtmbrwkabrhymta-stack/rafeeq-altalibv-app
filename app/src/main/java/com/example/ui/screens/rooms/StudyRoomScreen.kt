@@ -255,6 +255,22 @@ fun StudyRoomScreen(
                 // الصورة فيها هوامش شفافة: الشخصية بتبدأ عند ١٨.٧٪ وتنتهي عند ٩٦.٣٪
                 val imageTop = feetLine - fullH * 0.963f
                 val now = System.currentTimeMillis()
+                // (٥) عدّاد التركيز الدائري على الحيطة، فوق رؤوس الشخصيات ومش
+                // داخل فيها. بيصغر مع الشاشات الصغيرة لأنه نسبة من العرض.
+                if (focusLeft > 0) {
+                    val ringDp = minOf(maxWidth * 0.26f, 118.dp)
+                    RoomFocusRing(
+                        secondsLeft = focusLeft,
+                        totalSeconds = (current?.focusMinutes ?: 0) * 60,
+                        modifier = Modifier
+                            .offset(
+                                x = maxWidth / 2 - ringDp / 2,
+                                y = (imageTop - ringDp - 6.dp).coerceAtLeast(100.dp)
+                            )
+                            .size(ringDp)
+                            .testTag("room_focus_ring")
+                    )
+                }
                 memberList.forEachIndexed { index, member ->
                     val isMe = member.uid == myUid
                     val character = if (isMe) myCharacter else StudyCharacter.fromJson(member.character)
