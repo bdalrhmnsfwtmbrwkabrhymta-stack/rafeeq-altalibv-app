@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.preferences.UserSettings
+import com.example.domain.ai.DevToolsGate
 import com.example.domain.ai.FahimConfig
 import com.example.domain.ai.GeminiConnectionTestResult
 import com.example.ui.MainViewModel
@@ -55,103 +56,21 @@ private val DevInk = Color(0xFF1E1B18)
 private val DevMuted = Color(0xFF64748B)
 
 /**
- * لوحة تحكم المطور المخفية بالكامل (PIN: 2026) واختبار اتصال Gemini الحي.
+ * لوحة تحكم المطور — موجودة في بناء التطوير بس (شوف DevToolsGate) واختبار اتصال Gemini الحي.
  * لا تظهر أي أزرار أو تحذيرات للطلاب العاديين.
  */
 @Composable
 fun SecretDeveloperControlDialogs(
-    showPinDialog: Boolean,
-    onDismissPinDialog: () -> Unit,
     showPanelDialog: Boolean,
-    onPinVerifiedOpenPanel: () -> Unit,
     onDismissPanelDialog: () -> Unit,
     userSettings: UserSettings,
     viewModel: MainViewModel
 ) {
+    // نسخة المتجر والإصدار: مفيش لوحة مطوّر أصلًا. مش مقفولة بكلمة سر — مش موجودة.
+    if (!DevToolsGate.enabled) return
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
-    var devPinInput by remember(showPinDialog) { mutableStateOf("") }
-    var devPinError by remember(showPinDialog) { mutableStateOf(false) }
-
-    if (showPinDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                devPinInput = ""
-                devPinError = false
-                onDismissPinDialog()
-            },
-            containerColor = DevSurface,
-            icon = { Icon(Icons.Default.AdminPanelSettings, null, tint = DevBlue) },
-            title = {
-                Text(
-                    text = "لوحة المطور السرية",
-                    fontFamily = ReadexProFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    color = DevInk
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "أدخل الرمز السري للمطور للتحكم في مفاتيح Gemini وروابط الصوت:",
-                        fontFamily = ReadexProFontFamily,
-                        fontSize = 13.5.sp,
-                        color = DevMuted
-                    )
-                    OutlinedTextField(
-                        value = devPinInput,
-                        onValueChange = {
-                            devPinInput = it
-                            devPinError = false
-                        },
-                        label = { Text("الرمز السري (PIN)") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        isError = devPinError,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("developer_pin_field")
-                    )
-                    if (devPinError) {
-                        Text(
-                            text = "الرمز غير صحيح",
-                            fontFamily = ReadexProFontFamily,
-                            fontSize = 12.5.sp,
-                            color = Color(0xFFEF4444)
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (devPinInput.trim() == FahimConfig.DEVELOPER_CONTROL_PIN) {
-                            devPinInput = ""
-                            devPinError = false
-                            onPinVerifiedOpenPanel()
-                        } else {
-                            devPinError = true
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = DevBlue),
-                    modifier = Modifier.testTag("developer_pin_confirm")
-                ) {
-                    Text("دخول", fontFamily = ReadexProFontFamily, color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    devPinInput = ""
-                    devPinError = false
-                    onDismissPinDialog()
-                }) {
-                    Text("إلغاء", fontFamily = ReadexProFontFamily)
-                }
-            }
-        )
-    }
 
     if (showPanelDialog) {
         var devGeminiKey by remember(userSettings.geminiApiKey) { mutableStateOf(userSettings.geminiApiKey) }
