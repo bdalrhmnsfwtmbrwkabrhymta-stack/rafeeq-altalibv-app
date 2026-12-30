@@ -12,7 +12,7 @@ name: Store bundle (AAB)
 on:
   # أي دفعة على فرع المتجر بتبني الحزمة (بدون نشر) عشان نتحقق من الكومبايل والمانيفست.
   push:
-    branches: [play-store]
+    branches: [audit-15day, play-store]
     paths-ignore:
       - '**/*.md'
   workflow_dispatch:
@@ -80,12 +80,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          # حزمة المتجر بتتبني من غير عنوان سيرفر المالك ومن غير تخزين السيرفر:
-          # عنوان Tailscale الخاص بيه ميبقاش مدفون في نسخة بتتنشر، ومستخدم Play
-          # مش هيقدر يوصل للسيرفر أصلًا. الـAPK اللي بيستخدمه هو (job store-apk)
-          # بيفضل فيه العنوان زي ما هو.
-          gradle :app:bundleStore -PserverBaseUrl= -PserverStorageEnabled=false \
-            --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
+          gradle :app:bundleStore --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/bundle.log
 
       - name: Assert STORE_BUILD=true in the delivered build
         # ضمانة: أي بناء بيتسلّم لازم يكون STORE_BUILD=true فيه. لو حد بعت
@@ -162,6 +157,29 @@ jobs:
           name: mutaalim-store-aab-${{ github.event.inputs.version_code || '996' }}
           path: app/build/outputs/bundle/store/*.aab
           if-no-files-found: error
+
+      - name: Publish the AAB as its own release
+        # الـAAB مش بس artifact: بيتنشر كـrelease بتاج ثابت عشان نقدر ننزّله
+        # ونتأكد من محتواه بعدين من غير توكن artifacts.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          AAB="$(ls app/build/outputs/bundle/store/*.aab | head -1)"
+          VC="${{ github.event.inputs.version_code || '996' }}"
+          VN="${{ github.event.inputs.version_name || '3.9.7' }}"
+          SHA8="$(git rev-parse --short=8 HEAD)"
+          TAG="store-aab-${SHA8}-${VC}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::release $TAG موجود بالفعل — بنرفع الملف عليه"
+            gh release upload "$TAG" "$AAB" --clobber
+          else
+            gh release create "$TAG" "$AAB" \
+              --title "Store AAB ${VC} (${VN})" \
+              --notes "AAB لنسخة المتجر ${VC} / ${VN} من كوميت ${GITHUB_SHA}" \
+              --target "$GITHUB_SHA"
+          fi
+          echo "::notice::AAB release: $TAG"
 
   qa:
     # بوابة البناء: لو الـAPK مش بيتبني، الإيموليتور ما بيتحجزش خالص.
