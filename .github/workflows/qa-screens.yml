@@ -4,7 +4,7 @@ name: qa-screens
 # بيشتغل على نفس الـAPK اللي في الـrelease (مش بناء جديد).
 on:
   push:
-    branches: [play-store]
+    branches: [audit-15day, play-store]
     paths:
       - '.github/workflows/qa-screens.yml'
       # أي تعديل في سكربت اللقطات نفسه لازم يشغّل الرن — وإلا بنعدّل
