@@ -527,6 +527,10 @@ fun MainAppContent(
     val appContext = androidx.compose.ui.platform.LocalContext.current
     // عدّاد استخدام حقيقي بيغذّي ويدجت «أدواتي اليومية».
     LaunchedEffect(currentRoute) {
+        // سطر تشخيصي للاختبار الآلي بس (debug): بيقول الهارنس هو فين بعد ما يدوس «رجوع».
+        if (com.example.BuildConfig.DEBUG) {
+            android.util.Log.d("NAV", "route=$currentRoute")
+        }
         com.example.widget.WidgetData.routeToToolId(currentRoute)?.let { toolId ->
             com.example.widget.WidgetData.recordToolUsage(appContext, toolId)
         }
