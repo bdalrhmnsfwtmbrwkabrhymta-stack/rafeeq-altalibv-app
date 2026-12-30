@@ -108,29 +108,31 @@ fun StudyRoomScreen(
     // مش موجودة، شبكة) بيظهر كرسالة صغيرة — والقاعة نفسها تفضل شغالة.
     var roomCall by remember { mutableStateOf<com.example.domain.call.RoomCallController?>(null) }
     var callNotice by remember { mutableStateOf<String?>(null) }
-    DisposableEffect(roomCode) {
-        var controller: com.example.domain.call.RoomCallController? = null
-        if (myUid.isNotBlank()) {
-            controller = runCatching {
-                com.example.domain.call.RoomCallController(
-                    appContext = appContext.applicationContext,
-                    signaling = com.example.domain.call.RoomCallController.signalingClient(appContext),
-                    myUid = myUid,
-                    myName = myName,
-                    path = "/call/sr"
-                )
-            }.getOrNull()
-            roomCall = controller
-            if (controller == null) {
-                callNotice = "الصوت مش متاح على الجهاز ده — القاعة شغالة عادي"
-            } else {
-                runCatching { controller.start(roomCode) }
-                    .onFailure { callNotice = "الصوت مش متاح دلوقتي — القاعة شغالة عادي" }
-            }
+    // signalingClient دالة suspend، فلازم تتنادى من LaunchedEffect مش من
+    // DisposableEffect — ده كان خطأ بناء في أول نسخة.
+    LaunchedEffect(roomCode) {
+        if (myUid.isBlank()) return@LaunchedEffect
+        val controller = runCatching {
+            com.example.domain.call.RoomCallController(
+                appContext = appContext.applicationContext,
+                signaling = com.example.domain.call.RoomCallController.signalingClient(appContext),
+                myUid = myUid,
+                myName = myName,
+                path = "/call/sr"
+            )
+        }.getOrNull()
+        roomCall = controller
+        if (controller == null) {
+            callNotice = "الصوت مش متاح على الجهاز ده — القاعة شغالة عادي"
+        } else {
+            runCatching { controller.start(roomCode) }
+                .onFailure { callNotice = "الصوت مش متاح دلوقتي — القاعة شغالة عادي" }
         }
+    }
+    DisposableEffect(roomCode) {
         onDispose {
-            runCatching { controller?.leave() }
-            runCatching { controller?.dispose() }
+            runCatching { roomCall?.leave() }
+            runCatching { roomCall?.dispose() }
             roomCall = null
         }
     }
