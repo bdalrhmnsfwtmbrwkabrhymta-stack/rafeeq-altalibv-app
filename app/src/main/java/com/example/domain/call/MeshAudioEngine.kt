@@ -13,6 +13,7 @@ import org.webrtc.PeerConnectionFactory
 import org.webrtc.RtpReceiver
 import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -26,7 +27,11 @@ class MeshAudioEngine(private val appContext: Context) {
         var remoteDescriptionSet = false
     }
 
-    private val peers = mutableMapOf<String, PeerSession>()
+    // خريطة آمنة للخيوط: بتتكتب من كوروتين الـpoll وبتتقرا من خيوط WebRTC
+    // (onLocalIceCandidate / addRemoteIceCandidate). mutableMapOf هنا كانت
+    // ممكن ترمي ConcurrentModificationException وتقتل كوروتين الـpoll في نص
+    // المكالمة — وده اللي بيبان للمستخدم كـ«الصوت قطع».
+    private val peers = ConcurrentHashMap<String, PeerSession>()
     private var factory: PeerConnectionFactory? = null
     private var audioDeviceModule: org.webrtc.audio.JavaAudioDeviceModule? = null
     private var audioSource: AudioSource? = null
@@ -192,6 +197,71 @@ class MeshAudioEngine(private val appContext: Context) {
         val session = peers.remove(peerUid) ?: return
         runCatching { session.pc.close() }
         runCatching { session.pc.dispose() }
+    }
+
+    fun hasPeer(peerUid: String): Boolean = peers.containsKey(peerUid)
+
+    /**
+     * لوج دوري لكل مشارك: bytesSent / bytesReceived / audioLevel / حالة ICE.
+     * ده الدليل الوحيد الصادق إن الصوت بيعدّي فعلًا لكل واحد في القعدة —
+     * «الاتصال CONNECTED» لوحده مش دليل.
+     */
+    fun startStatsLogging(tag: String = "MeshStats", intervalMs: Long = 3_000L): Thread {
+        val worker = Thread {
+            val lastSent = java.util.HashMap<String, Long>()
+            val lastRecv = java.util.HashMap<String, Long>()
+            while (!Thread.currentThread().isInterrupted) {
+                val snapshot = peers.entries.toList()
+                if (snapshot.isEmpty()) {
+                    try {
+                        Thread.sleep(intervalMs)
+                    } catch (_: InterruptedException) {
+                        break
+                    }
+                    continue
+                }
+                for ((uid, session) in snapshot) {
+                    var sent = -1L
+                    var recv = -1L
+                    var level = -1.0
+                    val latch = java.util.concurrent.CountDownLatch(1)
+                    runCatching {
+                        session.pc.getStats { report ->
+                            runCatching {
+                                report.statsMap.values.forEach { stat ->
+                                    when (stat.type) {
+                                        "outbound-rtp" -> {
+                                            stat.members["bytesSent"]?.let { sent = (it as? Number)?.toLong() ?: sent }
+                                            stat.members["audioLevel"]?.let { level = (it as? Number)?.toDouble() ?: level }
+                                        }
+                                        "inbound-rtp" -> {
+                                            stat.members["bytesReceived"]?.let { recv = (it as? Number)?.toLong() ?: recv }
+                                            stat.members["audioLevel"]?.let { level = (it as? Number)?.toDouble() ?: level }
+                                        }
+                                        else -> Unit
+                                    }
+                                }
+                            }
+                            latch.countDown()
+                        }
+                    }
+                    latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                    val dSent = if (sent >= 0) sent - (lastSent[uid] ?: 0L) else -1L
+                    val dRecv = if (recv >= 0) recv - (lastRecv[uid] ?: 0L) else -1L
+                    if (sent >= 0) lastSent[uid] = sent
+                    if (recv >= 0) lastRecv[uid] = recv
+                    android.util.Log.i(tag, "peer=$uid sent=$sent recv=$recv dSent=$dSent dRecv=$dRecv audioLevel=$level")
+                }
+                try {
+                    Thread.sleep(intervalMs)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }
+        worker.isDaemon = true
+        worker.start()
+        return worker
     }
 
     fun setMuted(value: Boolean) {
