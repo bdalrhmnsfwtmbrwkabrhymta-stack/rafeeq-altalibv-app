@@ -147,13 +147,15 @@ class CallSignalingClient(
 
     suspend fun startRoomCall(
         room: String,
-        senderUid: String
+        senderUid: String,
+        /** /call/room = مكالمة دفعة · /call/sr = مكالمة قاعة تحديات. */
+        path: String = "/call/room"
     ): Result<RoomStartResponse> = withContext(Dispatchers.IO) {
         val body = JSONObject().apply {
             put("room", room)
             put("sender", senderUid)
         }
-        postJson("$root/call/room/start", body, readTimeoutMs = 20_000).mapCatching { json ->
+        postJson("$root$path/start", body, readTimeoutMs = 20_000).mapCatching { json ->
             RoomStartResponse(
                 callId = json.optString("call_id"),
                 members = parseRoomMembers(json.optJSONArray("members")),
@@ -162,13 +164,17 @@ class CallSignalingClient(
         }
     }
 
-    suspend fun joinRoomCall(callId: String, senderUid: String): Result<RoomPoll> =
+    suspend fun joinRoomCall(
+        callId: String,
+        senderUid: String,
+        path: String = "/call/room"
+    ): Result<RoomPoll> =
         withContext(Dispatchers.IO) {
             val body = JSONObject().apply {
                 put("call_id", callId)
                 put("sender", senderUid)
             }
-            postJson("$root/call/room/join", body, readTimeoutMs = 20_000)
+            postJson("$root$path/join", body, readTimeoutMs = 20_000)
                 .mapCatching { parseRoomPoll(it, callId) }
         }
 
@@ -177,7 +183,8 @@ class CallSignalingClient(
         senderUid: String,
         targetUid: String,
         type: String,
-        payload: JSONObject? = null
+        payload: JSONObject? = null,
+        path: String = "/call/room"
     ): Result<CallSignalAck> = withContext(Dispatchers.IO) {
         val body = JSONObject().apply {
             put("call_id", callId)
@@ -186,7 +193,7 @@ class CallSignalingClient(
             put("type", type)
             put("payload", payload ?: JSONObject())
         }
-        postJson("$root/call/room/signal", body, readTimeoutMs = 20_000).mapCatching { json ->
+        postJson("$root$path/signal", body, readTimeoutMs = 20_000).mapCatching { json ->
             CallSignalAck(
                 signalId = json.optLong("signal_id", 0L),
                 closed = json.optBoolean("closed", false),
@@ -199,21 +206,26 @@ class CallSignalingClient(
         callId: String,
         senderUid: String,
         sinceId: Long = 0L,
-        waitSec: Int = 20
+        waitSec: Int = 20,
+        path: String = "/call/room"
     ): Result<RoomPoll> = withContext(Dispatchers.IO) {
         getJson(
-            "$root/call/room/poll?call_id=$callId&sender=$senderUid&since_id=$sinceId&wait=$waitSec",
+            "$root$path/poll?call_id=$callId&sender=$senderUid&since_id=$sinceId&wait=$waitSec",
             readTimeoutMs = (waitSec + 10) * 1000
         ).mapCatching { parseRoomPoll(it, callId) }
     }
 
-    suspend fun leaveRoomCall(callId: String, senderUid: String): Result<Unit> =
+    suspend fun leaveRoomCall(
+        callId: String,
+        senderUid: String,
+        path: String = "/call/room"
+    ): Result<Unit> =
         withContext(Dispatchers.IO) {
             val body = JSONObject().apply {
                 put("call_id", callId)
                 put("sender", senderUid)
             }
-            postJson("$root/call/room/leave", body, readTimeoutMs = 15_000).mapCatching { Unit }
+            postJson("$root$path/leave", body, readTimeoutMs = 15_000).mapCatching { Unit }
         }
 
     private fun parseRoomMembers(array: JSONArray?): List<RoomMember> {
@@ -332,7 +344,7 @@ class CallSignalingClient(
                     else -> runCatching { JSONObject(raw).optString("error") }.getOrDefault("")
                         .ifBlank { "خطأ من السيرفر ($code)" }
                 }
-                return Result.failure(CallSignalingException(code, msg))
+                return Result.failure(CallSignalingException(code, msg, runCatching { JSONObject(raw) }.getOrNull()))
             }
             val json = runCatching { JSONObject(raw) }.getOrNull()
                 ?: return Result.failure(CallSignalingException(code, "رد غير مفهوم من السيرفر"))
@@ -372,7 +384,12 @@ class CallSignalingClient(
     }
 }
 
-class CallSignalingException(val code: Int, message: String) : Exception(message)
+class CallSignalingException(
+    val code: Int,
+    message: String,
+    /** جسم رد السيرفر لما يكون فيه معلومة محتاجينها (زي call_id في 409). */
+    val body: JSONObject? = null
+) : Exception(message)
 
 data class CallRecord(
     val callId: String,
