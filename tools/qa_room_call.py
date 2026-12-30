@@ -172,33 +172,81 @@ def open_rooms_hub(serial):
     return Q.find_tag(Q.dump_ui(), "btn_create_room") is not None
 
 
+def read_code_digits(serial):
+    """كود القعدة من شاشة «القعدة جاهزة! ده الكود».
+
+    الكود بيتعرض ٦ صناديق، كل واحد فيه Text برقم واحد. فبنلم أي رتل من ٦
+    نصوص كل واحدة رقم واحد ورا بعض في الشجرة. الـregex القديم
+    (`\b[A-Z0-9]{4,8}\b`) ما كانش بيلاقي حاجة أبدًا لأن الأرقام عقد منفصلة
+    ومفصولة بـ« | » في نص الشاشة.
+    """
+    C.use(serial)
+    run = []
+    for n in Q.dump_ui():
+        t = (n.get("text") or "").strip()
+        if re.fullmatch(r"\d", t):
+            run.append(t)
+            if len(run) == 6:
+                return "".join(run)
+        else:
+            run = []
+    return None
+
+
 def create_room(serial, stamp):
-    """A: معالج الإنشاء → كود القعدة → دخول."""
+    """A: معالج الإنشاء (٤ خطوات) → كود القعدة → دخول.
+
+    المعالج: ١ القعدة (اسم + مادة) ← ٢ الصحاب (عدد الكراسي) ← ٣ شخصيتك ←
+    ٤ الكود. النسخة القديمة كانت بتدوس «التالي» مرتين على التوالي وتقف في
+    خطوة ٢ لأن `seats` افتراضيًا ٠ و«التالي» مقفول لحد ما تختار كرسي. ده سبب
+    «القعدة اتعملت → FAIL» في رن #19.
+    """
     C.use(serial)
     if not C.tap_tag(serial, "btn_create_room", wait=3.0):
         return None
+
+    # ---- خطوة ١ من ٤: القعدة ----
     nodes = Q.dump_ui()
     node = Q.find_tag(nodes, "input_room_name")
     if node is None:
+        note("خطوة ١: مفيش input_room_name — الشاشة: %s" % screen_now(serial))
         return None
     tap_node(nodes, node, serial, 1.0)
     Q.type_text("QA Room %s" % stamp)
     time.sleep(1.0)
+    note("خطوة ١: %s" % screen_now(serial))
     tap_text(serial, "التالي", wait=2.5)
+
+    # ---- خطوة ٢ من ٤: الصحاب — لازم كرسي قبل «التالي» ----
+    note("خطوة ٢: %s" % screen_now(serial))
+    picked = False
+    nodes = Q.dump_ui()
+    seat = Q.find_tag(nodes, "seat_2")
+    if seat is not None and Q.is_real(seat):
+        picked = tap_node(nodes, seat, serial, 1.5)
+    if not picked:
+        picked = tap_text(serial, "2", wait=1.5)
+    note("اختيار الكراسي: %s · الشاشة: %s" % (picked, screen_now(serial)))
     tap_text(serial, "التالي", wait=2.5)
-    tap_text(serial, "احفظ شخصيتي", wait=7.0)
-    # كود القعدة على الشاشة اللي بعد الحفظ
-    texts = screen_now(serial)
-    m = re.search(r"\b([A-Z0-9]{4,8})\b", texts or "")
-    code = m.group(1) if m else None
-    tap_text(serial, "ادخل القعدة", wait=7.0)
-    # الأوثق: الكود من كبسولة «ادعي صحابك · CODE» جوه القعدة
+
+    # ---- خطوة ٣ من ٤: شخصيتك — «احفظ شخصيتي» بينشئ القعدة على السيرفر ----
+    note("خطوة ٣: %s" % screen_now(serial))
+    tap_text(serial, "احفظ شخصيتي", wait=9.0)
+
+    # ---- خطوة ٤ من ٤: الكود ----
+    note("خطوة ٤: %s" % screen_now(serial))
+    code = read_code_digits(serial)
+    note("الكود من الشاشة: %s" % code)
+    tap_text(serial, "ادخل القعدة", wait=8.0)
+
+    # تأكيد من جوه القعدة: كبسولة «ادعي صحابك · CODE»
     C.use(serial)
     for n in Q.dump_ui():
         t = (n.get("text") or "")
         if "ادعي صحابك" in t:
-            mm = re.search(r"·\s*([A-Z0-9]{4,8})", t)
+            mm = re.search(r"·\s*([A-Za-z0-9]{4,8})", t)
             if mm:
+                note("الكود من كبسولة القعدة: %s" % mm.group(1))
                 return mm.group(1)
     return code
 
