@@ -55,6 +55,69 @@ def screen_now():
         return ""
 
 
+SAMPLE_IMAGE = "app/src/main/res/drawable-nodpi/img_mosque_asr.jpg"
+
+
+def find_edit(nodes):
+    """خانة النص جوه الـDialog.
+
+    شاشة «منشور جديد» بتتعرض في `Dialog` — يعني نافذة منفصلة عن نافذة التطبيق،
+    و`testTagsAsResourceId` متظبّط على نافذة التطبيق بس، فكل testTags جوه
+    الـDialog مش بتظهر في `uiautomator dump` خالص (لا input_newpost_text ولا
+    btn_newpost_publish). ده قصور في الهارنس مش في التطبيق — فبندوّر على
+    EditText، وبعدها على نص الـplaceholder.
+    """
+    for n in nodes:
+        if "edittext" in (n.get("cls") or "").lower() and Q.is_real(n):
+            return n
+    return Q.find(nodes, "بتفكر في إيه")
+
+
+def tap_dialog_text(*labels, **kw):
+    """ضغطة على نص جوه الـDialog — نفس سبب find_edit: الـtestTag مش ظاهر."""
+    wait = kw.get("wait", 2.0)
+    for label in labels:
+        nodes = Q.dump_ui()
+        n = Q.find(nodes, label)
+        if n is not None and Q.is_real(n):
+            Q.tap_point_of(nodes, n)
+            time.sleep(wait)
+            return True
+    return False
+
+
+def push_sample_image(repo_root):
+    """الإيموليتور بييجي من غير صور، فالمنتقي بيبقى فاضي. بندفع صورة من
+    الريبو ونسجّلها في MediaStore عشان «صورة واحدة» تبقى ممكنة أصلًا."""
+    src = os.path.join(repo_root, SAMPLE_IMAGE)
+    if not os.path.exists(src):
+        note("مفيش صورة عيّنة في الريبو: %s" % src)
+        return False
+    Q.sh("adb push %s /sdcard/Pictures/qa_feed_sample.jpg" % src, timeout=90)
+    Q.sh("adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE"
+         " -d file:///sdcard/Pictures/qa_feed_sample.jpg")
+    time.sleep(2.0)
+    return True
+
+
+def tap_first_picker_image():
+    """أول صورة في شبكة المنتقي — بالـUI الأول وبالإحداثيات كخطة أخيرة."""
+    nodes = Q.dump_ui()
+    best = None
+    for n in nodes:
+        cls = (n.get("cls") or "").lower()
+        res = (n.get("res") or "").lower()
+        if ("imageview" in cls or "thumbnail" in res or "photo" in res) and Q.is_real(n):
+            if n.get("w", 0) > 40 and n.get("h", 0) > 40:
+                best = n
+                break
+    if best is not None:
+        Q.sh("adb shell input tap %d %d" % (best["cx"], best["cy"]))
+        return "ui:%s" % (best.get("res") or best.get("cls"))
+    Q.sh("adb shell input tap 200 700")
+    return "coords:200,700"
+
+
 def tap_tag(tag, wait=2.0):
     n = Q.find_tag(Q.dump_ui(), tag)
     if n is None:
@@ -137,27 +200,32 @@ def main():
     record("شاشة كتابة البوست اتفتحت", composed, "الشاشة: %s" % screen_now())
 
     # ---- نص البوست ----
-    node = Q.find_tag(Q.dump_ui(), "input_newpost_text")
+    nodes = Q.dump_ui()
+    node = Q.find_tag(nodes, "input_newpost_text") or find_edit(nodes)
     if node is None:
-        record("خانة نص البوست", False, "مفيش input_newpost_text — الشاشة: %s" % screen_now())
+        record("خانة نص البوست", False, "مفيش EditText ولا input_newpost_text — الشاشة: %s" % screen_now())
     else:
         type_into(node, post_text)
         shot("04_text_typed")
         record("كتابة نص البوست", True, "الشاشة: %s" % screen_now())
 
     # ---- صورة من المعرض ----
-    gallery = tap_tag("btn_newpost_gallery_top", wait=4.0) or tap_tag("btn_newpost_gallery", wait=4.0)
+    pushed = push_sample_image(args.repo)
+    note("صورة عيّنة في المعرض: %s" % pushed)
+    gallery = (tap_tag("btn_newpost_gallery_top", wait=4.0)
+               or tap_tag("btn_newpost_gallery", wait=4.0)
+               or tap_dialog_text("صور", wait=4.0))
     shot("05_picker")
     record("منتقي الصور اتفتح", gallery, "الشاشة: %s" % screen_now())
     if gallery:
-        # أول صورة في الشبكة (المنتقي بيرتّب من فوق شمال)
-        Q.sh("adb shell input tap 200 700")
+        where = tap_first_picker_image()
+        note("ضغط أول صورة: %s" % where)
         time.sleep(3.0)
         shot("06_after_pick")
         record("الصورة اتاختارت", True, "الشاشة: %s" % screen_now())
 
     # ---- نشر ----
-    published = tap_tag("btn_newpost_publish", wait=8.0)
+    published = tap_tag("btn_newpost_publish", wait=8.0) or tap_dialog_text("نشر", wait=8.0)
     shot("07_after_publish")
     record("زر «نشر» اتداس", published, "الشاشة: %s" % screen_now())
 
