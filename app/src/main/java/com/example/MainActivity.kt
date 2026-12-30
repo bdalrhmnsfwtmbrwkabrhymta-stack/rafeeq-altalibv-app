@@ -419,6 +419,9 @@ private fun getPdfFileName(context: Context, uri: Uri): String? {
     return uri.lastPathSegment?.substringAfterLast('/')
 }
 
+/** أقصى عدد مرات بنعرض فيه طلب الأذونات قبل ما نسيبه لشاشة الإعدادات. */
+private const val MAX_PERMISSION_ASKS = 3
+
 @Composable
 fun PermissionOptimizationDialog() {
     val context = LocalContext.current
@@ -427,6 +430,11 @@ fun PermissionOptimizationDialog() {
     }
     var hasSeenOrSkipped by rememberSaveable {
         mutableStateOf(prefs.getBoolean("smart_notification_dialog_seen_or_skipped", false))
+    }
+    // كام مرة عرضنا الطلب من غير ما المستخدم يرد. بنعدّ عند العرض بس،
+    // ومبنقفلش الطلب قبل ما يرد (كان بيتحرق وهو بيتعرض).
+    var asksShown by rememberSaveable {
+        mutableStateOf(prefs.getInt("permission_dialog_asks_shown", 0))
     }
     var showUniversalNotificationDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -451,9 +459,14 @@ fun PermissionOptimizationDialog() {
             val isExactAlarmsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 (context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.canScheduleExactAlarms() ?: true
             } else true
-            // Show at most once on first launch; once seen or skipped, never interrupt active flows on resume.
-            if (!isIgnoringBattery || !isNotificationsGranted || !isExactAlarmsGranted) {
-                prefs.edit().putBoolean("smart_notification_dialog_seen_or_skipped", true).apply()
+            // الطلب بيتعرض لحد ٣ مرات أو لحد ما المستخدم يرد — والرد هو اللي بيقفل الطلب،
+            // مش مجرد إنه ظهر على الشاشة. بعد ٣ مرات بنسكت ونسيبه لشاشة الإعدادات.
+            val needsAttention = !isIgnoringBattery || !isNotificationsGranted || !isExactAlarmsGranted
+            if (!needsAttention) {
+                markSeenOrSkipped()
+            } else if (asksShown < MAX_PERMISSION_ASKS) {
+                prefs.edit().putInt("permission_dialog_asks_shown", asksShown + 1).apply()
+                asksShown += 1
                 showUniversalNotificationDialog = true
             } else {
                 markSeenOrSkipped()
@@ -1215,7 +1228,6 @@ fun MainAppContent(
                                 com.example.ui.navigation.AppDestination.PRIVACY -> com.example.ui.screens.privacy.PrivacyPolicyScreen(
                                     onNavigateBack = { currentRoute = "account" }
                                 )
-                                com.example.ui.navigation.AppDestination.ADDONS -> AddonsScreen(viewModel = mainViewModel, onNavigate = { currentRoute = it })
                                 com.example.ui.navigation.AppDestination.NOTIFICATION_RELIABILITY_CHECK -> NotificationReliabilityCheckScreen(
                                     onNavigateBack = {
                                         currentRoute = if (subRouteOrigin == "prayer") {
