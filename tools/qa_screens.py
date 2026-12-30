@@ -68,19 +68,25 @@ def walk_rooms(rows):
     تكون للشاشة الحقيقية مش لشاشة مقطوعة.
     """
     def snap(name):
+        if STALL[0] is not None:
+            Q.note("مش بصوّر %s — الهارنس واقف" % name)
+            return False
         clean = clear_blockers()
-        _sig, streak = note_sig(name)
         path = Q.shot("screen_" + name + ("" if clean else "_BAD"))
-        shot_ok, shot_why = shot_status(path, streak)
-        if not clean:
-            rows.append((name, "BAD", "شيت فوق الشاشة"))
-        elif STALL[0] is not None:
-            rows.append((name, "STALL", shot_why or "نفس الشاشة"))
-        elif not shot_ok:
-            rows.append((name, "DUPLICATE", shot_why))
+        same_text, same_img, streak = note_sig(name, path)
+        shot_ok, shot_why = shot_status(path, same_text, same_img, streak)
         t = texts()
-        rows.append((name, "OK", " | ".join(t[:5])[:140]))
-        Q.note("شاشة %s → %s" % (name, " | ".join(t[:5])[:140]))
+        note_txt = " | ".join(t[:5])[:140]
+        if not clean:
+            rows.append((name, "BAD", "شيت فوق الشاشة · " + note_txt))
+        elif STALL[0] is not None:
+            rows.append((name, "STALL", "الهارنس وقف · " + note_txt))
+        elif not shot_ok:
+            rows.append((name, "DUPLICATE", shot_why + " · " + note_txt))
+        else:
+            rows.append((name, "OK", note_txt))
+        Q.note("شاشة %s → %s" % (name, rows[-1][1]))
+        return STALL[0] is None
 
     open_route("challenge_rooms", wait=4.0)
     snap("rooms_hub")
@@ -138,10 +144,14 @@ DISMISS_TEXTS = ("تخطي الآن والمتابعة", "تخطي الآن", "�
 
 
 # ---- حارِس التكرار + كاشف التوقف ----
-# رن ٨: ٧٣ من ٨٤ لقطة كانت نفس شاشة «استكمال بيانات الحساب». حارِس الحجم
-# (±٣٠٠ بايت) مش كفاية — الساعة في شريط الحالة بتغيّر بايتات كل دقيقة.
-# الصح: نص الشاشة نفسه من uiautomator (اللي بنستخدمه أصلًا في clear_blockers).
+# رن ٨: ٧٣ من ٨٤ لقطة نفس شاشة «استكمال بيانات الحساب» — حارِس الحجم مش كفاية
+# (الساعة في شريط الحالة بتغيّر بايتات كل دقيقة).
+# رن ١٢: حارِس النص لوحده بقى بيفشل صور سليمة — `rooms_wizard_1_name` و
+# `_typed` نفس النص بالحرف والصورتين مختلفتين (الكيبورد ظاهر).
+# الصح: نص + بصمة صورة **بعد قص شريط الحالة**. الاتنين نفسهم = تكرار.
+# نص واحد وصورة مختلفة = شاشة اتغيّرت فعلًا (كيبورد، اختيار، إلخ) = سليمة.
 LAST_SIG = [None]
+LAST_IMG = [None]
 SIG_STREAK = [0]
 STALL = [None]          # (route, أول ٣ نصوص) لو الهارنس وقف
 SIGS_SEEN = set()
@@ -159,33 +169,56 @@ def screen_sig(nodes=None):
     return "|".join(parts[:40])
 
 
-def note_sig(route):
-    """يحدّث التتبّع ويرجّع (sig, streak)."""
+def image_sig(path):
+    """بصمة الصورة بعد قص شريط الحالة العلوي (الساعة بتغيّر البكسلات).
+
+    بترجع None لو ImageMagick مش موجود — وساعتها بنعتمد على النص بس.
+    """
+    if not path or not os.path.exists(path):
+        return None
+    rc, sz, _ = Q.sh("identify -format '%%w %%h' %s 2>/dev/null" % path)
+    try:
+        w, h = [int(x) for x in (sz or "").split()]
+    except ValueError:
+        return None
+    cut = int(h * 0.06)          # ~٦٪ = شريط الحالة
+    rc2, out, _ = Q.sh("convert %s -crop %dx%d+0+%d +repage -format '%%#' info: 2>/dev/null"
+                       % (path, w, h - cut, cut))
+    return (out or "").strip() or None
+
+
+def note_sig(route, path=None):
+    """يحدّث التتبّع ويرجّع (نفس_النص, نفس_الصورة, streak)."""
     prev = LAST_SIG[0]
     sig = screen_sig()
+    img = image_sig(path)
+    same_text = sig == prev
+    same_img = img is not None and img == LAST_IMG[0]
     LAST_SIG[0] = sig
+    LAST_IMG[0] = img
     SIGS_SEEN.add(sig)
-    SIG_STREAK[0] = SIG_STREAK[0] + 1 if sig == prev else 1
+    SIG_STREAK[0] = SIG_STREAK[0] + 1 if (same_text and same_img) else 1
     if SIG_STREAK[0] >= 3 and STALL[0] is None:
         STALL[0] = (route, " / ".join(x for x in sig.split("|")[:3])[:120])
-        Q.note("توقّف: نفس نص الشاشة %d مرات ورا بعض عند %s — الهارنس واقف"
+        Q.note("توقّف: نفس النص ونفس الصورة %d مرات ورا بعض عند %s — الهارنس واقف"
                % (SIG_STREAK[0], route))
-        # سبب التوقف الحقيقي غالبًا في اللوج: كراش، أو التطبيق خرج لللانشر.
         _rc, fg, _ = Q.sh("adb shell dumpsys activity activities | grep -m2 mResumedActivity")
         Q.note("التطبيق في المقدمة؟ %s" % (fg or "").strip()[:160])
         _rc, crash, _ = Q.sh("adb logcat -d -s AndroidRuntime:E | tail -40", timeout=60)
         Q.note("كراش (AndroidRuntime): %s" % ((crash or "").strip()[-800:] or "مفيش"))
-    return sig, SIG_STREAK[0]
+    return same_text, same_img, SIG_STREAK[0]
 
 
-def shot_status(path, streak):
-    """(ok, reason) — الصورة متحسبش ناجحة لو نسخة أو الهارنس واقف."""
+def shot_status(path, same_text, same_img, streak):
+    """(ok, reason) — نسخة من اللي قبلها بس لو النص والصورة الاتنين نفسهم."""
     if not path:
         return False, "اللقطة نفسها فشلت"
     if "_DUPLICATE" in os.path.basename(path):
-        return False, "نسخة من اللي قبلها (هاش مطابق)"
-    if streak >= 2:
-        return False, "نفس نص الشاشة اللي قبلها"
+        return False, "نفس الصورة بالبايت (هاش مطابق)"
+    if same_text and same_img:
+        return False, "نفس نص الشاشة ونفس الصورة"
+    if same_text and not same_img:
+        return True, ""      # النص نفسه بس الشكل اتغيّر (كيبورد/اختيار)
     return True, ""
 
 
@@ -282,6 +315,7 @@ def main():
                         args.project, args.database)
 
     rows = []
+    exit_code = 0
     try:
         # qa_login بيكمّل شاشة «استكمال بيانات الحساب» بالكتابة بالإحداثيات.
         # Q.login كان بيحاول بالـEditText، الشاشة دي مفيهاش EditText في
@@ -293,14 +327,20 @@ def main():
                      "OK" if first_clean else "BAD",
                      "الشيتات اتقفلت" if first_clean else "الشيتات لسه فوق الشاشة"))
         Q.note("الشيتات: %s" % ("اتقفلت" if first_clean else "لسه ظاهرة"))
-        for route in ROUTES:
+        if not first_clean:
+            # مش بنمشي على ٨٤ شاشة عشان نسجّل ٨٤ نسخة من نفس الشاشة (رن ٨).
+            STALL[0] = ("first_run_sheets",
+                        "شاشة أول التشغيل / استكمال البيانات ما اتعدهتش")
+            Q.note("فشل قبل المشوار: %s" % STALL[0][1])
+        route_shots = 0
+        for route in (ROUTES if first_clean else []):
             Q.sh("adb logcat -c")
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
             clean = clear_blockers()
-            _sig, streak = note_sig(route)
             path = Q.shot("screen_" + shot_name + ("" if clean else "_BAD"))
-            shot_ok, shot_why = shot_status(path, streak)
+            same_text, same_img, streak = note_sig(route, path)
+            shot_ok, shot_why = shot_status(path, same_text, same_img, streak)
             alive = Q.app_in_foreground()
             rc, crash, _ = Q.sh("adb logcat -d | grep -a 'FATAL EXCEPTION' -A4 | head -12")
             t = texts()
@@ -321,12 +361,13 @@ def main():
             note = " | ".join(t[:4])[:120]
             if not shot_ok and shot_why:
                 note = shot_why + " · " + note
+            route_shots += 1
             rows.append((route, status, note))
             Q.note("شاشة %s → %s %s" % (route, status, note))
             if STALL[0] is not None:
                 Q.note("بوقف المشوار: الهارنس واقف على %s" % (STALL[0][1],))
                 break
-            if not EARLY[0] and len(rows) >= 10:
+            if not EARLY[0] and route_shots >= 10:
                 EARLY[0] = True
                 Q.note("بعد أول ١٠ شاشات: %d نص مختلف" % len(SIGS_SEEN))
                 if len(SIGS_SEEN) < 8:
@@ -335,11 +376,19 @@ def main():
                                 % len(SIGS_SEEN))
                     Q.note("وقف: أقل من ٨ نصوص مختلفة في أول ١٠ شاشات")
                     break
-        try:
-            walk_rooms(rows)
-        except Exception as exc:  # noqa: BLE001
-            rows.append(("rooms_walk", "CRASH", str(exc)[:140]))
-            Q.note("مسار القاعة وقع: %s" % exc)
+        server_ok = (os.environ.get("SERVER_OK", "true").lower() == "true")
+        if not server_ok:
+            rows.append(("rooms", "SKIP_SERVER",
+                         "السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق."))
+            Q.note("تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)")
+        if STALL[0] is None and server_ok:
+            try:
+                walk_rooms(rows)
+            except Exception as exc:  # noqa: BLE001
+                rows.append(("rooms_walk", "CRASH", str(exc)[:140]))
+                Q.note("مسار القاعة وقع: %s" % exc)
+        else:
+            Q.note("تخطّي مسار القاعة: الهارنس واقف")
     finally:
         Q.fs_delete_doc(api_key, token, args.project, args.database, "users/" + uid)
         Q.delete_account(api_key, token)
@@ -350,8 +399,12 @@ def main():
         dialogs = [r for r in rows if r[1] in ("BAD", "DIALOG", "DUPLICATE", "STALL")]
         dialog_gate = bool(dialogs)
         lines.append("")
-        lines.append("الشاشات: %d · سليمة: %d · فيها مشكلة: %d"
-                     % (len(rows), len(rows) - len(bad), len(bad)))
+        try:
+            n_png = len([f for f in os.listdir(Q.OUT) if f.lower().endswith(".png")])
+        except OSError:
+            n_png = -1
+        lines.append("الصور: %d · الصفوف: %d · سليمة: %d · فيها مشكلة: %d"
+                     % (n_png, len(rows), len(rows) - len(bad), len(bad)))
         p = os.path.join(Q.OUT, "screens_report.txt")
         with open(p, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
@@ -364,8 +417,8 @@ def main():
                        % (STALL[0][0], STALL[0][1]))
             Q.note("فشل: %d من %d صورة مش صالحة — BAD أو DUPLICATE (%s)"
                    % (len(dialogs), len(rows), ", ".join(r[0] for r in dialogs[:12])))
-            return 1
-    return 0
+            exit_code = 1
+    return exit_code
 
 
 if __name__ == "__main__":
