@@ -230,7 +230,16 @@ fun StudyRoomScreen(
         scope.launch {
             repository.action(roomCode, action, body)
                 .onSuccess { applyRoom(it); error = null }
-                .onFailure { error = CloudErrorMessages.forThrowableOr(it, "الإجراء مامشيش.") }
+                .onFailure {
+                    // السيرفر بيرجّع جملة عربي مفهومة (زي «صاحب القعدة بس اللي
+                    // يقفلها») — بنعرضها في الصندوق الأحمر وكمان Toast عشان
+                    // الزرار ما يبانش «مش شغال» من غير سبب.
+                    val message = CloudErrorMessages.forThrowableOr(it, "الإجراء مامشيش.")
+                    error = message
+                    runCatching {
+                        android.widget.Toast.makeText(appContext, message, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
         }
     }
 
@@ -451,7 +460,8 @@ fun StudyRoomScreen(
                     }
                 ),
                 code = current?.code ?: roomCode,
-                onExit = onExit
+                onExit = onExit,
+                isOwner = current?.isOwner == true
             )
             RoomStatusChips(
                 focusSecondsLeft = focusLeft,
@@ -461,7 +471,13 @@ fun StudyRoomScreen(
                     (current?.pages?.size ?: 0) - 1,
                     current?.pages?.size ?: 0
                 ),
-                onStartFocus = { focusSheetOpen = true }
+                onStartFocus = { if (current?.isOwner == true) focusSheetOpen = true },
+                canStartFocus = current?.isOwner == true,
+                // المالك شايف البادج جنب اسمه فوق؛ الباقي بيعرف مين صاحب القعدة من هنا.
+                ownerLabel = if (current?.isOwner == true) null else current?.let { r ->
+                    val owner = r.members.firstOrNull { it.uid == r.ownerUid }?.name.orEmpty()
+                    if (owner.isNotBlank()) "صاحب القعدة: $owner" else "صاحب القعدة"
+                }
             )
         }
 
