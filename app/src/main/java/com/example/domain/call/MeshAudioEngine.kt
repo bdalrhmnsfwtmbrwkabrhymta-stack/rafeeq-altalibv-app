@@ -210,9 +210,18 @@ class MeshAudioEngine(private val appContext: Context) {
         val worker = Thread {
             val lastSent = java.util.HashMap<String, Long>()
             val lastRecv = java.util.HashMap<String, Long>()
+            // سطر واحد عند بداية اللوجر: بيفرّق بين «مفيش أقران» و«اللوجر مش
+            // شغال أصلًا». لوج رن #20 كان فاضي تمامًا فمقدرناش نعرف أي واحد
+            // فيهم. وبعد كده كل ~١٥ ثانية بنقول peers=0 ما دام مفيش أقران.
+            android.util.Log.i(tag, "stats logger started intervalMs=$intervalMs")
+            var emptyTicks = 0
             while (!Thread.currentThread().isInterrupted) {
                 val snapshot = peers.entries.toList()
                 if (snapshot.isEmpty()) {
+                    emptyTicks += 1
+                    if (emptyTicks % 5 == 0) {
+                        android.util.Log.d(tag, "peers=0 — لسه مفيش اتصال بأي حد")
+                    }
                     try {
                         Thread.sleep(intervalMs)
                     } catch (_: InterruptedException) {
@@ -220,6 +229,7 @@ class MeshAudioEngine(private val appContext: Context) {
                     }
                     continue
                 }
+                emptyTicks = 0
                 for ((uid, session) in snapshot) {
                     var sent = -1L
                     var recv = -1L
