@@ -35,7 +35,9 @@ class RoomCallController(
     private val appContext: Context,
     private val signaling: CallSignalingClient,
     private val myUid: String,
-    private val myName: String
+    private val myName: String,
+    /** /call/room = مكالمة دفعة · /call/sr = مكالمة قاعة تحديات. */
+    private val path: String = "/call/room"
 ) {
     data class Participant(
         val uid: String,
@@ -79,7 +81,7 @@ class RoomCallController(
                     .put("sdpMid", candidate.sdpMid ?: "")
                     .put("sdpMLineIndex", candidate.sdpMLineIndex)
                 scope.launch {
-                    runCatching { signaling.sendRoomSignal(callId, myUid, peerUid, "ice", payload) }
+                    runCatching { signaling.sendRoomSignal(callId, myUid, peerUid, "ice", payload, path) }
                 }
             }
         }
@@ -126,14 +128,25 @@ class RoomCallController(
         run {
             val ice = signaling.fetchIceServers().getOrNull().orEmpty()
             iceServers = ice
-            val res = signaling.startRoomCall(roomId, myUid)
+            val res = signaling.startRoomCall(roomId, myUid, path)
             val started = res.getOrNull()
             if (started == null) {
-                Log.w(TAG, "startRoomCall فشل: ${res.exceptionOrNull()?.message}")
+                val failure = res.exceptionOrNull()
+                // ٤٠٩ = فيه مكالمة شغالة في القاعة وأنا مش اللي بدأتها. السيرفر
+                // بيرجّع call_id في جسم الرد — بننضم بيها بدل ما نفشل.
+                val existing = (failure as? CallSignalingException)
+                    ?.takeIf { it.code == 409 }
+                    ?.body?.optString("call_id")?.takeIf { it.isNotBlank() }
+                if (existing != null) {
+                    Log.i(TAG, "فيه مكالمة شغالة ($existing) — بننضم")
+                    joinInner(existing, roomId)
+                    return
+                }
+                Log.w(TAG, "startRoomCall فشل: ${failure?.message}")
                 _state.value = _state.value.copy(
                     active = false,
                     status = "failed",
-                    error = res.exceptionOrNull()?.message ?: "مش قادر أبدأ القعدة"
+                    error = failure?.message ?: "مش قادر أبدأ القعدة"
                 )
                 return
             }
@@ -177,7 +190,7 @@ class RoomCallController(
     private suspend fun joinInner(callId: String, roomId: String) {
         run {
             iceServers = signaling.fetchIceServers().getOrNull().orEmpty()
-            val poll = signaling.joinRoomCall(callId, myUid).getOrNull()
+            val poll = signaling.joinRoomCall(callId, myUid, path).getOrNull()
             if (poll == null) {
                 _state.value = _state.value.copy(active = false, status = "failed", error = "مش قادر أنضم للقعدة")
                 return
@@ -214,7 +227,7 @@ class RoomCallController(
         pollJob?.cancel()
         pollJob = null
         if (callId.isNotBlank()) {
-            scope.launch { runCatching { signaling.leaveRoomCall(callId, myUid) } }
+            scope.launch { runCatching { signaling.leaveRoomCall(callId, myUid, path) } }
         }
         runCatching { statsThread?.interrupt() }
         statsThread = null
@@ -243,7 +256,7 @@ class RoomCallController(
         if (myUid > peerUid) return  // أنا اللي أستقبل الـoffer
         engine.createOffer(peerUid, { sdp ->
             val payload = JSONObject().put("type", "offer").put("sdp", sdp.description)
-            scope.launch { runCatching { signaling.sendRoomSignal(callId, myUid, peerUid, "offer", payload) } }
+            scope.launch { runCatching { signaling.sendRoomSignal(callId, myUid, peerUid, "offer", payload, path) } }
         }, { err -> Log.w(TAG, "createOffer فشل مع $peerUid: $err") })
     }
 
@@ -285,7 +298,7 @@ class RoomCallController(
             var since = 0L
             var failures = 0
             while (_state.value.active) {
-                val polled = signaling.pollRoom(callId, myUid, since, waitSec = 20)
+                val polled = signaling.pollRoom(callId, myUid, since, waitSec = 20, path = path)
                 val poll = polled.getOrNull()
                 if (poll == null) {
                     failures++
@@ -347,7 +360,7 @@ class RoomCallController(
                             val payload = JSONObject().put("type", "answer").put("sdp", answer.description)
                             scope.launch {
                                 runCatching {
-                                    signaling.sendRoomSignal(callId, myUid, sig.sender, "answer", payload)
+                                    signaling.sendRoomSignal(callId, myUid, sig.sender, "answer", payload, path)
                                 }
                             }
                         }, { err -> Log.w(TAG, "createAnswer فشل: $err") })
