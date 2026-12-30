@@ -698,27 +698,6 @@ private fun FileToolHubRowCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
-
-            if (tool.isBeta) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = palette.chipSurface,
-                    modifier = Modifier.testTag("filetool_badge_beta_${tool.id}")
-                ) {
-                    Text(
-                        text = "تجريبي",
-                        fontFamily = AlexandriaFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        color = palette.textSecondary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-
             // سهم على الشمال (RTL)
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -1583,29 +1562,6 @@ private fun UnifiedFileToolTemplateScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = tool.pickButtonLabelAr,
-                            fontFamily = AlexandriaFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                    }
-
-                    Button(
-                        onClick = {},
-                        enabled = false,
-                        shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = palette.primaryBlue,
-                            contentColor = Color.White,
-                            disabledContainerColor = palette.disabledBg,
-                            disabledContentColor = palette.disabledText
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .testTag("filetool_execute_action_button")
-                    ) {
-                        Text(
-                            text = tool.actionButtonLabelAr,
                             fontFamily = AlexandriaFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
