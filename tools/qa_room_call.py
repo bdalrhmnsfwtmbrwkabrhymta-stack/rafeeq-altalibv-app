@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+qa_room_call.py — مكالمة قاعة التحديات (mesh) بين إيموليتورين.
+
+ليه: بند ٤ عند المستخدم «الصوت مش متواصل». القاعة بقت بتوصل الـmesh عبر
+`/call/sr`، والدليل الوحيد الصادق إن الصوت بيعدّي هو أرقام WebRTC:
+`bytesSent > 0` و`bytesReceived > 0` على **الاتنين**، مع `call_id` واحد مشترك.
+
+الصوت نفسه مش بيتسمع في المحاكي (مالوش audio input في الـCI)، فالتقرير
+بيفرّق بين:
+  - مسار الإشارات: call_id مشترك + ICE متبادل + bytesSent طالع من الطرفين.
+  - الصوت المسموع: بيتأكد على جهاز حقيقي في بناء التسليم.
+
+التشغيل (بعد ما الإيموليتورين يقلعوا):
+  python3 tools/qa_room_call.py --apk app/build/outputs/apk/debug/app-debug.apk --out qa-room-call
+"""
+
+import argparse
+import os
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qa_batches as Q  # noqa: E402
+import qa_call as C  # noqa: E402  — use/adb/devices/shot/tap_tag/log_text
+import qa_login  # noqa: E402
+
+OUT = "qa-room-call"
+REPORT = []
+
+
+def note(msg):
+    line = "%s  %s" % (time.strftime("%H:%M:%S"), msg)
+    print(line, flush=True)
+    REPORT.append(line)
+
+
+def record(title, ok, evidence):
+    verdict = "PASS" if ok is True else ("FAIL" if ok is False else "غير مُختبر")
+    REPORT.append("| %s | %s | %s |" % (title, verdict, str(evidence)[:400]))
+    note("%s → %s (%s)" % (title, verdict, str(evidence)[:220]))
+
+
+def screen_now(serial):
+    C.use(serial)
+    try:
+        return (Q.screen_texts() or "").replace("\n", " | ")[:400]
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def tap_text(serial, *labels, wait=2.0):
+    C.use(serial)
+    for label in labels:
+        nodes = Q.dump_ui()
+        n = Q.find(nodes, label)
+        if n is not None and Q.is_real(n):
+            Q.tap_point_of(nodes, n)
+            time.sleep(wait)
+            return True
+    return False
+
+
+def account(serial, tag, stamp, apk, key):
+    """حساب جديد + تسجيل دخول على الجهاز ده."""
+    mail = "qa.roomcall.%s.%s@example.com" % (stamp, tag)
+    pw = "QaRoomCall!%s" % stamp
+    code, body = Q.sign_up(key, mail, pw)
+    if code != 200:
+        record("إنشاء حساب %s" % tag, False, "code=%s" % code)
+        return None
+    Q.seed_user_profile(key, body["idToken"], body["localId"], "Room %s" % tag,
+                        "0100000009%s" % ("1" if tag == "A" else "2"),
+                        "gen-lang-client-0819404609",
+                        "ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
+    C.use(serial)
+    Q.sh("adb install -r %s" % apk, timeout=300)
+    for perm in ("RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"):
+        Q.sh("adb shell pm grant %s android.permission.%s" % (Q.PKG, perm))
+    ok = qa_login.login_verified(mail, pw, note=note)
+    record("دخول حساب %s" % tag, ok, "login_verified=%s" % ok)
+    return {"email": mail, "pw": pw, "uid": body["localId"], "ok": ok}
+
+
+def open_rooms_hub(serial):
+    C.use(serial)
+    for _ in range(8):
+        n = Q.find_tag(Q.dump_ui(), "home_challenge_rooms_card")
+        if n is not None:
+            Q.tap_point_of(Q.dump_ui(), n)
+            time.sleep(3.0)
+            return True
+        Q.swipe(540, 1600, 540, 700, 300)
+        time.sleep(1.2)
+    return tap_text(serial, "قاعة التحديات", wait=3.0)
+
+
+def create_room(serial, stamp):
+    """A: معالج الإنشاء → كود القعدة → دخول."""
+    C.use(serial)
+    if not C.tap_tag(serial, "btn_create_room", wait=3.0):
+        return None
+    node = Q.find_tag(Q.dump_ui(), "input_room_name")
+    if node is None:
+        return None
+    Q.tap_point_of(Q.dump_ui(), node)
+    Q.type_text("QA Room %s" % stamp)
+    time.sleep(1.0)
+    tap_text(serial, "التالي", wait=2.5)
+    tap_text(serial, "التالي", wait=2.5)
+    tap_text(serial, "احفظ شخصيتي", wait=7.0)
+    # كود القعدة على الشاشة اللي بعد الحفظ
+    texts = screen_now(serial)
+    m = re.search(r"\b([A-Z0-9]{4,8})\b", texts or "")
+    code = m.group(1) if m else None
+    tap_text(serial, "ادخل القعدة", wait=7.0)
+    # الأوثق: الكود من كبسولة «ادعي صحابك · CODE» جوه القعدة
+    C.use(serial)
+    for n in Q.dump_ui():
+        t = (n.get("text") or "")
+        if "ادعي صحابك" in t:
+            mm = re.search(r"·\s*([A-Z0-9]{4,8})", t)
+            if mm:
+                return mm.group(1)
+    return code
+
+
+def join_room(serial, code):
+    """B: انضمام بالكود → دخول القاعة."""
+    C.use(serial)
+    if not C.tap_tag(serial, "btn_join_room", wait=3.0):
+        tap_text(serial, "انضم بكود", "عندي كود", wait=3.0)
+    node = Q.find_tag(Q.dump_ui(), "input_join_code")
+    if node is None:
+        return False
+    Q.tap_point_of(Q.dump_ui(), node)
+    Q.type_text(code)
+    time.sleep(1.0)
+    C.tap_tag(serial, "btn_join_confirm", wait=6.0)
+    return tap_text(serial, "ادخل القعدة", wait=7.0)
+
+
+def mesh_lines(serial):
+    """سطور MeshStats/RoomCall من لوج الجهاز."""
+    C.use(serial)
+    _rc, out, _ = Q.sh("adb logcat -d -v time -t 4000")
+    keep = []
+    for line in (out or "").splitlines():
+        if "MeshStats" in line or "RoomCall" in line:
+            keep.append(line.strip())
+    return keep
+
+
+def parse_mesh(lines):
+    """آخر قراءة لكل peer: (call_id, {peer: (sent, recv)})"""
+    call_id = None
+    peers = {}
+    for line in lines:
+        m = re.search(r"مكالمة قاعة (\d+)|call_id=(\d+)|فيه مكالمة شغالة \((\d+)\)", line)
+        if m:
+            call_id = next((g for g in m.groups() if g), call_id)
+        p = re.search(r"peer=(\S+) sent=(-?\d+) recv=(-?\d+)", line)
+        if p:
+            peers[p.group(1)] = (int(p.group(2)), int(p.group(3)))
+    return call_id, peers
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--apk", default="app/build/outputs/apk/debug/app-debug.apk")
+    ap.add_argument("--out", default="qa-room-call")
+    ap.add_argument("--repo", default=".")
+    args = ap.parse_args()
+
+    global OUT
+    OUT = args.out
+    os.makedirs(OUT, exist_ok=True)
+    Q.OUT = OUT
+    Q.REPORT = REPORT
+    C.OUT = OUT
+    C.REPORT = REPORT
+
+    serials = C.devices()
+    note("الأجهزة: %s" % serials)
+    if len(serials) < 2:
+        record("إيموليتورين شغالين", False, "لقيت %d بس" % len(serials))
+        write_report()
+        return 2
+    a, b = serials[0], serials[1]
+
+    key = Q.load_api_key(args.repo)
+    if not key:
+        record("مفتاح Firebase", False, "google-services.json مش موجود")
+        write_report()
+        return 2
+    stamp = time.strftime("%H%M%S")
+
+    for serial in (a, b):
+        C.use(serial)
+        Q.sh("adb logcat -c")
+
+    acc_a = account(a, "A", stamp, args.apk, key)
+    acc_b = account(b, "B", stamp, args.apk, key)
+    if not acc_a or not acc_b or not acc_a["ok"] or not acc_b["ok"]:
+        write_report()
+        return 2
+
+    # ---- A يعمل القاعة ----
+    hub_a = open_rooms_hub(a)
+    record("A: مدخل قاعة التحديات", hub_a, "الشاشة: %s" % screen_now(a))
+    code = create_room(a, stamp) if hub_a else None
+    record("A: القعدة اتعملت", bool(code), "كود القعدة: %s · الشاشة: %s" % (code, screen_now(a)))
+    if not code:
+        write_report()
+        return 2
+    C.shot(a, "01_room_owner")
+
+    # ---- B ينضم ----
+    hub_b = open_rooms_hub(b)
+    record("B: مدخل قاعة التحديات", hub_b, "الشاشة: %s" % screen_now(b))
+    joined = join_room(b, code) if hub_b else False
+    record("B: انضم للقاعة", joined, "الشاشة: %s" % screen_now(b))
+    C.shot(b, "02_room_guest")
+
+    # ---- نسيب الـmesh يشتغل ----
+    note("بستنى ٣٥ ثانية عشان الـmesh يفتح الاتصالات ويبعت ميديا")
+    time.sleep(35)
+
+    la = mesh_lines(a)
+    lb = mesh_lines(b)
+    ca, pa = parse_mesh(la)
+    cb, pb = parse_mesh(lb)
+    note("A: call_id=%s peers=%s" % (ca, pa))
+    note("B: call_id=%s peers=%s" % (cb, pb))
+
+    record("call_id واحد على الاتنين", bool(ca) and ca == cb, "A=%s B=%s" % (ca, cb))
+    sent_a = any(s > 0 for s, _ in pa.values())
+    recv_a = any(r > 0 for _, r in pa.values())
+    sent_b = any(s > 0 for s, _ in pb.values())
+    recv_b = any(r > 0 for _, r in pb.values())
+    record("A بيبعت (bytesSent > 0)", sent_a if pa else False, "peers=%s" % pa)
+    record("A بيستقبل (bytesReceived > 0)", recv_a if pa else False, "peers=%s" % pa)
+    record("B بيبعت (bytesSent > 0)", sent_b if pb else False, "peers=%s" % pb)
+    record("B بيستقبل (bytesReceived > 0)", recv_b if pb else False, "peers=%s" % pb)
+
+    with open(os.path.join(OUT, "A.log"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(la))
+    with open(os.path.join(OUT, "B.log"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lb))
+
+    record("الصوت نفسه مسموع", None,
+           "المحاكي مالوش audio input — الدليل هنا على مستوى المسار (bytesSent/Received)")
+
+    write_report()
+    ok = sent_a and recv_a and sent_b and recv_b
+    return 0 if ok else 1
+
+
+def write_report():
+    path = os.path.join(OUT, "room_call_report.txt")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("| البند | النتيجة | الدليل |\n|---|---|---|\n")
+        for line in REPORT:
+            if line.startswith("| "):
+                fh.write(line + "\n")
+    print("\n".join(l for l in REPORT if l.startswith("| ")))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
