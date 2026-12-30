@@ -155,9 +155,7 @@ jobs:
             bash -c 'IMG="system-images;android-30;google_apis;x86_64"; AVDM=$(command -v avdmanager || true); [ -n "$AVDM" ] || AVDM=$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager; echo no | "$AVDM" create avd -n qaavd2 -k "$IMG" -d pixel_6 --force; EMU=$(command -v emulator || true); [ -n "$EMU" ] || EMU=$ANDROID_SDK_ROOT/emulator/emulator; nohup "$EMU" -avd qaavd2 -port 5556 -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/emB.log 2>&1 & timeout 240 adb -s emulator-5556 wait-for-device; i=0; while [ $i -lt 60 ]; do adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | grep -q 1 && break; i=$((i+1)); sleep 5; done; echo "second emulator boot loops=$i"'
             echo "=== both emulators ==="
             adb devices
-            sh tools/qa_mode_call.sh "${{ github.event.inputs.mode || 'call' }}" /tmp/app.apk; RC=$?
-            echo "===== SECOND EMULATOR LOG ====="; tail -40 /tmp/emB.log 2>/dev/null
-            if [ "$RC" -ne 0 ]; then echo "::error::CALL_PROOF_INCOMPLETE rc=$RC — شوف اللوج فوق"; exit 1; fi
+            MODE="${{ github.event.inputs.mode || 'call' }}" bash -c 'sh tools/qa_mode_call.sh "$MODE" /tmp/app.apk; RC=$?; echo "===== SECOND EMULATOR LOG ====="; tail -40 /tmp/emB.log 2>/dev/null; echo "===== MODE EXIT RC=$RC ====="; exit $RC'
 
       - name: Print diagnostics on failure
         if: failure()
