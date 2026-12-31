@@ -1,0 +1,98 @@
+name: quick-shot
+
+# لقطات سريعة: يركّب APK التسليم الجاهز (من غير بناء) ويدخل الرئيسية ومركز الألعاب
+# ويصوّرهم ويقف. الهدف: دليل بصري في دقايق مش ساعة.
+on:
+  push:
+    branches: [audit-15day]
+    paths:
+      - '.github/workflows/quick-shot.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quick-shot
+  cancel-in-progress: true
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: نزّل الـAPK
+        env:
+          APK_URL: https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/release-295fc421-1004/mutaalim-release-295fc421-1004.apk
+        run: |
+          set -euo pipefail
+          mkdir -p screens
+          curl -sSL -o app-under-test.apk "$APK_URL"
+          ls -la app-under-test.apk
+          sha256sum app-under-test.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: الرئيسية + مركز الألعاب
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 5X
+          disable-animations: false
+          emulator-boot-timeout: 900
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app-under-test.apk
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
+            adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp SCHEDULE_EXACT_ALARM allow || true
+            bash -c 'STAMP=$(date +%H%M%S); timeout 900 python3 -u tools/qa_screens.py --out screens --repo . --batches 1 --only home,games --email "qa.quick.$STAMP@example.com" --password "QaTest!$STAMP" 2>&1 | tee -a screens.log; echo "===== QUICK rc=$? ====="; tail -60 screens.log; cat screens/screens_report.txt 2>/dev/null || true'
+
+      - name: ارفع اللقطات
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-shot
+          path: |
+            screens
+            screens.log
+          if-no-files-found: warn
+
+      - name: انشر على qa-evidence
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          N=$(ls screens/*.png 2>/dev/null | wc -l | tr -d ' ')
+          echo "لقطات محلية: $N"
+          BRANCH=qa-evidence
+          URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config --global user.name "quick-shot"
+          git config --global user.email "quick-shot@users.noreply.github.com"
+          rm -rf /tmp/ev && mkdir -p /tmp/ev
+          if git clone -q --depth 1 -b "$BRANCH" "$URL" /tmp/ev; then
+            echo "clone $BRANCH ok"
+          else
+            rm -rf /tmp/ev && git clone -q --depth 1 "$URL" /tmp/ev
+            ( cd /tmp/ev && git checkout -q --orphan "$BRANCH" && git rm -rq --cached . ) || true
+          fi
+          rm -rf /tmp/ev/quick && mkdir -p /tmp/ev/quick
+          cp screens/*.png /tmp/ev/quick/ 2>/dev/null || true
+          cp screens/screens_report.txt /tmp/ev/quick/ 2>/dev/null || true
+          cp screens.log /tmp/ev/quick.log 2>/dev/null || true
+          cd /tmp/ev
+          git add -f quick quick.log
+          git commit -q -m "quick-shot ${GITHUB_SHA::8} — ${N} صورة" || echo "nothing new"
+          git push -q origin "HEAD:$BRANCH"
+          echo "pushed"
