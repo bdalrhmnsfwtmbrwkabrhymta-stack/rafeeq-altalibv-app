@@ -1,8 +1,110 @@
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
-| first_run_sheets | BAD | الشيتات لسه فوق الشاشة |
+| first_run_sheets | OK | الشيتات اتقفلت |
+| home | FAIL | app_not_foreground · تخطي / التالي / الرئيسية / شخصي |
+| library | FAIL | app_not_foreground · مخصص لصفك: الصف الثالث الثانوي ✨ / المسار: علمي علوم / في صيغة الامتحان 🎯 / المكتبة |
+| shantaty | FAIL | app_not_foreground · 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
+| lectures_section | FAIL | app_not_foreground · سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
+| book_trainer | FAIL | app_not_foreground · ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
+| games | FAIL | app_not_foreground · ألعاب المذاكرة والذكاء 🎮 / مخصصة لـ الصف الثالث الثانوي (علمي علوم) — العب بذكاء وتفوق! / مخصص لصفك: الصف الثالث الثانوي |
+| educational_games_hub | FAIL | app_not_foreground · كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
+| plans | FAIL | app_not_foreground · الأهم / الأدوات / خططي / تحدياتي |
+| tools | FAIL | app_not_foreground · الأهم / الأدوات / خططي / تحدياتي |
+| account | FAIL | app_not_foreground · حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / ضيف |
+| telegram_link | FAIL | app_not_foreground · اربط حسابك ببوت مُتعلِّم على تليجرام / اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا |
+| irab | FAIL | app_not_foreground · تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
+| calculator | FAIL | app_not_foreground · الآلة الحاسبة / DEG / DEG / NORM |
+| tasks | FAIL | app_not_foreground · مهامي / ▶️ / 🌱 / النهارده |
+| home_challenges | FAIL | app_not_foreground · الأهم / الأدوات / خططي / تحدياتي |
+| quests | FAIL | anr_dialog (انتظار) · 🧑‍🎓 / ضيف / طالب مجتهد / 🥉 |
+| schedule | FAIL | app_not_foreground · نظمتهالك / الجدول الدراسي 📅 / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / جدول الحصص الأسبوعي |
+| study_schedule_ai | FAIL | app_not_foreground · المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
+| pomodoro | FAIL | app_not_foreground · ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
+| chemistry | FAIL | app_not_foreground · الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الكيميائي الذكي 🧠 |
+| english_learning | FAIL | app_not_foreground · اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
+| computer_learning | FAIL | app_not_foreground · أساسيات الكمبيوتر / 10 وحدات • 47 درس • بالعامية / اتعلمت 0 من 47 درس / 0 / 47 |
+| courses | FAIL | app_not_foreground · دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
+| flashcards | FAIL | app_not_foreground · استذكار فائق السرعة ⚡ / توليد كروت ذكية وسريعة بضغطة واحدة / اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب |
+| notes | FAIL | app_not_foreground · الملاحظات وتسجيلات الدروس 🎙️ / مسح ملخص 📸 / الملاحظات الصوتية 🎙️ / الملاحظات النصية 📝 |
+| whiteboard | FAIL | app_not_foreground · السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
+| pdf_studio | FAIL | app_not_foreground · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
+| grade_selection | FAIL | app_not_foreground · المفكرة المدرسية / بالذكاء الاصطناعي / اختر مرحلتك وسنتك الدراسية لبدء التخصيص الذكي 🎓 / المدرسة الابتدائية |
+| prayer | FAIL | app_not_foreground · صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
+| qibla | FAIL | app_not_foreground · موقعك الحالي / القاهرة / مصر • GPS / مدينة / 136° |
+| afkar_mutallim | FAIL | app_not_foreground · أفكار متعلم / ض / بتفكر في إيه يا ضيف؟ / قناة ذاكري على الواتساب |
+| dofaati | FAIL | app_not_foreground · دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
+| study_tools | FAIL | app_not_foreground · أوفلاين • +7524 مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة ( |
+| study_timer | FAIL | app_not_foreground · مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
+| study_inheritance | FAIL | app_not_foreground · حَاسِبَةُ الْمَوَارِيث / نصيب كل وارث بالشرع / المتوفى / راجل |
+| study_irab | FAIL | app_not_foreground · الإِعْرَابُ الذَّكِيُّ / إعراب / تدريب / جاهز للإعراب |
+| study_dictionary | FAIL | app_not_foreground · القَامُوسُ الشَّامِلُ / 7524 مادة تعليمية بدون إنترنت / ابحث بالإنجليزية أو العربية... / القاموس الشامل (3436) |
+| study_scanner | FAIL | app_not_foreground · المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
+| study_files | FAIL | app_not_foreground · أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
+| study_translator | FAIL | app_not_foreground · المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
+| study_gpa | FAIL | app_not_foreground · المُعَدَّلُ وَالتَّحْوِيلَاتُ / حساب المعدل التراكمي • تحويل الوحدات والثوابت / المعدل والنسبة / الوحدات والثوابت |
+| zakat | FAIL | app_not_foreground · حاسبة الزكاة / كيفية حساب الزكاة؟ (الشروط والنصاب) / 💰 / ادخل سعر الجرام الحالي (عيار 24) |
+| god_names | FAIL | app_not_foreground · الله / أسماء الله الحسنى / ابحث في أسماء الله الحسنى ومعانيها... / اللهُ |
+| azkar | FAIL | app_not_foreground · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
+| quran | FAIL | app_not_foreground · ٱلْقُرْآنُ ٱلْكَرِيمُ / ٣٠ جزءًا مباركًا • ١١٤ سورة / فهرس السور (١١٤) / الأجزاء (٣٠) |
+| quran_audio | FAIL | app_not_foreground · التِّلَاوَاتُ الصَّوْتِيَّةُ / استمع وحمّل السور والأجزاء بدون إنترنت / فهرس السور (١١٤) / الأجزاء (٣٠) |
+| ai | FAIL | app_not_foreground · فهيم • المساعد الدراسي الذكي / متصل عبر Gemini AI • سبورة مبسطة / أهلًا بك مع فهيم! / سمّيه اللي أنت عايزه |
+| fahim_whiteboard | FAIL | app_not_foreground · سبورة فهيم / رسم حر 🎨 / السبورة فاضية وجاهزة للشرح / اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف P |
+| copy | FAIL | app_not_foreground · مُنظّم النسخ الذكي / تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا / أدخل أو الصق النص المقتبس من PDF أو صورة / ن |
+| dictionary | FAIL | app_not_foreground · ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: 6453 / 3D printing / الطباعة ثلاثية الأبعاد |
+| numbers | FAIL | app_not_foreground · الأرقام بالإنجليزية (من 1 إلى 1,000,000) 🔢 / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321). |
+| documents | FAIL | app_not_foreground · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
+| brain_games | FAIL | app_not_foreground · 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة 1 / 10 / ❤️ |
+| chess | FAIL | app_not_foreground · ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
+| habits | FAIL | app_not_foreground · 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
+| memory_book | FAIL | app_not_foreground · مكتبتك الدراسية والمستندات المعالجة 📚 / 📖 كتاب طرق الحفظ (الأصلي) / إضافة كتاب جديد 🤖 / كيف تتذكر كل ما تذاكره |
+| idea_vault | FAIL | app_not_foreground · 0 / الإجمالي / 0 / قيد التنفيذ |
+| image_ocr_summary | FAIL | app_not_foreground · تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا 📷 / اختيار من الا |
+| addons | FAIL | app_not_foreground · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
+| notification_reliability_check | FAIL | app_not_foreground · جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
+| app_diagnostics | FAIL | app_not_foreground · زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. / افحص التطبيق الآن /  |
+| settings | FAIL | app_not_foreground · الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
+| app_theme | FAIL | app_not_foreground · المظهر والثيم الداكن 🎨 / السمة الداكنة والوضع الليلي 🌙 / التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام / فاتح ☀️ |
+| app_look | FAIL | app_not_foreground · الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
+| app_sound | FAIL | app_not_foreground · الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / صوت السيرفر |
+| app_widgets | FAIL | app_not_foreground · ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
+| onboarding | FAIL | app_not_foreground · 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
+لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
+| exam_simulator | FAIL | app_not_foreground · لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
+| login | FAIL | app_not_foreground · أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.025052@example.com / تذكرني |
+| register | FAIL | app_not_foreground · إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
+| feedback | FAIL | app_not_foreground · مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
+| subscription | FAIL | app_not_foreground · الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
+| privacy | FAIL | app_not_foreground · سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-الصور على القرص: 1 · الصفوف: 2 · **سليمة على القرص: 0** · فيها مشكلة: 0
+الصور على القرص: 70 · الصفوف: 75 · **سليمة على القرص: 0** · فيها مشكلة: 1
+
+### mResumedActivity في آخر الرن
+```
+فاضي
+```
+### آخر ٢٠ سطر من logcat
+```
+12-31 03:15:41.172  1618  2105 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+12-31 03:15:41.172  1618  2145 I A       : Initialize
+12-31 03:15:41.174  1618  2145 I A       : Successfully initialized all components
+12-31 03:15:41.174  1618  2145 I NgaEntryPointEventSendr: onServiceConnected
+12-31 03:15:41.174  1708  5808 I A       : Calling beginBinderSession().
+12-31 03:15:41.175  1708  5808 I A       : beginBinderSession(): calling binder
+12-31 03:15:41.179  1618  2145 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+--------- beginning of system
+12-31 03:15:41.183   518  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-31 03:15:41.189  1708  2422 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+12-31 03:15:41.189  1708  2422 W SearchServiceCore: Abort, client detached.
+12-31 03:15:41.189  1618  2105 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+12-31 03:15:41.190  1708  3679 I PBSessionCacheImpl: Deleted sessionId[7513662126398380] from persistence.
+12-31 03:15:41.463   334 19318 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 03:15:41.463   334 19320 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 03:15:41.463   334 19320 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x769f6a031890
+12-31 03:15:41.463   334 19320 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 03:15:41.463   334 19319 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 03:15:41.463   334 19319 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x769f6a0319b0
+12-31 03:15:41.463   334 19319 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+```
 
 ### crash buffer: فاضي
