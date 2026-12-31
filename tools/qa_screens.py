@@ -60,6 +60,38 @@ def _tap_node(nodes, n, wait=1.5):
     return True
 
 
+def force_foreground(route=None, tries=3):
+    """يرجّع التطبيق للمقدمة قبل اللقطة.
+
+    رن ٣٣: التطبيق فتح **إعدادات النظام** (طلب صلاحية)، ومسار الإنقاذ كان
+    بيستخدم `am start -n <pkg>/.MainActivity` — والكلاس الحقيقي هو
+    `com.example.MainActivity` (زي open_route). فالـam start كان بيفشل في
+    صمت، والتطبيق فضل ورا الإعدادات، والشاشات العشرة اللي بعده كلها طلعت
+    app_not_foreground على شاشة الإعدادات. بنستخدم نفس كلاس open_route،
+    وبنخرج من الإعدادات بـBACK، وبنعيد المحاولة ٣ مرات بثلاث طرق.
+    """
+    fg, line = in_foreground()
+    for i in range(tries):
+        if fg:
+            return fg, line
+        if "com.android.settings" in (line or ""):
+            Q.sh("adb shell input keyevent 4")
+            time.sleep(1.4)
+            fg, line = in_foreground()
+            if fg:
+                return fg, line
+        if i == 0 and route:
+            Q.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s"
+                 % (Q.PKG, route))
+        elif i == 1:
+            Q.app_start()
+        else:
+            Q.sh("adb shell am start -n %s/com.example.MainActivity" % Q.PKG)
+        time.sleep(2.4)
+        fg, line = in_foreground()
+    return fg, line
+
+
 def dismiss_permission_dialogs(rounds=3):
     """دايالوجات الأذونات اللي التطبيق بيفتحها فوق نفسه.
 
@@ -77,6 +109,11 @@ def dismiss_permission_dialogs(rounds=3):
                 break
         if not tapped:
             break
+    # بعض دايالوجات الأذونات بتحوّل لإعدادات النظام لما تدوس Allow — نرجع.
+    fg, line = in_foreground()
+    if not fg and "com.android.settings" in (line or ""):
+        Q.sh("adb shell input keyevent 4")
+        time.sleep(1.2)
 
 def walk_rooms(rows):
     """القاعة: الهَب + الأربع خطوات + جوّه القاعة.
@@ -579,9 +616,10 @@ def main():
             fg, fgline = in_foreground()
             if not fg:
                 Q.note("مش في المقدمة قبل %s: %s" % (route, fgline[:120]))
-                Q.sh("adb shell am start -n %s/.MainActivity" % Q.PKG)
-                time.sleep(2.5)
-                fg, fgline = in_foreground()
+                fg, fgline = force_foreground(route)
+                if not fg:
+                    Q.note("فضل مش في المقدمة بعد ٣ محاولات قبل %s: %s"
+                           % (route, fgline[:120]))
             # ٢) دايالوج ANR: دوس Wait وكمّل، ولو اتكرر مرتين وقف الرن.
             anr = anr_dialog()
             if anr:
