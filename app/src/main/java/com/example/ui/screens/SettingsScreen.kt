@@ -173,9 +173,12 @@ fun SettingsScreen(
                         if (userSettings.isDarkMode == true) "داكن" else "فاتح · تلقائي",
                         onClick = { onNavigate("app_look") })
                     // كان بيعرض معرّف الخط اللاتيني («ALEXANDRIA») بدل اسمه العربي.
+                    // «١٠٠٪» كانت بتظهر جنب اسم الخط دايماً وملخبطة — النسبة تظهر بس لو المستخدم غيّرها.
                     SettingsIconRow(R.drawable.ic_settings_text, "خط التطبيق وحجمه",
                         com.example.ui.theme.AppFontChoice.fromId(userSettings.appFontChoice).labelAr +
-                            " · " + com.example.ui.screens.formatArabicDigits((userSettings.appFontScale * 100).toInt()) + "٪",
+                            if (userSettings.appFontScale != 1f)
+                                " · " + com.example.ui.screens.formatArabicDigits((userSettings.appFontScale * 100).toInt()) + "٪"
+                            else "",
                         onClick = { onNavigate("app_look") })
                     SettingsToggleIconRow(R.drawable.ic_settings_motion, "حركة أقل",
                         "تقليل الأنيميشن والانتقالات",
