@@ -405,7 +405,7 @@ fun OcrSummarizerScreen(
                             ) {
                                 Image(
                                     bitmap = selectedBitmap!!.asImageBitmap(),
-                                    contentDescription = "Captured summary",
+                                    contentDescription = "الملخص الملتقط",
                                     modifier = Modifier
                                         .size(54.dp)
                                         .clip(RoundedCornerShape(8.dp)),
@@ -620,7 +620,7 @@ fun OcrSummarizerScreen(
                                         ) {
                                             Icon(
                                                 if (isSpeaking) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                                                contentDescription = "Read Aloud",
+                                                contentDescription = "اقرأ بصوت عالٍ",
                                                 tint = if (isSpeaking) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                             )
                                         }
@@ -639,7 +639,7 @@ fun OcrSummarizerScreen(
                                         ) {
                                             Icon(
                                                 Icons.Default.ContentCopy,
-                                                contentDescription = "Copy Text",
+                                                contentDescription = "نسخ النص",
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
                                         }
@@ -651,7 +651,7 @@ fun OcrSummarizerScreen(
                                         ) {
                                             Icon(
                                                 Icons.Default.Share,
-                                                contentDescription = "Share via WhatsApp",
+                                                contentDescription = "مشاركة عبر واتساب",
                                                 tint = Color(0xFF25D366)
                                             )
                                         }
@@ -1038,7 +1038,7 @@ fun OcrSummarizerScreen(
                                         ) {
                                             Icon(
                                                 if (isSpeaking) Icons.Default.VolumeOff else Icons.Default.VolumeUp,
-                                                contentDescription = "Text to Speech",
+                                                contentDescription = "تحويل النص لكلام",
                                                 tint = if (isSpeaking) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                             )
                                         }
@@ -1054,7 +1054,7 @@ fun OcrSummarizerScreen(
                                         ) {
                                             Icon(
                                                 Icons.Default.ContentCopy,
-                                                contentDescription = "Copy Summary",
+                                                contentDescription = "نسخ الملخص",
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
                                         }
@@ -1162,7 +1162,7 @@ fun OcrSummarizerScreen(
                                 ) {
                                     Image(
                                         bitmap = selectedBitmap!!.asImageBitmap(),
-                                        contentDescription = "Original lesson photo",
+                                        contentDescription = "صورة الدرس الأصلية",
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Fit
                                     )
