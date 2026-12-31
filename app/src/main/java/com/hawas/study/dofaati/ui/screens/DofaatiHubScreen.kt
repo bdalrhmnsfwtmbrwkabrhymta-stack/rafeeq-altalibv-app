@@ -641,6 +641,7 @@ private fun DofaatiHubTopHeader(
                 fontFamily = AlexandriaFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp,
+                lineHeight = 42.sp,
                 color = Color.White,
                 textAlign = TextAlign.End,
                 modifier = Modifier
