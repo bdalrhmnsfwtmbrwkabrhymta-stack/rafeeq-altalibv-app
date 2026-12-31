@@ -131,7 +131,7 @@ fun NumbersScreen(viewModel: MainViewModel) {
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Clear")
+                        Icon(Icons.Default.Clear, contentDescription = "مسح")
                     }
                 }
             },
@@ -229,7 +229,7 @@ fun NumbersScreen(viewModel: MainViewModel) {
                         ) {
                             Icon(
                                 Icons.Default.VolumeUp,
-                                contentDescription = "Listen",
+                                contentDescription = "استماع",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
