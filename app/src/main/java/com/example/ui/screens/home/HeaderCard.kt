@@ -104,7 +104,7 @@ fun HeaderCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Icon(
                             imageVector = Icons.Default.Verified,
-                            contentDescription = "Verified",
+                            contentDescription = "موثّق",
                             tint = Color(0xFFE2574C),
                             modifier = Modifier.size(13.dp)
                         )
