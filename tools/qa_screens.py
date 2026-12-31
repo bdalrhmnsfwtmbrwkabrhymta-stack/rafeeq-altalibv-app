@@ -88,7 +88,7 @@ ACCEPT_WITHOUT_FILE = {"account", "onboarding"}
 
 EXPECTED = {
     "quests": ("مهام المغامرة",),
-    "library": ("المكتبة الدراسية",),
+    "library": ("المكتبة",),
     "dofaati": ("دفعاتي",),
     "account": ("حسابي",),
     "games": ("مركز الألعاب", "الألعاب"),
@@ -103,7 +103,7 @@ WRONG_SCREENS = {
 
 def wrong_screen_for(route, text_list):
     """اسم الشاشة الغلط لو النص بتاع مسار تاني، وإلا None."""
-    joined = " | ".join(text_list)
+    joined = " ".join(text_list)
     for other, marks in WRONG_SCREENS.items():
         if other == route:
             continue
@@ -762,7 +762,7 @@ def main():
             # علامة الشاشة المتوقعة — OK بس لو موجودة.
             marks = EXPECTED.get(route)
             wrong = wrong_screen_for(route, t)
-            marker_ok = True if not marks else any(m in " | ".join(t) for m in marks)
+            marker_ok = True if not marks else any(m in " ".join(t) for m in marks)
             sheet_up = any(("نظام إنذار ذكي" in x) or ("منح الأذونات الآن" in x)
                            or ("تثبيت الإشعارات" in x) for x in t)
             if sheet_up:
