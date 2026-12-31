@@ -1,366 +1,291 @@
-02:50:53  حساب الشاشات: 200 R18tjpIHGRSCjpTzpumXYeVe0fe2
-02:51:18  تركيز الإيميل: الخانة اتاخدت
-02:51:28  كتابة الإيميل: وصلت (محاولة 1)
-02:51:31  تركيز الباسورد: الخانة اتاخدت
-02:51:39  كتابة الباسورد: وصلت (محاولة 1)
-02:51:41  دخول: إيميل=True باسورد=True · تذكرني=معلّم
-02:51:56  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.screens.025052@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  جاري تسجيل الدخول...  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حس
-02:51:58  دخول: شاشة استكمال البيانات ظاهرة — بكمّلها بالإحداثيات
-02:52:01  استكمال البيانات: الشاشة ظاهرة على 1080x1920 — بكتب من الشجرة
-02:52:09  استكمال البيانات: الاسم اتكتب صح (محاولة 1)
-02:52:22  استكمال البيانات: رقم الموبايل اتكتب صح (محاولة 1)
-02:52:30  استكمال البيانات: المرحلة الدراسية = الثانوية العامة
-02:52:38  استكمال البيانات: الصف الدراسي = الصف الثالث الثانوي
-02:54:22  استكمال البيانات: لسه على الشاشة — نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة | 
-02:54:26  دخول: شيت إعداد واقف — بشيله
-02:54:36  دخول: شيت إعداد واقف — بشيله
-02:54:45  دخول: شيت إعداد واقف — بشيله
-02:54:55  دخول: شيت إعداد واقف — بشيله
-02:55:05  دخول: شيت إعداد واقف — بشيله
-02:55:12  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: ity
-12-31 02:51:51.594  4291  4368 D FirebaseAuth: Notifying id token listeners about user ( R18tjpIHGRSCjpTzpumXYeVe0fe2 ).
-12-31 02:51:51.594  4291  4368 D FirebaseAuth: Notifying auth state listeners about user ( R18tjpIHGRSCjpTzpumXYeVe0fe2 ).
-12-31 02:51:52.101  5826  5934 I Auth    : [SupervisedAccountIntentOperation] onHandleIntent(): com.google.android.gms.chimera.container.CONTAINER_UPDATED
-12-31 02:51:52.143  5826  5934 I Auth    : [SupervisedAccountIntentOperation] onContainerUpdated
-12-31 02:51:52.143  5826  5934 I Auth    : [SupervisedAccountIntentOperation] Skipping token refresh · كراش: 
-02:55:28  دخول: الحساب داخل بالفعل (محاولة 2)
-02:55:28  دخول الشاشات: True
-02:55:31  الجولة اتخطّت قبل التصوير
-02:56:15  الشيتات: اتقفلت
-02:56:19  مش في المقدمة قبل home: 
-02:56:24  SHOT screens/01_screen_home.png
-02:56:30  شاشة home → FAIL app_not_foreground · تخطي | التالي | الرئيسية | شخصي
-02:56:35  مش في المقدمة قبل library: 
-02:56:40  SHOT screens/02_screen_library.png
-02:56:46  شاشة library → FAIL app_not_foreground · مخصص لصفك: الصف الثالث الثانوي ✨ | المسار: علمي علوم | في صيغة الامتحان 🎯 | المكتبة
-02:56:51  مش في المقدمة قبل shantaty: 
-02:56:56  SHOT screens/03_screen_shantaty.png
-02:57:02  شاشة shantaty → FAIL app_not_foreground · 0 ملف | 0 م.ب على موبايلك | 0 PDF | 0 ريكورد
-02:57:06  مش في المقدمة قبل lectures_section: 
-02:57:11  SHOT screens/04_screen_lectures_section.png
-02:57:17  شاشة lectures_section → FAIL app_not_foreground · سجل المحاضرة وفرغها واسمعلها تاني | المحاضرات | تفريغ المحاضرة | التسجيل يبقى كلام مكتوب
-02:57:22  مش في المقدمة قبل book_trainer: 
-02:57:27  SHOT screens/05_screen_book_trainer.png
-02:57:33  شاشة book_trainer → FAIL app_not_foreground · ارفع الكتاب مرة واحدة — والتطبيق يعرفه | يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة
-02:57:39  مش في المقدمة قبل games: 
-02:57:45  SHOT screens/06_screen_games.png
-02:57:53  شاشة games → FAIL app_not_foreground · ألعاب المذاكرة والذكاء 🎮 | مخصصة لـ الصف الثالث الثانوي (علمي علوم) — العب بذكاء وتفوق! | مخصص لصفك: الصف الثالث الثانوي
-02:57:58  مش في المقدمة قبل educational_games_hub: 
-02:58:03  SHOT screens/07_screen_educational_games_hub.png
-02:58:09  شاشة educational_games_hub → FAIL app_not_foreground · كل الألعاب | ركض المتفوقين | ٢٠ مرحلة | الشطرنج
-02:58:14  مش في المقدمة قبل plans: 
-02:58:19  SHOT screens/08_screen_plans.png
-02:58:25  شاشة plans → FAIL app_not_foreground · الأهم | الأدوات | خططي | تحدياتي
-02:58:30  مش في المقدمة قبل tools: 
-02:58:35  SHOT screens/09_screen_tools.png
-02:58:41  شاشة tools → FAIL app_not_foreground · الأهم | الأدوات | خططي | تحدياتي
-02:58:46  مش في المقدمة قبل account: 
-02:58:50  SHOT screens/10_screen_account.png
-02:58:57  شاشة account → FAIL app_not_foreground · حسابي 👤 | بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها | 🎓 | ضيف
-02:58:57  بعد أول ١٠ شاشات: 10 نص مختلف
-02:59:01  مش في المقدمة قبل telegram_link: 
-02:59:06  SHOT screens/11_screen_telegram_link.png
-02:59:12  شاشة telegram_link → FAIL app_not_foreground · اربط حسابك ببوت مُتعلِّم على تليجرام | اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا
-02:59:17  مش في المقدمة قبل irab: 
-02:59:22  SHOT screens/12_screen_irab.png
-02:59:28  شاشة irab → FAIL app_not_foreground · تمرين | إعراب | أعرب أي جملة أو فقرة ✍️ | اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما
-02:59:33  مش في المقدمة قبل calculator: 
-02:59:37  SHOT screens/13_screen_calculator.png
-02:59:44  شاشة calculator → FAIL app_not_foreground · الآلة الحاسبة | DEG | DEG | NORM
-02:59:48  مش في المقدمة قبل tasks: 
-02:59:53  SHOT screens/14_screen_tasks.png
-02:59:59  شاشة tasks → FAIL app_not_foreground · مهامي | ▶️ | 🌱 | النهارده
-03:00:04  مش في المقدمة قبل home_challenges: 
-03:00:09  SHOT screens/15_screen_home_challenges.png
-03:00:15  شاشة home_challenges → FAIL app_not_foreground · الأهم | الأدوات | خططي | تحدياتي
-03:00:20  مش في المقدمة قبل quests: 
-03:00:24  دايالوج ANR (انتظار) قبل quests — محاولة 1
-03:00:34  SHOT screens/16_screen_quests.png
-03:00:40  شاشة quests → FAIL anr_dialog (انتظار) · 🧑‍🎓 | ضيف | طالب مجتهد | 🥉
-03:00:45  مش في المقدمة قبل schedule: 
-03:00:50  SHOT screens/17_screen_schedule.png
-03:00:56  شاشة schedule → FAIL app_not_foreground · نظمتهالك | الجدول الدراسي 📅 | الثانوية العامة | علمي علوم 🧬 | جدولك النهارده | جدول الحصص الأسبوعي
-03:01:01  مش في المقدمة قبل study_schedule_ai: 
-03:01:06  SHOT screens/18_screen_study_schedule_ai.png
-03:01:12  شاشة study_schedule_ai → FAIL app_not_foreground · المواد والمواعيد (0) | تفضيلات المذاكرة | الجدول المولد 🗓️ | 📚 موادك ومواعيد الامتحانات والتسليم
-03:01:16  مش في المقدمة قبل pomodoro: 
-03:01:21  SHOT screens/19_screen_pomodoro.png
-03:01:27  شاشة pomodoro → FAIL app_not_foreground · ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله | وقت الدراسة | ٢٥:٠٠ | ستنتهي
-03:01:32  مش في المقدمة قبل chemistry: 
-03:01:37  SHOT screens/20_screen_chemistry.png
-03:01:43  شاشة chemistry → FAIL app_not_foreground · الكتلة المولية | وزن المعادلات | الجدول الدوري | المساعد الكيميائي الذكي 🧠
-03:01:48  مش في المقدمة قبل english_learning: 
-03:01:52  SHOT screens/21_screen_english_learning.png
-03:01:58  شاشة english_learning → FAIL app_not_foreground · اختبار التشخيص 🎯 | غير محدد (ابدأ بتحديد مستواك) 🎯 | حدد مستواك | اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع
-03:02:03  مش في المقدمة قبل computer_learning: 
-03:02:08  SHOT screens/22_screen_computer_learning.png
-03:02:14  شاشة computer_learning → FAIL app_not_foreground · أساسيات الكمبيوتر | 10 وحدات • 47 درس • بالعامية | اتعلمت 0 من 47 درس | 0 / 47
-03:02:19  مش في المقدمة قبل courses: 
-03:02:23  SHOT screens/23_screen_courses.png
-03:02:29  شاشة courses → FAIL app_not_foreground · دوراتي | دوراتي | كمّل من حيث وقفت | الإنجليزي والكمبيوتر، درس ورا درس.
-03:02:34  مش في المقدمة قبل flashcards: 
-03:02:39  SHOT screens/24_screen_flashcards.png
-03:02:45  شاشة flashcards → FAIL app_not_foreground · استذكار فائق السرعة ⚡ | توليد كروت ذكية وسريعة بضغطة واحدة | اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب
-03:02:50  مش في المقدمة قبل notes: 
-03:02:54  SHOT screens/25_screen_notes.png
-03:03:00  شاشة notes → FAIL app_not_foreground · الملاحظات وتسجيلات الدروس 🎙️ | مسح ملخص 📸 | الملاحظات الصوتية 🎙️ | الملاحظات النصية 📝
-03:03:05  مش في المقدمة قبل whiteboard: 
-03:03:10  SHOT screens/26_screen_whiteboard.png
-03:03:16  شاشة whiteboard → FAIL app_not_foreground · السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 | ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا
-03:03:21  مش في المقدمة قبل pdf_studio: 
-03:03:25  SHOT screens/27_screen_pdf_studio.png
-03:03:32  شاشة pdf_studio → FAIL app_not_foreground · PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
-03:03:36  مش في المقدمة قبل grade_selection: 
-03:03:41  SHOT screens/28_screen_grade_selection.png
-03:03:47  شاشة grade_selection → FAIL app_not_foreground · المفكرة المدرسية | بالذكاء الاصطناعي | اختر مرحلتك وسنتك الدراسية لبدء التخصيص الذكي 🎓 | المدرسة الابتدائية
-03:03:52  مش في المقدمة قبل prayer: 
-03:03:57  SHOT screens/29_screen_prayer.png
-03:04:03  شاشة prayer → FAIL app_not_foreground · صلاتك ووردك في مكان واحد | المواقيت، الأذان، القبلة، الأذكار، والحفظ | مواقيت الصلاة | مواقيت اليوم والصلوات القادمة
-03:04:08  مش في المقدمة قبل qibla: 
-03:04:15  SHOT screens/30_screen_qibla.png
-03:04:23  شاشة qibla → FAIL app_not_foreground · موقعك الحالي | القاهرة | مصر • GPS / مدينة | 136°
-03:04:29  مش في المقدمة قبل afkar_mutallim: 
-03:04:33  SHOT screens/31_screen_afkar_mutallim.png
-03:04:40  شاشة afkar_mutallim → FAIL app_not_foreground · أفكار متعلم | ض | بتفكر في إيه يا ضيف؟ | قناة ذاكري على الواتساب
-03:04:44  مش في المقدمة قبل dofaati: 
-03:04:49  SHOT screens/32_screen_dofaati.png
-03:04:55  شاشة dofaati → FAIL app_not_foreground · دفعاتي | جروب دفعتك: شات وتسجيلات وملفات كل مادة | دور على دفعتك باسمها... | دفعاتك
-03:05:00  مش في المقدمة قبل study_tools: 
-03:05:05  SHOT screens/33_screen_study_tools.png
-03:05:11  شاشة study_tools → FAIL app_not_foreground · أوفلاين • +7524 مادة لغوية | أَدَوَاتُ المُذَاكَرَة | ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت | ابحث عن أداة (
-03:05:15  مش في المقدمة قبل study_timer: 
-03:05:20  SHOT screens/34_screen_study_timer.png
-03:05:26  شاشة study_timer → FAIL app_not_foreground · مُؤَقِّتُ المُذَاكَرَة | تركيز متواصل مع إشعار حي في الخلفية | 0 د | بومودورو الكلاسيكي
-03:05:31  مش في المقدمة قبل study_inheritance: 
-03:05:36  SHOT screens/35_screen_study_inheritance.png
-03:05:42  شاشة study_inheritance → FAIL app_not_foreground · حَاسِبَةُ الْمَوَارِيث | نصيب كل وارث بالشرع | المتوفى | راجل
-03:05:46  مش في المقدمة قبل study_irab: 
-03:05:51  SHOT screens/36_screen_study_irab.png
-03:05:57  شاشة study_irab → FAIL app_not_foreground · الإِعْرَابُ الذَّكِيُّ | إعراب | تدريب | جاهز للإعراب
-03:06:02  مش في المقدمة قبل study_dictionary: 
-03:06:07  SHOT screens/37_screen_study_dictionary.png
-03:06:13  شاشة study_dictionary → FAIL app_not_foreground · القَامُوسُ الشَّامِلُ | 7524 مادة تعليمية بدون إنترنت | ابحث بالإنجليزية أو العربية... | القاموس الشامل (3436)
-03:06:18  مش في المقدمة قبل study_scanner: 
-03:06:22  SHOT screens/38_screen_study_scanner.png
-03:06:28  شاشة study_scanner → FAIL app_not_foreground · المَاسِحُ الضَّوْئِيُّ | تحسين الصفحات • استخراج النص • تصدير PDF | 0 صفحة | تصوير صفحة
-03:06:33  مش في المقدمة قبل study_files: 
-03:06:38  SHOT screens/39_screen_study_files.png
-03:06:44  شاشة study_files → FAIL app_not_foreground · أدوات الملفات | إدارة ومعالجة ملفات PDF والصور والباركود بسهولة | PDF | دمج عدة ملفات PDF
-03:06:49  مش في المقدمة قبل study_translator: 
-03:06:53  SHOT screens/40_screen_study_translator.png
-03:06:59  شاشة study_translator → FAIL app_not_foreground · المُتَرْجِمُ الدِّرَاسِيُّ | إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا | من لغة | كشف اللغة تلقائيًا
-03:07:04  مش في المقدمة قبل study_gpa: 
-03:07:09  SHOT screens/41_screen_study_gpa.png
-03:07:15  شاشة study_gpa → FAIL app_not_foreground · المُعَدَّلُ وَالتَّحْوِيلَاتُ | حساب المعدل التراكمي • تحويل الوحدات والثوابت | المعدل والنسبة | الوحدات والثوابت
-03:07:20  مش في المقدمة قبل zakat: 
-03:07:25  SHOT screens/42_screen_zakat.png
-03:07:31  شاشة zakat → FAIL app_not_foreground · حاسبة الزكاة | كيفية حساب الزكاة؟ (الشروط والنصاب) | 💰 | ادخل سعر الجرام الحالي (عيار 24)
-03:07:35  مش في المقدمة قبل god_names: 
-03:07:40  SHOT screens/43_screen_god_names.png
-03:07:46  شاشة god_names → FAIL app_not_foreground · الله | أسماء الله الحسنى | ابحث في أسماء الله الحسنى ومعانيها... | اللهُ
-03:07:51  مش في المقدمة قبل azkar: 
-03:07:56  SHOT screens/44_screen_azkar.png
-03:08:02  شاشة azkar → FAIL app_not_foreground · أذكار الصباح والمساء | تلقائي عند الصباح والمساء | أذكار الصباح | أذكار المساء
-03:08:07  مش في المقدمة قبل quran: 
-03:08:11  SHOT screens/45_screen_quran.png
-03:08:17  شاشة quran → FAIL app_not_foreground · ٱلْقُرْآنُ ٱلْكَرِيمُ | ٣٠ جزءًا مباركًا • ١١٤ سورة | فهرس السور (١١٤) | الأجزاء (٣٠)
-03:08:22  مش في المقدمة قبل quran_audio: 
-03:08:27  SHOT screens/46_screen_quran_audio.png
-03:08:33  شاشة quran_audio → FAIL app_not_foreground · التِّلَاوَاتُ الصَّوْتِيَّةُ | استمع وحمّل السور والأجزاء بدون إنترنت | فهرس السور (١١٤) | الأجزاء (٣٠)
-03:08:38  مش في المقدمة قبل ai: 
-03:08:45  SHOT screens/47_screen_ai.png
-03:08:53  شاشة ai → FAIL app_not_foreground · فهيم • المساعد الدراسي الذكي | متصل عبر Gemini AI • سبورة مبسطة | أهلًا بك مع فهيم! | سمّيه اللي أنت عايزه
-03:08:58  مش في المقدمة قبل fahim_whiteboard: 
-03:09:03  SHOT screens/48_screen_fahim_whiteboard.png
-03:09:09  شاشة fahim_whiteboard → FAIL app_not_foreground · سبورة فهيم | رسم حر 🎨 | السبورة فاضية وجاهزة للشرح | اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف P
-03:09:14  مش في المقدمة قبل copy: 
-03:09:18  SHOT screens/49_screen_copy.png
-03:09:25  شاشة copy → FAIL app_not_foreground · مُنظّم النسخ الذكي | تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا | أدخل أو الصق النص المقتبس من PDF أو صورة | ن
-03:09:29  مش في المقدمة قبل dictionary: 
-03:09:34  SHOT screens/50_screen_dictionary.png
-03:09:40  شاشة dictionary → FAIL app_not_foreground · ابحث عن كلمة إنجليزية أو عربية... | عدد الكلمات المتاحة: 6453 | 3D printing | الطباعة ثلاثية الأبعاد
-03:09:45  مش في المقدمة قبل numbers: 
-03:09:50  SHOT screens/51_screen_numbers.png
-03:09:56  شاشة numbers → FAIL app_not_foreground · الأرقام بالإنجليزية (من 1 إلى 1,000,000) 🔢 | تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون | اكتب أي رقم (مثال: 54321).
-03:10:00  مش في المقدمة قبل documents: 
-03:10:05  SHOT screens/52_screen_documents.png
-03:10:11  شاشة documents → FAIL app_not_foreground · PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
-03:10:16  مش في المقدمة قبل brain_games: 
-03:10:21  SHOT screens/53_screen_brain_games.png
-03:10:27  شاشة brain_games → FAIL app_not_foreground · 🧠 تحدي ألغاز التفكير والفيزياء | ♟️ شطرنج المحترفين والألغاز | المرحلة 1 / 10 | ❤️
-03:10:32  مش في المقدمة قبل chess: 
-03:10:36  SHOT screens/54_screen_chess.png
-03:10:43  شاشة chess → FAIL app_not_foreground · ضد البوتات والكمبيوتر 🤖 | بنك الـ 1000 لغز 🧩 | شخصان على نفس الجهاز 👥 | 🥋
-03:10:47  مش في المقدمة قبل habits: 
-03:10:52  SHOT screens/55_screen_habits.png
-03:10:58  شاشة habits → FAIL app_not_foreground · 🌱 | اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. | مذاكرة | 📚
-03:11:03  مش في المقدمة قبل memory_book: 
-03:11:08  SHOT screens/56_screen_memory_book.png
-03:11:14  شاشة memory_book → FAIL app_not_foreground · مكتبتك الدراسية والمستندات المعالجة 📚 | 📖 كتاب طرق الحفظ (الأصلي) | إضافة كتاب جديد 🤖 | كيف تتذكر كل ما تذاكره
-03:11:19  مش في المقدمة قبل idea_vault: 
-03:11:23  SHOT screens/57_screen_idea_vault.png
-03:11:30  شاشة idea_vault → FAIL app_not_foreground · 0 | الإجمالي | 0 | قيد التنفيذ
-03:11:34  مش في المقدمة قبل image_ocr_summary: 
-03:11:39  SHOT screens/58_screen_image_ocr_summary.png
-03:11:45  شاشة image_ocr_summary → FAIL app_not_foreground · تصوير ملخص الدرس أو الكشكول | تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل | التقاط بالكاميرا 📷 | اختيار من الا
-03:11:50  مش في المقدمة قبل addons: 
-03:11:54  SHOT screens/59_screen_addons.png
-03:12:00  شاشة addons → FAIL app_not_foreground · تخطي | يومك كله في شاشة واحدة | خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. | التالي
-03:12:05  مش في المقدمة قبل notification_reliability_check: 
-03:12:10  SHOT screens/60_screen_notification_reliability_check.png
-03:12:16  شاشة notification_reliability_check → FAIL app_not_foreground · جميع بنود الموثوقية مكتملة 100% ✅ | تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. | فحص بنود الاستق
-03:12:21  مش في المقدمة قبل app_diagnostics: 
-03:12:25  SHOT screens/61_screen_app_diagnostics.png
-03:12:32  شاشة app_diagnostics → FAIL app_not_foreground · زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. | افحص التطبيق الآن | 
-03:12:36  مش في المقدمة قبل settings: 
-03:12:41  SHOT screens/62_screen_settings.png
-03:12:47  شاشة settings → FAIL app_not_foreground · الحساب | الملف الشخصي | الاسم · الموبايل · البريد | بيانات الطالب والمرحلة
-03:12:52  مش في المقدمة قبل app_theme: 
-03:12:57  SHOT screens/63_screen_app_theme.png
-03:13:03  شاشة app_theme → FAIL app_not_foreground · المظهر والثيم الداكن 🎨 | السمة الداكنة والوضع الليلي 🌙 | التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام | فاتح ☀️
-03:13:07  مش في المقدمة قبل app_look: 
-03:13:12  SHOT screens/64_screen_app_look.png
-03:13:18  شاشة app_look → FAIL app_not_foreground · الشكل والخط | شكل التطبيق | اختار الخلفية اللي تريح عينك | غامق
-03:13:23  مش في المقدمة قبل app_sound: 
-03:13:28  SHOT screens/65_screen_app_sound.png
-03:13:34  شاشة app_sound → FAIL app_not_foreground · الصوت | صوت الشرح | للفيديو والملخص الصوتي والسبورة وفهيم | صوت السيرفر
-03:13:38  مش في المقدمة قبل app_widgets: 
-03:13:43  SHOT screens/66_screen_app_widgets.png
-03:13:49  شاشة app_widgets → FAIL app_not_foreground · ويدجتس للشاشة الرئيسية | اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. | ركز | اسأل فهيم
-03:13:55  مش في المقدمة قبل onboarding: 
-03:14:01  SHOT screens/67_screen_onboarding.png
-03:14:09  شاشة onboarding → FAIL app_not_foreground · 1/4 | أهلًا بك في متعلم ✨ | أهلًا بك في متعلم!
+03:53:32  حساب الشاشات: 200 IooIEkVf3iTm0yZi5cbX0XXCAY52
+03:54:47  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: تحديد الموقع | لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط | تثبيت الموقع تلقائيًا دائمًا | تحديد الموقع الآن | أو اخ
+03:55:11  تركيز الإيميل: الخانة اتاخدت
+03:55:19  كتابة الإيميل: وصلت (محاولة 1)
+03:55:22  تركيز الباسورد: الخانة اتاخدت
+03:55:28  كتابة الباسورد: وصلت (محاولة 1)
+03:55:30  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+03:55:43  دخول: بعد الدوس — استكمال بيانات الحساب  |  تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط  |  البريد الإلكتروني  |  qa.screens.035332@example.com  |  المرحلة الدراسية  |  الثانوية العامة  |
+03:55:45  دخول: شاشة استكمال البيانات ظاهرة — بكمّلها بالإحداثيات
+03:55:47  استكمال البيانات: الشاشة ظاهرة على 1080x1920 — بكتب من الشجرة
+03:55:55  استكمال البيانات: الاسم اتكتب صح (محاولة 1)
+03:56:07  استكمال البيانات: رقم الموبايل اتكتب صح (محاولة 1)
+03:56:15  استكمال البيانات: المرحلة الدراسية = الثانوية العامة
+03:56:23  استكمال البيانات: الصف الدراسي = الصف الثالث الثانوي
+03:58:11  استكمال البيانات: لسه على الشاشة — نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة | 
+03:58:15  دخول: شيت إعداد واقف — بشيله
+03:58:24  دخول: شيت إعداد واقف — بشيله
+03:58:34  دخول: شيت إعداد واقف — بشيله
+03:58:44  دخول: شيت إعداد واقف — بشيله
+03:58:53  دخول: شيت إعداد واقف — بشيله
+03:59:01  دخول: مارجعش للرئيسية (محاولة 2) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
+12-31 03:55:34.324  6104  6203 I FirebaseAuth: Logging in as qa.screens.035332@example.com with empty reCAPTCHA token
+12-31 03:55:37.496  6104  6167 D FirebaseAuth: Notifying id token listeners about user ( IooIEkVf3iTm0yZi5cbX0XXCAY52 ).
+12-31 03:55:37.496  6104  6167 D FirebaseAuth: Notifying auth state listeners about user ( IooIEkVf3iTm0yZi5cbX0XXCAY52 ). · كراش: 
+03:59:17  دخول: الحساب داخل بالفعل (محاولة 3)
+03:59:17  دخول الشاشات: True
+03:59:20  الجولة اتخطّت قبل التصوير
+04:00:04  الشيتات: اتقفلت
+04:00:11  SHOT screens/01_screen_home.png
+04:00:17  شاشة home → OK تخطي | التالي | الرئيسية | شخصي
+04:00:24  SHOT screens/02_screen_library.png
+04:00:30  شاشة library → OK مخصص لصفك: الصف الثالث الثانوي ✨ | المسار: علمي علوم | في صيغة الامتحان 🎯 | المكتبة
+04:00:37  SHOT screens/03_screen_shantaty.png
+04:00:43  شاشة shantaty → OK 0 ملف | 0 م.ب على موبايلك | 0 PDF | 0 ريكورد
+04:00:50  SHOT screens/04_screen_lectures_section.png
+04:00:56  شاشة lectures_section → OK سجل المحاضرة وفرغها واسمعلها تاني | المحاضرات | تفريغ المحاضرة | التسجيل يبقى كلام مكتوب
+04:01:03  SHOT screens/05_screen_book_trainer.png
+04:01:09  شاشة book_trainer → OK ارفع الكتاب مرة واحدة — والتطبيق يعرفه | يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة
+04:01:19  SHOT screens/06_screen_games.png
+04:01:28  شاشة games → OK ألعاب المذاكرة والذكاء 🎮 | مخصصة لـ الصف الثالث الثانوي (علمي علوم) — العب بذكاء وتفوق! | مخصص لصفك: الصف الثالث الثانوي
+04:01:35  SHOT screens/07_screen_educational_games_hub.png
+04:01:42  شاشة educational_games_hub → OK كل الألعاب | ركض المتفوقين | ٢٠ مرحلة | الشطرنج
+04:01:49  SHOT screens/08_screen_plans.png
+04:01:55  شاشة plans → OK الأهم | الأدوات | خططي | تحدياتي
+04:02:02  SHOT screens/09_screen_tools.png
+04:02:08  شاشة tools → OK الأهم | الأدوات | خططي | تحدياتي
+04:02:15  SHOT screens/10_screen_account.png
+04:02:21  شاشة account → OK حسابي 👤 | بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها | 🎓 | ضيف
+04:02:21  بعد أول ١٠ شاشات: 10 نص مختلف
+04:02:28  SHOT screens/11_screen_telegram_link.png
+04:02:34  شاشة telegram_link → OK اربط حسابك ببوت مُتعلِّم على تليجرام | اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا
+04:02:41  SHOT screens/12_screen_irab.png
+04:02:47  شاشة irab → OK تمرين | إعراب | أعرب أي جملة أو فقرة ✍️ | اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما
+04:02:54  SHOT screens/13_screen_calculator.png
+04:03:01  شاشة calculator → OK الآلة الحاسبة | DEG | DEG | NORM
+04:03:08  SHOT screens/14_screen_tasks.png
+04:03:14  شاشة tasks → OK مهامي | ▶️ | 🌱 | النهارده
+04:03:21  SHOT screens/15_screen_home_challenges.png
+04:03:27  شاشة home_challenges → OK الأهم | الأدوات | خططي | تحدياتي
+04:03:34  SHOT screens/16_screen_quests.png
+04:03:40  شاشة quests → OK 🧑‍🎓 | ضيف | طالب مجتهد | 🥉
+04:03:47  SHOT screens/17_screen_schedule.png
+04:03:53  شاشة schedule → OK نظمتهالك | الجدول الدراسي 📅 | الثانوية العامة | علمي علوم 🧬 | جدولك النهارده | جدول الحصص الأسبوعي
+04:04:00  SHOT screens/18_screen_study_schedule_ai.png
+04:04:06  شاشة study_schedule_ai → OK المواد والمواعيد (0) | تفضيلات المذاكرة | الجدول المولد 🗓️ | 📚 موادك ومواعيد الامتحانات والتسليم
+04:04:13  SHOT screens/19_screen_pomodoro.png
+04:04:19  شاشة pomodoro → OK ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله | وقت الدراسة | ٢٥:٠٠ | ستنتهي
+04:04:26  SHOT screens/20_screen_chemistry.png
+04:04:32  شاشة chemistry → OK الكتلة المولية | وزن المعادلات | الجدول الدوري | المساعد الكيميائي الذكي 🧠
+04:04:39  SHOT screens/21_screen_english_learning.png
+04:04:45  شاشة english_learning → OK اختبار التشخيص 🎯 | غير محدد (ابدأ بتحديد مستواك) 🎯 | حدد مستواك | اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع
+04:04:52  SHOT screens/22_screen_computer_learning.png
+04:04:58  شاشة computer_learning → OK أساسيات الكمبيوتر | 10 وحدات • 47 درس • بالعامية | اتعلمت 0 من 47 درس | 0 / 47
+04:05:05  SHOT screens/23_screen_courses.png
+04:05:11  شاشة courses → OK دوراتي | دوراتي | كمّل من حيث وقفت | الإنجليزي والكمبيوتر، درس ورا درس.
+04:05:18  SHOT screens/24_screen_flashcards.png
+04:05:24  شاشة flashcards → OK استذكار فائق السرعة ⚡ | توليد كروت ذكية وسريعة بضغطة واحدة | اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب
+04:05:30  SHOT screens/25_screen_notes.png
+04:05:37  شاشة notes → OK الملاحظات وتسجيلات الدروس 🎙️ | مسح ملخص 📸 | الملاحظات الصوتية 🎙️ | الملاحظات النصية 📝
+04:05:43  SHOT screens/26_screen_whiteboard.png
+04:05:50  شاشة whiteboard → OK السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 | ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا
+04:05:57  SHOT screens/27_screen_pdf_studio.png
+04:06:03  شاشة pdf_studio → OK PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
+04:06:10  SHOT screens/28_screen_grade_selection.png
+04:06:16  شاشة grade_selection → OK المفكرة المدرسية | بالذكاء الاصطناعي | اختر مرحلتك وسنتك الدراسية لبدء التخصيص الذكي 🎓 | المدرسة الابتدائية
+04:06:23  SHOT screens/29_screen_prayer.png
+04:06:29  شاشة prayer → OK صلاتك ووردك في مكان واحد | المواقيت، الأذان، القبلة، الأذكار، والحفظ | مواقيت الصلاة | مواقيت اليوم والصلوات القادمة
+04:06:38  SHOT screens/30_screen_qibla.png
+04:06:47  شاشة qibla → OK موقعك الحالي | القاهرة | مصر • GPS / مدينة | 136°
+04:06:55  SHOT screens/31_screen_afkar_mutallim.png
+04:07:01  شاشة afkar_mutallim → OK أفكار متعلم | ض | بتفكر في إيه يا ضيف؟ | قناة ذاكري على الواتساب
+04:07:08  SHOT screens/32_screen_dofaati.png
+04:07:14  شاشة dofaati → OK دفعاتي | جروب دفعتك: شات وتسجيلات وملفات كل مادة | دور على دفعتك باسمها... | دفعاتك
+04:07:21  SHOT screens/33_screen_study_tools.png
+04:07:27  شاشة study_tools → OK أوفلاين • +7524 مادة لغوية | أَدَوَاتُ المُذَاكَرَة | ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت | ابحث عن أداة (
+04:07:34  SHOT screens/34_screen_study_timer.png
+04:07:40  شاشة study_timer → OK مُؤَقِّتُ المُذَاكَرَة | تركيز متواصل مع إشعار حي في الخلفية | 0 د | بومودورو الكلاسيكي
+04:07:47  SHOT screens/35_screen_study_inheritance.png
+04:07:53  شاشة study_inheritance → OK حَاسِبَةُ الْمَوَارِيث | نصيب كل وارث بالشرع | المتوفى | راجل
+04:08:00  SHOT screens/36_screen_study_irab.png
+04:08:06  شاشة study_irab → OK الإِعْرَابُ الذَّكِيُّ | إعراب | تدريب | جاهز للإعراب
+04:08:13  SHOT screens/37_screen_study_dictionary.png
+04:08:19  شاشة study_dictionary → OK القَامُوسُ الشَّامِلُ | 7524 مادة تعليمية بدون إنترنت | ابحث بالإنجليزية أو العربية... | القاموس الشامل (3436)
+04:08:26  SHOT screens/38_screen_study_scanner.png
+04:08:32  شاشة study_scanner → OK المَاسِحُ الضَّوْئِيُّ | تحسين الصفحات • استخراج النص • تصدير PDF | 0 صفحة | تصوير صفحة
+04:08:39  SHOT screens/39_screen_study_files.png
+04:08:45  شاشة study_files → OK أدوات الملفات | إدارة ومعالجة ملفات PDF والصور والباركود بسهولة | PDF | دمج عدة ملفات PDF
+04:08:52  SHOT screens/40_screen_study_translator.png
+04:08:58  شاشة study_translator → OK المُتَرْجِمُ الدِّرَاسِيُّ | إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا | من لغة | كشف اللغة تلقائيًا
+04:09:05  SHOT screens/41_screen_study_gpa.png
+04:09:11  شاشة study_gpa → OK المُعَدَّلُ وَالتَّحْوِيلَاتُ | حساب المعدل التراكمي • تحويل الوحدات والثوابت | المعدل والنسبة | الوحدات والثوابت
+04:09:18  SHOT screens/42_screen_zakat.png
+04:09:24  شاشة zakat → OK حاسبة الزكاة | كيفية حساب الزكاة؟ (الشروط والنصاب) | 💰 | ادخل سعر الجرام الحالي (عيار 24)
+04:09:31  SHOT screens/43_screen_god_names.png
+04:09:37  شاشة god_names → OK الله | أسماء الله الحسنى | ابحث في أسماء الله الحسنى ومعانيها... | اللهُ
+04:09:44  SHOT screens/44_screen_azkar.png
+04:09:50  شاشة azkar → OK أذكار الصباح والمساء | تلقائي عند الصباح والمساء | أذكار الصباح | أذكار المساء
+04:09:57  SHOT screens/45_screen_quran.png
+04:10:03  شاشة quran → OK ٱلْقُرْآنُ ٱلْكَرِيمُ | ٣٠ جزءًا مباركًا • ١١٤ سورة | فهرس السور (١١٤) | الأجزاء (٣٠)
+04:10:10  SHOT screens/46_screen_quran_audio.png
+04:10:16  شاشة quran_audio → OK التِّلَاوَاتُ الصَّوْتِيَّةُ | استمع وحمّل السور والأجزاء بدون إنترنت | فهرس السور (١١٤) | الأجزاء (٣٠)
+04:10:25  SHOT screens/47_screen_ai.png
+04:10:36  شاشة ai → OK فهيم • المساعد الدراسي الذكي | متصل عبر Gemini AI • سبورة مبسطة | أهلًا بك مع فهيم! | سمّيه اللي أنت عايزه
+04:10:43  SHOT screens/48_screen_fahim_whiteboard.png
+04:10:49  شاشة fahim_whiteboard → OK سبورة فهيم | رسم حر 🎨 | السبورة فاضية وجاهزة للشرح | اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف P
+04:10:56  SHOT screens/49_screen_copy.png
+04:11:02  شاشة copy → OK مُنظّم النسخ الذكي | تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا | أدخل أو الصق النص المقتبس من PDF أو صورة | ن
+04:11:09  SHOT screens/50_screen_dictionary.png
+04:11:15  شاشة dictionary → OK ابحث عن كلمة إنجليزية أو عربية... | عدد الكلمات المتاحة: 6453 | 3D printing | الطباعة ثلاثية الأبعاد
+04:11:22  SHOT screens/51_screen_numbers.png
+04:11:28  شاشة numbers → OK الأرقام بالإنجليزية (من 1 إلى 1,000,000) 🔢 | تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون | اكتب أي رقم (مثال: 54321).
+04:11:35  SHOT screens/52_screen_documents.png
+04:11:41  شاشة documents → OK PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
+04:11:48  SHOT screens/53_screen_brain_games.png
+04:11:54  شاشة brain_games → OK 🧠 تحدي ألغاز التفكير والفيزياء | ♟️ شطرنج المحترفين والألغاز | المرحلة 1 / 10 | ❤️
+04:12:01  SHOT screens/54_screen_chess.png
+04:12:07  شاشة chess → OK ضد البوتات والكمبيوتر 🤖 | بنك الـ 1000 لغز 🧩 | شخصان على نفس الجهاز 👥 | 🥋
+04:12:14  SHOT screens/55_screen_habits.png
+04:12:20  شاشة habits → OK 🌱 | اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. | مذاكرة | 📚
+04:12:27  SHOT screens/56_screen_memory_book.png
+04:12:33  شاشة memory_book → OK مكتبتك الدراسية والمستندات المعالجة 📚 | 📖 كتاب طرق الحفظ (الأصلي) | إضافة كتاب جديد 🤖 | كيف تتذكر كل ما تذاكره
+04:12:40  SHOT screens/57_screen_idea_vault.png
+04:12:46  شاشة idea_vault → OK 0 | الإجمالي | 0 | قيد التنفيذ
+04:12:53  SHOT screens/58_screen_image_ocr_summary.png
+04:12:59  شاشة image_ocr_summary → OK تصوير ملخص الدرس أو الكشكول | تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل | التقاط بالكاميرا 📷 | اختيار من الا
+04:13:06  SHOT screens/59_screen_addons.png
+04:13:12  شاشة addons → OK تخطي | يومك كله في شاشة واحدة | خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. | التالي
+04:13:19  SHOT screens/60_screen_notification_reliability_check.png
+04:13:25  شاشة notification_reliability_check → OK جميع بنود الموثوقية مكتملة 100% ✅ | تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. | فحص بنود الاستق
+04:13:31  SHOT screens/61_screen_app_diagnostics.png
+04:13:37  شاشة app_diagnostics → OK زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. | افحص التطبيق الآن | 
+04:13:44  SHOT screens/62_screen_settings.png
+04:13:50  شاشة settings → OK الحساب | الملف الشخصي | الاسم · الموبايل · البريد | بيانات الطالب والمرحلة
+04:13:57  SHOT screens/63_screen_app_theme.png
+04:14:03  شاشة app_theme → OK المظهر والثيم الداكن 🎨 | السمة الداكنة والوضع الليلي 🌙 | التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام | فاتح ☀️
+04:14:10  SHOT screens/64_screen_app_look.png
+04:14:16  شاشة app_look → OK الشكل والخط | شكل التطبيق | اختار الخلفية اللي تريح عينك | غامق
+04:14:23  SHOT screens/65_screen_app_sound.png
+04:14:29  شاشة app_sound → OK الصوت | صوت الشرح | للفيديو والملخص الصوتي والسبورة وفهيم | صوت السيرفر
+04:14:36  SHOT screens/66_screen_app_widgets.png
+04:14:42  شاشة app_widgets → OK ويدجتس للشاشة الرئيسية | اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. | ركز | اسأل فهيم
+04:14:51  SHOT screens/67_screen_onboarding.png
+04:14:59  شاشة onboarding → OK 1/4 | أهلًا بك في متعلم ✨ | أهلًا بك في متعلم!
 لنبنِ خطتك الدراسية معًا | سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا
-03:14:14  مش في المقدمة قبل exam_simulator: 
-03:14:18  SHOT screens/68_screen_exam_simulator.png
-03:14:24  شاشة exam_simulator → FAIL app_not_foreground · لسه مفيش ورقة امتحان | ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ
-03:14:29  مش في المقدمة قبل login: 
-03:14:34  SHOT screens/69_screen_login.png
-03:14:40  شاشة login → FAIL app_not_foreground · أهلًا بعودتك | سجّل الدخول للمتابعة | qa.screens.025052@example.com | تذكرني
-03:14:45  مش في المقدمة قبل register: 
-03:14:49  SHOT screens/70_screen_register.png
-03:14:56  شاشة register → FAIL app_not_foreground · إنشاء حساب جديد | ابدأ رحلتك التعليمية مع متعلم | المرحلة الدراسية | الثانوية العامة
-03:15:00  مش في المقدمة قبل feedback: 
-03:15:05  SHOT screens/71_screen_feedback.png
-03:15:11  شاشة feedback → FAIL app_not_foreground · مشكلة أو اقتراح | قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. | مشكلة | اقتراح
-03:15:16  مش في المقدمة قبل subscription: 
-03:15:20  SHOT screens/72_screen_subscription.png
-03:15:26  شاشة subscription → FAIL app_not_foreground · الباقات والاشتراك | الباقة المجانية | المتاحة الآن للجميع | الحالية
-03:15:31  مش في المقدمة قبل privacy: 
-03:15:36  SHOT screens/73_screen_privacy.png
-03:15:42  شاشة privacy → FAIL app_not_foreground · سياسة الخصوصية | سارية من ٢٥ ديسمبر ٢٠٢٦ | مين إحنا وإزاي تتواصل معانا | تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع
-03:15:42  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
-03:15:42  تخطّي مسار القاعة: الهارنس واقف
-03:15:42  تشخيص آخر الرن: اتسجّل
-03:15:43  crash buffer: فاضي — مفيش كراش
-03:15:43  التقرير: screens/screens_report.txt
-03:15:43  | الشاشة | الحالة | ملاحظة |
-03:15:43  |---|---|---|
-03:15:43  | first_run_sheets | OK | الشيتات اتقفلت |
-03:15:43  | home | FAIL | app_not_foreground · تخطي / التالي / الرئيسية / شخصي |
-03:15:43  | library | FAIL | app_not_foreground · مخصص لصفك: الصف الثالث الثانوي ✨ / المسار: علمي علوم / في صيغة الامتحان 🎯 / المكتبة |
-03:15:43  | shantaty | FAIL | app_not_foreground · 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
-03:15:43  | lectures_section | FAIL | app_not_foreground · سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
-03:15:43  | book_trainer | FAIL | app_not_foreground · ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
-03:15:43  | games | FAIL | app_not_foreground · ألعاب المذاكرة والذكاء 🎮 / مخصصة لـ الصف الثالث الثانوي (علمي علوم) — العب بذكاء وتفوق! / مخصص لصفك: الصف الثالث الثانوي |
-03:15:43  | educational_games_hub | FAIL | app_not_foreground · كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
-03:15:43  | plans | FAIL | app_not_foreground · الأهم / الأدوات / خططي / تحدياتي |
-03:15:43  | tools | FAIL | app_not_foreground · الأهم / الأدوات / خططي / تحدياتي |
-03:15:43  | account | FAIL | app_not_foreground · حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / ضيف |
-03:15:43  | telegram_link | FAIL | app_not_foreground · اربط حسابك ببوت مُتعلِّم على تليجرام / اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا |
-03:15:43  | irab | FAIL | app_not_foreground · تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
-03:15:43  | calculator | FAIL | app_not_foreground · الآلة الحاسبة / DEG / DEG / NORM |
-03:15:43  | tasks | FAIL | app_not_foreground · مهامي / ▶️ / 🌱 / النهارده |
-03:15:43  | home_challenges | FAIL | app_not_foreground · الأهم / الأدوات / خططي / تحدياتي |
-03:15:43  | quests | FAIL | anr_dialog (انتظار) · 🧑‍🎓 / ضيف / طالب مجتهد / 🥉 |
-03:15:43  | schedule | FAIL | app_not_foreground · نظمتهالك / الجدول الدراسي 📅 / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / جدول الحصص الأسبوعي |
-03:15:43  | study_schedule_ai | FAIL | app_not_foreground · المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
-03:15:43  | pomodoro | FAIL | app_not_foreground · ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
-03:15:43  | chemistry | FAIL | app_not_foreground · الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الكيميائي الذكي 🧠 |
-03:15:43  | english_learning | FAIL | app_not_foreground · اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
-03:15:43  | computer_learning | FAIL | app_not_foreground · أساسيات الكمبيوتر / 10 وحدات • 47 درس • بالعامية / اتعلمت 0 من 47 درس / 0 / 47 |
-03:15:43  | courses | FAIL | app_not_foreground · دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
-03:15:43  | flashcards | FAIL | app_not_foreground · استذكار فائق السرعة ⚡ / توليد كروت ذكية وسريعة بضغطة واحدة / اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب |
-03:15:43  | notes | FAIL | app_not_foreground · الملاحظات وتسجيلات الدروس 🎙️ / مسح ملخص 📸 / الملاحظات الصوتية 🎙️ / الملاحظات النصية 📝 |
-03:15:43  | whiteboard | FAIL | app_not_foreground · السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
-03:15:43  | pdf_studio | FAIL | app_not_foreground · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
-03:15:43  | grade_selection | FAIL | app_not_foreground · المفكرة المدرسية / بالذكاء الاصطناعي / اختر مرحلتك وسنتك الدراسية لبدء التخصيص الذكي 🎓 / المدرسة الابتدائية |
-03:15:43  | prayer | FAIL | app_not_foreground · صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
-03:15:43  | qibla | FAIL | app_not_foreground · موقعك الحالي / القاهرة / مصر • GPS / مدينة / 136° |
-03:15:43  | afkar_mutallim | FAIL | app_not_foreground · أفكار متعلم / ض / بتفكر في إيه يا ضيف؟ / قناة ذاكري على الواتساب |
-03:15:43  | dofaati | FAIL | app_not_foreground · دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
-03:15:43  | study_tools | FAIL | app_not_foreground · أوفلاين • +7524 مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة ( |
-03:15:43  | study_timer | FAIL | app_not_foreground · مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
-03:15:43  | study_inheritance | FAIL | app_not_foreground · حَاسِبَةُ الْمَوَارِيث / نصيب كل وارث بالشرع / المتوفى / راجل |
-03:15:43  | study_irab | FAIL | app_not_foreground · الإِعْرَابُ الذَّكِيُّ / إعراب / تدريب / جاهز للإعراب |
-03:15:43  | study_dictionary | FAIL | app_not_foreground · القَامُوسُ الشَّامِلُ / 7524 مادة تعليمية بدون إنترنت / ابحث بالإنجليزية أو العربية... / القاموس الشامل (3436) |
-03:15:43  | study_scanner | FAIL | app_not_foreground · المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
-03:15:43  | study_files | FAIL | app_not_foreground · أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
-03:15:43  | study_translator | FAIL | app_not_foreground · المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
-03:15:43  | study_gpa | FAIL | app_not_foreground · المُعَدَّلُ وَالتَّحْوِيلَاتُ / حساب المعدل التراكمي • تحويل الوحدات والثوابت / المعدل والنسبة / الوحدات والثوابت |
-03:15:43  | zakat | FAIL | app_not_foreground · حاسبة الزكاة / كيفية حساب الزكاة؟ (الشروط والنصاب) / 💰 / ادخل سعر الجرام الحالي (عيار 24) |
-03:15:43  | god_names | FAIL | app_not_foreground · الله / أسماء الله الحسنى / ابحث في أسماء الله الحسنى ومعانيها... / اللهُ |
-03:15:43  | azkar | FAIL | app_not_foreground · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-03:15:43  | quran | FAIL | app_not_foreground · ٱلْقُرْآنُ ٱلْكَرِيمُ / ٣٠ جزءًا مباركًا • ١١٤ سورة / فهرس السور (١١٤) / الأجزاء (٣٠) |
-03:15:43  | quran_audio | FAIL | app_not_foreground · التِّلَاوَاتُ الصَّوْتِيَّةُ / استمع وحمّل السور والأجزاء بدون إنترنت / فهرس السور (١١٤) / الأجزاء (٣٠) |
-03:15:43  | ai | FAIL | app_not_foreground · فهيم • المساعد الدراسي الذكي / متصل عبر Gemini AI • سبورة مبسطة / أهلًا بك مع فهيم! / سمّيه اللي أنت عايزه |
-03:15:43  | fahim_whiteboard | FAIL | app_not_foreground · سبورة فهيم / رسم حر 🎨 / السبورة فاضية وجاهزة للشرح / اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف P |
-03:15:43  | copy | FAIL | app_not_foreground · مُنظّم النسخ الذكي / تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا / أدخل أو الصق النص المقتبس من PDF أو صورة / ن |
-03:15:43  | dictionary | FAIL | app_not_foreground · ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: 6453 / 3D printing / الطباعة ثلاثية الأبعاد |
-03:15:43  | numbers | FAIL | app_not_foreground · الأرقام بالإنجليزية (من 1 إلى 1,000,000) 🔢 / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321). |
-03:15:43  | documents | FAIL | app_not_foreground · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
-03:15:43  | brain_games | FAIL | app_not_foreground · 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة 1 / 10 / ❤️ |
-03:15:43  | chess | FAIL | app_not_foreground · ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
-03:15:43  | habits | FAIL | app_not_foreground · 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
-03:15:43  | memory_book | FAIL | app_not_foreground · مكتبتك الدراسية والمستندات المعالجة 📚 / 📖 كتاب طرق الحفظ (الأصلي) / إضافة كتاب جديد 🤖 / كيف تتذكر كل ما تذاكره |
-03:15:43  | idea_vault | FAIL | app_not_foreground · 0 / الإجمالي / 0 / قيد التنفيذ |
-03:15:43  | image_ocr_summary | FAIL | app_not_foreground · تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا 📷 / اختيار من الا |
-03:15:43  | addons | FAIL | app_not_foreground · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
-03:15:43  | notification_reliability_check | FAIL | app_not_foreground · جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
-03:15:43  | app_diagnostics | FAIL | app_not_foreground · زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. / افحص التطبيق الآن /  |
-03:15:43  | settings | FAIL | app_not_foreground · الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
-03:15:43  | app_theme | FAIL | app_not_foreground · المظهر والثيم الداكن 🎨 / السمة الداكنة والوضع الليلي 🌙 / التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام / فاتح ☀️ |
-03:15:43  | app_look | FAIL | app_not_foreground · الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
-03:15:43  | app_sound | FAIL | app_not_foreground · الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / صوت السيرفر |
-03:15:43  | app_widgets | FAIL | app_not_foreground · ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
-03:15:43  | onboarding | FAIL | app_not_foreground · 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
+04:15:06  SHOT screens/68_screen_exam_simulator.png
+04:15:12  شاشة exam_simulator → OK لسه مفيش ورقة امتحان | ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ
+04:15:19  SHOT screens/69_screen_login.png
+04:15:25  شاشة login → OK أهلًا بعودتك | سجّل الدخول للمتابعة | qa.screens.035332@example.com | تذكرني
+04:15:32  SHOT screens/70_screen_register.png
+04:15:38  شاشة register → OK إنشاء حساب جديد | ابدأ رحلتك التعليمية مع متعلم | المرحلة الدراسية | الثانوية العامة
+04:15:45  SHOT screens/71_screen_feedback.png
+04:15:51  شاشة feedback → OK مشكلة أو اقتراح | قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. | مشكلة | اقتراح
+04:15:58  SHOT screens/72_screen_subscription.png
+04:16:04  شاشة subscription → OK الباقات والاشتراك | الباقة المجانية | المتاحة الآن للجميع | الحالية
+04:16:11  SHOT screens/73_screen_privacy.png
+04:16:17  شاشة privacy → OK سياسة الخصوصية | سارية من ٢٥ ديسمبر ٢٠٢٦ | مين إحنا وإزاي تتواصل معانا | تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع
+04:16:17  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
+04:16:17  تخطّي مسار القاعة: الهارنس واقف
+04:16:18  تشخيص آخر الرن: اتسجّل
+04:16:18  crash buffer: فاضي — مفيش كراش
+04:16:18  التقرير: screens/screens_report.txt
+04:16:18  | الشاشة | الحالة | ملاحظة |
+04:16:18  |---|---|---|
+04:16:18  | first_run_sheets | OK | الشيتات اتقفلت |
+04:16:18  | home | OK | تخطي / التالي / الرئيسية / شخصي |
+04:16:18  | library | OK | مخصص لصفك: الصف الثالث الثانوي ✨ / المسار: علمي علوم / في صيغة الامتحان 🎯 / المكتبة |
+04:16:18  | shantaty | OK | 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
+04:16:18  | lectures_section | OK | سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
+04:16:18  | book_trainer | OK | ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
+04:16:18  | games | OK | ألعاب المذاكرة والذكاء 🎮 / مخصصة لـ الصف الثالث الثانوي (علمي علوم) — العب بذكاء وتفوق! / مخصص لصفك: الصف الثالث الثانوي |
+04:16:18  | educational_games_hub | OK | كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
+04:16:18  | plans | OK | الأهم / الأدوات / خططي / تحدياتي |
+04:16:18  | tools | OK | الأهم / الأدوات / خططي / تحدياتي |
+04:16:18  | account | OK | حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / ضيف |
+04:16:18  | telegram_link | OK | اربط حسابك ببوت مُتعلِّم على تليجرام / اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا |
+04:16:18  | irab | OK | تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
+04:16:18  | calculator | OK | الآلة الحاسبة / DEG / DEG / NORM |
+04:16:18  | tasks | OK | مهامي / ▶️ / 🌱 / النهارده |
+04:16:18  | home_challenges | OK | الأهم / الأدوات / خططي / تحدياتي |
+04:16:18  | quests | OK | 🧑‍🎓 / ضيف / طالب مجتهد / 🥉 |
+04:16:18  | schedule | OK | نظمتهالك / الجدول الدراسي 📅 / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / جدول الحصص الأسبوعي |
+04:16:18  | study_schedule_ai | OK | المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
+04:16:18  | pomodoro | OK | ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
+04:16:18  | chemistry | OK | الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الكيميائي الذكي 🧠 |
+04:16:18  | english_learning | OK | اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
+04:16:18  | computer_learning | OK | أساسيات الكمبيوتر / 10 وحدات • 47 درس • بالعامية / اتعلمت 0 من 47 درس / 0 / 47 |
+04:16:18  | courses | OK | دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
+04:16:18  | flashcards | OK | استذكار فائق السرعة ⚡ / توليد كروت ذكية وسريعة بضغطة واحدة / اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب |
+04:16:18  | notes | OK | الملاحظات وتسجيلات الدروس 🎙️ / مسح ملخص 📸 / الملاحظات الصوتية 🎙️ / الملاحظات النصية 📝 |
+04:16:18  | whiteboard | OK | السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
+04:16:18  | pdf_studio | OK | PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
+04:16:18  | grade_selection | OK | المفكرة المدرسية / بالذكاء الاصطناعي / اختر مرحلتك وسنتك الدراسية لبدء التخصيص الذكي 🎓 / المدرسة الابتدائية |
+04:16:18  | prayer | OK | صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
+04:16:18  | qibla | OK | موقعك الحالي / القاهرة / مصر • GPS / مدينة / 136° |
+04:16:18  | afkar_mutallim | OK | أفكار متعلم / ض / بتفكر في إيه يا ضيف؟ / قناة ذاكري على الواتساب |
+04:16:18  | dofaati | OK | دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
+04:16:18  | study_tools | OK | أوفلاين • +7524 مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة ( |
+04:16:18  | study_timer | OK | مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
+04:16:18  | study_inheritance | OK | حَاسِبَةُ الْمَوَارِيث / نصيب كل وارث بالشرع / المتوفى / راجل |
+04:16:18  | study_irab | OK | الإِعْرَابُ الذَّكِيُّ / إعراب / تدريب / جاهز للإعراب |
+04:16:18  | study_dictionary | OK | القَامُوسُ الشَّامِلُ / 7524 مادة تعليمية بدون إنترنت / ابحث بالإنجليزية أو العربية... / القاموس الشامل (3436) |
+04:16:18  | study_scanner | OK | المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
+04:16:18  | study_files | OK | أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
+04:16:18  | study_translator | OK | المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
+04:16:18  | study_gpa | OK | المُعَدَّلُ وَالتَّحْوِيلَاتُ / حساب المعدل التراكمي • تحويل الوحدات والثوابت / المعدل والنسبة / الوحدات والثوابت |
+04:16:18  | zakat | OK | حاسبة الزكاة / كيفية حساب الزكاة؟ (الشروط والنصاب) / 💰 / ادخل سعر الجرام الحالي (عيار 24) |
+04:16:18  | god_names | OK | الله / أسماء الله الحسنى / ابحث في أسماء الله الحسنى ومعانيها... / اللهُ |
+04:16:18  | azkar | OK | أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
+04:16:18  | quran | OK | ٱلْقُرْآنُ ٱلْكَرِيمُ / ٣٠ جزءًا مباركًا • ١١٤ سورة / فهرس السور (١١٤) / الأجزاء (٣٠) |
+04:16:18  | quran_audio | OK | التِّلَاوَاتُ الصَّوْتِيَّةُ / استمع وحمّل السور والأجزاء بدون إنترنت / فهرس السور (١١٤) / الأجزاء (٣٠) |
+04:16:18  | ai | OK | فهيم • المساعد الدراسي الذكي / متصل عبر Gemini AI • سبورة مبسطة / أهلًا بك مع فهيم! / سمّيه اللي أنت عايزه |
+04:16:18  | fahim_whiteboard | OK | سبورة فهيم / رسم حر 🎨 / السبورة فاضية وجاهزة للشرح / اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف P |
+04:16:18  | copy | OK | مُنظّم النسخ الذكي / تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا / أدخل أو الصق النص المقتبس من PDF أو صورة / ن |
+04:16:18  | dictionary | OK | ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: 6453 / 3D printing / الطباعة ثلاثية الأبعاد |
+04:16:18  | numbers | OK | الأرقام بالإنجليزية (من 1 إلى 1,000,000) 🔢 / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321). |
+04:16:18  | documents | OK | PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
+04:16:18  | brain_games | OK | 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة 1 / 10 / ❤️ |
+04:16:18  | chess | OK | ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
+04:16:18  | habits | OK | 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
+04:16:18  | memory_book | OK | مكتبتك الدراسية والمستندات المعالجة 📚 / 📖 كتاب طرق الحفظ (الأصلي) / إضافة كتاب جديد 🤖 / كيف تتذكر كل ما تذاكره |
+04:16:18  | idea_vault | OK | 0 / الإجمالي / 0 / قيد التنفيذ |
+04:16:18  | image_ocr_summary | OK | تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا 📷 / اختيار من الا |
+04:16:18  | addons | OK | تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
+04:16:18  | notification_reliability_check | OK | جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
+04:16:18  | app_diagnostics | OK | زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. / افحص التطبيق الآن /  |
+04:16:18  | settings | OK | الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
+04:16:18  | app_theme | OK | المظهر والثيم الداكن 🎨 / السمة الداكنة والوضع الليلي 🌙 / التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام / فاتح ☀️ |
+04:16:18  | app_look | OK | الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
+04:16:18  | app_sound | OK | الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / صوت السيرفر |
+04:16:18  | app_widgets | OK | ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
+04:16:18  | onboarding | OK | 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
 لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
-03:15:43  | exam_simulator | FAIL | app_not_foreground · لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-03:15:43  | login | FAIL | app_not_foreground · أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.025052@example.com / تذكرني |
-03:15:43  | register | FAIL | app_not_foreground · إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
-03:15:43  | feedback | FAIL | app_not_foreground · مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
-03:15:43  | subscription | FAIL | app_not_foreground · الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
-03:15:43  | privacy | FAIL | app_not_foreground · سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
-03:15:43  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
-03:15:43  
-03:15:43  الصور على القرص: 70 · الصفوف: 75 · **سليمة على القرص: 0** · فيها مشكلة: 1
-03:15:43  
-03:15:43  ### mResumedActivity في آخر الرن
-03:15:43  ```
-03:15:43  فاضي
-03:15:43  ```
-03:15:43  ### آخر ٢٠ سطر من logcat
-03:15:43  ```
-03:15:43  12-31 03:15:41.172  1618  2105 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
-03:15:43  12-31 03:15:41.172  1618  2145 I A       : Initialize
-03:15:43  12-31 03:15:41.174  1618  2145 I A       : Successfully initialized all components
-03:15:43  12-31 03:15:41.174  1618  2145 I NgaEntryPointEventSendr: onServiceConnected
-03:15:43  12-31 03:15:41.174  1708  5808 I A       : Calling beginBinderSession().
-03:15:43  12-31 03:15:41.175  1708  5808 I A       : beginBinderSession(): calling binder
-03:15:43  12-31 03:15:41.179  1618  2145 I NgaEntryPointEventSendr: State changed: Connecting => Ready
-03:15:43  --------- beginning of system
-03:15:43  12-31 03:15:41.183   518  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
-03:15:43  12-31 03:15:41.189  1708  2422 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
-03:15:43  12-31 03:15:41.189  1708  2422 W SearchServiceCore: Abort, client detached.
-03:15:43  12-31 03:15:41.189  1618  2105 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
-03:15:43  12-31 03:15:41.190  1708  3679 I PBSessionCacheImpl: Deleted sessionId[7513662126398380] from persistence.
-03:15:43  12-31 03:15:41.463   334 19318 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-03:15:43  12-31 03:15:41.463   334 19320 I resolv  : res_nmkquery: (QUERY, IN, A)
-03:15:43  12-31 03:15:41.463   334 19320 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x769f6a031890
-03:15:43  12-31 03:15:41.463   334 19320 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-03:15:43  12-31 03:15:41.463   334 19319 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-03:15:43  12-31 03:15:41.463   334 19319 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x769f6a0319b0
-03:15:43  12-31 03:15:41.463   334 19319 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-03:15:43  ```
-03:15:43  
-03:15:43  ### crash buffer: فاضي
+04:16:18  | exam_simulator | OK | لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
+04:16:18  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.035332@example.com / تذكرني |
+04:16:18  | register | OK | إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
+04:16:18  | feedback | OK | مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
+04:16:18  | subscription | OK | الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
+04:16:18  | privacy | OK | سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
+04:16:18  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
+04:16:18  
+04:16:18  الصور على القرص: 70 · الصفوف: 75 · **سليمة على القرص: 0** · فيها مشكلة: 74
+04:16:18  
+04:16:18  ### mResumedActivity في آخر الرن
+04:16:18  ```
+04:16:18  فاضي
+04:16:18  ```
+04:16:18  ### آخر ٢٠ سطر من logcat
+04:16:18  ```
+04:16:18  12-31 04:16:16.356  1625  2158 I A       : Successfully initialized all components
+04:16:18  --------- beginning of system
+04:16:18  12-31 04:16:16.357   522   595 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+04:16:18  12-31 04:16:16.362  1683  2506 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+04:16:18  12-31 04:16:16.363  1683  2506 W SearchServiceCore: Abort, client detached.
+04:16:18  12-31 04:16:16.366  1683  4346 I PBSessionCacheImpl: Deleted sessionId[7403710967379945] from persistence.
+04:16:18  12-31 04:16:16.367  1625  2158 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+04:16:18  12-31 04:16:17.324   335 19344 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+04:16:18  12-31 04:16:17.325   335 19346 I resolv  : res_nmkquery: (QUERY, IN, A)
+04:16:18  12-31 04:16:17.325   335 19346 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e7f06fabf10
+04:16:18  12-31 04:16:17.325   335 19346 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+04:16:18  12-31 04:16:17.325   335 19345 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+04:16:18  12-31 04:16:17.325   335 19345 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e7f06fae550
+04:16:18  12-31 04:16:17.325   335 19345 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+04:16:18  12-31 04:16:18.149   522   595 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10192; state: DISABLED
+04:16:18  12-31 04:16:18.149   522   595 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10192; state: DISABLED
+04:16:18  12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10192; state: DISABLED
+04:16:18  12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10192; state: DISABLED
+04:16:18  12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10169; state: DISABLED
+04:16:18  12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10169; state: DISABLED
+04:16:18  ```
+04:16:18  
+04:16:18  ### crash buffer: فاضي
