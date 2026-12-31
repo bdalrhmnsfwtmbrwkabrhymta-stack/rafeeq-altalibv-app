@@ -116,7 +116,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                         val chapterToUse = if (savedScope in defaultSubject.chapters) {
                             savedScope
                         } else {
-                            defaultSubject.chapters.first()
+                            defaultSubject.chapters.firstOrNull().orEmpty()
                         }
                         current.copy(
                             selectedGrade = detectedGrade,
@@ -159,7 +159,7 @@ class GamesHubViewModel(application: Application) : AndroidViewModel(application
                 current.selectedChapter in subject.chapters
             current.copy(
                 selectedSubject = subject,
-                selectedChapter = if (keepCurrentScope) current.selectedChapter else subject.chapters.first(),
+                selectedChapter = if (keepCurrentScope) current.selectedChapter else subject.chapters.firstOrNull().orEmpty(),
                 isUsingCustomPdf = false
             )
         }
