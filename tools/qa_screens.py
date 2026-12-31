@@ -214,16 +214,39 @@ def note_sig(route, path=None):
     return same_text, same_img, SIG_STREAK[0]
 
 
-ANR_TEXTS = ("isn't responding", "is not responding", "Close app", "Wait",
-             "إغلاق التطبيق", "انتظار", "لا يستجيب", "لا تستجيب")
+# لازم إشارة قوية: «مش بيستجيب» أو «إغلاق التطبيق» أو «Close app».
+# «انتظار» لوحدها كلمة عادية في واجهة عربية — كانت بتخلّي شاشة «مهامي»
+# تتسجّل ANR وهي سليمة (رن ١٩: quests).
+ANR_STRONG = ("isn't responding", "is not responding", "Close app",
+              "إغلاق التطبيق", "لا يستجيب", "لا تستجيب", "التطبيق لا يستجيب")
+ANR_WEAK = ("Wait", "انتظار")
 ANR_HITS = {"n": 0}
 
 
 def in_foreground():
-    """(bool, نص mResumedActivity) — التطبيق لازم يكون هو الشاشة الأمامية."""
-    rc, out, _ = Q.sh("adb shell dumpsys activity activities | grep -m1 mResumedActivity")
+    """(bool, نص التشخيص) — التطبيق لازم يكون هو الشاشة الأمامية.
+
+    `dumpsys activity activities | grep mResumedActivity` بيرجع **فاضي** على
+    الإموليتور ده، فكان بيدي FAIL كذاب على كل صورة (رن ١٩: ٧٠/٧٠
+    app_not_foreground وهي سليمة). بنستخدم `dumpsys window` (mCurrentFocus /
+    mFocusedApp) ولو برضه فاضي بنسأل شجرة uiautomator نفسها.
+    """
+    _rc, out, _ = Q.sh("adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -4")
     out = (out or "").strip()
-    return (Q.PKG in out), out
+    if out:
+        return (Q.PKG in out), out
+    # احتياطي: باكدج التطبيق موجود في شجرة الـUI؟
+    try:
+        nodes = Q.dump_ui()
+        pkgs = set((n.get("pkg") or n.get("package") or "") for n in nodes)
+        pkgs.discard("")
+        if any(Q.PKG in p for p in pkgs):
+            return True, "uiautomator: " + ",".join(sorted(pkgs))[:120]
+        if pkgs:
+            return False, "uiautomator: " + ",".join(sorted(pkgs))[:120]
+    except Exception:  # noqa: BLE001
+        pass
+    return True, "مفيش تشخيص متاح — مش بنحسبها فشل"
 
 
 def anr_dialog(nodes=None, path=None):
@@ -231,10 +254,12 @@ def anr_dialog(nodes=None, path=None):
     فبنعتمد على نص uiautomator + وجود «Close app»/«Wait» مع بعض."""
     nodes = nodes if nodes is not None else Q.dump_ui()
     txt = " ".join((n.get("text") or "") + " " + (n.get("desc") or "") for n in nodes)
-    for t in ANR_TEXTS:
-        if t in txt:
-            return t
-    return None
+    strong = next((t for t in ANR_STRONG if t in txt), None)
+    if not strong:
+        return None
+    # «Wait/انتظار» لازم تكون موجودة كمان — دايالوج ANR فيه زرارين
+    weak = next((t for t in ANR_WEAK if t in txt), "")
+    return (strong + (" + " + weak if weak else ""))
 
 
 def dismiss_anr():
