@@ -41,6 +41,10 @@ ROUTES = [
 ]
 
 
+# اللقطات: `Q.shot()` بقت بتكتب على الجهاز بـ`screencap -p /sdcard/qa_shot.png`
+# وبعدين `adb pull`، وبتأكد وجود الملف وحجمه (>٥ ك.ب) قبل ما ترجّع مسار.
+# السبب: `exec-out screencap` كان بيرجع 0 وبيانات ناقصة على `account` و
+# `onboarding`، فالصف يتسجل OK من غير صورة (رن ٣٧–٣٩).
 def open_route(route, wait=2.6):
     Q.sh("adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO %s"
          % (Q.PKG, route))
