@@ -235,11 +235,9 @@ fun PrayerTimesDetailSubScreen(
             // موجود، ويعرض مواقيت مخترعة كأنها حقيقية. دلوقتي لو الوقت مش موجود
             // أو المواقيت نفسها مش منطقية، القايمة مش بتظهر أصلًا.
             val pt = prayerTimes
-            val prayersPlausible = pt != null && com.example.domain.prayer.PrayerTimePlausibility.check(
-                sunriseMs = pt.sunrise.timestampMillis,
-                dhuhrMs = pt.dhuhr.timestampMillis,
-                maghribMs = pt.maghrib.timestampMillis
-            )
+            // الفحص بقى جوّه الحاسبة بتوقيت المواقيت نفسها (مش توقيت الجهاز)،
+            // فبنستخدم النتيجة الجاهزة بدل ما نعيد الفحص بتوقيت غلط.
+            val prayersPlausible = pt?.isPlausible == true
             val prayersList = if (prayersPlausible) listOfNotNull(
                 prayerTimes?.fajr?.timeString?.let { Triple("الفجر", it, Icons.Default.WbTwilight) },
                 prayerTimes?.sunrise?.timeString?.let { Triple("الشروق", it, Icons.Default.WbSunny) },
