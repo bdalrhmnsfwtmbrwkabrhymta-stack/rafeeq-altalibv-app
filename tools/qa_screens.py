@@ -591,6 +591,8 @@ def main():
     ap.add_argument("--first-run", action="store_true")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--batch", type=int, default=0)
+    ap.add_argument("--email", default="")
+    ap.add_argument("--password", default="")
     ap.add_argument("--batches", type=int, default=1)
     ap.add_argument("--project", default="gen-lang-client-0819404609")
     ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
@@ -604,14 +606,20 @@ def main():
         Q.note("مفيش API key — وقفت")
         return 2
     stamp = time.strftime("%H%M%S")
-    email = "qa.screens.%s@example.com" % stamp
-    pw = "QaTest!%s" % stamp
+    email = args.email or ("qa.screens.%s@example.com" % stamp)
+    pw = args.password or ("QaTest!%s" % stamp)
+    # رن ٤٦: كل دفعة كانت بتعمل حساب جديد، ودفعات ٢–٤ طلعت باسم حساب مش
+    # واقعي. بقى فيه حساب واحد للرن كله: أول دفعة بتسجّله وتزرع البروفايل،
+    # والباقي بيدخل عليه بنفس الإيميل والباسورد.
     code, body = Q.sign_up(api_key, email, pw)
+    if code != 200:
+        code, body = Q.sign_in(api_key, email, pw)
+        Q.note("دخول على حساب الرن الموجود: %s" % code)
     Q.note("حساب الشاشات: %s %s" % (code, body.get("localId", body)))
     if code != 200:
         return 2
     uid, token = body["localId"], body["idToken"]
-    if not args.first_run:
+    if not args.first_run and args.batch == 0:
         Q.seed_user_profile(api_key, token, uid, "أحمد محمود", "01000000010",
                             args.project, args.database)
     else:
@@ -865,8 +873,10 @@ def main():
         else:
             Q.note("تخطّي مسار القاعة: الهارنس واقف")
     finally:
-        Q.fs_delete_doc(api_key, token, args.project, args.database, "users/" + uid)
-        Q.delete_account(api_key, token)
+        # الحساب مشترك بين الدفعات — بنمسحه في آخر دفعة بس.
+        if args.batch == args.batches - 1:
+            Q.fs_delete_doc(api_key, token, args.project, args.database, "users/" + uid)
+            Q.delete_account(api_key, token)
         # الحكم النهائي من **القرص** قبل ما الجدول يتكتب — عشان الجدول مايقولش OK
         # على صف مفيش وراه ملف (كان بيحصل مع account وonboarding).
         fixed = []
