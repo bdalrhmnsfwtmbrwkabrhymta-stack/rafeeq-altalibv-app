@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.screens
 
 import android.widget.Toast
@@ -105,9 +107,11 @@ fun QuestsScreen(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (isEnglish) "Adventure Quests & Goals ⚔️" else "مهام المغامرة والأهداف ⚔️",
+                            text = if (isEnglish) "Adventure Quests & Goals" else "مهام المغامرة والأهداف",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
+                            fontSize = 20.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -715,8 +719,9 @@ fun QuestsListTab(
 
         // Filter Chips Row
         item {
-            LazyRow(
+            androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 val filters = listOf(
@@ -727,7 +732,7 @@ fun QuestsListTab(
                     "COMPLETED" to if (isEnglish) "Completed ✅" else "مكتملة ✅"
                 )
 
-                items(filters) { (key, label) ->
+                filters.forEach { (key, label) ->
                     FilterChip(
                         selected = selectedFilter == key,
                         onClick = { onFilterChange(key) },
