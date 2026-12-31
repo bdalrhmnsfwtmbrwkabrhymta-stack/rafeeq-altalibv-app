@@ -148,7 +148,7 @@ fun StudyScheduleGeneratorScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.NoteAlt, contentDescription = "Save Note", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.NoteAlt, contentDescription = "حفظ الملاحظة", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 },
@@ -657,10 +657,10 @@ fun SubjectCardItem(
                     Spacer(modifier = Modifier.width(6.dp))
 
                     IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Edit, contentDescription = "تعديل", modifier = Modifier.size(16.dp))
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                     }
                 }
             }
