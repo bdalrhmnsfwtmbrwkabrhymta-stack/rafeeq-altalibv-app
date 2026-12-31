@@ -231,7 +231,7 @@ fun MolarMassCalculatorView(isEnglish: Boolean) {
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             IconButton(onClick = { calculateMolarMass() }) {
-                                Icon(Icons.Default.Calculate, contentDescription = "Calculate")
+                                Icon(Icons.Default.Calculate, contentDescription = "حساب")
                             }
                         }
                     )
