@@ -809,6 +809,12 @@ def main():
                                 % len(SIGS_SEEN))
                     Q.note("وقف: أقل من ٨ نصوص مختلفة في أول ١٠ شاشات")
                     break
+        # تشخيص (رن ٤١): هل المواقيت بتوصل للشبكة من جوّه الإيموليتور؟
+        _rc_n, net_out, _e = Q.sh("adb shell ping -c 2 -W 2 api.aladhan.com")
+        Q.note("شبكة الإيموليتور (api.aladhan.com): %s" % (net_out or "").strip().replace("\n", " ")[:200])
+        _rc_p, pr_out, _e = Q.sh("adb logcat -d -s QA_PRAYER")
+        for line in (pr_out or "").strip().splitlines()[-6:]:
+            Q.note("QA_PRAYER: %s" % line.strip()[:220])
         if DURATIONS:
             slow = sorted(DURATIONS, reverse=True)[:5]
             Q.note("أبطأ الشاشات: " + " · ".join("%s %.0fث" % (r, d) for d, r in slow))
