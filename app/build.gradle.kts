@@ -16,9 +16,16 @@ android {
     applicationId = "com.aistudio.rafiqaltalib.app.tlzqbp"
     minSdk = 26
     targetSdk = 36
-    // A dedicated workflow can set these directly; otherwise the usual CI numbering applies.
+    // مصدر الرقم الوحيد هو الـCI: بيحسبه ويبعته في MUTAALIM_VERSION_CODE.
+    // الاحتياطي ده **حزام أمان مش المصدر**: حد أدنى ثابت بدل رقم الرن.
+    // رقم الرن مالوش أي علاقة بالـversionCode وكان بيدي ٩٦٠ وهو أقل من آخر
+    // نسخة اتسلّمت — Google Play بيرفض أي رقم أقل من آخر نسخة على المسار.
+    // ⚠️ لازم يتحدّث لما عدّاد النسخ يعدّي ١٠٥٠.
     versionCode = System.getenv("MUTAALIM_VERSION_CODE")?.toIntOrNull()
-      ?: ((System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1) + 210)
+      ?: run {
+        println("WARNING: MUTAALIM_VERSION_CODE not set, using floor 1002")
+        1002
+      }
     versionName = System.getenv("MUTAALIM_VERSION_NAME") ?: "2.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
