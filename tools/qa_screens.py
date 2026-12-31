@@ -77,18 +77,24 @@ def grant_all_permissions():
 
 
 def grant_location(lat=30.0444, lon=31.2357):
-    """إذن الموقع + إحداثية قبل المشوار.
+    """إذن الموقع + إحداثية **قبل** ما التطبيق يفتح أول مرة.
 
-    رن ٣٤: بانر المواقيت في الرئيسية كان بيقول «المواقيت مش متاحة دلوقتي —
-    اضغط لتحديد موقعك» في كل لقطة، لأن إذن الموقع ما اتاخدش. أول صورة في
-    المتجر تبقى CTA بدل بيانات. بنمنح الإذن وبنحط إحداثية (القاهرة).
+    رن ٣٧: الإذن اتمنح بس `qibla` قال «موقعك الحالي Ukiah — الولايات المتحدة»،
+    يعني `adb emu geo fix` ما وصلش والتطبيق ماسك موقع الإيموليتور الافتراضي.
+    بنضبط الإحداثية بالطريقتين (geo fix + test provider) **قبل** تشغيل
+    التطبيق، عشان أول موقع يقراه يكون مصر مش أمريكا.
     """
+    Q.sh("adb shell settings put secure location_mode 3")
     for perm in ("android.permission.ACCESS_FINE_LOCATION",
                  "android.permission.ACCESS_COARSE_LOCATION"):
         Q.sh("adb shell pm grant %s %s" % (Q.PKG, perm))
-    Q.sh("adb emu geo fix %f %f" % (lon, lat))
+    rc, out, err = Q.sh("adb emu geo fix %f %f" % (lon, lat))
+    Q.note("geo fix rc=%s %s" % (rc, ((out or "") + (err or "")).strip()[:90]))
+    for prov in ("gps", "network"):
+        Q.sh("adb shell cmd location providers add-test-provider %s" % prov)
+        Q.sh("adb shell cmd location providers set-test-provider-location %s "
+             "--location %f,%f" % (prov, lat, lon))
     time.sleep(1.2)
-
 
 def force_foreground(route=None, tries=3):
     """يرجّع التطبيق للمقدمة قبل اللقطة.
@@ -568,6 +574,8 @@ def main():
         # لقطات الدخول: الهارنس بيدخل **قبل** المشوار، فشاشة الدخول وطرق الدخول
         # كانت مش بتتصور أبدًا (رن ١٩: مفيش ولا صورة لوجين).
         try:
+            # الموقع الأول لازم يكون مصر — قبل أول تشغيل للتطبيق.
+            grant_location()
             Q.app_start()
             Q.wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الدخول", timeout=30)
             # دايالوجات الأذونات وشيت «إنذار ذكي» بيتفتحوا فوق شاشة الدخول.
