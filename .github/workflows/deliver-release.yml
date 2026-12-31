@@ -7,7 +7,8 @@ name: Delivery APK (release)
 #
 # التشغيل يدوي بس — عشان مايتبنيش بالغلط على كل دفعة.
 # ملاحظة: أي تعديل في الملف ده بيشغّل بناء تسليم بالنسخة الافتراضية.
-# بناء 1002 (إعادة): بعد ما اتدفعت ملفات BATCH-01 الناقصة (AppLockScreen/Flashcards/OpenSource).
+# بناء 1003: دفعة 02+03+04+05+06. وفيه إصلاح التاج: --target "$GITHUB_SHA" (قبل كده كان gh بيعمل
+# التاج من رأس main، فالتسليمات 999–1002 كانت بتشاور على كوميت غلط).
 
 on:
   # أي تعديل في الملف ده بيشغّل بناء تسليم بالنسخة الافتراضية (999 / 3.10.1).
@@ -22,11 +23,11 @@ on:
       version_code:
         description: 'versionCode (رقم أكبر من آخر نسخة اترفعت)'
         required: true
-        default: '1002'
+        default: '1003'
       version_name:
         description: 'versionName (مثال: 3.10.1)'
         required: true
-        default: '3.10.4'
+        default: '3.10.5'
 
 permissions:
   contents: write
@@ -41,8 +42,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1002' }}
-      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.4' }}
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1003' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.5' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -148,23 +149,28 @@ jobs:
         run: |
           set -euo pipefail
           SRC="$(ls app/build/outputs/apk/release/*.apk | head -1)"
-          VC="${{ github.event.inputs.version_code || '1002' }}"
-          VN="${{ github.event.inputs.version_name || '3.10.4' }}"
+          VC="${{ github.event.inputs.version_code || '1003' }}"
+          VN="${{ github.event.inputs.version_name || '3.10.5' }}"
           SHA8="$(git rev-parse --short=8 HEAD)"
           NAME="mutaalim-release-${SHA8}-${VC}.apk"
           cp "$SRC" "/tmp/${NAME}"
           sha256sum "/tmp/${NAME}" | tee /tmp/delivery-sha.txt
           echo "size: $(stat -c %s "/tmp/${NAME}") bytes" | tee -a /tmp/delivery-sha.txt
           TAG="release-${SHA8}-${VC}"
-          # نفس وصفة publish-apk.yml اللي بتشتغل فعلًا في المستودع ده:
-          # من غير --target، وبنمرّر --repo صريح.
+          SIZE="$(stat -c %s "/tmp/${NAME}")"
+          SHA="$(cut -d' ' -f1 /tmp/delivery-sha.txt)"
+          NOTES="$(printf 'تسليم %s (%s) · %s\n- versionCode: %s · versionName: %s\n- commit: %s\n- الحجم: %s بايت · sha256: %s' \
+            "$VC" "$VN" "$(date -u +%F)" "$VC" "$VN" "$GITHUB_SHA" "$SIZE" "$SHA")"
+          # --target إجباري: من غيره gh بيعمل التاج من رأس الفرع الافتراضي (main)
+          # بدل الكوميت اللي اتبنى، فالتاج بيبقى كاذب.
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "/tmp/${NAME}" --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" "/tmp/${NAME}" \
               --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
               --title "تسليم ${VC} (${VN})" \
-              --notes "نسخة release كاملة المحتوى — كوميت ${GITHUB_SHA} · sha256 $(cut -d' ' -f1 /tmp/delivery-sha.txt)"
+              --notes "$NOTES"
           fi
           {
             echo "### نسخة التسليم"
@@ -179,6 +185,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mutaalim-release-${{ github.event.inputs.version_code || '1002' }}
+          name: mutaalim-release-${{ github.event.inputs.version_code || '1003' }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
