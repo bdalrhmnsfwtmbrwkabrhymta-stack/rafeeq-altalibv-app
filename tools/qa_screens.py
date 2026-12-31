@@ -645,11 +645,10 @@ def main():
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
             # رن ٣٥: شيت «نظام إنذار ذكي» كان بيظهر بعد الفحص بكام ثانية،
-            # فاللقطة تتصور وهو فوقها والصف يتسجل OK. بنستنى ونعيد الفحص.
-            for _ in range(3):
-                time.sleep(1.0)
-                if not clear_blockers():
-                    break
+            # فاللقطة تتصور وهو فوقها والصف يتسجل OK. بنستنى ثانيتين ونفحص
+            # **مرة واحدة** — مش ٤ مرات: كل نداء لـclear_blockers بيعمل
+            # dump_ui كامل (٢-٣ ثواني) وده خلّى رن ٣٧ يمشي ٧٠ دقيقة.
+            time.sleep(2.0)
             clean = clear_blockers()
             # ١) المقدمة: قبل أي لقطة. مش لازم نحسب شاشة اللانشر شاشة.
             fg, fgline = in_foreground()
