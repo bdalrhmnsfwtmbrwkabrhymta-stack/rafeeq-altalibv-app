@@ -800,6 +800,14 @@ def main():
                 note = "app_not_foreground · %s" % (fgline[:90] or note)
             if not shot_ok and shot_why and not anr and fg:
                 note = shot_why + " · " + note
+            # رن ٤٦: سطر QA_PRAYER ما وصلش التقرير لأن `logcat -c` بيتنادى
+            # قبل كل مسار، فالسطر بيتمسح قبل ما نقراه. بنقراه هنا على طول.
+            if route == "home" and not any(d.startswith("QA_PRAYER") for d in DIAG):
+                _rc_q, q_out, _e = Q.sh("adb logcat -d | grep -a QA_PRAYER | tail -2")
+                for line in (q_out or "").strip().splitlines():
+                    DIAG.append("QA_PRAYER: " + line.strip()[:240])
+                if not (q_out or "").strip():
+                    DIAG.append("QA_PRAYER: مفيش سطر في logcat عند الرئيسية")
             route_shots += 1
             dur = time.time() - route_t0
             DURATIONS.append((round(dur, 1), route))
