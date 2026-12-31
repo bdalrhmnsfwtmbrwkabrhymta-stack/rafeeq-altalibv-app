@@ -225,7 +225,7 @@ fun HomeDictionaryCard(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                    contentDescription = "Pronounce",
+                                    contentDescription = "النطق",
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -312,7 +312,7 @@ fun HomeDictionaryCard(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = "Search",
+                                    contentDescription = "بحث",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
