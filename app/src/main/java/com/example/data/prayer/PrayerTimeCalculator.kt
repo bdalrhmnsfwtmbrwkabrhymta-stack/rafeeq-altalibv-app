@@ -418,7 +418,7 @@ object PrayerTimeCalculator {
             hijriDateString = hijriDateStr,
             isOnlineSynced = isSynced,
             isSummerTimeActive = isSummer,
-            isPlausible = com.example.domain.prayer.PrayerTimePlausibility.check(sunriseMs, dhuhrMs, maghribMs),
+            isPlausible = com.example.domain.prayer.PrayerTimePlausibility.check(sunriseMs, dhuhrMs, maghribMs, targetTimeZone),
             dstMode = dstMode,
             dstStatusText = dstStatusText
         )
