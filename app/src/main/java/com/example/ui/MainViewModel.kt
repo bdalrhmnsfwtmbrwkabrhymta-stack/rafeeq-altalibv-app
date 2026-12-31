@@ -2808,7 +2808,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // الموبايل مش شرط للدخول: مش بنتحقق منه ولا بيمنع أي وظيفة، وكان
             // بيحبس أي مستخدم جوجل جديد على شاشة استكمال البيانات. الشرط الحقيقي
             // هو اللي التطبيق محتاجه فعلًا: اسم + صف دراسي.
-            val localHasStudyData = local.gradeYear.isNotBlank() && local.educationalStage.isNotBlank()
+            val localHasStudyData = local.studentGradeYear.isNotBlank() && local.educationalStage.isNotBlank()
             if (sameAccount && local.userName.isNotBlank() && localHasStudyData) {
                 authAccountFlowState.value = AuthAccountFlowState.Authenticated(profile)
                 true
