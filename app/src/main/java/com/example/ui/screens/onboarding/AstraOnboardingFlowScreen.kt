@@ -608,32 +608,45 @@ private fun StepWelcomeGoogleAndName(
 
         Spacer(modifier = Modifier.height(22.dp))
 
-        Text(
-            text = "ما هو اسمك الذي تفضل أن نناديك به في متعلم؟",
-            color = OnboardingDeepText,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        OutlinedTextField(
-            value = displayName,
-            onValueChange = onNameChange,
-            placeholder = { Text("اكتب اسمك هنا", color = Color(0xFF94A3B8)) },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = OnboardingDeepText,
-                unfocusedTextColor = OnboardingDeepText,
-                focusedBorderColor = OnboardingPrimaryBlue,
-                unfocusedBorderColor = OnboardingBorderColor,
-                focusedContainerColor = OnboardingCardBg,
-                unfocusedContainerColor = OnboardingCardBg
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("onboarding_name_input")
-        )
+        // سؤال الاسم بيظهر بس لو مفيش حساب جوجل — جوجل بيدّي الاسم، فمش منطقي نسأله تاني.
+        if (firebaseEmail.isNullOrBlank()) {
+            Text(
+                text = "ما هو اسمك الذي تفضل أن نناديك به في متعلم؟",
+                color = OnboardingDeepText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = displayName,
+                onValueChange = onNameChange,
+                placeholder = { Text("اكتب اسمك هنا", color = Color(0xFF94A3B8)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = OnboardingDeepText,
+                    unfocusedTextColor = OnboardingDeepText,
+                    focusedBorderColor = OnboardingPrimaryBlue,
+                    unfocusedBorderColor = OnboardingBorderColor,
+                    focusedContainerColor = OnboardingCardBg,
+                    unfocusedContainerColor = OnboardingCardBg
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("onboarding_name_input")
+            )
+        } else if (displayName.isNotBlank()) {
+            Text(
+                text = "أهلًا $displayName 👋",
+                color = OnboardingDeepText,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("onboarding_google_greeting")
+            )
+        }
     }
 }
 
