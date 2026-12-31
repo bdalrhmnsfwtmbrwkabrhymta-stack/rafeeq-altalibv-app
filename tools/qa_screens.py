@@ -849,6 +849,7 @@ def main():
             ("wget", "adb shell toybox wget -q -O /dev/null https://api.aladhan.com"),
             ("proxy", "adb shell settings get global http_proxy"),
             ("nc", "adb shell 'toybox nc -w 5 api.aladhan.com 443 </dev/null && echo NC_OK || echo NC_FAIL'"),
+            # رن ٥٤: تشغيل بعد رجوع شكل ١٠٠٢ (1004) عشان لقطة الرئيسية تبقى من النسخة المسلّمة.
             ("dns", "adb shell getprop | grep -i dns"),
             ("ping", "adb shell ping -c 2 -W 2 8.8.8.8"),
         ):
