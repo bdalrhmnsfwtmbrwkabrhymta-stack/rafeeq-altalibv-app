@@ -76,24 +76,30 @@ _LAST_SHOT_HASH = [""]
 
 def shot(name):
     SHOT_N[0] += 1
-    # المجلد ده كان بيتعمل في main() بس؛ لما السكربت يتنادى من هارنس تاني
-    # (زي qa_chat_server) كان shot() بيموت بـNo such file or directory.
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
-    # رن ٣٩: `account` و`onboarding` كانوا بيتسجلوا SHOT ناجح ومفيش ملف —
-    # `exec-out screencap` بيرجع 0 وبيانات ناقصة على الشاشتين دول. بنكتب
-    # الملف على الجهاز وبنسحبه، وبنأكد وجوده وحجمه قبل ما نسجل أي حاجة.
+    # رن ٤١: `account` و`onboarding` لسه من غير ملف. بنجرّب مسارين وبنطبع
+    # نتيجة screencap على الجهاز نفسه (`ls -l`) عشان نعرف: الملف اتعمل وضاع
+    # في السحب، ولا screencap فشل من الأصل.
     ok = False
     for attempt in range(3):
-        sh("adb shell screencap -p /sdcard/qa_shot.png", timeout=30)
-        sh("adb pull /sdcard/qa_shot.png '%s'" % path, timeout=30)
+        # (أ) تحويل مباشر
+        rc1, _out1, err1 = sh("adb exec-out screencap -p > '%s'" % path, timeout=30)
         if os.path.exists(path) and os.path.getsize(path) > 5000:
             ok = True
             break
-        note("SHOT RETRY %s (محاولة %d) — مفيش ملف على القرص" % (name, attempt + 1))
+        # (ب) على الجهاز ثم سحب
+        sh("adb shell screencap -p /data/local/tmp/qa_shot.png", timeout=30)
+        _rc_ls, ls_out, _e = sh("adb shell ls -l /data/local/tmp/qa_shot.png", timeout=15)
+        note("SHOT LS %s: %s" % (name, (ls_out or "").strip()[:90]))
+        sh("adb pull /data/local/tmp/qa_shot.png '%s'" % path, timeout=30)
+        if os.path.exists(path) and os.path.getsize(path) > 5000:
+            ok = True
+            break
+        note("SHOT RETRY %s (محاولة %d) rc1=%s %s" % (name, attempt + 1, rc1, (err1 or "").strip()[:60]))
         time.sleep(1.2)
     if not ok:
-        note("SHOT FAILED %s — screencap+pull ما كتبوش ملف أكبر من ٥ ك.ب" % name)
+        note("SHOT FAILED %s — المسارين ما كتبوش ملف أكبر من ٥ ك.ب" % name)
         return None
     with open(path, "rb") as f:
         data = f.read()
