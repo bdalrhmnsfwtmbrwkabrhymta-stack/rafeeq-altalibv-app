@@ -165,11 +165,12 @@ def skip_tour(rounds=12, say=None, shot=None):
     """
     say = say or (lambda *a: None)
     for i in range(rounds):
-        if Q.wait_for(*HOME_TEXTS, timeout=1) is not None:
-            return True
+        # الجولة بتترسم **فوق** الرئيسية، ونصوص الرئيسية بتفضل موجودة في الشجرة.
+        # فلو بدأنا بسؤال «الرئيسية ظاهرة؟» بنرجع True والجولة لسه فوق الشاشة —
+        # وده اللي خلّى صورة home تطلع كارت جولة في رن ٢٦ و٣١.
         nodes, n = _by_tag("app_tour")
         if n is None:
-            return False
+            return Q.wait_for(*HOME_TEXTS, timeout=1) is not None
         # صورة الجولة **قبل** التخطي — الدليل إنها ظهرت فعلًا.
         if shot is not None and i == 0:
             try:
