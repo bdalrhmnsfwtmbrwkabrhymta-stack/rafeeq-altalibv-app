@@ -972,7 +972,8 @@ private fun AppPickerRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .clickable { onToggle() },.semantics { contentDescription = "تبديل الحالة" }
+            .clickable { onToggle() }
+            .semantics { contentDescription = "تبديل الحالة" }
         color = if (isLocked) accentColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -1262,4 +1263,3 @@ private fun PermissionStepRow(
         }
     }
 }
-
