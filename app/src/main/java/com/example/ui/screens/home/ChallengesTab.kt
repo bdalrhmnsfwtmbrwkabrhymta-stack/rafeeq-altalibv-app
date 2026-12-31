@@ -31,7 +31,7 @@ internal data class FeaturePreview(val title: String, val state: String, val act
 internal fun FeaturePreviewPane(preview: FeaturePreview, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     var showStatus by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack) { Text("رجوع", fontFamily = AppFontFamily) }
         StudySectionTitle(preview.title)
@@ -112,7 +112,7 @@ fun ChallengesTab(viewModel: MainViewModel, onNavigate: (String) -> Unit) {
     }
     val showBadges = detail == "badges"
     if (showBadges) BackHandler { detail = null }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, bottom = 96.dp)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)
         .testTag("home_challenges_content"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (showBadges) {
             TextButton(onClick = { detail = null }) { Text("رجوع", fontFamily = AppFontFamily) }
