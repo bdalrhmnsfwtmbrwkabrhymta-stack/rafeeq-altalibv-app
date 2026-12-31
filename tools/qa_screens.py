@@ -214,8 +214,47 @@ def note_sig(route, path=None):
     return same_text, same_img, SIG_STREAK[0]
 
 
-def shot_status(path, same_text, same_img, streak):
+ANR_TEXTS = ("isn't responding", "is not responding", "Close app", "Wait",
+             "إغلاق التطبيق", "انتظار", "لا يستجيب", "لا تستجيب")
+ANR_HITS = {"n": 0}
+
+
+def in_foreground():
+    """(bool, نص mResumedActivity) — التطبيق لازم يكون هو الشاشة الأمامية."""
+    rc, out, _ = Q.sh("adb shell dumpsys activity activities | grep -m1 mResumedActivity")
+    out = (out or "").strip()
+    return (Q.PKG in out), out
+
+
+def anr_dialog(nodes=None, path=None):
+    """اسم نص الدايالوج لو فيه ANR، وإلا None. الصورة كمان بتتفحص بالـOCR مش متاح،
+    فبنعتمد على نص uiautomator + وجود «Close app»/«Wait» مع بعض."""
+    nodes = nodes if nodes is not None else Q.dump_ui()
+    txt = " ".join((n.get("text") or "") + " " + (n.get("desc") or "") for n in nodes)
+    for t in ANR_TEXTS:
+        if t in txt:
+            return t
+    return None
+
+
+def dismiss_anr():
+    """دوس «Wait» مش Close، ونرجّع True لو اتقفل."""
+    for t in ("Wait", "انتظار"):
+        if Q.tap_text(t, optional=True, wait=2.0):
+            return True
+    return False
+
+
+def crash_log():
+    """adb logcat -b crash -d — بيتحفظ ويتطبع في آخر الرن."""
+    rc, out, _ = Q.sh("adb logcat -b crash -d -t 400")
+    return (out or "").strip()
+
+
+def shot_status(path, same_text, same_img, streak, anr=None):
     """(ok, reason) — نسخة من اللي قبلها بس لو النص والصورة الاتنين نفسهم."""
+    if anr:
+        return False, "دايالوج ANR (%s)" % anr
     if not path:
         return False, "اللقطة نفسها فشلت"
     if "_DUPLICATE" in os.path.basename(path):
@@ -306,6 +345,17 @@ def clear_blockers(rounds=4):
 
 def prepare_app():
     """force-stop + تشغيل مرة واحدة + قفل كل الشيتات. True = نضيف."""
+    # اللانشر هو اللي بيطلّع «System UI isn't responding» فوق التطبيق لما
+    # الإموليتور يبطأ. بنقفله من الأول، وبنمنع دايالوجات الخلفية.
+    Q.sh("adb shell settings put global anr_show_background 0")
+    Q.sh("adb shell am force-stop com.google.android.apps.nexuslauncher")
+    # جولة البطاقات الـ٧ (باتش ٠٢٠): لو ظهرت، لازم تتخطى قبل أي لقطة.
+    try:
+        import qa_login as _L
+        if _L.skip_tour(say=Q.note):
+            Q.note("الجولة اتخطّت قبل التصوير")
+    except Exception as exc:  # noqa: BLE001
+        Q.note("تخطّي الجولة ما اشتغلش: %s" % exc)
     Q.sh("adb shell am force-stop %s" % Q.PKG)
     time.sleep(2.0)
     open_route("home", wait=5.0)
@@ -330,6 +380,7 @@ def prepare_app():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="screens")
+    ap.add_argument("--first-run", action="store_true")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--project", default="gen-lang-client-0819404609")
     ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
@@ -350,8 +401,12 @@ def main():
     if code != 200:
         return 2
     uid, token = body["localId"], body["idToken"]
-    Q.seed_user_profile(api_key, token, uid, "فحص الشاشات", "01000000010",
-                        args.project, args.database)
+    if not args.first_run:
+        Q.seed_user_profile(api_key, token, uid, "فحص الشاشات", "01000000010",
+                            args.project, args.database)
+    else:
+        # أول تشغيل: مفيش بروفايل مزروع خالص — أسترا لازم يمشي بنفسه.
+        Q.note("أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد")
 
     rows = []
     exit_code = 0
@@ -361,6 +416,27 @@ def main():
         # uiautomator dump، فكان بيستسلم والتطبيق يفضل واقف عليها (رن ٨).
         logged = qa_login.login_verified(email, pw, note=Q.note)
         Q.note("دخول الشاشات: %s" % logged)
+
+        # سيناريو أول تشغيل: أسترا ٣ خطوات + الجولة — بتصوير كل خطوة.
+        if args.first_run:
+            def fr_shot(name):
+                clean_fr = clear_blockers()
+                p_fr = Q.shot("screen_" + name + ("" if clean_fr else "_BAD"))
+                ok_fr, why_fr = postprocess(p_fr)
+                rows.append((name, "OK" if ok_fr else "FAIL",
+                             (why_fr or " | ".join(texts()[:4])[:120])))
+                Q.note("أول تشغيل: %s → %s" % (name, "OK" if ok_fr else "FAIL"))
+
+            state, skipped = qa_login.walk_astra(say=Q.note, shot=fr_shot)
+            Q.note("أول تشغيل: أسترا خلصت على «%s» · متخطّى: %s"
+                   % (state, skipped or "مفيش"))
+            if state == "tour":
+                qa_login.skip_tour(say=Q.note, shot=fr_shot)
+            fr_shot("first_run_home")
+            for sk in skipped:
+                rows.append(("first_run_" + sk.split(":")[0].replace(" ", "_"),
+                             "SKIP", sk))
+
         first_clean = prepare_app()
         rows.append(("first_run_sheets",
                      "OK" if first_clean else "BAD",
@@ -377,17 +453,42 @@ def main():
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
             clean = clear_blockers()
+            # ١) المقدمة: قبل أي لقطة. مش لازم نحسب شاشة اللانشر شاشة.
+            fg, fgline = in_foreground()
+            if not fg:
+                Q.note("مش في المقدمة قبل %s: %s" % (route, fgline[:120]))
+                Q.sh("adb shell am start -n %s/.MainActivity" % Q.PKG)
+                time.sleep(2.5)
+                fg, fgline = in_foreground()
+            # ٢) دايالوج ANR: دوس Wait وكمّل، ولو اتكرر مرتين وقف الرن.
+            anr = anr_dialog()
+            if anr:
+                ANR_HITS["n"] += 1
+                Q.note("دايالوج ANR (%s) قبل %s — محاولة %d"
+                       % (anr, route, ANR_HITS["n"]))
+                dismiss_anr()
+                time.sleep(1.5)
+                anr = anr_dialog()
+            if ANR_HITS["n"] >= 2:
+                STALL[0] = ("anr", "دايالوج ANR اتكرر مرتين — الإموليتور محتاج إعادة تشغيل")
+                rows.append((route, "FAIL", "ANR مكرر — الرن اتوقف"))
+                Q.note("وقف: ANR اتكرر مرتين — الإموليتور محتاج إعادة تشغيل")
+                break
             path = Q.shot("screen_" + shot_name + ("" if clean else "_BAD"))
             post_ok, post_why = postprocess(path)
             same_text, same_img, streak = note_sig(route, path)
-            shot_ok, shot_why = shot_status(path, same_text, same_img, streak)
-            alive = Q.app_in_foreground()
+            shot_ok, shot_why = shot_status(path, same_text, same_img, streak, anr=anr)
+            alive = fg and Q.app_in_foreground()
             rc, crash, _ = Q.sh("adb logcat -d | grep -a 'FATAL EXCEPTION' -A4 | head -12")
             t = texts()
             empty = len([x for x in t if len(x) > 2]) <= 2
             status = "OK"
-            if (crash or "").strip():
+            if anr:
+                status = "FAIL"
+            elif (crash or "").strip():
                 status = "CRASH"
+            elif not fg:
+                status = "FAIL"
             elif not alive:
                 status = "NOT_OPEN"
             elif not clean:
@@ -399,7 +500,11 @@ def main():
             elif empty:
                 status = "EMPTY"
             note = " | ".join(t[:4])[:120]
-            if not shot_ok and shot_why:
+            if anr:
+                note = "anr_dialog (%s) · %s" % (anr, note)
+            elif not fg:
+                note = "app_not_foreground · %s" % (fgline[:90] or note)
+            if not shot_ok and shot_why and not anr and fg:
                 note = shot_why + " · " + note
             route_shots += 1
             rows.append((route, status, note))
@@ -443,8 +548,28 @@ def main():
             n_png = len([f for f in os.listdir(Q.OUT) if f.lower().endswith(".png")])
         except OSError:
             n_png = -1
-        lines.append("الصور: %d · الصفوف: %d · سليمة: %d · فيها مشكلة: %d"
-                     % (n_png, len(rows), len(rows) - len(bad), len(bad)))
+        # الرقم اللي بيتحسب = عدد الصور السليمة **على القرص** فعلًا.
+        ok_on_disk = 0
+        for r in rows:
+            if r[1] != "OK":
+                continue
+            cand = os.path.join(Q.OUT, "screen_" + r[0] + ".png")
+            if os.path.exists(cand):
+                ok_on_disk += 1
+        lines.append("الصور على القرص: %d · الصفوف: %d · **سليمة على القرص: %d** · فيها مشكلة: %d"
+                     % (n_png, len(rows), ok_on_disk, len(rows) - len(bad)))
+        crash = crash_log()
+        if crash:
+            lines.append("")
+            lines.append("### crash buffer")
+            lines.append("```")
+            lines.extend(crash.splitlines()[-60:])
+            lines.append("```")
+            Q.note("crash buffer: %d سطر" % len(crash.splitlines()))
+        else:
+            lines.append("")
+            lines.append("### crash buffer: فاضي")
+            Q.note("crash buffer: فاضي — مفيش كراش")
         p = os.path.join(Q.OUT, "screens_report.txt")
         with open(p, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
